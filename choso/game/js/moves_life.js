@@ -1,6 +1,7 @@
 // 住人の動き：仕事の一打ち・一汲み・一掘りと、手を止めて気づくまで。書き方は moves_foes.js と同じ
 //  at=[時刻…]：道具が物に触れる瞬間（音・粉・水はここで出す）。どの動きも同じ構えから出て同じ構えへ戻るので、好きな順につなげる
 import { pose, clip, ZERO } from './char.js';
+import './moves_lords.js';
 import { M as M0, ST as ST0 } from './moves.js';
 import { MF, STF, COMBOS, rest, hurt, stag, die, mark } from './moves_foes.js';
 const P = o => pose(ZERO, o);
@@ -95,7 +96,7 @@ Object.assign(L, {
   js_warm: at('sit', b => [{ t: .9, R: [-.12, -.10, .50], L: [.12, -.08, .52], ln: .42, e: 'io' }, { t: 2.4, R: [-.10, -.12, .50], L: [.14, -.10, .50] }, { t: 3.0, R: [-.04, -.12, .34], L: [.04, -.12, .34], hp: .3 }, { t: 3.6, R: [-.07, -.10, .34], L: [.06, -.13, .34] }, { t: 4.2, R: [-.04, -.12, .34], L: [.04, -.10, .34] }, rest(b, 5.2)], {}),
   js_poke: at('sit', b => [{ t: .7, ln: .52, R: [-.14, -.22, .56], B: [.05, -.2, 1], e: 'io' }, { t: 1.0, R: [-.10, -.24, .60] }, { t: 1.3, R: [-.16, -.20, .54] }, { t: 1.6, R: [-.10, -.24, .60] }, rest(b, 2.6)], { at: [1.0, 1.6] }),
   js_doze: at('sit', b => [{ t: 1.8, ln: .56, hp: .58, hh: .15, e: 'io' }, { t: 3.0, ln: .62, hp: .66, e: 'io' }, { t: 3.18, ln: .40, hp: .05, e: 'out' }, { t: 3.9, hh: .5, e: 'io' }, { t: 4.6, hh: -.4, e: 'io' }, rest(b, 5.6)], {}),
-  js_sleep: at('sleep', b => [{ t: 1.6, ln: .75, hp: .64, e: 'io' }, { t: 3.4, ln: .70, hp: .61, e: 'io' }, rest(b, 5.0)], {}),
+  js_sleep: at('sleep', b => [{ t: 1.7, ln: .82, hp: .70, sd: .11, hy: -.655, e: 'io' }, { t: 3.6, ln: .70, hp: .60, sd: .06, e: 'io' }, { t: 5.2, ln: .80, hp: .69, L: [.16, -.30, .32], e: 'io' }, rest(b, 7.0)], {}),
   // 亡骸や荷を漁る
   jq_loot: at('loot', b => [{ t: .4, R: [-.10, -.52, .50], e: 'io' }, { t: .8, L: [.06, -.54, .48], R: [-.22, -.46, .40], e: 'io' }, { t: 1.2, R: [-.06, -.54, .50], L: [.20, -.46, .40], e: 'io' }, { t: 1.7, R: [-.08, -.14, .30], hp: .34, ln: .44, e: 'io' }, { t: 2.6, R: [-.08, -.12, .28], hp: .40 }, { t: 3.0, R: [-.36, -.40, .10], hh: -.4 }, rest(b, 3.8)], { at: [.8, 1.2] }),
   jq_peek: at('loot', b => [{ t: .5, ln: .30, hp: -.14, hh: .8, e: 'io' }, { t: 1.5, hh: -.8, e: 'io' }, rest(b, 2.3)], {}),
@@ -117,6 +118,10 @@ Object.assign(L, {
 // ---- 高い所の遊び手へ（high.js）。右手の道具は握ったまま、左手で石を拾って投げる ----
 const hi = (ks, o) => clip(HOLD.short, ks, o);
 Object.assign(L, {
+  // 群れの要（mure.js）。bells＝手鐘が鳴る時刻。三つ目で全員が起きる
+  mu_ring: hi([{ t: .45, ln: .02, yaw: .20, tw: .12, L: [.30, .10, .24], hp: -.12, e: 'io' }, { t: .85, ln: -.06, L: [.24, .46, .12], hp: -.25, e: 'io' }, { t: 1.0, L: [.36, .40, .20], e: 'q' }, { t: 1.18, L: [.18, .46, .14], e: 'io' }, { t: 1.35, L: [.36, .40, .20], e: 'q' }, { t: 1.53, L: [.16, .48, .12], ln: -.10, e: 'io' }, { t: 1.72, L: [.38, .36, .26], ln: .04, e: 'q' }, { t: 2.0, L: [.34, .30, .24] }, rest(HOLD.short, 2.5)], { bells: [1.0, 1.35, 1.72], voice: 9 }),
+  mu_point: hi([{ t: .35, ln: -.06, yaw: -.30, tw: -.20, L: [.30, .06, .06], hp: -.10, e: 'io' }, { t: .62, ln: .12, yaw: .30, tw: .35, L: [.10, .12, .58], fL: [.13, 0, .26, 0], hh: -.2, e: 'q' }, { t: 1.05, L: [.12, .14, .58] }, rest(HOLD.short, 1.55)], { voice: .55 }),
+  mu_look: hi([{ t: .55, ln: .34, hy: -.10, hp: .22, hh: .5, tw: .15, L: [.24, -.26, .30], e: 'io' }, { t: 1.15, hh: .75, tw: .28, e: 'io' }, { t: 1.95, ln: .20, hy: -.05, hp: .02, hh: -.70, tw: -.25, e: 'io' }, { t: 2.55, hh: -.80 }, rest(HOLD.short, 3.3)], { look: 1, voice: 9 }),
   hi_stone: hi([{ t: .40, hy: -.42, ln: .64, yaw: 0, tw: .05, hp: -.10, R: [-.30, -.24, .26], B: [0, .3, .95], L: [.14, -.55, .44], fL: [.16, .02, .20, .2], fR: [-.17, .03, -.24, .9], e: 'io' }, { t: .56, L: [.12, -.57, .42] }, { t: .92, hy: -.04, ln: -.10, yaw: .50, tw: .38, L: [.40, .22, -.12], R: [-.26, -.10, .34], hp: -.50, hh: -.35, fL: [.14, 0, -.10, .1], fR: [-.15, 0, .16, 0], e: 'io' }, { t: 1.14, ln: -.16, tw: .46, L: [.42, .28, -.20], e: 'io' }, { t: 1.27, ln: .12, yaw: -.10, tw: -.10, L: [.20, .46, .34], hh: 0, fL: [.13, 0, .34, 0], e: 'q' }, { t: 1.36, ln: .30, yaw: -.40, tw: -.35, L: [.04, .16, .54], e: 'lin' }, { t: 1.6, L: [-.08, -.20, .40], ln: .34, hp: -.40 }, rest(HOLD.short, 2.05)], { stone: [.50, 1.30, .34], track: 1.10, hi: 1 }),
   // 縁の上から、両手で持ち上げた石を落とす。拾う時に小石がこぼれて、下に居る者へ先に知らせる
   hi_drop: hi([{ t: .45, hy: -.42, ln: .70, yaw: 0, tw: 0, hp: .34, R: [-.14, -.54, .42], B: [.9, 0, .3], L: [.14, -.54, .42], fL: [.18, .02, .16, .2], fR: [-.18, .02, -.10, .4], hh: 0, e: 'io' }, { t: .62, e: 'lin' }, { t: 1.10, hy: -.02, ln: -.04, R: [-.16, .36, .24], B: [.9, .1, .2], L: [.16, .36, .24], hp: .30, e: 'io' }, { t: 1.36, ln: -.08, R: [-.16, .40, .18], L: [.16, .40, .18] }, { t: 1.50, ln: .30, R: [-.16, .10, .56], L: [.16, .10, .56], hp: .50, e: 'q' }, { t: 1.8, ln: .34, R: [-.20, -.20, .44], L: [.20, -.20, .44] }, rest(HOLD.short, 2.3)], { stone: [.55, 1.46, .72], both: 1, track: 1.2, hi: 1 }),
@@ -139,9 +144,11 @@ Object.assign(L, {
   lr_hurt: hurt(s, .55), lr_stag: stag(s, 2.4), lr_die: die(s),
 });
 Object.assign(MF, L); mark({ lr_chop: 'v', lr_wild: 'v v', lr_sweep: 'h', lr_over: 'v', lr_cling: 'b', lr_lamp: 'h' }); for (const [n, h] of Object.entries({ lr_chop: a, lr_wild: a, lr_sweep: b, lr_over: b, lr_cling: c, lr_lamp: g })) MF[n].st = h;
-for (const n of ['s_chop', 's_wide', 's_thrust']) MF[n] = M0[n]; MF.s_chop.st = MF.s_wide.st = HOLD.axe; MF.s_thrust.st = HOLD.pike; MF.s_wide.dir2 = 'h';
+// 溺れ兵の三つの技を、公平さの決まり（溜め .80秒・隙 .75秒以上）に合わせて、少しだけ遅くした物
+const slow8 = (c, k, end, st, o = {}) => { const T = x => Array.isArray(x) ? x.map((v, i) => i < 2 ? +(v * k).toFixed(3) : v) : x === undefined ? x : +(x * k).toFixed(3), ks = c.ks.map(q => ({ ...q, t: +(q.t * k).toFixed(3) })); ks[ks.length - 1] = { ...ks[ks.length - 1], t: ks[ks.length - 1].t + end, p: st }; const r = { ...c, ks, len: ks[ks.length - 1].t, st }; for (const n of ['hit', 'hit2', 'mv', 'mv2', 'track2']) if (c[n]) r[n] = T(c[n]); r.track = T(c.track); return Object.assign(r, o); };
+MF.lr_axe = slow8(M0.s_chop, 1.03, .1, HOLD.axe); MF.lr_axe2 = slow8(M0.s_wide, 1.03, .12, HOLD.axe, { dir2: 'h' }); MF.lr_pike = slow8(M0.s_thrust, 1.06, .1, HOLD.pike);
 const on_ = n => ({ ok: f => f.grip_ === n, prep: f => f.equip?.({ short: 'hammer', long: 'spade', hang: 'lantern', none: '', axe: 'axe', pike: 'pike' }[n]) });
-COMBOS.resident = [{ w: 3, near: 0, far: 1.8, c: ['lr_chop'], ...on_('short') }, { w: 2, near: 0, far: 1.6, c: ['lr_wild'], ...on_('short') }, { w: 3, near: .2, far: 2.4, c: ['lr_sweep'], ...on_('long') }, { w: 2, near: .4, far: 2.6, c: ['lr_over'], ...on_('long') }, { w: 3, near: 0, far: 1.8, c: ['lr_cling'], ...on_('none') }, { w: 3, near: 0, far: 1.4, c: ['lr_lamp'], ...on_('hang') }, { w: 3, near: 0, far: 1.9, c: ['s_chop'], ...on_('axe') }, { w: 2, near: 0, far: 1.8, c: ['s_wide'], ...on_('axe') }, { w: 3, near: .4, far: 2.5, c: ['s_thrust'], ...on_('pike') }];
+COMBOS.resident = [{ w: 3, near: 0, far: 1.8, c: ['lr_chop'], ...on_('short') }, { w: 2, near: 0, far: 1.6, c: ['lr_wild'], ...on_('short') }, { w: 3, near: .2, far: 2.4, c: ['lr_sweep'], ...on_('long') }, { w: 2, near: .4, far: 2.6, c: ['lr_over'], ...on_('long') }, { w: 3, near: 0, far: 1.8, c: ['lr_cling'], ...on_('none') }, { w: 3, near: 0, far: 1.4, c: ['lr_lamp'], ...on_('hang') }, { w: 3, near: 0, far: 1.9, c: ['lr_axe'], ...on_('axe') }, { w: 2, near: 0, far: 1.8, c: ['lr_axe2'], ...on_('axe') }, { w: 3, near: .4, far: 2.5, c: ['lr_pike'], ...on_('pike') }];
 // ==== 漁師の父（docs/27-core.md §8）。戦いの手つきは、戸を打つ手つきと同じ：三つ打ち、戸へ耳を向ける ====
 const cj = (ks, o) => clip(a, ks, o); STF.mura_chichi = a;
 Object.assign(L, {
@@ -244,7 +251,7 @@ COMBOS.mura_haha = [{ w: 3, near: 1.0, far: 2.4, c: ['hh_swing', 'hh_ring'], ok:
     am_pull: N([{ t: .36, yaw: .45, tw: .42, ln: .10, L: [.40, .06, -.04], R: [-.06, -.04, .44], hh: -.35, e: 'io' }, { t: .50, tw: .48, e: 'lin' }, { t: .64, yaw: -.10, tw: -.15, ln: .32, L: [.04, .02, .58], hh: 0, fR: [-.13, 0, .38, 0], fL: [.13, 0, .02, 0], e: 'q' }, { t: .76, L: [-.04, -.06, .52], e: 'lin' }, { t: 1.0 }, rest(n, 1.6)], { hit: [.59, .77, 14, 30], seg: 'L', mv: [.50, .72, 1.1], track: .38, chain: .92, follow: 1 }),
     // 大鋸：引いて、押して斬る
     kn_saw: G([{ t: .58, yaw: -.70, tw: -.50, ln: .16, hy: -.12, R: [-.26, -.20, -.14], B: [.35, .10, .93], hh: .6, e: 'io' }, { t: .80, tw: -.56, R: [-.27, -.20, -.18], e: 'lin' }, { t: .96, yaw: -.05, tw: .0, ln: .34, R: [-.08, -.08, .50], B: [.02, .05, 1], hh: 0, fL: [.14, 0, .46, 0], fR: [-.15, .02, -.24, .3], e: 'q' }, { t: 1.10, ln: .36 }, rest(l, 1.95)], { hit: [.90, 1.08, 18, 30], mv: [.80, 1.02, 1.3], track: .68, chain: 1.12, voice: .3 }),
-    kn_slam: G([{ t: .36, yaw: -.30, tw: -.20, ln: -.14, R: [-.14, .32, .06], B: [.05, .75, -.65], hh: .2, e: 'out' }, { t: .56, ln: -.22, R: [-.14, .37, .0], e: 'lin' }, { t: .70, yaw: .0, tw: .05, ln: .22, R: [-.06, .10, .50], B: [.02, .5, .85], fL: [.14, .02, .46, 0], hh: 0, e: 'q' }, { t: .80, ln: .58, hy: -.22, R: [-.04, -.30, .46], B: [.02, -.35, .93], fR: [-.16, .02, -.32, .5], e: 'lin' }, { t: 1.3 }, rest(l, 2.0)], { hit: [.66, .82, 26, 48], mv: [.56, .76, 1.1], track: .42, chain: 1.15, follow: 1 }),
+    kn_slam: G([{ t: .36, yaw: .45, tw: .45, ln: -.06, R: [.20, .30, .02], B: [.55, .55, -.60], hh: -.4, e: 'out' }, { t: .56, tw: .52, ln: -.10, R: [.22, .34, -.04], e: 'lin' }, { t: .70, yaw: .0, tw: .05, ln: .22, R: [-.06, .10, .50], B: [.02, .5, .85], fL: [.14, .02, .46, 0], hh: 0, e: 'q' }, { t: .80, ln: .58, hy: -.22, R: [-.04, -.30, .46], B: [.02, -.35, .93], fR: [-.16, .02, -.32, .5], e: 'lin' }, { t: 1.3 }, rest(l, 2.0)], { hit: [.66, .82, 26, 48], mv: [.56, .76, 1.1], track: .42, chain: 1.15, follow: 1 }),
     // 食い込んだ鋸を抜き、刃を相手の丈に合わせて、寸法を測り直す
     kn_fit: G([{ t: .30, ln: .44, hy: -.14, R: [-.06, -.24, .44], B: [.05, -.2, .97], hp: .2, e: 'io' }, { t: .62, ln: .10, hy: -.03, yaw: -.10, R: [-.10, .04, .44], B: [.0, 1, .05], hp: -.06, hh: .05, e: 'io' }, { t: 1.10, R: [-.10, .10, .46], hp: .06, e: 'io' }, { t: 1.55, R: [-.10, -.02, .46], hp: .18, e: 'io' }, { t: 1.75 }, rest(l, 2.2)], { open: [.12, 1.74], look: [.42, 1.62] }),
     // 灯を振り、返しで鍵束を伸ばして打つ

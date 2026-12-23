@@ -19,6 +19,7 @@ import { install as people } from './people.js';
 import { install as doors } from './doors.js';
 import { leave } from './high.js';
 import { dress } from './rule.js';
+import { probe } from './mure.js';
 import { DOOR, HOLD, LOADED, GRAVE, LAMP, POSE } from './moves_life.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), Q4 = THREE.Quaternion, I = Object.fromEntries(K.map((k, i) => [k, i])), cl = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a, b) => a + Math.random() * (b - a), UP = v(0, 1, 0);
 // 道具：握り方、当たる長さ、威力の倍率
@@ -109,7 +110,7 @@ guard: { tool: '', stand: POSE.spear, place: (f, J) => J.at,
 
   // ---- 気づく：見る・聞く。仕事の音で耳が塞がる間は聞こえない。0.3で手が止まり、0.6で顔が上がり、1で見つかる ----
   function notice(f, dt, ctx) {
-    const { P, T, W, near, angTo, wrap } = ctx, d = near(f, P); let g = 0; if (!P.dead && d < Math.max(26, f.eye + 2) && Math.abs(P.pos.y - f.pos.y) < (P.cl || P.gl ? 20 : f.J?.K.eye > 20 ? 14 : 5)) { const a = angTo(f, P), off = Math.abs(wrap(a - f.face - (f.buf[I.hh] ?? 0) * .8)), sp = Math.hypot(P.vx ?? 0, P.vz ?? 0), deaf = T - (f.loudT ?? -9) < .32; if (d < f.eye && off < (f.J?.K.eye > 20 ? 1.25 : 1.0) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5), P.pos.clone().setY(P.pos.y + 1.3), .1) > .97)) g += .35 + 2.0 * (1 - d / f.eye); if (!deaf) { if (sp > 4.4 && d < 9) g += 1.4 * (1 - d / 12); else if (sp > 1.6 && d < 3.8) g += .55; if (P.c?.hit && d < 9) g += 1.3; } if (d < 1.0 && Math.abs(P.pos.y - f.pos.y) < 2.5) g += 1.4; if (!deaf && P.cl) g += 1.5 * (ctx.hearHigh?.(f) ?? 0); }
+    const { P, T, W, near, angTo, wrap } = ctx, d = near(f, P); let g = 0; if (!P.dead && d < Math.max(26, f.eye + 2) * (P.pos.y - f.pos.y > 2.4 && !P.cl && !P.gl ? .5 : 1) && Math.abs(P.pos.y - f.pos.y) < (P.cl || P.gl ? 20 : f.J?.K.eye > 20 ? 14 : 5)) { const a = angTo(f, P), off = Math.abs(wrap(a - f.face - (f.buf[I.hh] ?? 0) * .8)), sp = Math.hypot(P.vx ?? 0, P.vz ?? 0), deaf = T - (f.loudT ?? -9) < .32; if (d < f.eye && off < (f.J?.K.eye > 20 ? 1.25 : 1.0) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5), P.pos.clone().setY(P.pos.y + 1.3), .1) > .97)) g += .35 + 2.0 * (1 - d / f.eye); if (!deaf) { if (sp > 4.4 && d < 9) g += 1.4 * (1 - d / 12); else if (sp > 1.6 && d < 3.8) g += .55; if (P.c?.hit && d < 9) g += 1.3; } if (d < 1.0 && Math.abs(P.pos.y - f.pos.y) < 2.5) g += 1.4; if (!deaf && P.cl) g += 1.5 * (ctx.hearHigh?.(f) ?? 0); }
     if (g > 0) { f.seen = { x: P.pos.x, y: P.pos.y, z: P.pos.z }; f.seenT = T; } f.sus = cl(f.sus + (g > 0 ? g : T - f.seenT > 1.2 ? -.28 : 0) * dt, 0, 1.2);
   }
   const say = (f, ctx, n, dB = -4) => ctx.A.play?.('v_soldier/' + n, { p: f.body.wp('head', v()), dB, r: f.vo });
@@ -156,10 +157,11 @@ guard: { tool: '', stand: POSE.spear, place: (f, J) => J.at,
         if (!f.c && (T - f.seenT > 5 || P.dead) || f.back) { leave(f); f.aggro = 0; f.back = 0; f.sus = 0; f.lost0 = 0; f.gaze = null; f.home_ = 1; } else return brain(f, dt, ctx, f.grip_ === 'long' ? { lo: .8, hi: 2.0, walk: 2.0, run: 3.8, side: .5, cd: [.8, 1.8] } : { lo: .5, hi: 1.5, walk: 2.1, run: 4.0, side: .55, cd: [.6, 1.6] });
       }
       if (!gate(f, ctx, J?.K.loud ? 130 : 64)) return; notice(f, dt, ctx); const h = f.grip_, up = f.cn === 'lf_up_' + h; let r = [0, 0];
-      if (f.cn === 'lf_see_' + h) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 5, dt); if (f.t > .8) { f.aggro = 1; f.cd = .1; f.c = null; f.cn = ''; f.gaze = null; for (const o of ctx.foes) if (o !== f && o.J && !o.dead && !o.aggro && near(o, f) < (J?.K === JOB.watch ? 30 : f.def?.site?.yose?.wake ?? 9)) { o.sus = Math.max(o.sus, .7); o.seen ??= { ...f.seen }; o.seenT = T; } } }
+      if (f.cn === 'lf_see_' + h) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 5, dt); if (f.t > .8) { f.aggro = 1; f.cd = .1; f.c = null; f.cn = ''; f.gaze = null; for (const o of ctx.foes) if (o !== f && o.J && !o.dead && !o.aggro && near(o, f) < (f.mu8?.type === 'kane' && !f.mu8.broke ? 0 : J?.K === JOB.watch ? 30 : f.def?.site?.yose?.wake ?? 9)) { o.sus = Math.max(o.sus, .7); o.seen ??= { ...f.seen }; o.seenT = T; } } }
       else if (f.sus >= 1 && f.seen && (up && f.t > (J?.K.deep ? 1.5 : .65) || d < 1.3 && !J?.K.deep)) { f.gaze = f.seen; f.play('lf_see_' + h); say(f, ctx, 'alert'); }
       else if (up) { f.gaze = f.seen; if (f.t > .55 && f.sus > .5) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 2.0, dt); } if (f.sus < .12 && f.t > 1.6) { f.c = null; f.cn = ''; f.gaze = null; f.st = J?.stand ?? J?.K.stand ?? f.st; f.home_ = 1; f.bl = .2; } }
       else if (f.sus >= .6) { f.halt = 0; f.gaze = f.seen; f.play('lf_up_' + h); say(f, ctx, 'idle', -10); }
+      else if (f.inv8 && f.sus < .3) { f.halt = 0; r = probe(f, dt, ctx) ?? [0, 0]; }
       else if (f.sus >= .3) { f.halt = 1; } // 手が止まる
       else if (J) { f.halt = 0; r = work(f, dt, ctx); }
       if (f.halt) { const k = f.t; finish(f, dt, ctx, 0, 0); if (f.c) f.t = k; return; } finish(f, dt, ctx, ...r);

@@ -10,6 +10,7 @@ import { SoftBody } from './rigs/soft.js';
 import { FlockBody } from './rigs/flock.js';
 import { RiderBody, loadMount } from './rigs/rider.js';
 import { addProjectile } from './foes.js';
+import { nearR, viewK } from './mure.js';
 import { STC, MC, CC } from './moves_creatures.js';
 import { install as jobs } from './creatures_jobs.js';
 import { install as beasts } from './creatures_beasts.js';
@@ -66,13 +67,13 @@ function run(f, dt, ctx) {
 }
 const tv = v();
 // ---------- 頭 ----------
-const REL = f => f.boss ? 1 : f.sc / (f.sc0 ?? f.sc); // 大きく置いた者は、間合いと踏み込みも同じだけ伸びる
+const REL = f => { const k = f.boss ? 1 : f.sc / (f.sc0 ?? f.sc); return Math.abs(k - 1) < .08 ? 1 : k; }; // 大きく置いた者は、間合いと踏み込みも同じだけ伸びる
 function pick(f, L, ctx) { const { P, near, angTo, wrap, T } = ctx, g = (near(f, P) - f.r - P.r) / REL(f), bh = Math.abs(wrap(angTo(f, P) - f.face)) > 1.9, o = L.filter(o => g >= o.near && g <= o.far && (!o.p || f.phase === o.p) && (o.q === 'behind' ? bh : !bh || o.any) && (!o.cool || T - (f.ct?.[o.c[0]] ?? -99) > o.cool) && (!o.if || o.if(f, ctx)) && (L.length < 3 || o.c.join() !== f.last)); if (!o.length) return null; let r = Math.random() * o.reduce((s, x) => s + x.w, 0); for (const x of o) if ((r -= x.w) <= 0) { f.last = x.c.join(); if (x.cool) (f.ct ??= {})[x.c[0]] = T; return x.c; } return null; }
 const busy = (f, ctx) => ctx.foes.filter(o => o !== f && !o.boss && !o.dead && (o.c?.hit || o.c?.cast || o.c?.shoot || o.c?.boom)).length;
 export function gate(f, ctx, far = 62) { far = Math.max(far, f.far8 ?? 0); const { P, W } = ctx, hid = !f.arena && !f.swims && f.home.y < W.tide - .35 && W.tide > 0; if (hid) { f.hid = true; f.body.root.visible = false; return false; } if (f.hid && !f.under) f.hid = false; const d = ctx.near(f, P); if (d > far) { f.body.root.visible = false; return false; } f.body.root.visible = !f.under; f.body.mesh.castShadow = d < 34; return true; }
 function sense(f, ctx) {
   const { P, W, near, angTo, wrap } = ctx, d = near(f, P); f.lookY = f.aggro || d < 11 ? cl(wrap(angTo(f, P) - f.face), -1.2, 1.2) : (f.lookY ?? 0) * .97;
-  if (!f.aggro && !P.dead && !f.passive) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < Math.max(4.2, f.r + 3)) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + Math.max(.8, f.h * .7)), P.pos.clone().setY(P.pos.y + 1.4), .1) > .96)) { f.aggro = 1; f.cd = Math.max(f.cd, .6); if (f.c?.idle) { f.from.set(f.buf); f.c = null; } ctx.A.growl?.(1.3 / Math.sqrt(f.sc), .35); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < 7) o.aggro = 1; } }
+  if (!f.aggro && !P.dead && !f.passive) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view * viewK(f, P) && s < 1.25 || d < nearR(f, ctx, Math.max(4.2, f.r + 3))) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + Math.max(.8, f.h * .7)), P.pos.clone().setY(P.pos.y + 1.4), .1) > .96)) { f.aggro = 1; f.cd = Math.max(f.cd, .6); if (f.c?.idle) { f.from.set(f.buf); f.c = null; } ctx.A.growl?.(1.3 / Math.sqrt(f.sc), .35); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < 7) o.aggro = 1; } }
   if (f.aggro && (P.dead || Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) > f.leash)) { f.aggro = 0; f.back = 1; }
 }
 /** 誰も見ていない時の暮らし：道を回る、ときどき自分の仕事をする */
@@ -84,7 +85,7 @@ function calm(f, dt, ctx, o) {
   f.face += Math.sin(ctx.T * .35 + f.ph0) * .10 * dt; return [0, 0];
 }
 const still = (f, dt, ctx) => { f.turn(ctx.angTo(f, ctx.P), f.tr, dt); return [0, 0]; };
-function space(f, dt, ctx, o) { const K8 = REL(f); if (K8 > 1.1 || K8 < .9) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P); f.turn(a - (f.offA ?? 0), f.tr, dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = (d > o.hi + (o.dash ?? 4) ? o.run : o.walk) * (f.mk ?? 1), si = d < o.hi + 3 ? o.side * f.or * (Math.sin(ctx.T * .6 + f.ph0) > -.3 ? 1 : 0) : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si]; }
+function space(f, dt, ctx, o) { const K8 = REL(f); if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P); f.turn(a - (f.offA ?? 0), f.tr, dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = (d > o.hi + (o.dash ?? 4) ? o.run : o.walk) * (f.mk ?? 1), si = d < o.hi + 3 ? o.side * f.or * (Math.sin(ctx.T * .6 + f.ph0) > -.3 ? 1 : 0) : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si]; }
 function finish(f, dt, ctx, vx, vz) {
   const { near, W, T, P } = ctx; for (const o of ctx.foes) if (o !== f && !o.dead && !o.under) { const q = near(f, o), m = f.r + o.r + .2; if (q < m && q > .01) { vx += (f.pos.x - o.pos.x) / q * 1.4; vz += (f.pos.z - o.pos.z) / q * 1.4; } }
   if (!f.boss && !f.swims && (W.raw?.(f.pos.x + vx * .3, f.pos.z + vz * .3) ?? 0) < W.tide - f.wade) vx = vz = 0; f.go(dt, vx, vz); if (f.arena) { const a = f.arena; f.pos.x = cl(f.pos.x, a.x - a.w + f.r, a.x + a.w - f.r); f.pos.z = cl(f.pos.z, a.z - a.l + f.r, a.z + a.l - f.r); }
@@ -167,7 +168,7 @@ def('slug', {
   make(ctx, d) {
     const f = spawn(ctx, d, { kind: 'slug', sc: 1.05, r: .42, h: .75, hp: 120, pz: 999, echo: 60, tough: 1, tr: .7, step: .1, view: 0, br: .8, swims: 1, body: (s, sc, t) => new SoftBody('c_slug', s, sc, { tint: t, grain: 4, gamt: .0012, sss: .3 }) }); f.bulk = 1; f.parts = ['head', 's2', 's4', 's6', 's8'].map(n => ({ p: v(), n, r: .32 * f.sc })); f.hold = () => { for (const q of f.parts) { f.body.wp(q.n, q.p); q.r = .32 * f.sc * (f.body.bulk ?? 1); } };
     f.onHit = h => { if (!f.dead && !f.c && ctx.T - (f.gt ?? -9) > 3) { f.gt = ctx.T; f.aggro = 1; f.play('spew'); } return h; }; f.cast = (k, tell) => { const F = FACE(f); for (const [r, a] of [[1.3, 0], [2.6, -.35], [2.6, .35], [3.7, 0]]) { const p = f.pos.clone().add(v(Math.sin(f.face + a) * r, .5, Math.cos(f.face + a) * r)); addProjectile({ k: 'zone', p, r: 1.0, tell, dm: 13 * f.dmg, ps: 20 }); } }; return f;
-  }, ai(f, dt, ctx) { const near = ctx.near(f, ctx.P); if (f.aggro && ctx.T - (f.gt ?? 0) > 9) f.aggro = 0; f.bulk = ctx.W.tide > 1 ? 1.75 : 1; f.r = .42 * f.sc * (f.body.bulk ?? 1); brain(f, dt, ctx, { lo: 0, hi: 1.2, walk: .28, run: .34, side: 0, cd: [2.5, 4], roam: 6, chores: ['drink'], cone: .5 }); }
+  }, ai(f, dt, ctx) { const near = ctx.near(f, ctx.P); if (!f.dead && !f.c && !ctx.P.dead && near < f.r + 2.4 && ctx.T - (f.gt ?? -9) > 5) { f.gt = ctx.T; f.aggro = 1; f.play('spew'); } if (f.aggro && ctx.T - (f.gt ?? 0) > 9) f.aggro = 0; f.bulk = ctx.W.tide > 1 ? 1.75 : 1; f.r = .42 * f.sc * (f.body.bulk ?? 1); brain(f, dt, ctx, { lo: 0, hi: 1.2, walk: .28, run: .34, side: 0, cd: [2.5, 4], roam: 6, chores: ['drink'], cone: .5 }); }
 });
 // 舟虫：倒れた者へ集まって食べ、潮の前に高い側へ逃げる。強い踏み込みで散る。芯の大きな一匹だけに刃が効く
 def('funamushi', {

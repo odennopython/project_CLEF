@@ -8,6 +8,9 @@ import { plant } from './feet.js';
 import { MF, STF, COMBOS, FROZEN, FLIGHT, WASH } from './moves_foes.js';
 import * as HIGH from './high.js';
 import { rules } from './rule.js';
+import * as MURE from './mure.js';
+import { HOLD } from './moves_life.js';
+import { install as lords } from './lords.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), v = () => new V3();
 let G = null, MT = null, C = null, shots = [], pillars = [], beams = [], blocks = null;
 
@@ -34,7 +37,7 @@ const loadProps = () => props ??= Promise.all([fetch('assets/foeprops.json').the
 export const load = k => Promise.all([loadProps(), HAVE.has(k) ? 0 : loadChar(k).then(() => HAVE.add(k))]);
 export async function register(ctx) {
   C = ctx; Object.assign(ctx.M, MF); Object.assign(ctx.ST, STF); ctx.push ??= push; ctx.bodyForces ??= bodyForces; ctx.high ??= (f, dt) => HIGH.high(f, dt, ctx); ctx.hearHigh ??= f => HIGH.hear(f, ctx);
-  HIGH.setup({ shot: o => addProjectile(o), stone: k => { const m = new THREE.Mesh(G.rock, MT.prop); m.scale.setScalar(k); m.castShadow = true; C.R.scene.add(m); return m; } });
+  MURE.setup({ glow: () => glowTex(), finish, stand: f => HOLD[f.grip_] ?? f.st, get G() { return G; }, get MT() { return MT; } }); HIGH.setup({ shot: o => addProjectile(o), stone: k => { const m = new THREE.Mesh(G.rock, MT.prop); m.scale.setScalar(k); m.castShadow = true; C.R.scene.add(m); return m; } });
   MT = { string: new THREE.MeshBasicMaterial({ color: 0x8d8674 }), core: new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6), fog: false }), salt: arMat('salt') };
   G = {};
   G.disc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2); G.col = new THREE.CylinderGeometry(1, 1.15, 1, 24, 1, true).translate(0, .5, 0); G.bit = new THREE.BoxGeometry(1, 1, 1, 2, 3, 2).toNonIndexed(); { const p = G.bit.attributes.position, jt = (x, y, z, k) => Math.sin(x * 41.3 + y * 17.7 + z * 29.1 + k) * .07; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 - (y + .5) * .42; p.setXYZ(i, x * w + jt(x, y, z, 1) + (y > .4 ? x * .1 : 0), y + .3 + jt(x, y, z, 3) + (y > .4 ? (x + z * .6) * .32 : 0), z * w + jt(x, y, z, 5)); } G.bit.computeVertexNormals(); const nn = G.bit.attributes.normal, a = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) a.set([nn.getX(i), nn.getY(i), nn.getZ(i), Math.min(1, .35 + Math.max(0, p.getY(i)) * .9)], i * 4); G.bit.setAttribute('nao', new THREE.BufferAttribute(a, 4)); }
@@ -97,8 +100,8 @@ function stepShot(o, dt) {
 const _m = new THREE.Matrix4(), _q = new Q4(), _e = new THREE.Euler(), _s = v(), _p = v();
 function drawBlocks() { let n = 0; for (const o of shots) if (o.k === 'spike' && o.up > 0) { const N = o.stand ? 9 : 6; for (let i = 0; i < N && n < 240; i++) { const r = x => { const y = Math.sin(o.seed * 13.7 + i * 47.3 + x * 91.1) * 43758.5; return y - Math.floor(y); }, a = i * 2.4 + r(1), q = o.r * .62 * Math.sqrt(i / N), h = (o.stand ? 2.7 : 1.7) * (1 - .55 * i / N) * (.75 + r(2) * .5) * o.up, w = o.r * (o.stand ? .46 : .30) * (.7 + r(3) * .6); _e.set((r(4) - .5) * .5 + Math.cos(a) * q * .5, r(5) * 3, (r(6) - .5) * .5 - Math.sin(a) * q * .5); blocks.setMatrixAt(n++, _m.compose(_p.set(o.p.x + Math.sin(a) * q, o.p.y - .15, o.p.z + Math.cos(a) * q), _q.setFromEuler(_e), _s.set(w, h, w))); } } blocks.count = n; if (n) blocks.instanceMatrix.needsUpdate = true; }
 export function update(dt, ctx) {
-  HIGH.stepRoutes(ctx); rules(dt, ctx);
-  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LIFE.update(dt, ctx); const P = ctx.P;
+  HIGH.stepRoutes(ctx); MURE.tick(dt, ctx); rules(dt, ctx);
+  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LORDS.update(dt, ctx); LIFE.update(dt, ctx); const P = ctx.P;
   for (const p of pillars) { const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), m = p.r + P.r; if (d < m && d > .01) { P.pos.x += (P.pos.x - p.x) / d * (m - d); P.pos.z += (P.pos.z - p.z) / d * (m - d); } }
   if (P.mark > ctx.T && !P.dead) { if (Math.random() < dt * 22) { const a = ctx.rnd(0, 6.28); ctx.FX.add({ x: P.pos.x + Math.sin(a) * .5, y: P.pos.y + ctx.rnd(.1, 1.2), z: P.pos.z + Math.cos(a) * .5 }, { x: 0, y: 1.1, z: 0 }, [4, 2.6, 1, 1], .035, .9, .5); } } else P.mark = 0;
 }
@@ -120,14 +123,14 @@ function cloth(ctx, f) {
 let bits = [];
 function shatter(ctx, at, r, n, mat, up = 2.4) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(G.rock, mat), a = i * 2.4 + ctx.rnd(0, .6), q = ctx.rnd(.3, 1) * r, s = ctx.rnd(.10, .34); m.scale.set(s, s * ctx.rnd(.5, 1.3), s * ctx.rnd(.5, 1)); m.position.set(at.x + Math.sin(a) * q, at.y + ctx.rnd(.2, 1.5), at.z + Math.cos(a) * q); m.rotation.set(a, a * 2, 0); m.castShadow = true; ctx.R.scene.add(m); bits.push({ m, v: v(Math.sin(a) * ctx.rnd(1, 3.6), ctx.rnd(.2, up), Math.cos(a) * ctx.rnd(1, 3.6)), w: ctx.rnd(4, 12), t: ctx.rnd(1.6, 2.8), s: m.scale.clone() }); } ctx.dust(at, 14, 1.2); }
 function stepBits(dt) { bits = bits.filter(b => { b.t -= dt; b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); const y = gy(b.m.position.x, b.m.position.z, b.m.position.y + 1) + b.s.y * .2; if (b.m.position.y < y) { b.m.position.y = y; b.v.set(b.v.x * .4, Math.abs(b.v.y) > 1.5 ? -b.v.y * .28 : 0, b.v.z * .4); b.w *= .4; } b.m.rotation.x += b.w * dt; b.m.rotation.z += b.w * .6 * dt; if (b.t < .7) b.m.scale.copy(b.s).multiplyScalar(Math.max(.01, b.t / .7)); if (b.t <= 0) { C.R.scene.remove(b.m); return false; } return true; }); }
-export function clear() { HIGH.reset(); for (const b of bits) C?.R.scene.remove(b.m); bits = []; LIFE.clear(); shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
+export function clear() { HIGH.reset(); MURE.reset(); LORDS.clear(); for (const b of bits) C?.R.scene.remove(b.m); bits = []; LIFE.clear(); shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
 
 // ---------- 水と押し（どの種類の敵からも使う） ----------
 // 敵は出身の高さで消えない。いま立っている所の深さだけで決まる：0.35m超で遅い、0.7m超で近くの高い所へ逃げる、1.3m超で3.3秒で沈む。
 //  使い方：足の速さ(vx,vz)を決めた後、go の直前に [vx,vz] = bodyForces(f, dt, ctx, vx, vz) を挟む。f.fleeing の間は新しい技を出さない
 //  f.water で種類ごとに変えられる（潜りだけは水の者なので逃げも沈みもしない）
 export const WATER = { slow: .35, k: .6, flee: .7, drown: 1.3, secs: 3.3 };
-export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, mura_chichi: 1.4, mura_haha: 1.2, mura_ami: .9, mura_kan: 1.3, mura_kagi: 1, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
+export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, mura_chichi: 1.4, mura_haha: 1.2, mura_ami: .9, mura_kan: 1.3, mura_kagi: 1, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5, boss_ashi_yaso: 3.5, boss_oto_mizukagami: 2.6, boss_kuro_kagura: 7, boss_sake_uro: 6, boss_shimo_shigure: 3, boss_ashi_orusu: 8 };
 const depthAt = (ctx, x, z, y) => { const g = ctx.W.ground(x, z, y); return ctx.waterDepth({ x, y: g, z }); };
 // 押す。dir は向き（ラジアン、+z が 0）か Vector3。重さで減り、崩れている間は 2.5倍。返り値は実際に押す距離(m)
 export function push(f, dir, metres) { const a = typeof dir === 'number' ? dir : Math.atan2(dir.x, dir.z), m = metres / (f.mass ?? MASS[f.kind] ?? 1) * (f.open ? 2.5 : 1); if (f.dead || f.under) return 0; const p = f.pushed ??= { x: 0, z: 0 }; p.x += Math.sin(a) * m; p.z += Math.cos(a) * m; return m; }
@@ -179,7 +182,7 @@ const strap = (f, main, parts, len, k = 1) => { f.body.arm(main[0], main[1], k, 
 // ---------- 技の進行 ----------
 const rndp = d => ((Math.abs(d.x * 7.3 + d.z * 3.1) % 1) * 2.9);
 // 種類の本来の大きさに対する倍率。大きく置いた者は、間合い・踏み込み・叩きつけの届く所も同じだけ伸びる
-const REL = f => f.boss ? 1 : f.sc / (f.sc0 ?? f.sc);
+const REL = f => { const k = f.boss ? 1 : f.sc / (f.sc0 ?? f.sc); return Math.abs(k - 1) < .08 ? 1 : k; };
 const FACE = f => v().set(Math.sin(f.face), 0, Math.cos(f.face));
 function run(f, dt, ctx) { // 技の間の向き直り・前進・出来事。戻り値は速度
   const { P, inW, clamp, wrap, angTo, near, A } = ctx, c = f.c, a = angTo(f, P), d = near(f, P); let vx = 0, vz = 0;
@@ -195,8 +198,9 @@ function run(f, dt, ctx) { // 技の間の向き直り・前進・出来事。�
   if (c.chain && f.t > c.chain && f.comb?.length) f.play(f.comb.shift());
   if (c.open) f.open = inW(f.t, c.open) ? 1 : 0; return [vx, vz];
 }
+const SHOOT = {}; // 主が持ち込む飛び道具（lords.js）
 function shoot(f, kind, ctx) {
-  const { P, clamp, near, A } = ctx;
+  const { P, clamp, near, A } = ctx; if (SHOOT[kind]) return SHOOT[kind](f, ctx);
   if (kind === 'rock') { const p = f.body.wp('handL', v()), to = P.pos.clone(), T = clamp(near(f, P) / 13, .75, 1.5); to.y = gy(to.x, to.z, to.y + 1); A.swing?.(2, .8); addProjectile({ k: 'rock', p, to, T, H: 1.6 + T * 1.6 }); addProjectile({ k: 'zone', kind: 'rock', p: to, r: 1.8, tell: T, dm: 30 * f.dmg, ps: 62 }); return; }
   const p = f.body.wp('handL', v()), d = Math.max(2, near(f, P)), sp = 27, T = d / sp, q8 = P.gl ? HIGH.ahead(P, T) : null, vy = ((q8?.y ?? P.pos.y + 1.15) - p.y) / T + 2.5 * T, ya = q8 ? Math.atan2(q8.x - p.x, q8.z - p.z) : f.face; A.swing?.(1.6, .45); for (const o of kind === 'fan' ? [-.24, 0, .24] : [0]) { const a = ya + o; addProjectile({ k: 'arrow', p, v: v().set(Math.sin(a) * sp, vy, Math.cos(a) * sp), dm: (kind === 'fan' ? 16 : 22) * f.dmg, ps: 26 }); }
 }
@@ -230,23 +234,24 @@ function gate(f, ctx, far = 64) { // 遠い敵は止める
 }
 function sense(f, ctx) {
   if (!f.aggro && ctx.P.cl) { f.ear = Math.max(0, (f.ear ?? 0) + (HIGH.hear(f, ctx) * 1.1 - .25) * (f.hdt ?? .016)); if (f.ear > 1) { f.ear = 0; f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); } } // 頭の上で、壁を掻く音がする
-  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < 4.2 && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < (P.gl ? 24 : 9) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < (f.def?.site?.yose?.wake ?? 7)) o.aggro = 1; } }
+  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view * MURE.viewK(f, P) && s < 1.25 || d < MURE.nearR(f, ctx, 4.2) && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < (P.gl ? 24 : 9) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); if (f.mu8?.type !== 'kane' || f.mu8.broke) for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < (f.def?.site?.yose?.wake ?? 7)) o.aggro = 1; } }
   if (f.aggro && (P.dead || Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) > (f.def?.site?.yose?.leash ?? (f.kind === 'archer' ? 26 : 36)))) f.aggro = 0, f.back = 1;
 }
 function calm(f, dt, ctx) { // 戻る・見回る
+  { const r = MURE.probe(f, dt, ctx); if (r) return r; }
   const { T } = ctx, go = (x, z, sp) => { const hx = x - f.pos.x, hz = z - f.pos.z, l = Math.hypot(hx, hz); if (l < .8) return null; f.turn(Math.atan2(hx, hz), 3.5, dt); return [hx / l * sp, hz / l * sp]; };
   if (f.back) { const r = go(f.home.x, f.home.z, 1.9 * Math.sqrt(f.sc)); if (r) return r; f.back = 0; f.hp = f.max; } if (f.path?.length) { const p = f.path[f.pi ??= 0], r = go(p[0], p[1], 1.1 * Math.sqrt(f.sc)); if (r) return r; f.pi = (f.pi + 1) % f.path.length; } f.face += Math.sin(T * .35 + f.ph0) * .12 * dt; return [0, 0];
 }
 // 背に居座られたら（1.4秒）、足を踏み替えて速く振り向く
 function space(f, dt, ctx, o) { // 間合いの取り方。lo..hi に入ろうとし、入ったら回り込む
-  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P), K8 = REL(f); if (K8 > 1.1 || K8 < .9) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : o.walk, si = d < o.hi + 3 ? o.side * f.or : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
+  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P), K8 = REL(f); if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : o.walk, si = d < o.hi + 3 ? o.side * f.or : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
 }
 function finish(f, dt, ctx, vx, vz) {
   const { near, T } = ctx; for (const o of ctx.foes) if (o !== f && !o.dead && !o.under) { const q = near(f, o), m = f.r + o.r + .2; if (q < m && q > .01) { vx += (f.pos.x - o.pos.x) / q * 1.4; vz += (f.pos.z - o.pos.z) / q * 1.4; } }
   // 自分からは深みへ踏み込まない。技の勢いと、押されたときは入る（誘って落とせる）
   if (!f.c && f.kind !== 'diver' && Math.hypot(vx, vz) > .05) { const l = Math.hypot(vx, vz), n = depthAt(ctx, f.pos.x + vx / l * (.6 + f.r), f.pos.z + vz / l * (.6 + f.r), f.pos.y + 1); if (n > .6 && n > (f.depth ?? 0)) vx = vz = 0; }
   // 縁の上で待つ者は、仲間に押されても踏み外さない。間合いを取って下がる足も、崖の縁で止まる
-  if (f.cn !== f.clips?.hurt && f.cn !== 's_wall' && f.aggro && f.hi?.role !== 'round' && (ctx.P.pos.x - f.pos.x) * vx + (ctx.P.pos.z - f.pos.z) * vz < .3 * ctx.near(f, ctx.P) * Math.hypot(vx, vz) && HIGH.brink(ctx.W, f, vx, vz, 1.5)) vx = vz = 0;
+  if (f.cn !== f.clips?.hurt && f.cn !== 's_wall' && f.aggro && f.hi?.role !== 'round' && f.hi?.role !== 'down' && (ctx.P.pos.x - f.pos.x) * vx + (ctx.P.pos.z - f.pos.z) * vz < .3 * ctx.near(f, ctx.P) * Math.hypot(vx, vz) && HIGH.brink(ctx.W, f, vx, vz, 1.5)) vx = vz = 0;
   if (f.hi?.role === 'edge') { const l = Math.hypot(vx, vz); if (l > .02 && f.pos.y - gy(f.pos.x + vx / l * .32, f.pos.z + vz / l * .32, f.pos.y) > 1) vx = vz = 0; }
   [vx, vz] = bodyForces(f, dt, ctx, vx, vz); if (f.dead) return; f.go(dt, vx, vz); if (f.arena) { const a = f.arena; f.pos.x = ctx.clamp(f.pos.x, a.x - a.w + f.r, a.x + a.w - f.r); f.pos.z = ctx.clamp(f.pos.z, a.z - a.l + f.r, a.z + a.l - f.r); }
   f.anim(dt, thrash(f, T)); ctx.atkFoe(f, f.c); if (f.trail && !ctx.inW(f.t, f.c?.hit) && !ctx.inW(f.t, f.c?.hit2)) f.trail.push(false, f.body.mid, f.body.tip); queue(f, ctx); if (T - (f.pzT ?? 0) > 4) f.poise = f.pz; if (f.guard !== undefined && T - (f.gT ?? 0) > 3) f.guard = Math.min(f.gmax, f.guard + 30 * dt); if (f.open && !f.c?.open) f.open = 0; if (f.wake) { f.wake = 0; if (f.c?.open) f.t = f.c.len - .7; }
@@ -254,7 +259,7 @@ function finish(f, dt, ctx, vx, vz) {
 function brain(f, dt, ctx, o) {
   if (!gate(f, ctx)) return; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
   if (!f.boss && f.sc < 1.6 && f.kind !== 'diver' && (r = HIGH.high(f, dt, ctx))) return finish(f, dt, ctx, ...r);
-  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && HIGH.busy(ctx, f) < (f.def?.site?.yose?.atk ?? 2)) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
+  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && HIGH.busy(ctx, f) < MURE.limit(f, f.def?.site?.yose?.atk ?? 2)) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
   finish(f, dt, ctx, ...r);
 }
 const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.4 * f.sc), ctx.P.pos.clone().setY(ctx.P.pos.y + 1.2), .08) > .96;
@@ -373,6 +378,9 @@ export const FOES = {
   }
 };
 export const LIFE = life({ glow: () => glowTex(), loadChar, FOES, get G() { return G; }, get MT() { return MT; }, spawn, rig, strap, child, brain, gate, finish, bodyForces, gy, FACE, shatter, loadProps, HAVE });
+export const __pillars = () => pillars; // 検査が、立っている石を見るため
+const LORDS = lords({ FOES, spawn, strap, rig, run, space, act, finish, FACE, gy, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, SHOOT, get G() { return G; }, get MT() { return MT; } });
+for (const k in FOES) if (FOES[k].mesh8) Object.assign(FOES[k], { ready: () => HAVE.has(FOES[k].mesh8) && HAVE.has('props'), load: () => load(FOES[k].mesh8) });
 for (const k in FOES) if (!FOES[k].load) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
 let _str, _gt; const STR = () => _str ??= new THREE.BoxGeometry(1, 1, 1);
 function glowTex() { if (_gt) return _gt; const n = 64, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = (i % n + .5) / n * 2 - 1, y = ((i / n | 0) + .5) / n * 2 - 1, k = Math.max(0, 1 - Math.hypot(x, y)) ** 2.4 * 255; a.set([k, k, k, 255], i * 4); } _gt = new THREE.DataTexture(a, n, n); _gt.needsUpdate = true; _gt.magFilter = _gt.minFilter = THREE.LinearFilter; return _gt; }
