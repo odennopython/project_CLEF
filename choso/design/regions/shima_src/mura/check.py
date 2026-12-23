@@ -2,8 +2,11 @@
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from land import *; import view, heapq, json
 save()
-solid=(HB-H>.5)|(HOUSE>0); BR=np.full((nz,nx),-99.)
+_h=HOUSES['魚を干す女']; _c,_s=math.cos(_h['a']),math.sin(_h['a']); _u=(X-_h['x'])*_c-(Z-_h['z'])*_s; _w=(X-_h['x'])*_s+(Z-_h['z'])*_c-_h['fd']/2
+solid=(HB-H>.5)|(HOUSE>0)|((_u>-2.1)&(_u<2.8)&(abs(_w-3.19)<.17))|((_u>-1)&(_u<2.7)&(_w>0)&(_w<.1)); # 家8の向かいの干し棚
+BR=np.full((nz,nx),-99.)
 for nm,a,b,c,e,k,y in BRIDGES: L=math.hypot(c-a,e-b); u=((X-a)*(c-a)+(Z-b)*(e-b))/L; vv=abs((X-a)*(e-b)-(Z-b)*(c-a))/L; BR=np.where((u>-.6)&(u<L+.6)&(vv<k/2),y,BR)
+_h=HOUSES['魚を干す女']; _c,_s=math.cos(_h['a']),math.sin(_h['a']); _u=(X-_h['x'])*_c-(Z-_h['z'])*_s; _v=(X-_h['x'])*_s+(Z-_h['z'])*_c-(_h['fd']/2+.62); BR=np.where((abs(_v)<.6)&(_u>-2.07)&(_u<2.7),_h['y']-2.5*(1-np.clip((_u+2.07)/3.22,0,1)),BR) # 家8の外階段（箱の足場と同じ形）
 F_=np.maximum(H,BR); free=distance_transform_edt(~solid)*ST; walk=free>.36
 def route(P,avoid=None):
     """今の歩ける坂の決まり（1mで1.25mまで上がれる）で、いちばん短い道"""
@@ -51,3 +54,21 @@ print('槌の音（距離・間に入る壁・見込み）')
 for nm,x,z in[('堰',-13.4,46.5),('分かれ目',-10,35.8),('井戸の広場',-3,20.6),('父の庭',3.2,23.8),('中の道',4,35.2),('下の道',4,43.9),('舟の段',8,50),('橋',15.8,20.4),('くぐり路地の上',.6,9.6),('上の道の西',-12,10.4),('長の段',-13,3.6),('墓',-15,-8),('干し場',30,9),('折り返し',8.6,5.4),('滝の上',14,-11.6)]:
     y=float(at(F_,x,z))+1.6; d=math.hypot(x-FATHER[0],z-FATHER[1]); t=np.linspace(.03,.97,80); b=at(HB,x+(FATHER[0]-x)*t,z+(FATHER[1]-z)*t)>y+(19.8-y)*t; walls=int((np.diff(np.r_[0,b.astype(int)])>0).sum()); db=-20*math.log10(max(d,2)/2)-4*min(walls,3); print(f'  {nm}　{d:.0f}m　壁{walls}　{db:.0f}dB')
 a=(np.abs(H-E0)); print('動かす土', f'切る {float(((E0-H).clip(0)).sum()*ST*ST):.0f}m3　盛る {float(((H-E0).clip(0)).sum()*ST*ST):.0f}m3')
+print('戸に着けるか（どの戸も、外側1m以内まで表の道から歩ける事）')
+from collections import deque
+s=(round((IN[1]-Z0)/ST),round((IN[0]-X0)/ST)); V={s}; Q=deque([s])
+while Q:
+    q=Q.popleft()
+    for i,j in((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1)):
+        r=(q[0]+i,q[1]+j)
+        if r in V or not(0<=r[0]<nz and 0<=r[1]<nx) or not walk[r]: continue
+        up=F_[r]-F_[q]
+        if up>math.hypot(i,j)*ST*1.25+.02 or up<-1.2: continue
+        V.add(r); Q.append(r)
+vz,vx=np.array(sorted(V)).T; vx=X0+vx*ST; vz=Z0+vz*ST; vy=F_[tuple(np.array(sorted(V)).T)]; n=ng=0
+for h in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'houses.json')))['houses']:
+    ds=h.get('doors') or ([h['door']] if h.get('door') else [])
+    for d in ds:
+        x,z,a=(d['x'],d['z'],d['a']) if isinstance(d,dict) else d[:3]; x+=1150; z-=1960; x+=math.sin(a)*.7; z+=math.cos(a)*.7
+        y=h.get('floor',h.get('y')); m=np.where(abs(vy-y)<.9,np.hypot(vx-x,vz-z),99).min(); n+=1; ng+=m>1; print('  '+('○' if m<=1 else '×'),h.get('name',h.get('id')),f'{m:.1f}m')
+print(f'戸 {n-ng}/{n}')

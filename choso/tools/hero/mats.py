@@ -85,15 +85,17 @@ def eye(p): common(p); v=nv(p.p,.012,1.4,71); col=mix(f3(.16,.13,.09),f3(.045,.0
 def flesh(p):
     """生きた人の肌：潮焼け、鼻と耳の赤み、目の下の隈、無精髭、割れた手。cfg['face']=(M,t) で下地の座標へ戻す"""
     common(p); P=p.p; w=p.n; hh=tri('leather_white','h',.075,P,w); hh=(hh-hh.mean())/(hh.std()+1e-6); d=lum(tri('fabric_leather_02','d',.16,P,w)); d=d/d.mean(); c=p.cfg; nm=p.name[p.part]
-    col=mix(f3(.285,.175,.122),f3(.185,.112,.082),sm(-.9,1.3,p.mid)); col=mix(col,f3(.215,.165,.145),sm(.1,1.6,p.big+.4*p.fin)*.55); col=col*np.clip(d,.6,1.5)[:,None]**.45; rough=.50+.05*p.gr
+    col=mix(f3(.225,.163,.130),f3(.148,.106,.086),sm(-.9,1.3,p.mid)); col=mix(col,f3(.165,.143,.135),sm(.1,1.6,p.big+.4*p.fin)*.60); col=col*np.clip(d,.6,1.5)[:,None]**.45; rough=.68+.05*p.gr
     red=np.zeros(len(P),np.float32); fc=nm=='face'
     if 'face' in c:
         M_,t_=c['face']; q=((P-t_.astype(np.float32))@np.linalg.inv(M_).T.astype(np.float32)); x,y,z=q.T; ax=np.abs(x); e=lambda a,b,rx,ry:np.exp(-((ax-a)/rx)**2-((y-b)/ry)**2)*(z>.03)*fc
-        red=(.9*e(0,1.538,.016,.013)+.55*e(.050,1.548,.020,.016)+.9*fc*sm(.072,.082,ax)*(y>1.52)*(z<.05)+.35*e(0,1.60,.05,.02)).astype(np.float32); bag=(e(.034,1.5545,.017,.0065)+.55*e(.020,1.575,.008,.010)).astype(np.float32); lip=(e(0,1.5035,.024,.0062)).astype(np.float32); lid=(e(.0335,1.5715,.0165,.0052)).astype(np.float32)
-        col=mix(col,col*f3(.62,.50,.56),bag*.85); col=mix(col,f3(.205,.098,.085),lip*.75); col=mix(col,f3(.27,.105,.085),lid*.55); rough=rough-.10*lip-.08*(red>.4)
+        red=(.85*e(0,1.538,.015,.012)+.18*e(.050,1.548,.016,.012)+.8*fc*sm(.072,.082,ax)*(y>1.52)*(z<.05)).astype(np.float32); bag=(e(.034,1.5545,.017,.0065)+.55*e(.020,1.575,.008,.010)).astype(np.float32); lip=(e(0,1.5035,.024,.0062)).astype(np.float32); lid=(e(.0335,1.5715,.0165,.0052)).astype(np.float32)
+        col=mix(col,col*f3(.62,.50,.56),bag*.85); col=mix(col,f3(.205,.098,.085),lip*.75); col=mix(col,f3(.215,.095,.082),lid*.50); rough=rough-.12*lip-.25*(e(0,1.562,.0065,.026)+.65*e(0,1.625,.034,.018))
         n1=nv(P,.026,.7,81,(1,1,1)); n2=nv(P,.010,.5,82); br=sm(1.532,1.512,y)*sm(1.405,1.445,y)*sm(-.005,.03,z)*sm(.075,.055,ax)*fc*(1-.9*lip); st=np.clip(br*(.42+.5*sm(.2,1.3,n1+.8*n2)),0,1); col=mix(col,mix(f3(.075,.070,.066),f3(.33,.32,.30),sm(.5,1.4,n2)),st*c.get('stubble',.8)); 
         yb=1.594+.0040*c.get('worry',1.)*(1-np.clip((ax-.010)/.03,0,1)*2.4); bm=np.exp(-((y-yb)/.0040)**2)*sm(.006,.012,ax)*sm(.054,.042,ax)*(z>.05)*fc; col=mix(col,mix(f3(.040,.035,.030),f3(.22,.21,.20),sm(.6,1.6,n1)),np.clip(bm*(.85+.6*sm(-.5,1,nv(P,.014,.6,83,(1,2.4,1)))),0,.95)); sc=sm(1.60,1.635,y+np.maximum(0,-z)*.55)*fc; col=mix(col,col*f3(.72,.74,.78),sc*.5)
-    col=mix(col,f3(.31,.120,.090),np.clip(red,0,1)*.62); spots=sm(1.2,2.0,p.gr+.6*p.fin); col=mix(col,f3(.105,.058,.038),spots*.5); vein=np.exp(-(np.abs(nv(P,.12,1.5,23))/.05))*(1-fc)*sm(-.4,1,nv(P,.4,2.,24)); col=mix(col,f3(.13,.125,.135),vein*.35)
+    
+    if 'kn' in c: D_=cKDTree(np.array(c['kn'])).query(P,workers=3)[0].astype(np.float32); red=red+.60*np.exp(-(D_/.0125)**2)*(1-fc)
+    col=mix(col,f3(.245,.108,.088),np.clip(red,0,1)*.58); spots=sm(1.2,2.0,p.gr+.6*p.fin); col=mix(col,f3(.105,.058,.038),spots*.5); vein=np.exp(-(np.abs(nv(P,.12,1.5,23))/.05))*(1-fc)*sm(-.4,1,nv(P,.4,2.,24)); col=mix(col,f3(.13,.125,.135),vein*.35)
     hr=nm=='handR'; ck=np.exp(-np.abs(nv(P,.050,1.3,91))/.055)*sm(-.5,.7,nv(P,.09,1.5,92))*hr; col=mix(col,f3(.150,.018,.014),np.clip(ck*1.1,0,.95)); rough=rough-.18*ck; kn=np.isin(nm,('handL','handR','footL','footR')); col=mix(col,f3(.060,.045,.034),kn*sm(-.2,1.6,p.fin+.5*p.gr+1.2*p.cav)*.55)
     edge=sm(.12,.5,p.c2); col=mix(col,col*1.18,edge*.5); col=mix(col,f3(.060,.026,.020),p.cav*.60); sl=p.salt*c.get('saltk',.4)*(.10+.75*sm(.1,.9,p.cav)*sm(-.2,1.2,p.fin))*(1-.8*fc); col=mix(col,f3(.42,.40,.37),np.clip(sl,0,.5)); rough=rough+.2*sl
     return col,rough,0*rough,.00010*hh+.00004*p.gr-.00055*ck,1-.30*p.cav

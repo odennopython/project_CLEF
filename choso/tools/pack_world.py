@@ -109,7 +109,7 @@ for rid,m,den,y0,y1,n0,n1_,sr,sink,cl,tilt in SC:
 # 崖：急な斜面に、走査した岩肌を斜面の向きへ立てて埋める
 CL=[k for k in('cliff_a','face_a','face_b','cliff_b') if k in MOD]
 if CL:
-    import pickle; RC=np.random.default_rng(78); KC=ROOT+'/build/cliff_last.pkl'; old=pickle.load(open(KC,'rb')) if RECT and os.path.exists(KC) else None; BX=lambda x,z:(x>RECT[0]-24)&(x<RECT[2]+24)&(z>RECT[1]-24)&(z<RECT[3]+24)   # 区画だけの時は、その外の崖は前回の置き方を使う
+    import pickle; RC=np.random.default_rng(78); KC=(OUT if TRY else ROOT+'/build')+'/cliff_last.pkl'; old=pickle.load(open(KC,'rb')) if RECT and os.path.exists(KC) else None; BX=lambda x,z:(x>RECT[0]-24)&(x<RECT[2]+24)&(z>RECT[1]-24)&(z<RECT[3]+24)   # 区画だけの時は、その外の崖は前回の置き方を使う
     foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
     for v in I[:nb]:
         c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
@@ -136,7 +136,7 @@ if CL:
     for c in new: add(*c,2)
     for c in CF.plates(raw,GE,MOD): add(*c,2)
     for c in CF.talus(raw,MOD): add(*c)
-    if not TRY: pickle.dump(new,open(KC+'.tmp','wb')); os.replace(KC+'.tmp',KC)
+    pickle.dump(new,open(KC+'.tmp','wb')); os.replace(KC+'.tmp',KC)
     log('崖の候補',n_,'採用',nc)
     cnt['崖']=nc
     # 崖下の崩れ石：すぐ上（12m 以内）に急な面があり、足もとが緩い所。崖に近いほど大きく、離れるほど細かい

@@ -4903,7 +4903,7 @@ def vtop(m,L_,top,seed,t=VT,rough=0,n=14):
     if rough:
         for i in range(rough):
             x=r.uniform(-L_/2+.15,L_/2-.15); s=r.uniform(.12,.26); m.push(Tr(x,top(x)-s*.35,r.uniform(-.13,.13)),Ry(r.uniform(0,6.28))); m.scan('mossrock' if i%2 else 'greyrock',(s*1.4,s*.85,s*1.05),sel=i,near=1); m.S.pop()
-def jambs(m,o,seed,t=VT,proud=.045,mat='stone',lintel='timber',sill=False,base=0,relieve=True):
+def jambs(m,o,seed,t=VT,proud=.066,mat='stone',lintel='timber',sill=False,base=0,relieve=True):
     """開口の額縁。長い石と短い石を交互に積み、上に一本の楣。壁の両面に少しずつ出る"""
     r=rng(seed+31); x0,x1,y0,y1=o; w=x1-x0
     for s,X in((-1,x0),(1,x1)):
@@ -4912,7 +4912,7 @@ def jambs(m,o,seed,t=VT,proud=.045,mat='stone',lintel='timber',sill=False,base=0
             h=r.uniform(.20,.34); h=y1-y if y+h>y1-.12 else h; wd=(.27 if k%2 else .155)*r.uniform(.9,1.1); p=proud*r.uniform(.6,1.1); block(m,(X+s*wd/2-s*.004,y+h/2,0),(wd/2,h/2-.004,t/2+p),seed+k*7+(3 if s>0 else 0),skip=((0,s),)); y+=h; k+=1
     if lintel=='stone': block(m,((x0+x1)/2,y1+.13,0),(w/2+.24,.135,t/2+proud),seed+71)
     else:
-        for z,q in((t/4+.03,0),(-t/4-.03,1)): m.box(((x0+x1)/2+r.uniform(-.02,.02),y1+.085+.01*q,z),(w/2+.26+r.uniform(-.03,.03),.088,t/4+.018),{'timber':'plank','grey':'greywood','tar':'tarwood'}[lintel],ch=.012,j=.008,seed=seed+q)
+        for z,q in((t/4+.03,0),(-t/4-.03,1)): m.box(((x0+x1)/2+r.uniform(-.02,.02),y1+.085+.01*q,z),(w/2+.26+r.uniform(-.03,.03),.088,t/4+.040),{'timber':'plank','grey':'greywood','tar':'tarwood'}[lintel],ch=.012,j=.008,seed=seed+q)
     if sill: block(m,((x0+x1)/2,y0-.045,.03),(w/2+.12,.05,t/2+.05),seed+9,rx=.05)
 def winframe(m,o,mat='greywood',bars=(1,1),z=.03,back=True):
     x0,x1,y0,y1=o; cx,cy=(x0+x1)/2,(y0+y1)/2; [m.box((x,cy,z),(.030,(y1-y0)/2,.035),mat,ch=.004) for x in(x0+.028,x1-.028)]; [m.box((cx,y,z),((x1-x0)/2,.030,.035),mat,ch=.004) for y in(y0+.028,y1-.028)]
@@ -5270,11 +5270,11 @@ def _(m): floor2(m,4,290,lambda x,z: x>.75 and abs(z)<.6); [m.beam((.80,-.04,z),
 def _(m): floor2(m,4,291,lambda x,z: x>-.45+.35*math.sin(z*5)); r=rng(291); m.beam((-.2,-.3,.4),(1.0,-2.35,.6),.14,.17,'greywood',ch=.01); [m.box((r.uniform(-.2,1.3),-2.42+.03*i,r.uniform(-.8,.8)),(.10,.018,r.uniform(.4,.8)),'plank',ry=r.uniform(0,3),rz=r.uniform(-.06,.06),j=.006) for i in range(7)]; return m,dict(aod=.7,rays=26,ground=-2.5)
 @DV('v_hearth',(1.8,2.5,1.0),'炉。石の袖と木の楣、上に漆喰の煙受け。壁の内側に背（-z）を付ける。煤で黒い',[B(0,0,.85,.42,2.4)],'stone',light=[0,.25,.05])
 def _(m):
-    r=rng(300); [m.box((s*.68,.16+.31*k,.0),(.17+.015*(k%2),.152,.40),'stone',ch=.018,j=.010,seed=k+s*5+9) for s in(-1,1) for k in range(4)]; m.box((0,1.30,.30),(.92,.10,.13),'tarwood',ch=.012,j=.008); m.box((0,.03,.10),(.80,.045,.55),'stone',ch=.02,j=.01); m.box((0,.62,-.36),(.52,.62,.05),'blackstone',j=.01); m.push(Tr(0,.07,.02)); mound(m,.36,.24,.07,'ash',3,16,3); m.S.pop()
+    r=rng(300); [block(m,(s*.68,.16+.31*k,.0),(.17+.022*(k%2),.153,.40),k+s*5+309) for s in(-1,1) for k in range(4)]; m.box((0,1.30,.30),(.92,.10,.13),'tarwood',ch=.012,j=.008); block(m,(0,.03,.10),(.80,.045,.55),317); m.box((0,.62,-.36),(.52,.62,.05),'blackstone',j=.01); m.push(Tr(0,.07,.02)); mound(m,.36,.24,.07,'ash',3,16,3); m.S.pop()
     P_=[(.86,1.40,.43),(.62,1.95,.20),(.42,2.55,.0)]; 
     for (a,y0,z0),(b,y1,z1) in zip(P_[:-1],P_[1:]):
         V=[(-a,y0,z0),(a,y0,z0),(b,y1,z1),(-b,y1,z1)]; raw(m,'v_plaster',V,[(0,1,2),(0,2,3)],[(v[0]/2+1,v[1]/2+1) for v in V]); [raw(m,'v_plaster',[(s*a,y0,-.42),(s*a,y0,z0),(s*b,y1,z1),(s*b,y1,-.42)],[(0,2,1),(0,3,2)] if s>0 else [(0,1,2),(0,2,3)],[(z0/2+1,y0/2),(z0/2+.6,y0/2),(z1/2+.6,y1/2),(z1/2+1,y1/2)]) for s in(-1,1)]
-    m.box((0,1.37,.33),(.90,.022,.17),'greywood',ch=.005); [m.tube([(math.cos(i)*.22,.10,.05+math.sin(i)*.12),(-math.cos(i)*.15,.16,-math.sin(i)*.08)],.03,7,'tarwood',rough=.12,seed=i) for i in range(4)]; m.tube([(-.50,1.18,.05),(-.10,1.18,.08),(0,1.15,.08)],.012,6,'iron'); chain(m,[(0,1.15,.08),(0,.72,.08)],.018,.005,n=5,sg=7); m.push(Tr(0,.42,.08)); pot(m,[(0,.0),(.07,.0),(.125,.05),(.14,.12),(.125,.18),(.135,.20)],18,'iron',.007); handle(m,(0,.19,0),.132,.12,.006,'iron'); m.S.pop(); return m,dict(aod=.7,rays=32)
+    m.box((0,1.37,.33),(.90,.022,.17),'greywood',ch=.005); [m.tube([(math.cos(i)*.22,.10,.05+math.sin(i)*.12),(-math.cos(i)*.15,.16,-math.sin(i)*.08)],.03,7,'tarwood',rough=.12,seed=i) for i in range(4)]; m.tube([(-.50,1.18,.05),(-.10,1.18,.08),(0,1.15,.08)],.012,6,'iron'); chain(m,[(0,1.15,.08),(0,.72,.08)],.018,.005,n=5,sg=7); m.push(Tr(0,.42,.08)); pot(m,[(0,.0),(.07,.0),(.125,.05),(.14,.12),(.125,.18),(.135,.20)],18,'iron',.007); handle(m,(0,.19,0),.132,.12,.006,'iron'); m.S.pop(); return m,dict(aod=.7,rays=32,tone=lambda P_,N,I,iv,n: 1-.72*np.exp(-(P_[:,0]/.62)**2-((P_[:,1]-.75)/.75)**2)*(P_[:,2]<.36))
 @DV('v_chimney',(1.0,2.6,.8),'煙突。妻壁の頂や屋根から立つ。角は切石、口は煤で黒く、石の笠が欠ける。根もとに雨押さえの平石',[B(0,0,.4,.32,2.4)])
 def _(m):
     for i in range(4):
@@ -5511,7 +5511,7 @@ def _(m):
     salt_mark(m,-1.55,1.55,.60,711); m.push(Tr(0,0,z)); skirt(m,3.9,712,D_=.45,ends=0); m.S.pop(); return m,dict(aod=.9,rays=30,tone=stain(4,712,streaks=[(-.24,2.98,.05,1.2,.5),(.26,2.98,.06,1.5,.5),(.86,1.05,.10,.8,.45),(0,4.1,.08,.4,.4)]))
 @DV('v_chichi_n',(4,4.9,.9),'父の家・北の妻壁。煙突を抱いて真ん中がふくらむ。煤と雨の筋、窓は無い',[B(0,0,2.,VT/2,3.3),B(0,0,1.,VT/2,4.2,3.3)])
 def _(m):
-    fullgable(m,721,[],cover(721,60.,.50,1.2,(),spots=((1.2,1.9,.45,.5,1.3),(-.9,3.2,.5,.35,1.1),(-1.4,1.2,.35,.5,.9)))); z=VT/2; anchor(m,.95,2.72,3,.22); anchor(m,-.95,2.72,4,.22); salt_mark(m,-1.55,1.55,.60,731); m.push(Tr(0,0,z)); skirt(m,3.9,732,stones=1.3,ends=0); m.S.pop(); return m,dict(aod=.9,rays=30,tone=stain(4,732,damp=.4,streaks=[(.95,2.45,.04,1.1,.55),(-.95,2.45,.04,1.0,.55),(0,4.6,.35,1.6,.45)]))
+    fullgable(m,721,[],cover(721,60.,.50,1.2,(),spots=((1.2,1.9,.45,.5,1.3),(-.9,3.2,.5,.35,1.1),(-1.4,1.2,.35,.5,.9)))); z=VT/2; anchor(m,.95,2.72,3,.22); anchor(m,-.95,2.72,4,.22); salt_mark(m,-1.55,1.55,.60,731); m.push(Tr(0,0,z)); skirt(m,3.9,732,stones=1.3,ends=0); m.S.pop(); m.push(Tr(0,2.45,-.34)); [(m.push(Ry(pi+q*pi/2)),vface(m,(.90,.62)[abs(q)],lambda x: 1.75,(),lambda x,y,q=q: .35+.8*vn2(740+q,14.)(x,y),741+q,0.,zf=(.31,.45)[abs(q)],amp=.045,dens=500,ends=False,bulge=.006),m.S.pop()) for q in(-1,0,1)]; m.S.pop(); return m,dict(aod=.9,rays=30,tone=stain(4,732,damp=.4,streaks=[(.95,2.45,.04,1.1,.55),(-.95,2.45,.04,1.0,.55),(0,4.6,.35,1.6,.45)]))
 @DV('v_chichi_yane',(5,3.,6.6),'父の家の草屋根。一枚で6m。棟が真ん中で沈み、葺き足の段、ほつれた軒、揃わない押さえ縄と石。壁の上（y+2.9）、家の真ん中に置く。中から垂木が見える',(),'thatch')
 def _(m): rafters(m,3.46,-2.7,2.7,seed=740,miss=(3,)); straw_roof(m,3.46,6.,741); return m,dict(aod=1.1,rays=28,ang=62)
 @DV('v_chichi_yuka',(2.92,.2,4.92),'父の家の床。敷石、炉の前だけ煤けて窪む',(),'v_flag',plat=[P(0,0,1.46,2.46,0)])

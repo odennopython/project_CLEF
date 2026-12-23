@@ -15,7 +15,7 @@ export function install(E) {
   const play = (ctx, n, p, o) => ctx.A.play?.(n, { p, ...o });
   // ---- 戸：返事・釘の山・遊び手の手 ----
   function door(ctx, f, J) {
-    close(); const [x, z, a] = J.at, F = v(Math.sin(a), 0, Math.cos(a)), X = v(F.z, 0, -F.x), y = gy(x - F.x * .6, z - F.z * .6, f.pos.y + 1); D = { x, z, a, F, X, y, p: v(x, y + 1.2, z), due: [], said: 0, n: NAILS, pegs: [], f, st: 'work', t: 0, ctx };
+    close(); const [x, z, a] = J.at, F = v(Math.sin(a), 0, Math.cos(a)), X = v(F.z, 0, -F.x), y = gy(x - F.x * .6, z - F.z * .6, f.pos.y + 1); D = { shells: [], x, z, a, F, X, y, p: v(x, y + 1.2, z), due: [], said: 0, n: NAILS, pegs: [], f, st: 'work', t: 0, ctx };
     // 遊び手が後で抜く釘：腰と肩の高さに、頭の浮いた太い釘が二本。最後の一本は父の打っていた所
     for (let i = 0; i < NAILS + 1; i++) { const m = mesh(E.G.nail, E.MT.prop); m.scale.setScalar(1.6); m.quaternion.setFromUnitVectors(UP, F); m.position.copy(D.p).addScaledVector(X, [-.34, .36, 0][i]).addScaledVector(UP, [.34, -.28, .06][i]).addScaledVector(F, -.045); ctx.R.scene.add(m); D.pegs.push(m); }
     const q = J.pile ?? [x - F.x * .52 + X.x * .62, z - F.z * .52 + X.z * .62]; D.pile = { x: q[0], z: q[1], n: 16, m: [] }; for (let i = 0; i < 16; i++) { const m = mesh(E.G.nail, E.MT.prop), r = rnd(0, .16), t = rnd(0, 6.28); m.position.set(q[0] + Math.sin(t) * r, gy(q[0], q[1], y + .5) + .008 + .012 * Math.max(0, 1 - r / .1) * rnd(0, 2), q[1] + Math.cos(t) * r); m.rotation.set(Math.PI / 2 + rnd(-.15, .15), 0, rnd(0, 6.28)); ctx.R.scene.add(m); D.pile.m.push(m); }
@@ -24,12 +24,21 @@ export function install(E) {
       { x: at.x, z: at.z, r: 1.35, s: '釘を抜く', ok: () => D && D.st === 'still' && D.n > 0 && !D.pull, f: () => { turnP(ctx); ctx.P.play('pl_pull'); D.pull = ctx.T + MF.pl_pull.out; } }]; ctx.uses = (ctx.uses ?? []).filter(u => !u.chichi); for (const u of D.uses) { u.chichi = 1; ctx.uses.push(u); }
   }
   const facing = ctx => Math.abs(ctx.wrap(D.a - ctx.P.face)) < 1.6, turnP = ctx => { ctx.P.face = D.a; };
-  function close() { if (!D) return; for (const m of [...D.pegs, ...D.pile.m]) m.removeFromParent(); if (D.ctx.uses) D.ctx.uses = D.ctx.uses.filter(u => !u.chichi); if (D.tide) D.ctx.W.poolTo = -99; D = null; }
+  function close() { if (!D) return; for (const m of [...D.pegs, ...D.pile.m, ...D.shells]) m.removeFromParent(); if (D.ctx.uses) D.ctx.uses = D.ctx.uses.filter(u => !u.chichi); if (D.tide) D.ctx.W.poolTo = -99; D = null; }
   /** 戸が三つ鳴った。内側から、遅れて三つ返る */
   const answer = (T, late = REPLY, weak = 0) => { if (!D || D.st === 'open') return; D.due = [0, 1, 2].map(i => ({ t: T + late + i * GAP * (weak ? 1.45 : 1), i, weak })); };
   function scatter(ctx, from) { const q = D.pile; if (!q.n) return; q.n = 0; for (const m of q.m) { const d = v(m.position.x - from.x, 0, m.position.z - from.z).normalize(); drop(ctx, m, v(d.x * rnd(1.2, 3.6) + rnd(-.8, .8), rnd(.8, 2.4), d.z * rnd(1.2, 3.6) + rnd(-.8, .8)), { r: .006, snd: 'step/iron' }); } play(ctx, 'work/nail_pick', v(q.x, D.y, q.z), { dB: 6 }); play(ctx, 'step/iron', v(q.x, D.y, q.z), { dB: -4, r: 1.5 }); }
   const tell = (f, ctx, n, dB) => play(ctx, n, f.body.wp('head', v()), { dB, r: f.vo });
 
+  // ---- 塩の殻：1 顔／2 後頭／3 右肩と背／4 左肩と胸／5 打つ腕。斬った所の近くから落ち、顔が最後。落ちた顔はこちらを向いて残る ----
+  const AT = { 1: 'head', 2: 'head', 3: 'armR', 4: 'clavL', 5: 'foreR' };
+  function crack(f, ctx, n, from, quiet) {
+    if (!f.shell?.has(n)) return null; const m = f.body.shed?.('crust_' + n); f.shell.delete(n); if (!m) return null; const o = m.material; m.material = new THREE.MeshStandardMaterial({ map: o.map, roughnessMap: o.roughnessMap, metalnessMap: o.metalnessMap, normalMap: o.normalMap, aoMap: o.aoMap, roughness: 1, metalness: 1, side: THREE.DoubleSide, color: o.color }); D?.shells.push(m); if (quiet) return m;
+    const F = FACE(f), s = from ? v(m.position.x - from.x, 0, m.position.z - from.z).normalize() : v(rnd(-1, 1), 0, rnd(-1, 1)).normalize(), b = drop(ctx, m, n === 1 ? v(F.x * .9, 1.1, F.z * .9) : v(s.x * rnd(.6, 1.6), rnd(.8, 1.8), s.z * rnd(.6, 1.6)), { r: n === 1 ? .055 : .03, snd: 'step/salt' }); if (n === 1) faceUp(ctx, f, m, b); else { b.lie.setFromEuler(new THREE.Euler(rnd(-.4, .4) + 1.2, rnd(0, 6), rnd(-.4, .4))); m.gone8 = ctx.T + 45; }
+    play(ctx, 'world/salt_spike', m.position.clone(), { dB: n === 1 ? -4 : -10, r: n === 1 ? .9 : rnd(1.2, 1.5) }); for (let i = 0; i < 14; i++) ctx.FX.add(m.position, { x: rnd(-1, 1), y: rnd(0, 1.8), z: rnd(-1, 1) }, [.62, .60, .55, .7], rnd(.008, .022), rnd(.4, .9), -6); return m;
+  }
+  // 顔の殻は仰向けに落ち、遊び手の方を向いて止まる
+  function faceUp(ctx, f, m, b) { const P = ctx.P, a = Math.atan2(P.pos.x - m.position.x, P.pos.z - m.position.z), X = v(Math.cos(a), 0, -Math.sin(a)); b.lie = new THREE.Quaternion().setFromAxisAngle(X, -.85).multiply(new THREE.Quaternion().setFromAxisAngle(UP, a - f.face - (f.buf[25] ?? 0))); m.face8 = 1; }
   // ---- 毎コマ（父が居なくても動く） ----
   function update(dt, ctx) {
     if (!D) return; const { T, P } = ctx, f = D.f; D.t += dt;
@@ -39,7 +48,8 @@ export function install(E) {
     // 釘の山を蹴る・斬り払う
     if (D.pile.n && !P.dead) { const q = D.pile, d = Math.hypot(P.pos.x - q.x, P.pos.z - q.z), sp = Math.hypot(P.vx ?? 0, P.vz ?? 0), h = P.c?.hit; if (d < .55 && sp > 1.4) scatter(ctx, P.pos); else if (h && P.t > h[0] && P.t < h[1] && Math.hypot(P.body.tip.x - q.x, P.body.tip.z - q.z) < .6 && P.body.tip.y < D.y + .7) scatter(ctx, P.pos); }
     // 力で倒した後：数秒の静けさ。それから、内側から弱く三度
-    if (f.dead && !f.laid && !D.after) { D.after = 1; D.due = []; answer(T, 5.2, 1); }
+    if (D.shells.some(m => m.gone8 && T > m.gone8)) D.shells = D.shells.filter(m => { if (!(m.gone8 && T > m.gone8)) return true; m.removeFromParent(); return false; });
+    if (f.dead && !f.laid && !D.after) { crack(f, ctx, 1); D.after = 1; D.due = []; answer(T, 5.2, 1); }
     if (D.tide) tide(dt, ctx);
   }
   function hear(f, ctx) { D.st = 'heard'; D.due = []; f.aggro = 0; f.sus = 0; f.gaze = null; f.comb = []; f.open = 0; f.peace = 1; f.play('jd_hear'); tell(f, ctx, 'breath/spent', -2); ctx.WHO?.know(ID); }
@@ -55,7 +65,8 @@ export function install(E) {
     if (!f.aggro) { if (f.fin) { f.fin = 0; f.st = J.K.stand; } return false; } // 仕事と、気づくまでは住人と同じ
     f.fin = 1; const dp = Math.hypot(P.pos.x - D.x, P.pos.z - D.z); f.atDoor = f.lockDoor || (dp < 1.6 && Math.abs(wrap(Math.atan2(P.pos.x - D.x, P.pos.z - D.z) - (D.a + Math.PI))) < 1.5) ? 1 : 0;
     if (!f.ph2 && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('cj_crack'); }
-    if (f.cn === 'cj_crack' && f.t > MF.cj_crack.crack && !f.fl.k) { f.fl.k = 1; shatter(ctx, f.body.wp('chest', v()).setY(f.pos.y + .3), .28, 12, E.MT.saltbit, 2.0); f.body.part?.('shio', false); f.body.part?.('kao', true); f.vo *= 1.08; tell(f, ctx, 'breath/gasp', 0); f.br = 2.1; f.dmg = 1; }
+    if (f.cn === 'cj_crack' && f.t > MF.cj_crack.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.vo *= 1.08; tell(f, ctx, 'breath/gasp', 0); f.br = 2.1; f.dmg = 1; }
+    if (f.cn === 'cj_crack' && f.t > .35 && !f.fl.b2) { f.fl.b2 = 1; for (const n of [5, 4, 3, 2]) crack(f, ctx, n, P.pos); }
     if (f.cn === 'cj_ear') { f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 7, dt); if (!f.fl.a) { f.fl.a = 1; answer(T); f.mouth = (f.mouth ?? 3) - 1; } }
     if (c?.drag && f.t < c.drag + .45 && f.t > c.hit[0] && f.hitSet.has(P) && !P.dead) { const a = Math.atan2(P.pos.x - D.x, P.pos.z - D.z) + .5 * f.or, s = 5.2 * dt; ctx.W.move(P.pos, Math.sin(a) * s, Math.cos(a) * s, P.r); }
     // 釘が尽きた：拾いに行く。山が散っていれば探し、見つからず、戸の前で待つ
@@ -75,6 +86,8 @@ export function install(E) {
   // 聞いた後：もう誰も襲わない
   function calm(f, dt, ctx) {
     gate(f, ctx, 130); const H = f.J.home, go = (x, z, a, sp) => { const dx = x - f.pos.x, dz = z - f.pos.z, l = Math.hypot(dx, dz); if (l > .14) { f.turn(Math.atan2(dx, dz), 4, dt); return [dx / l * Math.min(sp, l * 3 + .2), dz / l * Math.min(sp, l * 3 + .2)]; } f.turn(a, 4, dt); return Math.abs(ctx.wrap(a - f.face)) > .06 ? [0, 0] : null; }; let r = null; f.aggro = 0; f.sus = 0; f.open = 0; f.st = E.CALM;
+    if (f.cn === 'jd_unmask') { const c = f.c; if (f.t > c.off && !f.fl.m) { f.fl.m = 1; f.mask = crack(f, ctx, 1, null, 1); if (f.mask) { f.mq = f.mask.quaternion.clone(); play(ctx, 'world/salt_spike', f.mask.position.clone(), { dB: -12, r: .8 }); } } if (f.mask && f.t < c.let) { const H = f.body.wp('handL', v()), h = v().subVectors(H, f.body.wp('foreL', v())).normalize(); f.mask.position.lerp(H.addScaledVector(h, .10), 1 - Math.exp(-14 * dt)); } else if (f.mask && !f.fl.l) { f.fl.l = 1; const b = drop(ctx, f.mask, v(0, .2, 0), { r: .055, snd: 'step/salt' }); faceUp(ctx, f, f.mask, b); f.mask = null; } if (f.t < 5.3) { finish(f, dt, ctx, 0, 0); return true; } f.bare = 1; }
+    if (D.st === 'heard' && f.cn === 'jd_hear' && f.t > 3.4 && f.shell?.has(1)) { f.play('jd_unmask', .4); finish(f, dt, ctx, 0, 0); return true; }
     if (D.st === 'heard') { if (f.t > 3.4 || !f.c) { if (f.c) { f.c = null; f.cn = ''; f.bl = .3; } r = go(H[0] + D.X.x * -.30, H[1] + D.X.z * -.30, H[2], 1.1); if (!r) { D.st = 'still'; f.play('jd_palm', .4); } } }
     else if (D.st === 'last') { if (f.cn !== 'jd_draw') { r = f.c ? (f.c = null, f.cn = '', [0, 0]) : go(H[0], H[1], H[2], .9); if (!r) f.play('jd_draw', .3); } else { const c = f.c; if (f.t > c.out && !f.fl.o) { f.fl.o = 1; drop(ctx, D.pegs[NAILS], v(-D.F.x * .8, .6, -D.F.z * .8), { r: .008, snd: 'step/iron' }); play(ctx, 'world/creak', D.p.clone(), { dB: 4, r: 1.1 }); } if (f.t > 3.0 && !f.fl.d) { f.fl.d = 1; ctx.WHO?.lay(ID); play(ctx, 'world/door_wood', D.p.clone(), { dB: 4 }); } if (f.t > 4.1) { D.st = 'open'; f.c = null; f.cn = ''; f.bl = .3; D.t = 0; } } }
     else if (D.st === 'open') { const k = f.J.inside ?? 1.5; if (f.cn !== 'jd_kneel') { f.ghost = 1; const x = D.x + D.F.x * k - f.pos.x, z = D.z + D.F.z * k - f.pos.z, l = Math.hypot(x, z); f.turn(D.a, 4, dt); if (l > .15 && D.t < 5) { const s = Math.min(1.0, l * 2 + .2) * dt; f.pos.x += x / l * s; f.pos.z += z / l * s; f.pos.y += (gy(f.pos.x, f.pos.z, f.pos.y + .6) - f.pos.y) * .2; f.w = 1; f.vz = .9; f.ph = (f.ph + dt * .9) % 1; f.anim(dt); return true; } f.w = 0; f.vz = 0; f.play('jd_kneel', .3); D.tide = { t: 0 }; } f.anim(dt); return true; }
@@ -83,10 +96,11 @@ export function install(E) {
   // 潮が庭まで来る。15秒以内。操作も視点も奪わない
   function tide(dt, ctx) { const q = D.tide, W = ctx.W, f = D.f; q.t += dt; if (!q.on) { q.on = 1; if (W.callSea) W.callSea(D.y + .32, 4.4, 2.4, 4.2); else { W.setPool?.({ x: D.x - D.F.x * 1.2, z: D.z - D.F.z * 1.2, w: f.J.yard ?? 2.6, l: f.J.yard ?? 2.6, y: D.y }); W.poolTo = D.y + .16; } play(ctx, 'amb/tide_rise', D.p.clone(), { dB: 2 }); } if (q.t > 4.8 && !f.dead) { f.laid = 1; f.dead = 1; f.dt = 0; f.hp = 0; play(ctx, 'water/wave', D.p.clone(), { dB: 0 }); if (ctx.lock === f) ctx.unlock?.(); } if (q.t > 8.2 && !q.off) { q.off = 1; W.poolTo = -99; play(ctx, 'amb/tide_fall', D.p.clone(), { dB: 0 }); } if (q.t > 11) D.tide = null; }
 
-  FOES[ID] = { ready: () => FOES.resident.ready(), load: () => FOES.resident.load(), state: 'candidate',
+  FOES[ID] = { ready: () => FOES.resident.ready() && E.HAVE.has('chichi'), load: () => Promise.all([FOES.resident.load(), E.HAVE.has('chichi') ? 0 : E.loadChar('chichi').then(() => E.HAVE.add('chichi'))]), state: 'candidate',
     make(ctx, d) {
-      const f = FOES.resident.make(ctx, { ...d, job: { calm: 1, ...(d.job ?? { at: [0, REACH0, 0] }), k: 'hammer', per: 1 } }); f.kind = ID; f.who = d.who ?? { id: ID, see: '戸を打つもの', who: '漁師の父', name: '〔仮〕' }; f.hp = f.max = Math.round(f.max / 72 * 250); f.pz = f.poise = 62; f.echo = Math.round(f.echo / 38 * 320); f.tough = 1; f.mass = 1.4; f.mouth = 3; const J = f.J; door(ctx, f, J); J.touch = 0; J.met = ctx.WHO?.st(ID) === 1; J.done = () => answer(ctx.T); J.empty = () => !D?.pile.n;
-      f.body.part?.('kao', (ctx.WHO?.st(ID) ?? 0) > 0); const h0 = f.onHit; f.onHit = h => { if (f.peace) { f.hs = .05; return { ...h, dm: h.dm }; } if ((f.cn === 'cj_pick' && f.t < 1.3 || f.cn === 'jd_pick' && f.t < 1.4) && D) { scatter(ctx, ctx.P.pos); f.mouth = 0; f.comb = []; f.play('lr_hurt'); } return h0(h); };
+      const f = FOES.resident.make(ctx, { ...d, mesh: 'chichi', job: { calm: 1, ...(d.job ?? { at: [0, REACH0, 0] }), k: 'hammer', per: 1 } }); f.kind = ID; f.who = d.who ?? { id: ID, see: '戸を打つもの', who: '漁師の父', name: '〔仮〕' }; f.hp = f.max = Math.round(f.max / 72 * 250); f.pz = f.poise = 62; f.echo = Math.round(f.echo / 38 * 320); f.tough = 1; f.mass = 1.4; f.mouth = 3; const J = f.J; door(ctx, f, J); J.touch = 0; J.met = ctx.WHO?.st(ID) === 1; J.done = () => answer(ctx.T); J.empty = () => !D?.pile.n;
+      f.shell = new Set([5, 4, 3, 2, 1]); if (J.met) { f.body.part?.('crust_1', false); f.shell.delete(1); } // 会い直した父は、顔の殻だけが無い
+      const h0 = f.onHit; f.onHit = h => { if (f.peace) { f.hs = .05; return { ...h, dm: h.dm }; } if ((f.cn === 'cj_pick' && f.t < 1.3 || f.cn === 'jd_pick' && f.t < 1.4) && D) { scatter(ctx, ctx.P.pos); f.mouth = 0; f.comb = []; f.play('lr_hurt'); } const r = h0(h), k = (f.hp - (r?.dm ?? h.dm)) / f.max, left = [5, 4, 3].filter(n => f.shell.has(n)); if (left.length && k < [.66, .77, .88][left.length - 1] && k > 0) { const at = h.at ?? ctx.P.pos; left.sort((a, b) => f.body.wp(AT[a], v()).distanceTo(at) - f.body.wp(AT[b], v()).distanceTo(at)); crack(f, ctx, left[0], ctx.P.pos); } return r; };
       const ds = f.dispose; f.dispose = () => { ds(); if (D?.f === f) close(); }; f.per = ai; return f;
     },
     ai: (f, dt, ctx) => { if (f.laid) return; if (!ai(f, dt, ctx)) FOES.resident.ai(f, dt, ctx); } };
