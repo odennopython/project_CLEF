@@ -16,9 +16,9 @@ def prep(R,sekkei=None):
     for q in S:
         y0=(None if q.get('kind')=='fill' else Y.get(q['id'])) if sekkei is not None else q['y']
         for e in q['foes'] if isinstance(q.get('foes'),list) else []:
-            if e['k'].startswith('boss') or e.get('room'): continue
+            if e['k'].startswith('boss') and e['k'] not in utsusu.KAWARI or e.get('room'): continue      # 代わりの体で立つ主は、野に居て見える
             if y0 is None: y0=R.H(q['x'],q['z'])
-            j=e.get('job'); j=j.get('k') if isinstance(j,dict) else j; h=utsusu.TALL.get(e['k'],1.78)*LOW.get(j,1.); F.append((q['x']+e.get('x',0),y0+e['y'] if e.get('y') is not None else None,q['z']+e.get('z',0),h,e['k'],q['id']))
+            j=e.get('job'); j=j.get('k') if isinstance(j,dict) else j; h=(utsusu.TALL.get(e['k']) or utsusu.KAWARI.get(e['k'],1.78))*LOW.get(j,1.); F.append((q['x']+e.get('x',0),y0+e['y'] if e.get('y') is not None else None,q['z']+e.get('z',0),h,e['k'],q['id']))
         G+=[(q['x']+l['x'],q['z']+l['z']) for l in q.get('life') or [] if l.get('k') in('flag',) and 'x' in l]
         if sekkei is not None: G+=[(q['x']+b['x'],q['z']+b['z']) for b in q.get('build') or [] if b['m'] in LITP]
     R.F=F; R.kF=cKDTree(np.array([(a[0],a[2]) for a in F])); i=np.nonzero(np.isin(R.k,[k for k,n in enumerate(R.kn) if n in LITP]))[0]; G+=[tuple(p) for p in R.C[i][:,[0,2]]]; R.kG=cKDTree(np.array(G)); R.lit=np.array([bool(q) for q in R.kG.query_ball_point(np.array([(a[0],a[2]) for a in F]),6)])
@@ -49,9 +49,9 @@ def run(root,regs,n,seed,sekkei=None):
     for r in regs:
         X,Z=P[r]; rng=np.random.default_rng(seed); A=[]
         for x,z in zip(X,Z):
-            y0=rng.uniform(0,math.pi/2); v=[look(R,x,z,y0+k*math.pi/2,r=='kuro') for k in range(4)]; A.append((sum(bool(q[1]) for q in v),sum(bool(q[2]) for q in v),sum(bool(q[3]) for q in v),max((len(q[2]) for q in v),default=0)))
+            y0=rng.uniform(0,math.pi/2); v=[look(R,x,z,y0+k*math.pi/2,r=='kuro') for k in range(4)]; A.append((sum(bool(q[1]) for q in v),sum(bool(q[2]) for q in v),sum(bool(q[3]) for q in v),max((len(q[2]) for q in v),default=0),sum(any(f['d']<30 for f in q[1]) for q in v)))
         A=np.array(A); h=len(A)//2; p=lambda m:f'{m.mean()*100:.0f}%（道{m[:h].mean()*100:.0f} 野{m[h:].mean()*100:.0f}）'; out[r]=[float((A[:,2]>0).mean()),float((A[:,0]>0).mean()),float((A[:,1]>0).mean())]
-        print(f'{r:5s} 組が読める点 {p(A[:,2]>0)}　敵が一体でも読める点 {p(A[:,0]>0)}　4方向のうち敵が読める向き {A[:,0].mean():.1f}　大きな形が読める点 {p(A[:,1]>0)}　何も読めない点 {((A[:,0]==0)&(A[:,1]==0)).mean()*100:.0f}%　一画面に形4つ以上 {(A[:,3]>=4).mean()*100:.0f}%',flush=True)
+        print(f'{r:5s} 組が読める点 {p(A[:,2]>0)}　敵が一体でも読める点 {p(A[:,0]>0)}　4方向のうち敵が読める向き {A[:,0].mean():.1f}　大きな形が読める点 {p(A[:,1]>0)}　30m以内に読める敵が居る点 {p(A[:,4]>0)}　何も読めない点 {((A[:,0]==0)&(A[:,1]==0)).mean()*100:.0f}%　一画面に形4つ以上 {(A[:,3]>=4).mean()*100:.0f}%',flush=True)
     return out
 def ten(root,f,dark=()):
     """決まった点の答え合わせ。座標は出さず、点の名前と、読めるはずの物だけを出す（審査の点を班に見せないため）。f は [{id,w:[x,z],a,pitch}]"""

@@ -1,6 +1,10 @@
 // 小物の束：半径2.6m 未満の部品は1つずつ描かず、32m の区画ごとに1つの形へまとめる。区画1つ＝命令1回。種類がいくつ増えても命令は増えない
 import { THREE, kitMat, geoJob, dropCopy, matId, feetOf, SHELL, setSmall, heroHit } from './engine.js';
 import { STEP } from './rock.js';
+import { gcol } from './flora.js';
+const SM = [[.135, .109, .074], [.08, .055, .029], [.135, .109, .074], [.049, .043, .039], [.135, .109, .074], [.537, .546, .573], [.135, .109, .074]], g5 = (v, n) => Math.min(n, Math.round(Math.sqrt(Math.max(0, v) / 9) * n));
+// 寄せた土の色：その場の地面の色 ÷ 土の絵の平均。5・6・5 で 16bit に詰める（engine.js の kitMat が解く）
+const soilC = (W, x, z) => { const c = gcol(W, x, z, W.raw(x, z)), m = SM[W.region(x, z)]; return Math.max(1, (g5(c[0] / m[0], 31) * 64 + g5(c[1] / m[1], 63)) * 32 + g5(c[2] / m[2], 31)); };
 const CELL = 32, PAD = 16, HY = 5, MID = 1.1; // 段の替わる距離（区画の縁まで）、見える限り、行き来で点滅しない幅
 export class Cells {
   // one：世界に数個しか無い大きな部品（家、塀、段）の束。一つずつ描くと種類の数だけ命令が要るので、同じ仕組みで区画ごとに1つの形へ。影は粗い形で落とす
@@ -25,7 +29,7 @@ export class Cells {
   // どの区画をどの細かさで持つか。0.15秒に一度だけ見直す
   tick(p, t, now) {
     for (let n = 0; this.done.length && (n < 1 || now); n++) this.put(...this.done.shift()); if (!now && this.lt !== undefined && Math.abs(t - this.lt) < .15) return; this.lt = t; const Q = [], T = this.W.tiles.tiles, half = this.W.kOf(this.W.tideTo) > .5 ? 1 : 0;
-    this.pp = p; this.py = p.y ?? this.W.raw(p.x, p.z); /* 起動の前は高さの無い位置が来る */ const D = this.D, FAR = this.FAR; for (const T0 of T) { if (T0.x > p.x + FAR + 20 || T0.x + 276 < p.x - FAR || T0.z > p.z + FAR + 20 || T0.z + 276 < p.z - FAR) continue; for (const c of T0[this.key]) { const d = Math.hypot(Math.max(c.x - p.x, 0, p.x - c.x - c.w), Math.max(c.z - p.z, 0, p.z - c.z - c.w)); c.d = d; const l = this.one === 2 ? (d > D[1] + (c.lod < 0 ? HY : 0) && d < FAR ? 2 : -1) : d < D[0] + (c.lod === 0 ? HY : 0) ? 0 : d < D[1] + (c.lod === 1 ? HY : 0) ? 1 : d < (c.r >= MID ? FAR : Math.min(210, c.r * 95 + 20)) ? 2 : -1; if (l < 0) { if (c.lod >= 0) this.drop(c); continue; } if (now && (this.one && d > 130 || !this.one && d > 210)) continue; this.near.add(c); if (c.job || (l === c.lod && !c.dirty && (!c.tide || c.half === half) && !(l < 2 && Math.hypot(p.x - c.px, this.py - c.py, p.z - c.pz) > c.mv))) continue; if (c.B.length && !c.B.some(b => this.W.pools[b.k].ok === 2)) continue; Q.push([d + (c.lod < 0 ? 0 : 40), c, l, half]); } }
+    this.pp = p; this.py = p.y ?? this.W.raw(p.x, p.z); /* 起動の前は高さの無い位置が来る */ const D = this.D, FAR = this.FAR; for (const T0 of T) { if (T0.x > p.x + FAR + 20 || T0.x + 276 < p.x - FAR || T0.z > p.z + FAR + 20 || T0.z + 276 < p.z - FAR) continue; for (const c of T0[this.key]) { const d = Math.hypot(Math.max(c.x - p.x, 0, p.x - c.x - c.w), Math.max(c.z - p.z, 0, p.z - c.z - c.w)); c.d = d; const l = this.one === 2 ? (d > D[1] + (c.lod < 0 ? HY : 0) && d < FAR ? 2 : -1) : d < D[0] + (c.lod === 0 ? HY : 0) ? 0 : d < D[1] + (c.lod === 1 ? HY : 0) ? 1 : d < (c.r >= MID ? FAR : Math.min(210, c.r * 95 + 20)) ? 2 : -1; if (l < 0) { if (c.lod >= 0) this.drop(c); continue; } if (now && (this.one && d > 130 || !this.one && d > 210)) continue; this.near.add(c); if (c.job || (l === c.lod && !c.dirty && (!c.tide || c.half === half) && !(l < 2 && Math.hypot(p.x - c.px, this.py - c.py, p.z - c.pz) > c.mv))) continue; if (c.B.length && !c.B.some(b => this.W.pools[b.k].ok === 2)) continue; if (c.B.some(b => { const o = this.W.pools[b.k].ok; return o === 0 || o === 1; })) { if (now) continue; c.t0 ??= t; if (t - c.t0 < 4) continue; } c.t0 = undefined; /* 区画の部品がそろうまで待つ（一つ届くたびに作り直すと、同じ区画を何十回も作る）。4秒待っても来ない時は、ある物だけで作る */ Q.push([d + (c.lod < 0 ? 0 : 40), c, l, half]); } }
     for (const c of this.near) if (Math.hypot(c.x + c.w / 2 - p.x, c.z + c.w / 2 - p.z) > this.FAR + 60 + c.w) { this.drop(c); this.near.delete(c); }
     Q.sort((a, b) => a[0] - b[0]); for (const [, c, l, h] of Q) { if (this.busy >= (now ? 24 : 3)) break; this.build(c, l, h); } return this.pend = Q.length + this.busy;
   }
@@ -33,7 +37,7 @@ export class Cells {
     const W = this.W, T = W.tiles, kinds = []; let n = 0; c.dirty = 0; const B = c.B.filter(b => W.pools[b.k].ok === 2 && !W.hid(b.tide)); for (const b of B) n += b.end - b.a; const M = new Float32Array(n * 16); let o = 0; const ox = c.x - c.t.x - PAD - 16, oz = c.z - c.t.z - PAD - 16, y0 = c.y0 - 2;
     for (const b of B) for (let i = b.a; i < b.end; i++) { M.set(T.mat.subarray(i * 16, i * 16 + 16), o); M[o + 12] -= ox; M[o + 14] -= oz; o += 16; kinds.push(W.pools[b.k].key); }
     // 接地：区画の地面の高さと、物ごとの土の種類を添える
-    let foot, gr; if (l < 2) { foot = []; for (const b of c.S) if (!W.hid(b.tide)) for (let i = b.a; i < b.end; i++) { const m = T.mat.slice(i * 16, i * 16 + 16), x = m[12] + c.t.x, z = m[14] + c.t.z, cd = W.t.code(x, z); if (W.inside(x, z)) continue; const so0 = this.soil[W.region(x, z)], so = W.flora ? { ...so0, g: 0 } : so0; /* 草木の班の草が入ったら、根もとの草の束は出さない */ m[12] -= ox; m[14] -= oz; foot.push({ k: T.kinds[b.k], m, mt: cd === 3 || cd === 10 ? { ...so, k: so.k * .4, g: so.g * .35 } : cd === 4 || cd === 5 || cd === 9 ? { ...so, g: 0 } : so }); } if (foot.length) { const n = 129, h = new Float32Array(n * n), X = c.x - PAD - 16, Z = c.z - PAD - 16; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = W.raw(X + i * .5, Z + j * .5); gr = { n, h }; } }
+    let foot, gr; if (l < 2) { foot = []; for (const b of c.S) if (!W.hid(b.tide)) for (let i = b.a; i < b.end; i++) { const m = T.mat.slice(i * 16, i * 16 + 16), x = m[12] + c.t.x, z = m[14] + c.t.z, cd = W.t.code(x, z); if (W.inside(x, z)) continue; const so0 = this.soil[W.region(x, z)], so = W.flora ? { ...so0, g: 0, c16: soilC(W, x, z) } : so0; /* 草木の班の草が入ったら、根もとの草の束は出さない */ m[12] -= ox; m[14] -= oz; foot.push({ k: T.kinds[b.k], m, mt: cd === 3 || cd === 10 ? { ...so, k: so.k * .4, g: so.g * .35 } : cd === 4 || cd === 5 || cd === 9 ? { ...so, g: 0 } : so }); } if (foot.length) { const n = 129, X = c.x - PAD - 16, Z = c.z - PAD - 16; if (!c.gh) { const h = c.gh = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = W.raw(X + i * .5, Z + j * .5); } /* 地面は動かないので、区画ごとに一度だけ読む（1.7万点。作り直すたびに読むと、そのコマが止まる） */ gr = { n, h: c.gh }; } }
     c.job = 1; c.px = this.pp.x; c.pz = this.pp.z; c.py = this.py; this.busy++; const span = Math.max(c.w + 96, c.y1 - y0 + 4); geoJob({ kinds, mats: M, lod: l, span, y0, min: this.one === 2 ? MID : l < 1 ? 0 : (l === 1 ? this.D[0] : this.D[1]) / 170, foot, gr, sh: this.one === 1 && l < 2 ? 1 : 0, pl: [this.pp.x - c.x + PAD + 16, this.py + 1, this.pp.z - c.z + PAD + 16], D: this.D }, [M.buffer]).then(r => { this.busy--; this.done.push([c, l, half, r, span, y0]); });
   }
   put(c, l, half, r, span, y0) {
@@ -45,9 +49,10 @@ export class Cells {
   fadeOf(m) { const f = m.fm ??= this.fs.pop() ?? kitMat({ cell: 1, fade: 1 }); f.fd.value = m.fk; return f; }
   clear(m) { if (m.fm) { this.fs.push(m.fm); m.fm = null; } return true; }
   kill(m) { this.clear(m); m.removeFromParent(); m.twin?.removeFromParent(); m.geometry.dispose(); }
-  drop(c) { if (c.mesh) { this.kill(c.mesh); c.mesh = null; } c.lod = -1; }
+  drop(c) { c.gh = null; if (c.mesh) { this.kill(c.mesh); c.mesh = null; } c.lod = -1; }
   // 見通しの筒（engine.js の HERO）に触れる物がある束だけ、抜ける材質にする。全部を抜ける材質にすると、隠れた面を先に捨てる端末の働きが止まる
   hits(c, p) {
+    if (performance.now() - (c.nr ?? -1e9) < 350) return true; // カメラのすぐ前の柱や枝（world.js の _hidden）
     if (!heroHit(p, c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2, c.w * .72 + (c.y1 - c.y0) / 2)) return false; const n = performance.now(); if (n - (c.ht ?? 0) < 60) return c.hh; c.ht = n; const T = this.W.tiles, K = this.W.idx.kit, m = T.mat;
     for (const b of c.B) { const r = K[T.kinds[b.k]]?.r ?? 1.5; for (let i = b.a, o = i * 16; i < b.end; i++, o += 16) if (heroHit(p, c.t.x + m[o + 12], m[o + 13], c.t.z + m[o + 14], r * Math.hypot(m[o], m[o + 1], m[o + 2]))) return c.hh = true; } return c.hh = false;
   }

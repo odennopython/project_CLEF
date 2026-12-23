@@ -41,7 +41,7 @@ def main(root,regs,npt,dry=0):
             x,z=U.C[k,0],U.C[k,2]; c=(int(x//45),int(z//45))
             if any(math.hypot(x-U.C[q,0],z-U.C[q,2])<45 for a in(-1,0,1) for b in(-1,0,1) for q in cell[c[0]+a,c[1]+b]) or not SX.query_ball_point((x,z),30): continue
             cell[c].append(k); keep.append(k)
-        got=np.zeros(len(X),int); wt=np.r_[np.full(8000,1.2),np.full(8000,1.)]; vs=[]; seenp=set()
+        got=np.zeros(len(X),int); wt=np.r_[np.full(8000,2. if r in('shimo','sake') else 1.2),np.full(8000,1.)]; seenp=set()      # 点の重み：道を先に。霜と裂け目は、道の点がいちばん低いので、さらに重く
         for j in keep:
             c=U.C[j]; ii=[i for i in kP.query_ball_point((c[0],c[2]),58) if math.hypot(X[i]-c[0],Z[i]-c[2])>20]
             if len(ii)<3: continue
