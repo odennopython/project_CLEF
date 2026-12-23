@@ -1,0 +1,25 @@
+// 端末に残す仕組み：一度読んだ物は端末に置き、次からは変わった物だけを取り寄せる。
+// 物の新旧は、公開の時に作る files.json（道 → 中身の sha1 の頭16桁。tools/release.sh）だけで決める。中身を必ず確かめてから残すので、公開直後の古い写しを掴まない。
+// 困った時は ?nosw を付けて開く（登録を消し、置いた物も消す）
+const BOX = 'choso-files-1', base = new URL('./', self.location).href; let list = null, asked = 0, going = null;
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16), key = (p, h) => base + '__f/' + h + '/' + p;
+const load = () => going ??= fetch(base + 'files.json', { cache: 'no-store' }).then(async r => { if (!r.ok) throw 0; const j = await r.json(); list = j.f; asked = Date.now(); const c = await caches.open(BOX); await c.put(base + '__list', new Response(JSON.stringify(j))); return list; }).catch(async () => { if (!list) { const h = await (await caches.open(BOX)).match(base + '__list'); list = h ? (await h.json()).f : {}; } asked = Date.now(); return list; }).finally(() => { going = null; });
+const tidy = async () => { const c = await caches.open(BOX), ok = new Set(Object.entries(list ?? {}).map(([p, h]) => key(p, h))); if (ok.size < 50) return; for (const r of await c.keys()) if (r.url.includes('/__f/') && !ok.has(decodeURI(r.url)) && !ok.has(r.url)) await c.delete(r); };
+// 残せなくても（容量の上限など）、遊びは止めない
+const keep = async (p, h, r) => { const b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-1', b)) === h) { try { await (await caches.open(BOX)).put(key(p, h), new Response(b, { headers: { 'content-type': r.headers.get('content-type') ?? '', 'content-length': b.byteLength } })); } catch { } return [b, 1]; } return [b, 0]; };
+async function serve(e, p) {
+  if (!list) await load(); const h = list[p]; if (!h) return fetch(e.request);
+  const c = await caches.open(BOX), hit = await c.match(key(p, h)); if (hit) return hit;
+  const r = await fetch(e.request.url, { cache: 'no-cache' }); if (r.status !== 200) return r;
+  const type = r.headers.get('content-type') ?? ''; let [b, ok] = await keep(p, h, r); if (!ok) { const r2 = await fetch(e.request.url, { cache: 'reload' }).catch(() => null); if (r2?.status === 200) [b, ok] = await keep(p, h, r2); }
+  return new Response(b, { headers: { 'content-type': type } });
+}
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  const q = e.request, u = q.url.split('#')[0]; if (q.method !== 'GET' || !u.startsWith(base) || q.headers.has('range') || u.includes('?nosw')) return; let p = u.slice(base.length); if (p.includes('__')) return;
+  if (q.mode === 'navigate') { e.respondWith((async () => { await load(); e.waitUntil(tidy()); const h = list['index.html'], c = await caches.open(BOX), hit = h && await c.match(key('index.html', h)); if (hit) return hit; try { const r = await fetch(base + 'index.html', { cache: 'no-cache' }); if (h && r.status === 200) { const [b] = await keep('index.html', h, r); return new Response(b, { headers: { 'content-type': 'text/html; charset=utf-8' } }); } return r; } catch (x) { return new Response('通信できません', { status: 503 }); } })()); return; }
+  p = p.split('?')[0]; if (p === 'files.json' || p === 'sw.js') return; e.respondWith(serve(e, p).catch(() => fetch(q)));
+});
+// 初めての回は、登録より先に読み終えた物がある。遊び始めた後で、それも残しておく（ブラウザの写しから取るので、ふつう通信しない）
+self.addEventListener('message', e => { if (e.data?.keep) e.waitUntil((async () => { if (!list) await load(); const c = await caches.open(BOX); for (const u of e.data.keep) { const p = u.split(/[?#]/)[0].slice(base.length), h = list[p]; if (!h || await c.match(key(p, h))) continue; try { const r = await fetch(u, { cache: 'force-cache' }); if (r.status === 200) await keep(p, h, r); } catch { } } })()); });

@@ -90,7 +90,7 @@ class Sekai:
             ph=a[3]/(q[2]*2*TY)*h; m=ID==base+i; px=int(m.sum()); full=max(1.,ph*ph*.28*(1 if a[3]>1.3 else 1.6)); u=(q[0]/(q[2]*TX)*.5+.5)*w
             if abs(u-w/2)>w/2 and px==0: continue
             bg=occ[m]; o.append(dict(i=int(i),k=a[4],s=a[5],d=round(float(math.hypot(a[0]-x,a[2]-z)),1),u=round(float(u)),高=round(ph/h*100,1),px=px,見える=round(min(1.,px/full),2),空=round(float((bg==-1).mean()),2) if px else 0,遠=round(float(((bg==-1)|((bg==-2)&(1/np.maximum(Zb[m],1e-6)>0)&False)).mean()),2) if px else 0))
-        return dict(ID=ID,SH=SH,Z=Zb,foes=sorted(o,key=lambda f:-f['px']),e=e,D=D,base=base)
+        return dict(ID=ID,SH=SH,Z=Zb,Rm=Rm,foes=sorted(o,key=lambda f:-f['px']),e=e,D=D,base=base)
     def near(s,e,R):
         i,j=int((e[0]+2560)//32),int((e[2]+2560)//32); n=int(R//32)+1; return [((a,b),s.FI[a,b]) for a in range(i-n,i+n+1) for b in range(j-n,j+n+1) if (a,b) in s.FI]
     def pic(s,g):

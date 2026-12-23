@@ -23,7 +23,7 @@ float ringK(vec2 p,vec4 b){ float R=b.z*(.80+.16*sin(p.x*.31+1.7*sin(p.y*.17)+b.
 float saltAt(vec2 p){ float s=ecoAt(p).g, D=distance(p,cameraPosition.xz), n=smoothstep(110.,160.,D), k=1.; if(n<1.) for(int i=0;i<16;i++){ if(float(i)>=uBn) break; k*=ringK(p,uBu[i]); } if(n>0.) k=mix(k,1.-texture(uEco,vec3(((p+2560.)*.25+.5)/1281.,1.)).r,n); return s*k; }
 `;
 // uLA：灯の面（w より後ろを照らさない）。y が 1 なら、灯は一つの部屋の中（uLB＝部屋の中心 xz と半幅・半奥、uLA.xz＝向き）。外の地面も隣の家も照らさない
-export const G = { uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uLA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uLB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uHero: { value: new THREE.Vector4(0, 0, 0, 0) }, uEco: { value: null }, uBu: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uBn: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, .47, 0) }, uNz: { value: null } };
+export const G = { uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uLA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uLB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uHero: { value: new THREE.Vector4(0, 0, 0, 0) }, uEco: { value: null }, uBu: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uBn: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, .55, 0) }, uBl: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)) }, uNz: { value: null } };
 
 // 空と霧と水面が同じ式を使うので、境目がつながる。格子は256で折り返す（世界の端で乱数の小数が尽きるため）
 export const ATMOS = /* glsl */`
@@ -52,7 +52,7 @@ THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG\n vFogW=mvPosition.xyz*mat3(viewM
 export const FOG = /* glsl */`
 float cloudAt(vec2 p){ vec2 q=p*.0029+uAir.xy; float a=vn(q)*.66+vn(q*2.7+7.)*.34; return smoothstep(uAir.z,uAir.z+.12,a); }
 // 雲の影：日の向きに沿って雲の高さ(420m)まで伸ばした所の雲を見る。1＝日なた
-float cloudSun(vec3 w){ return 1.-.90*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
+float cloudSun(vec3 w){ return 1.-.75*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
 float slab(float y0,float dy,float L,float k){ float t=dy*k; return exp(-max(y0,-60.)*k)*(abs(t)<1e-5?L:(1.-exp(-clamp(L*t,-30.,30.)))/t); }
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float y=cameraPosition.y, a=fogDensity;
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
@@ -68,7 +68,7 @@ vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d
   return c*T+S*(1.-T); }`;
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vFogW; uniform vec3 fogColor; uniform float fogDensity; uniform vec4 uLow,uAir;\n${ATMOS}\n${FOG}
 #ifdef STANDARD
-uniform highp sampler2D uShade; uniform highp sampler2DArray uGI; uniform highp sampler2DShadow uMid; uniform mat4 uMidM; uniform vec4 uMidC; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uLA[4]; uniform vec4 uLB[4]; uniform vec2 uWet;
+uniform highp sampler2D uShade; uniform highp sampler2DArray uGI; uniform highp sampler2DShadow uMid; uniform mat4 uMidM; uniform vec4 uMidC; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uLA[4]; uniform vec4 uLB[4]; uniform vec4 uBl[8]; uniform vec2 uWet;
 // 水際の高さ。堤の内側などの別の水面（uShade の a＝高さ+20、.5＝乾いた土地）が先
 float wetLine(float y){ float p=texelFetch(uShade,ivec2(clamp((vFogW.xz+2560.)*.25+.5,vec2(0.),vec2(1280.))),0).a; return p>.75?p-20.:p>.25?-99.:y<-4.5?uWet.y:uWet.x; }
 float sunVis0(vec3 w,vec3 n){
@@ -91,6 +91,8 @@ vec3 giLight(vec3 w,vec3 n,vec3 r){ vec2 u=((w.xz+2560.)*.25+.5)/1281.; float h=
   E+=mix(vec3(.62,.70,.82),vec3(.70,.60,.48),clamp(.5-n.y*.6,0.,1.))*(.62+.38*n.y*n.y)*exp(-q*1.3)*.95; E+=SKYL*rm*(.9+2.4*sk.x);
 #endif
   return E; }
+// 足もとの陰（8つの球。0〜2 主人公の足と腰、3〜7 近くの者）。日の無い所でも、体が地面に載って見える
+float blobAt(vec3 w,vec3 n){ float o=1.; for(int i=0;i<8;i++){ vec3 d=uBl[i].xyz-w; float q=dot(d,d), r2=uBl[i].w; r2*=r2; if(q>r2*30.) continue; float l=sqrt(q); o*=1.-.66*clamp(dot(n,d)/l*.75+.25,0.,1.)*min(1.,r2*1.5/q)*(1.-q/(r2*30.)); } return o; }
 vec3 aoMulti(float a,vec3 c){ vec3 A=2.0404*c-.3324,B=-4.7951*c+.6417,C=2.7552*c+.6903; return max(vec3(a),((a*A+B)*a+C)*a); }
 vec3 lampLight(vec3 w,vec3 n){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uLP[i].xyz-w; float q=dot(d,d), r=uLP[i].w, m=dot(n,d)/sqrt(q+.01), f=max(0.,1.-q/(r*r)), g; if(uLA[i].y>.5){ vec2 o=w.xz-uLB[i].xy, l=abs(vec2(o.x*uLA[i].z-o.y*uLA[i].x,o.x*uLA[i].x+o.y*uLA[i].z)); vec2 e=smoothstep(uLB[i].zw+.34,uLB[i].zw+.22,l); g=e.x*e.y*max(0.,m*.88+.12); } else g=smoothstep(-.06,.07,uLA[i].w-dot(uLA[i].xyz,d))*max(0.,m*.75+.25); c+=uLC[i]*f*f/(1.+q*.35)*g; } return c; }
 #endif
@@ -99,7 +101,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG\n gl_FragColor.rgb=applyFog(min
 { const k = 'getDirectionalLightInfo( directionalLight, directLight );', c = THREE.ShaderChunk.lights_fragment_begin; if (!c.includes(k)) throw Error('three.js の光の式が変わった'); THREE.ShaderChunk.lights_fragment_begin = c.replace(k, k + '\n#ifdef USE_FOG\n if(directLight.visible) directLight.color*=sunVis(vFogW,inverseTransformDirection(geometryNormal,viewMatrix));\n#endif') + '\n#if defined(USE_FOG) && defined(STANDARD)\n reflectedLight.directDiffuse+=lampLight(vFogW,inverseTransformDirection(geometryNormal,viewMatrix))*BRDF_Lambert(material.diffuseColor);\n#endif\n'; }
 // 照りのちらつき止め：法線が1画素の中で暴れる所ほど粗くする（形だけでなく、質感の法線も数える）
 { const k = 'float geometryRoughness = max( max( dxy.x, dxy.y ), dxy.z );', c = THREE.ShaderChunk.lights_physical_fragment; if (!c.includes(k)) throw Error('three.js の粗さの式が変わった'); THREE.ShaderChunk.lights_physical_fragment = c.replace(k, k + '\n{ vec3 a = dFdx( normal ), b = dFdy( normal ); geometryRoughness = max( geometryRoughness, sqrt( min( .5 * ( dot( a, a ) + dot( b, b ) ), .30 ) ) ); }'); }
-THREE.ShaderChunk.lights_fragment_maps += '\n#if defined(USE_FOG) && defined(STANDARD) && defined(RE_IndirectDiffuse)\n irradiance=giLight(vFogW,inverseTransformDirection(geometryNormal,viewMatrix),inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix))*(.70+.30*gCs);\n#ifdef RE_IndirectSpecular\n iblIrradiance=vec3(0.);\n#ifdef FIG\n radiance*=mix(.72,1.15,giOcc);\n#else\n radiance*=mix(.30,1.,giOcc);\n#endif\n#endif\n#endif\n';
+THREE.ShaderChunk.lights_fragment_maps += '\n#if defined(USE_FOG) && defined(STANDARD) && defined(RE_IndirectDiffuse)\n irradiance=giLight(vFogW,inverseTransformDirection(geometryNormal,viewMatrix),inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix))*(.70+.30*gCs);\n#ifndef FIG\n irradiance*=blobAt(vFogW,inverseTransformDirection(geometryNormal,viewMatrix));\n#endif\n#ifdef RE_IndirectSpecular\n iblIrradiance=vec3(0.);\n#ifdef FIG\n radiance*=mix(.72,1.15,giOcc);\n#else\n radiance*=mix(.30,1.,giOcc);\n#endif\n#endif\n#endif\n';
 // どの材質にも上の値を渡す（他の班の材質は、自分の onBeforeCompile を書くだけでよい）
 Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', { configurable: true, get() { const f = this._obc; return (s, r) => { Object.assign(s.uniforms, G); f?.call(this, s, r); if (this.isMeshStandardMaterial && !this.world) s.fragmentShader = '#define FIG\n' + s.fragmentShader; }; }, set(f) { this._obc = f; } });
 THREE.Material.prototype.customProgramCacheKey = function () { return (this.world ? 'w' : '') + (this._obc ?? '').toString(); };
@@ -135,10 +137,10 @@ export class Renderer {
       fragmentShader: `varying vec3 d; uniform float t; uniform vec4 uAir; ${ATMOS}
       // 地面に影を落としている雲そのもの。cloudAt と同じ場所・同じ風。底は平ら、上はもこもこ。日の側の縁が光り、遠い雲は空気へ溶ける
       uniform sampler2D uNz; float tn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return texture2D(uNz,(i+f+.5)/256.).r; }   // vn と同じ値を、焼いた格子1枚から引く
-      float cf(vec2 q,float fine){ float a=tn(q)*.66+tn(q*2.7+7.)*.34; a+=(tn(q*6.+3.)-.5)*.22+(tn(q*14.-5.)-.5)*.13; if(fine>0.) a+=((tn(q*33.+9.)-.5)*.075+(tn(q*79.)-.5)*.04)*fine; return a-uAir.z; }
+      float cf(vec2 q,float fine){ float a=tn(q)*.66+tn(q*2.7+7.)*.34; a+=(tn(q*6.+3.)-.5)*.18+(tn(q*14.-5.)-.5)*.08*fine; return a-uAir.z; }
       vec4 clouds(vec3 n,float s,vec3 hz){ float L=(420.-min(cameraPosition.y,380.))/n.y; if(L>16000.) return vec4(0.); vec2 q=(cameraPosition.xz+n.xz*L)*.0029+uAir.xy, sd=normalize(SUN.xz)*.0029; float fine=1.-smoothstep(2500.,7000.,L);
-        float a=cf(q,fine), A=smoothstep(-.005,.17,a); A*=A*(1.6-.6*A); if(A<.004) return vec4(0.);
-        float b=cf(q+sd*70.,fine*.5), e=cf(q+sd*190.,0.), thick=smoothstep(.06,.40,a), li=clamp(.50+(a-b)*5.4+(a-e)*1.7,0.,1.)*(1.-.68*thick);   // 日の側の面が明るく、厚い芯と底は暗い
+        float a=cf(q,fine), A=smoothstep(-.04,.24,a); A*=A*(1.6-.6*A); if(A<.004) return vec4(0.);
+        float b=cf(q+sd*70.,fine*.5), e=cf(q+sd*190.,0.), thick=smoothstep(.06,.40,a), li=clamp(.50+(a-b)*5.4+(a-e)*1.7,0.,1.)*(1.-.68*thick); li=mix(.42,li,.55+.45*smoothstep(0.,.6,s));   // 日の側の面が明るく、厚い芯と底は暗い
         vec3 c=mix(vec3(.118,.142,.184),mix(vec3(1.02,.97,.91),vec3(1.70,1.12,.66),pow(s,3.)),li); c+=vec3(2.1,1.25,.62)*pow(s,9.)*(1.-A)*A*3.;   // 縁が光る
         return vec4(mix(hz,c,exp(-L*.00021)),A*mix(.97,.80,smoothstep(3000.,12000.,L))); }
       float fb(vec2 p){ float a=.5,r=0.; for(int i=0;i<5;i++){ r+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return r; }

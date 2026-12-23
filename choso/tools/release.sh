@@ -8,6 +8,17 @@ for f in $(python3 -c "import json;print(' '.join(json.load(open('$O/assets/arse
 (cd "$O" && find assets -name "*.webp" -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-16) > "$O/assets/tex.ver"   # 端末に残した圧縮済みの絵が、まだ使えるかを見分ける札
 touch "$O/.nojekyll"
 sed -i '0,/<html/s/<html/<html data-trial/' "$O/index.html"; grep -q 'data-trial' "$O/index.html" || { echo "体験版の印を付けられない" >&2; exit 1; }
+# 端末に残す仕組み（game/sw.js）の表：道 → 中身の sha1 の頭16桁。最後に作る（この後で中身を変えない）
+python3 -c "
+import hashlib,json,os,sys
+o=sys.argv[1];f={}
+for d,ds,fs in os.walk(o):
+    ds[:]=[x for x in ds if x!='.git']
+    for n in fs:
+        p=os.path.relpath(os.path.join(d,n),o)
+        if p.startswith(('assets/','js/','vendor/')) or p in('index.html','manifest.webmanifest'): f[p]=hashlib.sha1(open(os.path.join(o,p),'rb').read()).hexdigest()[:16]
+json.dump({'f':dict(sorted(f.items()))},open(os.path.join(o,'files.json'),'w'),separators=(',',':'))
+print('files.json',len(f),'個')" "$O"
 [ -f "$O/README.md" ] || cat > "$O/README.md" <<'R'
 # 潮葬 CHOSO（開発中）
 潮の満ち引きを鐘で動かす、スマホ向けの三次元アクション。横向き、Wi-Fi 推奨。制作の途中で、欠けている物が多くあります。

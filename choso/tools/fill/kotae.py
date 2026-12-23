@@ -11,17 +11,17 @@ LOW=dict(sit=.62,sleep=.28,dig=.8,loot=.6,net=.62,cairn=.7,watch=1.,chop=.95); L
 def prep(R,sekkei=None):
     """敵の背（仕事の姿勢）と、灯・旗の場所。sekkei に設計の根を渡すと、敵と灯だけを、焼く前の設計（*_ume.json と手置き）から取る"""
     import glob
-    F=[];G=[]; Y={q['id']:q['y'] for q in R.I['sites']}
+    F=[];G=[];KN=[]; Y={q['id']:q['y'] for q in R.I['sites']}
     S=R.I['sites'] if sekkei is None else [q for f in sorted(glob.glob(sekkei+'/design/regions/*.json')) for q in (lambda J:J.get('sites',[]) if isinstance(J,dict) else [])(json.load(open(f)))]
     for q in S:
         y0=(None if q.get('kind')=='fill' else Y.get(q['id'])) if sekkei is not None else q['y']
         for e in q['foes'] if isinstance(q.get('foes'),list) else []:
             if e['k'].startswith('boss') and e['k'] not in utsusu.KAWARI or e.get('room'): continue      # 代わりの体で立つ主は、野に居て見える
             if y0 is None: y0=R.H(q['x'],q['z'])
-            j=e.get('job'); j=j.get('k') if isinstance(j,dict) else j; h=(utsusu.TALL.get(e['k']) or utsusu.KAWARI.get(e['k'],1.78))*LOW.get(j,1.); F.append((q['x']+e.get('x',0),y0+e['y'] if e.get('y') is not None else None,q['z']+e.get('z',0),h,e['k'],q['id']))
+            KN.append((e.get('kaname'),q['id']) if e.get('kaname') in('hata','akari') else None); j=e.get('job'); j=j.get('k') if isinstance(j,dict) else j; h=(utsusu.TALL.get(e['k']) or utsusu.KAWARI.get(e['k'],1.78))*LOW.get(j,1.); F.append((q['x']+e.get('x',0),y0+e['y'] if e.get('y') is not None else None,q['z']+e.get('z',0),h,e['k'],q['id']))
         G+=[(q['x']+l['x'],q['z']+l['z']) for l in q.get('life') or [] if l.get('k') in('flag',) and 'x' in l]
         if sekkei is not None: G+=[(q['x']+b['x'],q['z']+b['z']) for b in q.get('build') or [] if b['m'] in LITP]
-    R.F=F; R.kF=cKDTree(np.array([(a[0],a[2]) for a in F])); i=np.nonzero(np.isin(R.k,[k for k,n in enumerate(R.kn) if n in LITP]))[0]; G+=[tuple(p) for p in R.C[i][:,[0,2]]]; R.kG=cKDTree(np.array(G)); R.lit=np.array([bool(q) for q in R.kG.query_ball_point(np.array([(a[0],a[2]) for a in F]),6)])
+    R.kn_=KN; R.F=F; R.kF=cKDTree(np.array([(a[0],a[2]) for a in F])); i=np.nonzero(np.isin(R.k,[k for k,n in enumerate(R.kn) if n in LITP]))[0]; G+=[tuple(p) for p in R.C[i][:,[0,2]]]; R.kG=cKDTree(np.array(G)); R.lit=np.array([bool(q) for q in R.kG.query_ball_point(np.array([(a[0],a[2]) for a in F]),6)])
 def look(R,x,z,yaw,dark):
     g=R.view(x,z,yaw,.05,w=422,h=195); fo=[]
     for f in g['foes']:
@@ -42,6 +42,19 @@ def look(R,x,z,yaw,dark):
         near=[f for f in fo if math.hypot(R.F[f['i']][0]-R.C[j,0],R.F[f['i']][2]-R.C[j,2])<14+R.rr[j]*.5]
         if len(near)>=2 and (ku is None or len(near)>ku[2]): ku=(R.kn[R.k[j]],round(d),len(near))
     return g,fo,fm,ku
+def shirushi(R,x,z,g):
+    """旗持ち・灯持ち（敵の行の kaname）の印が、画で読めるか。本編の画（60・40・20m）で見た線：灯は玉（高さ3.2m）が隠れなければ70mまで。旗は布（1.0×1.9m）が70画素以上で、42mまで。空を背にすれば60mまで（空の方は、まだ画で見ていない）"""
+    o=[]; e=g['e']; ID=g['ID']; h,w=ID.shape; TX=utsusu.TY*w/h; Rm=g['Rm']
+    for i in R.kF.query_ball_point((x,z),70):
+        if not R.kn_[i]: continue
+        a=R.F[i]; y=a[1] if a[1] is not None else R.H(a[0],a[2]); d=math.hypot(a[0]-x,a[2]-z); k=R.kn_[i][0]; q=Rm@(np.array([a[0],y+(3.2 if k=='akari' else 3.45),a[2]])-e)
+        if q[2]<1: continue
+        u,v=(q[0]/(q[2]*TX)*.5+.5)*w,(.5-q[1]/(q[2]*utsusu.TY)*.5)*h; rw,rh=(.35,.35) if k=='akari' else (.5,.95); hw,hh=max(.5,rw/(q[2]*TX)*w*.5),max(.5,rh/(q[2]*utsusu.TY)*h*.5); i0,i1,j0,j1=int(round(u-hw)),int(round(u+hw)),int(round(v-hh)),int(round(v+hh))
+        if i0<0 or j0<0 or i1>w or j1>h: continue
+        i1,j1=max(i1,i0+1),max(j1,j0+1); b=g['Z'][j0:j1,i0:i1]<1/q[2]; s=(ID[j0:j1,i0:i1]==-1)
+        if b.size==0 or b.mean()<.5: continue
+        if k=='akari' or b.sum()*4>=70 and d<=(60 if s.mean()>.5 else 42): o.append((k,round(d),len(R.kF.query_ball_point((a[0],a[2]),14))-1))
+    return o
 def points(regs,n,seed):
     import mieru,fill; W=fill.World(fill.ROOT+'/game',False); return {r:mieru.points(W,r,n,seed) for r in regs}
 def run(root,regs,n,seed,sekkei=None):
@@ -49,9 +62,9 @@ def run(root,regs,n,seed,sekkei=None):
     for r in regs:
         X,Z=P[r]; rng=np.random.default_rng(seed); A=[]
         for x,z in zip(X,Z):
-            y0=rng.uniform(0,math.pi/2); v=[look(R,x,z,y0+k*math.pi/2,r=='kuro') for k in range(4)]; A.append((sum(bool(q[1]) for q in v),sum(bool(q[2]) for q in v),sum(bool(q[3]) for q in v),max((len(q[2]) for q in v),default=0),sum(any(f['d']<30 for f in q[1]) for q in v)))
+            y0=rng.uniform(0,math.pi/2); v=[look(R,x,z,y0+k*math.pi/2,r=='kuro') for k in range(4)]; sh=[shirushi(R,x,z,q[0]) for q in v]; A.append((sum(bool(q[1]) for q in v),sum(bool(q[2]) for q in v),sum(bool(q[3]) for q in v),max((len(q[2]) for q in v),default=0),sum(any(f['d']<30 for f in q[1]) for q in v),sum(bool(m) for m in sh),sum(bool(q[2]) and any(t[2]>=1 for t in m) or bool(q[3]) for q,m in zip(v,sh))))
         A=np.array(A); h=len(A)//2; p=lambda m:f'{m.mean()*100:.0f}%（道{m[:h].mean()*100:.0f} 野{m[h:].mean()*100:.0f}）'; out[r]=[float((A[:,2]>0).mean()),float((A[:,0]>0).mean()),float((A[:,1]>0).mean())]
-        print(f'{r:5s} 組が読める点 {p(A[:,2]>0)}　敵が一体でも読める点 {p(A[:,0]>0)}　4方向のうち敵が読める向き {A[:,0].mean():.1f}　大きな形が読める点 {p(A[:,1]>0)}　30m以内に読める敵が居る点 {p(A[:,4]>0)}　何も読めない点 {((A[:,0]==0)&(A[:,1]==0)).mean()*100:.0f}%　一画面に形4つ以上 {(A[:,3]>=4).mean()*100:.0f}%',flush=True)
+        print(f'{r:5s} 組が読める点 {p(A[:,2]>0)}　敵が一体でも読める点 {p(A[:,0]>0)}　4方向のうち敵が読める向き {A[:,0].mean():.1f}　大きな形が読める点 {p(A[:,1]>0)}　30m以内に読める敵が居る点 {p(A[:,4]>0)}　旗・灯の印が読める点 {p(A[:,5]>0)}　組（形と印の組も入れて）が読める点 {p(A[:,6]>0)}　何も読めない点 {((A[:,0]==0)&(A[:,1]==0)).mean()*100:.0f}%　一画面に形4つ以上 {(A[:,3]>=4).mean()*100:.0f}%',flush=True)
     return out
 def ten(root,f,dark=()):
     """決まった点の答え合わせ。座標は出さず、点の名前と、読めるはずの物だけを出す（審査の点を班に見せないため）。f は [{id,w:[x,z],a,pitch}]"""

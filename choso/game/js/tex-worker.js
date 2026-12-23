@@ -3,6 +3,9 @@ importScripts('./net.js');
 let X, mem; const VER = 4;
 const ready = fetch('../assets/texpack.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(m => { X = m.instance.exports; mem = X.memory; }).catch(() => { });
 const stamp = fetch('../assets/tex.ver').then(r => r.ok ? r.text() : '').then(t => t.trim()).catch(() => '');   // 公開の時に付ける、絵ぜんぶの札（tools/release.sh）。無ければ一枚ずつ確かめる
+// 公開の表（files.json）があれば、一枚ごとの中身の札で見分ける。前は絵ぜんぶで一つの札だったので、一枚でも変わると端末の圧縮済みを全部作り直していた
+const files = fetch('../files.json').then(r => r.ok ? r.json() : null).then(j => j?.f ?? null).catch(() => null), root = new URL('../', self.location).href;
+const own = async L => { const F = await files; if (!F) return ''; const t = L.filter(Boolean).map(u => F[new URL(u, location.href).href.slice(root.length).split('?')[0]]); return t.every(Boolean) ? t.join('.') : ''; };
 // 開いた絵は一枚だけ覚えておく（法線と粗さは同じ画像から作る）。画素は 256 行の帯ごとに変換器の置き場へ直に書く。
 // 前は 絵・画用紙・画素・写し2つ・置き場3枚ぶん で、2048² 一枚に 130MB 使っていた。いまは 40MB ほど
 let held = null; const BAND = 256; let cv = null;
@@ -19,7 +22,7 @@ onmessage = async ({ data: { id, jobs, comp, size } }) => {
   await ready; const res = []; let err;
   try {
     let store; try { store = await caches.open('choso-tex-' + VER); } catch { }
-    for (const j of jobs) { const key = new URL(`/__tex/${VER}/${comp ? 1 : 0}/${j.kind}/${j.a ?? 0}${j.b ?? 0}${j.gray ?? ''}${j.lin ? 'l' : ''}/${size || 0}/${encodeURIComponent(j.src.join('|'))}`, location.href).href; let L = null; const hit = store && await store.match(key).catch(() => null), tag = await stamp || await Promise.all(j.src.filter(Boolean).map(u => fetch(u, { method: 'HEAD' }).then(r => (r.headers.get('etag') ?? '') + (r.headers.get('last-modified') ?? '') + (r.headers.get('content-length') ?? '')).catch(() => ''))).then(a => a.join()); let w, h;
+    for (const j of jobs) { const key = new URL(`/__tex/${VER}/${comp ? 1 : 0}/${j.kind}/${j.a ?? 0}${j.b ?? 0}${j.gray ?? ''}${j.lin ? 'l' : ''}/${size || 0}/${encodeURIComponent(j.src.join('|'))}`, location.href).href; let L = null; const hit = store && await store.match(key).catch(() => null), tag = await own(j.src) || await stamp || await Promise.all(j.src.filter(Boolean).map(u => fetch(u, { method: 'HEAD' }).then(r => (r.headers.get('etag') ?? '') + (r.headers.get('last-modified') ?? '') + (r.headers.get('content-length') ?? '')).catch(() => ''))).then(a => a.join()); let w, h;
       if (hit && hit.headers.get('x-tag') === tag && tag) { const b = await hit.arrayBuffer(), n = JSON.parse(hit.headers.get('x-lens')); [w, h] = JSON.parse(hit.headers.get('x-wh')); let o = 0; L = n.map(k => new Uint8Array(b, o, (o += k, k)).slice()); }
       else { const B = await open(j.src[0]); w = size || B.width; h = size || B.height; let A2 = null; if (j.src[1]) try { const r = await fetch(j.src[1]); if (r.ok) A2 = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { }
         L = levels((m, p) => { each(B, w, h, (d, o) => m.set(d, p + o)); const n = w * h * 4; if (A2) { const sb = j.sb ?? 1; each(A2, w, h, (d, o) => { for (let i = 0; i < d.length; i += 4) m[p + o + i + 3] = d[i + sb]; }); A2.close(); } else if (j.src[1] || j.kind === 'r') for (let i = 3; i < n; i += 4) m[p + i] = 255; if (j.gray !== undefined) for (let i = 0; i < n; i += 4) m[p + i] = m[p + i + 1] = m[p + i + 2] = m[p + i + j.gray]; }, w, h, j.kind, j.a ?? 0, j.b ?? 1, comp, j.gray !== undefined || j.lin); if (store && tag) { const all = new Blob(L); store.put(key, new Response(all, { headers: { 'x-tag': tag, 'x-lens': JSON.stringify(L.map(x => x.length)), 'x-wh': JSON.stringify([w, h]) } })).catch(() => { }); } }
