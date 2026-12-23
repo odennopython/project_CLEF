@@ -1,0 +1,406 @@
+{
+ "region": "shimo",
+ "note": "霜鳴きの嶺の固有の部品。区画の場面はこれから書くので count は未定。size・原点・向きは他の地方と同じ。stand は代わりに置いている物",
+ "modules": {
+  "kooriita": {
+   "size": [
+    3.0,
+    0.35,
+    2.4
+   ],
+   "desc": "割れる前の氷の板。ひび三段（無傷・筋・抜けた縁）",
+   "material": "氷",
+   "stand": "slab_a"
+  },
+  "tsurara_nagai": {
+   "size": [
+    0.35,
+    2.4,
+    0.35
+   ],
+   "desc": "落ちて床に刺さる長い氷柱",
+   "material": "氷",
+   "stand": "ice_spire"
+  },
+  "tsurara_mijikai": {
+   "size": [
+    1.8,
+    0.5,
+    0.2
+   ],
+   "desc": "軒に並ぶ短い氷柱の列",
+   "material": "氷",
+   "stand": "ice_spire"
+  },
+  "kori_hito": {
+   "size": [
+    0.7,
+    1.8,
+    0.6
+   ],
+   "desc": "氷の中に立って眠る人。手袋が片方ずつ違う",
+   "material": "氷・布",
+   "stand": "coffin"
+  },
+  "tebukuro": {
+   "size": [
+    0.14,
+    0.05,
+    0.24
+   ],
+   "desc": "揃えた手袋。左右で違う人の物",
+   "material": "革",
+   "stand": "greyrock_3"
+  },
+  "gaitou_kake": {
+   "size": [
+    1.2,
+    1.7,
+    0.3
+   ],
+   "desc": "凍った外套を掛けた横木",
+   "material": "布・木",
+   "stand": "net_rack"
+  },
+  "sori": {
+   "size": [
+    0.9,
+    0.5,
+    2.2
+   ],
+   "desc": "犬橇。手綱が鞍に結ばれる",
+   "material": "木・革",
+   "stand": "cart"
+  },
+  "funa_nedoko": {
+   "size": [
+    2.1,
+    1.1,
+    0.9
+   ],
+   "desc": "船倉の二段の寝台。傾いた側に板",
+   "material": "木",
+   "stand": "pew"
+  },
+  "ho_tatami": {
+   "size": [
+    1.6,
+    0.6,
+    1.2
+   ],
+   "desc": "畳んだ帆の山。霜が載る",
+   "material": "布",
+   "stand": "crates"
+  },
+  "ho_kabe": {
+   "size": [
+    4.2,
+    2.8,
+    0.2
+   ],
+   "desc": "張った帆布の壁。灯が透ける",
+   "material": "布",
+   "stand": "net_rack"
+  },
+  "taiko": {
+   "size": [
+    0.55,
+    0.6,
+    0.55
+   ],
+   "desc": "船の太鼓。椅子の脚だけ低い",
+   "material": "木・革",
+   "stand": "crucible"
+  },
+  "gakki_yumi": {
+   "size": [
+    0.3,
+    1.1,
+    0.12
+   ],
+   "desc": "弦の切れた胴長の弦楽器",
+   "material": "木",
+   "stand": "spear"
+  },
+  "kane_kobune": {
+   "size": [
+    0.4,
+    0.55,
+    0.4
+   ],
+   "desc": "船の時鐘",
+   "material": "銅",
+   "stand": "bell"
+  },
+  "hoshi_ban": {
+   "size": [
+    1.6,
+    0.2,
+    1.6
+   ],
+   "desc": "星の盤。針が一つ止まる",
+   "material": "銅",
+   "stand": "slab_a"
+  },
+  "kagami_koori": {
+   "size": [
+    2.0,
+    2.2,
+    0.3
+   ],
+   "desc": "磨いた氷の鏡板。指の跡",
+   "material": "氷",
+   "stand": "ice_wall"
+  },
+  "nomi_hako": {
+   "size": [
+    0.5,
+    0.25,
+    0.35
+   ],
+   "desc": "石工の鑿箱。一本ぶん空く",
+   "material": "木・鉄",
+   "stand": "crates"
+  },
+  "horikake": {
+   "size": [
+    1.0,
+    1.9,
+    0.9
+   ],
+   "desc": "彫りかけの氷の人",
+   "material": "氷",
+   "stand": "statue"
+  },
+  "yuki_ashi": {
+   "size": [
+    0.2,
+    0.02,
+    0.34
+   ],
+   "desc": "雪に残った足跡（深い・浅い・裸足）",
+   "material": "雪",
+   "stand": "branch_3"
+  },
+  "yukimushiro": {
+   "size": [
+    1.6,
+    0.25,
+    1.0
+   ],
+   "desc": "雪に埋もれた寝跡",
+   "material": "雪",
+   "stand": "slab_a"
+  },
+  "kemono_kawa": {
+   "size": [
+    1.2,
+    0.9,
+    0.2
+   ],
+   "desc": "木枠に張った獣皮",
+   "material": "革・木",
+   "stand": "net_rack"
+  },
+  "sakana_kooru": {
+   "size": [
+    0.8,
+    0.3,
+    0.4
+   ],
+   "desc": "氷に閉じた魚",
+   "material": "氷",
+   "stand": "greyrock_6"
+  },
+  "ana_futa": {
+   "size": [
+    1.0,
+    0.12,
+    1.0
+   ],
+   "desc": "息の穴の蓋。湯気の跡",
+   "material": "木・氷",
+   "stand": "slab_a"
+  },
+  "tama_wareta": {
+   "size": [
+    0.5,
+    0.3,
+    0.5
+   ],
+   "desc": "打ち上げ玉の割れた殻",
+   "material": "陶",
+   "stand": "crucible"
+  },
+  "tama_dai": {
+   "size": [
+    0.8,
+    0.7,
+    1.1
+   ],
+   "desc": "砲の玉を並べた台",
+   "material": "木・鉄",
+   "stand": "crates"
+  },
+  "kusari_koori": {
+   "size": [
+    2.6,
+    0.3,
+    0.3
+   ],
+   "desc": "氷の付いた鎖",
+   "material": "鉄・氷",
+   "stand": "log_a"
+  },
+  "saji_ice": {
+   "size": [
+    0.05,
+    0.04,
+    0.2
+   ],
+   "desc": "氷に刺さった匙と庖丁",
+   "material": "鉄",
+   "stand": "sword"
+  },
+  "chawan_koori": {
+   "size": [
+    0.12,
+    0.09,
+    0.12
+   ],
+   "desc": "茶ごと凍った湯呑み",
+   "material": "陶・氷",
+   "stand": "greyrock_1"
+  },
+  "nikki": {
+   "size": [
+    0.24,
+    0.05,
+    0.18
+   ],
+   "desc": "開いたまま凍った航海日誌",
+   "material": "紙・氷",
+   "stand": "slab_a"
+  },
+  "fune_ho_kire": {
+   "size": [
+    2.2,
+    0.05,
+    1.6
+   ],
+   "desc": "氷に貼り付いた帆の切れ端",
+   "material": "布",
+   "stand": "branch_1"
+  },
+  "rantan_koori": {
+   "size": [
+    0.3,
+    0.45,
+    0.3
+   ],
+   "desc": "氷の中で灯る角灯",
+   "material": "鉄・硝子",
+   "stand": "torch"
+  },
+  "kai_naraberu": {
+   "size": [
+    3.4,
+    0.25,
+    1.0
+   ],
+   "desc": "束ねた櫂",
+   "material": "木",
+   "stand": "log_b"
+  },
+  "unagi_ito": {
+   "size": [
+    3.0,
+    0.08,
+    0.08
+   ],
+   "desc": "氷と氷を縫う太い糸",
+   "material": "麻",
+   "stand": "branch_1"
+  },
+  "kiba": {
+   "size": [
+    0.35,
+    1.9,
+    0.35
+   ],
+   "desc": "立てて並べた長い牙",
+   "material": "骨",
+   "stand": "whale_rib"
+  },
+  "hane_oki": {
+   "size": [
+    0.5,
+    0.06,
+    0.16
+   ],
+   "desc": "落ちた白い大羽",
+   "material": "羽",
+   "stand": "branch_2"
+  },
+  "su_makura": {
+   "size": [
+    0.5,
+    0.2,
+    0.35
+   ],
+   "desc": "鳥の巣ほどの寝床と小さな枕",
+   "material": "草・布",
+   "stand": "bones"
+  },
+  "kutsu_kawa": {
+   "size": [
+    0.3,
+    0.32,
+    0.32
+   ],
+   "desc": "革の深靴。片方だけ",
+   "material": "革",
+   "stand": "bones"
+  },
+  "hashi_nawa": {
+   "size": [
+    2.4,
+    1.0,
+    6.0
+   ],
+   "desc": "雪の載る吊り橋。二枚抜ける",
+   "material": "木・縄",
+   "stand": "boardwalk"
+  },
+  "yane_yuki": {
+   "size": [
+    4.5,
+    1.2,
+    3.5
+   ],
+   "desc": "雪で潰れた屋根",
+   "material": "木・雪",
+   "stand": "roof_ruin"
+  },
+  "mado_koori": {
+   "size": [
+    1.1,
+    1.1,
+    0.2
+   ],
+   "desc": "氷塊の四角い窓",
+   "material": "氷",
+   "stand": "ice_wall"
+  },
+  "hi_oke": {
+   "size": [
+    0.45,
+    0.35,
+    0.45
+   ],
+   "desc": "火桶。灰に字の跡",
+   "material": "銅・木",
+   "stand": "campfire"
+  }
+ }
+}

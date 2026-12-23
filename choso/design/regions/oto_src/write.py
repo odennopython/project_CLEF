@@ -1,5 +1,5 @@
 from gen import *; from texts import B1,B2; from sites import *; from extra import *
-OUTF=R+'design/regions/oto.json'
+OUTF='/tmp/claude-0/s/678062605581/scratchpad/oto/oto_base.json'
 r2=lambda v:round(float(v),2)
 def hh(X,Z): return float(t.at(X,Z)[0])
 INS={'oto_g_dry':'w6','oto_g_stairs':'k3','oto_g_koku':'k4','oto_g_queen':'q8','oto_g_lift_s':'c4','oto_g_lift_k':'k6','oto_g_lift_d':'kn','oto_g_lift_t':'qn','oto_g_lift_b':'m5','oto_g_lift_q':'kl'}
@@ -83,8 +83,8 @@ LEG=dict(naien='q2',toki='k5',ichi='m1',kuyo='c2',some='w2',tsuchi='e4',shio='s2
 def scene(tags,n,place,sid,limit=26):
     """場所に合う出来事を、同じ物を続けて使わずに置く"""
     got=0; tg=tags.split(); i=0
-    pool=[v for v in V if v[0] in tg]; pool.sort(key=lambda v:(USED.get(v[1],0)+rd.random()*.8+tg.index(v[0])*.15)); log=[]
-    while got<n and i<limit:
+    pool=[v for v in V if v[0] in tg and not USED.get(v[1])]; pool.sort(key=lambda v:(USED.get(v[1],0)+rd.random()*.8+tg.index(v[0])*.15)); log=[]
+    while got<n and i<min(limit,len(pool)):
         v=pool[i%len(pool)]; i+=1; k=place(parse(v[2]))
         if k: got+=k; USED[v[1]]=USED.get(v[1],0)+1; log.append(v[1])
     return got,log

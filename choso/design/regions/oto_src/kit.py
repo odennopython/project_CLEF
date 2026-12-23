@@ -11,3 +11,7 @@ OLD={'wall':([7,11.6,3.6],[B(0,0,3.05,.65,11)]),'wallb':([7,8,3.2],[B(0,0,3.05,.
 'stack':([12,22,11],[C(0,0,4.6,9)]),'cliff':([22,14,12],[B(0,0,8,4,6)]),'tree':([5,8,5],[C(0,0,.3,5)])}
 MOD={n:(v[0],v[1],[]) for n,v in OLD.items()}
 for n,m in K.items(): MOD[n]=(m['size'],m['col'],m['plat'])
+for n in('bell','sword','axe','spear','anchor','hulk','shrine','wreck','stack'): MOD.setdefault(n,([1,1,1],[],[]))
+_K=json.load(open('/home/user/project_CLEF/choso/design/kit.json'))['modules']
+for n,m in _K.items():
+    if n not in MOD: MOD[n]=(m.get('size'),m.get('col') or [],m.get('plat') or [])

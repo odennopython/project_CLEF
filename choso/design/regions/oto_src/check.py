@@ -13,7 +13,7 @@ hh=lambda X,Z:float(t.at(X,Z)[0])
 P=[];ROOM={};G={};M={};F=[];BL={};IT=[]
 for s in J['sites']:
     b=hh(s['x'],s['z']); s['base']=b
-    for q in s['build']: assert q['m'] in MOD,q['m']; P.append(dict(m=q['m'],x=s['x']+q['x'],z=s['z']+q['z'],a=q.get('a',0),s=q.get('s',1),Y=b+q['y'],site=s['id']))
+    for q in s['build']: assert q['m'] in MOD,q['m']; P.append(dict(m=q['m'],x=s['x']+q['x'],z=s['z']+q['z'],a=q.get('a',0),s=q.get('s',1),Y=b+q['y'] if 'y' in q else hh(s['x']+q['x'],s['z']+q['z'])-q.get('sink',0),site=s['id']))
     for r in s.get('spaces',[]): ROOM[r['id']]=dict(r,x=s['x']+r['x'],z=s['z']+r['z'],y=b+r['y'],site=s['id'])
     for g in s.get('gates',[]): G[g['id']]=dict(g,x=s['x']+g['x'],z=s['z']+g['z'],y=b+g['y'])
     for m in s.get('mech',[]): M[m['id']]=dict(m,x=s['x']+m['x'],z=s['z']+m['z'],y_low=b+m['y_low'],y_high=b+m['y_high'],site=s['id'])

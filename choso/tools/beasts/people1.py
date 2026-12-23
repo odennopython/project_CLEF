@@ -74,7 +74,7 @@ def ashi_tsubo():
         q = t.P - C; an = np.arctan2(q[:, 0], q[:, 2]); w = t.m('pot', 'ear0', 'ear1'); t.lay(w * ss(.10, .30, q[:, 1] + n1 * .12) * .8, (.075, .062, .048), .42); dr = ss(.05, .0, np.abs(t.noise(3, 2, 71))) * ss(.2, .0, q[:, 1]); t.lay(w * dr * .5, (.22, .20, .165), .9); t.lay(w * ss(.0, .3, t.noise(6, 4, 72)) * .65, (.050, .040, .032), .7); t.lay(w * ss(.1, .32, t.noise(4, 4, 73) + .25 * t.up) * .7, (.055, .070, .032), .9)
         eye = np.abs(np.hypot(an * .235, (q[:, 1] - .03) * 1.5) - .055 - n2 * .004) - .0075; pu = np.hypot(an * .235, q[:, 1] - .03) - .017 - n2 * .004; ink = ss(.004, -.002, np.minimum(eye, pu)); t.lay(w * ink * .92, (.016, .013, .012), .62); cr = ss(.006, .0, np.abs(an - 1.0 + .25 * np.sin(q[:, 1] * 22) + n1 * .5) * .235); t.lay(w * cr, (.12, .028, .014), .28, 0, cr * .0012); t.lay(t.m('wax'), np.array([.40, .33, .18]) * (1 + .3 * n2[:, None]), .34)
         rm = t.m('rim'); e = t.P[:, 1] - rc[1]; t.lay(rm * ss(.03, .08, e) * np.clip(-t.cav * 3, 0, 1), (.42, .26, .16), .7)
-    return s.out(lambda t: dress(t, (.265, .235, .205), (.115, .085, .095), cloth_=dict(cloth_b=(.085, .078, .062)), col=dict(clay=(.155, .082, .050)), seed=7, extra=ex), 22000, 1536, dict(segs=dict(P=['pot', F3(C - A(0, .1, 0)), F3(C + A(0, .26, .05))])))
+    return s.out(lambda t: dress(t, (.265, .235, .205), (.115, .085, .095), cloth_=dict(cloth_b=(.085, .078, .062)), col=dict(clay=(.128, .076, .052)), seed=7, extra=ex), 22000, 1536, dict(segs=dict(P=['pot', F3(C - A(0, .1, 0)), F3(C + A(0, .26, .05))])))
 def ashi_doro():
     """泥被り。片肩だけ盛り上がった土の人。頭は胸へ沈み、口だけが空を向く。胸を斜めに一本の罅、背に抜けない葦"""
     s = Person(pitch=22, hip=.86, k=1.02, fat=(1.34, .96, 1.42), belly=.35, neck=-4, head=-58, feet=((.22, .10), (-.20, -.10)), toe=.45, legth=1.55, h=.0072, box=((-.60, .30, -.56), (.60, 1.85, .60))); g = s.g
@@ -108,7 +108,7 @@ def _scythe(s, a, Lh, back, blade, bw=.034, mat=IRON, drop=0., bend=.35, both=Fa
 def reedknight():
     """葦刈り。頭より高い葦束を背負い、葦の蓑に沈む細長い人。刃こぼれした長柄の鎌"""
     s = Person(pitch=24, hip=.98, k=1.10, fat=(.92, 1.0, .90), neck=-8, head=-6, feet=((.17, .18), (-.17, -.16)), legk=1.02, legth=.92, shoe='straw', hem=.40, box=((-.46, .38, -.50), (.46, 1.95, .56))); g = s.g
-    r = s.arm('R', (.32, .98, .42), (-.25, -.25, 1), curl=1.3, k=1.02); l = s.arm('L', (.10, 1.06, .52), (-.5, -.1, 1), palm=(-.3, -.9, 0), curl=1.0, k=1.02)
+    r = s.arm('R', (.32, .98, .42), (-.25, -.25, 1), curl=1.3, k=1.02); l = s.arm('L', (.14, .92, .46), (-.7, -.2, .8), palm=(-.7, 0, -.7), curl=1.0, k=1.02)
     s.trousers('cloth_b', end=.7); s.shirt('cloth_a'); s.sleeves(end=.55, wide=.035); s.wraps(('AL', 'AR', 'GL', 'GR'), t0=.45, t1=.92); s.belt(n=3, r=.012); s.cowl('cloth_b', drape=.09, face=(.050, .040)); s.kasa(.255, high=.085, slope=.62)
     # 蓑：肩から腰へ、葦の葉を重ねる
     Jn = s.Jn; mn = g.part('mino', 'reed', ['chest', 'body', 'hips']); F0 = s.F; shell(g, mn, F0, g.lo, g.lo + g.h * (g.n - 1), lambda q: .022 + .010 * np.abs(np.sin(np.arctan2(q[0], q[2]) * 19 + 2 * noise(q, 4))) + .012 * ((q[1] * 7.0) % 1), .0075, lambda q: np.maximum(q[1] - Jn['neck'][1] - .005, Jn['hips'][1] - .10 + .045 * np.abs(np.sin(np.arctan2(q[0], q[2]) * 19)) - q[1]), .004)
@@ -117,7 +117,7 @@ def reedknight():
     for i in range(110): a = R.uniform(0, 2 * pi); q0 = R.random() ** .5; o = c - ax * R.uniform(.30, .44) + (M[0] * np.cos(a) + M[2] * np.sin(a)) * .105 * q0; md = c + ax * .25 + (M[0] * np.cos(a) + M[2] * np.sin(a)) * .085 * q0; e = c + ax * R.uniform(.70, 1.18) + (M[0] * np.cos(a) + M[2] * np.sin(a)) * (.08 + .26 * q0 * R.uniform(.5, 1.1)); rd.add(rp, lambda q: path(q, [o, md, (md + e) / 2 + ax * .02, e], [.0090, .0100, .0082, .0066]), *bb(o, md, e, r=.03)); (rd.add(hp, lambda q: rcone(q, e - nrm(e - md) * .13, e, .019, .006) + .004 * noise(q, 60), *bb(e, r=.16)) if i % 3 == 0 else None)
     for t in (-.16, .20): [rope(rd, rd.part('tie%d%d' % (t > 0, j), ROPE, ['taba']), ringpts(c + ax * (t + .016 * j), ax, .106 + .004 * j, 22, 1, wob=.003, seed=j), .0105, 60) for j in range(2)]
     for n in 'LR': s.sash(n, r=.012)
-    h = _scythe(s, r, .78, .62, .52); return s.out(lambda t: dress(t, (.225, .215, .175), (.095, .085, .080), cloth_=dict(cloth_a=(.090, .100, .068), cloth_b=(.065, .070, .055)), seed=11, mud=.75), 26000, 1536, dict(segs=dict(B=['A0Rc', F3(r['G']), F3(r['G'] - r['up'] * .62)]), haft=h, two=F3(r['G'] + r['up'] * .36), axis=F3(r['up'])))
+    h = _scythe(s, r, .78, .62, .52); return s.out(lambda t: dress(t, (.225, .215, .175), (.095, .085, .080), cloth_=dict(cloth_a=(.090, .100, .068), cloth_b=(.065, .070, .055)), seed=11, mud=.75), 26000, 1536, dict(segs=dict(B=['A0Rc', F3(r['G']), F3(r['G'] - r['up'] * .62)]), haft=h, two=F3(r['G'] - r['up'] * .34), axis=F3(r['up'])))
 def _net(g, p, top, ax, L_, r0, r1, seed, n=26, fold=.03):
     """垂れた網の束：編み目の筋を持つ、襞のある布"""
     M = axes(ax, (0, 0, 1))
@@ -126,7 +126,7 @@ def _net(g, p, top, ax, L_, r0, r1, seed, n=26, fold=.03):
 def netter():
     """投網打ち。右肩に丸く垂れた網（骨 net、投げると消える）。鉛の錘が裾に並び、腰に短い銛。髪で繕った網"""
     s = Person(pitch=12, hip=.945, k=1.04, fat=(1.08, 1, 1.02), neck=4, head=-4, feet=((.18, .10), (-.18, -.12)), legth=1.04, shoe=None, hem=.56, box=((-.52, .52, -.42), (.52, 1.85, .46))); g = s.g
-    r = s.arm('R', (.32, .98, .26), (0, -1, .22), curl=1.3, thick=1.10); l = s.arm('L', (.30, 1.00, .22), (0, -.6, 1), curl=.8, thick=1.06); s.shirt('cloth_a', y0=s.Jn['spine'][1] - .06); s.sleeves(('L',), end=-.05, wide=.03); s.belt(n=4, r=.0115); s.flap('fl', 1, .02, .12, .30, mat='cloth_b'); s.flap('bk', -1, 0, .13, .26, mat='cloth_b'); s.g.add(s.g.part('loin', 'cloth_b', ['hips']), lambda q: ell(q, s.Jn['hips'] + A(0, -.02, 0), (.185, .13, .155)), *bb(s.Jn['hips'], r=.24), k=.01)
+    r = s.arm('R', (.32, .98, .26), (0, -1, .22), curl=1.3, thick=1.10); l = s.arm('L', (.30, 1.00, .22), (0, -.6, 1), curl=.8, thick=1.06); s.shirt('cloth_a', y0=s.Jn['spine'][1] - .06); s.sleeves(end=-.42, wide=.03); s.belt(n=4, r=.0115); s.flap('fl', 1, .02, .12, .30, mat='cloth_b'); s.flap('bk', -1, 0, .13, .26, mat='cloth_b'); s.g.add(s.g.part('loin', 'cloth_b', ['hips']), lambda q: ell(q, s.Jn['hips'] + A(0, -.02, 0), (.185, .13, .155)), *bb(s.Jn['hips'], r=.24), k=.01)
     s.hair(line=.01, bun=True); s.band(1.632, .020, 'cloth_c'); s.wraps(('AR', 'GL'), 'cloth_c', .30, .85)
     # 肩の網：前と後ろへ振り分け、右の肩で束ねる
     S = s.Jn['armR'] + A(-.01, .085, 0); nt = g.sub(S + A(0, .05, .26), S - A(.03, .74, .30), r=.20, h=.0062); np_ = nt.part('net', 'net', ['net']); nt.dens = 1.25; 
@@ -171,7 +171,7 @@ def ashghoul():
 def ama():
     """素潜り女。白い磯手拭いに濡れた磯着、腰に桶（骨 oke、掴みで手へ移る）、身の丈を超す細い銛、足に重り"""
     s = Person(pitch=20, hip=.90, k=.97, fat=(.90, 1, .88), neck=-4, head=-10, feet=((.15, .20), (-.15, -.16)), legth=.94, hem=.52); g = s.g
-    r = s.arm('R', (.27, .92, .16), (0, -1, .12), curl=1.35, thick=.94); l = s.arm('L', (.16, 1.00, .46), (-.5, -.75, .4), palm=(-.6, .2, -.6), curl=1.2, thick=.94); s.shirt('cloth_w1', off=.009, amp=.8); s.sleeves(end=-.02, wide=.030, mat='cloth_w1', off=.010); s.trousers('cloth_w1', off=.011, end=-.12, amp=.8); s.belt(n=4, r=.010); s.wraps(('GL', 'GR'), 'cloth_b', .35, .8)
+    r = s.arm('R', (.27, .92, .16), (0, -1, .12), curl=1.35, thick=.94); l = s.arm('L', (.16, 1.00, .46), (-.5, -.75, .4), palm=(-.6, .2, -.6), curl=1.2, thick=.94); s.shirt('cloth_w1', off=.009, amp=.8); s.sleeves(end=-.30, wide=.030, mat='cloth_w1', off=.010); s.trousers('cloth_w1', off=.011, end=-.12, amp=.8); s.belt(n=4, r=.010); s.wraps(('GL', 'GR'), 'cloth_b', .35, .8)
     s.cowl('cloth_w1', off=.008, face=(.056, .062), drape=.045, amp=.7); s.band(1.640, .018, 'cloth_c'); s.longhair(.44, 34, face=2.3)
     # 綱と重り
     s.sash('R', r=.0095, tw=70); Jn = s.Jn; B0 = Jn['hips'] + A(0, .06, 0); w = g.part('wt', 'lead', ['hips']); P = on(g.d.copy(), g, ringpts(B0 + A(0, .035, 0), (0, 1, .1), .24, 14), .018)

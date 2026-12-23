@@ -5,7 +5,7 @@ S=c.SITES; BY={s['id']:s for s in S}; g=lambda i:BY['kuro_'+i]
 # ---- 場所の直し
 def mv(i,x,z): g(i).update(x=x,z=z)
 mv('bell_gake',2156,1191); mv('bell_kita',1683,-861); mv('bell_kama',1912,-322); mv('bell_ura',1168,462); mv('bell_kata',1640,1046)
-mv('bell_michi',1876,728); mv('b_hien',1870,800); mv('bell_ware',1284,398); mv('b_dora',1245,354); mv('b_futa',1320,452); mv('b_kyo',1546,664); mv('b_tako',1893,1482); mv('b_yado',2022,1546); mv('bell_nami',1957,1514); mv('bell_fuchi',1800,-290); mv('b_odori',1612,984); mv('b_kata',1682,1104); mv('bell_shimo',1446,-1150); mv('b_kana',1500,398); mv('bell_iso',1132,-4); g('yuke')['foes'][0]['x']=30.
+mv('bell_michi',1876,728); mv('b_hien',1870,800); mv('bell_ware',1284,374); mv('b_dora',1245,354); mv('b_futa',1313,436); mv('b_kyo',1546,664); mv('b_tako',1893,1482); mv('b_yado',2022,1546); mv('bell_nami',1957,1514); mv('bell_fuchi',1800,-290); mv('b_odori',1612,984); mv('b_kata',1682,1104); mv('bell_shimo',1446,-1150); mv('b_kana',1500,398); mv('bell_iso',1132,-4); g('yuke')['foes'][0]['x']=30.
 for s in S:
     if s['kind']=='boss': s['foes'][0]['z']=-3.
 g('sunanobe')['foes'][0]['z']=48; g('m_ushiburo')['ground'][0]['y']=2.2

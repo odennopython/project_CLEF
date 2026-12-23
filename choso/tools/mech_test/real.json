@@ -1,0 +1,22 @@
+{
+ "vent": {
+  "失敗": "時間切れ",
+  "時刻": "2026-12-23T03:42:35.731Z"
+ },
+ "chime": {
+  "失敗": "page.evaluate: Target page, context or browser has been closed",
+  "時刻": "2026-12-23T03:43:21.322Z"
+ },
+ "float": {
+  "失敗": "page.evaluate: Target page, context or browser has been closed",
+  "時刻": "2026-12-23T03:43:21.328Z"
+ },
+ "skin": {
+  "失敗": "page.evaluate: Target page, context or browser has been closed",
+  "時刻": "2026-12-23T03:43:21.331Z"
+ },
+ "act": {
+  "失敗": "page.evaluate: Target page, context or browser has been closed",
+  "時刻": "2026-12-23T03:43:21.335Z"
+ }
+}

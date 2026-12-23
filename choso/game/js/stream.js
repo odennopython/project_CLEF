@@ -4,7 +4,7 @@ import { THREE } from './engine.js';
 export const TILE = 256, HALF = 2560, NT = 20, CELL = 8;
 export async function loadWorld(base = 'assets/world/') {
   const w = new Worker(new URL('./stream-worker.js', import.meta.url)); const abs = new URL(base, location.href).href;
-  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { w.onmessage = e => { w.terminate(); e.data.err ? ng(Error(e.data.err)) : ok(e.data); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs }); })]);
+  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { let far; const fp = new Promise(r => far = r); w.onmessage = ({ data: e }) => { if ('hlod' in e) { w.terminate(); far(e.hlod); } else if (e.err) { w.terminate(); far(null); ng(Error(e.err)); } else ok(Object.assign(e, { far: fp })); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs }); })]);
   return Object.assign(d, { idx });
 }
 // 当たりと歩ける面を 8m の格子に入れる。区画ごとにまとめて消せる

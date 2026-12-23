@@ -114,7 +114,7 @@ def stage(name,body,build,cloths,dress,views):
         x=a.split(':'); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_') and f.endswith('.pkl')]); v=views[int(x[1])]; look(K,f"{os.environ['FOE_OUT']}/{name}_v{x[1]}.png",v[0],hi='hi' in x,**(v[1] if len(v)>1 else {}))
     elif a.startswith('bake:') or a.startswith('make:'):
         import tex; T=int(a[5:]); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_') and f.endswith('.pkl')]); 
-        if a[0]=='b': tex.bake(K,name,T)   # 途中で切れても、tex.py が続きから再開する
+        if a[0]=='b': tex.bake(K,name,T,force=True)   # 途中で切れても、tex.py が続きから再開する
         else:
             R=tex.bake(K,name,T); m=sys.modules['__main__']; c,o,n=tex.compose(K,R,getattr(m,'CFG',{}),T); O=os.environ.get('CHOSO_OUT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../game/assets/chars')); print('画像',tex.save(c,o,n,f'{O}/{name}',T)); tex.export(K,R,name,O)
     elif a=='tris':

@@ -1,6 +1,7 @@
 """白塩の灯守：頭は灯籠、肩に見張りの廻廊、油引きの長外套、左半身を岩塩が食う。"""
 from sew import *
 from diver import surfpts, nearw, skin_parts
+OVER=1
 ST=dict(pad=.012,roll=.0036,etch=[],lames=3,seed=1001)
 def body():
     b=rigged(dict(armL=(.245,1.468,-.012),foreL=(.462,1.190,-.018),handL=(.655,.925,.006),clavL=(.056,1.492,.004),thighL=(.112,.952,.004),shinL=(.132,.512,.012),footL=(.142,.09,-.016),toeL=(.154,.026,.112)),lv=2,grip=(.026,.026))
@@ -42,12 +43,12 @@ def gallery(K):
     for i,(a,L,dr) in enumerate(((g1,.10,-.07),(360+g0,.13,-.10))): a*=D2; p=pt(np.array(a),.392,.158); t=V(np.cos(a),0,-np.sin(a))*(-1 if i==0 else 1); tube(K,f'snap{i}','steel',np.stack([p,p+t*L*.5+V(0,dr*.35,0),p+t*L+V(0,dr,0)]),lambda s:.0098*(1-.45*s),w,nl=4,nc=5,hc=10)
 def build(b):
     J=b['J']; K=Kit(J); T=tubes(b); w=nearw(b); B=BONES.index; tt=T['tor']; v,q,W,nm=b['v'],b['q'],b['W'],b['names']; G=merge_w(W,nm); lantern(K); gallery(K)
-    n=nz(smooth(normals(v,q),q,9)); a=G[:,[B(x+s) for x in('hand',) for s in 'LR']].sum(1); y=v[:,1]; sv=smooth(v,q,22); arm=G[:,[B(x+s) for x in('arm','fore') for s in 'LR']].sum(1)
-    fold=.007*np.abs(np.sin(sv[:,1]*34+2.5*noise(sv,6)+np.abs(sv[:,0])*20))*(.4+arm)+.006*fbm(sv,10,3)-.0035*g((sv[:,0]-.055-.10*(y-1.1)),.004)*(v[:,2]>0)*(1-arm); k=(y>.96)&(y<1.56)&(a<.35); x,qq,i=sub(sv+n*(.020+fold)[:,None],q,k); organic(K,'coat','leather',x,qq,3400,G[i],angle=1.3)
-    k=(y<1.02)&(y>.10)&(arm+a<.2); x,qq,i=sub(sv+n*(.008+.003*fbm(sv,20,3))[:,None],q,k); organic(K,'hose','quilt',x,qq,900,G[i],angle=1.3)
+    arm=lambda G:G[:,[B(x+s) for x in('arm','fore','hand') for s in 'LR']].sum(1); hnd=lambda G:G[:,[B('handL'),B('handR')]].sum(1)
+    shellpart(K,b,'coat','leather',lambda v,G:(v[:,1]>.96)&(v[:,1]<1.56)&(hnd(G)<.35),lambda v:.015+.008*ss(1.35,1.1,v[:,1]),3600,.0145,3,f=34.,hem=0,disp=lambda P:-.0035*g((P[:,0]-.055-.10*(P[:,1]-1.1)),.004)*(P[:,2]>0)*(arm(G)<.4))
+    shellpart(K,b,'hose','quilt',lambda v,G:(v[:,1]<1.02)&(v[:,1]>.10)&(arm(G)<.2),.006,1000,.005,5,f=30.,hem=0); T=over(b); tt=T['tor']
     skin_parts(K,b,lambda v,G:G[:,[B('handL'),B('handR')]].sum(1)>.4,2600,'hands')
     for s in 'LR':
-        boot(K,b,T['foot'+s],s,ST,plates=False,seed=s=='L'); t=T['arm'+s]; ring(K,'cuff'+s,t,.80,.985,lambda u,v,t_,f:.036+.012*(1-v)**2,{'fore'+s:1.},17,5,mat='leather',roll=dict(v0=.0024,v1=.0024),t=.004,lip=.02,rims=('v0','v1'),disp=lambda u,v,S,T_,X:.0018*fbm(X,40,3,5)-.0012*g(T_-.012,.0010)+.0010*g(T_-.018,.0009))
+        boot(K,b,T['foot'+s],s,ST,plates=False,seed=s=='L'); t=T['arm'+s]; ring(K,'cuff'+s,t,.80,.985,lambda u,v,t_,f:.006+.012*(1-v)**2,{'fore'+s:1.},17,5,mat='leather',roll=dict(v0=.0024,v1=.0024),t=.004,lip=.02,rims=('v0','v1'),disp=lambda u,v,S,T_,X:.0018*fbm(X,40,3,5)-.0012*g(T_-.012,.0010)+.0010*g(T_-.018,.0009))
     # 釦二列、襟、帯代わりの舫い綱、鍵束
     co=K.p[[d['name'] for d in K.p].index('coat')]; from mathutils.bvhtree import BVHTree; bv=BVHTree.FromPolygons([tuple(a_) for a_ in co['hv']],[tuple(a_) if a_[2]!=a_[3] else tuple(a_[:3]) for a_ in co['hq'].tolist()])
     for i in range(4):
@@ -55,19 +56,19 @@ def build(b):
             x0=.055+.10*(1.16+i*.083-1.1)+s*.055; h=bv.ray_cast((x0,1.16+i*.083,.6),(0,0,-1),1.); 
             if h[0] is not None: p,nr=np.array(h[0]),np.array(h[1]); nr=nr if nr[2]>0 else -nr; stud(K,f'btn{i}{s}',p,nr,.0125,.0060,{'chest':1.})
     a=np.linspace(-np.pi,np.pi,45)[:-1]
-    for k_ in range(4): tube(K,f'coil{k_}','rope',tt.P(ty(1.012+.034*k_+.014*np.sin(a*1+k_*1.7)),a,.044+.003*(k_%2)),.0165,{'hips':1.} if k_<2 else {'hips':.4,'spine':.6},nl=35,nc=6,closed=True,hl=760,hc=16,disp=lambda s_,f,u:.0036*np.sin(s_/.024*2*np.pi+f*3))
-    c=tt.P(ty(.93),-52*D2,.085); hp={'hips':.6,'thighR':.4}; s=np.linspace(0,2*np.pi,25)[:-1]; o=nz(c*V(1,0,1)); x=np.cross(V(0,1,0),o); tube(K,'kring','brass',c+(np.cos(s)[:,None]*x+np.sin(s)[:,None]*V(0,1,0))*.050,.0052,hp,nl=17,nc=5,closed=True,hl=200,hc=12,ref=o)
+    for k_ in range(4): tube(K,f'coil{k_}','rope',tt.P(ty(1.012+.034*k_+.014*np.sin(a*1+k_*1.7)),a,.013+.003*(k_%2)),.0165,{'hips':1.} if k_<2 else {'hips':.4,'spine':.6},nl=35,nc=6,closed=True,hl=760,hc=16,disp=lambda s_,f,u:.0036*np.sin(s_/.024*2*np.pi+f*3))
+    c=tt.P(ty(.93),-52*D2,.046); hp={'hips':.6,'thighR':.4}; s=np.linspace(0,2*np.pi,25)[:-1]; o=nz(c*V(1,0,1)); x=np.cross(V(0,1,0),o); tube(K,'kring','brass',c+(np.cos(s)[:,None]*x+np.sin(s)[:,None]*V(0,1,0))*.050,.0052,hp,nl=17,nc=5,closed=True,hl=200,hc=12,ref=o)
     for i,t in enumerate((-.7,-.25,.2,.6)):
         p=c+(np.sin(t)*x-np.cos(t)*V(0,1,0))*.050+o*.006*i; L=(.13,.17,.11,.15)[i]; e=p+V(0,-L,0)+x*np.sin(t)*.03; tube(K,f'key{i}','brass',np.stack([p,(p+e)/2,e]),.0052,hp,nl=3,nc=5,hc=10); sd=x*(1 if i%2 else -1)
         for j in range(2): r=e+V(0,.010+.018*j,0); tube(K,f'kb{i}{j}','brass',np.stack([r,r+sd*(.022-.006*j)]),.0045,hp,nl=2,nc=4,hc=8)
     # 塩：左の肩から前腕、背、裾、灯籠の屋根へ
     dd={d['name']:d for d in K.p}; r=np.random.default_rng(11)
-    pick=lambda m_,nn,seed,md:surfpts(b,m_,nn,seed,md)
-    for nam,sp_,ww,sz in(('salS',pick(lambda v,n_:(v[:,0]>.10)&(v[:,0]<.33)&(v[:,1]>1.36)&(v[:,2]<.09),130,51,.020),w,(.026,.070)),('salA',pick(lambda v,n_:(v[:,0]>.36)&(v[:,0]<.60)&(v[:,1]>.96),120,52,.018),w,(.018,.048)),('salB',pick(lambda v,n_:(v[:,0]>-.12)&(v[:,0]<.24)&(v[:,1]>1.08)&(v[:,2]<-.05),110,53,.022),w,(.016,.046))): halite(K,nam,[(p+n_*.026,n_) for p,n_ in sp_],ww,seed=len(nam)+ord(nam[-1]),size=sz)
+    pick=lambda m_,nn,seed,md:surfpts({**b,'v':b['_out']},m_,nn,seed,md)
+    for nam,sp_,ww,sz in(('salS',pick(lambda v,n_:(v[:,0]>.10)&(v[:,0]<.33)&(v[:,1]>1.36)&(v[:,2]<.09),210,51,.0165),w,(.014,.052)),('salA',pick(lambda v,n_:(v[:,0]>.36)&(v[:,0]<.60)&(v[:,1]>.96),190,52,.0140),w,(.011,.036)),('salB',pick(lambda v,n_:(v[:,0]>-.12)&(v[:,0]<.24)&(v[:,1]>1.08)&(v[:,2]<-.05),170,53,.0170),w,(.011,.038))): halite(K,nam,[(p+n_*.002,n_) for p,n_ in sp_],ww,seed=len(nam)+ord(nam[-1]),size=sz)
     halite(K,'salH',on(dd['roof'],34,54,lambda u,v,r_:v<.45 and u<.55),{'head':1.},seed=7,size=(.010,.026)); halite(K,'salG',[(p+V(0,.012,0),V(0,1,0)) for p in dd['ringO']['lv'][r.integers(0,len(dd['ringO']['lv']),44)] if p[0]>.05],{'chest':1.},seed=8,size=(.012,.034))
     return K,T
 def c_coat(K,b,T):
-    hem=lambda u:.07*np.sin(u*9+1)+.05*np.sin(u*27)+.03*np.sin(u*63+2); G,u,v=skirt_grid(T['tor'],1.055,.16,.030,.190,7,24,96,62,hem,seed=9,waves=9,amp=.030); pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.8; S_=drape(G,cols(K,b,('boot',),True),pin,frames=54,mass=.9,tension=28,bend=5.,gap=.007,self_=False,q=5,tag='bc')
+    hem=lambda u:.07*np.sin(u*9+1)+.05*np.sin(u*27)+.03*np.sin(u*63+2); G,u,v=skirt_grid(T['tor'],1.055,.16,.011,.205,7,24,96,62,hem,seed=9,waves=9,amp=.030); pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.8; S_=drape(G,cols(K,b,('boot','hose'),False),pin,frames=54,mass=.9,tension=28,bend=5.,gap=.011,self_=False,q=5,tag='bc2')
     for k in range(3): i0,i1=(0,32,64)[k],(33,65,96)[k]; sheet(K,f'tail{k}','leather',None,15,21,lambda P:skirt_w(P),G=S_[:,i0:i1],roll=dict(u0=.0022,u1=.0022,v1=.0024),rims=('u0','u1','v1') if k!=1 else ('v1',),t=.0040,lip=.016,disp=lambda u,v,S,T_,X:cloth_disp(71+k,.016)(u,v,S,T_,X))
 def c_cape(K,b,T):
     """肩の短い外套（油引き）"""

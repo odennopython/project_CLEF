@@ -53,7 +53,8 @@
 
 ### 図鑑班が着手した id（獣・群れ・異形・根付き・主。人型は触らない）
 人型のうち `ringer mourner ashi_tsubo ashi_doro reedknight netter hammerer ashghoul ama` の9種だけは図鑑班（2026-12-23 の決め）。`tools/foes/` にある ringer・mourner・ashi_tsubo の彫りからは、頭の斜め巻き、壺の藁の肩当て、名を書いた欠片を採った。
-次に着手する順（置かれた数）：`crabhelm`40 → `bonegull`33 → `ashi_kawauso`21・`frostwolf`20・`lanternhound`15・`cindergoat`12（四つ足の骨組みを共有、形・動き・決まりは別）→ `emberbird`14 → `frostflea`14 → `holeseal`13 → `potocto`12 → `leechrope`・`cagebird`・`kani`・`chamberknight`・`iciclebat`11 → `fogtoad`・`cinderfly`・`cliffeater`・`sumi`10 → 9以下。途中で主を挟む。
+着手済み（コードと彫り）：`crabhelm`40 `bonegull`33 `ashi_kawauso`21 `frostwolf`20 `lanternhound`15 `emberbird`14 `frostflea`14 `holeseal`13 `cindergoat`12 `potocto`12 `leechrope`11 `cagebird`11 `kani`11 `chamberknight`11 `iciclebat`11 `fogtoad`10 `cinderfly`10 `cliffeater`10 `sumi`10 `gutterbeast`9。
+次（置かれた数の順）：`reedhands` `lurelight` `kuro_katawaku` `glasswing` `slagblob` `tubeworm` `chainworm` `snowdrift` 各9 → `waterrunner` `heron` `sandfin` `same` `belljelly` `panfrog` 各8 → 7以下。
 
 ## 考え方
 - 敵は「配役」ではなく**仕事**から作る。海に葬る人々の、まだ続いている仕事（舟を解く、澪を打つ、潮を読む、棺を運ぶ）と、その傍で生きる物。`docs/22` §6 の18〜20 による。騎士・司教・処刑人・巨人などの語は検査が弾く。
@@ -68,10 +69,13 @@
 | 主の審査 | `design/bosses/_review.json`（元は `tools/beasts/zukan/review.py`） |
 | 検査 | `tools/check_bestiary.py`（`--warn` で注意も、`--json 出力` で機械用） |
 | 彫る・焼く | `tools/bake_creatures.py 名前… [--draft]`、彫り方は `tools/beasts/*.py`。焼くのは必ず `tools/beasts/bench/bake.sh` で（順番待ち込み） |
+| まとめて試す | `tools/beasts/bench/round.sh 名前 "彫る種類…" 列 幅 高 '[…]'`。一回の順番で、下彫り→**空回し**（全部の動き・頭・受けを通し、技ごとに「選ぶ間合いに立つ相手へ当たるか、いつ当たるか」と足の滑りを出す）→撮影 |
+| 本焼き | `tools/beasts/bench/bakeall.sh 名前…`（一種ずつ順番待ち。結果は `build/bake.log`） |
+| 出ない敵を数える | `python3 tools/beasts/zukan/placed.py --n 60`、`--log 一言` で `placed.log` に減り方を残す |
 | 撮る | `tools/beasts/bench/look.sh sheet 名前 列 幅 高 '[…]'`、動かして測るのは `look.sh sim` |
 | 体の解き方 | `game/js/rigs/*.js` |
-| 動き | `game/js/moves_creatures.js` |
-| 頭と登録 | `game/js/creatures.js`（`register` `FOES` `update` `clear`。foes.js と同じ口） |
+| 動き | `game/js/moves_creatures.js`（人の仕事は `moves_jobs.js`、獣は `moves_beasts.js`。取り込みは moves_creatures.js から） |
+| 頭と登録 | `game/js/creatures.js`、`creatures_jobs.js`、`creatures_beasts.js`（後の二つは creatures.js が取り込む。game.js が読むのは creatures.js だけ。`register` `FOES` `update` `clear`。foes.js と同じ口） |
 
 ## 体の型と、その解き方
 | 型 | 解き方 | ここが固有 |
@@ -80,6 +84,10 @@
 | 多腕・二人・巨体・根付き | `rigs/limbs.js` | 手足の数は自由。腕は「床から離す重み」で脚から武器に変わる。後ろ向きの腕も書ける |
 | 蛇・鰻 | `rigs/chain.js` | 頭が通った道を体がたどる。うねりは道の側に書くので横滑りしない |
 | 羽 | `rigs/wings.js` | 風切羽の束が腕と別に向きを持つ。畳む・干す・羽ばたく・滑るが一つの式 |
+| 四つ足 | `rigs/quads.js` | 指を世界に留め、中足が遅れて起きる。遅い時は対角、速い時は前後の組で跳び、背骨が撓む |
+| 多腕 | `rigs/tents.js` | 腕は根もとから的まで曲線で伸び、余った長さは先で巻く。立つ腕の先は吸い付いて留まる |
+| 下がる体・蝙蝠 | `rigs/hang.js` | 縄は重さで垂れ、先だけが意志を持つ。蝙蝠は逆さから身を返して飛ぶ |
+| 粉 | `rigs/motes.js` | 素材なし。一粒ずつが行き先を持ち、雲・線・輪・足跡・取り付きの形を混ぜる |
 | 柔らかい体 | `rigs/soft.js` | 前が細れば後ろが太る。潮で膨れる |
 | 群れ | `rigs/flock.js` | 一匹ずつ行き先を持つ。残りの体力が数で見える |
 | 乗る者 | `rigs/rider.js` | 馬（`quad.js`）と乗り手を鞍で結ぶ |
@@ -100,21 +108,6 @@
 - iPhone の実機で一度も測っていない。体の絵は 2048 の色と法線、1024 の質感で、圧縮（`texpack`）をまだ通していない。
 - 音は既存の音を借りている。図鑑の「音の署名」は書いただけで、鳴っていない物が多い。
 
-## つなぎ方（`js/game.js` を持つディレクターへ）
-`game.js` は図鑑班の持ち場ではないので、直していない。次の四か所で、獣と主が遊べるようになる。
+## つなぎ方（ディレクターが 2026-12-23 に接続済み）
+`game.js` が読むのは `creatures.js` だけ。`register`（素材はまだ読まない）、`place()` の手前で `FOES[k].load()`、`hurtFoe` の先頭で `f.onHit`、`clear`。種類を足しても `game.js` は触らなくてよい。`f.onHit` は `{dm, ps, blocked, broke}` を返す。
 
-1. `extend()`：`foes.js` を読んだ後に足す。素材はまだ読まない。
-```js
-const c = await get('./creatures.js'); if (c) { await c.register(ctx); Object.assign(EXT.foes ??= {}, c.FOES); const u = EXT.update; EXT.update = (dt, x) => { u?.(dt, x); c.update(dt, x); }; }
-```
-2. `wake(s)`：作る前に、素材が届いているかを見る。届いたら、その拠点をもう一度起こす（一種あたり約2.3MB。拠点の手前で呼べば待ちは見えない）。
-```js
-const F = EXT.foes?.[d.k]; if (F?.ready && !F.ready()) { F.load().then(() => live.has(s.id) && addOne(s, d, i)); return; }
-```
-3. `hurtFoe(f, dm, ps, at, hv)` の先頭：**今は呼ばれていない。** これが無いと、盾も殻も罅も効かない（`foes.js` の騎士の盾も同じ）。
-```js
-const h = f.onHit?.({ dm, ps, at, hv }); if (h) { dm = h.dm; ps = h.ps; if (h.blocked) { P.hs = f.hs = .05; kick(.2, new V3(0, 0, 0)); } }
-```
-4. 配信：`game/js/rigs/`（10本）と `game/assets/chars/c_*` を、キャッシュの一覧に足す。
-
-`register()` は `Actor.prototype.strike` を一度だけ包み、`f.parts`（球の集まり）を持つ相手の当たりを取る。`parts` の無い相手は元のまま。

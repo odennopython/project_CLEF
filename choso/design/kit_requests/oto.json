@@ -1,0 +1,905 @@
+{
+ "region": "oto",
+ "note": "王都の入口の区画（oto_gate）で、代用品のまま置いた物。数は代用で置いた個数。寸法は最長辺m。場所は want.json。どれも、同じ種類に見えないよう二〜三の形違いが要る",
+ "modules": [
+  {
+   "id": "oto_owan",
+   "name": "木の椀",
+   "size": 0.13,
+   "group": "椀・皿",
+   "now": "噴水・鐘・珊瑚の縮小",
+   "wait": 31,
+   "example": [
+    "haka_kara",
+    "haka_shita",
+    "haku_utsuwa"
+   ]
+  },
+  {
+   "id": "oto_sara",
+   "name": "素焼きの浅皿",
+   "size": 0.2,
+   "group": "椀・皿",
+   "now": "噴水・鐘・珊瑚の縮小",
+   "wait": 31,
+   "example": [
+    "haka_kara",
+    "haka_shita",
+    "haku_utsuwa"
+   ]
+  },
+  {
+   "id": "oto_owan_kake",
+   "name": "縁の欠けた椀",
+   "size": 0.13,
+   "group": "椀・皿",
+   "now": "噴水・鐘・珊瑚の縮小",
+   "wait": 31,
+   "example": [
+    "haka_kara",
+    "haka_shita",
+    "haku_utsuwa"
+   ]
+  },
+  {
+   "id": "oto_oke",
+   "name": "手桶（取っ手つき）",
+   "size": 0.32,
+   "group": "桶・盥",
+   "now": "噴水・鐘・船体の縮小",
+   "wait": 80,
+   "example": [
+    "dan_hitori",
+    "dan_mame",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_tarai",
+   "name": "盥",
+   "size": 0.8,
+   "group": "桶・盥",
+   "now": "噴水・鐘・船体の縮小",
+   "wait": 80,
+   "example": [
+    "dan_hitori",
+    "dan_mame",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_oke_soko",
+   "name": "底の抜けた桶",
+   "size": 0.4,
+   "group": "桶・盥",
+   "now": "噴水・鐘・船体の縮小",
+   "wait": 80,
+   "example": [
+    "dan_hitori",
+    "dan_mame",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_tenbin",
+   "name": "天秤棒と桶二つ",
+   "size": 1.6,
+   "group": "桶・盥",
+   "now": "噴水・鐘・船体の縮小",
+   "wait": 80,
+   "example": [
+    "dan_hitori",
+    "dan_mame",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_kame",
+   "name": "水甕",
+   "size": 0.7,
+   "group": "甕・壺・鍋",
+   "now": "坩堝・塩柱の縮小",
+   "wait": 92,
+   "example": [
+    "dan_tane",
+    "dan_tane",
+    "haka_kago"
+   ]
+  },
+  {
+   "id": "oto_tsubo",
+   "name": "蓋つきの壺",
+   "size": 0.35,
+   "group": "甕・壺・鍋",
+   "now": "坩堝・塩柱の縮小",
+   "wait": 92,
+   "example": [
+    "dan_tane",
+    "dan_tane",
+    "haka_kago"
+   ]
+  },
+  {
+   "id": "oto_kotsutsubo",
+   "name": "骨壺（口が笛の形）",
+   "size": 0.3,
+   "group": "甕・壺・鍋",
+   "now": "坩堝・塩柱の縮小",
+   "wait": 92,
+   "example": [
+    "dan_tane",
+    "dan_tane",
+    "haka_kago"
+   ]
+  },
+  {
+   "id": "oto_nabe",
+   "name": "鍋",
+   "size": 0.4,
+   "group": "甕・壺・鍋",
+   "now": "坩堝・塩柱の縮小",
+   "wait": 92,
+   "example": [
+    "dan_tane",
+    "dan_tane",
+    "haka_kago"
+   ]
+  },
+  {
+   "id": "oto_kame_ware",
+   "name": "割れた甕",
+   "size": 0.7,
+   "group": "甕・壺・鍋",
+   "now": "坩堝・塩柱の縮小",
+   "wait": 92,
+   "example": [
+    "dan_tane",
+    "dan_tane",
+    "haka_kago"
+   ]
+  },
+  {
+   "id": "oto_tsuna",
+   "name": "巻いた縄",
+   "size": 0.5,
+   "group": "縄・棒・布",
+   "now": "枝・丸太・槍・枯れ松の縮小",
+   "wait": 175,
+   "example": [
+    "dan_ishi",
+    "dan_kabe",
+    "dan_kabe"
+   ]
+  },
+  {
+   "id": "oto_tsuna_nobi",
+   "name": "地に伸びた縄（曲がり三種）",
+   "size": 2.0,
+   "group": "縄・棒・布",
+   "now": "枝・丸太・槍・枯れ松の縮小",
+   "wait": 175,
+   "example": [
+    "dan_ishi",
+    "dan_kabe",
+    "dan_kabe"
+   ]
+  },
+  {
+   "id": "oto_sao",
+   "name": "物干し竿",
+   "size": 3.0,
+   "group": "縄・棒・布",
+   "now": "枝・丸太・槍・枯れ松の縮小",
+   "wait": 175,
+   "example": [
+    "dan_ishi",
+    "dan_kabe",
+    "dan_kabe"
+   ]
+  },
+  {
+   "id": "oto_houki",
+   "name": "帚",
+   "size": 1.4,
+   "group": "縄・棒・布",
+   "now": "枝・丸太・槍・枯れ松の縮小",
+   "wait": 175,
+   "example": [
+    "dan_ishi",
+    "dan_kabe",
+    "dan_kabe"
+   ]
+  },
+  {
+   "id": "oto_nuno_tatami",
+   "name": "畳んだ布",
+   "size": 0.4,
+   "group": "縄・棒・布",
+   "now": "枝・丸太・槍・枯れ松の縮小",
+   "wait": 175,
+   "example": [
+    "dan_ishi",
+    "dan_kabe",
+    "dan_kabe"
+   ]
+  },
+  {
+   "id": "oto_nuno_ochi",
+   "name": "落ちた布",
+   "size": 0.9,
+   "group": "縄・棒・布",
+   "now": "枝・丸太・槍・枯れ松の縮小",
+   "wait": 175,
+   "example": [
+    "dan_ishi",
+    "dan_kabe",
+    "dan_kabe"
+   ]
+  },
+  {
+   "id": "oto_tsue",
+   "name": "杖",
+   "size": 1.1,
+   "group": "縄・棒・布",
+   "now": "枝・丸太・槍・枯れ松の縮小",
+   "wait": 175,
+   "example": [
+    "dan_ishi",
+    "dan_kabe",
+    "dan_kabe"
+   ]
+  },
+  {
+   "id": "oto_geta",
+   "name": "板履き一足（大・小）",
+   "size": 0.25,
+   "group": "板履き",
+   "now": "小枝・舟の縮小",
+   "wait": 16,
+   "example": [
+    "kotsu_yuka",
+    "kotsu_yuka",
+    "kotsu_yuka"
+   ]
+  },
+  {
+   "id": "oto_geta_kata",
+   "name": "片方だけの板履き",
+   "size": 0.25,
+   "group": "板履き",
+   "now": "小枝・舟の縮小",
+   "wait": 16,
+   "example": [
+    "kotsu_yuka",
+    "kotsu_yuka",
+    "kotsu_yuka"
+   ]
+  },
+  {
+   "id": "oto_hako",
+   "name": "蓋つきの木箱",
+   "size": 0.5,
+   "group": "箱・袋",
+   "now": "木箱の山・棺・石柱の縮小",
+   "wait": 116,
+   "example": [
+    "dan_mame",
+    "dan_ne",
+    "dan_tane"
+   ]
+  },
+  {
+   "id": "oto_nagamochi",
+   "name": "長持ち",
+   "size": 1.6,
+   "group": "箱・袋",
+   "now": "木箱の山・棺・石柱の縮小",
+   "wait": 116,
+   "example": [
+    "dan_mame",
+    "dan_ne",
+    "dan_tane"
+   ]
+  },
+  {
+   "id": "oto_fukuro",
+   "name": "口を縛った袋",
+   "size": 0.5,
+   "group": "箱・袋",
+   "now": "木箱の山・棺・石柱の縮小",
+   "wait": 116,
+   "example": [
+    "dan_mame",
+    "dan_ne",
+    "dan_tane"
+   ]
+  },
+  {
+   "id": "oto_kago",
+   "name": "編み籠（三つの大きさ）",
+   "size": 0.5,
+   "group": "箱・袋",
+   "now": "木箱の山・棺・石柱の縮小",
+   "wait": 116,
+   "example": [
+    "dan_mame",
+    "dan_ne",
+    "dan_tane"
+   ]
+  },
+  {
+   "id": "oto_taru",
+   "name": "樽（立ち・横倒し）",
+   "size": 0.7,
+   "group": "箱・袋",
+   "now": "木箱の山・棺・石柱の縮小",
+   "wait": 116,
+   "example": [
+    "dan_mame",
+    "dan_ne",
+    "dan_tane"
+   ]
+  },
+  {
+   "id": "oto_koshikake",
+   "name": "低い腰掛け",
+   "size": 0.35,
+   "group": "腰掛け・臼",
+   "now": "切り株・長椅子の縮小",
+   "wait": 62,
+   "example": [
+    "dan_hitori",
+    "dan_mizu",
+    "dan_yodomi"
+   ]
+  },
+  {
+   "id": "oto_isu_se",
+   "name": "背のある椅子",
+   "size": 0.9,
+   "group": "腰掛け・臼",
+   "now": "切り株・長椅子の縮小",
+   "wait": 62,
+   "example": [
+    "dan_hitori",
+    "dan_mizu",
+    "dan_yodomi"
+   ]
+  },
+  {
+   "id": "oto_usu",
+   "name": "石臼",
+   "size": 0.6,
+   "group": "腰掛け・臼",
+   "now": "切り株・長椅子の縮小",
+   "wait": 62,
+   "example": [
+    "dan_hitori",
+    "dan_mizu",
+    "dan_yodomi"
+   ]
+  },
+  {
+   "id": "oto_shokutaku",
+   "name": "食卓",
+   "size": 0.7,
+   "group": "卓・台",
+   "now": "桟橋の縮小",
+   "wait": 36,
+   "example": [
+    "dan_yakata",
+    "haku_kami",
+    "haridashi_isu"
+   ]
+  },
+  {
+   "id": "oto_yatai",
+   "name": "屋台の台",
+   "size": 0.9,
+   "group": "卓・台",
+   "now": "桟橋の縮小",
+   "wait": 36,
+   "example": [
+    "dan_yakata",
+    "haku_kami",
+    "haridashi_isu"
+   ]
+  },
+  {
+   "id": "oto_chodai",
+   "name": "帳場の机",
+   "size": 0.7,
+   "group": "卓・台",
+   "now": "桟橋の縮小",
+   "wait": 36,
+   "example": [
+    "dan_yakata",
+    "haku_kami",
+    "haridashi_isu"
+   ]
+  },
+  {
+   "id": "oto_tana",
+   "name": "三段の棚",
+   "size": 1.8,
+   "group": "棚・物干し",
+   "now": "渡り床の縮小",
+   "wait": 23,
+   "example": [
+    "dan_mame",
+    "haridashi_fuda",
+    "hei_higashi"
+   ]
+  },
+  {
+   "id": "oto_monohoshi",
+   "name": "物干し台（布つき・布なし）",
+   "size": 2.2,
+   "group": "棚・物干し",
+   "now": "渡り床の縮小",
+   "wait": 23,
+   "example": [
+    "dan_mame",
+    "haridashi_fuda",
+    "hei_higashi"
+   ]
+  },
+  {
+   "id": "oto_tsubodana",
+   "name": "骨壺の棚",
+   "size": 1.8,
+   "group": "棚・物干し",
+   "now": "渡り床の縮小",
+   "wait": 23,
+   "example": [
+    "dan_mame",
+    "haridashi_fuda",
+    "hei_higashi"
+   ]
+  },
+  {
+   "id": "oto_nedoko",
+   "name": "藁の寝床",
+   "size": 1.9,
+   "group": "寝台・縁台",
+   "now": "板道の縮小",
+   "wait": 58,
+   "example": [
+    "dan_mizu",
+    "dan_mizu",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_shindai",
+   "name": "木の寝台",
+   "size": 1.9,
+   "group": "寝台・縁台",
+   "now": "板道の縮小",
+   "wait": 58,
+   "example": [
+    "dan_mizu",
+    "dan_mizu",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_sunoko",
+   "name": "すのこ",
+   "size": 1.8,
+   "group": "寝台・縁台",
+   "now": "板道の縮小",
+   "wait": 58,
+   "example": [
+    "dan_mizu",
+    "dan_mizu",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_taga",
+   "name": "桶の輪（鉄・竹。掛けた束つき）",
+   "size": 0.9,
+   "group": "桶の輪",
+   "now": "鯨の肋骨・アーチの縮小",
+   "wait": 26,
+   "example": [
+    "haka_kago",
+    "haku_hone",
+    "hiro_mise"
+   ]
+  },
+  {
+   "id": "oto_noren",
+   "name": "戸口の掛け布",
+   "size": 1.6,
+   "group": "小旗・掛け布",
+   "now": "長旗の縮小",
+   "wait": 26,
+   "example": [
+    "haku_mado",
+    "haku_michi",
+    "haku_yuu"
+   ]
+  },
+  {
+   "id": "oto_kobata",
+   "name": "色布の小旗",
+   "size": 0.8,
+   "group": "小旗・掛け布",
+   "now": "長旗の縮小",
+   "wait": 26,
+   "example": [
+    "haku_mado",
+    "haku_michi",
+    "haku_yuu"
+   ]
+  },
+  {
+   "id": "oto_maki",
+   "name": "割った薪の束",
+   "size": 0.5,
+   "group": "薪・丸太",
+   "now": "倒木の縮小",
+   "wait": 65,
+   "example": [
+    "dan_kabe",
+    "dan_kabe",
+    "haka_mizu"
+   ]
+  },
+  {
+   "id": "oto_maki_yama",
+   "name": "薪の山",
+   "size": 1.2,
+   "group": "薪・丸太",
+   "now": "倒木の縮小",
+   "wait": 65,
+   "example": [
+    "dan_kabe",
+    "dan_kabe",
+    "haka_mizu"
+   ]
+  },
+  {
+   "id": "oto_une",
+   "name": "畝（作物三種）",
+   "size": 2.0,
+   "group": "苗・束ねた草",
+   "now": "木の根・柳の縮小",
+   "wait": 71,
+   "example": [
+    "dan_hitori",
+    "dan_hitori",
+    "dan_mame"
+   ]
+  },
+  {
+   "id": "oto_hachiue",
+   "name": "鉢の草",
+   "size": 0.4,
+   "group": "苗・束ねた草",
+   "now": "木の根・柳の縮小",
+   "wait": 71,
+   "example": [
+    "dan_hitori",
+    "dan_hitori",
+    "dan_mame"
+   ]
+  },
+  {
+   "id": "oto_kusataba",
+   "name": "干し草の束",
+   "size": 0.5,
+   "group": "苗・束ねた草",
+   "now": "木の根・柳の縮小",
+   "wait": 71,
+   "example": [
+    "dan_hitori",
+    "dan_hitori",
+    "dan_mame"
+   ]
+  },
+  {
+   "id": "oto_shikiishi",
+   "name": "敷石一枚（割れ・無傷）",
+   "size": 0.6,
+   "group": "敷石・札石",
+   "now": "平石・墓石の縮小",
+   "wait": 70,
+   "example": [
+    "dan_ne",
+    "haka_kara",
+    "haka_shita"
+   ]
+  },
+  {
+   "id": "oto_fuda",
+   "name": "字の跡のある札石",
+   "size": 0.25,
+   "group": "敷石・札石",
+   "now": "平石・墓石の縮小",
+   "wait": 70,
+   "example": [
+    "dan_ne",
+    "haka_kara",
+    "haka_shita"
+   ]
+  },
+  {
+   "id": "oto_koishi_yama",
+   "name": "積んだ小石",
+   "size": 0.3,
+   "group": "小石・印石",
+   "now": "岩の縮小",
+   "wait": 170,
+   "example": [
+    "dan_hitori",
+    "dan_hitori",
+    "dan_ishi"
+   ]
+  },
+  {
+   "id": "oto_sen_ishi",
+   "name": "並べた石の線",
+   "size": 1.5,
+   "group": "小石・印石",
+   "now": "岩の縮小",
+   "wait": 170,
+   "example": [
+    "dan_hitori",
+    "dan_hitori",
+    "dan_ishi"
+   ]
+  },
+  {
+   "id": "oto_hai",
+   "name": "灰の山",
+   "size": 0.5,
+   "group": "灰・土の山",
+   "now": "鉱滓の縮小",
+   "wait": 22,
+   "example": [
+    "haku_hone",
+    "haku_wadachi",
+    "haku_wadachi"
+   ]
+  },
+  {
+   "id": "oto_tsuchi",
+   "name": "掘り土の山",
+   "size": 0.9,
+   "group": "灰・土の山",
+   "now": "鉱滓の縮小",
+   "wait": 22,
+   "example": [
+    "haku_hone",
+    "haku_wadachi",
+    "haku_wadachi"
+   ]
+  },
+  {
+   "id": "oto_hone",
+   "name": "食べ残しの骨",
+   "size": 0.3,
+   "group": "骨・食べ残し",
+   "now": "骨の縮小",
+   "wait": 65,
+   "example": [
+    "dan_ne",
+    "dan_tane",
+    "haka_oka"
+   ]
+  },
+  {
+   "id": "oto_sakana_hone",
+   "name": "魚の骨",
+   "size": 0.3,
+   "group": "骨・食べ残し",
+   "now": "骨の縮小",
+   "wait": 65,
+   "example": [
+    "dan_ne",
+    "dan_tane",
+    "haka_oka"
+   ]
+  },
+  {
+   "id": "oto_kai",
+   "name": "貝殻の一握り",
+   "size": 0.2,
+   "group": "貝・珊瑚の供え",
+   "now": "珊瑚の縮小",
+   "wait": 47,
+   "example": [
+    "dan_mizu",
+    "dan_yodomi",
+    "dan_yodomi"
+   ]
+  },
+  {
+   "id": "oto_toita",
+   "name": "戸板（蝶番の跡）",
+   "size": 1.8,
+   "group": "板・戸板",
+   "now": "大扉の縮小",
+   "wait": 37,
+   "example": [
+    "haka_naka",
+    "haka_naka",
+    "haka_naka"
+   ]
+  },
+  {
+   "id": "oto_kanban",
+   "name": "絵だけの店の印",
+   "size": 0.8,
+   "group": "板・戸板",
+   "now": "大扉の縮小",
+   "wait": 37,
+   "example": [
+    "haka_naka",
+    "haka_naka",
+    "haka_naka"
+   ]
+  },
+  {
+   "id": "oto_kokeishi",
+   "name": "苔の載った石",
+   "size": 0.5,
+   "group": "苔石",
+   "now": "岩の縮小",
+   "wait": 63,
+   "example": [
+    "dan_mame",
+    "dan_mizu",
+    "dan_mizu"
+   ]
+  },
+  {
+   "id": "oto_toi",
+   "name": "木の樋（継ぎ手・支え・水の落ちる口）",
+   "size": 3,
+   "group": "大きな物",
+   "now": "汐汲み坂の仕掛けそのもの。今は板道で代用",
+   "wait": null
+  },
+  {
+   "id": "oto_kagoyagura",
+   "name": "水籠の櫓と吊り鎖",
+   "size": 8,
+   "group": "大きな物",
+   "now": "井戸底から籠見の戸まで。今は柱だけ",
+   "wait": null
+  },
+  {
+   "id": "oto_ishidan_yane",
+   "name": "家の外に付く狭い石段",
+   "size": 4.2,
+   "group": "大きな物",
+   "now": "二階へ上がる。今は崖の石段を縮めて使用",
+   "wait": null
+  },
+  {
+   "id": "oto_hashigo",
+   "name": "立て掛けた梯子（木・縄）",
+   "size": 4,
+   "group": "大きな物",
+   "now": "塀・雨樋・足場",
+   "wait": null
+  },
+  {
+   "id": "oto_ashiba",
+   "name": "石工の足場（板・丸太・縄の結び）",
+   "size": 5,
+   "group": "大きな物",
+   "now": "塀の内と外",
+   "wait": null
+  },
+  {
+   "id": "oto_tesuri",
+   "name": "石の手すり・欄干",
+   "size": 2,
+   "group": "大きな物",
+   "now": "歩廊・張り出し",
+   "wait": null
+  },
+  {
+   "id": "oto_machiya_d",
+   "name": "間口の狭い町家（二階の床と階段が中にある）",
+   "size": 9,
+   "group": "大きな物",
+   "now": "屋内を歩ける家が三種しか無く、並ぶと同じに見える",
+   "wait": null
+  },
+  {
+   "id": "oto_machiya_e",
+   "name": "一階が店の町家（跳ね上げの板戸）",
+   "size": 9,
+   "group": "大きな物",
+   "now": "同上",
+   "wait": null
+  },
+  {
+   "id": "oto_machiya_f",
+   "name": "屋上に物干しのある平屋",
+   "size": 5,
+   "group": "大きな物",
+   "now": "同上",
+   "wait": null
+  },
+  {
+   "id": "oto_kamado",
+   "name": "竈と煙の抜け",
+   "size": 1.4,
+   "group": "大きな物",
+   "now": "台所",
+   "wait": null
+  },
+  {
+   "id": "oto_ido_waku",
+   "name": "井戸枠の形違い二種",
+   "size": 1.6,
+   "group": "大きな物",
+   "now": "井戸が一種しか無い",
+   "wait": null
+  },
+  {
+   "id": "oto_hokora",
+   "name": "家の外の小さな祠（三種）",
+   "size": 1.2,
+   "group": "大きな物",
+   "now": "今は大きな祠の縮小",
+   "wait": null
+  },
+  {
+   "id": "oto_kakashi",
+   "name": "案山子（布を着せた・裸の骨）",
+   "size": 1.8,
+   "group": "大きな物",
+   "now": "今は旗の縮小",
+   "wait": null
+  },
+  {
+   "id": "oto_hakaishi",
+   "name": "薄い墓石の形違い四種",
+   "size": 1,
+   "group": "大きな物",
+   "now": "墓石が一種しか無い",
+   "wait": null
+  },
+  {
+   "id": "oto_zou_ko",
+   "name": "子どもの作った泥の人形・塔",
+   "size": 0.5,
+   "group": "大きな物",
+   "now": "今は塔の縮小",
+   "wait": null
+  },
+  {
+   "id": "oto_kuruma_wa",
+   "name": "外れた車輪",
+   "size": 1.1,
+   "group": "大きな物",
+   "now": "車輪の墓場。今は鯨の肋骨",
+   "wait": null
+  },
+  {
+   "id": "oto_usagi_go",
+   "name": "鳥籠・鶏小屋・犬小屋",
+   "size": 0.9,
+   "group": "大きな物",
+   "now": "今は葦小屋の縮小",
+   "wait": null
+  },
+  {
+   "id": "oto_mon_fuda",
+   "name": "門の札掛け",
+   "size": 1.6,
+   "group": "大きな物",
+   "now": "門前と籠見",
+   "wait": null
+  }
+ ],
+ "total": 76
+}

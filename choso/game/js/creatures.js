@@ -11,6 +11,8 @@ import { FlockBody } from './rigs/flock.js';
 import { RiderBody, loadMount } from './rigs/rider.js';
 import { addProjectile } from './foes.js';
 import { STC, MC, CC } from './moves_creatures.js';
+import { install as jobs } from './creatures_jobs.js';
+import { install as beasts } from './creatures_beasts.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), PI = Math.PI;
 const NEED = new Set(); let C = null; const live = new Set();
 export const FOES = {};
@@ -40,8 +42,10 @@ export function spawn(ctx, d, o) {
   if (o.boss) { f.boss = true; f.name = o.name; f.end = o.end; f.sleep = 1; f.phase = 1; } if (d.path) f.path = d.path.map(p => [(d.site?.x ?? 0) + p[0], (d.site?.z ?? 0) + p[1]]);
   f.clips = { hurt: 'hurt', stag: 'stag', die: 'die' }; const M = MC[k], pl0 = f.play.bind(f), pl = (q, b) => { pl0(q, b); f.cn = Object.keys(M).find(n => M[n] === q) ?? ''; };
   f.play = (c, b) => { if (c === 's_die' || c === 'b_die' || c === 'die') { f.comb = []; return pl(M.die, b); } if (c === 'b_stag') { f.open = 1; f.comb = []; return pl(M.stag, b); } if (c === 's_hurt') { if (f.c?.open) return ctx.P.cn === 'crit' ? (f.open = 0, pl(M.hurt, b)) : undefined; if (f.poise >= f.pz) { f.open = 1; f.comb = []; ctx.A.clang?.(.7); return pl(M.stag, b); } if (f.tough || ++f.fln > 2) return; return pl(M.hurt, b); } const q = typeof c === 'string' ? M[c] : c; if (!q) throw Error(`${k} に技 ${c} が無い`); if (q.leg && f.body.pickLeg) { f.body.kl = f.body.legs.findIndex(l => l.home.z > .8 && (l.home.x > 0) === (f.or > 0)); f.or *= -1; } pl(q, b); f.cn = typeof c === 'string' ? c : Object.keys(M).find(n => M[n] === q) ?? '技'; };
+  // ばねは速さの角を丸める代わりに d/k 秒だけ遅れる。その分だけ先の姿勢を渡し、刃が目に見えて届く時と判定を合わせる
+  f.lead = f.body.sp ? f.body.sp.d / f.body.sp.k : 0;
   // 動きの一コマ：技 → 構え → 体へ。歩きは体の側が足場から作る
-  f.anim = dt => { if (f.act !== (f.c?.act ?? null)) { f.act = f.c?.act ?? null; f.at = 0; } else f.at = (f.at ?? 0) + dt; if (f.c) { f.t += dt; evalClip(f.c, f.t, f.from, f.buf); if (!f.c.hold && f.t >= f.c.len) { if (f.c.spin && f.body.lang?.I.roll !== undefined) { const i = f.body.lang.I.roll; f.buf[i] = 0; f.body.sp.x[i] -= 4 * PI; } f.from.set(f.buf); f.c = null; f.cn = ''; f.bl = .16; } } if (!f.c) { const g = f.bl > 0 ? dmp(12, dt) : dmp(18, dt); f.bl -= dt; f.tmp.set(f.st); f.mood?.(f.tmp, dt); for (let i = 0; i < f.buf.length; i++) f.buf[i] += (f.tmp[i] - f.buf[i]) * g; } const c = f.c, seg = c?.hit2 && f.t > (c.hit[1] + c.hit2[0]) / 2 ? c.seg2 ?? c.seg : c?.seg; f.body.apply(f.buf, f.pos, f.face, (x, z, y) => C.W.ground(x, z, y), dt, { busy: !!f.c, br: f.br, seg, look: f.lookY ?? 0, fly: f.fly, f }); if (f.sg !== seg) { f.sg = seg; f.pa?.copy(f.body.grip); f.pb?.copy(f.body.tip); } f.hold?.(dt); };
+  f.anim = dt => { if (f.act !== (f.c?.act ?? null)) { f.act = f.c?.act ?? null; f.at = 0; } else f.at = (f.at ?? 0) + dt; if (f.c) { f.t += dt; evalClip(f.c, f.t + f.lead, f.from, f.buf); if (!f.c.hold && f.t >= f.c.len) { if (f.c.spin && f.body.lang?.I.roll !== undefined) { const i = f.body.lang.I.roll; f.buf[i] = 0; f.body.sp.x[i] -= 4 * PI; } f.from.set(f.buf); f.c = null; f.cn = ''; f.bl = .16; } } if (!f.c) { const g = f.bl > 0 ? dmp(12, dt) : dmp(18, dt); f.bl -= dt; f.tmp.set(f.st); f.mood?.(f.tmp, dt); for (let i = 0; i < f.buf.length; i++) f.buf[i] += (f.tmp[i] - f.buf[i]) * g; } const c = f.c, seg = c?.hit2 && f.t > (c.hit[1] + c.hit2[0]) / 2 ? c.seg2 ?? c.seg : c?.seg; f.body.apply(f.buf, f.pos, f.face, (x, z, y) => C.W.ground(x, z, y), dt, { busy: !!f.c, br: f.br, seg, look: f.lookY ?? 0, fly: f.fly, f }); if (f.sg !== seg) { f.sg = seg; f.pa?.copy(f.body.grip); f.pb?.copy(f.body.tip); } f.hold?.(dt); };
   const st = ctx.steps?.(o.step ?? .5, 1); if (f.body.steps) f.body.steps.on = q => { const di = Math.hypot(q.w.x - ctx.P.pos.x, q.w.z - ctx.P.pos.z); if (di > 26) return; f.sl = ctx.T - (f.slT ?? -9) > .07; if (f.sl) { f.slT = ctx.T; st?.call({ pos: q.w, sc }, 1); if (o.quake && di < 16) ctx.shake(o.quake * (1 - di / 16)); } };
   f.dispose = () => { live.delete(f); o.dispose?.(f); }; live.add(f); f.anim(1 / 60); return f;
 }
@@ -50,7 +54,7 @@ function run(f, dt, ctx) {
   const { P, inW, wrap, angTo, near, A } = ctx, c = f.c, d = near(f, P), sd = c.side ? c.side * PI / 2 : 0, a = angTo(f, P) - sd; let vx = 0, vz = 0;
   if (c.track && f.t < c.track) f.turn(a, (c.tr ?? f.tr) * (f.t > c.track - .25 ? .6 : 1), dt); if (inW(f.t, c.track2)) f.turn(a, c.tr ?? f.tr, dt);
   if (inW(f.t, c.turn)) { const [t0, t1, r] = c.turn, u = (f.t - t0) / (t1 - t0); f.face = wrap(f.face + r / (t1 - t0) * 6 * u * (1 - u) * dt); }
-  let s = f.mvs(dt); if (c.back) s = -s; const dir = c === MC[f.kind].hurt ? angTo(P, f) + PI : f.face + sd; if (!c.touch && s > 0 && d < P.r + f.r + .25) s = 0; if (c.back) s = -Math.abs(s); vx = Math.sin(dir) * s; vz = Math.cos(dir) * s; if (c.ride && !f.fl.rv) f.fl.rv = c.ride[2] > 9 ? cl((d - 2) / 1.28, 5, c.ride[2]) : c.ride[2] || .01; if (inW(f.t, c.ride)) { f.spd = (f.spd ?? 0) + cl(f.fl.rv - (f.spd ?? 0), -14 * dt, 9 * dt); vx = Math.sin(f.face) * f.spd; vz = Math.cos(f.face) * f.spd; }
+  let s = f.mvs(dt); if (c.back) s = -s; const dir = c === MC[f.kind].hurt ? angTo(P, f) + PI : c.turn && c.round && f.t >= c.turn[0] ? (f.fl.d0 ??= f.face) : f.face + sd; if (!c.touch && s > 0 && d < P.r + f.r + .25) s = 0; if (c.back) s = -Math.abs(s); vx = Math.sin(dir) * s; vz = Math.cos(dir) * s; if (c.ride && !f.fl.rv) f.fl.rv = c.ride[2] > 9 ? cl((d - 2) / 1.28, 5, c.ride[2]) : c.ride[2] || .01; if (inW(f.t, c.ride)) { f.spd = (f.spd ?? 0) + cl(f.fl.rv - (f.spd ?? 0), -14 * dt, 9 * dt); vx = Math.sin(f.face) * f.spd; vz = Math.cos(f.face) * f.spd; }
   if (inW(f.t, c.circle)) { const R0 = 2.6 * f.sc, th = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z), w = f.or * 5.6 / R0, n = th + w * dt * 6, tx = P.pos.x * 0 + (f.cx ??= P.pos.x) + Math.sin(n) * R0, tz = (f.cz ??= P.pos.z) + Math.cos(n) * R0, hx = tx - f.pos.x, hz = tz - f.pos.z; f.turn(Math.atan2(hx, hz), 7, dt); vx = Math.sin(f.face) * 7.2; vz = Math.cos(f.face) * 7.2; } else if (c.circle) f.t < c.circle[0] && (f.cx = f.cz = undefined);
   if (c.jump) { const [t0, t1, h, off = 2.2] = c.jump, y0 = f.arena?.y ?? gy(f.pos.x, f.pos.z, f.pos.y + 1); if (f.t >= t0 && f.t < t1) { if (!f.air) { f.air = 1; f.jv = cl((d - off) / (t1 - t0), 0, 16); A.swing?.(2.2, .7); ctx.dust(f.pos, 12, 1.4); } const u = (f.t - t0) / (t1 - t0); f.pos.y = y0 + h * 4 * u * (1 - u); vx = Math.sin(f.face) * f.jv; vz = Math.cos(f.face) * f.jv; } else if (f.air && f.t >= t1) { f.air = 0; f.pos.y = y0; } }
   const once = (k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1);
@@ -67,7 +71,7 @@ const busy = (f, ctx) => ctx.foes.filter(o => o !== f && !o.boss && !o.dead && (
 export function gate(f, ctx, far = 62) { const { P, W } = ctx, hid = !f.arena && !f.swims && f.home.y < W.tide - .35 && W.tide > 0; if (hid) { f.hid = true; f.body.root.visible = false; return false; } if (f.hid && !f.under) f.hid = false; const d = ctx.near(f, P); if (d > far) { f.body.root.visible = false; return false; } f.body.root.visible = !f.under; f.body.mesh.castShadow = d < 34; return true; }
 function sense(f, ctx) {
   const { P, W, near, angTo, wrap } = ctx, d = near(f, P); f.lookY = f.aggro || d < 11 ? cl(wrap(angTo(f, P) - f.face), -1.2, 1.2) : (f.lookY ?? 0) * .97;
-  if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < Math.max(4.2, f.r + 3)) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + Math.max(.8, f.h * .7)), P.pos.clone().setY(P.pos.y + 1.4), .1) > .96)) { f.aggro = 1; f.cd = Math.max(f.cd, .6); if (f.c?.idle) { f.from.set(f.buf); f.c = null; } ctx.A.growl?.(1.3 / Math.sqrt(f.sc), .35); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < 7) o.aggro = 1; } }
+  if (!f.aggro && !P.dead && !f.passive) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < Math.max(4.2, f.r + 3)) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + Math.max(.8, f.h * .7)), P.pos.clone().setY(P.pos.y + 1.4), .1) > .96)) { f.aggro = 1; f.cd = Math.max(f.cd, .6); if (f.c?.idle) { f.from.set(f.buf); f.c = null; } ctx.A.growl?.(1.3 / Math.sqrt(f.sc), .35); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < 7) o.aggro = 1; } }
   if (f.aggro && (P.dead || Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) > f.leash)) { f.aggro = 0; f.back = 1; }
 }
 /** 誰も見ていない時の暮らし：道を回る、ときどき自分の仕事をする */
@@ -127,6 +131,7 @@ def('eelbell', {
 def('backpullers', {
   make(ctx, d) {
     const f = spawn(ctx, d, { kind: 'backpullers', sc: 1.06, r: .48, h: 1.85, hp: 190, pz: 64, echo: 170, tr: 2.8, step: .4, view: 14, br: 1.7, body: (s, sc, t) => new LimbBody('c_backpullers', s, sc, { tint: t, grain: 6, gamt: .0010, sss: .4, sway: .45, dip: .02, phase: [0, 1, 1, 0], steps: { reach: .26, time: .32, lift: .12 }, dangle: { g: 9, d: .94 } }) });
+    f.body.reach = .36;
     f.onHit = h => { if (f.dead) return h; const a = Math.abs(ctx.wrap(ctx.angTo(f, ctx.P) - f.face)); if (a > 1.15 && a < 1.99) return { ...h, dm: h.dm * 1.25, ps: h.ps * 1.6 }; return h; }; return f;
   }, ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: .5, hi: 1.4, walk: 1.2, run: 2.6, dash: 3, side: .8, cd: [.7, 1.6], anyface: 1, roam: 3, chores: ['quarrel'] })
 });
@@ -151,7 +156,7 @@ def('cormorant', {
     const gy0 = gy(f.pos.x, f.pos.z, f.pos.y + 1), c = f.c;
     if (f.fly) { let want = 3.1; if (c?.dive) { const [a, b] = c.dive; if (f.t < a) want = 3.4; else { const u = cl((f.t - a) / (b - a), 0, 1); want = 3.4 * (1 - u * u); if (!f.fl.aim) { f.fl.aim = 1; f.jv = cl((near(f, P) - .5) / (b - a), 0, 17); } if (f.t < b) { f.pos.x += Math.sin(f.face) * f.jv * dt; f.pos.z += Math.cos(f.face) * f.jv * dt; } else if (!f.fl.ld) { f.fl.ld = 1; f.land(); f.nf = T + 4; ctx.dust(f.pos, 14, 1.2); ctx.A.slam?.(.15); } } } else if (c?.skim) { want = f.t < 1.0 ? lerpN(3, .55, f.t) : lerpN(.55, 3, f.t - 1.1); f.pos.x += Math.sin(f.face) * 7.5 * dt; f.pos.z += Math.cos(f.face) * 7.5 * dt; }
       const ty = gy0 + want; f.pos.y += (ty - f.pos.y) * dmp(c?.dive && f.t > c.dive[0] ? 26 : 4.5, dt); if (f.pos.y < gy0) f.pos.y = gy0; if (!c && T - f.ft > 6.5) f.cd = 0; o.move = (f, dt) => { const a = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z) + f.or * .9, R0 = 5.2, tx = P.pos.x + Math.sin(a) * R0, tz = P.pos.z + Math.cos(a) * R0; f.turn(Math.atan2(tx - f.pos.x, tz - f.pos.z), 2.6, dt); return [Math.sin(f.face) * 5.4, Math.cos(f.face) * 5.4]; }; f.tmpP = 1; } else f.air = 0;
-    f.mood = t => { if (f.fly) { t[WI.fold] = 0; t[WI.flap] = .9; t[WI.nz] = .1; t[WI.ny] = -.05; } }; if (f.fly && P.dead && !f.c) { f.land(); f.pos.y = gy0; } const hp0 = f.loot; brain(f, dt, ctx, o); if (c?.steal && f.hitSet.has(P) && !f.loot) { const n = Math.min(120, ctx.purse?.(-120) ?? 0); f.loot = n || 1; f.echo += n; ctx.tip?.('鵜が残響を咥えて逃げた'); }
+    f.mood = t => { if (f.fly) { t[WI.fold] = 0; t[WI.flap] = .9; t[WI.nz] = .1; t[WI.ny] = -.05; } }; if (f.fly && P.dead && !f.c) { f.land(); f.pos.y = gy0; } const hp0 = f.loot; brain(f, dt, ctx, o); if (c?.steal && f.hitSet.has(P) && !f.loot) { const n = Math.min(120, ctx.G?.echo ?? 0); if (n) ctx.G.echo -= n; f.loot = n || 1; f.echo += n; ctx.tip?.('鵜が残響を咥えて逃げた'); }
   }
 });
 const lerpN = (a, b, t) => a + (b - a) * cl(t, 0, 1), WI = Object.fromEntries(['hx', 'hy', 'hz', 'pit', 'yaw', 'rol', 'nx', 'ny', 'nz', 'hp', 'hh', 'hr', 'jaw', 'fold', 'up', 'sw', 'tw', 'upR', 'swR', 'foldR', 'flap', 'tail', 'fan', 'tuck'].map((k, i) => [k, i]));
@@ -276,3 +281,4 @@ def('boss_ashi_usu', {
   }
 });
 const b_set = (s, hd, sc) => { const b = s.b; b.pos.copy(s.p); b.pos.y += .415 * sc; b.face = hd; QT.setFromAxisAngle(XA, s.r); b.set('body', b.J.body, QT.multiply(QZ)); b.end(); }, QZ = new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), PI / 2);
+for (const f of [jobs, beasts]) f({ def, spawn, brain, run, finish, later, gy, FACE, STC, MC, CC, addProjectile, CrabBody, RollerBody, SpiderBody, BellBody, LimbBody, ChainBody, WingBody, SoftBody, FlockBody, RiderBody });

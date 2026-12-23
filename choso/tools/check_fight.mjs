@@ -23,14 +23,14 @@ const DIR = [0, Math.PI, 1.57, -1.57, .8, -.8, 2.4, -2.4];
 // 検査が働いている証拠（--self）：わざと不公平にした技を入れ、この検査が必ず不合格にすることを確かめる。一つでも通ったら検査の側の故障
 const SELF = process.argv.includes('--self'); if (SELF) {
   const sab = (k, n, o, why) => ({ k, n, o, why }), S = { ...MF }; for (const x of Object.keys(COMBOS)) delete COMBOS[x];
-  // 追い続けて当たりが1.2秒残る突き＝前転の無敵.40秒では抜けられない
-  MF.x_long = { ...S.k_thrust, hit: [S.k_thrust.hit[0], S.k_thrust.hit[0] + 1.2, 30, 40], track: 9, len: S.k_thrust.len + 1.2, mv: [S.k_thrust.hit[0] - .1, S.k_thrust.hit[0] + 1.2, 9] };
+  // 突いた後、半径30mの床打ちを 0.11秒ごとに10回＝前転と前転の間（無敵の無い .14秒）が必ず埋まる
+  MF.x_long = { ...S.k_thrust, chain: S.k_thrust.hit[0] + .06, track: 9 }; MF.x_tick = { ...S.k_thrust, hit: undefined, boom: [.02, 0, 30, 30, 40], chain: .11, track: 0, mv: undefined };
   // 届かない斬り＝空振りしかしない
   MF.x_miss = { ...S.k_slash, mv: undefined };
   // 予兆が 0.05秒しか無い水溜まり＝見てから歩いても間に合わない
   MF.x_flash = { ...S.m_pool, cast: [S.m_pool.cast[0], S.m_pool.cast[1], .05] };
-  Object.assign(M, { x_long: MF.x_long, x_miss: MF.x_miss, x_flash: MF.x_flash }); // 体が動きを引く表にも載せる（載せないと技が出ず、「当たらない」で不合格になってしまい証拠にならない）
-  COMBOS.knight = [{ w: 1, near: 0, far: 2, c: ['x_long'] }, { w: 1, near: 9, far: 12, c: ['x_miss'] }];
+  Object.assign(M, { x_long: MF.x_long, x_tick: MF.x_tick, x_miss: MF.x_miss, x_flash: MF.x_flash }); // 体が動きを引く表にも載せる（載せないと技が出ず、「当たらない」で不合格になってしまい証拠にならない）
+  COMBOS.knight = [{ w: 1, near: 0, far: 2, c: ['x_long', ...Array(10).fill('x_tick')] }, { w: 1, near: 9, far: 12, c: ['x_miss'] }];
   // m_pool は対照。元の公平な技は合格のままでなければならない
   COMBOS.monk = [{ w: 1, near: 3, far: 14, c: ['x_flash'] }, { w: 1, near: 3, far: 14, c: ['m_pool'] }];
 }

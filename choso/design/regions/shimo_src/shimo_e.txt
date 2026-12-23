@@ -13,8 +13,10 @@ x|P('cairn -9 16; pew -17 9 .2 .8; lantern_post -10 22')
 t|charm 折れた剣の柄@-17,24|一度だけ、折れるはずの一撃が折れずに残る。
 @kuruma
 x|P('log_b -8 12 .6; pew 11 -9 .8 .8; cairn 12 11; net_rack -13 -3 1.6; ice_wall 0 -14 0 .6')
+t|charm 羽根の一枚@8,8|回る床の上で、押し流されない。
 @kago2
 x|P('chain_post -12 -2; chain_post 12 -2; branch_1 -6 9')
+t|charm 膝の形の霜@0,8|籠や樽の陰に居る間、見つからない。
 @fune2
 x|P('chain_post -4 -14; chain_post 4 -14; pew 8 -3 1.6 .8; lantern_post -3 5; stub -10 8')
 @numachi
@@ -65,6 +67,7 @@ x|P('pew 24 8 -1.7 .8; crates -25 6; tent -26 -8 1.2 .9; lantern_post 0 25; lant
 x|P('chain_post -5 -4; chain_post 5 -4; cart 12 -2 1.2; crates -10 9; lantern_post 3 11')
 @fune3
 x|P('chain_post -5 0; chain_post 5 0; pew 9 -4 -1.2 .7; crates -11 2; ice_wall 2 -13 0 .7')
+t|charm 短い箸@-10,4|細い足場で、体が傾くのが遅い。
 @kage2
 x|P('pew -4 8 .1 .7; crates 9 9; lantern_post 0 3; chain_post -12 -5')
 @tate
@@ -88,6 +91,7 @@ t|charm 二人分の足跡の雪@0,-6*H|隣に人が居る時、息の戻りが�
 x|P('crates 8 3; pew -7 8 .6 .8; cairn 11 -8; lantern_post -4 -11')
 @tanima
 x|P('crates 3 -10; pew 0 11 3.1 .7; cairn -9 11; ice_spire 11 1 0 .5; torch 2 2')
+t|charm 声の跡の氷@-4,8|叫んだ後、しばらく敵が声のほうを向く。
 @magaru
 x|P('stump_a -2 9; branch_1 5 -9; crates 12 4; roots_a -12 -6; pew 4 11 -.3 .7; chain_post -5 -8; cairn 14 -7')
 @shima2
@@ -100,6 +104,7 @@ x|P('crates 11 -4; crucible -9 6 0 .4 .1; chain_post 8 9; cart -13 -2 1.8 .8; pe
 x|P('stump_b -9 9; crates 11 6; net_rack -12 -4 1.3; lantern_post 7 -10; cairn 12 -6')
 @gake
 x|P('chain_post -10 4; crates 11 5; pew 6 10 .3 .7; net_rack -12 9 .9')
+t|charm 丸の付いた縄@0,-9|落ちて来る物の落ちる所が、一拍前に陰る。
 @yane3
 x|P('crates -12 3; torch 11 8; pew 3 12 .1 .7')
 f|axe@9,-7*L:軒の下を覗く;archer@-9,6*H:屋根の上から射る
@@ -115,7 +120,8 @@ x|P('crates 3 5; chain_post -6 -2; pew -4 3 1.5 .7; lantern_post 7 3; net_rack 1
 x|P('coffin 0 -2 .2 .5 .1; crates 9 -6')
 t|charm 輪に撒いた塩@2,2|足もとが凍り始めるまでが、二拍長い。
 @kaze2
-x|P('whale_rib 18 -10 .9 .6; whale_rib -17 9 -.7 .6; tent -21 14 .8 .8; crates 20 12; chain_post -18 -6; chain_post 6 20; net_rack 21 0 1.5; campfire -19 18; branch_1 14 -19')
+x|chime(-17,17); P('whale_rib 18 -10 .9 .6; whale_rib -17 9 -.7 .6; tent -21 14 .8 .8; crates 20 12; chain_post -18 -6; chain_post 6 20; net_rack 21 0 1.5; campfire -19 18; branch_1 14 -19')
+t|charm 布で包んだ小さな牙@-18,12|牙を持つ獣が、先に襲って来ない。
 @ukiki
 x|P('boat -12 4 .8 .7; net_rack 12 6 1.1; crates -2 10')
 @higashiura
@@ -125,6 +131,7 @@ t|charm 小さな手形の欠片@8,-7|段を登り切った直後、息が半分
 x|P('campfire -13 5; crates -9 9; ice_wall 12 -10 .8 .7; ice_wall -3 -16 .1 .8; boat 11 14 .9 .8; pew -16 4 .7 .7')
 @kujira2
 x|P('chain_post -5 -4; chain_post 5 -4; crates -10 1; crucible 0 9 0 .4 .1')
+t|charm おくるみの継ぎ当て@-8,3|冷えた後、体が温まるのが早い。
 @mado
 x|P('pew -3 -8 0 .8; pew 3 -8 3.1 .8; crates 10 7; lantern_post -5 9; shorerock_a 13 -9 0 .8; ice_spire -13 2 0 .5; net_rack 6 12 .2')
 @nishiki
@@ -140,10 +147,12 @@ x|P('boat 7 3 .7 .7; net_rack -12 2 1.3; crates 12 3; chain_post 0 9')
 x|P('chain_post 5 -5; crates 12 -1; net_rack -9 7 .5; boat 3 11 1.4 .7; lantern_post -12 3; branch_3 -4 9')
 @kaisou
 x|P('net_rack 17 2 1.4; crates -17 5; boat 13 14 .8 .8; log_b -15 12 .6; log_a 4 17 .9; log_a -17 -9 .3; pew 16 -10 -1 .7; tent -19 -2 1.3 .8; branch_1 -6 17; chain_post 17 9; cairn 9 -17; branch_3 -10 -16; lantern_post -4 -18; torch 15 -4')
+t|charm 麦藁帽子の輪@-16,8|乾いた物に火が付くのが、遅い。
 @nami2
 x|P('crates -11 1; torch 11 -2; cairn 0 7')
 @ukibune
 x|P('lantern_post -3 9; crates -10 7; chain_post 0 -9; pew 7 9 -.6 .7; net_rack 12 -4 1.4; branch_1 -12 0; cairn 3 12')
+t|charm 手形の付いた板@7,7|近づけない物へ投げた時、少しだけ遠くへ届く。
 @hikishio
 x|P('pew -6 21 .3 .8; pew 6 21 -.3 .8; crates 9 19; net_rack -18 6 1.4; boat 19 -2 1.5 .8; lantern_post -9 17; lantern_post 13 14; chain_post -19 0; chain_post 18 2; tent 1 24 3.1 .8; coffin 12 21 .4 .6; barricade -17 16 .9')
 t|echo640 濡れた外套の束@16,18*L|
@@ -151,3 +160,9 @@ t|echo640 濡れた外套の束@16,18*L|
 x|P('lantern_post -10 1; chain_post 6 -8; pew 10 4 -1.3 .7; coffin 0 9 .2 .5; cairn -10 -10')
 @tekkyo
 x|P('chain_post -7 -13; chain_post 7 -13; crates 7 8; pew -11 0 1.4 .7; ice_spire 12 -12 0 .5')
+@kazoeru
+t|charm 数え終わりの石@6,6|敵が何人残っているか、足音の数で分かる。
+@kurotama
+t|charm 敷かれた布@6,14|石のふりをした相手に、触れる前に気づく。
+@mizuwake
+t|charm 分かれ目の小石@5,5|流れに押された時、行きたい側へ流れる。

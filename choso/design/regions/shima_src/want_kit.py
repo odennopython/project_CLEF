@@ -1,0 +1,190 @@
+"""まだ無い部品の一覧 → ../../kit_requests/shima.json。文は手で書き、数と場所だけ want.json から入れる。 寸法は 幅x,高さy,奥行z (m)、+z が正面"""
+import json,os
+HERE=os.path.dirname(os.path.abspath(__file__)); W=json.load(open(HERE+'/want.json'))
+T='''kutsu|.3,.12,.32|cloth|片方だけ踵が潰れた草鞋。一足を少しずらして揃える|脱いで、戻らなかった所
+kutsu_small|.22,.09,.24|cloth|子供の草鞋。緒が一本、別の布で直してある|子が居た所。kutsu と並べて背丈の差を見せる
+kutsu_big|.42,.15,.46|cloth|底が抜けかけた大きな草鞋|石負いの跡
+oke|.5,.45,.5|wood|箍が一本ずれた手桶。口に水の筋|水を運んだ所、洗った所
+oke_broken|.7,.35,.6|wood|側板が三枚外れて開いた桶|使うのをやめた所
+nuno|.9,.18,.7|cloth|角を揃えて四つに畳んだ布。端に焦げか塩の輪|畳み方で、慌てたか落ち着いていたかを見せる
+nuno_long|.9,.15,5|cloth|砂に長く流れた布。皺が波の向きに固まる|視線を先へ引く
+stick|.08,.1,1.5|wood|握りだけ艶の出た杖。先は削れて短い|横たえても、立てかけても（原点は石突き）
+rope_coil|.7,.22,.7|rope|四巻きの綱。端の一尺だけ色が新しい|使い終えたか、まだ使う気だったか
+rope_line|.3,.35,4|rope|両端が地面へ着き、真ん中が弛む綱。+z へ4m|物と物をつなぎ、誰が引いたかを示す
+kai|.22,.12,2.6|wood|水かきの片側が欠けた櫂|舟の持ち主
+kai_small|.14,.08,1.3|wood|子供の丈に切り直した櫂。切り口が新しい|干潟の小さな棺の中
+wan|.16,.09,.16|wood|内側の漆が剥げた椀|人数を椀の数で見せる
+wan_fuse|.36,.1,.2|wood|伏せた椀二つ。間は指一本ぶん|二人が別れた所、食べ終えた所
+wan_small|.12,.07,.12|wood|子供の椀。縁に歯の跡|堰番の舟
+lamp_hand|.26,.42,.26|iron|手提げ灯。硝子は一面だけ残る。灯は消えている|待った所、掲げて歩いた所
+lamp_broken|.5,.25,.4|iron|枠が潰れ、硝子が前へ散った灯|落ちた所
+nomi|.35,.05,.3|iron|柄の頭が潰れた鑿二本と木槌|石や木を刻んだ所
+stone_row|2.4,.14,.35|stone|拳ほどの石を九つ、間を揃えて並べる。端の一つだけ離れる|数えた跡
+bed|.95,.35,1.9|cloth|藁の敷物と掛け布。人の形に窪み、片側だけ擦れる|小屋と天幕の中
+bed_double|1.5,.35,1.9|cloth|二人ぶんの窪み。片方が深い|漁師の家
+bed_small|.7,.3,1.2|cloth|子供の寝床。掛け布が半分めくれる|鐘打ちの家
+moufu|.8,.2,.6|cloth|粗い毛布の丸めたもの。端がほつれる|夜を越した所
+moufu_small|.5,.14,.4|cloth|赤子の包み布。結び目が残る|子が居た所
+kago|.55,.5,.55|wicker|背負い籠。片紐が切れて結び直してある|運んだ人
+uo_kago|.5,.6,.5|wicker|口の狭い魚籠。底に編み字の模様|石干見の二人、蟹採り
+basket|.6,.3,.45|wicker|浅い笊。縁が一か所抜ける|貝と網の針
+flower_dry|.3,.12,.35|dry|茎を紐で括った枯れ花。頭が一方へ倒れる|供えた所
+flower_shell|.35,.1,.35|shell|貝を花の形に置いた手向け。中心は小さな巻貝|花の無い島の供え物
+fuda_bundle|.4,.12,.3|wood|紐を通した名札の束。表と裏が混じる|順番と名
+oil_jar|.3,.42,.3|clay|口の欠けた油壺。片側へ垂れた黒い筋|灯を守った所
+helmet|.3,.28,.34|iron|額の凹んだ兜。内側の布がはみ出る|鎧を脱いだ者
+ningyo|.18,.3,.12|cloth|布の人形。片目が貝の釦|子が置いていった物
+shovel|.3,.14,1.4|iron|刃の角が丸い鋤|掘った所
+kanaduchi|.3,.1,.42|iron|片面だけ潰れた鎚。釘が一本くっつく|打った所
+kuwa|.35,.14,1.4|iron|刃が半分に減った鍬|畑と塩田
+shell_row|1.1,.07,.3|shell|大きさの順に並べた貝。途中で一つ抜ける|子の遊び、数え
+letter|.24,.05,.3|paper|折った手紙。石で押さえてある|届かなかった言葉
+candle|.22,.16,.22|wax|溶けて重なった蝋燭三本。流れは一方|待った時間
+tebukuro|.3,.07,.28|cloth|手袋一つ。指が曲がったまま固まる|手を離した所
+glove_pair|.4,.07,.3|leather|紐で繋いだ手袋一組|綱引き
+firewood|.9,.4,.5|wood|割り薪の束。切り口に刻み（名）|火守の岩、灯台
+hay|.9,.5,.7|dry|草の束。真ん中を縄で括る|棺の敷草、家畜
+ito|.3,.28,.3|cloth|糸巻き。糸の端が一本垂れる|繕い、凧
+desk|1.1,.75,.6|wood|脚を一本継いだ書き物机|名を扱った所
+pack|.45,.4,.3|leather|背嚢。口が開き、紐が解けている|荷を置いた所
+stone_carry|1.0,.45,.9|wood|石を載せた運び板。縄が掛かったまま|石を運んだ人
+shoi_frame|.6,1.2,.45|wood|背負い子。背の当たる所に布|石負いの一家
+soil_mound|1.6,.5,1.2|soil|掘り上げた土の山。鋤の面が残る|掘った所
+mokushi_board|.35,.9,.06|wood|絵を彫った木札。絵は櫛・椀・釘袋・櫂の四面替え|北の汀。名の代わり
+salt_bag|.5,.45,.35|cloth|口を縛った塩袋。底に白い滲み|塩焚き浜
+salt_crust|1.8,.07,1.5|salt|乾いた塩の皮。縁が反る|塩田、畑
+tenbin|1.7,.12,.12|wood|天秤棒。真ん中が肩の形に減る|運んだ人
+uki|.6,.18,.35|wood|焼き印のある浮き三つを紐で|漁の跡
+boat_toy|.32,.16,.12|wood|手彫りの玩具の舟。帆は布の端|子の跡
+tansu|1.2,.6,.55|wood|長持。蓋に布の擦れ|嫁の荷
+flag_folded|.5,.1,.35|cloth|畳んだ旗。外の一折りだけ色が褪せる|降ろした旗
+fumidai|.5,.35,.35|wood|踏み台。片側の縁だけ減る|子の高さを示す
+bin_row|.5,.24,.12|glass|薬瓶五本。二本は伏せ、一本は栓あり|薬師
+medicine_box|.45,.25,.3|wood|仕切りのある薬箱。空の仕切りが目立つ|薬師、船医
+bell_small|.12,.16,.12|bronze|家畜の鈴。舌が無い|山羊、羊
+drum|.55,.6,.55|wood|太鼓。皮の片側が破れる|合図と祭り
+shoe_row|1.6,.12,.32|cloth|履物を六足、踵を揃えて並べた列。一足だけ向きが逆|宿の戸口、靴を預かる少年
+cradle|.8,.6,.5|wood|揺り籠。片側の脚だけ減る|赤子
+fish_bone|.4,.04,.16|bone|きれいに食べた魚の骨。頭が揃う|分け合った跡
+fish_dry|.6,.3,.1|fish|串に刺した干物三尾。一尾は半分|食べかけ
+fish_rack|1.8,1.5,.6|wood|魚の干し棚。上段だけ空|干した女、二人の漁師
+sara|.24,.04,.24|clay|欠けた皿|供え
+seed_bag|.35,.35,.25|cloth|口を縛った種袋。種が数粒こぼれる|畑
+plank_stack|2.2,.5,.8|wood|棺の長さに揃えた板の山。切り口が海側へ揃う|干潟、棺屋
+plank_single|.35,.1,2.2|wood|一枚の渡り板。割れ目が斜めに走る|橋と道
+sawhorse|1.2,.7,.6|wood|作業馬。上の面に鋸の筋|船大工、棺屋
+shavings|1.1,.06,.9|wood|鉋屑。丸まった物だけ|削った所
+nokogiri|.14,.05,.7|iron|歯が二つ欠けた鋸|船を剥がした所
+kanna|.24,.1,.08|wood|鉋。刃だけ錆びていない|船大工
+wedge|.35,.15,.2|wood|楔三本。頭が潰れる|割った所
+kusabi|.3,.12,.2|iron|鉄の矢（石割り）四本。穴の間で並ぶ|石を割った女
+pulley|.5,.55,.3|wood|滑車。綱の溝が片減り|塔、崖
+tally_board|.6,.9,.08|wood|刻みを並べた板。最後の刻みだけ深い|番人
+tally_post|.25,1.7,.25|wood|数の刻みを重ねた柱。一つ削り取ってある|板を数えた人
+height_post|.2,1.8,.2|wood|背の印が二列。小さい方は五本で止まる|鐘打ち、塩浜の家
+mooring_post|.3,1.1,.3|wood|綱で溝の付いた杭。縁に藤壺|浜、小島
+pole_flag|.3,2.8,.6|wood|竿の先に色布。布は海の側へ|目印
+spear_leaning|.3,1.9,.8|iron|石へ立て掛けた槍。刃に布|手放した武器
+rod|.1,.12,2.8|wood|釣り竿。糸が巻いてある|北東の瀬
+arrow_bundle|.2,.14,.8|wood|矢の束。羽が二種類|櫓の二人
+arrow_ground|.7,.7,.7|wood|地に立つ矢三本。向きが揃う|射た先
+quiver|.2,.75,.2|leather|倒れかけた矢筒。残り一本|射手
+bow|.14,.08,1.5|wood|弦の外れた弓|射手
+shield|.7,.14,.8|iron|伏せた盾。内側の革に指の跡|護衛
+armor|.6,.6,.4|iron|座らせた胴鎧。紐は解いてある|渡し板
+scabbard|.08,.07,.95|leather|空の鞘|剣を捨てた護衛
+tomegu|.12,.03,.1|bronze|割れた留め具の片方|母、司教。二か所で同じ形
+obi|.2,.12,1.4|cloth|輪にした帯。結び癖が残る|もぐり手、三兄弟
+kushi|.14,.02,.06|bone|歯の二本欠けた櫛|髪を梳いた所
+ribbon|.3,.04,.12|cloth|三つ編みの紐。一房だけ白い|並んだ家族、花婿
+clothes|.7,.14,.5|cloth|畳んだ上衣。袖が内側|脱いだ者
+clothes_small|.42,.1,.3|cloth|子の服。袖が無い|老女、旅の一家
+clothesline|2.4,1.7,.3|cloth|紐に掛けた服三枚。背の順|家族
+makura|.45,.14,.26|cloth|枕。真ん中からずれた窪み|渡し守
+furoshiki|.4,.24,.4|cloth|結び目の立つ包み|弁当
+pot|.4,.4,.4|iron|煤の付いた小鍋。吊り手が倒れる|火の上（campfire の中心に置ける）
+pot_big|1.1,.8,1.1|iron|大鍋。底に指ほどの穴|炊き出し、鯨の脂
+pot_hung|.4,1.3,.4|iron|枝から下がる鍋。原点は下の地面、紐は上へ1.3m|鐘の代わり
+ladle|.1,.06,.5|wood|柄の焦げた杓子|台所
+hishaku|.12,.1,.55|wood|柄の割れた柄杓|水盤、泉
+hocho|.05,.03,.35|iron|研ぎ減った包丁|干し場、鯨
+kama|.3,.05,.4|iron|草刈り鎌|草刈り、庭師
+kumade|.35,.08,1.1|wood|歯の抜けた熊手|貝拾い
+broom|.3,.14,1.3|dry|先が斜めに減った箒|社、庭
+herb|.4,.35,.4|dry|石の間に一株だけ残る薬草|老僧
+scarecrow|1.2,1.8,.3|cloth|腕の片方が下がった案山子。上衣は兵の物|畑
+horn|.3,.24,.6|bronze|凹んだ角笛。口金だけ光る|楽師、見張り
+lute|.38,.14,1|wood|弦の無い琵琶。胴に煤|歌い手、楽団
+kite|.9,.1,1.1|paper|骨の一本折れた凧。尾が長い|崖の兄弟
+knot_cord|.7,.9,.08|rope|結び目を並べた紐。上の棒から下がる|話の数、棺の数
+rope_ring|.35,.08,.35|rope|内側へほどけた綱の輪|命綱、手首の輪
+rope_ladder|.45,2.4,.3|rope|綱梯子。下から三段目が切れる|捨てた船
+rope_rack|2.2,1.7,.3|wood|十三本の釘に十二本の綱|村の井戸端。鍵になる物
+musubi|.4,.35,.35|rope|杭に巻く大きな結び目。左右の鏡で二種|並び舟の二人
+bell_rope|.12,2.2,.12|rope|二つの高さで擦れた鐘の綱。上から下がる|水見の鐘
+chain_line|.25,.3,4|iron|張った鎖。+z へ4m。継ぎ目が一つだけ細い|堰、錨
+shackle|.4,.12,.25|iron|断った足枷。片足ぶん|鎖の男
+key_ring|.18,.04,.18|iron|十三本の鍵束|村の番、宿
+coin_spill|.5,.03,.4|bronze|日付の側を上に揃えた銭|渡し賃、捨てた金
+kugi|.4,.05,.3|iron|打ち損じて曲がった釘七本|浜の蓋、父の戸、送り場。島の主題
+kugi_bag|.22,.2,.16|leather|釘袋。口から三本のぞく|父の戸
+coffin_lid|1,.14,2.4|wood|外れた棺の蓋。釘穴八つ、釘は一本。内側に爪の筋|最初の十秒。最優先
+coffin_stand|1.1,.45,2.2|wood|棺の台。空。角に縄の擦れ|送り場の空いた一つ
+coffin_broken|1.2,.7,2.5|wood|側板の外れた棺。中は空|坂の下
+door_nailed|1.8,2.3,.3|wood|板を斜めに打ち付けた戸。拳の高さに擦り傷|父の戸。壁に付けて使う
+kannuki|2.2,.16,.2|wood|外から外した閂。真ん中が反る|台地の門
+hatch|1.2,.2,1.2|wood|船の上げ蓋。輪が付く|解いた船
+mast_fallen|.5,.6,7|wood|倒れた帆柱。帆桁が一本残る|干潟、浜
+sail_shed|3.4,1.9,2.6|cloth|錨や柱に掛けた帆布。下をくぐれる|浜の雨よけ
+kaji|1.1,1.7,.3|wood|縛られた舵。切ったまま|船頭、水先
+sextant|.3,.24,.2|bronze|星を測る輪。腕が曲がる|水先
+star_stones|1.6,.1,1.4|stone|星の並びに置いた石十二|水先
+omori_ishi|.3,.2,.24|stone|縄を十字に掛けた重し石|海女
+table|1.3,.7,.8|wood|低い食卓。縁に子の歯形|村の家、宿
+isu|.5,.95,.5|wood|卓へ伏せられる椅子。脚に継ぎ|宿、楽師
+isu_small|.32,.5,.32|wood|子の椅子。戸口の方の脚だけ減る|家族
+shelf|1.5,1.7,.4|wood|棚。一段だけ埃が無い|荷の預かり、写本
+tub|1,.5,1|wood|洗い桶。洗濯板が立つ|井戸端
+tsubo|.45,.6,.45|clay|割れていない壺|荷担ぎ
+trunk|.9,.5,.5|leather|旅の鞄。留め金の片方が開く|老夫婦、司教
+tazuna|.5,.1,.9|leather|輪に結んだ手綱|御者、商人、農夫
+wool|.4,.2,.3|wool|柵に絡む羊の毛|羊飼い
+wara|1,.18,1.7|dry|人の形に窪んだ藁|土間、鐘の詰め物
+crutch|.2,.1,1.3|wood|松葉杖。脇当てに布|片足の兵
+wheel|1.2,.25,1.2|wood|外れて倒れた車輪。輻が一本折れる|浜の荷車
+net_mend|1.2,.5,.8|rope|膝に載せる形の網。針が刺さったまま|繕い途中
+axe_stump|.7,.95,.7|wood|切り株に刺さった斧。柄が +z|板切り、薪
+anvil|.6,.6,.35|iron|小さな鉄床。角が欠ける|鐘直しの鍛冶
+bellows|.6,.4,1|leather|革の破れた鞴|鍛冶
+mold|.8,.45,.8|clay|鐘の鋳型の半分。底に銀の粒|鍛冶。次の地方の炉浜へつながる物
+kouro|.3,.35,.3|bronze|灰の残る香炉|香を売る女
+paper|.6,.04,.4|paper|散った紙。途中から白い|写本、歌の子
+ink|.22,.12,.16|clay|空の墨壺と筆|書いた者
+kuji|.4,.05,.3|wood|籤の棒六本。一本だけ短い|寄り合い
+sketch|.5,.05,.4|wood|炭で描いた下絵の板|石屋、絵描き
+sumi_line|.9,.04,.5|stone|墨線だけ引いた石板|石工
+scaffold|2.6,3.2,1.2|wood|残した足場。上の段に手袋|石工。上に登れる床 y=2.2
+charcoal|.9,.35,.7|wood|炭の山。掻き出し棒が刺さる|炭焼き
+cloth_burnt|.7,.08,.6|cloth|焦げた衣の切れ|司教になる前の男
+bone_bundle|.3,.2,1|bone|紐で括った細い骨|骨を売る男
+tooth_row|1.2,.12,.25|bone|歯に似た石と、本物の歯一つ|石拾い
+button_row|.7,.03,.1|bone|並べた釦五つ|旗の男
+candy|.14,.05,.12|paper|捻った菓子の包み三つ|石負いの子
+mochi|.18,.06,.12|food|半分に割った餅|荷を捨てた親
+masu|.24,.18,.24|wood|升。片方は底が上げてある（二種）|塩の役人
+fan|.4,.04,.3|paper|開いた扇。骨が一本折れる|駕籠の主
+palanquin|1.1,1.5,2.6|wood|空の駕籠。簾が半分上がる|本土への道。遠くから読める影
+hakari_nawa|.5,.12,.5|rope|等しい間の結び目の縄|墓掘り、測量
+grass_knot|.3,.3,.3|dry|結んだ草の道しるべ|村を抜けた若者'''
+P1=set('coffin_lid kugi rope_rack door_nailed kugi_bag bell_rope fumidai height_post kutsu kutsu_small oke wan wan_fuse kai kai_small nuno lamp_hand rope_coil rope_line plank_stack sawhorse shavings bed moufu kago stick nomi stone_row coffin_stand mast_fallen sail_shed wheel net_mend mooring_post fuda_bundle flower_shell ningyo boat_toy shovel kanaduchi oil_jar flag_folded table isu_small clothesline tansu chain_line musubi soil_mound obi tally_post pot'.split())
+K=dict(rope='thatch',wicker='thatch',dry='thatch',paper='cloth',leather='cloth',wool='cloth',clay='stone',wax='bone',glass='ice',bronze='iron',shell='bone',soil='peat',fish='bone',food='bone')
+out=[]; seen=set()
+for l in T.split('\n'):
+    n,sz,mat,wear,use=l.split('|'); 
+    if n not in W: continue
+    seen.add(n); w=W[n]; out.append(dict(name=n,priority=1 if n in P1 else 2,size=[float(v) for v in sz.split(',')],material=K.get(mat,mat),look=mat,wear=wear,use=use,count=len(w),where=[dict(v=a,L=[b,c]) for a,b,c in w[:4]]))
+miss=sorted(set(W)-seen); assert not miss,miss
+out.sort(key=lambda q:(q['priority'],-q['count']))
+os.makedirs(HERE+'/../../kit_requests',exist_ok=True)
+json.dump(dict(region='shima',note=['始まりの島の固有部品の依頼。size=[幅x,高さy,奥行z] m。+z が正面、y=0 が地面','name をそのまま kit.json の modules に足せば、置き場所は設計に書いてあるので python design/regions/shima_src/build.py で自動で出る','priority 1 は本道と、島の筋（釘・綱・二つの高さ・二つの椀）に要る物。2 は脇道','小さい物が多い。近くで拾える大きさで見えるので、傷は模様でなく形で付ける。一種 300〜900 三角を目安に、同じ拠点の物は一枚の材にまとめてほしい','L は島の中心 (-1150,1960) からの相対。where は先頭の四つだけ','同じ物を続けて見せないため、kutsu・oke・nuno・nomi・stick・wan・rope_coil は二つ以上の姿（_1,_2…）があるとよい'],modules=out),open(HERE+'/../../kit_requests/shima.json','w'),ensure_ascii=False,indent=1)
+print(len(out),'種',sum(q['count'] for q in out),'個｜優先1',sum(q['priority']==1 for q in out))

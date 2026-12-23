@@ -1,0 +1,95 @@
+% 目を引く物と足もとの物の足りない所
+@+bell_tide
+#+f2
+to -5.8 -2.8 210 1
+#+f5
+su 4.4 3. 210 .55
+@+m_shadow
+#+g1
+sl -3.4 3.6 20 .7; g5 3.8 5. 0 .8
+#+g5
+tr 6. -1. 0 .55
+@+miharioka
+#+b2
+tz -5. 2.4 0 .8
+@+nishizutsumi
+#+h3
+sl 2. 3.4 0 .7
+@+watarase
+#+r5
+sl -4.6 -.2 0 .7
+#+r7
+g5 -4.4 -.4 0 1
+#+r9
+sl 3.4 4.2 20 .7
+#+r11
+xb .4 1.8 0 .2
+@+nishihama
+#+w2
+g5 -1. 1.4 0 .8
+@+kaizuka
+#+t1
+cp -3.4 -1.4 60 .4
+#+t7
+g5 1.2 1.2 0 .9
+@+shizumibune
+#+u1
+sl 2.6 4.6 0 .7
+@+okanoshita
+#+v4
+g3 2.6 2.4 0 1.2
+@+irie
+#+x4
+sl 1.8 -1.6 0 .7
+#+x8
+sl -3.4 -.8 0 .7
+#+x10
+g5 -2. 2.6 0 1
+@+okibuchi
+#+y2
+sl .4 -.8 0 .7
+#+y4
+g5 1.4 1.6 0 1
+@+minamibuchi
+#+aa3
+sl .6 4.6 0 .7
+@+shoe
+#+s8
+g5 2.8 .8 0 .9
+@+m_b_oven
+#+o1
+g3 -1.4 -2.8 0 1
+@+nishizutsumi
+#+h3
+to 4.8 6. 0 1
+@+watarase
+#+r2
+g5 2.4 2.6 0 1
+#+r10
+g5 1.6 1.2 0 1
+@+watarase
+#+r8
+g3 -2. -1.6 0 1.2
+@+okanoshita
+#+v1
+g3 2.2 1.4 0 1
+@+okibuchi
+#+y6
+g3 .4 1.4 0 1.2
+@+minamibuchi
+#+aa5
+g3 2.6 -.6 0 1.2
+#+aa7
+g3 1.8 1.8 0 1.2
+@+wataribi
+#+e15
+co -7.8 5. 80 .5; pw -6.2 3.4 200 .4
+@+b_ferryman
+#+j2
+g3 2.8 -2.2 0 1.2
+@+shizumibune
+#+u5
+g3 1.2 .4 0 1.2
+@+minamibuchi
+#+aa4
+g3 1.4 3.2 0 1.2

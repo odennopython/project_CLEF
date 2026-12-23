@@ -1,0 +1,12 @@
+// 骨の行列の列から、体の一覧画像を描く小さな描画。gcc -O3 -shared -fPIC -o raster.so raster.c -lm
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+// V:頂点[nv*3] SI:骨番号[nv*4] SW:重み[nv*4] IDX:[ni] COL:頂点色[nv*3] BM:骨の行列[nb*12]（行優先3x4、初期姿勢から世界へ）
+void skin(int nv,const float*V,const unsigned char*SI,const unsigned char*SW,const float*BM,float*O){ for(int i=0;i<nv;i++){ float m[12]={0},t=0; for(int k=0;k<4;k++){ float w=SW[i*4+k]/255.f; if(w<=0) continue; t+=w; const float*b=BM+12*SI[i*4+k]; for(int j=0;j<12;j++) m[j]+=w*b[j]; } if(t<=0)t=1; const float*p=V+i*3; for(int r=0;r<3;r++) O[i*3+r]=(m[r*4]*p[0]+m[r*4+1]*p[1]+m[r*4+2]*p[2]+m[r*4+3])/t; } }
+// 平行投影。S:画面へ [u=dot(p-c,ex)*s+x0, v=y0-dot(p-c,ey)*s, z=dot(p-c,ez)]
+void tris(int ni,const int*I,const float*P,const float*COL,const float*C,const float*ex,const float*ey,const float*ez,float s,float x0,float y0,int cx0,int cy0,int cx1,int cy1,int W,float*Z,unsigned char*IMG,const float*L){
+  for(int t=0;t<ni;t+=3){ float u[3],v[3],z[3]; const float*q[3]; for(int k=0;k<3;k++){ q[k]=P+I[t+k]*3; float d[3]={q[k][0]-C[0],q[k][1]-C[1],q[k][2]-C[2]}; u[k]=(d[0]*ex[0]+d[1]*ex[1]+d[2]*ex[2])*s+x0; v[k]=y0-(d[0]*ey[0]+d[1]*ey[1]+d[2]*ey[2])*s; z[k]=d[0]*ez[0]+d[1]*ez[1]+d[2]*ez[2]; }
+    float a[3],b[3],n[3]; for(int j=0;j<3;j++){a[j]=q[1][j]-q[0][j];b[j]=q[2][j]-q[0][j];} n[0]=a[1]*b[2]-a[2]*b[1];n[1]=a[2]*b[0]-a[0]*b[2];n[2]=a[0]*b[1]-a[1]*b[0]; float l=sqrtf(n[0]*n[0]+n[1]*n[1]+n[2]*n[2])+1e-12f; float f=(n[0]*L[0]+n[1]*L[1]+n[2]*L[2])/l; float fz=(n[0]*ez[0]+n[1]*ez[1]+n[2]*ez[2])/l; if(fz<0) f=-f; float sh=.30f+.62f*(f>0?f:0)+.13f*fabsf(fz);
+    float ar=(u[1]-u[0])*(v[2]-v[0])-(u[2]-u[0])*(v[1]-v[0]); if(fabsf(ar)<1e-9f) continue; float mnu=fminf(u[0],fminf(u[1],u[2])),mxu=fmaxf(u[0],fmaxf(u[1],u[2])),mnv=fminf(v[0],fminf(v[1],v[2])),mxv=fmaxf(v[0],fmaxf(v[1],v[2])); int X0=(int)ceilf(mnu-.5f),X1=(int)floorf(mxu-.5f),Y0=(int)ceilf(mnv-.5f),Y1=(int)floorf(mxv-.5f); if(X0<cx0)X0=cx0; if(Y0<cy0)Y0=cy0; if(X1>=cx1)X1=cx1-1; if(Y1>=cy1)Y1=cy1-1;
+    const float*c=COL+I[t]*3; for(int y=Y0;y<=Y1;y++)for(int x=X0;x<=X1;x++){ float px=x+.5f,py=y+.5f; float w0=((u[1]-px)*(v[2]-py)-(u[2]-px)*(v[1]-py))/ar,w1=((u[2]-px)*(v[0]-py)-(u[0]-px)*(v[2]-py))/ar,w2=1-w0-w1; if(w0<0||w1<0||w2<0) continue; float d=w0*z[0]+w1*z[1]+w2*z[2]; int o=y*W+x; if(d>Z[o]){ Z[o]=d; for(int k=0;k<3;k++){ float g=c[k]*sh; IMG[o*3+k]=(unsigned char)(255*(g>1?1:g)); } } } } }

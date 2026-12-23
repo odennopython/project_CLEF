@@ -8,6 +8,7 @@ x|P('chain_post -23 3; chain_post 23 -2; net_rack 24 6 1.4; stub -20 -17 .4 .8; 
 x|P('pew 0 13 3.1 .7')
 @soukotsu
 x|P('pew -19 13 1.4 .8; net_rack 19 5 1.5; net_rack -20 -4 1.6; crates 20 12; coral_a -18 -15 0 .9; coral_b 18 -18; lantern_post -6 24; chain_post 21 -4')
+t|charm 白い板の欠片@-19,10|高い所から飛びつく一撃が、重くなる。
 @hashigo
 x|P('barricade -11 1 .2; crates 9 -2; torch -4 7; net_rack 3 -8 .2')
 @otoshimono
@@ -24,6 +25,7 @@ x|P('chain_post -6 -8; chain_post 6 -8; net_rack 11 3 1.4')
 x|P('pew -3 -3 3.1 .8')
 @umibotoke
 x|P('statue 23 15 -2.2 .7; statue -25 3 1.5 .7; coral_a -8 27 0 1; stub 26 -10 .3; net_rack -23 -18 .7')
+t|charm 目の開いた石仏@22,17|倒した敵のそばで、一度だけ傷がふさがる。
 @hane
 x|P('chain_post -9 1; pew 5 -1 -.8 .7')
 @kikori
@@ -43,6 +45,7 @@ x|P('barricade 9 1 1.4; crates -8 3; stub -2 9 .9 .7; net_rack 7 10 .6; chain_po
 x|P('barricade -4 -8 .1; pew 4 6 3 .8; torch -3 8; crucible 10 4 0 .35 .1')
 @shioya
 x|P('chain_post 0 -12; cairn 11 -9; pew -10 -1 1.5 .7; net_rack 3 8 .2')
+t|charm 揃えて置かれた靴@-6,7|滑る床で、止まりたい所に止まれる。
 @hashira
 x|P('chain_post 11 1; pew 0 4 3.1 .7')
 @kurage
@@ -59,12 +62,14 @@ t|charm 丸めた歌の紙@-4,5|同じ息で、もう一つ先の音まで聞こ
 x|P('barricade -4 7 .1')
 @ryuuka
 x|P('barricade 9 -3 1.3; coffin 4 -6 .3 .6; net_rack -9 -9 .8')
+t|charm 小さな寝台の札@4,-7|棚から落ちかけた時、縁に指が一度掛かる。
 @tokori
 x|P('chain_post 16 17; chain_post -22 -5; stub 23 7 .3; stub -8 22 .9; column_fallen -20 13 .7; crates 22 -8; tent -18 18 .9 .9; net_rack 8 23 .2; cairn 5 -23; cairn -7 -23; barricade 24 1 1.5; pew -23 8 1.4 .8; pine_dead -16 -18 0 1; torch 18 13')
 @tsuna2
 x|P('barricade -9 0 1.3; torch 9 0; net_rack 3 -9 .2; cairn -8 8; pew 9 5 -1.2 .7')
 @shako
 x|P('coral_a 17 -13 0 .8; coral_a -18 8 0 .8; pew 0 18 3.1 .7; crates 18 4; net_rack -17 0 1.5; stub 9 -17 .4 .7; coral_b -6 18')
+t|charm 褒められた貝@-17,-4|溜めた一撃の間合いが、床に薄く見える。
 @utsuwa
 x|P('chain_post -10 -2; pew 0 -9 0 .8')
 @funetsuki
@@ -73,6 +78,7 @@ f|axe@7,-3*L:低い側の戸を押さえる;spear@-6,-8*H:傾いた床の上で�
 t|charm 間に渡した板@3,3|傾いた床で、足が流れない。
 @oogaeshi
 x|P('coral_a 22 1 0 .9; coral_a -22 5 0 .8; coral_b -14 -19; stub 5 23 .8; stub -4 -24 .3; giant_anchor 23 15 1.4 .8; column_fallen -23 -14 .9; net_rack 14 21 .7; chain_post -10 22; chain_post 11 -23; barricade 24 -14 1.1; crates -25 -1; pew 0 26 3.1 .7')
+t|charm 手を引いた跡の砂@23,-6|同じ向きに回り続けるほど、息の減りが少ない。
 @sakana
 x|P('chain_post -13 0')
 f|ama@-4,-3*L:皮の幕の陰で刃を研ぐ;ama@5,-3*H:幕を順にめくって来る
@@ -82,6 +88,7 @@ x|P('stub 8 6 .5 .7')
 @nagisa
 x|P('chain_post 11 6')
 f|kani@-6,3*L:列の物を殻に付けて歩く;axe@7,-5*H:列の先頭を探す
+t|charm 片方の耳飾り@-9,3|拾い損ねた残響が、波打ち際まで戻って来る。
 @asagao
 x|P('pew -4 6 2.9 .7')
 @ounofune
@@ -90,10 +97,11 @@ x|P('coral_b 23 4; coral_a -23 -5 0 .9; net_rack 14 21 .5; stub -20 -20 .3 .8')
 x|P('net_rack 9 7 .7; crates -9 -2; coral_a 5 -10 0 .7; chain_post -4 9; chain_post 4 9; barricade 11 1 1.5; cairn -10 7')
 @mieruhi
 x|P('barricade 9 -4 1.2')
-f|archer@-7,-7*L:小さい台の火を見張る;spear@7,2*H:大きい台の裏に居る
+f|archer@-7,-7*L:小さい台の火を見張る
 t|charm 積み直した風よけの石@-8,3|風の中でも、手もとの火が消えない。
 @hizumi
 x|P('banner -17 2 1.5; banner 17 -3 -1.5; crates 17 11; crates -18 -4; tent 4 19 3 .9; torch -7 17; torch 9 17; chain_post -19 14; chain_post 18 -12; net_rack -9 19 .3; cart 19 5 1.3; pine_dead -19 -12 0 .9; cairn 0 -19'); s.m('sound',0,9,r=16,use='先頭の位置の足音の速さが、隊の足の速さになる')
+t|charm 小さな旗の房@16,13|前を歩く間、後ろの敵が同じ速さでしか追えない。
 @mimi
 x|P('pew 0 5 3.1 .7; crates -5 8; chain_post -10 3; net_rack 11 -2 1.4; coral_b 2 -9')
 @hibari
@@ -106,6 +114,7 @@ x|P('pew -1 6 3 .8')
 x|P('stub 0 11 .6 .7; barricade 10 -5 1.2; crates -10 0; net_rack 7 10 .8')
 @hizuki
 x|P('coral_a -20 5 0 .8; coral_a 20 -1 0 .8; reedhut 19 16 -.8 .8; stub 8 21 .4 .8; stub -6 -21 .2 .8; chain_post 21 7; chain_post -21 -4; barricade 6 -21 .3; net_rack -19 13 1.2; crates 22 -8; lantern_post -5 22; column_fallen 17 -18 .6 .8; pew -22 -12 1.3 .8'); [s.m('mire',x,z,r=2.6,max=3,note='主が降りるたび深くなる。引きは四度、満ちは二度で抜けなくなる') for x,z in((-7,-5),(6,-8),(8,6),(-5,9))]
+t|charm 磨かれた卵の殻@-22,-10|泥と浅瀬で、足音が立たない。
 @tamago
 x|P('campfire 0 -7; tent -10 -8 .9 .7; pew 5 5 -.7 .7')
 @oki
@@ -116,3 +125,5 @@ f|sumi@4,4*L:石の隙間に指を入れる;axe@-7,-8*H:上から押す雪を支
 t|charm 二つ目の名の石片@3,-9|倒れた所へ戻るまで、残響が薄れない。
 @uzukibi
 x|P('barricade -9 -3 1.2; pew 4 5 2.8 .7; crates 8 1; chain_post -3 -11; stub 9 -10 .3 .7')
+@asase
+t|charm 縫いかけの銅の糸@-2,-5|二つに分かれた相手へ、一太刀が両方に届く。

@@ -1,0 +1,3036 @@
+{
+ "region": "kuro",
+ "large": {
+  "vent": {
+   "size": [
+    1.6,
+    0.5,
+    1.6
+   ],
+   "desc": "噴気孔。三つ鳴る口、焼け跡の輪。鳴る前の口の開きが形で読める",
+   "use": "全域の仕掛け30か所"
+  },
+  "bell_large": {
+   "size": [
+    4,
+    5,
+    4
+   ],
+   "desc": "人が入れる大きな鐘。伏せ・横倒し・割れの三態",
+   "use": "鐘墓、鐘流しの船台、土手の砲。今は坩堝を傾けた代用で、鐘に見えない"
+  },
+  "dune_crest": {
+   "size": [
+    30,
+    5,
+    12
+   ],
+   "desc": "歩く砂丘の峰",
+   "use": "砂に呑まれた宿、二重の砂丘"
+  },
+  "melt_channel": {
+   "size": [
+    2,
+    0.6,
+    8
+   ],
+   "desc": "湯の溝。流れる・固まるの二態、継ぎ足し可",
+   "use": "大鋳所、鉱滓車の坂、火の潮だまり"
+  },
+  "glass_wall": {
+   "size": [
+    4,
+    4,
+    0.4
+   ],
+   "desc": "硝子の壁。柔らかい・固いの二態",
+   "use": "硝子窯。今は塩の柱の代用で、塩に見える"
+  },
+  "glass_stalk": {
+   "size": [
+    1.2,
+    1.8,
+    1.2
+   ],
+   "desc": "硝子の穂と枝の株",
+   "use": "硝子の麦畑、雷の花畑、針の山"
+  },
+  "bellows_wing": {
+   "size": [
+    8,
+    6,
+    3
+   ],
+   "desc": "谷に張った鞴の羽根。畳む・開くの二態",
+   "use": "鞴の谷"
+  },
+  "scale_floor": {
+   "size": [
+    15,
+    0.6,
+    15
+   ],
+   "desc": "傾く床",
+   "use": "秤の庭"
+  },
+  "oven_great": {
+   "size": [
+    9,
+    6,
+    9
+   ],
+   "desc": "村じゅうの飯を炊く大竈。口が七つ",
+   "use": "大竈の里"
+  },
+  "kite_large": {
+   "size": [
+    6,
+    3,
+    8
+   ],
+   "desc": "人が掴まれる大凧",
+   "use": "風の原"
+  }
+ },
+ "note": "size は幅・高さ・奥行き（m）。原点は底面の中心、正面は +z。小物は 150〜600 三角、寄りで見られる物（鐘型・踏板・配膳台）は 2,500 まで。どれも使い込まれた跡（減り・欠け・煤）が形で出ること。当たりは高さ .5m 以上の物だけ。頼む順＝count の多い順",
+ "modules": {
+  "wan": {
+   "size": [
+    0.14,
+    0.08,
+    0.14
+   ],
+   "desc": "飯椀。上向き。縁に一か所欠け",
+   "material": "木・漆",
+   "count": 22,
+   "scenes": [
+    "bell_kata_oto_yose",
+    "e_dai_wakare_meshi",
+    "e_inu_yudamari",
+    "e_meshi_mizunomi",
+    "e_meshi_tetsu_ita",
+    "e_minarai_zangyo",
+    "e_mizu_hakobi_uta",
+    "e_mizu_toguchi",
+    "e_sumi_kakushi_mizu",
+    "e_sumi_kamaba",
+    "e_sumi_kaze_yoke",
+    "kuchi_hosoi",
+    "kuchi_tsunagi",
+    "m_kakikae_machi",
+    "m_kutsu_asameshi",
+    "m_kutsu_seki",
+    "m_kutsu_waraji",
+    "m_nisehi_entotsu"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "bed": {
+   "size": [
+    0.95,
+    0.3,
+    1.95
+   ],
+   "desc": "藁布団の寝床。人の形に窪む",
+   "material": "藁・布",
+   "count": 20,
+   "scenes": [
+    "b_odori_kakushi_mi",
+    "bell_kata_shimekiri",
+    "e_dai_noroshi",
+    "e_kata_wara_beya",
+    "e_kaze_ishiza",
+    "e_minarai_nemuri_seki",
+    "e_mizu_toguchi",
+    "e_sumi_kamaba",
+    "m_kusari_hashi_kusari",
+    "m_kutsu_minami_yado",
+    "m_kutsu_narabi",
+    "m_kutsu_okite",
+    "m_kutsu_seki",
+    "m_kutsu_waraji"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "goza": {
+   "size": [
+    0.9,
+    0.03,
+    1.9
+   ],
+   "desc": "茣蓙。人の寝た所だけ艶がある。平ら",
+   "material": "草",
+   "count": 19,
+   "scenes": [
+    "b_odori_higashi_seki",
+    "b_odori_kita_kagari",
+    "e_dai_gakeoto",
+    "e_dai_wakare_meshi",
+    "e_meshi_hirune",
+    "e_meshi_kasa_kabe",
+    "e_ni_ashi_yado",
+    "e_ni_watari",
+    "kuchi_hosoi",
+    "kuchi_kage_neru",
+    "m_kutsu_narabi",
+    "m_nisehi_entotsu"
+   ]
+  },
+  "kasa": {
+   "size": [
+    0.62,
+    0.22,
+    0.62
+   ],
+   "desc": "編み笠。頂の擦り切れ、顎紐が垂れる",
+   "material": "草",
+   "count": 18,
+   "scenes": [
+    "bell_kata_nakanaori",
+    "e_kaze_ishiza",
+    "e_kaze_toketa_yuki",
+    "e_meshi_kasa_kabe",
+    "e_mizu_hakobi_uta",
+    "e_mizu_hashikko",
+    "e_mizu_ikitsugi",
+    "e_ni_bannin_yado",
+    "e_ni_watari",
+    "e_suna_nadare",
+    "e_yuu_okure",
+    "kuchi_fukidamari",
+    "kuchi_kage_neru",
+    "kuchi_kazemachi",
+    "m_kakikae_omikuji"
+   ]
+  },
+  "kutsu": {
+   "size": [
+    0.3,
+    0.14,
+    0.34
+   ],
+   "desc": "革と藁の靴、一足。踵が潰れている",
+   "material": "革",
+   "count": 17,
+   "scenes": [
+    "bell_kata_shimekiri",
+    "e_kata_wara_beya",
+    "e_mizu_yomise",
+    "e_ni_kakushi",
+    "e_yuu_ashi_yu",
+    "m_doma_to",
+    "m_kakikae_atomodori",
+    "m_kakikae_kiri_kabu",
+    "m_kutsu_kutsu",
+    "m_kutsu_narabi",
+    "m_kutsu_waraji",
+    "m_nisehi_sumi_ato"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "kutsu_small": {
+   "size": [
+    0.18,
+    0.09,
+    0.22
+   ],
+   "desc": "子どもの靴、一足。片方だけ紐が結ばれている",
+   "material": "革",
+   "count": 16,
+   "scenes": [
+    "b_odori_nishi_isho",
+    "e_dai_dai",
+    "e_inu_hiroi",
+    "e_inu_tobiishi",
+    "e_minarai_nemuri_seki",
+    "e_minarai_nige_ana",
+    "e_mizu_toguchi",
+    "e_ni_bannin_yado",
+    "e_ni_kakushi",
+    "e_suna_sunahama_ko",
+    "e_yuu_kage_e",
+    "e_yuu_warabe",
+    "kuchi_fukidamari",
+    "m_kakikae_nagori",
+    "m_kutsu_hatago",
+    "m_kutsu_miokuri"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "bentou": {
+   "size": [
+    0.26,
+    0.1,
+    0.18
+   ],
+   "desc": "木の弁当箱。蓋がずれ、中の仕切りが見える",
+   "material": "木",
+   "count": 15,
+   "scenes": [
+    "e_kata_nokogiri",
+    "e_kaze_en",
+    "e_kaze_kareki",
+    "e_meshi_wa",
+    "e_ni_hakaridai",
+    "e_ni_watari",
+    "e_suna_makiage",
+    "kuchi_fukidamari",
+    "kuchi_katamichi",
+    "m_kutsu_okite"
+   ]
+  },
+  "kame": {
+   "size": [
+    0.55,
+    0.78,
+    0.55
+   ],
+   "desc": "素焼きの水甕。蓋なし、縁に水垢",
+   "material": "土",
+   "count": 14,
+   "scenes": [
+    "b_odori_kakushi_mi",
+    "b_odori_kita_kagari",
+    "e_meshi_mizunomi",
+    "e_mizu_ido",
+    "e_sumi_kakushi_mizu",
+    "e_yuu_mise_jimai",
+    "m_doma_amagoi",
+    "m_doma_mizuhakari",
+    "m_kutsu_kawaya",
+    "m_kutsu_seki"
+   ]
+  },
+  "moufu": {
+   "size": [
+    1.1,
+    0.16,
+    0.8
+   ],
+   "desc": "畳んだ毛布。端が焦げている",
+   "material": "布",
+   "count": 13,
+   "scenes": [
+    "bell_kata_oto_yose",
+    "bell_kata_shimekiri",
+    "e_inu_nemuri_hai",
+    "e_kaze_hoshi_ha",
+    "e_kaze_mihari",
+    "e_minarai_nemuri_seki",
+    "e_mizu_hashikko",
+    "e_ni_ashi_yado",
+    "e_yuu_mise_jimai",
+    "e_yuu_nemu_ko",
+    "kuchi_takibi_ato",
+    "m_kakikae_machi",
+    "m_kutsu_okite"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "oke": {
+   "size": [
+    0.42,
+    0.4,
+    0.42
+   ],
+   "desc": "水桶。竹の箍二本、内側だけ濡れて暗い",
+   "material": "木",
+   "count": 13,
+   "scenes": [
+    "e_dai_hebi_ishi",
+    "e_inu_nemuri_hai",
+    "e_kata_dan3",
+    "e_meshi_ashi_yasume",
+    "e_mizu_ido",
+    "e_mizu_ikitsugi",
+    "e_mizu_shiomichi",
+    "e_ni_uma_mizu",
+    "e_yuu_ashi_yu",
+    "m_doma_nerifune",
+    "m_kutsu_kao",
+    "m_kutsu_sentaku"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "hifude": {
+   "size": [
+    0.3,
+    0.1,
+    0.22
+   ],
+   "desc": "硯と筆の一組。墨が乾いて割れている",
+   "material": "石・木",
+   "count": 12,
+   "scenes": [
+    "e_kata_hibiware",
+    "e_meshi_uta_ita",
+    "e_minarai_teppan",
+    "e_ni_fudaba",
+    "kuchi_katamichi",
+    "m_doma_amagoi",
+    "m_doma_kawara",
+    "m_kakikae_hyou",
+    "m_kutsu_fumi",
+    "m_kutsu_kabe_uta",
+    "m_kutsu_tenko"
+   ]
+  },
+  "kobukuro": {
+   "size": [
+    0.24,
+    0.26,
+    0.2
+   ],
+   "desc": "口を縛った小袋。膨らみが違う三形",
+   "material": "布",
+   "count": 12,
+   "scenes": [
+    "e_inu_hiroi",
+    "e_minarai_soroban",
+    "e_suna_yowai_ue",
+    "kuchi_hosoi",
+    "kuchi_suna_mise",
+    "m_kakikae_nagori",
+    "m_kakikae_wadachi",
+    "m_nisehi_modoshi"
+   ]
+  },
+  "tokkuri": {
+   "size": [
+    0.14,
+    0.24,
+    0.14
+   ],
+   "desc": "徳利。首に紐",
+   "material": "土",
+   "count": 12,
+   "scenes": [
+    "b_odori_higashi_seki",
+    "b_odori_ireko",
+    "bell_kata_nakanaori",
+    "bell_kata_sainokami",
+    "e_inu_yudamari",
+    "e_ni_ashi_yado",
+    "e_yuu_hokora",
+    "e_yuu_mise_jimai"
+   ]
+  },
+  "lamp_hand": {
+   "size": [
+    0.22,
+    0.34,
+    0.22
+   ],
+   "desc": "手提げの灯。煤けた硝子、芯は短い",
+   "material": "鉄",
+   "count": 11,
+   "scenes": [
+    "bell_kata_futago",
+    "bell_kata_shimekiri",
+    "e_kata_dan3",
+    "e_kaze_mihari",
+    "e_ni_fudaba",
+    "e_suna_hashira",
+    "e_suna_kuromogura",
+    "e_yuu_kage_e",
+    "e_yuu_suzu",
+    "m_kutsu_fumi",
+    "m_kutsu_sakabashira"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "wan_fuse": {
+   "size": [
+    0.14,
+    0.08,
+    0.14
+   ],
+   "desc": "伏せた椀。底の輪が見える",
+   "material": "木・漆",
+   "count": 11,
+   "scenes": [
+    "e_meshi_sara_arai",
+    "e_suna_futa_sara",
+    "m_kutsu_seki",
+    "m_nisehi_entotsu",
+    "m_nisehi_modoshi"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "igata_soto": {
+   "size": [
+    1.1,
+    1.4,
+    1.1
+   ],
+   "desc": "伏せた鐘の外型。土の肌に縄目、裾に湯口。sで大小",
+   "material": "焼き土",
+   "count": 10,
+   "scenes": [
+    "e_dai_dai",
+    "e_kata_dan1",
+    "e_kata_dan2",
+    "e_kata_hibiware",
+    "e_kata_hizumi"
+   ]
+  },
+  "rope_line": {
+   "size": [
+    3.0,
+    1.1,
+    0.1
+   ],
+   "desc": "杭二本に張った縄、3m。真ん中がたるみ、手垢で黒い",
+   "material": "縄",
+   "count": 10,
+   "scenes": [
+    "e_kata_wara_beya",
+    "e_ni_watari",
+    "e_sumi_nawaba",
+    "e_sumi_tana",
+    "e_suna_nadare",
+    "e_yuu_nawa",
+    "m_kutsu_sakabashira"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "rope_coil": {
+   "size": [
+    0.55,
+    0.18,
+    0.55
+   ],
+   "desc": "巻いた縄。端がほつれる",
+   "material": "縄",
+   "count": 9,
+   "scenes": [
+    "e_dai_dai_michi",
+    "e_kata_wara_beya",
+    "e_kaze_kudari",
+    "e_ni_kumiba",
+    "e_suna_makiage",
+    "e_yuu_nawa",
+    "m_kakikae_omikuji"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "furoshiki": {
+   "size": [
+    0.45,
+    0.36,
+    0.4
+   ],
+   "desc": "結んだ風呂敷包み",
+   "material": "布",
+   "count": 8,
+   "scenes": [
+    "e_minarai_sotsugyo",
+    "e_ni_ashi_yado",
+    "kuchi_tsunagi",
+    "m_kakikae_atomodori",
+    "m_kutsu_minami_yado",
+    "m_kutsu_narabi",
+    "m_nisehi_sumi_ato"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "hishaku": {
+   "size": [
+    0.14,
+    0.1,
+    0.52
+   ],
+   "desc": "柄杓。柄の握りが細る",
+   "material": "木",
+   "count": 8,
+   "scenes": [
+    "e_meshi_mizunomi",
+    "e_mizu_ido",
+    "e_yuu_ashi_yu",
+    "m_doma_mizuhakari",
+    "m_kutsu_kao",
+    "m_kutsu_kawaya",
+    "m_nisehi_jyoro"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "igata_ware": {
+   "size": [
+    0.9,
+    0.45,
+    0.8
+   ],
+   "desc": "割れた型の欠片の山。内側だけ滑らか",
+   "material": "焼き土",
+   "count": 8,
+   "scenes": [
+    "e_kata_hibiware",
+    "e_kata_wareyama",
+    "e_kaze_kudari",
+    "e_ni_ochita_ni"
+   ]
+  },
+  "kaminawa": {
+   "size": [
+    0.12,
+    1.1,
+    0.12
+   ],
+   "desc": "髪の束を撚った縄、吊り",
+   "material": "髪",
+   "count": 8,
+   "scenes": [
+    "e_kaze_hoshi_ha",
+    "e_mizu_kamikiri",
+    "m_doma_kami_maze",
+    "m_doma_nerifune"
+   ]
+  },
+  "kane_te": {
+   "size": [
+    0.26,
+    0.36,
+    0.2
+   ],
+   "desc": "手持ちの鉦と撞き棒。打つ所だけ金色",
+   "material": "青銅",
+   "count": 8,
+   "scenes": [
+    "e_dai_gakeoto",
+    "e_inu_nishi_michi2",
+    "e_kaze_mihari",
+    "e_mizu_hashikko",
+    "e_ni_mon",
+    "e_sumi_nawaba",
+    "e_suna_makiage",
+    "m_kakikae_torii"
+   ]
+  },
+  "kaza_guruma": {
+   "size": [
+    0.24,
+    0.5,
+    0.1
+   ],
+   "desc": "紙の風車。羽の一枚が破れる。回る部分を別にする",
+   "material": "紙・竹",
+   "count": 8,
+   "scenes": [
+    "b_odori_kakushi_mi",
+    "e_dai_dai",
+    "e_inu_tobiishi",
+    "e_yuu_kage_e",
+    "e_yuu_nemu_ko",
+    "m_kakikae_nagori",
+    "m_kutsu_miokuri",
+    "m_nisehi_kado_ishi"
+   ]
+  },
+  "kuwa": {
+   "size": [
+    0.26,
+    1.35,
+    0.2
+   ],
+   "desc": "鍬。刃が片減り、柄は手の所だけ細る",
+   "material": "鉄・木",
+   "count": 8,
+   "scenes": [
+    "e_meshi_ashi_yasume",
+    "e_mizu_hiagari",
+    "e_suna_hashira",
+    "e_suna_taki",
+    "m_doma_bafun",
+    "m_doma_nendo_ana",
+    "m_nisehi_jyoro"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "rail": {
+   "size": [
+    1.0,
+    0.18,
+    4.0
+   ],
+   "desc": "細い軌条と枕木、4m。継ぎ足せる。片側の釘が浮く",
+   "material": "鉄・木",
+   "count": 8,
+   "scenes": [
+    "e_inu_michi_inu",
+    "e_inu_nishi_michi1",
+    "e_inu_nishi_michi2",
+    "e_suna_kuromogura"
+   ]
+  },
+  "warataba": {
+   "size": [
+    0.6,
+    0.35,
+    1.0
+   ],
+   "desc": "藁束",
+   "material": "藁",
+   "count": 8,
+   "scenes": [
+    "e_kata_wara_beya",
+    "e_ni_kita_kado",
+    "e_sumi_tana",
+    "m_doma_nerifune",
+    "m_kutsu_waraji"
+   ]
+  },
+  "fuda_kake": {
+   "size": [
+    0.9,
+    1.2,
+    0.12
+   ],
+   "desc": "名札掛け。木札が十二枚、一枚だけ裏返し",
+   "material": "木",
+   "count": 7,
+   "scenes": [
+    "bell_kata_sainokami",
+    "e_meshi_nokori",
+    "e_ni_fudaba",
+    "e_yuu_suzu",
+    "m_doma_to",
+    "m_kutsu_tenko"
+   ]
+  },
+  "kizuchi": {
+   "size": [
+    0.34,
+    0.12,
+    0.14
+   ],
+   "desc": "木槌。打つ面だけ潰れて広い",
+   "material": "木",
+   "count": 7,
+   "scenes": [
+    "e_inu_hiroi",
+    "e_kata_dan2",
+    "e_minarai_sotsugyo",
+    "e_sumi_kaidan_kake",
+    "kuchi_kuzushi",
+    "m_kutsu_kane_uke",
+    "m_kutsu_sakabashira"
+   ]
+  },
+  "makura": {
+   "size": [
+    0.32,
+    0.16,
+    0.16
+   ],
+   "desc": "箱枕。頭の窪み",
+   "material": "木・布",
+   "count": 7,
+   "scenes": [
+    "b_odori_higashi_seki",
+    "e_inu_nishi_michi2",
+    "e_kaze_ishiza",
+    "e_minarai_nemuri_seki",
+    "e_ni_ashi_yado",
+    "m_kutsu_okite"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "mokko": {
+   "size": [
+    1.0,
+    0.35,
+    0.9
+   ],
+   "desc": "もっこ。縄の網担架に黒い砂が残る",
+   "material": "縄",
+   "count": 7,
+   "scenes": [
+    "e_kata_wareyama",
+    "e_suna_makiage",
+    "e_suna_taki",
+    "e_suna_yowai_ue",
+    "e_yuu_kago_oki",
+    "kuchi_kataguruma",
+    "m_doma_nendo_ana"
+   ]
+  },
+  "suitou": {
+   "size": [
+    0.16,
+    0.3,
+    0.14
+   ],
+   "desc": "竹の水筒。栓が紐で繋がる",
+   "material": "竹",
+   "count": 7,
+   "scenes": [
+    "e_meshi_hirune",
+    "e_meshi_uta_ita",
+    "e_ni_kakushi",
+    "e_suna_hashigo",
+    "e_yuu_okure",
+    "kuchi_kage_neru",
+    "kuchi_kazemachi"
+   ]
+  },
+  "tenugui_hoshi": {
+   "size": [
+    1.4,
+    1.3,
+    0.25
+   ],
+   "desc": "手拭い干し。竹の三脚に布が三枚、湿って下が重い",
+   "material": "布・竹",
+   "count": 7,
+   "scenes": [
+    "e_inu_yudamari",
+    "e_meshi_hiru_oni",
+    "e_mizu_yomise",
+    "e_yuu_ashi_yu",
+    "m_kutsu_kao",
+    "m_kutsu_seki",
+    "m_nisehi_yuge_ishi"
+   ]
+  },
+  "hizara": {
+   "size": [
+    0.16,
+    0.05,
+    0.16
+   ],
+   "desc": "灯の受け皿。燃え残りの芯",
+   "material": "土",
+   "count": 6,
+   "scenes": [
+    "b_odori_higashi_seki",
+    "bell_kata_shimekiri",
+    "bell_kata_tane_ishi",
+    "e_dai_kazoe_kabe",
+    "e_minarai_tetsu_e",
+    "e_yuu_hokora"
+   ]
+  },
+  "inu_wan": {
+   "size": [
+    0.24,
+    0.08,
+    0.24
+   ],
+   "desc": "犬の椀。縁が噛まれている",
+   "material": "木",
+   "count": 6,
+   "scenes": [
+    "e_dai_kaidan_ban",
+    "e_inu_inugoya",
+    "e_minarai_bento_kakushi",
+    "m_kusari_hashi_kuro_inu"
+   ]
+  },
+  "mae_kake": {
+   "size": [
+    0.6,
+    0.95,
+    0.1
+   ],
+   "desc": "釘に掛かった前掛け。火の粉の穴",
+   "material": "革",
+   "count": 6,
+   "scenes": [
+    "e_dai_kaidan_ban",
+    "e_meshi_hiru_oni",
+    "e_meshi_kubaru",
+    "e_suna_kuromogura",
+    "e_suna_taki",
+    "m_kutsu_asameshi"
+   ]
+  },
+  "maki_yama": {
+   "size": [
+    1.3,
+    0.75,
+    0.8
+   ],
+   "desc": "割った薪の山。切り口が揃う",
+   "material": "木",
+   "count": 6,
+   "scenes": [
+    "b_odori_minami_kagari",
+    "e_dai_noroshi",
+    "e_sumi_kamaba",
+    "m_kutsu_asameshi",
+    "m_nisehi_kemuri_ban"
+   ]
+  },
+  "suna_yama": {
+   "size": [
+    1.6,
+    0.8,
+    1.6
+   ],
+   "desc": "篩った黒砂の山。裾が安息角、頂に掌の跡",
+   "material": "砂",
+   "count": 6,
+   "scenes": [
+    "e_mizu_hiagari",
+    "kuchi_kataguruma",
+    "kuchi_kyodai",
+    "m_nisehi_kado_ishi"
+   ]
+  },
+  "tsue": {
+   "size": [
+    0.1,
+    1.15,
+    0.1
+   ],
+   "desc": "杖。先が斜めに減る",
+   "material": "木",
+   "count": 6,
+   "scenes": [
+    "bell_kata_oto_yose",
+    "e_dai_gakeoto",
+    "e_mizu_kataita",
+    "e_yuu_okure",
+    "kuchi_kazemachi",
+    "m_kusari_hashi_kuro_inu"
+   ]
+  },
+  "hasami": {
+   "size": [
+    0.1,
+    0.02,
+    0.26
+   ],
+   "desc": "握り鋏",
+   "material": "鉄",
+   "count": 5,
+   "scenes": [
+    "e_kaze_hoshi_ha",
+    "e_mizu_kamikiri",
+    "m_doma_kami_maze",
+    "m_kakikae_omikuji"
+   ]
+  },
+  "hashigo": {
+   "size": [
+    0.5,
+    3.2,
+    0.12
+   ],
+   "desc": "梯子。四段目が縄で継いである",
+   "material": "木",
+   "count": 5,
+   "scenes": [
+    "e_kata_dan3",
+    "e_sumi_kaidan_kake",
+    "e_suna_hashigo",
+    "e_suna_taki"
+   ]
+  },
+  "hikiita": {
+   "size": [
+    0.9,
+    1.3,
+    0.05
+   ],
+   "desc": "挽き型の板。鐘の曲線に切った縁だけ鉄",
+   "material": "木・鉄",
+   "count": 5,
+   "scenes": [
+    "e_kata_dan1",
+    "e_kata_kakejiku"
+   ]
+  },
+  "mushiro_yama": {
+   "size": [
+    1.5,
+    0.35,
+    1.1
+   ],
+   "desc": "筵を掛けた土の山",
+   "material": "草",
+   "count": 5,
+   "scenes": [
+    "e_minarai_nemuri_seki",
+    "m_doma_kawara",
+    "m_nisehi_yuge_ishi"
+   ]
+  },
+  "ni_fuda": {
+   "size": [
+    0.12,
+    0.02,
+    0.22
+   ],
+   "desc": "荷札。紐つき",
+   "material": "木",
+   "count": 5,
+   "scenes": [
+    "e_ni_fudaba",
+    "e_ni_hogo",
+    "e_ni_kumiba",
+    "e_ni_ochita_ni",
+    "kuchi_katamichi"
+   ]
+  },
+  "omocha_kuwa": {
+   "size": [
+    0.12,
+    0.4,
+    0.1
+   ],
+   "desc": "子どもの丈の木の鍬",
+   "material": "木",
+   "count": 5,
+   "scenes": [
+    "b_odori_kakushi_mi",
+    "e_kaze_toketa_yuki",
+    "e_minarai_nige_ana",
+    "e_suna_sunahama_ko",
+    "e_yuu_warabe"
+   ]
+  },
+  "sumi_tawara": {
+   "size": [
+    0.5,
+    0.5,
+    0.85
+   ],
+   "desc": "炭俵。口から炭が覗く",
+   "material": "藁・炭",
+   "count": 5,
+   "scenes": [
+    "e_sumi_nawaba",
+    "e_sumi_tana",
+    "m_kusari_hashi_kuro_inu"
+   ]
+  },
+  "tally_board": {
+   "size": [
+    0.4,
+    0.05,
+    0.3
+   ],
+   "desc": "数え板。穴と石の駒",
+   "material": "木",
+   "count": 5,
+   "scenes": [
+    "e_meshi_kakegoto",
+    "e_minarai_soroban",
+    "e_ni_hakaridai",
+    "kuchi_kazoeishi",
+    "m_kutsu_tenko"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "wheel": {
+   "size": [
+    1.1,
+    1.1,
+    0.14
+   ],
+   "desc": "荷車の車輪。輻が一本無い。立て掛け可",
+   "material": "木・鉄",
+   "count": 5,
+   "scenes": [
+    "e_inu_shuuri",
+    "e_ni_ochita_ni",
+    "kuchi_takibi_ato",
+    "m_kakikae_wadachi"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "yakan": {
+   "size": [
+    0.28,
+    0.3,
+    0.24
+   ],
+   "desc": "煤けた薬缶",
+   "material": "鉄",
+   "count": 5,
+   "scenes": [
+    "e_dai_noroshi",
+    "e_meshi_wa",
+    "kuchi_takibi_ato",
+    "m_kakikae_machi",
+    "m_kusari_hashi_kusari"
+   ]
+  },
+  "bentou_furoshiki": {
+   "size": [
+    0.3,
+    0.18,
+    0.26
+   ],
+   "desc": "布で包んで結んだままの弁当",
+   "material": "布",
+   "count": 4,
+   "scenes": [
+    "e_meshi_nokori",
+    "e_minarai_bento_kakushi",
+    "m_kusari_hashi_mado_ana"
+   ]
+  },
+  "donabe": {
+   "size": [
+    0.36,
+    0.26,
+    0.36
+   ],
+   "desc": "土鍋。蓋が斜め",
+   "material": "土",
+   "count": 4,
+   "scenes": [
+    "b_odori_higashi_seki",
+    "e_dai_wakare_meshi",
+    "m_nisehi_entotsu",
+    "m_nisehi_kemuri_ban"
+   ]
+  },
+  "fuku_kodomo": {
+   "size": [
+    0.5,
+    0.6,
+    0.06
+   ],
+   "desc": "吊った子どもの服",
+   "material": "布",
+   "count": 4,
+   "scenes": [
+    "b_odori_nishi_isho",
+    "e_minarai_nemuri_seki",
+    "kuchi_fukidamari",
+    "m_kutsu_sentaku"
+   ]
+  },
+  "fumidai": {
+   "size": [
+    0.42,
+    0.28,
+    0.3
+   ],
+   "desc": "踏み台。片足だけ継いである",
+   "material": "木",
+   "count": 4,
+   "scenes": [
+    "e_kata_nokogiri",
+    "e_suna_makiage",
+    "e_yuu_kago_oki",
+    "m_kakikae_kakiwari"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "houtai": {
+   "size": [
+    0.22,
+    0.1,
+    0.18
+   ],
+   "desc": "巻いた包帯。端が垂れる",
+   "material": "布",
+   "count": 4,
+   "scenes": [
+    "b_odori_kakushi_mi",
+    "b_odori_kita_kagari",
+    "e_inu_nemuri_hai",
+    "e_meshi_ashi_yasume"
+   ]
+  },
+  "isu_small": {
+   "size": [
+    0.34,
+    0.46,
+    0.34
+   ],
+   "desc": "子どもの丈の椅子",
+   "material": "木",
+   "count": 4,
+   "scenes": [
+    "e_dai_kazoe_kabe",
+    "e_kata_dan1",
+    "m_kakikae_nagori",
+    "m_kutsu_miokuri"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "ita_e": {
+   "size": [
+    0.7,
+    1.0,
+    0.05
+   ],
+   "desc": "炭で絵を描いた板、立て掛け。絵は三種",
+   "material": "木",
+   "count": 4,
+   "scenes": [
+    "e_ni_hogo",
+    "e_sumi_kaze_yoke",
+    "m_nisehi_entotsu"
+   ]
+  },
+  "kusabi": {
+   "size": [
+    0.1,
+    0.24,
+    0.1
+   ],
+   "desc": "楔、二本組。頭が潰れる",
+   "material": "鉄",
+   "count": 4,
+   "scenes": [
+    "e_kata_hizumi",
+    "e_suna_hashira",
+    "kuchi_kuzushi"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "nuno_maki": {
+   "size": [
+    0.35,
+    0.35,
+    1.2
+   ],
+   "desc": "荷に掛ける布の巻き",
+   "material": "布",
+   "count": 4,
+   "scenes": [
+    "b_odori_nishi_isho",
+    "e_ni_ichi",
+    "e_ni_watari"
+   ]
+  },
+  "nuno_migaki": {
+   "size": [
+    0.28,
+    0.06,
+    0.24
+   ],
+   "desc": "磨き布。白い粉がつく",
+   "material": "布",
+   "count": 4,
+   "scenes": [
+    "bell_kata_futago",
+    "bell_kata_tane_ishi",
+    "m_kakikae_torii",
+    "m_kusari_hashi_kusari"
+   ]
+  },
+  "oke_small": {
+   "size": [
+    0.26,
+    0.24,
+    0.26
+   ],
+   "desc": "子どもの丈の水桶",
+   "material": "木",
+   "count": 4,
+   "scenes": [
+    "e_mizu_ikitsugi",
+    "e_mizu_toguchi",
+    "e_suna_sunahama_ko",
+    "m_kusari_hashi_kusari"
+   ]
+  },
+  "shoiko": {
+   "size": [
+    0.5,
+    1.0,
+    0.35
+   ],
+   "desc": "背負子。肩当ての布",
+   "material": "木・布",
+   "count": 4,
+   "scenes": [
+    "e_yuu_kago_oki",
+    "kuchi_tsunagi",
+    "m_kusari_hashi_kuro_inu"
+   ]
+  },
+  "shovel": {
+   "size": [
+    0.24,
+    1.25,
+    0.16
+   ],
+   "desc": "円匙。先が片減り",
+   "material": "鉄・木",
+   "count": 4,
+   "scenes": [
+    "e_mizu_kataita",
+    "e_suna_nadare",
+    "m_nisehi_kado_ishi"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "sumi_kuzu": {
+   "size": [
+    0.5,
+    0.1,
+    0.45
+   ],
+   "desc": "消し炭のかけら",
+   "material": "炭",
+   "count": 4,
+   "scenes": [
+    "e_dai_kazoe_kabe",
+    "e_inu_tobiishi",
+    "e_sumi_kamaba",
+    "e_sumi_kaze_yoke"
+   ]
+  },
+  "taga": {
+   "size": [
+    0.44,
+    0.04,
+    0.44
+   ],
+   "desc": "外れた桶の箍",
+   "material": "竹",
+   "count": 4,
+   "scenes": [
+    "e_mizu_korobi",
+    "e_mizu_okebako",
+    "e_ni_mon"
+   ]
+  },
+  "tagane": {
+   "size": [
+    0.06,
+    0.05,
+    0.28
+   ],
+   "desc": "鏨、三本",
+   "material": "鉄",
+   "count": 4,
+   "scenes": [
+    "bell_kata_tane_ishi",
+    "e_minarai_tetsu_e",
+    "e_sumi_kaidan_kake",
+    "e_yuu_kaeri_bana"
+   ]
+  },
+  "taiko": {
+   "size": [
+    0.6,
+    0.62,
+    0.6
+   ],
+   "desc": "据え太鼓。皮の真ん中が黒い",
+   "material": "木・皮",
+   "count": 4,
+   "scenes": [
+    "b_odori_ireko",
+    "b_odori_kita_kagari",
+    "m_doma_fumioto"
+   ]
+  },
+  "tarai": {
+   "size": [
+    0.8,
+    0.26,
+    0.8
+   ],
+   "desc": "盥。底に黒い砂",
+   "material": "木",
+   "count": 4,
+   "scenes": [
+    "e_kaze_hoshi_ha",
+    "e_meshi_sara_arai",
+    "m_kutsu_kabe_uta",
+    "m_kutsu_sentaku"
+   ]
+  },
+  "tebukuro": {
+   "size": [
+    0.24,
+    0.08,
+    0.26
+   ],
+   "desc": "鋳師の厚い手袋、片方",
+   "material": "革",
+   "count": 4,
+   "scenes": [
+    "e_inu_mizo",
+    "e_inu_soko",
+    "e_ni_bannin_yado",
+    "e_suna_makiage"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "tsubo_iro": {
+   "size": [
+    0.18,
+    0.22,
+    0.18
+   ],
+   "desc": "色粉の小壺。口の粉の色が三種",
+   "material": "土",
+   "count": 4,
+   "scenes": [
+    "e_dai_noroshi",
+    "e_yuu_warabe"
+   ]
+  },
+  "tsuchi_mari": {
+   "size": [
+    0.35,
+    0.24,
+    0.35
+   ],
+   "desc": "練り土の玉、五つの寄せ",
+   "material": "土",
+   "count": 4,
+   "scenes": [
+    "e_kata_hibiware",
+    "m_doma_kami_maze",
+    "m_doma_nerifune"
+   ]
+  },
+  "fuda_kui": {
+   "size": [
+    0.24,
+    1.1,
+    0.06
+   ],
+   "desc": "番号札の杭。番号は刻みの数で表す",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_inu_kakiwake",
+    "kuchi_tsunagi"
+   ]
+  },
+  "furui": {
+   "size": [
+    1.3,
+    1.7,
+    0.7
+   ],
+   "desc": "立て掛けの篩。網の目がsごとに粗・中・細に見える",
+   "material": "木・鉄網",
+   "count": 3,
+   "scenes": [
+    "kuchi_kyodai"
+   ]
+  },
+  "hai_yama": {
+   "size": [
+    1.4,
+    0.35,
+    1.3
+   ],
+   "desc": "灰の山。風下へ裾を引く",
+   "material": "灰",
+   "count": 3,
+   "scenes": [
+    "e_inu_nemuri_hai",
+    "e_kaze_toketa_yuki",
+    "e_ni_hogo"
+   ]
+  },
+  "hashi": {
+   "size": [
+    0.03,
+    0.02,
+    0.24
+   ],
+   "desc": "箸一膳",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_kaze_kareki",
+    "e_meshi_wa",
+    "m_kakikae_atomodori"
+   ]
+  },
+  "hibashi": {
+   "size": [
+    0.1,
+    0.05,
+    0.62
+   ],
+   "desc": "火箸と鋏の一組",
+   "material": "鉄",
+   "count": 3,
+   "scenes": [
+    "e_inu_mizo",
+    "e_meshi_tetsu_ita",
+    "e_sumi_kamaba"
+   ]
+  },
+  "houki": {
+   "size": [
+    0.3,
+    1.2,
+    0.14
+   ],
+   "desc": "箒。片減り",
+   "material": "草",
+   "count": 3,
+   "scenes": [
+    "e_dai_kaidan_ban",
+    "e_minarai_nige_ana",
+    "e_ni_bannin_yado"
+   ]
+  },
+  "igata_nimotsu": {
+   "size": [
+    1.9,
+    1.7,
+    1.9
+   ],
+   "desc": "布を掛けて縄で縛った型の荷。布の下に鐘の形",
+   "material": "布・縄",
+   "count": 3,
+   "scenes": [
+    "e_ni_ashi_yado",
+    "e_ni_kakushi",
+    "e_ni_kumiba"
+   ]
+  },
+  "ita_sasae": {
+   "size": [
+    0.35,
+    1.7,
+    0.9
+   ],
+   "desc": "斜めの突っ支い棒と当て板",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_inu_nishi_michi2",
+    "e_inu_soko"
+   ]
+  },
+  "itoguruma": {
+   "size": [
+    0.8,
+    0.8,
+    0.5
+   ],
+   "desc": "糸車",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "bell_kata_shimekiri",
+    "e_kaze_hoshi_ha",
+    "e_minarai_nemuri_seki"
+   ]
+  },
+  "kaiba": {
+   "size": [
+    1.1,
+    0.55,
+    0.5
+   ],
+   "desc": "飼い葉桶。藁が残る",
+   "material": "木・藁",
+   "count": 3,
+   "scenes": [
+    "e_mizu_tatazumi",
+    "e_ni_uma_mizu",
+    "m_doma_bafun"
+   ]
+  },
+  "kassha": {
+   "size": [
+    0.4,
+    0.5,
+    0.2
+   ],
+   "desc": "滑車。縄溝が光る",
+   "material": "木・鉄",
+   "count": 3,
+   "scenes": [
+    "e_ni_watari",
+    "e_sumi_nawaba",
+    "e_suna_makiage"
+   ]
+  },
+  "kogane_ko": {
+   "size": [
+    0.24,
+    0.3,
+    0.24
+   ],
+   "desc": "ひびの入った小さな鐘。ひびの長さ三種",
+   "material": "青銅",
+   "count": 3,
+   "scenes": [
+    "e_minarai_zangyo"
+   ]
+  },
+  "kushi_kami": {
+   "size": [
+    0.12,
+    0.02,
+    0.07
+   ],
+   "desc": "櫛",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "bell_kata_shimekiri",
+    "e_kaze_hoshi_ha",
+    "e_minarai_nemuri_seki"
+   ]
+  },
+  "masu": {
+   "size": [
+    0.22,
+    0.13,
+    0.22
+   ],
+   "desc": "升。山盛りの塩か砂（二種）",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_ni_kita_kado",
+    "m_kakikae_kiri_kabu"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "mushiro_kabe": {
+   "size": [
+    2.2,
+    1.6,
+    0.12
+   ],
+   "desc": "風除けの筵、竹の枠。下が砂に埋まる",
+   "material": "草・竹",
+   "count": 3,
+   "scenes": [
+    "b_odori_kakushi_mi",
+    "m_doma_to",
+    "m_kutsu_seki"
+   ]
+  },
+  "nomi": {
+   "size": [
+    0.05,
+    0.03,
+    0.24
+   ],
+   "desc": "鑿、二本",
+   "material": "鉄・木",
+   "count": 3,
+   "scenes": [
+    "e_inu_shuuri",
+    "e_kata_kakejiku",
+    "e_kata_nokogiri"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "oke_fuse": {
+   "size": [
+    0.42,
+    0.4,
+    0.42
+   ],
+   "desc": "伏せた桶。底に焼き印",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_meshi_kubaru",
+    "e_mizu_okebako",
+    "m_kutsu_asameshi"
+   ]
+  },
+  "oke_ware": {
+   "size": [
+    0.5,
+    0.3,
+    0.5
+   ],
+   "desc": "割れた桶。板が開く",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_mizu_hiagari",
+    "e_mizu_korobi",
+    "e_mizu_shiomichi"
+   ]
+  },
+  "plank_stack": {
+   "size": [
+    1.0,
+    0.4,
+    2.4
+   ],
+   "desc": "積んだ板",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_inu_soko",
+    "e_kata_nokogiri",
+    "m_kutsu_kane_uke"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "shikinuno": {
+   "size": [
+    1.3,
+    0.03,
+    0.9
+   ],
+   "desc": "品を並べる敷布。平ら",
+   "material": "布",
+   "count": 3,
+   "scenes": [
+    "e_ni_ichi"
+   ]
+  },
+  "suzu_nawa": {
+   "size": [
+    2.2,
+    1.1,
+    0.1
+   ],
+   "desc": "鈴を七つ下げた縄、両端に細い杭",
+   "material": "縄・青銅",
+   "count": 3,
+   "scenes": [
+    "e_suna_futa_sara",
+    "e_yuu_suzu",
+    "m_kutsu_kawaya"
+   ]
+  },
+  "tako_abura": {
+   "size": [
+    0.22,
+    0.28,
+    0.22
+   ],
+   "desc": "油差しと布",
+   "material": "鉄",
+   "count": 3,
+   "scenes": [
+    "b_odori_kita_kagari",
+    "e_inu_shuuri",
+    "m_kusari_hashi_hake"
+   ]
+  },
+  "teitetsu": {
+   "size": [
+    0.14,
+    0.03,
+    0.15
+   ],
+   "desc": "蹄鉄",
+   "material": "鉄",
+   "count": 3,
+   "scenes": [
+    "e_dai_hebi_ishi",
+    "e_mizu_tatazumi"
+   ]
+  },
+  "tenbin": {
+   "size": [
+    1.6,
+    0.1,
+    0.1
+   ],
+   "desc": "天秤棒。肩の所が窪む",
+   "material": "木",
+   "count": 3,
+   "scenes": [
+    "e_mizu_ikitsugi",
+    "e_mizu_korobi",
+    "e_mizu_shiomichi"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "uchiwa": {
+   "size": [
+    0.28,
+    0.4,
+    0.04
+   ],
+   "desc": "焦げた団扇",
+   "material": "竹・紙",
+   "count": 3,
+   "scenes": [
+    "b_odori_kita_kagari",
+    "b_odori_minami_kagari",
+    "e_dai_noroshi"
+   ]
+  },
+  "une": {
+   "size": [
+    0.7,
+    0.28,
+    3.0
+   ],
+   "desc": "畑の畝、3m。枯れた青菜",
+   "material": "土・草",
+   "count": 3,
+   "scenes": [
+    "m_nisehi_jyoro"
+   ]
+  },
+  "waraji_kake": {
+   "size": [
+    1.2,
+    1.1,
+    0.25
+   ],
+   "desc": "草鞋を掛けた横木。八足、大小",
+   "material": "藁・木",
+   "count": 3,
+   "scenes": [
+    "e_dai_dai_michi",
+    "e_ni_ashi_yado",
+    "m_kutsu_waraji"
+   ]
+  },
+  "bachi": {
+   "size": [
+    0.4,
+    0.04,
+    0.1
+   ],
+   "desc": "太鼓の桴、二本",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "b_odori_kita_kagari",
+    "m_doma_fumioto"
+   ]
+  },
+  "biwa": {
+   "size": [
+    0.32,
+    0.12,
+    0.85
+   ],
+   "desc": "四弦の琵琶。弦が一本切れている",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_meshi_uta_ita",
+    "e_mizu_hakobi_uta"
+   ]
+  },
+  "choko": {
+   "size": [
+    0.07,
+    0.05,
+    0.07
+   ],
+   "desc": "伏せた猪口、五つの列",
+   "material": "土",
+   "count": 2,
+   "scenes": [
+    "bell_kata_nakanaori",
+    "e_yuu_mise_jimai"
+   ]
+  },
+  "cradle": {
+   "size": [
+    0.7,
+    0.5,
+    0.5
+   ],
+   "desc": "揺り籠",
+   "material": "竹",
+   "count": 2,
+   "scenes": [
+    "kuchi_harahata",
+    "m_kusari_hashi_kusari"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "dango_ita": {
+   "size": [
+    0.7,
+    0.1,
+    1.1
+   ],
+   "desc": "干し団子の並ぶ板",
+   "material": "木・土",
+   "count": 2,
+   "scenes": [
+    "m_doma_bafun"
+   ]
+  },
+  "furui_te": {
+   "size": [
+    0.42,
+    0.12,
+    0.42
+   ],
+   "desc": "手篩",
+   "material": "木・鉄網",
+   "count": 2,
+   "scenes": [
+    "kuchi_hosoi",
+    "m_kutsu_seki"
+   ]
+  },
+  "hakari": {
+   "size": [
+    0.6,
+    0.55,
+    0.3
+   ],
+   "desc": "台秤。片皿が下がる",
+   "material": "鉄・木",
+   "count": 2,
+   "scenes": [
+    "e_minarai_soroban",
+    "kuchi_suna_mise"
+   ]
+  },
+  "hako_abura": {
+   "size": [
+    0.36,
+    0.14,
+    0.26
+   ],
+   "desc": "油紙に包んだ平たい箱",
+   "material": "紙・木",
+   "count": 2,
+   "scenes": [
+    "e_yuu_mise_jimai",
+    "m_kakikae_hyou"
+   ]
+  },
+  "hana_ao": {
+   "size": [
+    0.12,
+    0.34,
+    0.12
+   ],
+   "desc": "滓の青い欠片を挿した茎。硝子質の艶",
+   "material": "滓",
+   "count": 2,
+   "scenes": [
+    "e_yuu_kaeri_bana"
+   ]
+  },
+  "hana_kuki": {
+   "size": [
+    0.2,
+    0.24,
+    0.2
+   ],
+   "desc": "枯れた花の茎、三本",
+   "material": "草",
+   "count": 2,
+   "scenes": [
+    "b_odori_higashi_seki",
+    "e_ni_ichi"
+   ]
+  },
+  "hari_bako": {
+   "size": [
+    0.3,
+    0.24,
+    0.22
+   ],
+   "desc": "針箱。引き出しが一つ開く",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "b_odori_nishi_isho"
+   ]
+  },
+  "hera": {
+   "size": [
+    0.05,
+    0.02,
+    0.24
+   ],
+   "desc": "型を撫でる篦、二本",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_kata_dan1",
+    "e_kata_hibiware"
+   ]
+  },
+  "ichirin": {
+   "size": [
+    0.7,
+    0.7,
+    1.6
+   ],
+   "desc": "一輪車。車輪は木、荷台が凹む",
+   "material": "木・鉄",
+   "count": 2,
+   "scenes": [
+    "e_inu_mizo",
+    "kuchi_kataguruma"
+   ]
+  },
+  "igata_oogata": {
+   "size": [
+    3.6,
+    4.2,
+    3.6
+   ],
+   "desc": "人が入れる大きな鐘の外型。裾の片側が 1.2m 浮き、内に入れる。内壁に無数の掌の跡",
+   "material": "焼き土",
+   "count": 2,
+   "scenes": [
+    "bell_kata_futago",
+    "e_kata_dan3"
+   ]
+  },
+  "isho_kake": {
+   "size": [
+    1.3,
+    1.6,
+    0.4
+   ],
+   "desc": "衣紋掛けに踊りの衣。裾に足形の縫い取り",
+   "material": "布・木",
+   "count": 2,
+   "scenes": [
+    "b_odori_nishi_isho"
+   ]
+  },
+  "itomaki": {
+   "size": [
+    0.24,
+    0.3,
+    0.24
+   ],
+   "desc": "凧の糸巻き",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_dai_noroshi",
+    "e_kaze_hone"
+   ]
+  },
+  "kagami_te": {
+   "size": [
+    0.16,
+    0.03,
+    0.26
+   ],
+   "desc": "手鏡",
+   "material": "青銅",
+   "count": 2,
+   "scenes": [
+    "b_odori_nishi_isho",
+    "e_mizu_kamikiri"
+   ]
+  },
+  "kai_michi": {
+   "size": [
+    1.2,
+    0.05,
+    3.4
+   ],
+   "desc": "貝を埋めた小道、3.4m。平ら",
+   "material": "貝",
+   "count": 2,
+   "scenes": [
+    "m_kutsu_hatago"
+   ]
+  },
+  "kame_ware": {
+   "size": [
+    0.75,
+    0.45,
+    0.75
+   ],
+   "desc": "底の割れた甕。横倒し",
+   "material": "土",
+   "count": 2,
+   "scenes": [
+    "m_doma_amagoi"
+   ]
+  },
+  "kanaduchi": {
+   "size": [
+    0.12,
+    0.05,
+    0.34
+   ],
+   "desc": "金槌",
+   "material": "鉄",
+   "count": 2,
+   "scenes": [
+    "e_inu_michi_inu",
+    "m_kakikae_kiri_kabu"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "kanna": {
+   "size": [
+    0.1,
+    0.1,
+    0.3
+   ],
+   "desc": "鉋",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_kata_nokogiri",
+    "e_mizu_okebako"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "katsugi_bou": {
+   "size": [
+    2.6,
+    0.14,
+    0.14
+   ],
+   "desc": "二人で担ぐ棒。片端に薪が縛ってある",
+   "material": "木・縄",
+   "count": 2,
+   "scenes": [
+    "e_dai_dai_michi",
+    "e_kata_hizumi"
+   ]
+  },
+  "kazami": {
+   "size": [
+    0.6,
+    2.4,
+    0.6
+   ],
+   "desc": "風見。鉄の魚が向きを替える。回る部分を別にする",
+   "material": "鉄",
+   "count": 2,
+   "scenes": [
+    "e_kaze_hone",
+    "kuchi_kazoeishi"
+   ]
+  },
+  "kugi_bako": {
+   "size": [
+    0.36,
+    0.16,
+    0.24
+   ],
+   "desc": "釘の箱",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_inu_michi_inu",
+    "m_kakikae_kiri_kabu"
+   ]
+  },
+  "kugi_wa": {
+   "size": [
+    0.4,
+    0.04,
+    0.4
+   ],
+   "desc": "曲げた釘を繋いだ輪",
+   "material": "鉄",
+   "count": 2,
+   "scenes": [
+    "e_minarai_sotsugyo",
+    "e_yuu_hokora"
+   ]
+  },
+  "kura_kake": {
+   "size": [
+    0.9,
+    1.0,
+    0.5
+   ],
+   "desc": "鞍掛けと荷鞍",
+   "material": "木・革",
+   "count": 2,
+   "scenes": [
+    "e_mizu_tatazumi",
+    "e_ni_uma_mizu"
+   ]
+  },
+  "kusari_yama": {
+   "size": [
+    0.9,
+    0.45,
+    0.9
+   ],
+   "desc": "膝に載る太い鎖の山。磨いた輪だけ光る",
+   "material": "鉄",
+   "count": 2,
+   "scenes": [
+    "m_kusari_hashi_hake",
+    "m_kusari_hashi_kusari"
+   ]
+  },
+  "kutsuwa": {
+   "size": [
+    0.24,
+    0.08,
+    0.2
+   ],
+   "desc": "轡と手綱の束",
+   "material": "鉄・革",
+   "count": 2,
+   "scenes": [
+    "e_dai_hebi_ishi",
+    "e_ni_uma_mizu"
+   ]
+  },
+  "marumado": {
+   "size": [
+    0.8,
+    0.14,
+    0.8
+   ],
+   "desc": "砂から覗く丸硝子の窓。下に灯",
+   "material": "硝子・鉄",
+   "count": 2,
+   "scenes": [
+    "m_nisehi_yuge_ishi"
+   ]
+  },
+  "nabe_buta": {
+   "size": [
+    0.4,
+    0.08,
+    0.4
+   ],
+   "desc": "鍋の蓋",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "m_nisehi_kemuri_ban"
+   ]
+  },
+  "nawa_bashigo": {
+   "size": [
+    0.45,
+    1.6,
+    0.2
+   ],
+   "desc": "縄梯子の上端、縁に掛かる",
+   "material": "縄",
+   "count": 2,
+   "scenes": [
+    "m_nisehi_entotsu",
+    "m_nisehi_sumi_ato"
+   ]
+  },
+  "nawa_nakago": {
+   "size": [
+    0.7,
+    1.1,
+    0.7
+   ],
+   "desc": "縄を巻いた型の芯。巻きかけ",
+   "material": "縄・土",
+   "count": 2,
+   "scenes": [
+    "e_kata_wara_beya"
+   ]
+  },
+  "shamoji": {
+   "size": [
+    0.09,
+    0.03,
+    0.26
+   ],
+   "desc": "杓文字",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_meshi_kubaru",
+    "m_kutsu_asameshi"
+   ]
+  },
+  "shavings": {
+   "size": [
+    0.8,
+    0.08,
+    0.8
+   ],
+   "desc": "鉋屑・大鋸屑",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_kata_nokogiri"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "te_gata": {
+   "size": [
+    2.0,
+    0.1,
+    2.0
+   ],
+   "desc": "掌の跡の並ぶ土の面。平らで貼れる",
+   "material": "焼き土",
+   "count": 2,
+   "scenes": [
+    "e_kata_dan3",
+    "e_minarai_teppan"
+   ]
+  },
+  "tebata": {
+   "size": [
+    0.5,
+    0.7,
+    0.06
+   ],
+   "desc": "手旗",
+   "material": "布・木",
+   "count": 2,
+   "scenes": [
+    "e_kaze_en",
+    "e_sumi_nawaba"
+   ]
+  },
+  "toi": {
+   "size": [
+    0.2,
+    0.16,
+    2.2
+   ],
+   "desc": "雨樋の一節。竹・船板・鞘の三種",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_sumi_kakushi_mizu"
+   ]
+  },
+  "trolley": {
+   "size": [
+    0.95,
+    0.95,
+    1.4
+   ],
+   "desc": "砂を運ぶ小さな四輪車。片側が開く",
+   "material": "鉄・木",
+   "count": 2,
+   "scenes": [
+    "e_inu_nishi_michi1",
+    "e_suna_kuromogura"
+   ]
+  },
+  "tsuchi_wa": {
+   "size": [
+    3.4,
+    0.14,
+    3.4
+   ],
+   "desc": "踏み固めた輪。縄で縁取る、平ら",
+   "material": "土・縄",
+   "count": 2,
+   "scenes": [
+    "e_meshi_hiru_oni",
+    "m_doma_fumioto"
+   ]
+  },
+  "tsuchi_yama": {
+   "size": [
+    1.5,
+    0.7,
+    1.5
+   ],
+   "desc": "粘土の山。鍬の切り口。赤と白の二種",
+   "material": "土",
+   "count": 2,
+   "scenes": [
+    "m_doma_nendo_ana"
+   ]
+  },
+  "ubugi_hata": {
+   "size": [
+    0.8,
+    2.2,
+    0.1
+   ],
+   "desc": "小さな袖の付いた布の旗",
+   "material": "布・竹",
+   "count": 2,
+   "scenes": [
+    "b_odori_kita_kagari",
+    "kuchi_harahata"
+   ]
+  },
+  "wa_kake": {
+   "size": [
+    0.5,
+    0.9,
+    0.3
+   ],
+   "desc": "荷の数の輪を掛けた釘。輪は九つ",
+   "material": "木・鉄",
+   "count": 2,
+   "scenes": [
+    "e_ni_mon"
+   ]
+  },
+  "wa_oo": {
+   "size": [
+    2.4,
+    2.4,
+    0.3
+   ],
+   "desc": "大きな木か鉄の輪。立てて潜れる",
+   "material": "木",
+   "count": 2,
+   "scenes": [
+    "e_kata_nokogiri",
+    "m_kakikae_torii"
+   ]
+  },
+  "yukuzu": {
+   "size": [
+    0.3,
+    0.12,
+    0.28
+   ],
+   "desc": "こぼれて固まった湯の雫。青い割れ口",
+   "material": "滓",
+   "count": 2,
+   "scenes": [
+    "e_inu_mizo",
+    "e_yuu_kaeri_bana"
+   ]
+  },
+  "ame": {
+   "size": [
+    0.05,
+    0.03,
+    0.05
+   ],
+   "desc": "紙で包んだ飴",
+   "material": "紙",
+   "count": 1,
+   "scenes": [
+    "e_minarai_bento_kakushi"
+   ]
+  },
+  "bangi": {
+   "size": [
+    1.4,
+    0.3,
+    0.12
+   ],
+   "desc": "吊り板木。真ん中が抜けるほど窪む",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kutsu_kane_uke"
+   ]
+  },
+  "bentou_dai": {
+   "size": [
+    2.2,
+    0.85,
+    0.9
+   ],
+   "desc": "四十の升目の配膳台。升ごとに絵の彫り",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "e_meshi_kubaru"
+   ]
+  },
+  "chain_line": {
+   "size": [
+    2.4,
+    0.1,
+    0.1
+   ],
+   "desc": "地に延びる鎖、2.4m",
+   "material": "鉄",
+   "count": 1,
+   "scenes": [
+    "e_inu_inugoya"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "choumen": {
+   "size": [
+    0.24,
+    0.05,
+    0.32
+   ],
+   "desc": "開いた帳面。染みのある頁",
+   "material": "紙",
+   "count": 1,
+   "scenes": [
+    "e_inu_kakiwake"
+   ]
+  },
+  "enkan": {
+   "size": [
+    0.8,
+    0.4,
+    0.5
+   ],
+   "desc": "窓辺の肘掛け台",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kusari_hashi_mado_ana"
+   ]
+  },
+  "fumi_ita": {
+   "size": [
+    0.9,
+    0.35,
+    1.5
+   ],
+   "desc": "足踏み鞴の踏板。左足の形に減る",
+   "material": "木・革",
+   "count": 1,
+   "scenes": [
+    "m_kutsu_kutsu"
+   ]
+  },
+  "fumi_tsuduri": {
+   "size": [
+    0.24,
+    0.06,
+    0.18
+   ],
+   "desc": "綴じた手紙の束",
+   "material": "紙",
+   "count": 1,
+   "scenes": [
+    "m_kutsu_fumi"
+   ]
+  },
+  "fundou": {
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "desc": "分銅、大中小",
+   "material": "鉄",
+   "count": 1,
+   "scenes": [
+    "e_ni_hakaridai"
+   ]
+  },
+  "hakari_oo": {
+   "size": [
+    2.6,
+    2.6,
+    0.9
+   ],
+   "desc": "荷を量る大秤。片皿の高さを別に動かせる",
+   "material": "木・鉄",
+   "count": 1,
+   "scenes": [
+    "e_ni_hakaridai"
+   ]
+  },
+  "hake": {
+   "size": [
+    0.1,
+    0.05,
+    0.24
+   ],
+   "desc": "油の刷毛",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kusari_hashi_hake"
+   ]
+  },
+  "height_post": {
+   "size": [
+    0.14,
+    1.7,
+    0.1
+   ],
+   "desc": "背丈を刻んだ柱",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kutsu_kabe_uta"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "hidaruma_kake": {
+   "size": [
+    1.6,
+    1.3,
+    0.3
+   ],
+   "desc": "両端に火皿の付いた棒を掛ける台",
+   "material": "木・鉄",
+   "count": 1,
+   "scenes": [
+    "b_odori_kita_kagari"
+   ]
+  },
+  "hidoki": {
+   "size": [
+    0.16,
+    0.2,
+    0.16
+   ],
+   "desc": "影で時を見る小さな棒と皿",
+   "material": "石",
+   "count": 1,
+   "scenes": [
+    "e_suna_yowai_ue"
+   ]
+  },
+  "kago_ami": {
+   "size": [
+    0.4,
+    0.35,
+    0.4
+   ],
+   "desc": "編みかけの籠",
+   "material": "竹",
+   "count": 1,
+   "scenes": [
+    "e_ni_ichi"
+   ]
+  },
+  "kami_musubi": {
+   "size": [
+    2.2,
+    0.6,
+    0.1
+   ],
+   "desc": "髪と縄を結んだ列",
+   "material": "縄・髪",
+   "count": 1,
+   "scenes": [
+    "m_kakikae_omikuji"
+   ]
+  },
+  "kao_kakera": {
+   "size": [
+    0.7,
+    0.08,
+    0.5
+   ],
+   "desc": "顔の形に並べた欠片。片目の所が空く",
+   "material": "焼き土",
+   "count": 1,
+   "scenes": [
+    "e_kata_wareyama"
+   ]
+  },
+  "kuchi_nuno": {
+   "size": [
+    0.7,
+    0.9,
+    0.08
+   ],
+   "desc": "口を覆う布を掛けた紐、五枚",
+   "material": "布",
+   "count": 1,
+   "scenes": [
+    "kuchi_hosoi"
+   ]
+  },
+  "kugi_kabe": {
+   "size": [
+    1.4,
+    1.4,
+    0.1
+   ],
+   "desc": "釘を七本打った板壁。物が六つ掛かる",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kutsu_minami_yado"
+   ]
+  },
+  "kushi_mochi": {
+   "size": [
+    0.6,
+    0.35,
+    0.6
+   ],
+   "desc": "火の周りに刺した串の輪、九本",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "b_odori_ireko"
+   ]
+  },
+  "michishirube": {
+   "size": [
+    0.5,
+    1.9,
+    0.12
+   ],
+   "desc": "字を三度書き重ねた道標。字は絵文字の形",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kakikae_hyou"
+   ]
+  },
+  "mimi_gata": {
+   "size": [
+    0.4,
+    0.08,
+    0.14
+   ],
+   "desc": "耳の形の粘土、四つ。順に大きい",
+   "material": "土",
+   "count": 1,
+   "scenes": [
+    "m_doma_mizuhakari"
+   ]
+  },
+  "monohoshi": {
+   "size": [
+    4.0,
+    2.0,
+    0.3
+   ],
+   "desc": "物干し竿。同じ背丈の服が六枚と小さい一枚",
+   "material": "布・竹",
+   "count": 1,
+   "scenes": [
+    "m_kutsu_sentaku"
+   ]
+  },
+  "nikawa": {
+   "size": [
+    0.16,
+    0.14,
+    0.16
+   ],
+   "desc": "膠の小鍋",
+   "material": "鉄",
+   "count": 1,
+   "scenes": [
+    "m_kakikae_kakiwari"
+   ]
+  },
+  "nokogiri": {
+   "size": [
+    0.16,
+    0.04,
+    1.8
+   ],
+   "desc": "二人挽きの鋸。両端の柄の太さが違う",
+   "material": "鉄・木",
+   "count": 1,
+   "scenes": [
+    "e_kata_nokogiri"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "noren": {
+   "size": [
+    1.6,
+    0.9,
+    0.06
+   ],
+   "desc": "短い暖簾",
+   "material": "布",
+   "count": 1,
+   "scenes": [
+    "e_yuu_mise_jimai"
+   ]
+  },
+  "nuno_tsutsumi": {
+   "size": [
+    0.5,
+    0.1,
+    0.5
+   ],
+   "desc": "広げた布に銅の欠片",
+   "material": "布・銅",
+   "count": 1,
+   "scenes": [
+    "e_inu_hiroi"
+   ]
+  },
+  "obi": {
+   "size": [
+    0.1,
+    0.9,
+    0.24
+   ],
+   "desc": "岩に掛かる負ぶい紐",
+   "material": "布",
+   "count": 1,
+   "scenes": [
+    "e_yuu_nemu_ko"
+   ],
+   "shared": "島の班も同じ名で頼んでいる"
+  },
+  "okuri_dai": {
+   "size": [
+    2.6,
+    0.95,
+    2.2
+   ],
+   "desc": "型を載せる台。片側の脚だけ蹴られて細い",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "e_dai_dai"
+   ]
+  },
+  "saisen": {
+   "size": [
+    0.5,
+    0.4,
+    0.35
+   ],
+   "desc": "賽銭箱",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kakikae_kakiwari"
+   ]
+  },
+  "sakana": {
+   "size": [
+    0.24,
+    0.03,
+    0.1
+   ],
+   "desc": "焼いた魚、二尾",
+   "material": "魚",
+   "count": 1,
+   "scenes": [
+    "e_meshi_tetsu_ita"
+   ]
+  },
+  "sharin_uma": {
+   "size": [
+    0.9,
+    0.7,
+    0.6
+   ],
+   "desc": "車軸を載せる馬",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "e_inu_shuuri"
+   ]
+  },
+  "shumoku": {
+   "size": [
+    0.24,
+    0.24,
+    1.6
+   ],
+   "desc": "外した撞木",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "bell_kata_sainokami"
+   ]
+  },
+  "sumi_e_kabe": {
+   "size": [
+    3.0,
+    1.8,
+    0.06
+   ],
+   "desc": "型の輪郭を縁取った炭の壁画。壁に貼る",
+   "material": "炭",
+   "count": 1,
+   "scenes": [
+    "e_dai_kazoe_kabe"
+   ]
+  },
+  "sumi_gama": {
+   "size": [
+    2.6,
+    1.5,
+    2.4
+   ],
+   "desc": "土饅頭の炭窯。口から赤い光",
+   "material": "土",
+   "count": 1,
+   "scenes": [
+    "e_sumi_kamaba"
+   ]
+  },
+  "suna_ao": {
+   "size": [
+    1.2,
+    0.45,
+    1.2
+   ],
+   "desc": "青黒く光る砂の山",
+   "material": "砂",
+   "count": 1,
+   "scenes": [
+    "e_suna_taki"
+   ]
+  },
+  "suna_dama": {
+   "size": [
+    0.5,
+    0.1,
+    0.3
+   ],
+   "desc": "握った砂の塊、六つ。一つだけ崩れない",
+   "material": "砂",
+   "count": 1,
+   "scenes": [
+    "kuchi_suna_mise"
+   ]
+  },
+  "suna_shiro": {
+   "size": [
+    1.2,
+    0.2,
+    1.2
+   ],
+   "desc": "子どもの掘った三段の小さな穴と柱",
+   "material": "砂",
+   "count": 1,
+   "scenes": [
+    "e_suna_sunahama_ko"
+   ]
+  },
+  "tako_hone": {
+   "size": [
+    1.6,
+    1.9,
+    0.2
+   ],
+   "desc": "紙の無い凧の骨",
+   "material": "竹",
+   "count": 1,
+   "scenes": [
+    "e_kaze_hone"
+   ]
+  },
+  "tamago_kago": {
+   "size": [
+    0.3,
+    0.2,
+    0.3
+   ],
+   "desc": "卵の籠",
+   "material": "竹・卵",
+   "count": 1,
+   "scenes": [
+    "e_meshi_kakegoto"
+   ]
+  },
+  "taru_futa": {
+   "size": [
+    0.55,
+    0.05,
+    0.55
+   ],
+   "desc": "樽の蓋",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "e_mizu_kataita"
+   ]
+  },
+  "te_e": {
+   "size": [
+    1.6,
+    1.0,
+    0.06
+   ],
+   "desc": "手の形の彫り、九つ。岩に貼る",
+   "material": "石",
+   "count": 1,
+   "scenes": [
+    "e_minarai_tetsu_e"
+   ]
+  },
+  "tebata_small": {
+   "size": [
+    0.3,
+    0.45,
+    0.05
+   ],
+   "desc": "子どもの手旗",
+   "material": "布・木",
+   "count": 1,
+   "scenes": [
+    "e_kaze_en"
+   ]
+  },
+  "teko": {
+   "size": [
+    0.1,
+    0.1,
+    2.0
+   ],
+   "desc": "梃子棒",
+   "material": "鉄",
+   "count": 1,
+   "scenes": [
+    "kuchi_kuzushi"
+   ]
+  },
+  "toishi": {
+   "size": [
+    0.12,
+    0.1,
+    0.3
+   ],
+   "desc": "砥石。真ん中が窪む",
+   "material": "石",
+   "count": 1,
+   "scenes": [
+    "e_meshi_ashi_yasume"
+   ]
+  },
+  "torinabe": {
+   "size": [
+    0.35,
+    0.35,
+    1.5
+   ],
+   "desc": "柄の長い取鍋。内に固まった銅",
+   "material": "鉄・銅",
+   "count": 1,
+   "scenes": [
+    "e_minarai_zangyo"
+   ]
+  },
+  "tsukue": {
+   "size": [
+    1.0,
+    0.7,
+    0.6
+   ],
+   "desc": "小さな書き机",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kusari_hashi_mado_ana"
+   ]
+  },
+  "wadachi_ita": {
+   "size": [
+    0.5,
+    0.08,
+    3.0
+   ],
+   "desc": "轍に敷いた板、3m",
+   "material": "木",
+   "count": 1,
+   "scenes": [
+    "m_kakikae_wadachi"
+   ]
+  },
+  "yakiin": {
+   "size": [
+    0.08,
+    0.08,
+    0.5
+   ],
+   "desc": "焼き印の鏝",
+   "material": "鉄",
+   "count": 1,
+   "scenes": [
+    "e_mizu_okebako"
+   ]
+  }
+ }
+}

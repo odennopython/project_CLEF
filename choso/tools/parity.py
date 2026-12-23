@@ -12,6 +12,9 @@ if os.path.exists(R+'/build/world.npz'):
     w=np.load(R+'/build/world.npz'); h=w['h']; g=np.hypot(*np.gradient(h,2)); plan['area']=round(float(((h>-1.15)&(g<1.1)).sum()*4/1e6),1)
 # 遊べる数：game/ に実際に載っている物
 play.update(J('design/playable.json',{}))
+# 広さ・見つかる物・体験の種類は、中身を確かめる tools/count_world.py の数を使う（書いた人の申告を使わない）
+import sys; sys.path.insert(0,R+'/tools'); import count_world as CW; _,_,Q=CW.main()
+plan.update(area=round(Q['area'],1),sites=Q['finds'],modality=Q['kinds'],npcs=Q['people'][0]); play.update(area=round(Q['area'],1),sites=Q['finds_live'],modality=Q['kinds'],npcs=Q['people'][1])
 o=['# 対抗表 — エルデンリングに並び、超える','',P['rule']+'。','','「設計」はデータとして存在する数、「遊べる」は今の版で実際に触れる数。相手の数は集計サイトによるもので公式ではない。','','| 項目 | エルデンリング | 目標 | 設計 | 遊べる | 達成 |','|---|---:|---:|---:|---:|---:|']
 for i in P['items']: s=f"[{i['er']}]({i['src']})" if i['src'] else i['er']; o.append(f"| {i['name']} | {s} | {i['target']} | {plan[i['k']]} | {play[i['k']]} | {min(100,100*play[i['k']]/i['target']):.0f}% |")
 o+=['','## 質の目標（数では測れないもの）','','| 項目 | 目指すこと | 確かめ方 |','|---|---|---|']+[f"| {q['name']} | {q['aim']} | {q['test']} |" for q in P['quality']]+['']

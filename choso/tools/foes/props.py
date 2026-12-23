@@ -162,7 +162,7 @@ if __name__=='__main__':
     if a=='build': K=load_all(); save(K,'props_a'); print('部品',len(K.p),'三角',sum(geo.tris(K).values()))
     else:
         K=load('props_a')
-        if a.startswith('bake'): tex.bake(K,'props',int(a[5:]))
+        if a.startswith('bake'): tex.bake(K,'props',int(a[5:]),force=True)
         elif a.startswith('make'): T=int(a[5:]); R=tex.bake(K,'props',T); c,o,n=tex.compose(K,R,CFG,T); print('画像',tex.save(c,o,n,OUT+'/foeprops',T)); export_props(K,R['uv'],OUT)
         elif a.startswith('view'):
             for d in K.p: i=list(PROPS).index(d['name'].split('|')[0]); s=V((i%8)*.95-3.3,-(i//8)*2.6+(0 if list(PROPS)[i] not in('mast',) else -.5),0)-V(i*PX,0,0); d['hv']=d['hv']+s; d['lv']=d['lv']+s

@@ -1,6 +1,7 @@
 """服の仕立て。どの敵も、体に沿う身頃・計算で落とす布・巻き布を、寸法と材を変えて使う（形は一種ごとに書く）。"""
 from parts import *
 import mats as _m
+from scipy.ndimage import map_coordinates, gaussian_filter1d
 from mats import common, mix, sm, nv, f3, smp, lum, tri
 # ---- 人物班に無い材：素焼き・石・藁 ----
 def _clay(p):
@@ -55,10 +56,24 @@ def wrow(b):
     G=gw(b); t=cKDTree(b['v'])
     def w(P): D,I=t.query(P,k=3); x=1/(D+1e-4); x/=x.sum(1,keepdims=True); return (G[I]*x[...,None]).sum(1)
     return w
-def shellpart(K,b,name,mat,keep,pad,tris,folds=0.,seed=0,sm_=120,f=46.,dens=1.,hem=.0032,disp=None):
+def taut(T,y0=1.04,y1=1.46):
+    """胸から帯まで布を張り渡した時の胴の半径。腹筋・肋・臍・背の溝は、縦の上側凸包で渡す"""
+    R=T.R.copy(); n=len(R); i0,i1=int(ty(y0)*(n-1)),int(ty(y1)*(n-1)); x=np.arange(i0,i1+1)
+    for j in range(R.shape[1]):
+        c=R[i0:i1+1,j]; h=[]
+        for k in range(len(x)):
+            while len(h)>1 and (c[h[-1]]-c[h[-2]])*(k-h[-2])<=(c[k]-c[h[-2]])*(h[-1]-h[-2]): h.pop()
+            h.append(k)
+        R[i0:i1+1,j]=np.interp(np.arange(len(x)),h,c[h])
+    return gaussian_filter1d(gaussian_filter1d(R,2.5,axis=0,mode='nearest'),3.,axis=1,mode='wrap')
+def shellpart(K,b,name,mat,keep,pad,tris,folds=0.,seed=0,sm_=120,f=46.,dens=1.,hem=.0032,disp=None,tight=0.):
     """体を外へ広げた身頃。筋の凹凸は拾わず、体の大きな起伏だけを追う。皺は脇と腰へ寄る"""
     v,q=b['v'],b['q']; G=gw(b); L_=b.setdefault('_lap',lap(len(v),q)); sv=v.copy()
     for _ in range(sm_): sv=.4*sv+.6*(L_@sv)
+    if tight<1:
+        T_=b.setdefault('_tor',tubes(b)['tor']); R_=b.setdefault('_taut',taut(T_)); t_,f_,*_r=T_.at(sv); t_=np.asarray(t_); f_=np.asarray(f_); ctr=T_.P(t_,f_,0,r=np.zeros(len(sv))); rd=sv-ctr; l_=np.linalg.norm(rd,axis=1); want=map_coordinates(np.concatenate([R_,R_[:,:4]],1),[np.clip(t_,0,1)*(T_.nt-1),(f_/(2*np.pi)%1)*T_.nf],order=1,mode='nearest'); aw=G[:,[B_(x+s) for x in('arm','fore','hand') for s in 'LR']].sum(1); k_=(1-ss(.10,.45,aw))*ss(1.0,1.05,sv[:,1])*ss(1.50,1.42,sv[:,1])*(1-tight); up=np.clip(want-l_,0,.09)*k_
+        for _ in range(30): up=.4*up+.6*(L_@up)
+        sv=sv+rd/np.maximum(l_,1e-4)[:,None]*up[:,None]
     n=nz(smooth(normals(sv,q),q,20)); d0=((v-sv)*n).sum(1); p=pad(v) if callable(pad) else np.full(len(v),float(pad)); i,j=np.concatenate([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]).T; i,j=np.r_[i,j],np.r_[j,i]; e=d0.copy()   # 山から山へ布を張る：近所の最大を取ってから均す（谷＝腹筋・背筋・臍は布が渡る）
     for _ in range(14): m=e.copy(); np.maximum.at(m,i,e[j]); e=m
     for _ in range(60): e=.4*e+.6*(L_@e)

@@ -1,0 +1,6131 @@
+{
+ "region": "shima",
+ "note": [
+  "始まりの島の固有部品の依頼。size=[幅x,高さy,奥行z] m。+z が正面、y=0 が地面",
+  "name をそのまま kit.json の modules に足せば、置き場所は設計に書いてあるので python design/regions/shima_src/build.py で自動で出る",
+  "priority 1 は本道と、島の筋（釘・綱・二つの高さ・二つの椀）に要る物。2 は脇道",
+  "小さい物が多い。近くで拾える大きさで見えるので、傷は模様でなく形で付ける。一種 300〜900 三角を目安に、同じ拠点の物は一枚の材にまとめてほしい",
+  "L は島の中心 (-1150,1960) からの相対。where は先頭の四つだけ",
+  "同じ物を続けて見せないため、kutsu・oke・nuno・nomi・stick・wan・rope_coil は二つ以上の姿（_1,_2…）があるとよい"
+ ],
+ "modules": [
+  {
+   "name": "kutsu",
+   "priority": 1,
+   "size": [
+    0.3,
+    0.12,
+    0.32
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "片方だけ踵が潰れた草鞋。一足を少しずらして揃える",
+   "use": "脱いで、戻らなかった所",
+   "count": 26,
+   "where": [
+    {
+     "v": "beach_fune_ie",
+     "L": [
+      -16.6,
+      198.8
+     ]
+    },
+    {
+     "v": "kojima_hara",
+     "L": [
+      26.4,
+      182.8
+     ]
+    },
+    {
+     "v": "flat_fuchi",
+     "L": [
+      -16.1,
+      136.4
+     ]
+    },
+    {
+     "v": "village_danran",
+     "L": [
+      2.0,
+      1.1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "oke",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.45,
+    0.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "箍が一本ずれた手桶。口に水の筋",
+   "use": "水を運んだ所、洗った所",
+   "count": 24,
+   "where": [
+    {
+     "v": "village_ido",
+     "L": [
+      -2.6,
+      31.2
+     ]
+    },
+    {
+     "v": "bluff_higashi",
+     "L": [
+      32.6,
+      -48.2
+     ]
+    },
+    {
+     "v": "west_bell_suiban",
+     "L": [
+      -22.0,
+      -53.4
+     ]
+    },
+    {
+     "v": "west_bell_michi",
+     "L": [
+      -39.2,
+      -59.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kutsu_small",
+   "priority": 1,
+   "size": [
+    0.22,
+    0.09,
+    0.24
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "子供の草鞋。緒が一本、別の布で直してある",
+   "use": "子が居た所。kutsu と並べて背丈の差を見せる",
+   "count": 18,
+   "where": [
+    {
+     "v": "flat_nami",
+     "L": [
+      2.2,
+      149.6
+     ]
+    },
+    {
+     "v": "dan_sei",
+     "L": [
+      1.2,
+      80.2
+     ]
+    },
+    {
+     "v": "seki_koushi",
+     "L": [
+      -13.8,
+      46.2
+     ]
+    },
+    {
+     "v": "cathedral_kutsu",
+     "L": [
+      -30.2,
+      -80.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nuno",
+   "priority": 1,
+   "size": [
+    0.9,
+    0.18,
+    0.7
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "角を揃えて四つに畳んだ布。端に焦げか塩の輪",
+   "use": "畳み方で、慌てたか落ち着いていたかを見せる",
+   "count": 18,
+   "where": [
+    {
+     "v": "west_tana1",
+     "L": [
+      -67.6,
+      19.2
+     ]
+    },
+    {
+     "v": "west_tana2",
+     "L": [
+      -66.6,
+      -3.4
+     ]
+    },
+    {
+     "v": "cathedral_nedoko",
+     "L": [
+      36.4,
+      -112.4
+     ]
+    },
+    {
+     "v": "cathedral_shimai",
+     "L": [
+      55.8,
+      -119.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rope_coil",
+   "priority": 1,
+   "size": [
+    0.7,
+    0.22,
+    0.7
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "四巻きの綱。端の一尺だけ色が新しい",
+   "use": "使い終えたか、まだ使う気だったか",
+   "count": 17,
+   "where": [
+    {
+     "v": "beach_hitotsu",
+     "L": [
+      7.7,
+      220.2
+     ]
+    },
+    {
+     "v": "kojima_tsuna",
+     "L": [
+      40.4,
+      178.8
+     ]
+    },
+    {
+     "v": "flat_fuchi",
+     "L": [
+      -13.6,
+      135.0
+     ]
+    },
+    {
+     "v": "fune_nagare",
+     "L": [
+      27.6,
+      87.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stick",
+   "priority": 1,
+   "size": [
+    0.08,
+    0.1,
+    1.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "握りだけ艶の出た杖。先は削れて短い",
+   "use": "横たえても、立てかけても（原点は石突き）",
+   "count": 16,
+   "where": [
+    {
+     "v": "cathedral_kane_ura",
+     "L": [
+      -13.2,
+      -149.4
+     ]
+    },
+    {
+     "v": "cathedral_mado",
+     "L": [
+      -56.8,
+      -87.2
+     ]
+    },
+    {
+     "v": "yagura_nishiato",
+     "L": [
+      61.4,
+      98.6
+     ]
+    },
+    {
+     "v": "hondo_kitto",
+     "L": [
+      193.6,
+      -32.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rope_line",
+   "priority": 1,
+   "size": [
+    0.3,
+    0.35,
+    4.0
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "両端が地面へ着き、真ん中が弛む綱。+z へ4m",
+   "use": "物と物をつなぎ、誰が引いたかを示す",
+   "count": 16,
+   "where": [
+    {
+     "v": "beach_katawa",
+     "L": [
+      -3.8,
+      205.2
+     ]
+    },
+    {
+     "v": "flat_to",
+     "L": [
+      -33.4,
+      150.0
+     ]
+    },
+    {
+     "v": "flat_ikari",
+     "L": [
+      19.4,
+      121.8
+     ]
+    },
+    {
+     "v": "flat_ago",
+     "L": [
+      -5.6,
+      90.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kai",
+   "priority": 1,
+   "size": [
+    0.22,
+    0.12,
+    2.6
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "水かきの片側が欠けた櫂",
+   "use": "舟の持ち主",
+   "count": 16,
+   "where": [
+    {
+     "v": "kojima_tsuna",
+     "L": [
+      39.6,
+      178.0
+     ]
+    },
+    {
+     "v": "kojima_hara",
+     "L": [
+      29.6,
+      186.6
+     ]
+    },
+    {
+     "v": "fune_hidari",
+     "L": [
+      8.0,
+      88.4
+     ]
+    },
+    {
+     "v": "fune_mannaka",
+     "L": [
+      17.2,
+      98.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wan",
+   "priority": 1,
+   "size": [
+    0.16,
+    0.09,
+    0.16
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "内側の漆が剥げた椀",
+   "use": "人数を椀の数で見せる",
+   "count": 16,
+   "where": [
+    {
+     "v": "flat_hi",
+     "L": [
+      -9.4,
+      106.6
+     ]
+    },
+    {
+     "v": "flat_hi",
+     "L": [
+      -9.2,
+      108.0
+     ]
+    },
+    {
+     "v": "village_danran",
+     "L": [
+      2.4,
+      2.2
+     ]
+    },
+    {
+     "v": "bluff_retsu",
+     "L": [
+      -7.4,
+      -45.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lamp_hand",
+   "priority": 1,
+   "size": [
+    0.26,
+    0.42,
+    0.26
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "手提げ灯。硝子は一面だけ残る。灯は消えている",
+   "use": "待った所、掲げて歩いた所",
+   "count": 15,
+   "where": [
+    {
+     "v": "beach_ban",
+     "L": [
+      10.6,
+      205.8
+     ]
+    },
+    {
+     "v": "kojima_isu",
+     "L": [
+      33.5,
+      179.4
+     ]
+    },
+    {
+     "v": "flat_to",
+     "L": [
+      -34.0,
+      151.0
+     ]
+    },
+    {
+     "v": "dan_futari",
+     "L": [
+      -5.0,
+      68.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nomi",
+   "priority": 1,
+   "size": [
+    0.35,
+    0.05,
+    0.3
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "柄の頭が潰れた鑿二本と木槌",
+   "use": "石や木を刻んだ所",
+   "count": 14,
+   "where": [
+    {
+     "v": "flat_ho_ita",
+     "L": [
+      11.8,
+      132.4
+     ]
+    },
+    {
+     "v": "hitsu_oya_ishi",
+     "L": [
+      14.2,
+      68.0
+     ]
+    },
+    {
+     "v": "cathedral_ishiba",
+     "L": [
+      56.8,
+      -90.6
+     ]
+    },
+    {
+     "v": "mika_tane",
+     "L": [
+      87.0,
+      35.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stone_row",
+   "priority": 1,
+   "size": [
+    2.4,
+    0.14,
+    0.35
+   ],
+   "material": "stone",
+   "look": "stone",
+   "wear": "拳ほどの石を九つ、間を揃えて並べる。端の一つだけ離れる",
+   "use": "数えた跡",
+   "count": 13,
+   "where": [
+    {
+     "v": "bluff_tounoma",
+     "L": [
+      -18.8,
+      -41.2
+     ]
+    },
+    {
+     "v": "cathedral_shimai",
+     "L": [
+      52.0,
+      -118.0
+     ]
+    },
+    {
+     "v": "hondo_kitto",
+     "L": [
+      198.4,
+      -31.4
+     ]
+    },
+    {
+     "v": "hondo_kitto",
+     "L": [
+      198.6,
+      -30.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bed",
+   "priority": 1,
+   "size": [
+    0.95,
+    0.35,
+    1.9
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "藁の敷物と掛け布。人の形に窪み、片側だけ擦れる",
+   "use": "小屋と天幕の中",
+   "count": 11,
+   "where": [
+    {
+     "v": "flat_senin",
+     "L": [
+      26.4,
+      152.8
+     ]
+    },
+    {
+     "v": "dan_ami",
+     "L": [
+      -13.4,
+      64.0
+     ]
+    },
+    {
+     "v": "seki_sekiban",
+     "L": [
+      -33.6,
+      36.2
+     ]
+    },
+    {
+     "v": "village_bukkyou",
+     "L": [
+      -19.0,
+      9.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "moufu",
+   "priority": 1,
+   "size": [
+    0.8,
+    0.2,
+    0.6
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "粗い毛布の丸めたもの。端がほつれる",
+   "use": "夜を越した所",
+   "count": 11,
+   "where": [
+    {
+     "v": "kojima_isu",
+     "L": [
+      34.8,
+      179.6
+     ]
+    },
+    {
+     "v": "village_shouko",
+     "L": [
+      32.5,
+      -12.5
+     ]
+    },
+    {
+     "v": "bluff_retsu",
+     "L": [
+      -8.6,
+      -42.0
+     ]
+    },
+    {
+     "v": "cathedral_nedoko",
+     "L": [
+      32.6,
+      -113.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kago",
+   "priority": 1,
+   "size": [
+    0.55,
+    0.5,
+    0.55
+   ],
+   "material": "thatch",
+   "look": "wicker",
+   "wear": "背負い籠。片紐が切れて結び直してある",
+   "use": "運んだ人",
+   "count": 11,
+   "where": [
+    {
+     "v": "village_saka",
+     "L": [
+      21.4,
+      -4.8
+     ]
+    },
+    {
+     "v": "west_one",
+     "L": [
+      -37.0,
+      51.6
+     ]
+    },
+    {
+     "v": "west_umibe_w",
+     "L": [
+      -89.8,
+      2.4
+     ]
+    },
+    {
+     "v": "west_umibe_w",
+     "L": [
+      -89.0,
+      2.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wan_fuse",
+   "priority": 1,
+   "size": [
+    0.36,
+    0.1,
+    0.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "伏せた椀二つ。間は指一本ぶん",
+   "use": "二人が別れた所、食べ終えた所",
+   "count": 8,
+   "where": [
+    {
+     "v": "flat_hi",
+     "L": [
+      -11.4,
+      108.7
+     ]
+    },
+    {
+     "v": "village_ryoshi",
+     "L": [
+      -16.1,
+      26.9
+     ]
+    },
+    {
+     "v": "village_tomari",
+     "L": [
+      -5.8,
+      43.2
+     ]
+    },
+    {
+     "v": "fune_mannaka",
+     "L": [
+      18.2,
+      97.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flower_shell",
+   "priority": 1,
+   "size": [
+    0.35,
+    0.1,
+    0.35
+   ],
+   "material": "bone",
+   "look": "shell",
+   "wear": "貝を花の形に置いた手向け。中心は小さな巻貝",
+   "use": "花の無い島の供え物",
+   "count": 8,
+   "where": [
+    {
+     "v": "beach_meoto",
+     "L": [
+      -12.3,
+      214.0
+     ]
+    },
+    {
+     "v": "kojima_kai",
+     "L": [
+      33.0,
+      170.0
+     ]
+    },
+    {
+     "v": "dan_okuri",
+     "L": [
+      0.0,
+      59.8
+     ]
+    },
+    {
+     "v": "bluff_ohaka",
+     "L": [
+      -30.4,
+      -37.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fuda_bundle",
+   "priority": 1,
+   "size": [
+    0.4,
+    0.12,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "紐を通した名札の束。表と裏が混じる",
+   "use": "順番と名",
+   "count": 8,
+   "where": [
+    {
+     "v": "village_shouko",
+     "L": [
+      32.0,
+      -14.6
+     ]
+    },
+    {
+     "v": "west_hikikaeshi",
+     "L": [
+      -34.8,
+      -28.6
+     ]
+    },
+    {
+     "v": "bluff_retsu",
+     "L": [
+      -5.0,
+      -43.0
+     ]
+    },
+    {
+     "v": "bluff_sentou",
+     "L": [
+      6.0,
+      -49.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "oil_jar",
+   "priority": 1,
+   "size": [
+    0.3,
+    0.42,
+    0.3
+   ],
+   "material": "stone",
+   "look": "clay",
+   "wear": "口の欠けた油壺。片側へ垂れた黒い筋",
+   "use": "灯を守った所",
+   "count": 8,
+   "where": [
+    {
+     "v": "beach_ban",
+     "L": [
+      9.0,
+      206.0
+     ]
+    },
+    {
+     "v": "kojima_isu",
+     "L": [
+      35.5,
+      174.4
+     ]
+    },
+    {
+     "v": "fune_machi",
+     "L": [
+      11.8,
+      97.4
+     ]
+    },
+    {
+     "v": "bluff_tou",
+     "L": [
+      -13.2,
+      -63.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ningyo",
+   "priority": 1,
+   "size": [
+    0.18,
+    0.3,
+    0.12
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "布の人形。片目が貝の釦",
+   "use": "子が置いていった物",
+   "count": 8,
+   "where": [
+    {
+     "v": "village_uchi",
+     "L": [
+      11.9,
+      26.6
+     ]
+    },
+    {
+     "v": "village_ura",
+     "L": [
+      9.8,
+      37.8
+     ]
+    },
+    {
+     "v": "bluff_higashi",
+     "L": [
+      27.8,
+      -53.2
+     ]
+    },
+    {
+     "v": "cathedral_kane_ura",
+     "L": [
+      -17.4,
+      -149.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shovel",
+   "priority": 1,
+   "size": [
+    0.3,
+    0.14,
+    1.4
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "刃の角が丸い鋤",
+   "use": "掘った所",
+   "count": 7,
+   "where": [
+    {
+     "v": "beach_ishidan",
+     "L": [
+      2.2,
+      184.8
+     ]
+    },
+    {
+     "v": "west_hori",
+     "L": [
+      -45.6,
+      -30.8
+     ]
+    },
+    {
+     "v": "bluff_kuzure",
+     "L": [
+      -18.6,
+      -33.6
+     ]
+    },
+    {
+     "v": "yagura_haka2",
+     "L": [
+      75.6,
+      128.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kanaduchi",
+   "priority": 1,
+   "size": [
+    0.3,
+    0.1,
+    0.42
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "片面だけ潰れた鎚。釘が一本くっつく",
+   "use": "打った所",
+   "count": 7,
+   "where": [
+    {
+     "v": "beach_teko",
+     "L": [
+      17.0,
+      213.8
+     ]
+    },
+    {
+     "v": "seki_kusari",
+     "L": [
+      -25.6,
+      50.2
+     ]
+    },
+    {
+     "v": "village_kaji",
+     "L": [
+      27.6,
+      7.6
+     ]
+    },
+    {
+     "v": "hondo_hashi",
+     "L": [
+      149.2,
+      19.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "soil_mound",
+   "priority": 1,
+   "size": [
+    1.6,
+    0.5,
+    1.2
+   ],
+   "material": "peat",
+   "look": "soil",
+   "wear": "掘り上げた土の山。鋤の面が残る",
+   "use": "掘った所",
+   "count": 6,
+   "where": [
+    {
+     "v": "west_hori",
+     "L": [
+      -44.6,
+      -31.8
+     ]
+    },
+    {
+     "v": "yagura_haka2",
+     "L": [
+      75.0,
+      130.0
+     ]
+    },
+    {
+     "v": "shiomachi_ido_nishi",
+     "L": [
+      -43.6,
+      102.0
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_h",
+     "L": [
+      56.6,
+      164.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "boat_toy",
+   "priority": 1,
+   "size": [
+    0.32,
+    0.16,
+    0.12
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "手彫りの玩具の舟。帆は布の端",
+   "use": "子の跡",
+   "count": 5,
+   "where": [
+    {
+     "v": "flat_nami",
+     "L": [
+      7.0,
+      151.2
+     ]
+    },
+    {
+     "v": "dan_okuri",
+     "L": [
+      -1.0,
+      60.9
+     ]
+    },
+    {
+     "v": "village_ura",
+     "L": [
+      10.6,
+      40.6
+     ]
+    },
+    {
+     "v": "hitsu_kakoi",
+     "L": [
+      21.0,
+      60.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tansu",
+   "priority": 1,
+   "size": [
+    1.2,
+    0.6,
+    0.55
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "長持。蓋に布の擦れ",
+   "use": "嫁の荷",
+   "count": 5,
+   "where": [
+    {
+     "v": "village_saka",
+     "L": [
+      22.6,
+      -3.0
+     ]
+    },
+    {
+     "v": "west_one",
+     "L": [
+      -34.6,
+      49.0
+     ]
+    },
+    {
+     "v": "okuriba_nan5",
+     "L": [
+      50.0,
+      -12.8
+     ]
+    },
+    {
+     "v": "okimi_suso_s",
+     "L": [
+      -106.2,
+      70.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "plank_stack",
+   "priority": 1,
+   "size": [
+    2.2,
+    0.5,
+    0.8
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "棺の長さに揃えた板の山。切り口が海側へ揃う",
+   "use": "干潟、棺屋",
+   "count": 5,
+   "where": [
+    {
+     "v": "flat_senin",
+     "L": [
+      19.0,
+      149.0
+     ]
+    },
+    {
+     "v": "flat_ita",
+     "L": [
+      8.6,
+      114.6
+     ]
+    },
+    {
+     "v": "flat_kazoe",
+     "L": [
+      9.6,
+      102.6
+     ]
+    },
+    {
+     "v": "village_hitsugiya",
+     "L": [
+      -28.0,
+      38.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pot",
+   "priority": 1,
+   "size": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "煤の付いた小鍋。吊り手が倒れる",
+   "use": "火の上（campfire の中心に置ける）",
+   "count": 5,
+   "where": [
+    {
+     "v": "beach_fune_ie",
+     "L": [
+      -15.4,
+      199.6
+     ]
+    },
+    {
+     "v": "flat_hi",
+     "L": [
+      -10.4,
+      107.4
+     ]
+    },
+    {
+     "v": "yagura_togi",
+     "L": [
+      54.6,
+      113.0
+     ]
+    },
+    {
+     "v": "shiomachi_himori",
+     "L": [
+      -75.0,
+      117.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kugi",
+   "priority": 1,
+   "size": [
+    0.4,
+    0.05,
+    0.3
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "打ち損じて曲がった釘七本",
+   "use": "浜の蓋、父の戸、送り場。島の主題",
+   "count": 5,
+   "where": [
+    {
+     "v": "beach_hitotsu",
+     "L": [
+      10.1,
+      222.3
+     ]
+    },
+    {
+     "v": "village_uchi",
+     "L": [
+      5.8,
+      26.6
+     ]
+    },
+    {
+     "v": "okuriba_isu",
+     "L": [
+      69.4,
+      -69.4
+     ]
+    },
+    {
+     "v": "okuriba_modori",
+     "L": [
+      114.0,
+      -74.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flag_folded",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.1,
+    0.35
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "畳んだ旗。外の一折りだけ色が褪せる",
+   "use": "降ろした旗",
+   "count": 4,
+   "where": [
+    {
+     "v": "beach_ban",
+     "L": [
+      10.0,
+      204.7
+     ]
+    },
+    {
+     "v": "village_hiroba",
+     "L": [
+      1.4,
+      16.0
+     ]
+    },
+    {
+     "v": "fune_mannaka",
+     "L": [
+      18.8,
+      97.8
+     ]
+    },
+    {
+     "v": "watari_oki_ne5",
+     "L": [
+      208.8,
+      -107.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fumidai",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.35,
+    0.35
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "踏み台。片側の縁だけ減る",
+   "use": "子の高さを示す",
+   "count": 4,
+   "where": [
+    {
+     "v": "dan_futari",
+     "L": [
+      -5.7,
+      68.8
+     ]
+    },
+    {
+     "v": "hitsu_kakoi",
+     "L": [
+      20.6,
+      59.6
+     ]
+    },
+    {
+     "v": "mika_kimitake",
+     "L": [
+      95.6,
+      77.4
+     ]
+    },
+    {
+     "v": "west_bell_nagame",
+     "L": [
+      -10.2,
+      -50.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shavings",
+   "priority": 1,
+   "size": [
+    1.1,
+    0.06,
+    0.9
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "鉋屑。丸まった物だけ",
+   "use": "削った所",
+   "count": 4,
+   "where": [
+    {
+     "v": "flat_ho_ita",
+     "L": [
+      9.8,
+      131.6
+     ]
+    },
+    {
+     "v": "flat_ita",
+     "L": [
+      6.6,
+      112.4
+     ]
+    },
+    {
+     "v": "village_hitsugiya",
+     "L": [
+      -23.0,
+      41.0
+     ]
+    },
+    {
+     "v": "kujira_nishi_u",
+     "L": [
+      -121.0,
+      -131.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "obi",
+   "priority": 1,
+   "size": [
+    0.2,
+    0.12,
+    1.4
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "輪にした帯。結び癖が残る",
+   "use": "もぐり手、三兄弟",
+   "count": 4,
+   "where": [
+    {
+     "v": "flat_fuchi",
+     "L": [
+      -16.7,
+      137.0
+     ]
+    },
+    {
+     "v": "oki_n6",
+     "L": [
+      89.0,
+      169.0
+     ]
+    },
+    {
+     "v": "hondo_ukiki",
+     "L": [
+      170.2,
+      59.0
+     ]
+    },
+    {
+     "v": "shiomachi_tomaru",
+     "L": [
+      -104.7,
+      89.3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sawhorse",
+   "priority": 1,
+   "size": [
+    1.2,
+    0.7,
+    0.6
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "作業馬。上の面に鋸の筋",
+   "use": "船大工、棺屋",
+   "count": 3,
+   "where": [
+    {
+     "v": "flat_ho_ita",
+     "L": [
+      9.6,
+      131.0
+     ]
+    },
+    {
+     "v": "flat_ita",
+     "L": [
+      6.8,
+      113.2
+     ]
+    },
+    {
+     "v": "village_hitsugiya",
+     "L": [
+      -23.4,
+      40.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mooring_post",
+   "priority": 1,
+   "size": [
+    0.3,
+    1.1,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "綱で溝の付いた杭。縁に藤壺",
+   "use": "浜、小島",
+   "count": 3,
+   "where": [
+    {
+     "v": "beach_teko",
+     "L": [
+      20.4,
+      215.2
+     ]
+    },
+    {
+     "v": "kojima_tsuna",
+     "L": [
+      43.6,
+      176.6
+     ]
+    },
+    {
+     "v": "flat_ago",
+     "L": [
+      1.8,
+      90.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clothesline",
+   "priority": 1,
+   "size": [
+    2.4,
+    1.7,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "紐に掛けた服三枚。背の順",
+   "use": "家族",
+   "count": 3,
+   "where": [
+    {
+     "v": "village_bukkyou",
+     "L": [
+      -24.4,
+      12.0
+     ]
+    },
+    {
+     "v": "yagura_higashisuso",
+     "L": [
+      84.8,
+      114.4
+     ]
+    },
+    {
+     "v": "kujira_nishi_q",
+     "L": [
+      -142.0,
+      -169.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "net_mend",
+   "priority": 1,
+   "size": [
+    1.2,
+    0.5,
+    0.8
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "膝に載せる形の網。針が刺さったまま",
+   "use": "繕い途中",
+   "count": 3,
+   "where": [
+    {
+     "v": "beach_fune_ie",
+     "L": [
+      -13.4,
+      200.6
+     ]
+    },
+    {
+     "v": "village_ryoshi",
+     "L": [
+      -13.6,
+      30.4
+     ]
+    },
+    {
+     "v": "watari_ne_c",
+     "L": [
+      49.0,
+      -230.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "height_post",
+   "priority": 1,
+   "size": [
+    0.2,
+    1.8,
+    0.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "背の印が二列。小さい方は五本で止まる",
+   "use": "鐘打ち、塩浜の家",
+   "count": 2,
+   "where": [
+    {
+     "v": "dan_sei",
+     "L": [
+      2.2,
+      80.0
+     ]
+    },
+    {
+     "v": "shiohama_hashira_n",
+     "L": [
+      -166.6,
+      50.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "musubi",
+   "priority": 1,
+   "size": [
+    0.4,
+    0.35,
+    0.35
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "杭に巻く大きな結び目。左右の鏡で二種",
+   "use": "並び舟の二人",
+   "count": 2,
+   "where": [
+    {
+     "v": "fune_hidari",
+     "L": [
+      2.2,
+      87.6
+     ]
+    },
+    {
+     "v": "fune_migi",
+     "L": [
+      35.0,
+      109.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "chain_line",
+   "priority": 1,
+   "size": [
+    0.25,
+    0.3,
+    4.0
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "張った鎖。+z へ4m。継ぎ目が一つだけ細い",
+   "use": "堰、錨",
+   "count": 2,
+   "where": [
+    {
+     "v": "flat_ikari",
+     "L": [
+      22.4,
+      120.8
+     ]
+    },
+    {
+     "v": "seki_kusari",
+     "L": [
+      -21.6,
+      49.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "coffin_lid",
+   "priority": 1,
+   "size": [
+    1.0,
+    0.14,
+    2.4
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "外れた棺の蓋。釘穴八つ、釘は一本。内側に爪の筋",
+   "use": "最初の十秒。最優先",
+   "count": 2,
+   "where": [
+    {
+     "v": "beach_hitotsu",
+     "L": [
+      9.7,
+      221.8
+     ]
+    },
+    {
+     "v": "okuriba_isu",
+     "L": [
+      72.0,
+      -67.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "coffin_stand",
+   "priority": 1,
+   "size": [
+    1.1,
+    0.45,
+    2.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "棺の台。空。角に縄の擦れ",
+   "use": "送り場の空いた一つ",
+   "count": 2,
+   "where": [
+    {
+     "v": "flat_kazoe",
+     "L": [
+      11.8,
+      99.2
+     ]
+    },
+    {
+     "v": "okuriba_dai",
+     "L": [
+      62.4,
+      -73.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "door_nailed",
+   "priority": 1,
+   "size": [
+    1.8,
+    2.3,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "板を斜めに打ち付けた戸。拳の高さに擦り傷",
+   "use": "父の戸。壁に付けて使う",
+   "count": 2,
+   "where": [
+    {
+     "v": "village_uchi",
+     "L": [
+      6.4,
+      26.4
+     ]
+    },
+    {
+     "v": "watari_ne_b",
+     "L": [
+      120.2,
+      -211.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mast_fallen",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.6,
+    7.0
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "倒れた帆柱。帆桁が一本残る",
+   "use": "干潟、浜",
+   "count": 2,
+   "where": [
+    {
+     "v": "beach_ho",
+     "L": [
+      -25.0,
+      223.0
+     ]
+    },
+    {
+     "v": "flat_senin",
+     "L": [
+      27.0,
+      144.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sail_shed",
+   "priority": 1,
+   "size": [
+    3.4,
+    1.9,
+    2.6
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "錨や柱に掛けた帆布。下をくぐれる",
+   "use": "浜の雨よけ",
+   "count": 2,
+   "where": [
+    {
+     "v": "beach_ho",
+     "L": [
+      -19.6,
+      222.0
+     ]
+    },
+    {
+     "v": "minamise_nui",
+     "L": [
+      -90.6,
+      167.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "table",
+   "priority": 1,
+   "size": [
+    1.3,
+    0.7,
+    0.8
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "低い食卓。縁に子の歯形",
+   "use": "村の家、宿",
+   "count": 2,
+   "where": [
+    {
+     "v": "village_danran",
+     "L": [
+      2.0,
+      2.0
+     ]
+    },
+    {
+     "v": "hondo_ie_shizumi",
+     "L": [
+      179.0,
+      28.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "isu_small",
+   "priority": 1,
+   "size": [
+    0.32,
+    0.5,
+    0.32
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "子の椅子。戸口の方の脚だけ減る",
+   "use": "家族",
+   "count": 2,
+   "where": [
+    {
+     "v": "kojima_kai",
+     "L": [
+      30.6,
+      172.2
+     ]
+    },
+    {
+     "v": "village_danran",
+     "L": [
+      3.6,
+      3.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kai_small",
+   "priority": 1,
+   "size": [
+    0.14,
+    0.08,
+    1.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "子供の丈に切り直した櫂。切り口が新しい",
+   "use": "干潟の小さな棺の中",
+   "count": 1,
+   "where": [
+    {
+     "v": "flat_nami",
+     "L": [
+      8.1,
+      149.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tally_post",
+   "priority": 1,
+   "size": [
+    0.25,
+    1.7,
+    0.25
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "数の刻みを重ねた柱。一つ削り取ってある",
+   "use": "板を数えた人",
+   "count": 1,
+   "where": [
+    {
+     "v": "flat_kazoe",
+     "L": [
+      7.4,
+      103.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rope_rack",
+   "priority": 1,
+   "size": [
+    2.2,
+    1.7,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "十三本の釘に十二本の綱",
+   "use": "村の井戸端。鍵になる物",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_ido",
+     "L": [
+      -5.2,
+      28.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bell_rope",
+   "priority": 1,
+   "size": [
+    0.12,
+    2.2,
+    0.12
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "二つの高さで擦れた鐘の綱。上から下がる",
+   "use": "水見の鐘",
+   "count": 1,
+   "where": [
+    {
+     "v": "dan_futari",
+     "L": [
+      -6.6,
+      68.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kugi_bag",
+   "priority": 1,
+   "size": [
+    0.22,
+    0.2,
+    0.16
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "釘袋。口から三本のぞく",
+   "use": "父の戸",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_uchi",
+     "L": [
+      5.2,
+      27.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wheel",
+   "priority": 1,
+   "size": [
+    1.2,
+    0.25,
+    1.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "外れて倒れた車輪。輻が一本折れる",
+   "use": "浜の荷車",
+   "count": 1,
+   "where": [
+    {
+     "v": "beach_katawa",
+     "L": [
+      -5.2,
+      208.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flower_dry",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.12,
+    0.35
+   ],
+   "material": "thatch",
+   "look": "dry",
+   "wear": "茎を紐で括った枯れ花。頭が一方へ倒れる",
+   "use": "供えた所",
+   "count": 12,
+   "where": [
+    {
+     "v": "watari_sango",
+     "L": [
+      118.4,
+      -85.0
+     ]
+    },
+    {
+     "v": "watari_sango",
+     "L": [
+      120.8,
+      -85.0
+     ]
+    },
+    {
+     "v": "watari_oki_ne3",
+     "L": [
+      186.2,
+      -171.0
+     ]
+    },
+    {
+     "v": "okuriba_dai",
+     "L": [
+      65.0,
+      -83.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "helmet",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.28,
+    0.34
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "額の凹んだ兜。内側の布がはみ出る",
+   "use": "鎧を脱いだ者",
+   "count": 8,
+   "where": [
+    {
+     "v": "west_tana2",
+     "L": [
+      -67.8,
+      -2.8
+     ]
+    },
+    {
+     "v": "bluff_mon",
+     "L": [
+      6.4,
+      -33.6
+     ]
+    },
+    {
+     "v": "hondo_hidaka",
+     "L": [
+      149.0,
+      -24.0
+     ]
+    },
+    {
+     "v": "watari_oki_ne5",
+     "L": [
+      210.0,
+      -106.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tebukuro",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.07,
+    0.28
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "手袋一つ。指が曲がったまま固まる",
+   "use": "手を離した所",
+   "count": 8,
+   "where": [
+    {
+     "v": "okuriba_isu",
+     "L": [
+      68.8,
+      -71.2
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_i",
+     "L": [
+      96.6,
+      196.4
+     ]
+    },
+    {
+     "v": "okimi_noboru",
+     "L": [
+      -89.0,
+      39.4
+     ]
+    },
+    {
+     "v": "kitahama_hidarite",
+     "L": [
+      -31.4,
+      -177.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "firewood",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.4,
+    0.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "割り薪の束。切り口に刻み（名）",
+   "use": "火守の岩、灯台",
+   "count": 8,
+   "where": [
+    {
+     "v": "cathedral_daidokoro",
+     "L": [
+      35.4,
+      -94.0
+     ]
+    },
+    {
+     "v": "watari_toudai",
+     "L": [
+      136.2,
+      -123.0
+     ]
+    },
+    {
+     "v": "okuriba_nan3",
+     "L": [
+      59.6,
+      0.0
+     ]
+    },
+    {
+     "v": "kujira_shio_kama",
+     "L": [
+      -155.0,
+      5.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "moufu_small",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.14,
+    0.4
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "赤子の包み布。結び目が残る",
+   "use": "子が居た所",
+   "count": 7,
+   "where": [
+    {
+     "v": "seki_sekiban",
+     "L": [
+      -27.6,
+      42.8
+     ]
+    },
+    {
+     "v": "hitsu_kakoi",
+     "L": [
+      22.0,
+      58.8
+     ]
+    },
+    {
+     "v": "west_tana3",
+     "L": [
+      -59.2,
+      -17.8
+     ]
+    },
+    {
+     "v": "oki_n4",
+     "L": [
+      133.6,
+      161.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kuwa",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.14,
+    1.4
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "刃が半分に減った鍬",
+   "use": "畑と塩田",
+   "count": 7,
+   "where": [
+    {
+     "v": "village_hatake",
+     "L": [
+      -32.4,
+      17.0
+     ]
+    },
+    {
+     "v": "cathedral_suisha",
+     "L": [
+      -46.0,
+      -116.0
+     ]
+    },
+    {
+     "v": "watari_oki_ne4",
+     "L": [
+      197.4,
+      -137.0
+     ]
+    },
+    {
+     "v": "okuriba_nan2",
+     "L": [
+      57.6,
+      -33.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shell_row",
+   "priority": 2,
+   "size": [
+    1.1,
+    0.07,
+    0.3
+   ],
+   "material": "bone",
+   "look": "shell",
+   "wear": "大きさの順に並べた貝。途中で一つ抜ける",
+   "use": "子の遊び、数え",
+   "count": 7,
+   "where": [
+    {
+     "v": "village_ura",
+     "L": [
+      9.5,
+      39.9
+     ]
+    },
+    {
+     "v": "mika_kage",
+     "L": [
+      114.4,
+      61.6
+     ]
+    },
+    {
+     "v": "watari_oki_ne2",
+     "L": [
+      150.0,
+      -175.6
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_c",
+     "L": [
+      -56.4,
+      177.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "letter",
+   "priority": 2,
+   "size": [
+    0.24,
+    0.05,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "paper",
+   "wear": "折った手紙。石で押さえてある",
+   "use": "届かなかった言葉",
+   "count": 7,
+   "where": [
+    {
+     "v": "yagura_susoyumi",
+     "L": [
+      44.0,
+      109.2
+     ]
+    },
+    {
+     "v": "hondo_hidaka",
+     "L": [
+      149.4,
+      -21.0
+     ]
+    },
+    {
+     "v": "okimi_suso_s",
+     "L": [
+      -106.2,
+      71.0
+     ]
+    },
+    {
+     "v": "hondo_ashi_kago",
+     "L": [
+      145.4,
+      -9.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "candle",
+   "priority": 2,
+   "size": [
+    0.22,
+    0.16,
+    0.22
+   ],
+   "material": "bone",
+   "look": "wax",
+   "wear": "溶けて重なった蝋燭三本。流れは一方",
+   "use": "待った時間",
+   "count": 7,
+   "where": [
+    {
+     "v": "fune_machi",
+     "L": [
+      11.0,
+      96.6
+     ]
+    },
+    {
+     "v": "bluff_ohaka",
+     "L": [
+      -29.0,
+      -40.2
+     ]
+    },
+    {
+     "v": "cathedral_ura",
+     "L": [
+      9.6,
+      -147.4
+     ]
+    },
+    {
+     "v": "kujira_nishi_r",
+     "L": [
+      -170.4,
+      -159.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "uo_kago",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.6,
+    0.5
+   ],
+   "material": "thatch",
+   "look": "wicker",
+   "wear": "口の狭い魚籠。底に編み字の模様",
+   "use": "石干見の二人、蟹採り",
+   "count": 6,
+   "where": [
+    {
+     "v": "ishihimi_futakago",
+     "L": [
+      109.4,
+      -59.0
+     ]
+    },
+    {
+     "v": "ishihimi_futakago",
+     "L": [
+      109.4,
+      -57.4
+     ]
+    },
+    {
+     "v": "ishihimi_kaeri",
+     "L": [
+      141.4,
+      -75.8
+     ]
+    },
+    {
+     "v": "kitahama_kita_f",
+     "L": [
+      39.0,
+      -199.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hay",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.5,
+    0.7
+   ],
+   "material": "thatch",
+   "look": "dry",
+   "wear": "草の束。真ん中を縄で括る",
+   "use": "棺の敷草、家畜",
+   "count": 6,
+   "where": [
+    {
+     "v": "cathedral_kitaen",
+     "L": [
+      43.8,
+      -139.6
+     ]
+    },
+    {
+     "v": "yagura_nishiato",
+     "L": [
+      66.2,
+      99.6
+     ]
+    },
+    {
+     "v": "okuriba_kago_ie",
+     "L": [
+      83.0,
+      -47.0
+     ]
+    },
+    {
+     "v": "okuriba_kago_ie",
+     "L": [
+      80.2,
+      -46.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ito",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.28,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "糸巻き。糸の端が一本垂れる",
+   "use": "繕い、凧",
+   "count": 6,
+   "where": [
+    {
+     "v": "village_bukkyou",
+     "L": [
+      -20.8,
+      8.2
+     ]
+    },
+    {
+     "v": "shiomachi_nuno_h",
+     "L": [
+      -44.6,
+      127.6
+     ]
+    },
+    {
+     "v": "kitahama_kita_b",
+     "L": [
+      75.6,
+      -161.4
+     ]
+    },
+    {
+     "v": "minamise_nui",
+     "L": [
+      -93.4,
+      168.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "desk",
+   "priority": 2,
+   "size": [
+    1.1,
+    0.75,
+    0.6
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "脚を一本継いだ書き物机",
+   "use": "名を扱った所",
+   "count": 6,
+   "where": [
+    {
+     "v": "cathedral_shiryo",
+     "L": [
+      -33.6,
+      -139.0
+     ]
+    },
+    {
+     "v": "hondo_kago",
+     "L": [
+      220.0,
+      -53.0
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_g",
+     "L": [
+      59.0,
+      188.0
+     ]
+    },
+    {
+     "v": "hondo_e_hate",
+     "L": [
+      245.0,
+      -19.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pack",
+   "priority": 2,
+   "size": [
+    0.45,
+    0.4,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "背嚢。口が開き、紐が解けている",
+   "use": "荷を置いた所",
+   "count": 6,
+   "where": [
+    {
+     "v": "village_hebi",
+     "L": [
+      -44.4,
+      -3.8
+     ]
+    },
+    {
+     "v": "west_hikikaeshi",
+     "L": [
+      -31.4,
+      -31.2
+     ]
+    },
+    {
+     "v": "cathedral_shimai",
+     "L": [
+      56.4,
+      -120.4
+     ]
+    },
+    {
+     "v": "hondo_hidaka",
+     "L": [
+      150.4,
+      -21.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mokushi_board",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.9,
+    0.06
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "絵を彫った木札。絵は櫛・椀・釘袋・櫂の四面替え",
+   "use": "北の汀。名の代わり",
+   "count": 6,
+   "where": [
+    {
+     "v": "village_hitsugiya",
+     "L": [
+      -24.6,
+      41.6
+     ]
+    },
+    {
+     "v": "kitahama_hidarite",
+     "L": [
+      -35.0,
+      -178.6
+     ]
+    },
+    {
+     "v": "kitahama_kita_e",
+     "L": [
+      6.0,
+      -206.0
+     ]
+    },
+    {
+     "v": "kitahama_se_a",
+     "L": [
+      -10.6,
+      -228.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "salt_bag",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.45,
+    0.35
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "口を縛った塩袋。底に白い滲み",
+   "use": "塩焚き浜",
+   "count": 6,
+   "where": [
+    {
+     "v": "kujira_shio_kama",
+     "L": [
+      -147.0,
+      9.4
+     ]
+    },
+    {
+     "v": "kujira_en_den",
+     "L": [
+      -161.0,
+      23.0
+     ]
+    },
+    {
+     "v": "kujira_kajitsu",
+     "L": [
+      -120.2,
+      -4.0
+     ]
+    },
+    {
+     "v": "kujira_nishi_p",
+     "L": [
+      -126.0,
+      -200.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tenbin",
+   "priority": 2,
+   "size": [
+    1.7,
+    0.12,
+    0.12
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "天秤棒。真ん中が肩の形に減る",
+   "use": "運んだ人",
+   "count": 6,
+   "where": [
+    {
+     "v": "west_bell_michi",
+     "L": [
+      -40.8,
+      -57.0
+     ]
+    },
+    {
+     "v": "yagura_minamisuso",
+     "L": [
+      61.0,
+      146.0
+     ]
+    },
+    {
+     "v": "mika_suna_e",
+     "L": [
+      69.6,
+      42.8
+     ]
+    },
+    {
+     "v": "hondo_norimono",
+     "L": [
+      175.0,
+      -6.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "uki",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.18,
+    0.35
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "焼き印のある浮き三つを紐で",
+   "use": "漁の跡",
+   "count": 6,
+   "where": [
+    {
+     "v": "village_ryoshi",
+     "L": [
+      -11.8,
+      31.0
+     ]
+    },
+    {
+     "v": "yagura_minamisuso",
+     "L": [
+      67.0,
+      143.0
+     ]
+    },
+    {
+     "v": "kujira_nishi_w",
+     "L": [
+      -112.4,
+      -102.6
+     ]
+    },
+    {
+     "v": "kitahama_kita_f",
+     "L": [
+      38.4,
+      -198.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nuno_long",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.15,
+    5.0
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "砂に長く流れた布。皺が波の向きに固まる",
+   "use": "視線を先へ引く",
+   "count": 5,
+   "where": [
+    {
+     "v": "oki_n9",
+     "L": [
+      150.0,
+      138.0
+     ]
+    },
+    {
+     "v": "kujira_me",
+     "L": [
+      -127.0,
+      -56.6
+     ]
+    },
+    {
+     "v": "shiomachi_nuno_h",
+     "L": [
+      -48.0,
+      130.2
+     ]
+    },
+    {
+     "v": "okimi_suso_w",
+     "L": [
+      -139.0,
+      68.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stone_carry",
+   "priority": 2,
+   "size": [
+    1.0,
+    0.45,
+    0.9
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "石を載せた運び板。縄が掛かったまま",
+   "use": "石を運んだ人",
+   "count": 5,
+   "where": [
+    {
+     "v": "beach_ishidan",
+     "L": [
+      7.4,
+      182.6
+     ]
+    },
+    {
+     "v": "flat_sando",
+     "L": [
+      -0.6,
+      171.4
+     ]
+    },
+    {
+     "v": "hitsu_oya_ishi",
+     "L": [
+      15.0,
+      67.2
+     ]
+    },
+    {
+     "v": "bluff_kuzure",
+     "L": [
+      -16.2,
+      -34.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "salt_crust",
+   "priority": 2,
+   "size": [
+    1.8,
+    0.07,
+    1.5
+   ],
+   "material": "salt",
+   "look": "salt",
+   "wear": "乾いた塩の皮。縁が反る",
+   "use": "塩田、畑",
+   "count": 5,
+   "where": [
+    {
+     "v": "village_hatake",
+     "L": [
+      -34.0,
+      17.0
+     ]
+    },
+    {
+     "v": "mika_suna_e",
+     "L": [
+      68.0,
+      42.0
+     ]
+    },
+    {
+     "v": "watari_oki_ne4",
+     "L": [
+      196.0,
+      -137.0
+     ]
+    },
+    {
+     "v": "kujira_en_den",
+     "L": [
+      -166.0,
+      20.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bell_small",
+   "priority": 2,
+   "size": [
+    0.12,
+    0.16,
+    0.12
+   ],
+   "material": "iron",
+   "look": "bronze",
+   "wear": "家畜の鈴。舌が無い",
+   "use": "山羊、羊",
+   "count": 5,
+   "where": [
+    {
+     "v": "kujira_nishi_z",
+     "L": [
+      -83.0,
+      -61.2
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_b",
+     "L": [
+      -77.0,
+      193.4
+     ]
+    },
+    {
+     "v": "kitahama_kita_h",
+     "L": [
+      44.0,
+      -156.4
+     ]
+    },
+    {
+     "v": "hondo_e_soko",
+     "L": [
+      94.4,
+      -6.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fish_bone",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.04,
+    0.16
+   ],
+   "material": "bone",
+   "look": "bone",
+   "wear": "きれいに食べた魚の骨。頭が揃う",
+   "use": "分け合った跡",
+   "count": 5,
+   "where": [
+    {
+     "v": "ishihimi_futakago",
+     "L": [
+      121.0,
+      -57.0
+     ]
+    },
+    {
+     "v": "ishihimi_mizuhiki",
+     "L": [
+      125.0,
+      -33.2
+     ]
+    },
+    {
+     "v": "okimi_ura_oka",
+     "L": [
+      -109.2,
+      19.0
+     ]
+    },
+    {
+     "v": "watari_ne_c",
+     "L": [
+      44.6,
+      -232.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wedge",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.15,
+    0.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "楔三本。頭が潰れる",
+   "use": "割った所",
+   "count": 5,
+   "where": [
+    {
+     "v": "cathedral_tou",
+     "L": [
+      28.8,
+      -125.2
+     ]
+    },
+    {
+     "v": "hondo_hashi",
+     "L": [
+      150.0,
+      18.6
+     ]
+    },
+    {
+     "v": "hondo_tetsu",
+     "L": [
+      147.0,
+      51.4
+     ]
+    },
+    {
+     "v": "kitahama_se_c",
+     "L": [
+      -79.0,
+      -224.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shoi_frame",
+   "priority": 2,
+   "size": [
+    0.6,
+    1.2,
+    0.45
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "背負い子。背の当たる所に布",
+   "use": "石負いの一家",
+   "count": 4,
+   "where": [
+    {
+     "v": "mika_futatsu",
+     "L": [
+      99.6,
+      54.4
+     ]
+    },
+    {
+     "v": "mika_tane",
+     "L": [
+      82.0,
+      34.0
+     ]
+    },
+    {
+     "v": "mika_ashiato",
+     "L": [
+      46.8,
+      92.0
+     ]
+    },
+    {
+     "v": "kitase_nishihate",
+     "L": [
+      -111.4,
+      -225.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "medicine_box",
+   "priority": 2,
+   "size": [
+    0.45,
+    0.25,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "仕切りのある薬箱。空の仕切りが目立つ",
+   "use": "薬師、船医",
+   "count": 4,
+   "where": [
+    {
+     "v": "west_tana1",
+     "L": [
+      -66.2,
+      17.8
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_a",
+     "L": [
+      -109.6,
+      176.2
+     ]
+    },
+    {
+     "v": "mika_nimotsu_m",
+     "L": [
+      78.4,
+      50.8
+     ]
+    },
+    {
+     "v": "kujira_michi_yo",
+     "L": [
+      -111.6,
+      -40.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cradle",
+   "priority": 2,
+   "size": [
+    0.8,
+    0.6,
+    0.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "揺り籠。片側の脚だけ減る",
+   "use": "赤子",
+   "count": 4,
+   "where": [
+    {
+     "v": "dan_ami",
+     "L": [
+      -12.8,
+      62.8
+     ]
+    },
+    {
+     "v": "west_tana3",
+     "L": [
+      -59.6,
+      -18.6
+     ]
+    },
+    {
+     "v": "watari_toudai",
+     "L": [
+      138.4,
+      -123.4
+     ]
+    },
+    {
+     "v": "kujira_nishi_q",
+     "L": [
+      -139.2,
+      -171.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "seed_bag",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.35,
+    0.25
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "口を縛った種袋。種が数粒こぼれる",
+   "use": "畑",
+   "count": 4,
+   "where": [
+    {
+     "v": "village_hatake",
+     "L": [
+      -30.4,
+      18.8
+     ]
+    },
+    {
+     "v": "watari_oki_ne4",
+     "L": [
+      199.6,
+      -136.0
+     ]
+    },
+    {
+     "v": "okuriba_nan2",
+     "L": [
+      53.0,
+      -35.8
+     ]
+    },
+    {
+     "v": "kujira_nishi_x",
+     "L": [
+      -79.6,
+      -89.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tally_board",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.9,
+    0.08
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "刻みを並べた板。最後の刻みだけ深い",
+   "use": "番人",
+   "count": 4,
+   "where": [
+    {
+     "v": "beach_saku",
+     "L": [
+      15.0,
+      192.9
+     ]
+    },
+    {
+     "v": "mika_ona",
+     "L": [
+      72.4,
+      64.6
+     ]
+    },
+    {
+     "v": "hondo_kawari",
+     "L": [
+      129.0,
+      47.6
+     ]
+    },
+    {
+     "v": "bluff_fuda_kabe",
+     "L": [
+      8.4,
+      -40.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pole_flag",
+   "priority": 2,
+   "size": [
+    0.3,
+    2.8,
+    0.6
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "竿の先に色布。布は海の側へ",
+   "use": "目印",
+   "count": 4,
+   "where": [
+    {
+     "v": "oki_n8",
+     "L": [
+      163.6,
+      113.0
+     ]
+    },
+    {
+     "v": "watari_oki_ne7",
+     "L": [
+      196.4,
+      -69.4
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_h",
+     "L": [
+      55.8,
+      165.6
+     ]
+    },
+    {
+     "v": "shiomachi_tomaru",
+     "L": [
+      -106.4,
+      90.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "spear_leaning",
+   "priority": 2,
+   "size": [
+    0.3,
+    1.9,
+    0.8
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "石へ立て掛けた槍。刃に布",
+   "use": "手放した武器",
+   "count": 4,
+   "where": [
+    {
+     "v": "beach_saku",
+     "L": [
+      15.3,
+      193.0
+     ]
+    },
+    {
+     "v": "bluff_mon",
+     "L": [
+      7.4,
+      -33.0
+     ]
+    },
+    {
+     "v": "watari_oki_ne5",
+     "L": [
+      210.6,
+      -107.0
+     ]
+    },
+    {
+     "v": "kitase_kita_guchi",
+     "L": [
+      -2.0,
+      -244.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ribbon",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.04,
+    0.12
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "三つ編みの紐。一房だけ白い",
+   "use": "並んだ家族、花婿",
+   "count": 4,
+   "where": [
+    {
+     "v": "bluff_retsu",
+     "L": [
+      -5.8,
+      -46.0
+     ]
+    },
+    {
+     "v": "okuriba_nan5",
+     "L": [
+      49.4,
+      -14.0
+     ]
+    },
+    {
+     "v": "hondo_nagabitsu",
+     "L": [
+      168.4,
+      1.8
+     ]
+    },
+    {
+     "v": "minamise_nagori",
+     "L": [
+      -78.4,
+      150.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clothes_small",
+   "priority": 2,
+   "size": [
+    0.42,
+    0.1,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "子の服。袖が無い",
+   "use": "老女、旅の一家",
+   "count": 4,
+   "where": [
+    {
+     "v": "village_bukkyou",
+     "L": [
+      -20.2,
+      9.2
+     ]
+    },
+    {
+     "v": "west_one",
+     "L": [
+      -32.0,
+      50.6
+     ]
+    },
+    {
+     "v": "yagura_higashisuso",
+     "L": [
+      86.6,
+      114.0
+     ]
+    },
+    {
+     "v": "oki_n2",
+     "L": [
+      128.4,
+      136.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hishaku",
+   "priority": 2,
+   "size": [
+    0.12,
+    0.1,
+    0.55
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "柄の割れた柄杓",
+   "use": "水盤、泉",
+   "count": 4,
+   "where": [
+    {
+     "v": "west_bell_suiban",
+     "L": [
+      -21.6,
+      -54.0
+     ]
+    },
+    {
+     "v": "cathedral_tanima",
+     "L": [
+      56.0,
+      -62.4
+     ]
+    },
+    {
+     "v": "watari_funaba",
+     "L": [
+      113.6,
+      -110.8
+     ]
+    },
+    {
+     "v": "minamise_hamabe",
+     "L": [
+      -30.2,
+      207.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "horn",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.24,
+    0.6
+   ],
+   "material": "iron",
+   "look": "bronze",
+   "wear": "凹んだ角笛。口金だけ光る",
+   "use": "楽師、見張り",
+   "count": 4,
+   "where": [
+    {
+     "v": "bluff_tounoma",
+     "L": [
+      -16.8,
+      -43.0
+     ]
+    },
+    {
+     "v": "watari_oki_ne6",
+     "L": [
+      117.0,
+      -134.4
+     ]
+    },
+    {
+     "v": "kujira_nishi_ue",
+     "L": [
+      -87.4,
+      -33.6
+     ]
+    },
+    {
+     "v": "kujira_kakeru",
+     "L": [
+      -95.6,
+      -12.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ink",
+   "priority": 2,
+   "size": [
+    0.22,
+    0.12,
+    0.16
+   ],
+   "material": "stone",
+   "look": "clay",
+   "wear": "空の墨壺と筆",
+   "use": "書いた者",
+   "count": 4,
+   "where": [
+    {
+     "v": "cathedral_shiryo",
+     "L": [
+      -33.6,
+      -139.0
+     ]
+    },
+    {
+     "v": "hondo_kago",
+     "L": [
+      220.0,
+      -53.2
+     ]
+    },
+    {
+     "v": "nishi_nw_c",
+     "L": [
+      -229.4,
+      -65.0
+     ]
+    },
+    {
+     "v": "okuriba_kazu",
+     "L": [
+      100.0,
+      -85.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kutsu_big",
+   "priority": 2,
+   "size": [
+    0.42,
+    0.15,
+    0.46
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "底が抜けかけた大きな草鞋",
+   "use": "石負いの跡",
+   "count": 3,
+   "where": [
+    {
+     "v": "mika_kuchi",
+     "L": [
+      121.0,
+      36.0
+     ]
+    },
+    {
+     "v": "mika_mizo",
+     "L": [
+      58.8,
+      76.2
+     ]
+    },
+    {
+     "v": "mika_ashiato",
+     "L": [
+      44.6,
+      92.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "oke_broken",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.35,
+    0.6
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "側板が三枚外れて開いた桶",
+   "use": "使うのをやめた所",
+   "count": 3,
+   "where": [
+    {
+     "v": "village_ido",
+     "L": [
+      -4.8,
+      32.2
+     ]
+    },
+    {
+     "v": "west_bell_suiban",
+     "L": [
+      -27.4,
+      -53.6
+     ]
+    },
+    {
+     "v": "cathedral_tanima",
+     "L": [
+      57.8,
+      -62.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "basket",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.3,
+    0.45
+   ],
+   "material": "thatch",
+   "look": "wicker",
+   "wear": "浅い笊。縁が一か所抜ける",
+   "use": "貝と網の針",
+   "count": 3,
+   "where": [
+    {
+     "v": "beach_fune_ie",
+     "L": [
+      -18.8,
+      200.8
+     ]
+    },
+    {
+     "v": "flat_hi",
+     "L": [
+      -12.8,
+      108.0
+     ]
+    },
+    {
+     "v": "kujira_nishi_iwa",
+     "L": [
+      -108.6,
+      -67.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "glove_pair",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.07,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "紐で繋いだ手袋一組",
+   "use": "綱引き",
+   "count": 3,
+   "where": [
+    {
+     "v": "okuriba_saka",
+     "L": [
+      88.0,
+      -77.4
+     ]
+    },
+    {
+     "v": "okuriba_kyuukei",
+     "L": [
+      60.8,
+      -67.6
+     ]
+    },
+    {
+     "v": "okuriba_kyuukei",
+     "L": [
+      59.8,
+      -67.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bin_row",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.24,
+    0.12
+   ],
+   "material": "ice",
+   "look": "glass",
+   "wear": "薬瓶五本。二本は伏せ、一本は栓あり",
+   "use": "薬師",
+   "count": 3,
+   "where": [
+    {
+     "v": "west_tana1",
+     "L": [
+      -65.6,
+      19.4
+     ]
+    },
+    {
+     "v": "mika_nimotsu_m",
+     "L": [
+      79.0,
+      50.4
+     ]
+    },
+    {
+     "v": "kujira_michi_yo",
+     "L": [
+      -112.4,
+      -40.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "drum",
+   "priority": 2,
+   "size": [
+    0.55,
+    0.6,
+    0.55
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "太鼓。皮の片側が破れる",
+   "use": "合図と祭り",
+   "count": 3,
+   "where": [
+    {
+     "v": "watari_oki_ne6",
+     "L": [
+      118.2,
+      -134.0
+     ]
+    },
+    {
+     "v": "shiomachi_taiko",
+     "L": [
+      -110.2,
+      124.4
+     ]
+    },
+    {
+     "v": "shiomachi_kazari",
+     "L": [
+      -134.4,
+      154.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shoe_row",
+   "priority": 2,
+   "size": [
+    1.6,
+    0.12,
+    0.32
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "履物を六足、踵を揃えて並べた列。一足だけ向きが逆",
+   "use": "宿の戸口、靴を預かる少年",
+   "count": 3,
+   "where": [
+    {
+     "v": "village_tomari",
+     "L": [
+      -3.4,
+      46.8
+     ]
+    },
+    {
+     "v": "cathedral_kutsu",
+     "L": [
+      -33.6,
+      -80.8
+     ]
+    },
+    {
+     "v": "hondo_fune_mono",
+     "L": [
+      205.6,
+      -38.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "plank_single",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.1,
+    2.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "一枚の渡り板。割れ目が斜めに走る",
+   "use": "橋と道",
+   "count": 3,
+   "where": [
+    {
+     "v": "flat_sando",
+     "L": [
+      5.2,
+      161.0
+     ]
+    },
+    {
+     "v": "hondo_hikigire",
+     "L": [
+      182.4,
+      -19.0
+     ]
+    },
+    {
+     "v": "hondo_hikigire",
+     "L": [
+      186.0,
+      -18.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pulley",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.55,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "滑車。綱の溝が片減り",
+   "use": "塔、崖",
+   "count": 3,
+   "where": [
+    {
+     "v": "cathedral_tou",
+     "L": [
+      28.0,
+      -131.0
+     ]
+    },
+    {
+     "v": "okuriba_nan4",
+     "L": [
+      40.6,
+      16.4
+     ]
+    },
+    {
+     "v": "bluff_hari",
+     "L": [
+      13.0,
+      -60.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "quiver",
+   "priority": 2,
+   "size": [
+    0.2,
+    0.75,
+    0.2
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "倒れかけた矢筒。残り一本",
+   "use": "射手",
+   "count": 3,
+   "where": [
+    {
+     "v": "fune_migi",
+     "L": [
+      37.8,
+      105.8
+     ]
+    },
+    {
+     "v": "bluff_kuzure2",
+     "L": [
+      18.6,
+      -35.6
+     ]
+    },
+    {
+     "v": "yagura_yaguchi",
+     "L": [
+      54.6,
+      115.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kushi",
+   "priority": 2,
+   "size": [
+    0.14,
+    0.02,
+    0.06
+   ],
+   "material": "bone",
+   "look": "bone",
+   "wear": "歯の二本欠けた櫛",
+   "use": "髪を梳いた所",
+   "count": 3,
+   "where": [
+    {
+     "v": "seki_koushi",
+     "L": [
+      -12.8,
+      49.2
+     ]
+    },
+    {
+     "v": "shiomachi_kagami",
+     "L": [
+      -73.4,
+      144.8
+     ]
+    },
+    {
+     "v": "okimi_suso_w",
+     "L": [
+      -136.6,
+      67.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clothes",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.14,
+    0.5
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "畳んだ上衣。袖が内側",
+   "use": "脱いだ者",
+   "count": 3,
+   "where": [
+    {
+     "v": "watari_oki_ne",
+     "L": [
+      159.4,
+      -150.6
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_i",
+     "L": [
+      99.4,
+      197.0
+     ]
+    },
+    {
+     "v": "kitahama_kaeru",
+     "L": [
+      59.3,
+      -166.5
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pot_big",
+   "priority": 2,
+   "size": [
+    1.1,
+    0.8,
+    1.1
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "大鍋。底に指ほどの穴",
+   "use": "炊き出し、鯨の脂",
+   "count": 3,
+   "where": [
+    {
+     "v": "cathedral_daidokoro",
+     "L": [
+      39.0,
+      -95.4
+     ]
+    },
+    {
+     "v": "kujira_nabe",
+     "L": [
+      -150.0,
+      -26.6
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_c",
+     "L": [
+      -58.0,
+      176.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ladle",
+   "priority": 2,
+   "size": [
+    0.1,
+    0.06,
+    0.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "柄の焦げた杓子",
+   "use": "台所",
+   "count": 3,
+   "where": [
+    {
+     "v": "cathedral_daidokoro",
+     "L": [
+      39.8,
+      -95.8
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_c",
+     "L": [
+      -58.8,
+      177.0
+     ]
+    },
+    {
+     "v": "kujira_michi_yo",
+     "L": [
+      -112.0,
+      -39.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hocho",
+   "priority": 2,
+   "size": [
+    0.05,
+    0.03,
+    0.35
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "研ぎ減った包丁",
+   "use": "干し場、鯨",
+   "count": 3,
+   "where": [
+    {
+     "v": "village_gake",
+     "L": [
+      40.2,
+      -5.4
+     ]
+    },
+    {
+     "v": "oki_n4",
+     "L": [
+      135.4,
+      163.0
+     ]
+    },
+    {
+     "v": "kujira_honemichi",
+     "L": [
+      -143.6,
+      -47.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "herb",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.35,
+    0.4
+   ],
+   "material": "thatch",
+   "look": "dry",
+   "wear": "石の間に一株だけ残る薬草",
+   "use": "老僧",
+   "count": 3,
+   "where": [
+    {
+     "v": "cathedral_suisha",
+     "L": [
+      -44.0,
+      -117.6
+     ]
+    },
+    {
+     "v": "kujira_nishi_x",
+     "L": [
+      -82.0,
+      -90.4
+     ]
+    },
+    {
+     "v": "kujira_nishi_t",
+     "L": [
+      -102.0,
+      -147.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lute",
+   "priority": 2,
+   "size": [
+    0.38,
+    0.14,
+    1.0
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "弦の無い琵琶。胴に煤",
+   "use": "歌い手、楽団",
+   "count": 3,
+   "where": [
+    {
+     "v": "cathedral_mado",
+     "L": [
+      -54.4,
+      -88.6
+     ]
+    },
+    {
+     "v": "watari_oki_ne6",
+     "L": [
+      116.0,
+      -134.6
+     ]
+    },
+    {
+     "v": "shiomachi_mi_tsuka",
+     "L": [
+      -66.6,
+      68.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "knot_cord",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.9,
+    0.08
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "結び目を並べた紐。上の棒から下がる",
+   "use": "話の数、棺の数",
+   "count": 3,
+   "where": [
+    {
+     "v": "kitahama_kita_a",
+     "L": [
+      44.0,
+      -177.4
+     ]
+    },
+    {
+     "v": "hondo_haka_hondo",
+     "L": [
+      235.6,
+      -82.4
+     ]
+    },
+    {
+     "v": "kitase_kita_guchi",
+     "L": [
+      4.0,
+      -243.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rope_ring",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.08,
+    0.35
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "内側へほどけた綱の輪",
+   "use": "命綱、手首の輪",
+   "count": 3,
+   "where": [
+    {
+     "v": "oki_n6",
+     "L": [
+      88.0,
+      168.6
+     ]
+    },
+    {
+     "v": "oki_n6",
+     "L": [
+      88.2,
+      167.4
+     ]
+    },
+    {
+     "v": "kujira_nishi_y",
+     "L": [
+      -85.4,
+      -121.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "key_ring",
+   "priority": 2,
+   "size": [
+    0.18,
+    0.04,
+    0.18
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "十三本の鍵束",
+   "use": "村の番、宿",
+   "count": 3,
+   "where": [
+    {
+     "v": "village_kagi",
+     "L": [
+      23.0,
+      20.4
+     ]
+    },
+    {
+     "v": "oki_n8",
+     "L": [
+      162.0,
+      112.0
+     ]
+    },
+    {
+     "v": "hondo_ie_shizumi",
+     "L": [
+      178.4,
+      29.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "isu",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.95,
+    0.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "卓へ伏せられる椅子。脚に継ぎ",
+   "use": "宿、楽師",
+   "count": 3,
+   "where": [
+    {
+     "v": "bluff_tounoma",
+     "L": [
+      -19.6,
+      -43.2
+     ]
+    },
+    {
+     "v": "hondo_ie_shizumi",
+     "L": [
+      179.0,
+      28.2
+     ]
+    },
+    {
+     "v": "nishi_nw_c",
+     "L": [
+      -229.6,
+      -66.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shelf",
+   "priority": 2,
+   "size": [
+    1.5,
+    1.7,
+    0.4
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "棚。一段だけ埃が無い",
+   "use": "荷の預かり、写本",
+   "count": 3,
+   "where": [
+    {
+     "v": "village_shouko",
+     "L": [
+      31.8,
+      -14.8
+     ]
+    },
+    {
+     "v": "cathedral_shiryo",
+     "L": [
+      -35.4,
+      -139.0
+     ]
+    },
+    {
+     "v": "ishihimi_koya",
+     "L": [
+      99.8,
+      -56.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tazuna",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.1,
+    0.9
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "輪に結んだ手綱",
+   "use": "御者、商人、農夫",
+   "count": 3,
+   "where": [
+    {
+     "v": "cathedral_kitaen",
+     "L": [
+      45.2,
+      -145.4
+     ]
+    },
+    {
+     "v": "oki_n9",
+     "L": [
+      154.0,
+      139.0
+     ]
+    },
+    {
+     "v": "shiomachi_ushi",
+     "L": [
+      -102.0,
+      155.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wara",
+   "priority": 2,
+   "size": [
+    1.0,
+    0.18,
+    1.7
+   ],
+   "material": "thatch",
+   "look": "dry",
+   "wear": "人の形に窪んだ藁",
+   "use": "土間、鐘の詰め物",
+   "count": 3,
+   "where": [
+    {
+     "v": "village_tomari",
+     "L": [
+      -6.8,
+      44.6
+     ]
+    },
+    {
+     "v": "shiomachi_himori",
+     "L": [
+      -80.4,
+      119.0
+     ]
+    },
+    {
+     "v": "kitahama_se_c",
+     "L": [
+      -78.0,
+      -225.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wan_small",
+   "priority": 2,
+   "size": [
+    0.12,
+    0.07,
+    0.12
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "子供の椀。縁に歯の跡",
+   "use": "堰番の舟",
+   "count": 2,
+   "where": [
+    {
+     "v": "seki_sekiban",
+     "L": [
+      -28.2,
+      42.0
+     ]
+    },
+    {
+     "v": "west_tana3",
+     "L": [
+      -57.6,
+      -16.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lamp_broken",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.25,
+    0.4
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "枠が潰れ、硝子が前へ散った灯",
+   "use": "落ちた所",
+   "count": 2,
+   "where": [
+    {
+     "v": "village_kagi",
+     "L": [
+      23.6,
+      23.0
+     ]
+    },
+    {
+     "v": "kitahama_tobari",
+     "L": [
+      71.0,
+      -139.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fish_rack",
+   "priority": 2,
+   "size": [
+    1.8,
+    1.5,
+    0.6
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "魚の干し棚。上段だけ空",
+   "use": "干した女、二人の漁師",
+   "count": 2,
+   "where": [
+    {
+     "v": "village_gake",
+     "L": [
+      42.8,
+      -2.0
+     ]
+    },
+    {
+     "v": "ishihimi_koya",
+     "L": [
+      105.4,
+      -59.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sara",
+   "priority": 2,
+   "size": [
+    0.24,
+    0.04,
+    0.24
+   ],
+   "material": "stone",
+   "look": "clay",
+   "wear": "欠けた皿",
+   "use": "供え",
+   "count": 2,
+   "where": [
+    {
+     "v": "village_gake",
+     "L": [
+      43.6,
+      -1.0
+     ]
+    },
+    {
+     "v": "okimi_ura_oka",
+     "L": [
+      -108.8,
+      18.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nokogiri",
+   "priority": 2,
+   "size": [
+    0.14,
+    0.05,
+    0.7
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "歯が二つ欠けた鋸",
+   "use": "船を剥がした所",
+   "count": 2,
+   "where": [
+    {
+     "v": "flat_senin",
+     "L": [
+      19.8,
+      148.4
+     ]
+    },
+    {
+     "v": "village_hitsugiya",
+     "L": [
+      -23.6,
+      40.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kanna",
+   "priority": 2,
+   "size": [
+    0.24,
+    0.1,
+    0.08
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "鉋。刃だけ錆びていない",
+   "use": "船大工",
+   "count": 2,
+   "where": [
+    {
+     "v": "flat_ho_ita",
+     "L": [
+      12.1,
+      132.0
+     ]
+    },
+    {
+     "v": "kujira_nishi_u",
+     "L": [
+      -120.0,
+      -126.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rod",
+   "priority": 2,
+   "size": [
+    0.1,
+    0.12,
+    2.8
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "釣り竿。糸が巻いてある",
+   "use": "北東の瀬",
+   "count": 2,
+   "where": [
+    {
+     "v": "watari_ne_a",
+     "L": [
+      90.0,
+      -221.4
+     ]
+    },
+    {
+     "v": "watari_ne_a",
+     "L": [
+      94.0,
+      -221.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "arrow_ground",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "地に立つ矢三本。向きが揃う",
+   "use": "射た先",
+   "count": 2,
+   "where": [
+    {
+     "v": "bluff_kuzure2",
+     "L": [
+      22.0,
+      -29.6
+     ]
+    },
+    {
+     "v": "yagura_susoyumi",
+     "L": [
+      44.0,
+      109.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bow",
+   "priority": 2,
+   "size": [
+    0.14,
+    0.08,
+    1.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "弦の外れた弓",
+   "use": "射手",
+   "count": 2,
+   "where": [
+    {
+     "v": "bluff_kuzure2",
+     "L": [
+      17.4,
+      -30.4
+     ]
+    },
+    {
+     "v": "yagura_yaguchi",
+     "L": [
+      54.0,
+      115.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shield",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.14,
+    0.8
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "伏せた盾。内側の革に指の跡",
+   "use": "護衛",
+   "count": 2,
+   "where": [
+    {
+     "v": "cathedral_katana",
+     "L": [
+      -41.6,
+      -99.4
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_e",
+     "L": [
+      -30.8,
+      181.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tomegu",
+   "priority": 2,
+   "size": [
+    0.12,
+    0.03,
+    0.1
+   ],
+   "material": "iron",
+   "look": "bronze",
+   "wear": "割れた留め具の片方",
+   "use": "母、司教。二か所で同じ形",
+   "count": 2,
+   "where": [
+    {
+     "v": "hitsu_kakoi",
+     "L": [
+      20.5,
+      59.4
+     ]
+    },
+    {
+     "v": "west_bell_koromo",
+     "L": [
+      -29.2,
+      -70.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "makura",
+   "priority": 2,
+   "size": [
+    0.45,
+    0.14,
+    0.26
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "枕。真ん中からずれた窪み",
+   "use": "渡し守",
+   "count": 2,
+   "where": [
+    {
+     "v": "watari_wan",
+     "L": [
+      102.6,
+      -104.0
+     ]
+    },
+    {
+     "v": "watari_minatohi",
+     "L": [
+      105.2,
+      -88.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "furoshiki",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.24,
+    0.4
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "結び目の立つ包み",
+   "use": "弁当",
+   "count": 2,
+   "where": [
+    {
+     "v": "mika_mizo",
+     "L": [
+      56.6,
+      75.6
+     ]
+    },
+    {
+     "v": "okimi_nakaba",
+     "L": [
+      -113.0,
+      55.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kama",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.05,
+    0.4
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "草刈り鎌",
+   "use": "草刈り、庭師",
+   "count": 2,
+   "where": [
+    {
+     "v": "okuriba_kago_ie",
+     "L": [
+      81.0,
+      -44.2
+     ]
+    },
+    {
+     "v": "kitahama_kita_d",
+     "L": [
+      -28.6,
+      -158.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kumade",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.08,
+    1.1
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "歯の抜けた熊手",
+   "use": "貝拾い",
+   "count": 2,
+   "where": [
+    {
+     "v": "west_umibe_w",
+     "L": [
+      -90.6,
+      3.4
+     ]
+    },
+    {
+     "v": "ishihimi_mizuhiki",
+     "L": [
+      124.8,
+      -35.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "broom",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.14,
+    1.3
+   ],
+   "material": "thatch",
+   "look": "dry",
+   "wear": "先が斜めに減った箒",
+   "use": "社、庭",
+   "count": 2,
+   "where": [
+    {
+     "v": "kujira_nishi_v",
+     "L": [
+      -138.6,
+      -91.4
+     ]
+    },
+    {
+     "v": "kitahama_kita_d",
+     "L": [
+      -29.2,
+      -160.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scarecrow",
+   "priority": 2,
+   "size": [
+    1.2,
+    1.8,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "腕の片方が下がった案山子。上衣は兵の物",
+   "use": "畑",
+   "count": 2,
+   "where": [
+    {
+     "v": "village_hatake",
+     "L": [
+      -35.4,
+      16.6
+     ]
+    },
+    {
+     "v": "okuriba_nan2",
+     "L": [
+      60.6,
+      -33.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kite",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.1,
+    1.1
+   ],
+   "material": "cloth",
+   "look": "paper",
+   "wear": "骨の一本折れた凧。尾が長い",
+   "use": "崖の兄弟",
+   "count": 2,
+   "where": [
+    {
+     "v": "kitahama_kita_b",
+     "L": [
+      75.0,
+      -160.6
+     ]
+    },
+    {
+     "v": "kitahama_gake_n",
+     "L": [
+      87.4,
+      -144.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "coin_spill",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.03,
+    0.4
+   ],
+   "material": "iron",
+   "look": "bronze",
+   "wear": "日付の側を上に揃えた銭",
+   "use": "渡し賃、捨てた金",
+   "count": 2,
+   "where": [
+    {
+     "v": "oki_n3",
+     "L": [
+      136.2,
+      148.4
+     ]
+    },
+    {
+     "v": "shiomachi_ryoukin",
+     "L": [
+      -129.0,
+      94.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hatch",
+   "priority": 2,
+   "size": [
+    1.2,
+    0.2,
+    1.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "船の上げ蓋。輪が付く",
+   "use": "解いた船",
+   "count": 2,
+   "where": [
+    {
+     "v": "flat_senin",
+     "L": [
+      28.0,
+      155.0
+     ]
+    },
+    {
+     "v": "west_hune_kake",
+     "L": [
+      -56.0,
+      36.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kaji",
+   "priority": 2,
+   "size": [
+    1.1,
+    1.7,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "縛られた舵。切ったまま",
+   "use": "船頭、水先",
+   "count": 2,
+   "where": [
+    {
+     "v": "west_hune_kake",
+     "L": [
+      -54.0,
+      34.6
+     ]
+    },
+    {
+     "v": "hondo_oreta",
+     "L": [
+      184.0,
+      87.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "trunk",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.5,
+    0.5
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "旅の鞄。留め金の片方が開く",
+   "use": "老夫婦、司教",
+   "count": 2,
+   "where": [
+    {
+     "v": "west_bell_koromo",
+     "L": [
+      -32.0,
+      -69.2
+     ]
+    },
+    {
+     "v": "shiomachi_kagami",
+     "L": [
+      -75.8,
+      145.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "crutch",
+   "priority": 2,
+   "size": [
+    0.2,
+    0.1,
+    1.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "松葉杖。脇当てに布",
+   "use": "片足の兵",
+   "count": 2,
+   "where": [
+    {
+     "v": "west_tana2",
+     "L": [
+      -67.0,
+      0.0
+     ]
+    },
+    {
+     "v": "hondo_ashi_kago",
+     "L": [
+      145.6,
+      -10.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "axe_stump",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.95,
+    0.7
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "切り株に刺さった斧。柄が +z",
+   "use": "板切り、薪",
+   "count": 2,
+   "where": [
+    {
+     "v": "flat_ita",
+     "L": [
+      5.8,
+      110.6
+     ]
+    },
+    {
+     "v": "shiomachi_fuyu",
+     "L": [
+      -61.6,
+      105.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "paper",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.04,
+    0.4
+   ],
+   "material": "cloth",
+   "look": "paper",
+   "wear": "散った紙。途中から白い",
+   "use": "写本、歌の子",
+   "count": 2,
+   "where": [
+    {
+     "v": "cathedral_shiryo",
+     "L": [
+      -33.4,
+      -137.6
+     ]
+    },
+    {
+     "v": "shiomachi_ashi_b",
+     "L": [
+      -79.6,
+      195.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sketch",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.05,
+    0.4
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "炭で描いた下絵の板",
+   "use": "石屋、絵描き",
+   "count": 2,
+   "where": [
+    {
+     "v": "okimi_shigoto",
+     "L": [
+      -99.0,
+      55.0
+     ]
+    },
+    {
+     "v": "nishi_nw_c",
+     "L": [
+      -229.0,
+      -65.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "masu",
+   "priority": 2,
+   "size": [
+    0.24,
+    0.18,
+    0.24
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "升。片方は底が上げてある（二種）",
+   "use": "塩の役人",
+   "count": 2,
+   "where": [
+    {
+     "v": "shiohama_nimotsu",
+     "L": [
+      -159.6,
+      -8.0
+     ]
+    },
+    {
+     "v": "shiohama_nimotsu",
+     "L": [
+      -161.6,
+      -7.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hakari_nawa",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.12,
+    0.5
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "等しい間の結び目の縄",
+   "use": "墓掘り、測量",
+   "count": 2,
+   "where": [
+    {
+     "v": "west_hori",
+     "L": [
+      -46.4,
+      -32.6
+     ]
+    },
+    {
+     "v": "hondo_e_hate",
+     "L": [
+      243.0,
+      -19.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grass_knot",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "material": "thatch",
+   "look": "dry",
+   "wear": "結んだ草の道しるべ",
+   "use": "村を抜けた若者",
+   "count": 2,
+   "where": [
+    {
+     "v": "village_hebi",
+     "L": [
+      -37.4,
+      -3.0
+     ]
+    },
+    {
+     "v": "village_hebi",
+     "L": [
+      -41.6,
+      -7.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bed_double",
+   "priority": 2,
+   "size": [
+    1.5,
+    0.35,
+    1.9
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "二人ぶんの窪み。片方が深い",
+   "use": "漁師の家",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_ryoshi",
+     "L": [
+      -18.2,
+      26.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bed_small",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.3,
+    1.2
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "子供の寝床。掛け布が半分めくれる",
+   "use": "鐘打ちの家",
+   "count": 1,
+   "where": [
+    {
+     "v": "dan_ami",
+     "L": [
+      -12.2,
+      63.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fish_dry",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.3,
+    0.1
+   ],
+   "material": "bone",
+   "look": "fish",
+   "wear": "串に刺した干物三尾。一尾は半分",
+   "use": "食べかけ",
+   "count": 1,
+   "where": [
+    {
+     "v": "yagura_minamisuso",
+     "L": [
+      62.6,
+      144.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kusabi",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.12,
+    0.2
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "鉄の矢（石割り）四本。穴の間で並ぶ",
+   "use": "石を割った女",
+   "count": 1,
+   "where": [
+    {
+     "v": "mika_tane",
+     "L": [
+      86.6,
+      37.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "arrow_bundle",
+   "priority": 2,
+   "size": [
+    0.2,
+    0.14,
+    0.8
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "矢の束。羽が二種類",
+   "use": "櫓の二人",
+   "count": 1,
+   "where": [
+    {
+     "v": "yagura_togi",
+     "L": [
+      56.2,
+      112.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "armor",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.6,
+    0.4
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "座らせた胴鎧。紐は解いてある",
+   "use": "渡し板",
+   "count": 1,
+   "where": [
+    {
+     "v": "shiomachi_ashi_e",
+     "L": [
+      -32.0,
+      181.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scabbard",
+   "priority": 2,
+   "size": [
+    0.08,
+    0.07,
+    0.95
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "空の鞘",
+   "use": "剣を捨てた護衛",
+   "count": 1,
+   "where": [
+    {
+     "v": "cathedral_katana",
+     "L": [
+      -40.6,
+      -96.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pot_hung",
+   "priority": 2,
+   "size": [
+    0.4,
+    1.3,
+    0.4
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "枝から下がる鍋。原点は下の地面、紐は上へ1.3m",
+   "use": "鐘の代わり",
+   "count": 1,
+   "where": [
+    {
+     "v": "cathedral_kane_ura",
+     "L": [
+      -13.4,
+      -150.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rope_ladder",
+   "priority": 2,
+   "size": [
+    0.45,
+    2.4,
+    0.3
+   ],
+   "material": "thatch",
+   "look": "rope",
+   "wear": "綱梯子。下から三段目が切れる",
+   "use": "捨てた船",
+   "count": 1,
+   "where": [
+    {
+     "v": "oki_n1",
+     "L": [
+      108.0,
+      123.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shackle",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.12,
+    0.25
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "断った足枷。片足ぶん",
+   "use": "鎖の男",
+   "count": 1,
+   "where": [
+    {
+     "v": "hondo_tetsu",
+     "L": [
+      147.6,
+      50.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "coffin_broken",
+   "priority": 2,
+   "size": [
+    1.2,
+    0.7,
+    2.5
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "側板の外れた棺。中は空",
+   "use": "坂の下",
+   "count": 1,
+   "where": [
+    {
+     "v": "okuriba_modori",
+     "L": [
+      116.6,
+      -72.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kannuki",
+   "priority": 2,
+   "size": [
+    2.2,
+    0.16,
+    0.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "外から外した閂。真ん中が反る",
+   "use": "台地の門",
+   "count": 1,
+   "where": [
+    {
+     "v": "bluff_mon",
+     "L": [
+      1.4,
+      -29.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sextant",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.24,
+    0.2
+   ],
+   "material": "iron",
+   "look": "bronze",
+   "wear": "星を測る輪。腕が曲がる",
+   "use": "水先",
+   "count": 1,
+   "where": [
+    {
+     "v": "hondo_oreta",
+     "L": [
+      175.6,
+      89.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "star_stones",
+   "priority": 2,
+   "size": [
+    1.6,
+    0.1,
+    1.4
+   ],
+   "material": "stone",
+   "look": "stone",
+   "wear": "星の並びに置いた石十二",
+   "use": "水先",
+   "count": 1,
+   "where": [
+    {
+     "v": "hondo_oreta",
+     "L": [
+      176.6,
+      90.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "omori_ishi",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.2,
+    0.24
+   ],
+   "material": "stone",
+   "look": "stone",
+   "wear": "縄を十字に掛けた重し石",
+   "use": "海女",
+   "count": 1,
+   "where": [
+    {
+     "v": "watari_oki_ne",
+     "L": [
+      160.6,
+      -148.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tub",
+   "priority": 2,
+   "size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "洗い桶。洗濯板が立つ",
+   "use": "井戸端",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_ido",
+     "L": [
+      -1.4,
+      33.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tsubo",
+   "priority": 2,
+   "size": [
+    0.45,
+    0.6,
+    0.45
+   ],
+   "material": "stone",
+   "look": "clay",
+   "wear": "割れていない壺",
+   "use": "荷担ぎ",
+   "count": 1,
+   "where": [
+    {
+     "v": "west_shita",
+     "L": [
+      -83.8,
+      30.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wool",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.2,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "wool",
+   "wear": "柵に絡む羊の毛",
+   "use": "羊飼い",
+   "count": 1,
+   "where": [
+    {
+     "v": "yagura_nishiato",
+     "L": [
+      62.6,
+      97.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "anvil",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.6,
+    0.35
+   ],
+   "material": "iron",
+   "look": "iron",
+   "wear": "小さな鉄床。角が欠ける",
+   "use": "鐘直しの鍛冶",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_kaji",
+     "L": [
+      27.8,
+      7.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bellows",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.4,
+    1.0
+   ],
+   "material": "cloth",
+   "look": "leather",
+   "wear": "革の破れた鞴",
+   "use": "鍛冶",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_kaji",
+     "L": [
+      25.6,
+      7.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mold",
+   "priority": 2,
+   "size": [
+    0.8,
+    0.45,
+    0.8
+   ],
+   "material": "stone",
+   "look": "clay",
+   "wear": "鐘の鋳型の半分。底に銀の粒",
+   "use": "鍛冶。次の地方の炉浜へつながる物",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_kaji",
+     "L": [
+      28.8,
+      7.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kouro",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.35,
+    0.3
+   ],
+   "material": "iron",
+   "look": "bronze",
+   "wear": "灰の残る香炉",
+   "use": "香を売る女",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_shouko",
+     "L": [
+      31.0,
+      -12.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kuji",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.05,
+    0.3
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "籤の棒六本。一本だけ短い",
+   "use": "寄り合い",
+   "count": 1,
+   "where": [
+    {
+     "v": "village_hiroba",
+     "L": [
+      4.6,
+      18.3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sumi_line",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.04,
+    0.5
+   ],
+   "material": "stone",
+   "look": "stone",
+   "wear": "墨線だけ引いた石板",
+   "use": "石工",
+   "count": 1,
+   "where": [
+    {
+     "v": "cathedral_ishiba",
+     "L": [
+      55.6,
+      -90.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scaffold",
+   "priority": 2,
+   "size": [
+    2.6,
+    3.2,
+    1.2
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "残した足場。上の段に手袋",
+   "use": "石工。上に登れる床 y=2.2",
+   "count": 1,
+   "where": [
+    {
+     "v": "cathedral_ishiba",
+     "L": [
+      55.0,
+      -96.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "charcoal",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.35,
+    0.7
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "炭の山。掻き出し棒が刺さる",
+   "use": "炭焼き",
+   "count": 1,
+   "where": [
+    {
+     "v": "okuriba_nan3",
+     "L": [
+      58.8,
+      3.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cloth_burnt",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.08,
+    0.6
+   ],
+   "material": "cloth",
+   "look": "cloth",
+   "wear": "焦げた衣の切れ",
+   "use": "司教になる前の男",
+   "count": 1,
+   "where": [
+    {
+     "v": "west_bell_koromo",
+     "L": [
+      -29.4,
+      -69.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bone_bundle",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.2,
+    1.0
+   ],
+   "material": "bone",
+   "look": "bone",
+   "wear": "紐で括った細い骨",
+   "use": "骨を売る男",
+   "count": 1,
+   "where": [
+    {
+     "v": "kujira_hone_fune",
+     "L": [
+      -165.6,
+      -47.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tooth_row",
+   "priority": 2,
+   "size": [
+    1.2,
+    0.12,
+    0.25
+   ],
+   "material": "bone",
+   "look": "bone",
+   "wear": "歯に似た石と、本物の歯一つ",
+   "use": "石拾い",
+   "count": 1,
+   "where": [
+    {
+     "v": "kujira_nishi_iwa",
+     "L": [
+      -104.6,
+      -66.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "button_row",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.03,
+    0.1
+   ],
+   "material": "bone",
+   "look": "bone",
+   "wear": "並べた釦五つ",
+   "use": "旗の男",
+   "count": 1,
+   "where": [
+    {
+     "v": "shiomachi_ashi_i",
+     "L": [
+      98.4,
+      197.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "candy",
+   "priority": 2,
+   "size": [
+    0.14,
+    0.05,
+    0.12
+   ],
+   "material": "cloth",
+   "look": "paper",
+   "wear": "捻った菓子の包み三つ",
+   "use": "石負いの子",
+   "count": 1,
+   "where": [
+    {
+     "v": "mika_kimitake",
+     "L": [
+      99.8,
+      77.8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mochi",
+   "priority": 2,
+   "size": [
+    0.18,
+    0.06,
+    0.12
+   ],
+   "material": "bone",
+   "look": "food",
+   "wear": "半分に割った餅",
+   "use": "荷を捨てた親",
+   "count": 1,
+   "where": [
+    {
+     "v": "oki_n1",
+     "L": [
+      115.6,
+      130.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fan",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.04,
+    0.3
+   ],
+   "material": "cloth",
+   "look": "paper",
+   "wear": "開いた扇。骨が一本折れる",
+   "use": "駕籠の主",
+   "count": 1,
+   "where": [
+    {
+     "v": "hondo_norimono",
+     "L": [
+      178.0,
+      -9.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "palanquin",
+   "priority": 2,
+   "size": [
+    1.1,
+    1.5,
+    2.6
+   ],
+   "material": "wood",
+   "look": "wood",
+   "wear": "空の駕籠。簾が半分上がる",
+   "use": "本土への道。遠くから読める影",
+   "count": 1,
+   "where": [
+    {
+     "v": "hondo_norimono",
+     "L": [
+      177.0,
+      -7.0
+     ]
+    }
+   ]
+  }
+ ]
+}

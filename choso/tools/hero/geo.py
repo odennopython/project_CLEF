@@ -57,7 +57,7 @@ def prof(x,xs,ys):
 class Kit:
     def __init__(s,J): s.p=[]; s.J=J; s.lod=0
     def add(s,name,mat,lov,loq,luv,hiv,hiq,w,himat=None,dens=1.,inner=0,hw=None,lw=None): 
-        d=dict(name=name,mat=mat,lv=np.asarray(lov,float),lq=np.asarray(loq,int),luv=np.asarray(luv,float),hv=np.asarray(hiv,float),hq=np.asarray(hiq,int),hm=np.full(len(hiq),M[mat]) if himat is None else himat,w=w,dens=dens,hw=hw,lw=lw,k=None); s.p.append(d); return d
+        d=dict(name=name,mat=mat,lv=np.asarray(lov,float),lq=np.asarray(loq,int),luv=np.asarray(luv,float),hv=np.asarray(hiv,float),hq=np.asarray(hiq,int),hm=np.full(len(hiq),M[mat]) if himat is None else himat,w=w,dens=dens,hw=hw,lw=lw,k=None,var=getattr(s,'var',None)); s.p.append(d); return d
     def last(s): return s.p[-1]
 def quads(nu,nv,o=0): i,j=np.meshgrid(np.arange(nu-1),np.arange(nv-1)); a=(j*nu+i).ravel()+o; return np.stack([a,a+1,a+nu+1,a+nu],1)
 def normals(v,q):
@@ -336,9 +336,11 @@ def shot(K,out,views,hi=False,only=None,W=520,HH=620,lens=70,extra=None):
         else: pv.add(d['name'],d['lv'],d['lq'],n2.get(d['mat'],'grey'))
     if extra: extra()
     pv.shots(out,views,W,HH,lens)
-def tris(K): 
-    r={}; 
-    for d in K.p: r[d['name']]=int((1+(d['lq'][:,2]!=d['lq'][:,3])).sum())
+def tris(K,var=None):
+    r={}
+    for d in K.p:
+        if var and d.get('var') and var not in d['var']: continue
+        r[d['name']]=int((1+(d['lq'][:,2]!=d['lq'][:,3])).sum())
     return r
 
 def stud(K,name,c,n,r,h,w,mat='brass',seg=9):

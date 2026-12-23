@@ -1,7 +1,7 @@
 // 水と押しへの反応を、全種類で確かめる。 node tools/check_water.mjs
 import { MISSING, F, ctx, P, W, clock, hook } from './foe_rig.mjs';
 const bad = [], rows = [], dt = 1 / 60; let sd = 5; hook.rand = () => (sd = (sd * 16807) % 2147483647) / 2147483647; Math.random = hook.rand;
-const mk = (k, x, z) => { const f = F.FOES[k].make(ctx, { k, x, z, a: 0 }); f.sleep = 0; f.under = f.hid = 0; f.aggro = 1; f.cd = 1e9; f.pos.y = W.ground(x, z); ctx.foes.length = 0; ctx.foes.push(f); return f; };
+const mk = (k, x, z) => { const f = F.FOES[k].make(ctx, { k, x, z, a: 0 }); f.sleep = 0; f.under = f.hid = 0; f.thaw?.(1); f.wakeUp?.(); f.lose?.(1); if (f.fall) f.fall.rest = 0, f.pk = 1e9; f.sit = 0; /* 氷・塩・荷・しゃがみを解いた姿で測る */ f.aggro = 1; f.cd = 1e9; f.pos.y = W.ground(x, z); ctx.foes.length = 0; ctx.foes.push(f); return f; };
 const terrain = h => { W.raw = h; W.ground = h; }, run = (f, s, fn) => { for (let t = 0; t < s && !f.dead; t += dt) { clock.T += dt; F.FOES[f.kind].ai(f, dt, ctx); f.cd = 1e9; if (fn?.(t)) return t; } return s; }; hook.hurt = () => 0;
 for (const k of Object.keys(F.FOES)) { if (MISSING.includes(k)) { bad.push(`${k}: 資産が無く、調べていない`); continue; }
   const diver = k === 'diver', row = { 種: k }; const speed = tide => { terrain(() => 0); W.tide = tide; P.pos.set(0, 0, 24); const f = mk(k, 0, 0); f.arena = { x: 0, z: 0, w: 60, l: 60, y: 0 }; run(f, 1.5); const a = f.pos.z; run(f, 1); const v = f.pos.z - a; f.body.dispose(); f.dispose?.(); return v; }; const dry = speed(-9), wet = speed(.5), k0 = wet / dry; row.膝の水の速さ = k0.toFixed(2); if (!diver && Math.abs(k0 - .6) > .06) bad.push(`${k}: 0.5mの水で速さが ${k0.toFixed(2)}倍（0.6倍のはず）`);

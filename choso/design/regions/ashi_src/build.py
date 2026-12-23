@@ -157,6 +157,9 @@ for fn in('c4.txt','c5.txt','c1.txt','c2.txt','c3.txt','c6.txt'):
 for l in open('extra.txt'):
     k,_,v=l.strip().partition('|'); s=next(s for s in SITES if s['id']=='ashi_'+k)
     for b in parts(v,s['x'],s['z']): s['build'].append(b); q=light(b); q and s['lights'].append(q)
+import block
+ENV_=json.load(open(terr.R+'/game/assets/env.json')); BLK=[]
+for q_ in ('b1',): BLK+=block.apply(q_,SITES,hget,lib.W['pad'],KIT,{k for k,e in ENV_.items() if e.get('v')},beats,light)
 if os.path.exists('offshore.json') and '--bare' not in sys.argv:
     CS_=[s for s in SITES if s['kind'] in('vista','field','secret','camp','npc')]
     for o in json.load(open('offshore.json')):
@@ -164,7 +167,9 @@ if os.path.exists('offshore.json') and '--bare' not in sys.argv:
         if g<-3: b['y']=R2(-3-hget(s['x'],s['z']))
         else: b['sink']=.3
         s['build'].append(b)
-import post; post.fix(SITES,lib,hget)
+import mods; mods.apply(SITES)
+import post; post.fix([s for s in SITES if s not in BLK]+[],lib,hget)
+json.dump({k:v for k,v in sorted(block.WANT.items())},open('want.json','w'),ensure_ascii=False,indent=0)
 out=dict(id='ashi',name='葦の沈み森',thesis=SRC['thesis'],rules=['音で気づかれる床と、気づかれない床','潮で行き先を変える浮き島と筏','霧の中では、鳴った場所だけが確か'],paths=PATHS,sites=SITES)
 json.dump(out,open('ashi.json','w'),ensure_ascii=False,indent=1); np.save('h2.npy',lib.W['h'])
 json.dump({f['k']:s['id'] for s in SITES for f in s['foes'] if f['k'].startswith('boss')},open('sites_boss.json','w'))

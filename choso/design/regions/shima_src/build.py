@@ -12,17 +12,27 @@ def S(id,name,kind,x,z,r,**k):
 def V(id,x,z,r,who,what,line,parts,tags=''):
     """who 誰が / what 何をして / line どうなった跡か（遊び手には見せない）"""
     vid=C['id'][6:]+'_'+id; C['vignettes'].append(dict(id=vid,x=x,z=z,r=r,who=who,what=what,line=line,**({'tags':tags.split()} if tags else {})))
+    n0=len(C['build'])
     for q in filter(None,(t.strip() for t in parts.replace('\n',';').split(';'))):
         w=q.split(); m=w[0]; n=[float(v) for v in w[1:] if '=' not in v]; k={a:float(b) if a not in('tide',) else b for a,b in (v.split('=') for v in w[1:] if '=' in v)}
         if m[0]=='+':
             m=m[1:]; 
             if m not in KNOWN: WANT[m].append((vid,round(x+n[0],1),round(z+n[1],1))); continue
         assert m in KNOWN,(vid,m); C['build'].append(dict(m=m,x=x+n[0],z=z+n[1],a=n[2] if len(n)>2 else 0,s=n[3] if len(n)>3 else 1,v=vid,**k))
+    C['vignettes'][-1]['r']=round(min(14,max([r]+[math.hypot(q['x']-x,q['z']-z) for q in C['build'][n0:]])),1)
+def P(v,m,x,z,a=0,s=1,**k): C['build'].append(dict(m=m,x=x,z=z,a=a,s=s,v=C['id'][6:]+'_'+v,**k))   # 列（ころ・石積み）を場面 v に足す
 def foe(k,x,z,a=0,**o): C['foes'].append(dict(k=k,x=x,z=z,a=a,**o))
 def item(id,kind,name,x,z,**o): C['items'].append(dict(id=id if o.pop('raw',0) else 'shima_'+id,kind=kind,name=name,x=x,z=z,**o))
 def bell(id,name,x,z,a,**o): C['bell']=dict(id=id,name=name,x=x,z=z,a=a,**o)
 def light(x,z,y,r=9,c=(1,.6,.3)): C['lights'].append(dict(x=x,y=y,z=z,c=list(c),r=r))
 def mech(type,x,z,**o): assert o.get('m','hulk')=='hulk'; C.setdefault('mech',[]).append(dict(type=type,x=x,z=z,**o))
+def move(vids,to):
+    '''場面を別の拠点へ移す'''
+    A={s['id'][6:]:s for s in SITES}
+    for w in vids.split():
+        o,n=w.split('.'); s=A[o]; d=A[to]; v=o+'_'+n; nv=to+'_'+n
+        for q in [q for q in s['vignettes'] if q['id']==v]: s['vignettes'].remove(q); d['vignettes'].append(dict(q,id=nv))
+        for q in [q for q in s['build'] if q['v']==v]: s['build'].remove(q); d['build'].append(dict(q,v=nv))
 def gate(id,x,z,a,w,open): C['gates'].append(dict(id=id,x=x,z=z,a=a,w=w,open=open))
 aim=lambda x,z,tx,tz: math.atan2(tx-x,tz-z)
 def drift(level,x0,x1,z0,z1,gap,mx,K):
@@ -40,8 +50,36 @@ def keep(id,vid,sel=lambda q,x,z:True):
     for q in s['build']:
         x,z=q['x']+s['x']-CX,q['z']+s['z']-CZ
         if sel(q,x,z): C['build'].append(dict(q,x=x,z=z,v=C['id'][6:]+'_'+vid))
-for f in('area1.py','area2.py','area3.py'):
+def at_site(id):
+    global C; C=next(s for s in SITES if s['id']=='shima_'+id)
+def swap(v,*L):
+    '''同じ物の並びを崩す手直し。'元の部品>新しい部品 倍率 [rz]' 場面 v の中の最初の一つを替える'''
+    s=next(s for s in SITES if any(q['id']==v for q in s['vignettes']))
+    for t in L:
+        o,n=t.split('>'); n=n.split(); q=next((q for q in s['build'] if q['v']==v and q['m']==o),None); assert q,(v,t)
+        if n[0]=='-': s['build'].remove(q); continue
+        assert n[0] in KNOWN,t; [q.pop(k,None) for k in('rz','rx','sink','dark','y')]; q.update(m=n[0],s=float(n[1]))
+        if len(n)>2: q['rz']=float(n[2])
+        if len(n)>3: q['sink']=float(n[3])
+def more(v,x,z,parts):
+    '''場面 v に部品を足す（x,z は L座標そのまま）'''
+    global C; C0=C; C=next(s for s in SITES if any(q['id']==v for q in s['vignettes'])); g=next(q for q in C['vignettes'] if q['id']==v); V('_t',x,z,1,'','','',parts); t=C['vignettes'].pop(); n=0
+    for q in C['build']:
+        if q['v']==t['id']: q['v']=v
+    for m in WANT: WANT[m]=[(v,)+w[1:] if w[0]==t['id'] else w for w in WANT[m]]
+    g['r']=round(min(14,max([g['r']]+[math.hypot(q['x']-g['x'],q['z']-g['z']) for q in C['build'] if q['v']==v])),1); C=C0
+def tag(t,vs):
+    for v in vs.split(): g=next(q for s in SITES for q in s['vignettes'] if q['id']==v); g['tags']=sorted(set(g.get('tags',[])+[t]))
+for f in('area1.py','area2.py','area3.py','area4.py'):
     if os.path.exists(HERE+'/'+f): exec(open(HERE+'/'+f).read())
+exec(open(HERE+'/settle.py').read())
+# 場面の近くの敵・拾い物も、いちばん近い場面の拠点へ付け替える（場面を移した拠点だけ）
+MV={'okuriba','kujira','shiomachi','kitahama','watari','nanzan','shiohama','nishi','minamise','kitase','okise','kaizuka'}
+for s in [s for s in SITES if s['id'][6:] in MV]:
+    for k in('foes','items'):
+        for q in list(s[k]):
+            d=min((t for t in SITES if t['id'][6:] in MV),key=lambda t:min([math.hypot(q['x']-v['x'],q['z']-v['z']) for v in t['vignettes']] or [1e9]))
+            if d is not s: s[k].remove(q); d[k].append(q)
 for i,(x,z,a,k) in enumerate(json.load(open(HERE+'/stacks.json'))):   # 沖の岩と沈んだ船（seastack.py が選んだ位置）
     if i in(3,8,11,15): EXTRA.append(['ship_broken',CX+x,CZ+z,round(i*2.1,2),round(a*.95,2),round(min(k,3.),2),.06,.16-.05*(i%3)])
     elif i in(5,13): EXTRA.append(['tower',CX+x,CZ+z,round(i*1.3,2),round(a*.8,2),round(k+4,2),.05,.14])

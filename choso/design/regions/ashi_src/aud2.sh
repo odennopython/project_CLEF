@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/ashi; PY=../ven/bin/python; rm -f offshore.json; $PY build.py --bare; bash aud.sh > pass1.txt; $PY sightA.py | tail -1; $PY sightB.py; $PY build.py; bash aud.sh

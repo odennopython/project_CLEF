@@ -4,9 +4,8 @@
 import { THREE } from './engine.js';
 import { loadChar } from './char.js';
 import { plant } from './feet.js';
-import { MF, STF, COMBOS } from './moves_foes.js';
+import { MF, STF, COMBOS, FROZEN, FLIGHT, WASH } from './moves_foes.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), v = () => new V3();
-const CHARS = ['knight', 'archer', 'monk', 'diver', 'giant', 'boss_salt'];
 let G = null, MT = null, C = null, shots = [], pillars = [], beams = [], blocks = null;
 
 // ---------- 準備 ----------
@@ -23,12 +22,17 @@ function arMat(k) {
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=vA; reflectedLight.indirectSpecular*=vA*vA;');
   }; m.customProgramCacheKey = () => 'arm_' + k; return m;
 }
+// 体と持ち物は、要る拠点の手前で一種ずつ読む（game.js の wake が ready/load を見る）
+const HAVE = new Set(); let props = null;
+const loadProps = () => props ??= Promise.all([fetch('assets/foeprops.json').then(r => r.json()), fetch('assets/foeprops.bin').then(r => r.arrayBuffer()), ...['color', 'orm', 'normal'].map((k, i) => new THREE.TextureLoader().loadAsync(`assets/foeprops_${k}.webp`).then(t => { t.anisotropy = 4; t.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; return t; }))]).then(([j, b, c, r, n]) => {
+  for (const k in j) { const e = j[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, e.o, e.v * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b, e.o + e.v * 12, e.v * 2), 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, e.o + e.v * 20, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, e.o + e.v * 24, e.i), 1)); g.computeBoundingSphere(); G[k] = g; }
+  G.shaft = G.arrow.clone().translate(0, .36, 0); G.none = new THREE.BufferGeometry(); G.none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); MT.prop = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, metalnessMap: r, aoMap: r, normalMap: n, roughness: 1, metalness: 1, side: THREE.DoubleSide }); MT.saltbit = new THREE.MeshStandardMaterial({ map: c, normalMap: n, color: new THREE.Color(3.4, 3.4, 3.3), roughness: .8, metalness: 0 }); MT.ice = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, normalMap: n, roughness: 1, metalness: 0, transparent: true, opacity: .80 }); HAVE.add('props');
+}).catch(e => { props = null; throw e; });
+export const load = k => Promise.all([loadProps(), HAVE.has(k) ? 0 : loadChar(k).then(() => HAVE.add(k))]);
 export async function register(ctx) {
   C = ctx; Object.assign(ctx.M, MF); Object.assign(ctx.ST, STF); ctx.push ??= push; ctx.bodyForces ??= bodyForces;
-  const arms = Promise.all([fetch('assets/arms.json').then(r => r.json()), fetch('assets/arms.bin').then(r => r.arrayBuffer())]).then(([j, b]) => { G = {}; for (const k in j) { const e = j[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, e.o, e.v * 3), 3)); g.setAttribute('nao', new THREE.BufferAttribute(new Int8Array(b, e.o + e.v * 12, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, e.o + e.v * 16, e.i), 1)); g.computeBoundingSphere(); G[k] = g; } G.shaft = G.arrow.clone().translate(0, .36, 0); });
-  MT = { metal: arMat('metal'), wood: arMat('wood'), brass: arMat('brass'), steel: arMat('steel'), rock: new THREE.MeshStandardMaterial({ color: 0x5c554b, roughness: .95, flatShading: true }), string: new THREE.MeshBasicMaterial({ color: 0x8d8674 }), core: new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6), fog: false }), salt: arMat('salt') };
-  await Promise.all([arms, ...CHARS.map(c => loadChar(c))]);
-  G.rock = new THREE.IcosahedronGeometry(.34, 1); { const p = G.rock.attributes.position, s = {}; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(x => x.toFixed(2)).join(); s[k] ??= .75 + Math.abs(Math.sin(k.length * 7.1 + p.getX(i) * 91 + p.getY(i) * 53 + p.getZ(i) * 37)) * .45; p.setXYZ(i, p.getX(i) * s[k], p.getY(i) * s[k], p.getZ(i) * s[k]); } G.rock.computeVertexNormals(); }
+  MT = { string: new THREE.MeshBasicMaterial({ color: 0x8d8674 }), core: new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6), fog: false }), salt: arMat('salt') };
+  G = {};
   G.disc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2); G.col = new THREE.CylinderGeometry(1, 1.15, 1, 24, 1, true).translate(0, .5, 0); G.bit = new THREE.BoxGeometry(1, 1, 1, 2, 3, 2).toNonIndexed(); { const p = G.bit.attributes.position, jt = (x, y, z, k) => Math.sin(x * 41.3 + y * 17.7 + z * 29.1 + k) * .07; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 - (y + .5) * .42; p.setXYZ(i, x * w + jt(x, y, z, 1) + (y > .4 ? x * .1 : 0), y + .3 + jt(x, y, z, 3) + (y > .4 ? (x + z * .6) * .32 : 0), z * w + jt(x, y, z, 5)); } G.bit.computeVertexNormals(); const nn = G.bit.attributes.normal, a = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) a.set([nn.getX(i), nn.getY(i), nn.getZ(i), Math.min(1, .35 + Math.max(0, p.getY(i)) * .9)], i * 4); G.bit.setAttribute('nao', new THREE.BufferAttribute(a, 4)); }
   blocks = new THREE.InstancedMesh(G.bit, MT.salt, 240); blocks.count = 0; blocks.frustumCulled = false; blocks.castShadow = blocks.receiveShadow = true; ctx.R.scene.add(blocks);
 }
@@ -44,8 +48,8 @@ const BEAM = 'void main(){ float s=u.y; float w=abs(u.x*2.-1.); float n=.75+.25*
 //  arrow{p,v,dm,ps}  rock{p,to,t}  zone{p,r,tell,dm,ps,kind}  spike{p,r,tell,dm,ps,stand}  front{p,dir,w,len,sp,tell,dm,ps,gaps}
 export function addProjectile(o) {
   const S = C.R.scene; o.t = 0; o.p = o.p.clone();
-  if (o.k === 'arrow') { o.m = new THREE.Mesh(G.arrow, MT.wood); o.m.scale.setScalar(1.15); o.m.castShadow = true; }
-  else if (o.k === 'rock') { o.m = new THREE.Mesh(G.rock, MT.rock); o.m.scale.setScalar(o.s ?? 1.7); o.m.castShadow = true; o.p0 = o.p.clone(); }
+  if (o.k === 'arrow') { o.m = new THREE.Mesh(G.arrow, MT.prop); o.m.scale.setScalar(1.15); o.m.castShadow = true; }
+  else if (o.k === 'rock') { o.m = new THREE.Mesh(G.rock, MT.prop); o.m.scale.setScalar(o.s ?? 1.7); o.m.castShadow = true; o.p0 = o.p.clone(); }
   else if (o.k === 'zone') { ground(o.p); o.m = new THREE.Mesh(G.disc, fxMat(DISC, { sty: { value: o.kind === 'light' ? 2 : o.kind === 'rock' ? 1 : 0 }, c: { value: new THREE.Color(...(o.kind === 'light' ? [2.0, 1.25, .45] : [.62, .74, .76])) } }, 0)); o.m.scale.set(o.r, 1, o.r); lay(o.m, o.p); }
   else if (o.k === 'spike') { ground(o.p); o.m = new THREE.Mesh(G.disc, fxMat(DISC, { sty: { value: 1 } }, 0)); o.m.scale.set(o.r * 1.1, 1, o.r * 1.1); lay(o.m, o.p); o.seed = Math.random() * 99; }
   else if (o.k === 'front') { const g = new THREE.PlaneGeometry(o.w * 2, 1, 1, 1).translate(0, .5, 0); o.gaps ??= [[1e4, 0], [1e4, 0]]; o.m = new THREE.Mesh(g, fxMat(WALL, { gp: { value: new THREE.Vector4(...o.gaps[0], ...o.gaps[1]) }, L: { value: o.w * 2 } }, 0)); o.m.rotation.y = o.dir; o.m.scale.y = .05; o.own = g; }
@@ -82,18 +86,36 @@ function stepShot(o, dt) {
 const _m = new THREE.Matrix4(), _q = new Q4(), _e = new THREE.Euler(), _s = v(), _p = v();
 function drawBlocks() { let n = 0; for (const o of shots) if (o.k === 'spike' && o.up > 0) { const N = o.stand ? 9 : 6; for (let i = 0; i < N && n < 240; i++) { const r = x => { const y = Math.sin(o.seed * 13.7 + i * 47.3 + x * 91.1) * 43758.5; return y - Math.floor(y); }, a = i * 2.4 + r(1), q = o.r * .62 * Math.sqrt(i / N), h = (o.stand ? 2.7 : 1.7) * (1 - .55 * i / N) * (.75 + r(2) * .5) * o.up, w = o.r * (o.stand ? .46 : .30) * (.7 + r(3) * .6); _e.set((r(4) - .5) * .5 + Math.cos(a) * q * .5, r(5) * 3, (r(6) - .5) * .5 - Math.sin(a) * q * .5); blocks.setMatrixAt(n++, _m.compose(_p.set(o.p.x + Math.sin(a) * q, o.p.y - .15, o.p.z + Math.cos(a) * q), _q.setFromEuler(_e), _s.set(w, h, w))); } } blocks.count = n; if (n) blocks.instanceMatrix.needsUpdate = true; }
 export function update(dt, ctx) {
-  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); const P = ctx.P;
+  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); const P = ctx.P;
   for (const p of pillars) { const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), m = p.r + P.r; if (d < m && d > .01) { P.pos.x += (P.pos.x - p.x) / d * (m - d); P.pos.z += (P.pos.z - p.z) / d * (m - d); } }
   if (P.mark > ctx.T && !P.dead) { if (Math.random() < dt * 22) { const a = ctx.rnd(0, 6.28); ctx.FX.add({ x: P.pos.x + Math.sin(a) * .5, y: P.pos.y + ctx.rnd(.1, 1.2), z: P.pos.z + Math.cos(a) * .5 }, { x: 0, y: 1.1, z: 0 }, [4, 2.6, 1, 1], .035, .9, .5); } } else P.mark = 0;
 }
-export function clear() { shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
+// 長い布。右手に端を結び、左手が空けば放す。構えでは両手の間に垂れ、振る間は刃の線（grip→tip）へ張る。乾くと硬く短い
+function cloth(ctx, f) {
+  const N = 16, C5 = 5, p = [], o = [], geo = new THREE.BufferGeometry(), pos = new Float32Array(N * C5 * 3), uv = new Float32Array(N * C5 * 2), ix = []; for (let i = 0; i < N; i++) { p.push(v()); o.push(v()); for (let j = 0; j < C5; j++) { uv[(i * C5 + j) * 2] = j / (C5 - 1); uv[(i * C5 + j) * 2 + 1] = i / (N - 1); if (i < N - 1 && j < C5 - 1) { const a = i * C5 + j; ix.push(a, a + 1, a + C5, a + 1, a + C5 + 1, a + C5); } } }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(ix); const mat = new THREE.MeshStandardMaterial({ color: 0x8f887a, roughness: .55, side: THREE.DoubleSide }); mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nfloat hh(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float nn(vec2 p){ vec2 i=floor(p),q=fract(p); q=q*q*(3.-2.*q); return mix(mix(hh(i),hh(i+vec2(1,0)),q.x),mix(hh(i+vec2(0,1)),hh(i+1.),q.x),q.y); }').replace('#include <color_fragment>', '#include <color_fragment>\n{ vec2 q=vUv2*vec2(1.,6.); float st=smoothstep(.45,.80,nn(q*3.)*.6+nn(q*9.)*.4); diffuseColor.rgb*=mix(vec3(1.),vec3(.42,.20,.15),st*.75); diffuseColor.rgb*=.82+.18*sin(vUv2.x*340.)*sin(vUv2.y*2100.); diffuseColor.rgb*=.75+.5*nn(q*2.+7.); }').replace('varying vec3 vViewPosition;', 'varying vec3 vViewPosition; varying vec2 vUv2;'); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vUv2;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vUv2=uv;'); };
+  const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; ctx.R.scene.add(m); let T0 = ctx.T, init = 0; const a = v(), b = v(), d = v(), s = v(), w = v();
+  return { low: () => p[N >> 1].clone(), dispose() { ctx.R.scene.remove(m); geo.dispose(); mat.dispose(); }, step() {
+    const dt = Math.min(1 / 30, Math.max(1e-3, ctx.T - T0)); T0 = ctx.T; m.visible = f.body.root.visible; const B = f.body, c = f.c; B.wp('handR', a); B.wp('handL', b); if (!init) { init = 1; p.forEach((q, i) => { q.lerpVectors(a, b, i / (N - 1)); o[i].copy(q); }); }
+    const L = f.len, seg = L / (N - 1), whip = !!c?.whip && f.t > .30 && f.t < 1.85, free = whip || f.torn || f.dead || c?.open, grip = whip ? Math.min(1, (f.t - .30) / .55) * Math.min(1, Math.max(.05, (1.85 - f.t) / .6)) : 0, y0 = f.pos.y + .025;
+    for (let i = 1; i < N; i++) { const q = p[i]; w.copy(q); q.addScaledVector(d.subVectors(q, o[i]), .965); q.y -= 9.8 * dt * dt; o[i].copy(w); if (grip > 0) { d.lerpVectors(B.grip, B.tip, i / (N - 1)); const lag = Math.pow(grip, .6) * (.62 - .34 * i / N * (f.t < 1.0 ? 1 : .2)); q.lerp(d, lag); } }
+    for (let n = 0; n < 9; n++) { p[0].copy(a); if (!free) p[N - 1].copy(b); for (let i = 1; i < N; i++) { d.subVectors(p[i], p[i - 1]); const l = d.length() || 1e-4, e = (l - seg) / l * (l > seg ? 1 : f.wetT > ctx.T ? .15 : .8), h = i === 1 ? 0 : .5; p[i - 1].addScaledVector(d, e * h); p[i].addScaledVector(d, -e * (1 - h)); } for (let i = 1; i < N; i++) if (p[i].y < y0) p[i].y = y0; }
+    for (let i = 0; i < N; i++) { d.subVectors(p[Math.min(N - 1, i + 1)], p[Math.max(0, i - 1)]).normalize(); s.set(-d.z, 0, d.x); if (s.lengthSq() < .02) s.set(Math.cos(f.face), 0, -Math.sin(f.face)); s.normalize(); w.crossVectors(d, s); if (Math.abs(d.y) < .8) { const t = s.x; s.copy(w); w.set(t, 0, 0).crossVectors(s, d); } const u = i / (N - 1), wd = (.055 + .15 * Math.min(1, Math.min(u, free ? 1 : 1 - u) * 5)) * (f.torn ? .6 : 1); for (let j = 0; j < C5; j++) { const x = j / (C5 - 1) * 2 - 1, k = (i * C5 + j) * 3, z = .035 * Math.sin(x * 4.2 + i * .55) + .012 * Math.sin(i * 1.3 + j); pos[k] = p[i].x + s.x * x * wd + w.x * z; pos[k + 1] = Math.max(y0, p[i].y + s.y * x * wd + w.y * z); pos[k + 2] = p[i].z + s.z * x * wd + w.z * z; } }
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  } };
+}
+// 割れて落ちる欠片。床で一度跳ね、溶けるように縮んで消える
+let bits = [];
+function shatter(ctx, at, r, n, mat, up = 2.4) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(G.rock, mat), a = i * 2.4 + ctx.rnd(0, .6), q = ctx.rnd(.3, 1) * r, s = ctx.rnd(.10, .34); m.scale.set(s, s * ctx.rnd(.5, 1.3), s * ctx.rnd(.5, 1)); m.position.set(at.x + Math.sin(a) * q, at.y + ctx.rnd(.2, 1.5), at.z + Math.cos(a) * q); m.rotation.set(a, a * 2, 0); m.castShadow = true; ctx.R.scene.add(m); bits.push({ m, v: v(Math.sin(a) * ctx.rnd(1, 3.6), ctx.rnd(.2, up), Math.cos(a) * ctx.rnd(1, 3.6)), w: ctx.rnd(4, 12), t: ctx.rnd(1.6, 2.8), s: m.scale.clone() }); } ctx.dust(at, 14, 1.2); }
+function stepBits(dt) { bits = bits.filter(b => { b.t -= dt; b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); const y = gy(b.m.position.x, b.m.position.z, b.m.position.y + 1) + b.s.y * .2; if (b.m.position.y < y) { b.m.position.y = y; b.v.set(b.v.x * .4, Math.abs(b.v.y) > 1.5 ? -b.v.y * .28 : 0, b.v.z * .4); b.w *= .4; } b.m.rotation.x += b.w * dt; b.m.rotation.z += b.w * .6 * dt; if (b.t < .7) b.m.scale.copy(b.s).multiplyScalar(Math.max(.01, b.t / .7)); if (b.t <= 0) { C.R.scene.remove(b.m); return false; } return true; }); }
+export function clear() { for (const b of bits) C?.R.scene.remove(b.m); bits = []; shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
 
 // ---------- 水と押し（どの種類の敵からも使う） ----------
 // 敵は出身の高さで消えない。いま立っている所の深さだけで決まる：0.35m超で遅い、0.7m超で近くの高い所へ逃げる、1.3m超で3.3秒で沈む。
 //  使い方：足の速さ(vx,vz)を決めた後、go の直前に [vx,vz] = bodyForces(f, dt, ctx, vx, vz) を挟む。f.fleeing の間は新しい技を出さない
 //  f.water で種類ごとに変えられる（潜りだけは水の者なので逃げも沈みもしない）
 export const WATER = { slow: .35, k: .6, flee: .7, drown: 1.3, secs: 3.3 };
-export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
+export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
 const depthAt = (ctx, x, z, y) => { const g = ctx.W.ground(x, z, y); return ctx.waterDepth({ x, y: g, z }); };
 // 押す。dir は向き（ラジアン、+z が 0）か Vector3。重さで減り、崩れている間は 2.5倍。返り値は実際に押す距離(m)
 export function push(f, dir, metres) { const a = typeof dir === 'number' ? dir : Math.atan2(dir.x, dir.z), m = metres / (f.mass ?? MASS[f.kind] ?? 1) * (f.open ? 2.5 : 1); if (f.dead || f.under) return 0; const p = f.pushed ??= { x: 0, z: 0 }; p.x += Math.sin(a) * m; p.z += Math.cos(a) * m; return m; }
@@ -116,15 +138,17 @@ const qi = new Q4(), mb = new THREE.Matrix4(), X = v(), Y = v(), Z = v(), H = v(
 function place(m, body, pos, y, z) { Z.copy(z).normalize(); Y.copy(y).addScaledVector(Z, -y.dot(Z)); if (Y.lengthSq() < 1e-5) Y.set(.01, 1, .02); Y.normalize(); X.crossVectors(Y, Z); m.quaternion.setFromRotationMatrix(mb.makeBasis(X, Y, Z)).premultiply(qi.copy(body.root.quaternion).invert()); m.position.copy(pos); body.root.worldToLocal(m.position); }
 const child = (body, g, mat, s = 1) => { const m = new THREE.Mesh(g, mat); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.root.add(m); return m; };
 function rig(f, ctx) { // 体の動きの後に、左手の物を合わせる
-  plant(f, { off: () => f.under || (f.c === MF.d_rise && f.t < .9) || f.c?.dive }); const b = f.body, an = f.anim.bind(f), F = v(), Lf = v(), D = v(), N = v(), P1 = v(), u = v(); f.anim = (dt, idle) => { an(dt, idle); hold(); };
+  plant(f, { off: () => f.under || (f.c === MF.d_rise && f.t < .9) || f.c?.dive }); const b = f.body, an = f.anim.bind(f), F = v(), Lf = v(), D = v(), N = v(), P1 = v(), u = v(); f.anim = (dt, idle) => { an(dt, idle); f.hdt = dt; hold(); };
   const hold = () => {
+    if (f.rise) { b.root.position.y += f.rise; b.root.updateMatrixWorld(true); } if (f.after) f.after();
+    if (f.kind === 'saltstatue' && f.dead && f.dt > .45 && !f.gone) { f.gone = 1; b.root.visible = false; shatter(ctx, f.pos, .4, 24, MT.saltbit, 1.6); }
     const c = f.c, t = f.t; b.wp('handL', H); b.wp('foreL', E); D.subVectors(H, E).normalize(); F.set(Math.sin(f.face), 0, Math.cos(f.face)); Lf.set(F.z, 0, -F.x);
     if (f.shield) { const back = f.dead || c === MF.k_broken; N.copy(F).multiplyScalar(back ? .2 : 1).addScaledVector(Lf, back ? 1 : .22); N.y += back ? .1 : .06; N.addScaledVector(D, -N.dot(D) * .85); place(f.shield, b, P1.copy(H).lerp(E, .30).addScaledVector(N.normalize(), .085 * f.sc), UP, N); }
-    if (f.bow) { const dr = c?.bow && t > c.bow[0] && t < c.bow[1], cant = c === MF.a_fan ? 1.35 : .22; u.copy(UP).multiplyScalar(Math.cos(cant)).addScaledVector(Lf, Math.sin(cant)); const w = f.body.weapon; if (dr) { D.subVectors(b.wp('handL', H), b.grip).normalize(); w.quaternion.copy(b.b.handR.getWorldQuaternion(qi).invert()).multiply(_q.setFromUnitVectors(UP, D)); } w.visible = !(c?.shoot && t > c.shoot[0]) && !(c === MF.a_hop); place(f.bow, b, P1.copy(H).addScaledVector(D, .055 * f.sc), u, D); f.bow.updateMatrixWorld(); if (dr) f.bow.worldToLocal(P1.copy(b.grip)); else P1.set(0, 0, -.225); f.str.forEach((s, i) => { u.set(0, i ? -.785 : .785, -.225); D.subVectors(P1, u); s.position.copy(u).addScaledVector(D, .5); s.scale.set(.0035, D.length(), .0035); s.quaternion.setFromUnitVectors(UP, D.normalize()); }); }
+    if (f.bow) { const dr = c?.bow && t > c.bow[0] && t < c.bow[1], cant = c === MF.a_fan ? 1.35 : .22; u.copy(UP).multiplyScalar(Math.cos(cant)).addScaledVector(Lf, Math.sin(cant)); const w = f.body.weapon; if (dr) { D.subVectors(b.wp('handL', H), b.grip).normalize(); w.quaternion.copy(b.b.handR.getWorldQuaternion(qi).invert()).multiply(_q.setFromUnitVectors(UP, D)); } w.visible = !(c?.shoot && t > c.shoot[0]) && !(c === MF.a_hop); place(f.bow, b, P1.copy(H).addScaledVector(D, .055 * f.sc), u, D); f.bow.updateMatrixWorld(); if (dr) f.bow.worldToLocal(P1.copy(b.grip)); else P1.set(0, 0, -.215); f.str.forEach((s, i) => { u.set(0, i ? -.985 : .985, -.215); D.subVectors(P1, u); s.position.copy(u).addScaledVector(D, .5); s.scale.set(.0035, D.length(), .0035); s.quaternion.setFromUnitVectors(UP, D.normalize()); }); }
     if (f.clawL) { const gr = f.pos.y + .03, ty = H.y + D.y * .60 * f.sc; if (ty < gr && !f.under && f.c !== MF.d_rise && !f.c?.dive) { D.y = Math.max(-.95, (gr - H.y) / (.60 * f.sc)); const k = Math.sqrt(Math.max(.01, 1 - D.y * D.y)) / Math.max(.05, Math.hypot(D.x, D.z)); D.x *= k; D.z *= k; } } if (f.clawL) place(f.clawL, b, P1.copy(H).addScaledVector(D, .07 * f.sc), D, N.copy(F).multiplyScalar(-.4).addScaledVector(UP, -1));
     if (f.rock) { f.rock.visible = !!(c?.rockL && t > c.rockL[0] && t < c.rockL[1]); if (f.rock.visible) f.rock.position.copy(b.root.worldToLocal(P1.copy(H).addScaledVector(D, .22 * f.sc))); }
     if (f.core && f.dead) { f.lt = Math.max(0, (f.lt ?? 1) - (f.dt > 2.4 ? .02 : .002)); const k = f.lt * (.7 + .3 * Math.sin(f.dt * 23) * Math.sin(f.dt * 7)); f.core.material.color.setRGB(9 * k, 6 * k, 2.6 * k); f.glow.material.opacity = k * .7; f.beams?.forEach(b => b.visible = false); }
-    const seg = c?.hit2 && t > (c.hit[1] + c.hit2[0]) / 2 ? c.seg2 : c?.seg; if (seg === 'L') { b.grip.copy(E); b.tip.copy(H).addScaledVector(D, (f.shield ? .30 : .52) * f.sc); if (f.shield) { b.grip.copy(f.shield.position).add(P1.set(0, -.35, 0)); b.root.localToWorld(b.grip); b.tip.copy(f.shield.position).add(P1.set(0, .30, .10)); b.root.localToWorld(b.tip); } b.mid.lerpVectors(b.grip, b.tip, .45); if (f.sg !== c) { f.sg = c; f.pa?.copy(b.grip); f.pb?.copy(b.tip); } } else f.sg = null;
+    const seg = c?.hit2 && t > (c.hit[1] + c.hit2[0]) / 2 ? c.seg2 : c?.seg; if (seg === 'H') { b.wp('chest', b.grip); b.wp('head', b.tip); b.tip.addScaledVector(F, .28 * f.sc).addScaledVector(UP, .12 * f.sc); b.mid.lerpVectors(b.grip, b.tip, .5); if (f.sg !== c) { f.sg = c; f.pa?.copy(b.grip); f.pb?.copy(b.tip); } } else if (seg === 'B') { b.wp('chest', b.grip); b.tip.copy(b.grip).addScaledVector(F, .62 * f.sc); b.mid.lerpVectors(b.grip, b.tip, .5); if (f.sg !== c) { f.sg = c; f.pa?.copy(b.grip); f.pb?.copy(b.tip); } } else if (seg === 'R') { b.wp('foreR', b.grip); b.wp('handR', b.tip); P1.subVectors(b.tip, b.grip).normalize(); b.tip.addScaledVector(P1, .34 * f.sc); b.mid.lerpVectors(b.grip, b.tip, .5); if (f.sg !== c) { f.sg = c; f.pa?.copy(b.grip); f.pb?.copy(b.tip); } } else if (seg === 'L') { b.grip.copy(E); b.tip.copy(H).addScaledVector(D, (f.shield ? .30 : .52) * f.sc); if (f.shield) { b.grip.copy(f.shield.position).add(P1.set(0, -.35, 0)); b.root.localToWorld(b.grip); b.tip.copy(f.shield.position).add(P1.set(0, .30, .10)); b.root.localToWorld(b.tip); } b.mid.lerpVectors(b.grip, b.tip, .45); if (f.sg !== c) { f.sg = c; f.pa?.copy(b.grip); f.pb?.copy(b.tip); } } else f.sg = null;
   }; f.hold = hold;
 }
 function spawn(ctx, d, o) {
@@ -140,6 +164,7 @@ function spawn(ctx, d, o) {
 const strap = (f, main, parts, len, k = 1) => { f.body.arm(main[0], main[1], k, len); for (const [g, m] of parts) { const c = new THREE.Mesh(g, m); c.castShadow = c.receiveShadow = true; c.frustumCulled = false; f.body.weapon.add(c); } };
 
 // ---------- 技の進行 ----------
+const rndp = d => ((Math.abs(d.x * 7.3 + d.z * 3.1) % 1) * 2.9);
 const FACE = f => v().set(Math.sin(f.face), 0, Math.cos(f.face));
 function run(f, dt, ctx) { // 技の間の向き直り・前進・出来事。戻り値は速度
   const { P, inW, clamp, wrap, angTo, near, A } = ctx, c = f.c, a = angTo(f, P), d = near(f, P); let vx = 0, vz = 0;
@@ -179,8 +204,9 @@ function beam(f, c, ctx) {
 }
 // ---------- 共通の頭 ----------
 function pick(f, L, ctx) {
-  const { P, near, angTo, wrap, T } = ctx, g = near(f, P) - f.r - P.r, bh = Math.abs(wrap(angTo(f, P) - f.face)) > 2.0; const o = L.filter(o => g >= o.near && g <= o.far && (!o.p || f.phase === o.p) && (o.q === 'behind' ? bh : !bh || f.boss) && (o.q !== 'hop' || T - (f.hopT ?? -9) > 5) && (o.q !== 'beam' || T - (f.beamT ?? -99) > 24 && !(P.mark > T)) && (o.q !== 'marked' || P.mark > T) && (o.q !== 'tide' || T - (f.tideT ?? -99) > 20) && (L.length < 3 || o.c.join() !== f.last)); if (!o.length) return null;
-  let r = Math.random() * o.reduce((s, x) => s + x.w, 0); for (const x of o) if ((r -= x.w) <= 0) { f.last = x.c.join(); if (x.q === 'hop') f.hopT = T; if (x.q === 'beam') f.beamT = T; return x.c; } return null;
+  const { P, near, angTo, wrap, T } = ctx, g = near(f, P) - f.r - P.r, bh = Math.abs(wrap(angTo(f, P) - f.face)) > 2.0; let o = L.filter(o => g >= o.near && g <= o.far && (!o.p || f.phase === o.p) && (!o.ok || o.ok(f)) && (o.q === 'behind' ? bh : o.q === 'round' || o.q === 'hop' || !bh || f.boss) && (o.q !== 'hop' || T - (f.hopT ?? -9) > 5) && (o.q !== 'beam' || T - (f.beamT ?? -99) > 24 && !(P.mark > T)) && (o.q !== 'marked' || P.mark > T) && (o.q !== 'tide' || T - (f.tideT ?? -99) > 20)); if (!o.length) return null;
+  const nw = o.filter(x => x.c.join() !== f.last); if (nw.length && L.length > 2) o = nw; // 同じ技は続けない。ただし、それしか出せない時は続ける（背に居座られて黙らない）
+  let r = Math.random() * o.reduce((s, x) => s + x.w, 0); for (const x of o) if ((r -= x.w) <= 0) { f.last = x.c.join(); f.rq = x.q; f.rfa = x.fa; if (x.q === 'hop') f.hopT = T; if (x.q === 'beam') f.beamT = T; return x.c; } return null;
 }
 const act = (f, c) => { f.comb = c.slice(1); f.play(c[0]); f.fln = 0; f.or = Math.random() < .5 ? 1 : -1; };
 const busyFoes = (f, ctx) => ctx.foes.filter(o => o !== f && !o.boss && !o.dead && (o.c?.hit || o.c?.cast || o.c?.shoot || o.c?.boom)).length;
@@ -207,7 +233,7 @@ function finish(f, dt, ctx, vx, vz) {
 }
 function brain(f, dt, ctx, o) {
   if (!gate(f, ctx)) return; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
-  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && busyFoes(f, ctx) < 2) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (c[0] === 'g_back' || Math.abs(wrap(angTo(f, P) - f.face)) < (o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
+  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && busyFoes(f, ctx) < 2) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
   finish(f, dt, ctx, ...r);
 }
 const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.4 * f.sc), ctx.P.pos.clone().setY(ctx.P.pos.y + 1.2), .08) > .96;
@@ -216,21 +242,21 @@ const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.po
 export const FOES = {
   knight: {
     make(ctx, d) {
-      const f = spawn(ctx, d, { kind: 'knight', sc: 1.06, r: .40, h: 1.95, hp: 130, pz: 60, echo: 120, metal: 1, tough: 1, step: .95, clips: { hurt: 'k_hurt', stag: 'k_broken', die: 'k_die' } }); f.tr = 4.6; strap(f, [G.longsword, MT.steel], [], 1.13); f.shield = child(f.body, G.shield, MT.metal, 1.08); f.guard = f.gmax = 70; rig(f, ctx);
+      const f = spawn(ctx, d, { kind: 'knight', sc: 1.06, r: .40, h: 1.95, hp: 130, pz: 60, echo: 120, metal: 1, tough: 1, step: .95, clips: { hurt: 'k_hurt', stag: 'k_broken', die: 'k_die' } }); f.tr = 4.6; strap(f, [G.wedgeknife, MT.prop], [], 1.13); f.shield = child(f.body, G.board, MT.prop, 1.0); f.guard = f.gmax = 70; rig(f, ctx);
       // 盾：正面で受ける間は刃が通らない。重い一撃か、軽い連撃5回で割れて致命を取れる
       f.onHit = h => { const c = f.c, up = !f.dead && f.aggro && (!c || c === MF.k_block) && Math.abs(ctx.wrap(ctx.angTo(f, ctx.P) - f.face)) < 1.1; if (!up) return h; f.gT = ctx.T; f.guard -= h.ps * (h.hv ? 1.15 : 1); if (f.guard <= 0) { f.guard = f.gmax; f.open = 1; f.comb = []; f.play('k_broken'); ctx.A.clang?.(1.2); ctx.spark(h.at ?? f.pos, 26); return { ...h, dm: h.dm * .4, ps: 0, blocked: 1, broke: 1 }; } f.play('k_block'); f.cd = Math.min(f.cd, .35); ctx.A.clang?.(.8); ctx.spark(h.at ?? f.pos, 12); return { ...h, dm: h.dm * .08, ps: 0, blocked: 1 }; }; return f;
     }, ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: 1.3, hi: 2.3, walk: 1.35, run: 3.9, dash: 1.2, side: .65, cd: [.9, 1.9] })
   },
   archer: {
-    make(ctx, d) { const f = spawn(ctx, d, { kind: 'archer', sc: 1.0, r: .34, h: 1.85, hp: 58, pz: 20, echo: 62, view: 30, clips: { hurt: 'a_hurt', stag: 'a_stag', die: 'a_die' } }); f.tr = 5.5; strap(f, [G.shaft, MT.wood], [], .80); f.bow = child(f.body, G.bow, MT.wood, 1.0); f.str = [0, 1].map(() => { const m = new THREE.Mesh(STR(), MT.string); f.bow.add(m); return m; }); rig(f, ctx); return f; },
+    make(ctx, d) { const f = spawn(ctx, d, { kind: 'archer', sc: 1.0, r: .34, h: 1.85, hp: 58, pz: 20, echo: 62, view: 30, clips: { hurt: 'a_hurt', stag: 'a_stag', die: 'a_die' } }); f.tr = 5.5; strap(f, [G.shaft, MT.prop], [], .80); f.bow = child(f.body, G.bow, MT.prop, 1.0); f.str = [0, 1].map(() => { const m = new THREE.Mesh(STR(), MT.string); f.bow.add(m); return m; }); rig(f, ctx); return f; },
     ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: 7, hi: 17, bk: .8, walk: 1.6, run: 3.2, side: .5, cd: [1.1, 2.3], sight: 1 })
   },
   monk: {
-    make(ctx, d) { const f = spawn(ctx, d, { kind: 'monk', sc: 1.16, r: .36, h: 2.05, hp: 96, pz: 34, echo: 130, view: 20, br: .9, step: .4, clips: { hurt: 'm_hurt', stag: 'm_stag', die: 'm_die' } }); f.tr = 3.8; strap(f, [G.bell_staff, MT.wood], [[G.bell_staff_i, MT.brass]], 1.25); rig(f, ctx); return f; },
+    make(ctx, d) { const f = spawn(ctx, d, { kind: 'monk', sc: 1.16, r: .36, h: 2.05, hp: 96, pz: 34, echo: 130, view: 20, br: .9, step: .4, clips: { hurt: 'm_hurt', stag: 'm_stag', die: 'm_die' } }); f.tr = 3.8; strap(f, [G.staff, MT.prop], [], 1.25); rig(f, ctx); return f; },
     ai: (f, dt, ctx) => { brain(f, dt, ctx, { lo: 5.5, hi: 11, bk: .75, walk: 1.15, run: 2.0, side: .35, face: .9, cd: [1.1, 2.1], sight: 1 }); if (f.aggro && f.body.root.visible && !f.dead && ctx.T - (f.tk ?? 0) > 2.4) { f.tk = ctx.T; if (ctx.near(f, ctx.P) < 22) ctx.A.tone?.(1480, 1460, .5, .015); } }
   },
   diver: {
-    make(ctx, d) { const f = spawn(ctx, d, { kind: 'diver', sc: 1.05, r: .42, h: 1.35, hp: 84, pz: 30, echo: 78, br: 2.0, clips: { hurt: 'd_hurt', stag: 'd_stag', die: 'd_die' } }); f.tr = 5.2; strap(f, [G.claw, MT.steel], [], .50, 1.15); f.clawL = child(f.body, G.claw, MT.steel, 1.15); f.water = { ...WATER, slow: 9, flee: 99, drown: 99 }; f.under = f.hid = 1; f.near0 = 0; f.n = 0; rig(f, ctx); return f; },
+    make(ctx, d) { const f = spawn(ctx, d, { kind: 'diver', sc: 1.05, r: .42, h: 1.35, hp: 84, pz: 30, echo: 78, br: 2.0, clips: { hurt: 'd_hurt', stag: 'd_stag', die: 'd_die' } }); f.tr = 5.2; strap(f, [G.hook, MT.prop], [], .50, 1.15); f.clawL = child(f.body, G.hook, MT.prop, 1.15); f.water = { ...WATER, slow: 9, flee: 99, drown: 99 }; f.under = f.hid = 1; f.near0 = 0; f.n = 0; rig(f, ctx); return f; },
     ai(f, dt, ctx) {
       const { P, T, near, angTo, rnd } = ctx, d = near(f, P);
       if (f.under) { // 泡と波紋だけが見える。近づくほど濃くなり、0.7秒続いてから湧く
@@ -242,13 +268,77 @@ export const FOES = {
     }
   },
   giant: {
-    make(ctx, d) { const f = spawn(ctx, d, { kind: 'giant', sc: 2.35, r: .42, h: 1.95, hp: 430, pz: 120, echo: 430, view: 22, br: .8, tough: 1, step: 1.5, quake: .22, clips: { hurt: 'g_hurt', stag: 'g_stag', die: 'g_die' } }); f.tr = 2.0; strap(f, [G.club_timber, MT.wood], [[G.club_timber_i, MT.metal]], 1.35, 1.1); f.rock = child(f.body, G.rock, MT.rock, .72); f.rock.visible = false; f.trail = new ctx.Trail(ctx.R.scene, [.5, .48, .42]); rig(f, ctx); return f; },
+    make(ctx, d) { const f = spawn(ctx, d, { kind: 'giant', sc: 2.35, r: .42, h: 1.95, hp: 430, pz: 120, echo: 430, view: 22, br: .8, tough: 1, step: 1.5, quake: .22, clips: { hurt: 'g_hurt', stag: 'g_stag', die: 'g_die' } }); f.tr = 2.0; strap(f, [G.log, MT.prop], [], 1.35, 1.1); f.rock = child(f.body, G.rock, MT.prop, .80); f.rock.visible = false; f.trail = new ctx.Trail(ctx.R.scene, [.5, .48, .42]); rig(f, ctx); return f; },
     ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: .4, hi: 1.8, walk: 2.1, run: 4.0, dash: 1.8, side: .3, cd: [.9, 1.8] })
+  },
+  icehusk: { // どの氷に息の穴があるか。息のある者は口もとに白い息が出る。正面（穴の側）は薄く、先に割れば崩れた所を取れる。他の面は通らず、起こすだけ
+    make(ctx, d) {
+      const f = spawn(ctx, d, { kind: 'icehusk', sc: 1.04, r: .38, h: 1.9, hp: 108, pz: 44, echo: 92, tough: 1, br: .7, step: .9, clips: { hurt: 'ih_hurt', stag: 'ih_stag', die: 'ih_die' } }); f.tr = 2.8; strap(f, [G.none, MT.string], [], .2); const on = (bone, g) => { const m = new THREE.Mesh(g, MT.ice); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; f.body.b[bone].add(m); return m; };
+      f.back_ = on('chest', G.icechest); f.arm_ = on('foreR', G.icearm); f.ice = child(f.body, G.iceblock, MT.ice, 1); f.frozen = 1; f.shell = 46; f.near0 = 0; f.puff = rndp(d); f.view = 0; f.face0 = f.face; rig(f, ctx);
+      f.thaw = quiet => { if (!f.frozen) return; f.frozen = 0; f.view = 15; f.ice.visible = false; shatter(ctx, f.pos, .45, 16, MT.ice, 3.2); ctx.A.clang?.(.8); if (quiet) return; let b = null, bd = 7; for (const o of ctx.foes) if (o !== f && o.kind === 'icehusk' && o.frozen && !o.dead && !o.call) { const q = ctx.near(o, f); if (q < bd) { bd = q; b = o; } } if (b) b.call = ctx.T + 2.4; }; // 前の人が動くと、次の人が動く
+      const pl = f.play; f.play = (c, b) => { const r = pl(c, b); if (f.frozen && f.cn && f.cn !== 'ih_burst') f.thaw(1); if (f.cn === 'ih_stag' && f.arm_.visible) { f.arm_.visible = f.back_.visible = false; f.light = 1; f.dmg *= .65; f.mass = 1; f.tough = 0; shatter(ctx, f.body.wp('handR', v()), .15, 7, MT.ice); } return r; };
+      f.onHit = h => { if (!f.frozen || f.dead) return h; const at = h.at ?? ctx.P.pos, fr = Math.abs(ctx.wrap(Math.atan2(at.x - f.pos.x, at.z - f.pos.z) - f.face)) < .62 && Math.abs(ctx.wrap(ctx.angTo(f, ctx.P) - f.face)) < .9; ctx.A.clang?.(.5); if (fr) { f.shell -= h.dm * (ctx.W.tideTo > 1 ? 2 : 1) * (h.hv ? 1.6 : 1); if (f.shell <= 0) { f.thaw(0); f.aggro = 1; f.open = 1; f.comb = []; f.play('ih_stag'); return { ...h, dm: h.dm * 1.3, ps: 0 }; } if (f.cn !== 'ih_burst' && !f.call) f.call = ctx.T + .5; ctx.spark(at, 5); return { ...h, dm: h.dm * .5, ps: 0 }; } if (f.cn !== 'ih_burst') f.call = ctx.T; return { ...h, dm: h.dm * .1, ps: 0, blocked: 1 }; };
+      return f;
+    },
+    ai(f, dt, ctx) {
+      const { P, T, near } = ctx, d = near(f, P);
+      if (f.frozen && !f.c) { if (!gate(f, ctx)) return; f.aggro = 0; f.buf.set(FROZEN); const r = (ctx.W.tideTo > 1 ? 4.2 : 2.7); f.near0 = d < r && !P.dead ? f.near0 + dt : Math.max(0, f.near0 - dt); f.puff -= dt * (d < 5.5 ? 2.2 : 1);
+        if (f.puff <= 0 && d < 30) { f.puff = 2.9; const h = f.body.wp('head', v()), F = FACE(f); h.addScaledVector(F, .36 * f.sc); h.y -= .02; for (let i = 0; i < 5; i++) ctx.FX.add(h, { x: F.x * ctx.rnd(.15, .5), y: ctx.rnd(.05, .22), z: F.z * ctx.rnd(.15, .5) }, [.55, .60, .64, .16], ctx.rnd(.05, .12), ctx.rnd(.8, 1.5), -.04, 1, .5); if (d < 5.5) ctx.A.step?.(1, .25); }
+        f.anim(dt, t => { t.set(FROZEN); if (f.near0 > .1) t[4] += Math.sin(T * 47) * .012; }); if (f.near0 > .45 || f.call && T >= f.call || ctx.waterDepth(f.pos) > .6) { f.aggro = 1; f.call = 0; f.comb = []; f.play('ih_burst'); ctx.A.growl?.(.8, .35); } return; }
+      if (f.c?.burst && f.frozen && f.t >= f.c.boom[0] - .02) f.thaw(0);
+      brain(f, dt, ctx, f.light ? { lo: .5, hi: 1.5, walk: 2.1, run: 3.7, side: .5, cd: [.4, 1.0] } : { lo: .4, hi: 1.4, walk: 1.35, run: 2.3, side: .15, cd: [.7, 1.5] });
+    }
+  },
+  saltstatue: { // 影の落ちる向きが違う像はどれか。見ていない間に一歩だけ寄る。先に叩けば鈍い音がして、中の骨が起きる前に割れる
+    make(ctx, d) {
+      const f = spawn(ctx, d, { kind: 'saltstatue', sc: 1.08, r: .38, h: 1.95, hp: 96, pz: 48, echo: 90, tough: 1, br: .15, step: .9, clips: { hurt: 'sa_hurt', stag: 'sa_stag', die: 'sa_die' } }); f.tr = 2.4; f.view = 0; strap(f, [G.none, MT.string], [], .2); f.still = 1; f.unseen = 0; f.nxt = ctx.T + 4; rig(f, ctx);
+      // 影：本物は落とさず、日の向きから 62度 ずれた影を地面に敷く。これだけが見分ける手がかり（動けば本物の影に戻る）
+      const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), m = f.shade = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { a: { value: .62 } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform float a; void main(){ float y=1.-u.y, x=(u.x-.5)*2.; float w=mix(.34,.62,smoothstep(.0,.35,y))*mix(1.,.55,smoothstep(.62,.80,y))*(1.+.12*sin(y*31.)); float e=mix(.05,.26,y); float k=smoothstep(w+e,w-e,abs(x))*smoothstep(1.,.90-.1*y,y)*smoothstep(0.,.03,y); gl_FragColor=vec4(.012,.012,.016,k*a); }' })); m.renderOrder = 1; ctx.R.scene.add(m); f.dispose = () => { ctx.R.scene.remove(m); g.dispose(); m.material.dispose(); };
+      f.wakeUp = () => { if (!f.still) return; f.still = 0; f.aggro = 1; f.view = 14; f.shade.visible = false; f.body.mesh.castShadow = true; ctx.dust(f.pos, 18, 1.2); if (ctx.W.tideTo > 1) { f.hp *= .7; f.body.root.scale.multiplyScalar(.92); } };
+      const pl = f.play; f.play = (c, b) => { const r = pl(c, b); if (f.still && f.cn) f.wakeUp(); return r; };
+      f.onHit = h => { if (f.dead) return h; ctx.dust(h.at ?? f.pos, 8, .5); ctx.A.step?.(1, .7); if (f.still) { f.wakeUp(); f.cd = 1.1; return { ...h, dm: h.dm * 1.8, ps: h.ps * 1.5 }; } return h; }; return f;
+    },
+    ai(f, dt, ctx) {
+      const { P, T, near, angTo, wrap } = ctx, d = near(f, P);
+      if (f.still) {
+        if (!gate(f, ctx)) { f.shade.visible = false; return; } f.aggro = 0; f.buf.set(FLIGHT); f.body.mesh.castShadow = false; const s = ctx.R.sun, dx = s ? s.target.position.x - s.position.x : 1, dz = s ? s.target.position.z - s.position.z : 0, dy = s ? Math.max(.2, (s.position.y - s.target.position.y) / Math.max(.1, Math.hypot(dx, dz))) : 1; f.shade.visible = true; f.shade.position.copy(f.pos); f.shade.position.y += .03; f.shade.rotation.y = Math.atan2(dx, dz) + 1.08; f.shade.scale.set(1.1, 1, Math.min(5, f.h / dy));
+        const q = f.body.wp('chest', v()), seen = ctx.R.cam ? (q.project(ctx.R.cam), q.z < 1 && Math.abs(q.x) < 1.08 && Math.abs(q.y) < 1.1) : true; f.unseen = seen ? 0 : f.unseen + dt;
+        if (f.unseen > .5 && T > f.nxt && d < 18 && d > 2.0 && !P.dead) { const a = angTo(f, P), x = f.pos.x + Math.sin(a) * .8, z = f.pos.z + Math.cos(a) * .8; if (Math.hypot(x - f.home.x, z - f.home.z) < 7 && Math.abs(gy(x, z, f.pos.y + 1) - f.pos.y) < .5) { f.pos.x = x; f.pos.z = z; f.pos.y = gy(x, z, f.pos.y + 1); f.face += Math.max(-.7, Math.min(.7, wrap(a - f.face))); ctx.A.step?.(1, .5); } f.nxt = T + 3.2; }
+        f.anim(0, t => t.set(FLIGHT)); if (d < 2.1 && !P.dead) f.near0 = (f.near0 ?? 0) + dt; else f.near0 = 0; if (f.near0 > .25) { f.comb = []; f.play('sa_grab'); ctx.A.growl?.(.6, .3); } return;
+      }
+      brain(f, dt, ctx, { lo: .4, hi: 1.5, walk: 1.2, run: 2.0, side: .1, cd: [.8, 1.7] });
+    }
+  },
+  nagare: { // 荷は背と脇から叩けば落ちる。落とすと拾いにしゃがむ。満ちると荷が浮きになるので、荷を落とせば沈む
+    make(ctx, d) {
+      const f = spawn(ctx, d, { kind: 'nagare', sc: .98, r: .36, h: 1.75, hp: 62, pz: 26, echo: 46, br: 1.2, step: .8, clips: { hurt: 'ng_hurt', stag: 'ng_stag', die: 'ng_die' } }); f.tr = 3.2; f.view = 11; strap(f, [G.none, MT.string], [], .2); const m = f.load = new THREE.Mesh(G.load, MT.prop); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; f.body.b.chest.add(m); const FL = { slow: .35, k: .62, flee: 99, drown: 99 }; f.water = FL; f.ld = 34; rig(f, ctx);
+      f.lose = quiet => { if (f.lost) return; f.lost = 1; f.water = WATER; f.mass = .9; f.rise = 0; const p = v(), q = new Q4(); m.updateWorldMatrix(true, false); m.getWorldPosition(p); m.getWorldQuaternion(q); f.body.b.chest.remove(m); ctx.R.scene.add(m); m.scale.setScalar(f.sc); m.position.copy(p); m.quaternion.copy(q); f.fall = { v: v(-Math.sin(f.face) * 1.2, .6, -Math.cos(f.face) * 1.2), t: 0 }; if (!quiet) { f.comb = []; f.play('ng_drop'); ctx.A.clang?.(.5); } };
+      f.take = () => { f.lost = 0; f.ld = 34; f.water = FL; f.mass = 1.6; f.fall = null; ctx.R.scene.remove(m); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); f.body.b.chest.add(m); }; f.dispose = () => ctx.R.scene.remove(m);
+      f.after = () => { const w = f.fall; if (!w || w.rest) return; const h = f.hdt; w.t += h; w.v.y -= 9.8 * h; m.position.addScaledVector(w.v, h); m.rotateX(-1.6 * h * Math.max(0, 1 - w.t * 1.4)); const y = gy(m.position.x, m.position.z, m.position.y) + .34 * f.sc; if (m.position.y < y) { m.position.y = y; w.rest = 1; ctx.dust(m.position, 14, .9); ctx.A.slam?.(.25); ctx.shake(.12); } };
+      f.onHit = h => { if (f.dead || f.lost) return h; const a = Math.abs(ctx.wrap(ctx.angTo(f, ctx.P) - f.face)); if (a < 1.05) return h; f.ld -= h.dm * (h.hv ? 1.5 : 1); ctx.dust(h.at ?? f.pos, 8, .6); if (f.ld <= 0) { f.lose(); return { ...h, dm: h.dm * .5, ps: 0 }; } return { ...h, dm: h.dm * .3, ps: h.ps * .5 }; }; return f;
+    },
+    ai(f, dt, ctx) {
+      const dp = f.lost ? 0 : Math.max(0, ctx.waterDepth(f.pos) - 1.15); f.rise = dp > 0 ? dp + .05 * Math.sin(ctx.T * 1.7 + f.ph0) : 0;
+      if (f.c?.pick && f.t >= f.c.pick && f.lost && !f.dead) f.take();
+      if (f.lost && !f.c && !f.fleeing && f.fall?.rest && ctx.T > (f.pk ?? 0)) { if (!gate(f, ctx)) return; const q = f.load.position, dx = q.x - f.pos.x, dz = q.z - f.pos.z, l = Math.hypot(dx, dz); if (l > 14) { f.pk = ctx.T + 9; } else { let go = [0, 0]; f.turn(Math.atan2(dx, dz), 5, dt); if (l < .75) { f.comb = []; f.play('ng_pick'); f.pk = ctx.T + 7; } else go = [dx / l * 3.0, dz / l * 3.0]; return finish(f, dt, ctx, ...go); } }
+      brain(f, dt, ctx, f.lost ? { lo: .3, hi: 1.5, walk: 2.0, run: 3.4, side: .4, cd: [.6, 1.4] } : { lo: .4, hi: 1.7, walk: 1.3, run: 2.1, side: .12, cd: [.9, 1.9] });
+    }
+  },
+  laundress: { // 濡れているうちは遠くまで届く。水から出して乾くまで待てば短く、一度で折れる
+    make(ctx, d) {
+      const f = spawn(ctx, d, { kind: 'laundress', sc: 1.0, r: .33, h: 1.75, hp: 70, pz: 28, echo: 66, br: 1.2, step: .8, clips: { hurt: 'lw_hurt', stag: 'lw_stag', die: 'lw_die' } }); f.tr = 3.8; f.sit = 1; f.wetT = ctx.T + 9; f.len = 3.0; f.dryHp = 30; strap(f, [G.none, MT.string], [], 1.6); rig(f, ctx); f.cloth = cloth(ctx, f); f.dispose = () => f.cloth.dispose(); f.after = () => f.cloth.step();
+      f.tear = () => { if (f.torn) return; f.torn = 1; f.len = .45; ctx.A.clang?.(.3); }; f.onHit = h => { if (f.sit) { f.sit = 0; f.aggro = 1; } if (!f.dead && !f.torn && f.len < 2.0 && (f.dryHp -= h.dm * (h.hv ? 2 : 1)) <= 0) { f.tear(); f.open = 1; f.comb = []; f.play('lw_stag'); return { ...h, ps: 0 }; } return h; }; return f;
+    },
+    ai(f, dt, ctx) {
+      const { P, T, near, wrap, angTo } = ctx, d = near(f, P); if (ctx.waterDepth(f.pos) > -.06) f.wetT = Math.max(f.wetT, T + 9); if (!f.torn) { const L = f.wetT > T ? 3.0 : 1.35; f.len += Math.max(-dt * .5, Math.min(dt * 1.5, L - f.len)); } f.body.wlen = f.len; if (f.wetT > T && Math.random() < dt * 9) { const q = f.cloth.low(); ctx.FX.add(q, { x: 0, y: -.4, z: 0 }, [.34, .37, .38, .6], .018, .5, 6); }
+      if (f.sit) { if (!gate(f, ctx)) return; const s = Math.abs(wrap(angTo(f, P) - f.face)); f.near0 = !P.dead && (d < 3.2 || d < 9 && s < 1.0) ? (f.near0 ?? 0) + dt : 0; f.buf.set(WASH); const [vx, vz] = bodyForces(f, dt, ctx, 0, 0); if (f.dead) return; f.go(dt, vx, vz); const k = (T * .62 + f.ph0) % 1, a = Math.sin(k * 6.283); f.anim(dt, t => { t.set(WASH); t[5] += .10 * a; t[8] += .10 * Math.max(0, a); t[14] += .10 * Math.max(0, a); t[9] -= .10 * a; t[15] -= .10 * a; }); if (k < (f.k0 ?? 0) && d < 24) { ctx.A.step?.(1, .5); if (ctx.waterDepth(f.pos) > -.2) ctx.splash(f.body.wp('handR', v()), 4, .5); } f.k0 = k; if (f.near0 > .35 || f.aggro || f.fleeing) { f.sit = 0; f.aggro = 1; f.cd = .7; } return; }
+      brain(f, dt, ctx, f.torn ? { lo: .3, hi: 1.1, walk: 2.3, run: 4.0, side: .7, cd: [.5, 1.1] } : f.len > 2.4 ? { lo: 1.6, hi: 3.1, bk: .8, walk: 1.9, run: 3.2, side: .7, cd: [.8, 1.7] } : { lo: .5, hi: 1.6, bk: .9, walk: 1.9, run: 3.2, side: .7, cd: [1.0, 2.0] });
+    }
   },
   boss_salt: {
     make(ctx, d) {
       const f = spawn(ctx, d, { kind: 'boss_salt', sc: 2.2, r: .42, h: 2.2, hp: 2100, pz: 150, echo: 4200, boss: 1, br: .9, tough: 1, step: 1.6, quake: .14, metal: 1, clips: { hurt: 'bs_hurt', stag: 'bs_stag', die: 'bs_die' } }); f.boss = true; f.name = '白塩の灯守 ハルヴァン'; f.end = '灯は消え、塩だけが残る'; f.tr = 3.4; f.sleep = 1; f.comb = []; f.phase = 1; f.dmg = 1 + ((ctx.level?.(d.site) ?? 1) - 1) * .5;
-      strap(f, [G.mast_spear, MT.wood], [[G.mast_spear_i, MT.metal]], 2.52); f.trail = new ctx.Trail(ctx.R.scene, [1, .9, .7]); const c = f.core = new THREE.Mesh(new THREE.SphereGeometry(.062, 12, 10), MT.core.clone()); c.scale.y = 1.7; c.position.set(0, .295, 0); f.body.b.head.add(c); const gl = f.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(1.6, 1.0, .42), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(1.1); gl.position.copy(c.position); f.body.b.head.add(gl);
+      strap(f, [G.mast, MT.prop], [], 2.52); f.trail = new ctx.Trail(ctx.R.scene, [1, .9, .7]); const c = f.core = new THREE.Mesh(new THREE.SphereGeometry(.062, 12, 10), MT.core.clone()); c.scale.y = 1.7; c.position.set(0, .295, 0); f.body.b.head.add(c); const gl = f.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(1.6, 1.0, .42), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(1.1); gl.position.copy(c.position); f.body.b.head.add(gl);
       f.dispose = () => { f.beams?.forEach(b => { ctx.R.scene.remove(b); b.mat.dispose(); beams = beams.filter(x => x !== b); }); }; rig(f, ctx); return f;
     },
     ai(f, dt, ctx) {
@@ -261,5 +351,6 @@ export const FOES = {
     }
   }
 };
+for (const k in FOES) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
 let _str, _gt; const STR = () => _str ??= new THREE.BoxGeometry(1, 1, 1);
 function glowTex() { if (_gt) return _gt; const n = 64, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = (i % n + .5) / n * 2 - 1, y = ((i / n | 0) + .5) / n * 2 - 1, k = Math.max(0, 1 - Math.hypot(x, y)) ** 2.4 * 255; a.set([k, k, k, 255], i * 4); } _gt = new THREE.DataTexture(a, n, n); _gt.needsUpdate = true; _gt.magFilter = _gt.minFilter = THREE.LinearFilter; return _gt; }

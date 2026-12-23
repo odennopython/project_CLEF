@@ -13,9 +13,9 @@ float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fra
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 a=mod(i,256.),b=mod(i+1.,256.); return mix(mix(h21(a),h21(vec2(b.x,a.y)),f.x),mix(h21(vec2(a.x,b.y)),h21(b),f.x),f.y); }
 vec3 atmos(vec3 d){
   float s=max(dot(d,SUN),0.), y=max(d.y,0.);
-  vec3 hor=mix(vec3(.235,.272,.30),vec3(.66,.49,.33),pow(s,3.)*.82);
-  vec3 c=mix(hor,vec3(.085,.118,.158),1.-exp(-y*3.2));
-  c+=vec3(1.,.66,.38)*(pow(s,12.)*.20+pow(s,90.)*.5);
+  vec3 hor=mix(vec3(.285,.345,.405),vec3(.98,.70,.44),pow(s,2.4)*.86);
+  vec3 c=mix(hor,vec3(.095,.158,.245),1.-exp(-y*2.9));
+  c+=vec3(1.,.66,.36)*(pow(s,5.)*.10+pow(s,14.)*.24+pow(s,90.)*.55);
   return c;
 }`;
 THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG\n varying vec3 vFogW;\n#endif`;
@@ -25,7 +25,9 @@ export const FOG = /* glsl */`
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float a=fogDensity;
   float t=d.y*.03, hy=max(cameraPosition.y+2.,0.), I=exp(-hy*.03)*(abs(t)<1e-4?L:(1.-exp(-L*t))/t)*a*1.5+L*a*.30;
   float t2=d.y*uLow.y, h2=max(cameraPosition.y-uLow.x,-4.); float J=uLow.z*exp(-h2*uLow.y)*(abs(t2)<1e-4?L:(1.-exp(-clamp(L*t2,-30.,30.)))/t2);
-  float f=1.-exp(-I), g=1.-exp(-J); vec3 at=atmos(normalize(vec3(d.x,max(d.y,.015),d.z))); c=mix(c,at*.93,f); return mix(c,at*1.02+.012,clamp(g,0.,1.)*.85); }`;
+  float f=1.-exp(-I), g=1.-exp(-J); vec3 at=atmos(normalize(vec3(d.x,max(d.y,.015),d.z))); c=mix(c,at*.93,f); c=mix(c,at*1.02+.012,clamp(g,0.,1.)*.85);
+  // 太陽の方を向くほど、手前の空気も光る（遠くの影の形は消さず、光だけを足す）
+  float sf=max(dot(d,SUN),0.); return c+vec3(1.,.64,.34)*(pow(sf,3.)*.10+pow(sf,10.)*.16)*(1.-exp(-L*.011)); }`;
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vFogW; uniform vec3 fogColor; uniform float fogDensity; uniform vec4 uLow;\n${ATMOS}\n${FOG}
 #ifdef STANDARD
 uniform highp sampler2D uShade; uniform highp sampler2DArray uGI; uniform highp sampler2DShadow uMid; uniform mat4 uMidM; uniform vec4 uMidC; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec2 uWet;
@@ -75,7 +77,7 @@ export class Renderer {
       void main(){ vec3 n=normalize(d); vec3 c=atmos(n); float s=max(dot(n,SUN),0.);
         if(n.y>.005){ vec2 p=n.xz/(n.y+.13); vec2 q=p*.9+vec2(t*.004,t*.002); float w=fb(q*.7+3.); float f=fb(q*vec2(1.,1.5)+w*1.3); float g=fb((q+SUN.xz*.10)*vec2(1.,1.5)+w*1.3);
           float cov=smoothstep(.38,.72,f); float lit=clamp((f-g)*3.2+.35,0.,1.);
-          vec3 dark=vec3(.075,.092,.115), li=mix(vec3(.30,.33,.36),vec3(1.25,.78,.45),pow(s,2.5)); vec3 cl=mix(dark,li,lit*(.42+.58*(1.-cov))); cl+=vec3(1.5,.9,.5)*pow(s,14.)*(1.-cov)*.8;
+          vec3 dark=mix(vec3(.105,.135,.180),vec3(.20,.145,.125),pow(s,3.)), li=mix(vec3(.46,.47,.50),vec3(1.65,1.02,.58),pow(s,2.)); vec3 cl=mix(dark,li,lit*(.42+.58*(1.-cov))); cl+=vec3(1.5,.9,.5)*pow(s,14.)*(1.-cov)*.8;
           c=mix(c,cl,cov*.93*smoothstep(.005,.16,n.y)); }
         c+=vec3(7.,4.2,2.)*smoothstep(.99925,.9997,s)*smoothstep(.0,.05,n.y);
         gl_FragColor=vec4(c,1.); }` });
@@ -91,10 +93,11 @@ export class Renderer {
     this.mUp = mk(`uniform sampler2D a,b; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ float w=(x==0?2.:1.)*(y==0?2.:1.); c+=texture2D(a,v+px*vec2(x,y)).rgb*w; } gl_FragColor=vec4(texture2D(b,v).rgb+c/16.*.95,1.); }`, { a: T(), b: T(), px: { value: new THREE.Vector2() } });
     this.mEnd = mk(`uniform sampler2D a,b,ao; uniform highp sampler2D dz; uniform vec4 dP; uniform sampler2D ey; uniform vec2 apx,sun; uniform float ray,t,hurt,dead,flash,asp; float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       vec3 aces(vec3 x){ x*=.86; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
-      void main(){ vec4 c0=texture2D(a,v); vec3 c=c0.rgb; if(apx.x>0.){ float d=dP.x/(textureLod(dz,v,0.).r-dP.y); if(d<75.){ vec2 o=vec2(0.); float w=1e-3; for(int i=0;i<4;i++){ vec3 q=texture2D(ao,v+(vec2(i&1,i>>1)-.5)*apx).rgb; float k=exp(-abs(q.b*300.-d)*(8./(.1+d*.05))); o+=q.rg*k; w+=k; } o=(o+1e-3)/w; float L=dot(c,vec3(.3,.6,.1)), s=mix(.22,1.,c0.a); c*=mix(1.,mix(o.r,1.,smoothstep(.5,2.4,L)*.65),s)*mix(1.,mix(.52,1.,o.g),s); } } vec3 g=texture2D(b,v).rgb; float n=hh(gl_FragCoord.xy+t);
-        vec3 r=vec3(0.); vec2 d=(sun-v)/13.; vec2 p=v+d*(.35+.5*n); float w=1.; for(int i=0;i<12;i++){ r+=texture2D(b,p).rgb*w; p+=d; w*=.9; } c+=g*.06+r*.014*ray*vec3(1.,.8,.62);
-        float ex=clamp(exp((-1.95-texture2D(ey,vec2(.5)).r)*.55),.80,1.95); c=aces(c*1.32*ex); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,.88); c=mix(c,c*vec3(.90,1.0,1.10),(1.-smoothstep(0.,.45,l))*.55); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.28);
-        vec2 q=(v-.5)*vec2(min(asp,1.6),1.); float vg=1.-dot(q,q)*.62; c*=vg; c=mix(c,c*vec3(1.1,.35,.3),hurt*.75*smoothstep(.28,.85,length(q))); c=mix(c,vec3(l*.42),dead); c+=flash; c+=(n-.5)*.016; gl_FragColor=vec4(c,1.); }`,
+      void main(){ vec4 c0=texture2D(a,v); vec3 c=c0.rgb; float d=min(abs(dP.x/(textureLod(dz,v,0.).r-dP.y)),9000.); if(apx.x>0.){ if(d<75.){ vec2 o=vec2(0.); float w=1e-3; for(int i=0;i<4;i++){ vec3 q=texture2D(ao,v+(vec2(i&1,i>>1)-.5)*apx).rgb; float k=exp(-abs(q.b*300.-d)*(8./(.1+d*.05))); o+=q.rg*k; w+=k; } o=(o+1e-3)/w; float L=dot(c,vec3(.3,.6,.1)), s=mix(.22,1.,c0.a); c*=mix(1.,mix(o.r,1.,smoothstep(.5,2.4,L)*.65),s)*mix(1.,mix(.52,1.,o.g),s); } } vec3 g=texture2D(b,v).rgb; float n=hh(gl_FragCoord.xy+t);
+        vec3 r=vec3(0.); float air=smoothstep(2.5,40.,d); // 光の筋は空気の厚みで決まる。近い体の手前には乗せない
+        vec2 sd=sun-v; sd*=min(1.,.8/max(length(sd),1e-3))/13.; vec2 p=v+sd*(.35+.5*n); float w=1.; for(int i=0;i<12;i++){ vec2 e=smoothstep(vec2(0.),vec2(.06),p)*smoothstep(vec2(1.),vec2(.94),p); r+=texture2D(b,p).rgb*w*e.x*e.y; p+=sd; w*=.9; } c+=g*mix(.03,.06,air)+r*.014*ray*air*vec3(1.,.8,.62);
+        float ex=clamp(exp((-1.95-texture2D(ey,vec2(.5)).r)*.55),.80,1.95); c=aces(c*1.62*ex); float l=dot(c,vec3(.3,.6,.1)); c=max(mix(vec3(l),c,1.12),0.); c=mix(c,c*vec3(.90,1.0,1.13),(1.-smoothstep(0.,.40,l))*.55); c=mix(c,c*vec3(1.05,1.,.93),smoothstep(.35,.9,l)*.6); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.22);
+        vec2 q=(v-.5)*vec2(min(asp,1.6),1.); float vg=1.-dot(q,q)*.44; c*=vg; c=mix(c,c*vec3(1.1,.35,.3),hurt*.75*smoothstep(.28,.85,length(q))); c=mix(c,vec3(l*.42),dead); c+=flash; c+=(n-.5)*.016; gl_FragColor=vec4(c,1.); }`,
       { a: T(), b: T(), ey: T(), ao: T(), dz: T(), dP: this.aoP = { value: new THREE.Vector4() }, apx: { value: new THREE.Vector2() }, sun: { value: new THREE.Vector2() }, ray: { value: 0 }, t: { value: 0 }, hurt: { value: 0 }, dead: { value: 0 }, flash: { value: 0 }, asp: { value: 1 } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mEnd); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
   }
@@ -137,8 +140,10 @@ export class Renderer {
     this.time.value += dt; const c = this.cam, r = this.r, R = this.shadowR; r.info.reset();
     const g = 2 * R / 2048 * 4, f = focus.clone(); f.x = Math.round(f.x / g) * g; f.y = Math.round(f.y / g) * g; f.z = Math.round(f.z / g) * g;
     this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(SUN, 95);
+    c.updateMatrixWorld(); this.view?.(c, dt); // 映す物を選ぶのは、描く直前の視点で（視点だけを動かして撮っても欠けない）
     r.setRenderTarget(this.rt); r.render(this.scene, c);
-    let aoTex = this.white; if (this.tier > 1) { const u = this.aoU, n = c.near, f = c.far, t = Math.tan(c.fov * Math.PI / 360); u.z.value = this.rt.depthTexture; u.P.value.set(-f * n / (f - n), f / (f - n), t * c.aspect, t); u.px.value.set(1 / this.aoT[0].width, 1 / this.aoT[0].height); u.sv.value.copy(SUN).transformDirection(c.matrixWorldInverse); this.pass(this.mAO, this.aoT[0]); this.mAB.uniforms.a.value = this.aoT[0].texture; this.pass(this.mAB, this.aoT[1]); aoTex = this.aoT[1].texture; }
+    let aoTex = this.white; { const n = c.near, f = c.far, t = Math.tan(c.fov * Math.PI / 360); this.aoU.P.value.set(-f * n / (f - n), f / (f - n), t * c.aspect, t); }
+    if (this.tier > 1) { const u = this.aoU; u.z.value = this.rt.depthTexture; u.px.value.set(1 / this.aoT[0].width, 1 / this.aoT[0].height); u.sv.value.copy(SUN).transformDirection(c.matrixWorldInverse); this.pass(this.mAO, this.aoT[0]); this.mAB.uniforms.a.value = this.aoT[0].texture; this.pass(this.mAB, this.aoT[1]); aoTex = this.aoT[1].texture; }
     let src = this.rt; const D = this.mDown.uniforms, U = this.mUp.uniforms;
     this.dn.forEach((t, i) => { D.a.value = src.texture; D.px.value.set(.5 / src.width, .5 / src.height); D.th.value = i ? 0 : 1; this.pass(this.mDown, t); src = t; });
     const eye = this._eye(this.rt.texture, dt);
@@ -166,12 +171,16 @@ export const canComp = r => (r._cmp ??= { v: !!(r.extensions.has('WEBGL_compress
 // 土台の質感は最初に、走査した物の質感は必要になってから空きの層へ入れる。空きが無ければ、いちばん長く使っていない物を追い出す
 const LS = { cap: 44, used: new Map(), lay: new Map(), T: null, busy: new Map() };
 export const layerOf = k => LS.lay.get(k) ?? LS.lay.set(k, { value: LAYERS[k] ?? 0 }).get(k);
+export const baseReady = () => Promise.all(Object.keys(LAYERS).map(layerNeed));
 export const layerTouch = k => { const u = LS.used.get(k); if (u) u.t = performance.now(); };
 export function loadLayers(r) {
   const gl = r.getContext(), comp = canComp(r), n = LS.cap, S = 1024, F = comp ? { c: THREE.RGBA_ASTC_4x4_Format, n: THREE.RG11_EAC_Format, r: THREE.R11_EAC_Format } : { c: THREE.RGBAFormat, n: THREE.RGFormat, r: THREE.RedFormat }, T = LS.T = {};
   for (const k of 'cnr') { const M = []; for (let w = S; w >= 1; w >>= 1) M.push({ data: null, width: w, height: w }); const t = T[k] = comp ? new THREE.CompressedArrayTexture(M, S, S, n, F[k], THREE.UnsignedByteType) : new THREE.DataArrayTexture(null, S, S, n); if (!comp) { t.format = F[k]; t.type = THREE.UnsignedByteType; t.generateMipmaps = true; t.mipmapsAutoUpdate = false; } t.source.dataReady = false; t.colorSpace = k === 'c' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; r.initTexture(t); }
   TEX.tC.value = T.c; TEX.tN.value = T.n; TEX.tR.value = T.r; LS.r = r; LS.comp = comp; LS.I = { c: gl.getExtension('WEBGL_compressed_texture_astc')?.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR, n: 0x9272, r: 0x9270 };
-  texReady.push(Promise.all(Object.keys(LAYERS).map(k => layerNeed(k))).then(() => { LS.booted = 1; }));
+  // 最初の島で見える物だけを待ち、残りの土台は裏で読む（ほかの地方へ行くときは baseReady が待つ）
+  texReady.push(Promise.all(['mud', 'turf', 'rock', 'cobble', 'masonry', 'wood', 'bark', 'iron'].map(layerNeed)).then(() => {
+    // まだ届かない土台には、似た質感を仮に入れておく（遠くの地方が黒く抜けないように）
+    for (const k in LAYERS) if (!LS.used.has(k)) { const s = LS.used.get(FALL[k]) ?? LS.used.get('mud'); if (s?.res) PUMP.push({ l: LAYERS[k], res: s.res, i: 0, m: 0, ok() { } }); } texPump(1e12); for (const u of LS.used.values()) delete u.res; LS.booted = 1; setTimeout(baseReady, 1500); }));
 }
 // 転送は1コマに1枚の縮小段までに分ける（texPump が毎コマ呼ばれる）
 const PUMP = [];
@@ -180,7 +189,7 @@ export function texPump(budget = 700e3) { if (!PUMP.length) return; const r = LS
     LS.comp ? gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, p.m, 0, h, p.l, w, H, 1, LS.I[kind], part) : gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, p.m, 0, h, p.l, w, H, 1, kind === 'c' ? gl.RGBA : kind === 'n' ? gl.RG : gl.RED, gl.UNSIGNED_BYTE, part); budget -= part.length; if (h + H < w) { p.rows = h + H; continue; } p.rows = 0; if (++p.m >= L.length) { p.m = 0; if (++p.i >= p.res.length) { PUMP.shift(); p.ok(); } } } r.state.unbindTexture(); }
 export function layerNeed(k) {
   if (LS.used.has(k)) { layerTouch(k); return LS.used.get(k).p; } let l = LAYERS[k]; if (l === undefined) { const busy = new Set([...LS.used.values()].map(u => u.l)); for (let i = Object.keys(LAYERS).length; i < LS.cap && l === undefined; i++) if (!busy.has(i)) l = i; if (l === undefined) { const old = [...LS.used].filter(([n]) => !(n in LAYERS)).sort((a, b) => a[1].t - b[1].t)[0]; if (!old || performance.now() - old[1].t < 20000) return Promise.reject(Error('質感の空きが無い ' + k)); LS.used.delete(old[0]); LS.onEvict?.(old[0]); l = old[1].l; } }
-  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const f = s => url(`assets/tex/${q}_${s}.webp`); try { const res = await texJob([{ kind: 'c', src: [f('c')] }, { kind: 'n', src: [f('n')], a: 0, b: 1 }, { kind: 'r', src: [f('n')], a: 2 }], LS.comp, 1024); await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); layerOf(k).value = l; return; } catch (e) { console.warn('質感なし', q, e.message); } } })(); return u.p;
+  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const f = s => url(`assets/tex/${q}_${s}.webp`); try { const res = await texJob([{ kind: 'c', src: [f('c')] }, { kind: 'n', src: [f('n')], a: 0, b: 1 }, { kind: 'r', src: [f('n')], a: 2 }], LS.comp, 1024); if (!LS.booted && k in LAYERS) u.res = res; await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); layerOf(k).value = l; return; } catch (e) { console.warn('質感なし', q, e.message); } } })(); return u.p;
 }
 export const onEvict = f => { LS.onEvict = f; };
 // 1枚ずつの画像（人物など、配列に入れない物）を圧縮して読む。kind: c 色 / n 法線（xyだけ。three が z を起こす）/ orm → [遮蔽と粗さ, 金属]
@@ -208,7 +217,7 @@ export function triMat(name, scale, o = {}) {
 // 自前の UV を持つ形（実物の走査）。色・法線xy・粗さ＋（覆い または 遮蔽）を同じ配列から読む。cut は葉や布の抜き、leaf は葉の透け
 export function uvMat(d) {
   const cut = d.cut ? 1 : 0, m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: d.metal ?? 0, side: cut || d.two ? THREE.DoubleSide : THREE.FrontSide }); m.alphaToCoverage = !!cut; m.forceSinglePass = true;
-  const u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, tint: { value: new THREE.Color(...(d.tint ?? [1, 1, 1])) }, lay: layerOf(d.uvtex ?? d.scan), dl: { value: LAYERS[d.detail] ?? LAYERS.rock }, ds: { value: d.detailScale ?? .7 }, bmp: { value: d.bump ?? 1 }, soil: { value: d.soil ?? (cut ? .4 : 1) }, leaf: { value: d.leaf ?? 0 } };
+  const u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, tint: { value: new THREE.Color(...(d.tint ?? [1, 1, 1])) }, lay: layerOf(d.uvtex), dl: { value: LAYERS[d.detail] ?? LAYERS.rock }, ds: { value: d.detailScale ?? .7 }, bmp: { value: d.bump ?? 1 }, soil: { value: d.soil ?? (cut ? .4 : 1) }, leaf: { value: d.leaf ?? 0 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 nao; attribute vec2 uvs; varying vec2 vU; varying float vAO; varying vec3 vUp;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(nao.xyz); vU=uvs*8.; vAO=max(nao.w,0.);').replace('#include <begin_vertex>', '#include <begin_vertex>\n vUp=inverseTransformDirection(normalize(transformedNormal),viewMatrix);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray tC,tN,tR; uniform vec3 tint; uniform float lay,bmp,soil,leaf,dl,ds; varying vec2 vU; varying float vAO; varying vec3 vUp; float gSn,gO; vec3 gDn;')
@@ -225,24 +234,59 @@ export function uvMat(d) {
   if (cut) { const patch = q => { q.onBeforeCompile = s => { s.uniforms.tR = TEX.tC; s.uniforms.lay = u.lay; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvs; varying vec2 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vU=uvs*8.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray tR; uniform float lay; varying vec2 vU;').replace('#include <map_fragment>', '#include <map_fragment>\n if(texture(tR,vec3(vU,lay)).a<.5) discard;'); }; q.customProgramCacheKey = () => 'cutd'; return q; }; m.userData.depth = patch(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide })); m.userData.mid = patch(new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false })); }
   return m;
 }
+// ---- 部品の材質は1つにまとめる。どの質感・色・大きさかは頂点の番号 mi で表を引く（1部品＝命令1回。質感の数だけ描き直さない）
+const MID = new Map(), NM = 64, T0 = [], T1 = [], T2 = []; for (let i = 0; i < NM; i++) { T0.push(new THREE.Vector4(0, .4, 1, 0)); T1.push(new THREE.Vector4(1, 1, 1, 0)); T2.push(new THREE.Vector4(2, 1, 1, 0)); }
+export function matId(n) { let i = MID.get(n); if (i === undefined) { i = MID.size; if (i >= NM) throw Error('部品の材質が64を超えた'); MID.set(n, i); } return i; }
+// 表を作り直す。走査の質感は、入る層が後から決まる・入れ替わるので毎コマ合わせる
+export function matTable(D) { for (const [n, i] of MID) { const d = D[n] ?? { tex: n }; T0[i].x = d.uvtex ? layerOf(d.uvtex).value : LAYERS[d.tex ?? n] ?? LAYERS.rock; if (T0[i].done) continue; T0[i].done = 1; T0[i].y = d.scale ?? .4; T0[i].z = d.bump ?? 1; T0[i].w = d.metal ?? 0; const c = d.tint ?? [1, 1, 1]; T1[i].set(c[0], c[1], c[2], d.uvtex ? 2 : d.grain === 'z' ? 1 : 0); T2[i].set(LAYERS[d.detail] ?? LAYERS.rock, d.detailScale ?? .7, d.soil ?? (d.metal ? 0 : 1), 0); } }
+export function kitMat() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, T0: { value: T0 }, T1: { value: T1 }, T2: { value: T2 } };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 nao; attribute vec2 uvs; attribute float mi; uniform vec4 T0[${NM}],T1[${NM}],T2[${NM}]; varying vec3 vOP,vON; varying vec2 vU; varying float vAO; varying mat3 vNM; flat varying vec4 m0,m1; flat varying vec3 m2;`)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(nao.xyz);')
+      .replace('#include <fog_vertex>', `#include <fog_vertex>\n mat4 iM=mat4(1.);\n#ifdef USE_INSTANCING\n iM=instanceMatrix;\n#endif\n int id=int(mi+.5); m0=T0[id]; m1=T1[id]; m2=T2[id].xyz; float sc=length(iM[0].xyz); vOP=position*sc*m0.y; vU=uvs*8.; vON=normalize(nao.xyz); vAO=max(nao.w,0.); vNM=mat3(modelViewMatrix)*mat3(iM)/sc;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tC,tN,tR; varying vec3 vOP,vON; varying vec2 vU; varying float vAO; varying mat3 vNM; flat varying vec4 m0,m1; flat varying vec3 m2; float gR,gSn; vec3 gNm; vec3 l3=vec3(.3,.6,.1);`)
+      .replace('#include <map_fragment>', `vec3 oN=normalize(vON+1e-5), wN=(vec4(normalize(vNM*oN),0.)*viewMatrix).xyz; float lay=m0.x, bmp=m0.z, soil=m2.z, wy=wetLine(vFogW.y), wt=smoothstep(wy+1.1,wy+.1,vFogW.y+wN.y*.3), st=vn(vFogW.xz*.9+vFogW.y*.7)*.6+vn(vFogW.zy*2.3)*.4; gSn=soil*smoothstep(-1180.,-1420.,vFogW.z)*smoothstep(.42,.80,wN.y+st*.35-.1)*(1.-wt); vec3 kc; float nb=bmp*(1.-gSn*.8), dist=distance(vFogW,cameraPosition);
+        vec3 pX=dFdx(vFogW), pY=dFdy(vFogW); vec2 uX=dFdx(vU), uY=dFdy(vU); vec3 oX=dFdx(vOP), oY=dFdy(vOP);
+        if(m1.w>1.5){ // 走査：自前の UV。16m より近くだけ細かい目を重ねる
+          vec3 tu=vec3(vU,lay); kc=textureGrad(tC,tu,uX,uY).rgb; gR=textureGrad(tR,tu,uX,uY).r; vec2 nm=(textureGrad(tN,tu,uX,uY).rg*2.-1.)*nb; vec3 dn=vec3(0.); float dw=1.-smoothstep(5.,16.,dist);
+          if(dw>.01){ vec3 a3=abs(wN); int ax=a3.y>max(a3.x,a3.z)?1:a3.x>a3.z?0:2; float ds=m2.y,dl=m2.x; vec2 q=ax==1?vFogW.xz:ax==0?vFogW.zy:vFogW.xy, dx=ax==1?pX.xz:ax==0?pX.zy:pX.xy, dy=ax==1?pY.xz:ax==0?pY.zy:pY.xy; q*=ds; dx*=ds; dy*=ds; float v=dot(textureGrad(tC,vec3(q,dl),dx,dy).rgb,l3)/max(dot(textureLod(tC,vec3(q,dl),8.).rgb,l3),.01); kc*=mix(1.,clamp(v,.35,1.9),dw*.7); vec2 e=(textureGrad(tN,vec3(q,dl),dx,dy).rg*2.-1.)*dw*.55*soil; dn=ax==1?vec3(e.x,0.,-e.y):ax==0?vec3(0.,e.y,e.x):vec3(e.x,e.y,0.); }
+          vec3 N=normalize(vNM*oN), q0=pX*mat3(1.), q1=pY; q0=mat3(viewMatrix)*pX; q1=mat3(viewMatrix)*pY; vec3 a=cross(q1,N),b=cross(N,q0),T=a*uX.x+b*uY.x,B=a*uX.y+b*uY.y; float dt=max(dot(T,T),dot(B,B)),k=dt==0.?0.:inversesqrt(dt); gNm=normalize(N*sqrt(max(.05,1.-dot(nm,nm)))+T*k*nm.x+B*k*nm.y+mat3(viewMatrix)*dn);
+        } else { // 三方向から貼る
+          vec3 bw=pow(abs(oN),vec3(5.)); bw/=bw.x+bw.y+bw.z; vec2 ux=vec2(vOP.z*sign(oN.x)*-1.,vOP.y),uy=vec2(vOP.x,-vOP.z),uz=vec2(vOP.x*sign(oN.z),vOP.y),xx=vec2(oX.z*sign(oN.x)*-1.,oX.y),xy=vec2(oY.z*sign(oN.x)*-1.,oY.y),yx=vec2(oX.x,-oX.z),yy=vec2(oY.x,-oY.z),zx=vec2(oX.x*sign(oN.z),oX.y),zy=vec2(oY.x*sign(oN.z),oY.y); if(m1.w>.5){ ux=ux.yx; uy=uy.yx; xx=xx.yx; xy=xy.yx; yx=yx.yx; yy=yy.yx; }
+          kc=vec3(0.); vec3 dn=vec3(0.); gR=0.; // 重みが小さい面は読まない
+          if(bw.x>.02){ vec3 q=vec3(ux,lay); kc+=textureGrad(tC,q,xx,xy).rgb*bw.x; vec2 a=textureGrad(tN,q,xx,xy).rg*2.-1.; dn+=vec3(0.,a.y,-a.x*sign(oN.x))*bw.x; gR+=textureGrad(tR,q,xx,xy).r*bw.x; }
+          if(bw.y>.02){ vec3 q=vec3(uy,lay); kc+=textureGrad(tC,q,yx,yy).rgb*bw.y; vec2 b=textureGrad(tN,q,yx,yy).rg*2.-1.; dn+=vec3(b.x,0.,-b.y)*bw.y; gR+=textureGrad(tR,q,yx,yy).r*bw.y; }
+          if(bw.z>.02){ vec3 q=vec3(uz,lay); kc+=textureGrad(tC,q,zx,zy).rgb*bw.z; vec2 c=textureGrad(tN,q,zx,zy).rg*2.-1.; dn+=vec3(c.x*sign(oN.z),c.y,0.)*bw.z; gR+=textureGrad(tR,q,zx,zy).r*bw.z; }
+          gNm=normalize(vNM*(oN+dn*nb)); }
+        diffuseColor.rgb*=kc*m1.rgb; diffuseColor.rgb*=mix(vec3(1.),vec3(.42,.46,.40),wt)*mix(1.,.75+.45*st,soil*.65); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.56,.61),gSn);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(mix(gR*mix(1.,.55,wt),.9,gSn),.05,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=m0.w*(1.-gSn);').replace('#include <normal_fragment_maps>', 'normal=gNm;')
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=aoMulti(vAO*mix(vAO,1.,.45),diffuseColor.rgb); reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(.72,1.,vAO);`); };
+  m.customProgramCacheKey = () => 'kit'; return m;
+}
 // 部品の形。env（最初の島）と kit（造形班）を同じ辞書に入れ、粗い形の無い大きな部品にはその場で作る
 let GW = null; const gq = new Map(); let gid = 0;
-function shrink(g, k) {
-  GW ??= Object.assign(new Worker(new URL('./geo-worker.js', import.meta.url)), { onmessage: ({ data: d }) => { gq.get(d.id)(d); gq.delete(d.id); } }); const many = g.groups.length > 0, b = g.boundingBox.min;
-  return new Promise(ok => { const id = ++gid; gq.set(id, ok); GW.postMessage({ id, P: g.attributes.position.array, N: g.attributes.nao.array, I: g.index.array, g: many ? g.groups.map(e => [e.start, e.count, e.materialIndex]) : [[0, g.index.count, 0]], min: [b.x, b.y, b.z], r: g.boundingSphere.radius, k }); }).then(d => { const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); r.setAttribute('nao', new THREE.BufferAttribute(d.N, 4, true)); r.setIndex(new THREE.BufferAttribute(d.I, 1)); if (many) for (const e of d.g) r.addGroup(...e); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r; });
+const THIN = /^(mangrove|willow|pine_dead|tree(_[abc])?|roots_a|branch_\d|net_rack|roof_ruin|gantry)$/;
+// 粗い形を3段作って e.lod に付ける。頂点の配列は元の形と分け合い、添字だけが別
+function lods(e, k) {
+  const g = e.g; if (g.index.count < 900) { e.lod = [g, g, g, g]; return Promise.resolve(e); }
+  GW ??= Object.assign(new Worker(new URL('./geo-worker.js', import.meta.url), { type: 'module' }), { onmessage: ({ data: d }) => { gq.get(d.id)(d); gq.delete(d.id); }, onerror: x => { console.warn('粗い形を作れない', x.message); for (const f of gq.values()) f({ err: 1 }); gq.clear(); } });
+  return new Promise(ok => { const id = ++gid; gq.set(id, ok); GW.postMessage({ id, P: g.attributes.position.array, N: g.attributes.nao.array, I: g.index.array, thin: THIN.test(k) }); }).then(d => { e.lod = [g, ...(d.out ?? [0, 0, 0]).map(I => { if (!I) return g; const r = new THREE.BufferGeometry(); for (const n in g.attributes) r.setAttribute(n, g.attributes[n]); r.setIndex(new THREE.BufferAttribute(I, 1)); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r; })]; return e; });
 }
 // 部品を必要になってから読む。束ねた kit.bin から、その部品の範囲だけを取り寄せる（"f" があれば別の束）。範囲に応じない配信元では全体を一度だけ読む
 function kitLoader(out, j) {
   const busy = new Map(), whole = new Map(), end = e => e.o + e.v * (e.uv ? 20 : 16) + e.i * 2;
   const grab = async (f, a, b) => { if (whole.has(f)) return [await whole.get(f), 0]; const r = await fetch('assets/' + f, { headers: { Range: `bytes=${a}-${b - 1}` } }); if (r.status === 206) return [await r.arrayBuffer(), a]; if (!r.ok) throw Error(f); if (whole.has(f)) { r.body?.cancel(); return [await whole.get(f), 0]; } const p = r.arrayBuffer(); whole.set(f, p); return [await p, 0]; };
-  const one = k => { let p = busy.get(k); if (!p) { const e = j[k]; busy.set(k, p = grab(e.f ?? 'kit.bin', e.o, end(e)).then(async ([b, o]) => { const q = part(b, e, true, o); if (!q) throw Error(k); if (!k.includes('@') && !j[k + '@far'] && q.g.index.count >= 1800 && !q.uv) out[k + '@far'] = { ...q, g: await shrink(q.g, 11) }; out[k] = q; }).catch(x => { console.warn('部品なし', x.message); setTimeout(() => busy.delete(k), 4000); throw x; })); } return p; };
-  return { has: k => !!j[k], need: k => Promise.all([one(k), j[k + '@far'] && one(k + '@far')]), mats: k => (j[k].g?.map(x => x[0]) ?? [j[k].mat]) };
+  const one = k => { let p = busy.get(k); if (!p) { const e = j[k]; busy.set(k, p = grab(e.f ?? 'kit.bin', e.o, end(e)).then(async ([b, o]) => { const q = part(b, e, true, o); if (!q) throw Error(k); await lods(q, k); const S = new Set(q.lod.flatMap(G => [...Object.values(G.attributes), G.index])); for (const a of S) a.onUpload(dropCopy); out[k] = q; }).catch(x => { console.warn('部品なし', x.message); setTimeout(() => busy.delete(k), 4000); throw x; })); } return p; };
+  return { has: k => !!j[k], need: one, mats: k => (j[k].g?.map(x => x[0]) ?? [j[k].mat]) };
 }
-function part(b, e, kit, base = 0) { const o = e.o - base, sz = e.uv ? 20 : 16; if (o + e.v * sz + e.i * 2 > b.byteLength) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, o, e.v * 3), 3)); g.setAttribute('nao', new THREE.BufferAttribute(new Int8Array(b, o + e.v * 12, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + e.v * sz, e.i), 1)); if (e.uv) g.setAttribute('uvs', new THREE.BufferAttribute(new Uint16Array(b, o + e.v * 16, e.v * 2), 2, true)); if (e.g) e.g.forEach(([, a, c], i) => g.addGroup(a, c, i)); g.computeBoundingSphere(); g.computeBoundingBox(); return { g, mat: e.mat, mats: e.g?.map(x => x[0]), kit, uv: !!e.uv }; }
+// GPU へ渡し終えた配列は手放す（同じ中身を二重に持たない）
+export function dropCopy() { this.bytes = this.array.byteLength; this.array = new this.array.constructor(0); }
+function part(b, e, kit, base = 0) { const o = e.o - base, sz = e.uv ? 20 : 16; if (o + e.v * sz + e.i * 2 > b.byteLength) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, o, e.v * 3), 3)); g.setAttribute('nao', new THREE.BufferAttribute(new Int8Array(b, o + e.v * 12, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + e.v * sz, e.i), 1)); if (e.uv) g.setAttribute('uvs', new THREE.BufferAttribute(new Uint16Array(b, o + e.v * 16, e.v * 2), 2, true)); if (kit) { const mi = new Uint8Array(e.v).fill(matId(e.mat)), I = g.index.array; for (const [m, a, c] of e.g ?? []) { const id = matId(m); for (let i = a; i < a + c; i++) mi[I[i]] = id; } g.setAttribute('mi', new THREE.BufferAttribute(mi, 1)); } g.computeBoundingSphere(); g.computeBoundingBox(); return { g, e, mat: e.mat, mats: e.g?.map(x => x[0]), kit, uv: !!e.uv }; }
 export async function loadEnv() {
   const out = {}, read = async (n, must) => { try { if (n === 'kit') { const j = await fetch('assets/kit.json').then(r => r.json()); Object.defineProperty(out, 'lazy', { value: kitLoader(out, j), enumerable: false }); return; } const [j, b] = await Promise.all([fetch(`assets/${n}.json`).then(r => { if (!r.ok) throw Error(n); return r.json(); }), fetch(`assets/${n}.bin`).then(r => { if (!r.ok) throw Error(n); return r.arrayBuffer(); })]);
     for (const k in j) { const e = part(b, j[k], n === 'kit'); if (e) out[k] = e; } } catch (e) { if (must) throw e; console.warn('部品なし', n, e.message); } };
   const world = import('./stream.js').then(m => m.loadWorld()); await Promise.all([read('env', 1), read('kit')]);
-  await Promise.all(Object.keys(out).map(async k => { const e = out[k]; if (k.includes('@') || out[k + '@far'] || e.g.index.count < 1800 || e.uv) return; out[k + '@far'] = { ...e, g: await shrink(e.g, 11) }; }));
+  await Promise.all(Object.keys(out).filter(k => !k.includes('@')).map(k => lods(out[k], k)));
   Object.defineProperty(out, 'world', { value: await world, enumerable: false }); return out;
 }

@@ -32,8 +32,8 @@ P={
   ("import { THREE, SUN } from './engine.js';",
    "import { THREE, SUN, loadTex } from './engine.js';"),
   # 同上
-  ("const L = (k, c) => new THREE.TextureLoader().loadAsync(`assets/chars/${n}_${k}.webp`).then(t => { t.flipY = true; t.anisotropy = 4; t.colorSpace = c ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }); const [c, r, nn] = await Promise.all([L('color', 1), L('orm'), L('normal')]); assets[n] = { j, g, c, r, nn };",
-   "const L = (k, q) => loadTex(`assets/chars/${n}_${k}.webp`, q); const [c, [r, mt], nn] = await Promise.all([L('color', 'c'), L('orm', 'orm'), L('normal', 'n')]); assets[n] = { j, g, c, r, mt, nn };"),
+  ("const L = (k, c) => new THREE.TextureLoader().loadAsync(`assets/chars/${j.tex ?? n}_${k}.webp`).then(t => { t.flipY = true; t.anisotropy = 4; t.colorSpace = c ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }); const [c, r, nn] = await Promise.all([L('color', 1), L('orm'), L('normal')]); assets[n] = { j, g, c, r, nn };",
+   "const L = (k, q) => loadTex(`assets/chars/${j.tex ?? n}_${k}.webp`, q); const [c, [r, mt], nn] = await Promise.all([L('color', 'c'), L('orm', 'orm'), L('normal', 'n')]); assets[n] = { j, g, c, r, mt, nn };"),
   # 同上
   ('roughnessMap: A.r, metalnessMap: A.r, aoMap: A.r,',
    'roughnessMap: A.r, metalnessMap: A.mt, aoMap: A.r,'),

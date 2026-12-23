@@ -43,10 +43,13 @@ def raster(uv,T):
         x=X[lo[k,0]:hi[k,0]+1]-A[k,0]; y=(X[lo[k,1]:hi[k,1]+1]-A[k,1])[:,None]; u=(x*e2[k,1]-y*e2[k,0])/d; v=(e1[k,0]*y-e1[k,1]*x)/d; w=1-u-v; h=abs(d)/L[k]; m=np.minimum(np.minimum(w*h[0],u*h[1]),v*h[2]); s=(slice(lo[k,1],hi[k,1]+1),slice(lo[k,0],hi[k,0]+1)); b=bd[s]; z=(m>-.75)&(m>b)&((b<0)|(m>=0))
         if z.any(): b[z]=np.minimum(m[z],0) if 0 else m[z]; idx[s][z]=k; bb=bary[s]; bb[...,0][z]=u[z]; bb[...,1][z]=v[z]
     return idx[::-1],bary[::-1]
-def bake(K,name,T,force=False):
+JIT=((-.25,-.25),(.25,.25),(.25,-.25),(-.25,.25))
+def bakef(name,T,j=None): return H+f'/c/bk_{name}_{T}'+('' if j is None else f'_{j}')+'.npz'
+def bake(K,name,T,force=False,j=None,ao=None):
     """高密度の形へ光線を一度だけ飛ばし、当たった所の値を数値側で引く → nrm(接線), pos, wn, mat, cv, st, ao"""
     import pv
-    f=H+f'/c/bk_{name}_{T}.npz'
+    # j: 標本を半画素の内側でずらす番号（重ね焼き用）。ao: 既に測った遮蔽を使い回す
+    f=bakef(name,T,j)
     if os.path.exists(f) and not force: return dict(np.load(f))
     t0=time.time(); lay=H+f'/c/lay_{name}.npz'; sig=np.array([len(K.p),sum(len(d['lq']) for d in K.p),float(sum(d['luv'].sum()*d['dens'] for d in K.p))])
     if os.path.exists(lay) and np.allclose(np.load(lay)['sig'],sig): z=np.load(lay); uv,mpt=z['uv'],z['mpt']
@@ -56,6 +59,7 @@ def bake(K,name,T,force=False):
     lv,lq,lI,ex=joined(K,False); hv,hq,hI,_=joined(K,True); hm=np.concatenate([d['hm'] for d in K.p]); N=np.zeros(hv.shape,np.float32); cv=np.zeros((len(hv),2),np.float32); o=0
     for d in K.p: n=len(d['hv']); N[o:o+n],(cv[o:o+n,0],cv[o:o+n,1])=curv(d['hv'],d['hq']); o+=n
     cv*=1000; vm=np.zeros(len(hv),np.int16); vm[hq.ravel()]=np.repeat(hm,4); nn=np.concatenate([weld_normals(d['lv'],d['lq']) for d in K.p]); tr,fi,cc=split(lv,lq); tuv=uv[fi[:,None],cc]
+    if j is not None: tuv=tuv+np.array(JIT[j])/T
     lo=pv.tomesh('lo',lv+ex[lI],np.c_[tr,tr[:,2]]); hi=pv.tomesh('hi',hv+ex[hI],hq); assert len(lo.data.polygons)==len(tr); s=bpy.context.scene; s.render.engine='CYCLES'; s.render.threads_mode='FIXED'; s.render.threads=4; s.cycles.use_denoising=False; print(' 用意',round(time.time()-t0,1),flush=True)
     lo.data.normals_split_custom_set_from_vertices(np.stack([nn[:,0],-nn[:,2],nn[:,1]],1).astype(np.float32)); lo.data.uv_layers.new(name='u'); lo.data.uv_layers[0].data.foreach_set('uv',tuv.astype(np.float32).ravel())
     mh=bpy.data.materials.new('h'); mh.use_nodes=True; nt=mh.node_tree; nt.nodes.clear(); ge=nt.nodes.new('ShaderNodeNewGeometry'); em=nt.nodes.new('ShaderNodeEmission'); ou=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0],ou.inputs[0]); nt.links.new(ge.outputs['Position'],em.inputs[0]); hi.data.materials.append(mh)
@@ -63,7 +67,17 @@ def bake(K,name,T,force=False):
     def run(kind,T,sel,sm=1):
         img=bpy.data.images.new('b',T,T,alpha=True,float_buffer=True); img.colorspace_settings.name='Non-Color'; tn.image=img; s.cycles.samples=sm; b.use_selected_to_active=sel; bpy.ops.object.select_all(action='DESELECT'); hi.hide_render=not sel; hi.select_set(sel); lo.select_set(True); bpy.context.view_layer.objects.active=lo; bpy.ops.object.bake(type=kind); px=np.empty(T*T*4,np.float32); img.pixels.foreach_get(px); bpy.data.images.remove(img); return px.reshape(T,T,4)[::-1]
     h=run('EMIT',T,True)[...,:3]; bpy.data.objects.remove(hi); print(' 光線',round(time.time()-t0,1),flush=True)
-    lo.data.vertices.foreach_set('co',np.stack([lv[:,0],-lv[:,2],lv[:,1]],1).astype(np.float32).ravel()); lo.data.update(); w=s.world or bpy.data.worlds.new('w'); s.world=w; w.light_settings.distance=.16; R={}; hi=lo; ta=min(T//2,2048); R['ao']=_run_ao(lo,tn,s,b,ta); print(' 遮蔽',round(time.time()-t0,1),flush=True); bpy.data.objects.remove(lo)
+    lo.data.vertices.foreach_set('co',np.stack([lv[:,0],-lv[:,2],lv[:,1]],1).astype(np.float32).ravel()); lo.data.update(); w=s.world or bpy.data.worlds.new('w'); s.world=w; w.light_settings.distance=.16; R={}; ta=min(T//2,2048); vs=sorted(set(''.join(d.get('var') or '' for d in K.p))); fv=[K.p[i].get('var') for i in lI[tr[:,0]]]
+    if ao is not None: R['ao']=ao
+    elif not vs: R['ao']=_run_ao(lo,tn,s,b,ta)
+    else: # 差し替えの部品は、同じ組の物だけを並べて遮蔽を測る
+        from scipy.ndimage import binary_dilation; ia,_=raster(tuv,ta); base=None
+        for g in vs:
+            k_=np.array([x is None or g in x for x in fv]); o2=pv.tomesh('lg',lv,np.c_[tr,tr[:,2]][k_]); o2.data.normals_split_custom_set_from_vertices(np.stack([nn[:,0],-nn[:,2],nn[:,1]],1).astype(np.float32)) if len(o2.data.vertices)==len(nn) else None; o2.data.uv_layers.new(name='u'); o2.data.uv_layers[0].data.foreach_set('uv',tuv[k_].astype(np.float32).ravel()); o2.data.materials.append(lo.data.materials[0]); lo.hide_render=True; im_=_run_ao(o2,tn,s,b,ta); bpy.data.objects.remove(o2)
+            if base is None: base=im_
+            else: sp_=np.array([x is not None and g in x and not any(q in x for q in vs[:vs.index(g)]) for x in fv]); m_=binary_dilation((ia>=0)&sp_[np.maximum(ia,0)],iterations=3); base[m_]=im_[m_]
+        lo.hide_render=False; R['ao']=base
+    hi=lo; print(' 遮蔽',round(time.time()-t0,1),flush=True); bpy.data.objects.remove(lo)
     idx,ba=raster(tuv,T); ins=idx>=0; ii=np.nonzero(ins); k=idx[ii]; u=ba[ii]; w3=np.stack([1-u[:,0]-u[:,1],u[:,0],u[:,1]],1); print(' 走査',round(time.time()-t0,1),flush=True)
     im=lambda a:np.einsum('ij,ijk->ik',w3,a.astype(np.float32)); lp=(lv+ex[lI])[tr]; P=np.stack([h[...,0],h[...,2],-h[...,1]],-1)[ii]; Q=im(lp[k]) if 0 else np.einsum('ij,ijk->ik',w3,lp[k]).astype(np.float32); hit=(np.abs(P).sum(1)>1e-6)&(np.linalg.norm(P-Q,axis=1)<.022)
     D,I=cKDTree(hv+ex[hI]).query(np.where(hit[:,None],P,Q),k=3,workers=3); W=1/(D+2e-5); W/=W.sum(1,keepdims=True); W=W.astype(np.float32); at=lambda a:(a[I]*W[...,None]).sum(1); print(' 外れ %.2f%%'%(100*(~hit).mean()),round(time.time()-t0,1),flush=True)
@@ -162,13 +176,14 @@ def weights(d,P):
     if isinstance(w,dict) and d.get('lw') is None:
         for k,x in w.items(): W[:,BONES.index(k)]=x
     return W
-def export(K,R,name,OUT):
+def export(K,R,name,OUT,var=None,tex=None):
     """char.js の並び：pos f32×3, uv f32×2, normal i8×4, joints u8×4, weights u8×4, index u32"""
     o=0; F=R['uv']; info={}; off=[]
     for d in K.p: off.append(o); o+=len(d['lq'])
     for lod in(0,1,2):
         P=[];U=[];N=[];S=[];Wt=[];I=[];base=0
         for d,of in zip(K.p,off):
+            if var and d.get('var') and var not in d['var']: continue
             uvf=F[of:of+len(d['lq'])]; q=d['lq']; v=d['lv']; nn=weld_normals(v,q); W=weights(d,v)
             if lod and d.get('drop',9)<=lod: continue
             if d.get('org'):
@@ -187,7 +202,7 @@ def export(K,R,name,OUT):
         P,U,N,S,Wt,I=[np.concatenate(x) for x in(P,U,N,S,Wt,I)]; n8=np.zeros((len(P),4),np.int8); n8[:,:3]=np.round(N*127); suf='' if lod==0 else f'_l{lod}'
         open(f'{OUT}/{name}{suf}.bin','wb').write(b''.join([P.astype('<f4').tobytes(),U.astype('<f4').tobytes(),n8.tobytes(),S.astype(np.uint8).tobytes(),Wt.astype(np.uint8).tobytes(),I.astype('<u4').tobytes()]))
         js=dict(verts=len(P),index=int(I.size),bones=BONES,joints={k:[round(float(x),5) for x in K.J[k]] for k in BONES}); 
-        if lod: js['tex']=name
+        if lod or tex: js['tex']=tex or name
         json.dump(js,open(f'{OUT}/{name}{suf}.json','w')); info[lod]=(len(P),len(I),os.path.getsize(f'{OUT}/{name}{suf}.bin')); print(name+suf,'verts',len(P),'tris',len(I),info[lod][2])
     return info
 def org_lod(d,uvf,W,ratio):

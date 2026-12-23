@@ -29,7 +29,7 @@ def precomp(want):
         sp=W['spline'](Pt); cnt=[max(2,int(np.hypot(*(Pt[i+1]-Pt[i]))/4)) for i in range(len(Pt)-1)]; idx=np.r_[0,np.cumsum(cnt)]; w=warp(len(sp)); new=D-w[np.minimum(idx,len(sp)-1)]; Pt=.5*Pt+.5*new
     sp=W['spline'](Pt); act=sp+warp(len(sp)); err=np.array([np.min(np.hypot(*(act-d).T)) for d in D]).max(); return Pt,err
 class Region:
-    def __init__(s,id,name,thesis): s.id=id;s.name=name;s.thesis=thesis;s.paths=[];s.sites=[];reset()
+    def __init__(s,id,name,thesis): s.id=id;s.name=name;s.thesis=thesis;s.paths=[];s.sites=[];s.lines=None;s.ln=-1;reset()
     def roadcheck(s):
         B=_b['h']; out={}
         for rid,P in ROADS.items():
@@ -140,6 +140,13 @@ class Site:
             def seg(p,q_,w): 
                 vx,vz=q_[0]-p[0],q_[1]-p[1]; t_=max(0,min(1,((X-p[0])*vx+(Z-p[1])*vz)/(vx*vx+vz*vz+1e-6))); return math.hypot(X-p[0]-vx*t_,Z-p[1]-vz*t_)<w+R
             if any(seg(*q_) for q_ in s.keeps): continue
+            if s.R.lines is None or s.R.ln!=len(s.R.paths):
+                Q=[]; s.R.ln=len(s.R.paths)
+                for P_ in list(ROADS.values())+[p['want'] for p in s.R.paths]:
+                    for a_,b_ in zip(P_,P_[1:]):
+                        n_=max(1,int(math.hypot(b_[0]-a_[0],b_[1]-a_[1])/2)); Q+=[(a_[0]+(b_[0]-a_[0])*i/n_,a_[1]+(b_[1]-a_[1])*i/n_) for i in range(n_+1)]
+                s.R.lines=np.array(Q)
+            if np.hypot(s.R.lines[:,0]-s.x-X,s.R.lines[:,1]-s.z-Z).min()<R+2.4: continue
             hh=T(s.x+X,s.z+Z)
             if lo is not None and hh<lo or hi is not None and hh>hi: continue
             F=s.F; s.F=(0,0,0); s.put(m,X,Z,s.u(0,6.28),sc,sink=sink,rx=s.u(-tilt,tilt),rz=s.u(-tilt,tilt)); s.F=F; k+=1

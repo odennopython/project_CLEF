@@ -1,0 +1,72 @@
+kd_mizu crucible spear .5
+kd_mizu crucible spear .5
+kd_mizu crucible spear .5
+fc_one4 crucible stump_b .28
+fc_one4 crucible stump_b .28
+fc_one4 crucible stump_b .28
+rd_08 crucible stump_a .22 2
+rd_23 crates crates .3
+hi_hashi2 jetty boardwalk .9
+so_sumi crates stump_a .6 2
+tm_awanai net_rack roots_a .8
+ha_ishi crates crates .4
+as_ie slab_a mossrock_2 .4
+yk_shio coffin crates .5 3
+rd_28 roof_ruin whale_rib .3
+ha_oto reedhut stub .9
+as_ie crucible stump_a .4
+as_ie crucible campfire .5
+as_yane crucible log_a .3
+mi_chaya crucible bones .2 2
+mi_chaya crucible stump_b .3 2
+mi_tenugui crucible cairn .35
+na_ie crucible campfire .5 2
+ha_oto crucible campfire .45 3
+kd_nishi2 crucible stump_a .3 2
+rd_18 crucible campfire .35
+rd_18 crucible bell .5
+rd_17 crucible stump_b .45
+ha_naname crucible anchor .8
+ha_shio crucible salt_pillar .22
+ha_ami crucible bell .9
+fc_one2 crucible stump_a .4
+as_uma crucible hulk .2
+as_ido slab_a log_a .4
+as_yuge slab_a stump_a .5
+mi_ishi slab_a shorerock_a .4
+mi_hashira slab_a stump_b .5
+rd_01 slab_a boulder_d .45
+rd_02 roots_a rock3 .8
+rd_03 slab_a roots_a .4
+rd_04 slab_a mossrock_3 .5
+rd_05 crates coral_a .3
+rd_06 slab_a boulder_c .5
+ha_tesuri slab_a stump_a .5
+ha_oto slab_a boulder_c .45
+ha_shio slab_a shorerock_a .35
+ha_tobu slab_a roots_a .5
+rd_16 slab_a stump_a .5
+rd_17 slab_a boulder_d .45
+rd_18 slab_a boulder_b .45
+rd_20 slab_a stump_b .4
+rd_20 crates reedhut .12
+rd_20 crates reedhut .12
+rd_20 crates reedhut .12
+tm_tate crates reedhut .13
+tm_tate crates reedhut .13
+tm_tate crates reedhut .13
+rd_19 crates stump_a .5
+ha_hikae crates cart .5
+ha_mado crates coffin .5
+so_yuka crates stump_b .5
+so_mado crates coral_a .3
+rd_25 crates door_leaf .3
+so_hi1 crates cairn .5
+so_kai crates cart .8 3
+rd_09 slab_a boulder_c .5
+rd_10b slab_a boulder_d .5
+rd_11 slab_a mossrock_5 .6
+rd_21 log_a anchor .7
+rd_22 slab_a shorerock_a .3
+rd_25 slab_a boulder_d .45
+fu_soko log_a spear 1

@@ -211,7 +211,7 @@ def auto_weights(P, F, lp, parts, J, par, tails, bones, sharp=7., smooth=3):
         E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]]); deg = np.maximum(np.bincount(E[:, 0], minlength=len(P)), 1)[:, None]
         for _ in range(smooth):
             Q = np.zeros_like(W); np.add.at(Q, E[:, 0], W[E[:, 1]]); W = np.where(soft[:, None], W * .4 + Q / deg * .6, W)
-    o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); return o.astype(np.uint8), w
+    o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); o = np.where(w > 0, o, 0); return o.astype(np.uint8), w
 SC = [1.]
 def bake(name, d, out, draft=False):
     """d: g 彫刻, J 骨の位置, par 親, tails 骨の先, paint(tx), tris, tex, alias, weights?"""

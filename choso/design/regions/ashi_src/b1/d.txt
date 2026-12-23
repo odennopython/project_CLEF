@@ -1,0 +1,225 @@
+@ ashi_kuchi | 鳴らずの根門 | field | -1494 1056 42 | L26 L19
+H 街道をまたぐ巨木の根。くぐる者だけ、鳥の声がぴたりと止む
+I 同じ門を二つの床で通る。乾いた殻の道は近いが鳴り、苔の道は遠いが鳴らない。眠る番人が一体だけいて、音の決まりを安全に教える
+L 苔の道が水から出て、静かに回り込める
+T 苔の道は膝まで沈み、水音が鳴る。殻の道を歩幅を殺して通る
+S 門の根元に、片方だけの草鞋が三十足並ぶ。もう片方を履いて帰った者はいない
+1 根の下だけ光が無い|鳥が鳴き止む|床が殻から苔へ変わる|近い方か、静かな方か
+2 番人の肩が上がる|殻が一枚割れる|根が体を擦る|待つか、斬るか
+P 01 02 12
+V nemon -1495 1055.5 10 | 森へ入った人々 | 門の根もとに草鞋を片方だけ脱ぎ、帰りに拾うと決めた | 草鞋は年ごとに新しい列を外へ足し、いちばん外の列は雨の染みがまだ片側にしかない
+ root_arch 0 0 52 1.15 sink=.3; root_arch 9 6.4 63 .95 sink=.5; lantern_post -3.4 -8.4 69 1; slab_a -9 -2 40 .9 sink=.3; mossrock_4 5.6 -3.8 0 .9; mossrock_1 -4.6 5.4 60 .8; greyrock_4 2.4 -6 0 1; coral_b -7 -8.4 0 .1; branch_2 7.4 .4 40 1.4; +waraji_wall -4.8 -5 52; +waraji_wall 4.6 5.2 232; shoe_one -4 -7.6 60; shoe_one 5 7.4 200; shoe_one -6.6 -5.8 20
+V bannin -1487 1047 7 | 門の番人 | 眠っても誰かが踏めば起きるよう、寝床のまわりへ殻を敷き詰めた | 殻は寝床を囲んで輪になり、番人の足が出入りする一筋だけ、丁寧に掃いてある
+ tent 1.6 -1.2 215 .7; helm_spear -1.4 -.8 20; stool_pair -.9 .9 0; shell_heap .2 2.4 30; firepan 3.8 1.6 0; coral_a -2.6 1.6 0 .13; coral_a 1.7 3.3 70 .12; coral_b -3.3 -.7 0 .13; mossrock_2 4.6 -2.4 0 .8; willow 5.6 -5 50 .85; +shell_path -1.8 1.8; +broom_small -1.9 .2; +makura 1.7 -1
+V kokemichi -1504 1067.5 10 | 音を嫌う森の女 | 根の裏へ溝を掘り、苔を運んで静かな道を敷いた | 苔の継ぎ目は肩幅ごとに四角く、最後の三枚は裏返しで、根がまだ白い
+ mossrock_3 -4.8 -5.6 40 .9 sink=.15; mossrock_1 -1.2 -3 50 .8 sink=.15; mossrock_6 3.6 1.4 50 .9 sink=.15; mossrock_5 7 3.4 40 .9 sink=.15; mangrove -7.6 2.6 0 .9 sink=.3; mangrove 2 6.6 80 .7 sink=.3; branch_1 5 5.4 130 1.4; log_a -5.6 -1.6 145 .8 sink=.1; +moss_square .6 -1.2 50; +moss_square 2 -.2 50; +moss_square 3.4 .8 50; +shovel 5.8 2.2 40; tools_dig 5.2 1.8 40
+V hanayome -1476 1062.5 8 | 花嫁と付き添いの女 | 草履の片方を門に残し、裸足の片足を白い布で包んだ | 布の切れ端が一歩おきに血で留まり、三歩目からは二人の足跡が一人ぶんになる
+ stump_a 0 0 0 .5; banner 1.9 -1 210 .55 rz=8; barricade 3.4 1.8 100 .55; slab_a .8 1.6 70 .7 sink=.3; coral_b -.9 -1.4 0 .1; branch_3 -2.4 -.6 40 1.1; tree_a 5 -2.8 60 .82; greyrock_2 2 3.4 0 .9; mossrock_5 -2.6 -3.4 0 .8; +kutsu_2 .7 .2; +nuno_long 1.2 2.4; +comb_box -1.7 .6; prayer_strips -1.8 1.2 30
+V kago -1518 1050.5 7 | 森から出てきた最初の一人 | 門の内で耳をふさぎ、外の音に耐えられず戻った | 出口の向きの足跡は九歩で止まり、膝を抱えた窪みの前に籠の鳥が残されている
+ cairn 0 0 0 .5; cage_bird 1.4 .9 25; boulder_a -2.2 1.2 0 .55 sink=.1; log_b -.6 -2.6 100 .6; slab_a 1.4 -1.2 60 .8 sink=.2; shoe_one 2.6 1.8 0; greyrock_3 -1.4 -.9 0 1; torch 3.4 -.6 0 .85 rz=-9; pine_dead -4.6 -1.2 0 .55; +cage_bird 1.4 .9; +wax_plug .3 .8; +footprints 1.8 2.2 60
+V uragaeri -1511 1084 9 | 門を壊そうとした若い樵 | 鳴く鳥を返せと、根へ斧を九たび打ち込んだ | 斧の跡は九つ目で浅くなり、柄を握った手の形のまま、樹皮が指の間まで巻いている
+ tree 0 0 20 1.15; stakes_row -1.8 1.6 60 .7; stump_a 3.6 2 0 .9; log_a 4.6 -.9 20 1; log_a 4.9 -1.6 24 .9; log_b -3.4 2.8 70 .8; roots_a -2 -2.6 60 .8 sink=.2; branch_2 2 -2.4 100 1.5; mossrock_4 -4.4 -.8 0 .9; +shavings 1.4 1.6; +bark_hand .6 .4; chopping_block 2.6 3.6 80
+V torikago -1483 1088 8 | 小鳥売りの娘 | 森の手前で鳥を全部放し、空の籠を枝へ吊った | 籠の戸はどれも内から外へ開き、足もとの餌の皿だけが今朝の分まで足してある
+ willow 0 0 0 .9; net_rack 3.4 1.2 30 .62; stall_c -2 2.4 160 .8; cage_bird -3.6 .4 0; cage_bird 1.4 2.8 0; greyrock_7 3 -2.8 0 1; mossrock_1 -1.8 -3 0 .8; branch_3 1.6 -1.6 20 1; basket_shell .5 3.9 0; +cage_bird 1.9 .4; +cage_bird -1.2 1.4; +sara -.4 2
+V ishidzumi -1458 1078 7 | 帰りを約束した二人連れ | 門の手前で石を一つずつ積み、先に戻った方が崩すと決めた | 塔は二つ並び、片方は崩され、崩した石で相手の塔が倍の高さに積み足されている
+ cairn -1.4 0 0 1.05; cairn 1.7 .4 60 .4; boulder_e .8 -1 30 .6; greyrock_1 1.6 1.7 0 1; greyrock_2 2.6 .9 60 .8; slab_a -.4 2.3 100 1 sink=.2; willow -4.6 -1.8 30 .66; mossrock_6 -3 1.8 0 .8; +stick_2 .2 1.2; +fuda_bundle -1.4 .8; stump_a 4.6 5 0 .45; stool_pair -1.2 1.6 20
+V kakebashi -1469 1046 8 | 門の普請方 | 根が道をふさがぬよう、梁を噛ませて持ち上げた | 梁には寸法が三度書き直され、根はそのたび梁より太くなって木口が割れている
+ pier 0 0 40 .52 sink=.4; pier 3.8 1.4 40 .5 rz=9 sink=.4; ladder_fallen .9 -2.6 70; roots_a 2 1.4 40 1.1 sink=.1; log_b -2.8 1.9 120 .8; tools_carp -3.7 -1 20; stump_a -1.2 3.4 0 .45; greyrock_5 5.2 -1.2 0 1; barricade -4.8 2.8 60 .6; +wedge .6 .3; +kanaduchi -.8 1.2; +stick 1.6 -1.4 70
+V fue -1526 1068 8 | 笛を捨てた羊飼い | 門の手前の草へ、割った笛を一節ずつ埋めた | 埋めた印の小枝は七本、指穴の間隔で並び、最後の一本の横の草だけ膝で潰れている
+ branch_1 -1.6 -.4 0 1 rx=-70 sink=-.2; branch_1 .2 0 5 .9 rx=-74 sink=-.2; branch_1 1.8 .4 0 1 rx=-68 sink=-.2; boulder_b -3.8 1.6 50 .7 sink=.1; fence_wattle .4 -3.4 80; fence_drift 4.4 -2.6 100; bone_beast -2 2.6 80 .8; mossrock_2 2.6 2.2 0 .7; tree_b -5 -3 0 .62; +flute_broken .8 1; +sheep_bell_strap -1 1.8
+G -1494 1056 13 y=3.7 9; -1502.7 1066.97 17.3 y=1.75 4 rect 3 17 .9
+F spear -1485.2 1046.2 100 眠る番人 - sleep; rootman -1501 1064 0 苔の下から立つ; axe -1512 1080 30 幹から斧を抜こうとする; archer -1470 1050 300 梁の上から門を見張る; axe -1479.5 1086.5 90 空の籠へ餌を足す; hound -1524 1065 200 埋めた笛を掘る; elite -1505 1043 120 門を出る者だけを数える !数え番のイサ
+X charm -1495 1073 i1 片割れの草鞋|履くと足音が半分になる。もう片方は、門の根元に残っている。; lore -1475 1063.4 nuno 白い布の切れ端|血は、つま先でなく踵から。; echo -1509.4 1085.8; lore -1481.6 1088.8 esa 今朝の餌|鳥は、一羽も戻っていない。; lore -1466.2 1080 ishi 積み足された石|倍の高さ。崩した方が、待っている。; weapon -1470.4 1043.4 kusabi 普請方の楔|割るための楔が、支えるために使われていた。; lore -1525 1069 fue 笛の七節目|吹き口だけ、別の人の歯の跡。; flask -1486 1045.6 kaigara 番人の貝壺|殻の輪の内側。; echo -1517 1052.4
+M sound -1492.4 1057.2 4 shell
+M sound -1502.7 1067 9 moss
+
+@ ashi_karigoya | 葦刈りの夏小屋 | field | -1448 1008 46 | L9 L4 L10
+H 川の曲がりに囲まれた刈り場。刈った葦の壁が通りを作り、奥で誰かが今も鎌を研ぐ
+I 葦の束を倒せば通りが塞がり、起こせば身を隠せる。刈り手は音のする方へ刈り進むので、鳴子を鳴らせば自分で道を開けさせられる
+L 川底へ下りれば、刈り場の裏へ抜けられる
+T 川が満ち、出入りは橋の跡と街道側の二つ
+S 刈り取った葦の長さが、小屋の者の背丈に揃えてある
+1 葦の束が壁になって並ぶ|鎌を研ぐ音が三つ|切り株が足の裏を突く|通りを行くか、川底か
+2 刈り手がこちらへ刈り進む|鳴子が鳴る|束が倒れて風が起きる|隠れるか、道を開けさせるか
+P 09 16 20
+V toishi -1452 1003 8 | 刈り頭の婆 | 三人の孫の鎌を、夏のあいだ一本の砥石で研ぎ続けた | 砥石は舟の形にすり減り、掛け釘は四本、鎌は三本。空いた釘の下だけ壁が擦れていない
+ reedhut -1 -1.2 150 1; stump_a 1.6 2.6 0 .5; scythe_hooks 3 1.2 60; pot_bowls -1.4 -.4 0; stump_b -.2 -2.4 0 .34; hearth_pot 2.6 -.8 0; log_a 2.4 -3.4 40 .8; greyrock_7 2.4 3.6 0 .9; barricade -5.2 1 80 .7; +grindstone 1.6 2.6; +sickle 2.4 1.8 40; +moufu_2 -1.6 -2 150; bed_straw -1.6 -2 150
+V tabakabe -1437 1012 9 | 三人の孫 | 束を背丈まで積み、通りを一筋だけ残して迷路にした | 壁の角には肘の擦れがあり、行き止まりの奥に菓子の包みが三つ、二つだけ開いている
+ barricade -3 -1.4 5 1 ~reed_wall; barricade -.2 1.8 85 .95 ~reed_wall; wallb 3.4 -.8 95 .42 sink=1 ~reed_wall; log_b -3.8 2.6 0 .9; log_b 1.8 4 80 .85; stool_pair 1.6 -.8 0; shoe_one 5.2 2.4 0; greyrock_3 -1.4 .2 0 1; branch_2 .6 -2.8 90 1.5; +reed_wall -3 -1.4 5; +reed_wall -.2 1.8 85; +reed_wall 3.4 -.8 95; +sweet_wrap 1.8 .2
+V hakari -1471 1011 8 | 束を買い付ける町の男 | 束の太さを自分の腕で測り、足りない分を突き返した | 突き返された束は道の右へ山になり、左には男が置いて逃げた銭箱と帽子がある
+ cart 0 0 40 1.05 rz=-5; crate_coffer 2.6 1.4 10; log_b -2.6 1 60 .75; log_b -3 2 70 .7; stool_pair 1.4 -2.3 0; lantern_post -.4 3.4 100 .85 rz=8; slab_a 3 -.8 0 .8 sink=.2; mossrock_2 -4.6 -1.6 0 .7; greyrock_1 4 .4 0 1; tree_b 5.4 -3.8 40 .75; +reed_sheaves -2 .2 60; +reed_sheaves -3.6 .9 80; +kugi_bako 2.6 .9; +kasa 1.7 -1.6; market_scale 2.8 -2.6 40 .75
+V kama -1484 1025 8 | いちばん上の孫 | 街道の側から刈り始め、声のする方へ曲がっていった | 刈り跡は真っ直ぐ十二歩、そこで急に幅が狭くなり、鎌が切り株に刺さって終わる
+ stump_a 0 0 20 .6; stub -2.6 1.8 0 .32; stub -1.3 2.8 0 .28 rz=9; branch_1 2 1.2 70 1.2; log_a 3 -1.7 75 .9; mossrock_5 -3.6 -1.4 0 .8; shoe_one 1.4 -2.8 60; pine_dead -5 2 0 .7; greyrock_5 .8 3.4 40 1; torch 2.6 2.7 0 .85; +sickle .1 .2 200; +reed_stubble -1.8 .8 40; +reed_stubble .8 2.2 60; +sheaf_half 2.7 -.8
+V hoshiba -1457 1032 9 | 女房たち | 刈った葦を雨の前に干し場へ立て、上から布を掛けた | 布は片側だけ留められ、留め終わらない側の葦から色が抜けて、道に向かって倒れている
+ net_rack -2.6 0 20 .95; fence_drift 2 -1.4 25; tent -.4 3.4 200 .75; barricade 4.4 1.8 110 .7; clothes_line -4.6 -2.4 100; log_a -1.4 -3 25 .8; greyrock_2 4.8 -1.6 0 .8; branch_3 3 3 30 1.1; basket_shell -3.8 2.6 0; +sheet_big 0 -.8 22; +reed_sheaves 2.8 .6; +clothes_pin_box -2 1.4; pot_bowls -1.6 1.4 0
+V shio_ireguchi -1430 1038.5 8 | 刈り場の溝番 | 潮が入るたび溝を板で塞ぎ、刈り場を塩から守った | 板は四枚重ねて差してあり、上の一枚に「あと一枚」の刻み。五枚目の溝は空いたままだ
+ sluice_board 0 0 80; stub -1.5 -.4 0 .5 sink=.3; stub 1.6 .3 0 .52 sink=.3; shorerock_a 3.4 1.8 0 .5 sink=.2; mossrock_3 -3 1.6 60 .8; log_a -.4 2.6 10 .8; tools_dig -2.8 -1.9 20; willow 4.8 -3 0 .72; boulder_d .8 -2.4 80 .7 sink=.1; coral_b 3 3.6 0 .16; +sluice_board 0 -.6 80; +oke 1.2 1.6; +tick_marks 1.6 .5
+V watari -1412 1024 8 | 刈り場へ通う隣の衆 | 一本の丸太を川へ渡し、縄を手すりにして束を担いで渡った | 丸太の上は草鞋で平らに削れ、真ん中だけ爪先の跡が横を向き、縄はそこで切れている
+ log_b 0 0 88 1.6 y=2.2; stub -4.8 1 0 .6 sink=.2; stub 5 -.8 0 .62 rz=-9 sink=.3; coral_a -1.4 -3.4 0 .22; mossrock_4 1.6 2.4 0 1; boulder_c -3 3 70 .8 sink=.1; branch_2 2.6 -2.6 30 1.5; roots_a 5.6 2.4 200 .9 sink=.3; greyrock_4 .6 -2 0 1.3; +rope_line -3.4 .6 88; +reed_sheaves 1.4 -1; +kasa 2.2 3.4; peat_stack 3.2 3.6 60
+V mizuba -1413 1055 8 | 双子の下の孫 | 兄の声をまねて葦の中から呼び、本物の返事が来るまで遊んだ | 隠れ場の筒は二本、片方は歯の跡だらけ。もう片方は、口をつけた形跡がないのに濡れている
+ reedhut 1.4 -1 250 .55; greyrock_1 -2.4 1.2 60 1; log_a -1.8 -2 100 .6; shoe_one .2 2.4 0; barricade 3.6 2.4 70 .6; mangrove 6 -2 0 .7 sink=.3; greyrock_7 -3.8 -.6 0 1; mossrock_1 2 3.8 60 .7; branch_3 -1 .6 80 1; +reed_pipe -1.4 1; +reed_pipe 1.6 1.6; +kutsu_small -.4 -.8
+V nushi -1424 969 10 | 刈り頭の亡くした夫 | 年に一束だけ、水の主へ刈り残しを捧げた | 束は年ごとに痩せて四十本。最後の束だけは葦でなく、婆の白い髪で括ってある
+ shrine 0 -1.6 10 .85; mossrock_4 -2.2 .4 0 1; barricade -4 -2.6 60 .7; barricade 4.2 -2.4 120 .7; torch 2.2 1.2 0 .8 rz=9; coral_b .6 .5 0 .12; slab_a -.2 1.6 90 1 sink=.35; tree 5.4 2.6 60 1; cairn -3.6 3.2 0 .55; greyrock_6 1.8 3.6 0 1; log_a -1.4 3.8 60 .7; +reed_sheaves .9 .2; +sheaf_hair -.6 .3; +oil_jar .2 1; offering_grave .6 1.8 10; candles -1 .6 0
+V kuiarashi -1447 981.5 9 | 沼の大きな獣 | 刈り場へ夜ごと上がり、立ててあった束を寝床に踏み敷いた | 束は渦に敷かれ、中央は湿って温く、出口の側の葦だけ人の背より高い所で折れている
+ log_b 2.8 0 0 .8; log_b -1.6 2.4 110 .8; log_b -1.4 -2.4 60 .75; bone_beast 0 .2 30; branch_1 4.8 2.6 30 1.7 rx=-50 sink=-.2; branch_1 -4 .4 0 1.6; tree_a -4.8 -4 30 .9; mossrock_3 3.6 -3 0 .9; boulder_a 5.4 -1.2 60 .5; handcart_tipped 1.2 3.8 60; +reed_nest 0 0; +footprint_beast 3.6 1.6; +hair_tuft 4.6 2.4; +reed_wall_bent 3.4 1.4 60
+V okizari -1486 990 9 | 冬を越せなかった旅の葦笛師 | 閉じた小屋の軒を借り、吹き口だけを百本削った | 削り屑は膝の幅の弧に積もり、吹き口は大きい順。最後の十本は唇の形に合わない
+ tent 0 0 160 .8 rz=4; stool_pair 1.7 2.2 0; hearth_pot -1.6 3 0 .75; bones .3 .2 160 .6; banner 3.4 -1.4 90 .5 rz=-13; tree_c 5 2 0 .8; greyrock_3 .6 3.4 0 1; mossrock_6 -4.4 -1.8 0 .8; branch_2 2.8 3 60 1.1; +reed_pipe 1.2 2.8; +shavings .9 2.4; +pipe_row -.4 2.6; bed_straw -.2 -.4 160 .9
+V fumiwake -1508 1008 8 | 二番目の孫 | 帰り道が分かるよう、刈った葦を十歩ごとに結んで進んだ | 結び目は入口で蝶、次は片結び、最後の一つは結ぶ手が逆向きになっている
+ stub -3 -1 0 .4 rz=7; stub .4 .6 0 .38 rz=-6; stub 3.4 2 0 .4 rz=12; mossrock_2 -1.2 2 0 .7; shorerock_a -4.8 -3.6 30 .6 sink=.2; tree_b 2 -4 100 .72; branch_1 -.8 -1.4 40 1.1; greyrock_2 4.4 .2 0 .8; coral_b -3 -3.4 0 .14; log_a 1.6 3.4 60 .7; +reed_knot -3 -1; +reed_knot .4 .6; +reed_knot 3.4 2; +sickle 4.2 2.8; rope_tangle 1.4 .8 60
+F axe -1449 1004 90 三本目の鎌を研ぐ; axe -1437 1009 0 束の通りを刈り進む; axe -1480 1022 40 声のした方へ刈る; hound -1460 1035 180 干し場の番; spear -1430 1036 100 溝の板を押さえる; giant -1447 984 160 踏み敷いた束の上で眠る 石負い - sleep; archer -1416 1050 200 葦の中から撃つ; monk -1424 972.5 180 四十束の前に座る
+X lore -1451 1006 toishi 舟の形の砥石|四人ぶんの癖で、へこみが四つ。; lore -1434.6 1012.6 kashi 開けない菓子|「上の兄ちゃんの」; echo -1468.4 1012.6; weapon -1484 1025.6 kama 途中で止まった鎌|音のする方へ、少しだけ余分に届く。; lore -1429.6 1040.2 itagomi 五枚目の板|川の向こう岸に流れ着いていた。; charm -1412.4 1056.8 tsutsu 濡れた葦筒|潜って息ができる。; lore -1424 970.8 kami 白い髪の括り|四十年ぶんの、最後の一束。; echo -1445.4 980.4; lore -1485.4 992.6 fukikuchi 合わない吹き口|人の唇より、ずっと幅がある。; lore -1504 1010.4 musubi 逆向きの結び目|左利きの手。孫は三人とも右利き。
+M chime -1437 1012 5
+M sound -1482 1024 5 shell
+
+@ ashi_fuchi | 貸し舟の淵 | field | -1536 990 44 | L17 L19 L14
+H 葦に囲まれた淵に、色の違う舟が三艘。貸し主は岸で、舟でなく沈んだ物を値に求める
+I 舟は一艘ずつ癖が違う。静かに進むが遅い、速いが水音が立つ、荷は積めるが曲がらない。値は淵の底の品で払い、引き潮のうちに拾うか、舟から掬うかを選ぶ
+L 淵が浅くなり、底の品が泥の上に出る。舟は座ったまま
+T 舟が浮き、聴き殿への水の道へ出られる
+S 三艘とも、同じ手が同じ継ぎ方で直している
+1 色の違う舟が三艘|舟底を水が叩く|桟橋が沈んで戻る|どの舟を借りるか
+2 淵の底に、光る物がある|櫂を入れると鳴る|腕を伸ばすと舟が傾く|底へ下りるか、舟から掬うか
+P 04 13 23
+V kashinushi -1531 1006 8 | 貸し舟のヌイ | 貸した舟の戻る順を、軒の櫂の並びで覚えた | 櫂掛けは八つ。三本は掛かり、四本ぶんは埃、残る一つにはまだ濡れた手拭いが掛かる
+ reedhut 0 1.4 180 .9; oars_lean 2.6 -2 200; pot_bowls 1 2.6 0; net_half -4.2 -.6 80; jars_row 2.8 .2 0; lantern_post 3 -3.6 10 .95; slab_a -.2 -3 0 1 sink=.25; greyrock_7 -2.6 -3.2 0 1; +oars_lean 4.4 2.6 90; +tally_post 2.2 -.6; +nuno_2 4.4 3.2; greyrock_3 1.6 1.6 0 1; oars_lean 4.2 2.4 95; bed_plank -.6 1.8 180 .9
+V sansou -1524 988 9 | 貸し舟のヌイ | 客の癖に合わせ、三艘を違う色に塗り分けた | 青い舟は船べりが擦れて浅く、赤い舟は底が新しく、白い舟には一度も人の座った跡が無い
+ boat -3 -.8 20 1 rz=6; boat .4 1.4 350 .9 rz=-5; boat 3.6 -.6 10 1.05 rz=9; chain_post -1 5.4 180 .48; jetty -4.8 5.4 12 .7 sink=.4; coral_b 1.8 -4 0 .2; coral_a -5 -3.6 50 .18; mossrock_5 5.6 3 0 .9; branch_3 2 3.8 50 1.3; +kai -.8 -2 30; +paint_pot 1.8 4.6; +rope_coil -.6 4.4; oar_broken -1.6 -4 40; rope_coil .4 4.6 0; +ferry_post -5.4 1.2 100; +reed_boat 6 -2.6 30
+V sokozara -1540 997 8 | 舟代を払えなかった客たち | 櫛も椀も指輪も、値の代わりに淵へ投げ入れた | 品は岸から放った弧に沈み、岸に近い物ほど高価で、遠い物ほど名が彫ってある
+ jar_broken 0 0 30; coral_a -2 .9 0 .2; coral_b 2.6 -2 80 .18; mossrock_6 -3.6 -1.6 0 .9; anchor -.8 -2.6 60 .6 rz=66 sink=-.2; greyrock_1 .8 3.2 0 1; roots_a -4.4 3 90 .8 sink=.3; +comb_box -.4 1.2; +wan 1.4 -.6; +ring_glint 0 .6; pot_bowls 1.4 -.4 70; bell_hand -1.2 1.8 30
+V kago_sashi -1510 976 9 | ヌイの父 | 舟を持つ前は、簀の子を水に立てて鯉を囲っていた | 囲いは三重。外の二つは破れ、いちばん内の一つは魚のいない水を今も守っている
+ stub -2.4 -1.6 0 .5 sink=.3; fence_wattle 0 -2.6 0; fence_wattle 2.4 -1.4 0; stub 2 1.6 0 .5 sink=.3; net_rack -.4 2.4 5 .6 sink=.3; hulk -5 1.6 70 .5 sink=.1; coral_b 4.6 -.8 0 .22; mangrove 5.6 4 40 .85 sink=.3; mossrock_1 -3.6 4.2 0 .9; log_a 3.8 -4 20 .7; +fence_wattle -1.2 -2.2 20; +fence_wattle 2.4 .2 90; +carp_net .2 .2; weir_arc 1.2 3.6 10
+V nagame -1527 962.5 8 | 聴き殿へ客を送った船頭 | 戻らない客の数だけ、西を向いた椅子を出したままにした | 椅子は五脚、どれも水の道へ向き、右端の一脚にだけ昨日の灰が落ちている
+ pew -3 -.6 265 .85; chair_broken -.8 .2 262; pew 1.5 .4 268 .85; firepan 3.6 1.6 0; torch -4.6 1.2 0 .9; tree 4.6 -2.8 0 .95; greyrock_4 -1.8 2 0 1; mossrock_3 .8 -2.6 0 .8; banner -5.4 -2 260 .8 rz=5; +ash_pile 1.7 1.2; +tsubo 3 .6; +kasa -3 -.2; barrels -4.6 -3 40
+V hanyome_nimotsu -1556.5 992 7 | 花嫁の荷を運ぶ下男 | 花嫁だけが舟に乗ったと聞き、箪笥を街道に下ろした | 箪笥は引き出しが下から順に抜かれ、いちばん上の一段は鍵のかかったまま土に据わる
+ crate_coffer 0 0 35 1.2; clothes_line -1.7 .8 60; log_a 1.4 -1.8 125 .95; crate_open 2.8 3.2 30; slab_a .8 1.7 20 .7 sink=.2; greyrock_5 2.4 .2 0 1; branch_3 -.4 -1.4 0 1; tree_c 4.6 -2.4 70 .7; +tansu 1.3 .9 20; +tansu 1.7 2 40; +clothes -1.6 .2; +lock_plate 0 .6
+V kyuukei -1545.5 1026 8 | 二つの森を行き来する文使い | 決まった切り株で休み、文を耳へ当ててから届け先を決めた | 切り株の縁に文鎮の石が三つ、捨てた文は開かれず、耳の高さの枝に紐だけ残る
+ stump_a 0 0 0 .75; tree_a -3.4 -1.4 0 .95; greyrock_3 .4 .9 0 1; greyrock_1 -.6 1.3 40 .8; torch 2.8 1.8 0 .85 rz=7; barricade -1.4 3.4 100 .55; mossrock_2 -4.6 2.6 0 .8; book_stand .9 2.7 0; +letter 1.1 .8; +letter_string -2.2 -.2; +kutsu -.9 .6; stool_pair 1.2 -1.6 60
+V kuzure -1557.5 1043 8 | 街道の橋を守った石工 | 崩れる橋台へ、自分の仕事場の作業台まで詰めこんだ | 橋台は半分、詰め物の一番上に作業台が逆さに載り、万力だけが川へ向けて口を開けている
+ wallb 0 0 30 .6 sink=.6 rz=5; wallb 3.4 2.6 48 .45 sink=1; boulder_c -1.7 1.8 0 .8; boulder_e 1.4 2.4 50 .9; greyrock_2 .4 3.4 0 1; stump_a -3 -1.2 0 .6 rz=170 sink=-.55; log_a 2.8 -2 80 .7; roots_a -3.9 3 120 .8 sink=.3; coral_b 1.8 5 0 .16; mossrock_4 4.8 -.6 0 .9; +desk -2.8 -1 200; +rubble_small .8 1.2; ladder_fallen 2.6 4.6 50
+V minamo -1544 975 8 | 泳ぎを覚えた末の子 | 淵の幅を、沈めた石に触れて数えながら渡った | 石は息の続く間隔で五つ、四つ目と五つ目のあいだに、大人の沓が底へ揃えてある
+ mossrock_5 -2.6 -1.4 0 .7; mossrock_5 0 0 40 .7; mossrock_3 2.8 1.6 0 .8; boulder_d -4.6 .8 60 .7 sink=.1; coral_a 1.2 -2 0 .2; coral_b -1.6 2.2 30 .18; stub 4.6 -1 0 .6 rz=10 sink=.4; willow -5.4 -3.6 80 .75; branch_1 3.4 3.8 20 1.2; +kutsu 1.4 .8 20; +float_gourd -1.2 -1; shoe_one 1.4 .9 20; +lily_pads -3 -2.6 0; +lily_pads 3 .2 70 .8
+V ne_no_fune -1496 984 7 | 名を知られぬ密航者 | 根の洞へ舟を二つに折って隠し、夜ごと片方ずつ運んだ | 半分の舟だけが洞にあり、もう半分を引いた溝は水ぎわでなく街道の方へ伸びる
+ roots_a 0 0 0 1.3; roots_a 2.8 -1 170 1 sink=.1; boat_half -1 1.6 80; stump_a -3.2 -2 0 1; log_a .8 2.8 60 .6; mossrock_1 3 2.2 0 .8; branch_2 -2.6 2.7 110 1.3; greyrock_6 4.2 .8 0 .8; canvas_heap 1.4 1.3 0; pine_dead 5.6 -3.4 0 .6; +wheel_rut -2.6 3.4 120; +canvas_heap -.4 .6; +reed_clump -4 1 0
+V hatsuka -1551 1062 9 | 川向こうの一家 | 舟が来ないまま二十日、岸の草を一列ずつ食べて待った | 食べられた列は岸から九本、焚き火の輪は縮み続け、最後は灯心一本ぶんの焦げだけになる
+ hearth_pot 0 0 0; campfire 1.6 .7 0 .5; tent -3 -1.6 70 .72; bed_straw -1 1.9 0; stool_pair .7 2.1 0; log_a 1 -1.6 100 .5; boat 4.2 2.6 60 .7 rz=175 y=.85; shell_heap -2.2 2.6 60; mossrock_6 3.4 -2.4 0 .8; stub -4.8 1.8 0 .55 rz=-7; +pot 0 0; +moufu -2.8 -1.4; +tick_marks -4.8 2
+V tsumi -1537 1042 9 | 街道の茶屋の亭主 | 客が森へ流れるのを止めようと、縁台を道の前へ一つずつ出した | 縁台は三段に道へせり出し、いちばん前の一つだけ茶碗が温い側へ寄せて伏せられている
+ house 1 -5 330 .7 sink=.2; pew -1.8 .2 330 .8; table_supper .8 1.4 332; stool_pair -3.6 2 335; barrels 3 -1.9 60; jars_row 1.9 3 0; banner -4.6 -1.8 330 .72 rz=6; hearth_pot 4 .6 0 .8; slab_a -.6 -1.8 60 .8 sink=.25; greyrock_7 -2 3.6 0 .9; +wan_2 -.4 .8 332; +noren 0 -2.4 330; +pot 3.9 .5; sign_post 3.7 -3.2 0
+V michikusa -1525.5 1025.5 7 | 森から戻った二人の子 | 道端の大岩へ登り、来た方と行く方の音を片耳ずつ聴き比べた | 岩の上の苔に尻の跡が二つ背中合わせに残り、木の実の殻は森の側にだけ散る
+ boulder_c 0 0 30 1.05 sink=.1; boulder_d -1.8 1 100 .75; mossrock_6 1.9 -1.4 0 .8; pine_dead 4.2 -2.6 40 .5; roots_a -3.2 -2 70 .8 sink=.2; coral_b 1.6 1 0 .08; greyrock_3 .7 2 0 1.1; branch_3 -.8 2.4 60 1; +nut_shells 1.3 .7; +kutsu_small -.9 1.6; +moss_dent 0 0; shell_heap 1.6 1 30 .7
+V sakaki -1554.5 1016 7 | 街道と耳道の分かれに住む老婆 | 旅人の行き先を聞き、当たる方の道へ箒の目を付けた | 右の道には箒の目が毎朝重なり、左の道は十日前の雨の筋がそのまま残る
+ shrine_small -1.4 0 60 1.3; sign_post 1.5 -1.8 30; stool_pair 1.4 1.6 0; jar_tall -2.4 2.2 0; cairn 3.4 1.4 0 .42; slab_a .4 .4 60 .8 sink=.35; willow -4.6 -2.4 0 .62; greyrock_7 -2.8 -3.4 0 1; coral_a -.4 1 0 .1; branch_1 -3 3.6 100 1.1; +broom_small 1.2 -.8; +rice_cup -.2 .6; +stone_row 2.8 2.6 40
+F axe -1530 1001.5 180 櫂の埃を払う 貸し舟のヌイ - sit; diver -1541 1000 0 淵の底の品を集める low; cormorant -1509 978 180 空の囲いを見る; monk -1526 964.5 265 空いた椅子の隣に座る; axe -1553 994.5 30 箪笥の番をする; spear -1549 1024 140 文を待つ; hound -1541 1043.5 300 茶屋の残飯をあさる; axe -1535.5 1038.4 320 縁台をもう一つ出す; eelbell -1530 986 0 舟の下を回る high; archer -1555 1046.5 0 橋台の陰から街道を狙う
+X lore -1527 1005.8 tenugui 濡れた手拭い|八番目の櫂の持ち主の家紋。; charm -1521 989.4 shiro 白い舟の座布団|舟の上で、狙いがぶれない。; lore -1539.4 998.4 yubiwa 名を彫った指輪|遠くへ投げた物ほど、名が深い。; echo -1512 975.4; lore -1525.4 963.8 hai 昨日の灰|右端の客だけ、帰ってきている。; key -1555.8 993.4 tansu 箪笥の飾り鍵|いちばん上の一段は、これでも開かない。; lore -1544.4 1027.2 fumi 開かない文|耳に当てると、潮の音。; weapon -1556 1041.4 mannriki 橋の締め具|挟んだ物を離さない。; echo -1541.2 977; lore -1494.8 985.4 hanbun 半分の舟|切り口は鋸でなく、膝で折ってある。; flask -1535 1040.6 cha 伏せた茶碗の茶|まだ、湯気の匂い。; lore -1550 1063.4 hatsuka 二十日ぶんの刻み|十九で、手が替わっている。
+M float -1524 988 0 - m=hulk
+M ferry -1528 984 0
+
+@ ashi_yana | 簗場の川口 | field | -1384 1078 44 | L21 L14 L22
+H 川が干潟へ落ちる所に、簀の子の罠が口を開ける。引き潮の一刻だけ、水が魚と一緒に人の物を吐く
+I 潮が引くたび、簗には上流の誰かの持ち物が一つ掛かる。取りに下りると、簗守も同じ物を取りに来る。先に水門の板を落とせば流れが変わり、簗守は別の口へ走る
+L 簗が水から出て、簀の上を渡れる。流れは強く、足を取る
+T 簗は水の下。板道だけが一本残り、鰻が通る
+S 簗に掛かる品は、どれも上流の同じ家の物
+1 水が白く集まって落ちる|簀の子が一斉に鳴る|足の下を水が引く|取りに下りるか、渡るか
+2 罠の口に、着物の袖がひらく|水門の板が震える|流れが膝を押す|板を落とすか、先に着くか
+P 05 13 22
+V yana -1379 1083 9 | 簗守のタテ | 流れを杭の列で絞り、竹の簀へ落とした | 簀の目は指の幅で揃い、中ほどだけ人の肩幅に広げ直されて、その縁が爪で毛羽立つ
+ stub -4 -3.4 0 .7 rz=-6 sink=.5; stub -2.2 -1.6 0 .72 sink=.5; stub 3.8 -3 0 .7 rz=6 sink=.5; stub 2.2 -1.2 0 .7 sink=.5; boardwalk 0 1.8 5 .75 sink=.3 rx=8; fence_wattle -.2 5.4 5; boulder_e -5.6 .4 0 1 sink=.2; coral_a -4.6 3 0 .22; mossrock_2 -3.2 3.6 0 .9; branch_1 1.6 -4.4 80 1.5; +weir 0 .8 5; +fence_wattle -3 -2.6 40; +fence_wattle 3 -2.2 320; +sleeve_caught .3 2.8; greyrock_3 .9 3 0 1.3; weir_arc -1.4 3.6 5
+V yanagoya -1397 1091 8 | 簗守のタテ | 掛かった品を、誰かが取りに来る日のために家の形へ並べた | 小屋の床には、枕・椀・鏡・子の着物が、寝起きする一家の位置どおりに置かれている
+ tent 0 -.8 95 1; table_supper -.2 .4 95; cradle -1.2 -.6 0; shell_heap 2.8 2.4 0; hearth_pot 3 .4 0 .8; torch 2 -3.2 0 .9; boulder_b -3.8 2 60 .7 sink=.1; log_b -1.6 3.4 85 .7; greyrock_1 4.4 -.8 0 1; +makura -.6 -.2; +wan_2 .2 .2; +clothes_small -.9 .8 95; +mirror_small .8 -.6; bed_straw -.4 -1.6 95 .85
+V kunsei -1408.5 1084 9 | 簗守の弟 | 簗の魚を吊り、煙を絶やさぬよう夜も葦を足した | 吊り紐は二十八、魚は二十七。空いた一本の下に、魚でなく片方の手袋が煤けている
+ pier -2.2 -1.4 0 .42 sink=.3; pier 2.4 -1.2 0 .42 rz=5 sink=.3; fish_rack .1 -1.3 0; campfire -.8 -1.2 0 .8; firepan 1.4 -1.5 0; trestle_fishtable -4.4 1.2 30; stump_a 3.8 1.8 0 .5; barricade -.6 3.4 85 .6; mossrock_4 4.8 -2.4 0 .8; branch_2 -2.6 3 40 1.3; tree_b -5.6 -4 50 .7; +fish_rack 0 -1.3 90; +reed_sheaves -3 2.2; +tebukuro 1.9 .2; smokehut -3.6 4.2 60 .8
+V suimonita -1364 1088 9 | 簗守のタテ | 満ちる前に板を落とせるよう、水門を岸の両側から引けるようにした | 引き綱は二本、手の当たる所は片方だけ黒く光り、もう片方の杭には今も名札が下がる
+ archb 0 -1 80 .42 sink=2.6; sluice_board .2 -.4 80 1.5; capstan -3.6 3 120; stub 3.4 3.6 0 .7 rz=-8 sink=.4; coral_b -3 -3 0 .22; mossrock_3 3.8 -3 60 1; boulder_d -1.6 4.4 0 .9 sink=.1; log_a 1.9 2.2 40 .7; greyrock_4 -.8 2.4 0 1.2; +weir 0 -.8 80; +rope_line -1.8 1.6 120; +fuda_bundle 3.4 3.2; +snail_stone 3 -1.6 20
+V michishirube -1400 1070 7 | 上流から来る品を追う娘 | 掛かった品の順に、旗の布を裂いて道へ結んだ | 布は赤・藍・白の順で上流へ点々と続き、白だけは半分しか裂かれていない
+ banner 0 0 160 .6 rz=10; torch 2 -2 0 .9 rz=-9; stub -2.4 1.7 0 .42; tree_c 3.8 1.2 0 .75; greyrock_7 1.4 1.8 0 1; mossrock_6 -3.4 -1.4 0 .8; branch_3 .8 -1.6 0 1.1; slab_a -1.2 -1.7 60 .8 sink=.25; +nuno_long 2 -1.6; +nuno_long -2.4 1.9; +nuno_long .4 .6; log_b 2.8 -2.9 40 .55; sign_post -2 -2.4 30
+V nakasu -1365 1057 9 | 中州で産気づいた女 | 荷を風よけに回し、一人で葦を敷いて産んだ | 切った紐の先は石で押さえられ、来た足跡は一人、去った足跡も一人で、深さだけが増している
+ cart -1.4 -1.6 100 .85; canvas_heap 1.4 -1.8 20; bed_straw -.4 .8 0 .9; bucket_over 2 1.7 0; hearth_pot -2.4 1.6 0 .8; mangrove 5.6 2.6 30 .8 sink=.3; coral_b -4.8 2.6 0 .16; mossrock_1 -4.2 -3 0 .8; greyrock_2 .8 3.4 0 .8; roots_a 4 -3.6 0 .7 sink=.3; +reed_bed 0 .2; +oke 1.4 .8; +nuno_long -.8 1.4; cradle -1.6 2.4 60 .9
+V ukigi -1383 1036 9 | 上流の家の主 | 家を捨てる朝、家財を筏に組んで流れへ押した | 筏は中州の根に掛かって割れ、簗に掛かる品と同じ紋の箱が、口を開けて順番を待っている
+ log_b 0 0 30 1; raft 1.2 -1 34; log_a -1.4 1.2 28 .95; crate_smashed .9 .2 35; crate_coffer 2.8 2.4 60; loom_warp -3.2 -1.2 100; roots_a 4 -.6 200 1 sink=.2; mossrock_2 3.4 4 0 .8; greyrock_6 -2 -3.4 0 1; coral_a 5.6 2.4 0 .18; +wara -2.2 .6 20; +clothes_small 2.4 1.6; +musubi .2 .6
+V dashi -1352 1069 8 | 海から来た大きな鰻 | 罠を裏から破り、簀をくわえて岸へ上がった | 太さが一抱えの這い跡が杭を三本なぎ倒し、戻り道の無いまま葦の中へ消えている
+ stub -2.6 -.8 0 .7 rz=48 sink=.1; stub -.6 .4 0 .7 rz=56 sink=.1; stub 1.6 1.4 0 .65 rz=62 sink=.1; tree_a 4.4 2.6 90 .72; creels 2.6 -1.7 40; mossrock_5 -3.8 2.2 0 1; boulder_c 3.6 -.4 0 .6 sink=.1; branch_1 .2 -2.4 120 1.4; coral_b -4.4 -2.4 0 .2; +fence_wattle 1.8 .2 60; +slime_track 0 0 60; +scale_big 2.2 2; fence_wattle 2.2 .4 40
+V amimachi -1407 1108 8 | 村の子らと祖父 | 水が引く合図を待って、網の端を握ったまま寝入った | 網の浮きは大人の間隔に子供の間隔が混じり、祖父の座った石だけ手すりの綱が結んである
+ net_rack 0 0 110 .85; boulder_a -2.4 1.6 30 .5; net_heap -1.2 3 0; stool_pair .4 3.4 0; boat 3.6 -1.8 130 .82 rz=-12; coral_a 4.4 2 0 .18; greyrock_5 -3.8 -1 0 1; mossrock_1 1.8 2.4 0 .7; mangrove 6 .6 0 .7 sink=.3; branch_2 -1.8 -2.2 100 1.3; +net_mend .8 1.2; +uki 1.6 -.2 110; +tsue -2 2.2
+F axe -1382 1086 0 簗に掛かった品を取りに来る 簗守のタテ !簗守のタテ; diver -1377 1078 180 簀の下で待つ low; spear -1394.5 1094.5 40 並べた家財を守る; hound -1406 1086 60 煙の下の番犬; eelbell -1374 1090 0 板道の下を通る high; tiderider -1371 1079 200 流れに乗って下る low; axe -1398.6 1067.4 200 布を結び直す; drifter -1367 1060 0 産屋の外に立つ; saltcrab -1386 1096 60 簀の魚を食う low; rootman -1349 1066.6 0 這い跡に絡む根
+X lore -1378.6 1085.6 sode 袖の家紋|筏の箱と、同じ紋。; echo -1398 1090; lore -1406.8 1084.2 tebukuro 煤けた手袋|左手。弟は左利きだった。; charm -1366 1090.4 ita 水門の楔|水に押された時、一歩だけ踏みとどまれる。; lore -1399.6 1070.8 shiro 半分の白布|裂く途中で、手が止まっている。; flask -1364.6 1057.6 ubuyu 産湯の桶|冷えていない。; lore -1383 1037.6 mon 紋の箱|中は空。底に「みな、先へ」; echo -1351.4 1070.6; lore -1408.4 1109.8 uki 子供の間隔の浮き|三つぶん、余っている。; weapon -1380.4 1034 kagi 筏の鳶口|離れた物を引き寄せる。
+M sluice -1364 1087.5 4
+M sink -1379 1085 6
+
+@ ashi_toushin_batake | 灯心草の畑 | field | -1346 996 42 | L26 L9
+H 低い草の先に、一本ずつ小さな炎がともる畑
+I 炎は風ではなく音で揺れる。大きな音で一斉に消え、消えた畑は真っ暗になる。敵は明るい所しか歩かないので、消した筋が道になる
+L 畑の低い側まで灯が続く。道を選べる
+T 低い側は水。灯の列が二本に減り、敵が密になる
+S 畑の真ん中の一本だけ、油が継ぎ足してある
+1 膝の高さに炎が並ぶ|足音に炎がすくむ|灯の列の外は足もとが見えない|どの筋を消すか
+2 一斉に灯が消える|闇の中で足音が止まる|草の先が手に触れる|今、通るか
+P 02 14 26
+V hatake -1349 1004 8 | 灯心を育てる娘 | 夜ごと一筋ずつ火を入れ、炎の揺れで誰が来たかを見分けた | 灯は七つの筋に並び、真ん中の一本だけ、根もとに油の染みが丸く重なる
+ torch -3.6 -1.8 0 .45; torch -1.8 .4 0 .45; torch .2 -1.4 0 .45; torch 2 1 0 .45; torch 3.8 -.8 0 .45; stool_pair -.4 3.2 190; willow -5.6 2.6 0 .7; jars_row 1.6 -3 0; greyrock_3 -2.2 2.4 0 1; mossrock_6 -4.2 -3 60 .8; +wick_field 0 0; +oil_jar .4 -1; +ladle 1.7 -2.7
+V shibori -1335 1013 8 | 油搾りの父 | 魚の頭と貝を臼で潰し、灯の油を一滴ずつ落とした | 臼の下の瓶は口まで満ち、溢れた油の上へ、父の代わりに石の重しが載ったままだ
+ house .4 .6 210 .72 sink=.2; mortar_pestle -2.9 -1.5 0 1.2; jar_tall -3.2 1.2 0; barrels -2.85 -1.5 40; trestle_fishtable -1.1 -2.9 210; log_a 3.8 -1.8 20 .8; shell_heap -4.9 -2.8 0; jars_row 3.6 2.6 0; greyrock_7 -5.6 2.4 0 1; branch_1 2.2 -4 60 1.1; +oil_jar -4 -.8; +sakana_hone -5.2 -1.6
+V hoshi -1334 991 8 | 芯を割く母と叔母 | 向かい合って草の皮をむき、白い芯を長さで分けた | 皮の山は二つ、右は細く乾き、左はまだ青い。青い方の座は、今朝まで温かった
+ clothes_line 0 -2.8 5; stool_pair -1.8 .3 95; chair_broken 1.9 .4 275; stump_a .1 .5 0 .42; tent 3.1 2.6 230 .66; greyrock_5 -2.4 2.4 0 1; branch_3 1.2 2.4 70 1; mossrock_2 4.6 -1.9 0 .7; roots_a -5.2 2.6 20 .8; +wick_bundle .2 .5; +peel_heap 2.2 1.6; +peel_heap -2 1.6; +wick_line 0 -2.8 5; peat_stack 2.3 1.7 60 .8
+V akari_uri -1320.5 971 8 | 灯心売りの行商 | 街道を避けて夜に商い、灯を一つ点けて客を待った | 荷の値札は石の数で書かれ、客の座る石は四つ。いちばん奥の石の前に、両替の貝が残る
+ cart 0 0 320 .9; lantern_post -2.6 1.8 140 1 rz=-4; umiuri_mats -.9 2.9 0; stool_pair 1.2 3.4 0; boulder_a 3.4 2.2 40 .45; stall_a 2 -2 20 .9; coral_a 1.2 2.2 0 .1; banner -3.4 -1.9 320 .62; greyrock_1 4.8 .2 0 1; barricade -4.8 .4 70 .6; +wick_bundle .4 1.6; +stone_row -.2 2; +shell_row 1.9 2.8; lantern_ground -1.7 1.6 0
+V kuragari -1390 991.5 8 | 灯の嫌いな次男 | 畑の外れに屋根だけの穴を掘り、一人で暗さに慣れた | 穴の内側は煤ひとつ無く、出口に吊った布の外側だけが、灯の熱で茶けている
+ roof_ruin 0 0 110 .6 sink=1.3; bedroll -1 .6 0; lantern_ground .8 -.7 0; pot_bowls 1.2 1 0; mossrock_3 -3.8 1.2 0 .9; roots_a -4.4 -2.4 50 .8 sink=.2; boulder_e 3.4 2 0 .7; branch_2 2.8 -3 100 1.3; coral_b 4.4 .8 0 .14; tree_b -2 5.6 0 .75; +cloth_door 1.8 -1.6 110; +moufu_2 .2 .3; +tsue 2.6 1
+V tomurai_bi -1378 979 9 | 灯心の里の年寄りたち | 人が死ぬと、その年の数だけ芯を束ねて一晩で燃やした | 焦げの輪は大小二十。いちばん小さい輪の芯は一本、横に寄り添う輪は三十二本ぶん
+ campfire -1.6 -.8 0 1; candles 1.8 .8 0 1.6; cairn 0 2.6 0 .7; grave_ringstone 3.4 -1.4 20; grave_plank 4.2 -.2 30 .7; slab_a -3.8 1.6 60 .9 sink=.3; log_a .8 -2.8 85 .7; pine_dead -4.8 -3 0 .72; greyrock_2 2.6 3.4 0 .8; torch -3 3.6 0 .8; +burn_ring -1.4 1.4; +burn_ring 2.2 1.8; +wick_bundle 3 .8; candles 1.2 2.2 0
+V kawabe -1356 966 9 | 夜釣りの叔父 | 灯心を笠に立て、両手を空けて鰻を釣った | 川へ張り出した板に尻の跡が一つ、笠だけが杭に掛かり、縁の焦げが顔の高さで途切れる
+ jetty 3.4 1.6 100 .62 sink=.2; stub -.6 -1.8 0 .6 rz=5; stump_a -3 -1.4 0 .42; mossrock_5 1.4 -2.6 0 .8; mangrove 6.4 -3 60 .75 sink=.3; log_a -.6 3 70 .7; greyrock_4 -3.8 2.2 0 1; branch_1 1.2 3.6 20 1.2; +kasa_lamp -.6 -1.5; +fishing_rod 1.8 .8 100; +uo_kago -1.6 1.8; eel_trap -1.4 1.2 30; stool_pair -2.2 -2.6 40
+V sakai_bi -1304 992.5 8 | 畑の見回りの婆 | 灯の届く端を縄で示し、外へ出た者を朝まで数えた | 縄は杭ごとに高さを変え、道をまたぐ所だけ、子の首の高さで結び直されている
+ stub -3.4 -2 0 .5; stub -.9 -.6 0 .56 rz=4; stub 1.6 1.4 0 .52 rz=-7; lantern_post 3.6 3.2 230 .8 rz=8; chair_broken -.8 -3.2 130; tree_a 5 -1.6 40 .85; mossrock_1 2.6 -2.2 0 .8; greyrock_6 -4.8 5.2 0 .9; branch_3 -1.8 -3 60 1.2; +rope_line -1 -.6 65; +tally_post -2.8 2.2; rope_span -2 -1.3 60
+V yaki -1316 1006 9 | 畑へ火を放った隣村の男 | 風上から草を焼き、炎が音に逃げて自分へ回るのを見た | 焼け跡は扇に広がり、扇の要に男の形の草だけが、焼けずに青いまま残っている
+ tree 0 -2.4 0 1.4 rz=6; stump_a -3.6 .4 0 .8; stump_a 3.2 1.6 40 .7; fence_drift 1.4 3.2 95; bones .2 .6 20 1; torch -1.4 .8 0 .9 rz=80 sink=-.2; jar_broken -4.4 -2.2 0; greyrock_1 2.4 -.6 0 1; boulder_d 4.6 -1.8 0 .7 sink=.1; branch_1 -2 3.2 160 1.4; +burn_ground 0 0; +green_figure .2 .6; +oil_jar -.6 1.4
+V mizuba2 -1331 1029 8 | 灯守の若者 | 街道の旅人のため、道の曲がりごとに消えない灯を置いた | 灯は手の届かない高さへ三度移され、最後の高さの下に、踏み台と小さな煤の手形が残る
+ pier 0 0 20 .45 rz=-3 sink=.4; torch .1 .2 0 1 y=2.7; stump_a 1.2 1 0 .5; slab_a -1.9 1.4 10 .8 sink=.2; mossrock_4 -3 -1.6 0 .9; boulder_b 3.6 -.8 30 .7 sink=.1; coral_b -3.4 2.6 0 .15; log_a 1.8 -2.4 100 .7; greyrock_3 .8 2.4 0 1; barricade 4.4 1.6 50 .6; +fumidai 1.1 .2; +soot_hand 0 .3; +wick_bundle -1 .6; ladder_fallen -1.6 -2 70
+V kaketsugi -1340.6 1041.6 8 | 中州の渡しを直す父と子 | 継ぎ足すたび板の名前を呼び、子に釘を渡させた | 板は太い釘と細い釘が交互に打たれ、岸へ着く手前から太い釘だけになる
+ boardwalk 2.6 3 132 .7 sink=.4; stump_a -2 .4 0 .55; log_a -3.2 -1.6 40 .8; log_a -3.6 -1 42 .8; mangrove -6.4 4.6 0 .72 sink=.3; greyrock_2 .4 -2.2 0 .8; coral_b 1.2 8 0 .17; mossrock_4 -2.4 2 60 .9; branch_2 1.8 -1.6 20 1.3; +plank_stack -1.6 -2.6; +kugi -1.8 .3; +kanaduchi -.7 .8; tools_carp -1.6 -2.8 40
+V nagori -1322.5 990.5 7 | 灯心売りを見送った娘たち | 帰る背中が見えるよう、道の草を腰の高さで刈りそろえた | 刈り口は行く側だけ新しく、立ち止まった五つの足跡は爪先が揃って道の先を向く
+ statue_small 2.6 .6 220; barricade -.4 2.4 40 .7; mossrock_5 1 -.6 0 .7; slab_a -3.4 1 30 .8 sink=.3; coral_a 2 1.6 0 .11; pine_dead -4.6 3.8 0 .58; greyrock_5 .4 .8 0 1; branch_1 3.8 2.4 80 1.1; +sickle -.8 1.2 80; +reed_stubble .6 1.6 40; +footprints 1.6 -1.2 220; stool_pair -2.2 2 40
+V futatsu_ie -1341 969 8 | 芯割きの叔母 | 母と喧嘩し、同じ大きさの家を川の際へ建て始めた | 柱も敷居も畑の家と同じ寸法で写したが、戸口だけは母の家へ背を向けている
+ door 0 0 210 .62; wallb -2.6 -1.4 300 .34 sink=.6; wallb 2.8 1.4 300 .3 sink=1; log_b -.8 2.8 210 .7; stump_a 1.6 -2.2 0 .45; boulder_e -4 1.8 20 .8 sink=.1; mossrock_1 -4.4 -2.6 0 .7; slab_a .2 1.4 30 .9 sink=.3; tools_carp -1.4 .4 0; greyrock_6 3 3.4 0 .9; +stick -.6 1.8 30; +wick_bundle .8 .4; +kizuchi 1.7 -1.6
+F axe -1353 1007 90 灯の列に沿って歩く; spear -1345 1001 260 灯の列に沿って歩く; axe -1336.5 1017.5 200 臼を回し続ける; monk -1335.6 993.4 90 青い皮の座の向かいに座る - sit; axe -1322.6 974.6 140 客を待つ灯心売り; hound -1307 995 200 縄の外へ出た者を追う; archer -1319 1003 300 焼け跡の木から狙う; spear -1376.5 981.6 0 大きい焚き跡へ灰をかける; diver -1352 968 90 釣り糸の先の男 low; elite -1333 1026 40 灯を三度掛け直した若者 !灯守のヨル
+X charm -1349 1002.6 toushin 一本だけの灯心|暗い所で、足もとの危ない縁が薄く光る。; flask -1339 1012 abura 溢れた油の瓶|火が、いつもより長く残る。; lore -1332.4 992.4 mizumizu 青い皮の山|剥いたばかり。指の跡が二人ぶん。; lore -1318.4 973.6 kahei 両替の貝|四枚で、灯一つ。; echo -1389.4 993; lore -1375 980.2 wa 小さい焦げの輪|一本ぶん。隣は、三十二本ぶん。; lore -1357.4 964.4 kasa 焦げた笠|縁の焦げは、内側から。; echo -1303.4 994.6; lore -1315.4 1006.8 aoi 青い人の形|草は、男が息を止めた所まで。; weapon -1317.6 1004.6 hitsuke 火付けの松明|振ると、音のする方へ炎が寄る。; lore -1330 1030 susu 煤の手形|小さい。三つ目の高さにだけある。
+M chime -1349 1003 8
+M fire -1316 1006 6
+
+@ ashi_shiomachi | 塩待ちの岬 | camp | -1296 1044 46 | L20 L17 L10
+H 干潟へ突き出た岬に、荷の山と空の舟。海の側にだけ、待つ人の背中が並ぶ
+I ここは潮を読んで塩と葦を換える市だった。約束の舟は来ず、商人は待ち続けて荷を守る。海を見ている背中の後ろなら何でも取れるが、沖に影が差すと全員が振り向く
+L 岬の先から干潟を渡り、沈み鐘と沖の舟へ歩ける
+T 岬は三方が水。南の細い首だけが道
+S 荷札の日付は、どれも同じ一日
+1 海を向いた背中が並ぶ|誰も話さない|風が正面から当たる|誰の後ろを通るか
+2 沖に影が差す|荷縄が一斉に軋む|背中が、こちらを向く|荷の陰か、泥の上か
+P 09 12 28
+V ichiba -1284 1043 9 | 塩の仲買人たち | 来る舟の順に荷を並べ、先頭の場所を銭で取り合った | 先頭の荷ほど丁寧に覆われ、縄の結び目は三度ほどかれて、最後は二人がかりで締めてある
+ sack_stack 0 0 80; crates 1.4 2.4 85 .9; stall_b -.6 4.8 78; salt_blocks 3.8 .8 0; tent -3.6 1.6 260 .85; tally_desk -1.7 -1.4 0; salt_loaves 2.6 -2.6 85; banner 4.6 3.8 90 .75 rz=7; mossrock_2 -4.6 -1.9 0 .8; greyrock_7 1.8 -4 0 1; +salt_bag .8 1.2; +salt_bag 1.2 3.6; +canvas_folded 0 0 80; +tally_post -2 .2 260; barrels 2.8 3.2 20
+V senaka -1272.5 1033 9 | 舟を待つ荷主の五人 | 夜も昼も海へ向いて腰掛け、目だけで沖を数えた | 腰掛けは五つ、足もとの殻は座った日数だけ積まれ、いちばん左の山だけ途中で途切れる
+ pew 0 -2.8 85 .8; chair_broken .3 -.4 0; barrels .2 1.4 0; stump_a .6 3.4 0 .45; coral_a 1.6 -2.4 0 .1; coral_b 1.8 1.2 40 .1; torch -2 .6 0 1; tree_b -4 -3.6 0 .8; boulder_b 3.6 -.4 70 .7 sink=.15; barricade 3.4 4 80 .5; greyrock_4 -1.8 3.4 0 1; +shell_heap 1.4 .2; +shell_heap 1.5 3; +tsubo -.6 -1.4; shell_heap 1.4 .2 0; shell_heap 1.6 3.2 70
+V honebune -1283 1062 9 | 約束を破った舟の持ち主 | 沖から戻って、舟だけを夜のうちに裏の浜へ捨てた | 舟の腹に「すまない」の板が内から打ってあり、荷は岬の誰の物でもない札で満ちている
+ wreck 0 0 200 .42 sink=.3 rz=9; crate_smashed -2.6 2.8 40; coral_b 4.2 -.8 0 .22; shorerock_a 4 -4.6 0 .7 sink=.2; mossrock_6 -5 1.8 0 .9; branch_1 1.2 5 20 1.3; +plank_single -.6 2.2 30; +cargo_tag 2.6 2.6; +rope_coil -2 1.4; barrel_burst 3 3.6 40
+V nemachi -1300 1036 9 | 荷の番をする小僧 | 雨の夜、荷の隙間へ潜って自分も荷札を首に下げた | 荷の間に子供の丈の空きがあり、札には「一つ、軽い」と書いて消した跡がある
+ sack_stack -1.6 0 10; sack_stack 1.6 .2 5; cart -.4 -3 95 .7; slab_a 0 1.6 90 .8 sink=.25; chain_post 4.2 2 60 .5; lantern_post -4 -2.2 80 .85 rz=4; log_a -1.2 3.4 85 .7; greyrock_3 1 2.8 0 1; mossrock_4 4.4 -2.6 0 .8; branch_2 -3.8 2 120 1.2; +cargo_tag 0 .1; +moufu 0 -.4; +kutsu_small .4 1.2; canvas_heap -3.2 .6 20; bedroll .1 -.5 90
+V shiokura -1311 1057 9 | 塩蔵の主人 | 塩が湿らぬよう、蔵の床を掘り下げて灰を敷いた | 蔵の床は胸の深さで、塩俵の段が三つ。いちばん下の段に、隠れ住んだ人の膳が一つ混じる
+ house 0 0 60 .9 sink=.2; salt_blocks -1.2 .6 20; jar_tall .9 -.9 60; pot_bowls .4 1.4 0; sack_salt_torn 4.8 1.4 70; stairs 3.6 -4.6 150 .3; boulder_a -5 -1.6 0 .5; torch -3.6 3.6 0 .95; barricade -5.4 2.6 70 .7; mossrock_5 1.2 5 0 .8; +salt_bag -1.4 -1; +zen_tray 1 .6; +ash_pile -.4 -1.6; +trap_door 0 .4 60; shaft_head 5.2 -1.8 60 .8
+V tomo_gui -1323 1078 9 | 買い手を待てずに争った二人の荷主 | 互いの荷を海へ落とし合い、最後の一箱を取り合った | 箱は真ん中で割れ、両側に踵で掘った溝が四本。溝の深さは、どちらも同じだ
+ crate_smashed 0 0 0 1.2; crate_open 3.8 2.6 60; barrel_burst -3.6 1.8 20; chopping_block -1.7 -.6 40 .8; shield_broken 1.6 .9 100; bones -2.4 -1.2 80 .8; bones 2.5 -.2 260 .8; tree_c 4.6 -3 0 .8; greyrock_2 -4.4 -2.6 0 .8; mossrock_3 .8 3.6 0 .8; slab_a -.6 2.2 30 .7 sink=.2; +heel_grooves -1.8 -1.2 80; +heel_grooves 1.9 -.4 260; +salt_spill .2 .6
+V tokei -1339 1092 9 | 潮を売る男 | 岩に刻みを切り、次の引きまでの刻を紙に書いて売った | 刻みは上へ行くほど新しく、売れ残りの紙は同じ刻のまま、風よけの石の下で白く褪せた
+ boulder_b 0 -.6 40 1.15 sink=.1; measure_pillar -2 1.2 0; tally_desk 2.4 .8 260; greyrock_5 1.4 1.8 0 1; coral_b -3.6 3 0 .18; shorerock_a -4.6 -1.8 30 .7 sink=.2; tree 4.8 -3.4 0 .9; cairn .4 3.2 0 .42; branch_3 -.8 2.6 0 1; +height_post -2 1.2; +paper 2.6 1.4; +tide_marks 0 .4
+V oki_oi -1318 1097 8 | 妹の舟を追った姉 | 沖へ叫びながら歩き、深くなる所で上着を棹に縛って振った | 棹は沖へ傾き、上着の袖は結ばれて輪に。岸へ戻る足跡は、途中から後ろ向きに付いている
+ pine_dead 4.8 -2.6 0 .45 rz=-9 sink=.3; clothes_line 0 0 330 1 rz=-8; mossrock_4 -1.8 1.4 0 .9; coral_a 1.7 2 0 .22; boulder_e -3.4 -1.4 60 .9 sink=.15; branch_1 2.4 -.6 0 1.4; greyrock_6 .6 -2.4 0 1; +clothes 0 .1; +footprints .9 1.2 340; +kutsu_2 -1.2 -.9; greyrock_3 -.8 -.9 0 1.2; beacon_fallen -4.8 2.6 60
+V akindo_haka -1290 1019 9 | 市の世話役 | 待つうちに死んだ荷主を、自分の荷を棺にして埋めた | 棺は塩の箱の継ぎはぎで、墓標には名でなく荷の数と、払い残した場所代が彫ってある
+ grave -1.8 -1.2 80 .95 rz=-5; grave_plank -1.6 .8 84; grave -1.9 2.8 78 .85; coffin_open 1.4 -.4 80; coffin 1.6 2.2 82 .95; statue -4.6 .6 90 .55; sack_salt_open 3.6 -2.6 0; stump_a 3.2 1.2 0 .42; greyrock_1 .2 4 0 1; mossrock_1 4.4 3.6 0 .8; +shovel .2 .6; +cargo_tag -1.2 -1; +salt_spill .8 1.2; salt_blocks 2.8 -1.6 60
+V hiyoke -1279 999 9 | 市へ来る一座の賄い | 長椅子を日陰から日陰へ、日に三度運んだ | 椅子の脚の跡が木の影のとおり三方へ残り、昼の跡にだけ、箸が十膳刺して並ぶ
+ tree_a 0 0 0 1.05; table_supper 2.6 1.4 200; parasol 1.8 3 205; hearth_pot -2.8 1.8 0 1.2; stool_pair -4 .6 0; well 3.8 -3.4 30 .8; greyrock_7 .2 2.6 0 .9; mossrock_6 5 .6 0 .8; +chopsticks_row 2 2.2; +pot -2.6 1.6; +pot_big 2.6 1.5
+V hashi_kuchi -1285.5 976 9 | 町へ抜ける橋を架けた衆 | 対岸の材が届かず、半分の橋を祝って渡り初めをした | 橋は浅瀬の真ん中で終わり、先端の板にだけ飾りの紐と、踏み外した草履が片方ある
+ jetty 3.4 .8 95 1 sink=.4; pier -2.4 -2.4 0 .5 sink=.4; pier_broken -2.6 2.6 0 .6; banner -3.6 -.2 90 .62; stub 9 .4 0 .7 rz=10 sink=.5; coral_b 4.4 4.4 0 .2; mossrock_2 1 -3.6 0 .9; greyrock_2 -5 -2.6 0 .8; +ribbon 7.6 .8; +kutsu_2 7.2 1.2; +plank_stack -4 1.4; prayer_strips 2.6 2.2 95; +foot_bridge_rope 9.6 .8 95
+V kugutsu -1300 1080 9 | 岬の人形遣い | 誰も海から目を離さないので、海へ向けて舞台を組んだ | 人形は背中をこちらに向けて吊られ、遣い手の立ち位置の板だけ、涙でなく潮で白い
+ door_frame 0 0 170 1.2; banner -2.6 -.4 172 .55; stub 2.5 .4 0 .5; stool_pair -1 -1.9 0; chair_broken 1 -2.2 0; coral_a 3.4 -1.8 0 .16; boulder_d -.6 2.8 90 .7 sink=.1; mossrock_5 4.4 2.2 0 .8; branch_2 -3.4 -2.6 40 1.2; +puppet_hung -.5 .3 170; +puppet_hung .7 .3 170; +plank_single 0 1.2 80; lantern_ground 1.8 -1.2 0
+V saizen -1262 1018 8 | 望みを捨てない若い荷主 | 沖の影を確かめに、足場を岬の端へ継ぎ足して登った | 足場は四段、縄は二度替えられ、頂の板の縁に爪先が半分だけ出た跡がある
+ gantry 0 0 80 .5 sink=.2; barricade 2.6 -2.6 40 .6; shorerock_a 4 2 0 .6 sink=.2; coral_b 2 3.4 0 .16; mossrock_3 -1.4 3 0 .8; greyrock_4 -2 -3.2 0 1; branch_1 1 -3.8 120 1.2; +rope_coil -2.2 .4; +rope_line_k -1.2 .4; +kutsu .4 2.4; ladder_lean -1.4 .5 80
+F spear -1275 1031 85 海を向いた背中; axe -1276 1035 85 海を向いた背中; archer -1286 1046.5 85 荷の先頭を守る; giant -1310 1062 150 塩俵を担いだまま待つ 石負い; hound -1301.5 1033.5 40 荷の隙間の番犬; elite -1290.5 1022 95 場所代を取りに来る !世話役のゴンザ; axe -1280 1002 180 箸を並べる; diver -1284 1066 0 捨てられた舟の下 low; cormorant -1322 1099 0 棹の先を見る; axe -1301 1077 0 誰も見ない人形を遣う; drifter -1338 1089.4 200 次の刻を買いに来る; monk -1262.5 1021 90 沖へ手を合わせる
+X lore -1283.6 1040.8 fuda 同じ日付の荷札|どの荷も、同じ一日を待っている。; echo -1271 1034.6; lore -1284 1064.6 ita 「すまない」の板|釘は、内側から。; charm -1300 1036.6 karui 軽い荷札|荷を多く持っていても、足が鈍らない。; lore -1310.4 1057.8 zen 塩蔵の膳|箸は左に置いてある。; weapon -1321.4 1079 hako 荷割りの手斧|硬い殻や箱を、一度で割る。; lore -1336.4 1093.6 toki 売れ残りの刻|「次の引き、日暮れ」。日付は無い。; echo -1319 1098.6; lore -1288.4 1019.6 basho 場所代の墓標|まだ、三日ぶん足りない。; flask -1276.6 1001.8 maka 十膳の汁|十一人目のぶんは、無い。; lore -1278.6 977 himo 渡り初めの紐|切った者の名が、二つ並ぶ。; charm -1262 1019.4 tsumasaki 縁の爪先|高い所から落ちた時、一度だけ縁に手が届く。; lore -1299 1081.4 ningyou 背中の人形|顔は、岬の五人に似せてある。
+M chime -1284 1044 5

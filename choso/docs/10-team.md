@@ -64,6 +64,11 @@
 | `foes[].named` `name` | 真偽・文字列 | 主とは別の、名のある強敵 | 1km²に3体以上。名前と由来が要る |
 | `warn` | 真偽 | 危ない土地の手前の拠点 | 段階が2以上上がる境目の120m以内に一つ |
 | `rules` | 文字列の配列 | 地方ファイルの一番上。二つ以上 | ここだけの歩き方・戦い方（例 `["足音で気づく","霧で見えない"]`）。他の地方と同じ札にしない |
+| `mod` | `["L2","L21"]`（三つまで） | 拠点 | 体験の種類（`design/modality.json`）。書いただけでは数えない。`tools/count_world.py` が中身と合う物だけを数える |
+| `people` | `[{"k":"体の種類","name":"…","x","z"}]` | 人の居る拠点 | 名のある人。`design/quests.json` の `steps[].site` にその拠点があって、初めて「人の場」 |
+| `trade` | `[{"give","get","why"}]` 二つ以上 | 換える人の居る拠点 | 「商い」 |
+| `trail` `trail_to` | `[[x,z],…]` 5点以上・着く拠点の id | 痕の始まる拠点 | 点の4m以内に跡の部品を置く。「痕を追う」 |
+| `foes[].duel` | 武器の id | 決闘の相手 | 遊び手と同じ技を使う |
 | `bell.warp` | 真偽（省略は `true`） | 休むだけの鐘に `false` | 飛べる鐘は一地方3つまで・500m以上離す。ボス前の鐘は `false` |
 
 ボスの拠点は、今の `game.js` が読む `arena:{x,z,w,l}`（拠点からの相対、`w`・`l` は半分の幅）も書く。
@@ -86,6 +91,9 @@
 | `tools/review/batch.sh <chars\|motion\|weapons\|modules\|sites> 置き場 写し 名前…` | 関門の距離と3つの光で撮る。少しずつ `heavy.sh` に並び、途中で止まっても続きから撮れる |
 | `tools/heavy.sh node tools/review/behave.cjs` | 回復・死からの復帰など、数で言える約束と、設計にある敵が本当に出るかを、本物の `game.js` で測る |
 | `tools/heavy.sh python tools/review/parts.py` | 武器の部品が宙に浮いていないかを全部調べる |
+| `python tools/walk_density.py --block 区画` | 歩く密度。`design/blocks.json` の区画ごとに、どこが薄いか・どの場面がなぜ数えられないかを出す。3秒ほどなので `heavy.sh` は要らない |
+| `tools/heavy.sh node tools/review/walk.cjs --block 区画 [--tide high] [--from n]` | 道の10mごとに本物の画面を撮り、空地・人手・種類・変わり方を数で付けて一覧にする（`build/review/walk/`） |
+| `python tools/count_world.py` | 広さ・見つかる物・体験の種類 |
 | `node tools/review/compare.cjs 前 後 名前/絵… --out x.jpg` | 直す前と後を並べる |
 | `python tools/review/ready.py` | 審査を通っていない `ready:true` を挙げる。`--pass` は審査役だけが使う |
 

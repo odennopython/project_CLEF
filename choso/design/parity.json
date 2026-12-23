@@ -121,6 +121,13 @@
    "src": "https://eldenring-helper.woofy.blog/en-US/map/"
   },
   {
+   "k": "modality",
+   "name": "体験の種類（全地方で最低数を満たす。`design/modality.json`）",
+   "er": "未確認",
+   "target": 26,
+   "src": ""
+  },
+  {
    "k": "elites",
    "name": "名のある強敵（主とは別）",
    "er": "未確認",

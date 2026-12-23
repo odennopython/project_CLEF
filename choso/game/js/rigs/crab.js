@@ -1,5 +1,5 @@
 // 節足：足先を世界に留める多脚。脚ごとに 腿・脛・爪、前に鋏。横へも前へも同じ解き方で歩く
-import { V3, Q, v, cl, lerp, ss, dmp, X, Y, Z, PI, TAU, eul, axa, basis, Rig, Lang, Steps, Spring, restLimb, solve2 } from './core.js';
+import { V3, Q, v, cl, lerp, ss, dmp, X, Y, Z, PI, TAU, eul, axa, basis, Rig, Lang, Steps, Spring, restLimb, solve2, softInit, softStep } from './core.js';
 export const CL = new Lang(['hx', 'hy', 'hz', 'pit', 'yaw', 'rol', 'Rx', 'Ry', 'Rz', 'Ru', 'Rs', 'Ro', 'Lx', 'Ly', 'Lz', 'Lu', 'Ls', 'Lo', 'kx', 'ky', 'kz', 'kw', 'spr', 'mx', 'eye', 'tuck', 'curl', 'roll'], { H: ['hx', 'hy', 'hz'], R: ['Rx', 'Ry', 'Rz'], L: ['Lx', 'Ly', 'Lz'], K: ['kx', 'ky', 'kz'] });
 const I = CL.I, UP = v(0, 1, 0);
 export class CrabBody extends Rig {
@@ -31,7 +31,7 @@ export class CrabBody extends Rig {
       const u = G(k + 'u'), sd = G(k + 's') * C.s; dn.set(Math.sin(sd) * Math.cos(u), Math.sin(u), Math.cos(sd) * Math.cos(u)).applyQuaternion(bq); ot2.set(0, Math.cos(u), -Math.sin(u)).applyQuaternion(bq); basis(dn, ot2, w.q).multiply(C.hq); const op = G(k + 'o'); this.fk(C.d, tq.copy(w.q).multiply(axa(X, 0)).premultiply(axa(cr.crossVectors(ot2, dn).normalize(), op + .02 + Math.max(0, bz) * .02)));
     }
     const mv = st.busy ? 1.6 : 1, T = this.T0 += h * mv; for (const [n, sg] of [['L', 1], ['R', -1]]) { if (this.w['eye' + n]) this.rel('eye' + n, eul(Math.sin(T * 1.1 + sg) * .10 + G('eye') * .9, sg * Math.sin(T * .7) * .14 + (st.look ?? 0) * .6, 0, tq2)); if (this.w['mx' + n]) this.rel('mx' + n, eul(0, sg * (.10 * Math.max(0, Math.sin(T * 5 + sg)) + G('mx') * .75), 0, tq2)); if (this.w['ant' + n]) this.rel('ant' + n, eul(Math.sin(T * 6.1 + sg * 2) * .22, Math.sin(T * 4.3 + sg) * .30, 0, tq2)); }
-    this.extra?.(p, st); const sg = st.seg; if (sg === 'K' && this.kl >= 0) { const L = this.legs[this.kl], w = this.w[L.c]; this.seg0.copy(w.p); this.seg1.copy(this.at(L.c, this.T[L.c], tw)); } else { const C = this.claws.find(q => q.k === (sg ?? 'L')) ?? this.claws[0]; if (C) { this.seg0.copy(this.w[C.c].p); this.seg1.copy(this.at(C.c, this.T[C.c], tw)); } else { this.at('body', v(0, J.body.y, .5), this.seg0); this.at('body', v(0, J.body.y, 1), this.seg1); } } this.end([this.seg0, this.seg1]);
+    this.extra?.(p, st); const sg = st.seg; const SG = this.info.segs?.[sg]; if (SG) { this.at(SG[0], tw.set(...SG[1]), this.seg0); this.at(SG[0], tw.set(...SG[2]), this.seg1); } else if (sg === 'K' && this.kl >= 0) { const L = this.legs[this.kl], w = this.w[L.c]; this.seg0.copy(w.p); this.seg1.copy(this.at(L.c, this.T[L.c], tw)); } else { const C = this.claws.find(q => q.k === (sg ?? 'L')) ?? this.claws[0]; if (C) { this.seg0.copy(this.w[C.c].p); this.seg1.copy(this.at(C.c, this.T[C.c], tw)); } else { this.at('body', v(0, J.body.y, .5), this.seg0); this.at('body', v(0, J.body.y, 1), this.seg1); } } this.end([this.seg0, this.seg1]);
   }
   seg0 = v(); seg1 = v();
 }

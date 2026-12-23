@@ -1,0 +1,761 @@
+{
+ "region": "sake",
+ "note": "大裂け目の固有の小物。区画「裂け目の降り口」で要る順。size は幅・高さ・奥行き（m）、原点は底面の中心、+z が正面。stand は今、代わりに置いている部品（入れ替えは部品ができ次第こちらで行う）。小物は 150〜700 三角。傷は模様でなく形で",
+ "modules": {
+  "tsubo_dai": {
+   "size": [
+    0.55,
+    0.75,
+    0.55
+   ],
+   "desc": "油壺（大）。肩が張り、口が欠ける。横倒しでも置ける",
+   "material": "陶",
+   "stand": "crucible",
+   "count": 1,
+   "scenes": [
+    "tm_tsubo"
+   ]
+  },
+  "tsubo_ko": {
+   "size": [
+    0.28,
+    0.4,
+    0.28
+   ],
+   "desc": "油壺（小）。口に小魚の骨が詰まった姿も一つ",
+   "material": "陶",
+   "stand": "crucible",
+   "count": 3,
+   "scenes": [
+    "tm_tsubo",
+    "ha_oto",
+    "fc_tera"
+   ]
+  },
+  "oke_te": {
+   "size": [
+    0.42,
+    0.5,
+    0.42
+   ],
+   "desc": "手桶。提げ綱つき。乾いて箍が緩む",
+   "material": "木・藁",
+   "stand": "crucible",
+   "count": 8,
+   "scenes": [
+    "as_ido",
+    "kd_mizu",
+    "yk_oke",
+    "hi_naka",
+    "rd_17",
+    "rd_23",
+    "ku_mizu",
+    "na_ido"
+   ]
+  },
+  "wan_shiro": {
+   "size": [
+    0.13,
+    0.07,
+    0.13
+   ],
+   "desc": "伏せた椀と起きた椀の二つの姿",
+   "material": "木・漆",
+   "stand": "stump_a",
+   "count": 5,
+   "scenes": [
+    "rd_08",
+    "fc_one4",
+    "mi_chaya",
+    "hi_yoko",
+    "hi_michi"
+   ]
+  },
+  "hishaku": {
+   "size": [
+    0.12,
+    0.12,
+    0.6
+   ],
+   "desc": "柄杓。椀の側に口の擦れ",
+   "material": "木",
+   "stand": "spear",
+   "count": 2,
+   "scenes": [
+    "kd_mizu",
+    "yk_dai"
+   ]
+  },
+  "nawa_waku": {
+   "size": [
+    0.7,
+    0.35,
+    0.7
+   ],
+   "desc": "巻いた太綱。結び目が等間隔に二十",
+   "material": "麻",
+   "stand": "coral_b",
+   "count": 4,
+   "scenes": [
+    "fu_kasa",
+    "fu_maki",
+    "na_yori",
+    "kd_nishi6"
+   ]
+  },
+  "nawa_ito": {
+   "size": [
+    3.6,
+    0.12,
+    0.3
+   ],
+   "desc": "地を這う切れ綱。片端が燃え跡",
+   "material": "麻",
+   "stand": "branch_1",
+   "count": 4,
+   "scenes": [
+    "ha_dai",
+    "tm_oki",
+    "hi_oki",
+    "na_hashi"
+   ]
+  },
+  "ami_oke": {
+   "size": [
+    1.3,
+    0.5,
+    1.1
+   ],
+   "desc": "畳んだ網の山。浮きが混じる",
+   "material": "麻",
+   "stand": "coral_b",
+   "count": 4,
+   "scenes": [
+    "sk_ue",
+    "rd_22",
+    "ha_ami",
+    "hi_minami"
+   ]
+  },
+  "uki_dama": {
+   "size": [
+    0.32,
+    0.32,
+    0.32
+   ],
+   "desc": "硝子の浮き玉。網目の綱がけ",
+   "material": "硝子・麻",
+   "stand": "greyrock_3",
+   "count": 3,
+   "scenes": [
+    "ha_ami",
+    "hi_minami",
+    "fu_ura"
+   ]
+  },
+  "kani_kago": {
+   "size": [
+    0.7,
+    0.4,
+    0.5
+   ],
+   "desc": "蟹籠。口の開いた姿と閉じた姿",
+   "material": "竹",
+   "stand": "reedhut",
+   "count": 2,
+   "scenes": [
+    "tm_tate",
+    "rd_20"
+   ]
+  },
+  "ikesu_kago": {
+   "size": [
+    1.6,
+    0.9,
+    1.6
+   ],
+   "desc": "生け簀の籠。湿りの跡が三段",
+   "material": "竹",
+   "stand": "crucible",
+   "count": 1,
+   "scenes": [
+    "sk_kago"
+   ]
+  },
+  "omori_ishi": {
+   "size": [
+    0.3,
+    0.35,
+    0.25
+   ],
+   "desc": "綱を通した錘石。印が彫ってある",
+   "material": "石・麻",
+   "stand": "boulder_e",
+   "count": 4,
+   "scenes": [
+    "tm_oki",
+    "tm_kagari",
+    "ha_ami",
+    "rd_11"
+   ]
+  },
+  "sakana_hone": {
+   "size": [
+    0.75,
+    0.16,
+    0.24
+   ],
+   "desc": "大魚の骨。頭と背骨",
+   "material": "骨",
+   "stand": "bones",
+   "count": 4,
+   "scenes": [
+    "tm_hone",
+    "hi_kita",
+    "fu_neko",
+    "tm_tsubo"
+   ]
+  },
+  "sakana_mure": {
+   "size": [
+    1.4,
+    0.1,
+    1.1
+   ],
+   "desc": "頭をそろえた小魚の骨の群れ",
+   "material": "骨",
+   "stand": "bones",
+   "count": 2,
+   "scenes": [
+    "tm_hone",
+    "hi_kita"
+   ]
+  },
+  "senzou": {
+   "size": [
+    1.1,
+    2.2,
+    0.9
+   ],
+   "desc": "舳先の女の像。倒した姿で使う。鼻が潮で丸い",
+   "material": "木",
+   "stand": "statue",
+   "count": 1,
+   "scenes": [
+    "tm_ita"
+   ]
+  },
+  "ryuukotsu_hen": {
+   "size": [
+    5.2,
+    1.6,
+    1.1
+   ],
+   "desc": "割れた龍骨と肋材",
+   "material": "木",
+   "stand": "log_b",
+   "count": 1,
+   "scenes": [
+    "tm_kabura"
+   ]
+  },
+  "ne_kane": {
+   "size": [
+    1.7,
+    1.9,
+    1.7
+   ],
+   "desc": "伏せた大鐘。砂へ三分の一沈む",
+   "material": "銅",
+   "stand": "crucible",
+   "count": 1,
+   "scenes": [
+    "tm_kabura"
+   ]
+  },
+  "hikidashi": {
+   "size": [
+    0.75,
+    0.28,
+    0.5
+   ],
+   "desc": "箪笥の引き出し。段ごとに深さが違う",
+   "material": "木",
+   "stand": "crates",
+   "count": 1,
+   "scenes": [
+    "tm_kagami"
+   ]
+  },
+  "kyoudai": {
+   "size": [
+    0.8,
+    1.2,
+    0.45
+   ],
+   "desc": "布を掛けた鏡台",
+   "material": "木・布",
+   "stand": "door",
+   "count": 1,
+   "scenes": [
+    "ku_hikari"
+   ]
+  },
+  "yurikago": {
+   "size": [
+    0.75,
+    0.6,
+    1.0
+   ],
+   "desc": "揺り籠。脚の片側が減る",
+   "material": "木",
+   "stand": "coffin",
+   "count": 1,
+   "scenes": [
+    "fc_tera"
+   ]
+  },
+  "nuno_tatami": {
+   "size": [
+    0.5,
+    0.14,
+    0.4
+   ],
+   "desc": "畳んだ白布。四隅が揃う",
+   "material": "布",
+   "stand": "slab_a",
+   "count": 3,
+   "scenes": [
+    "yk_dai",
+    "yk_shio",
+    "so_mune"
+   ]
+  },
+  "nuno_taba": {
+   "size": [
+    0.55,
+    0.8,
+    0.5
+   ],
+   "desc": "吊った布の束",
+   "material": "布",
+   "stand": "banner",
+   "count": 3,
+   "scenes": [
+    "na_yori",
+    "yk_kimono",
+    "ku_ho"
+   ]
+  },
+  "yudai": {
+   "size": [
+    2.1,
+    0.75,
+    0.8
+   ],
+   "desc": "洗い台。角の布と滑り止め。三つの高さ",
+   "material": "木",
+   "stand": "coffin",
+   "count": 1,
+   "scenes": [
+    "yk_dai"
+   ]
+  },
+  "kushi_tawara": {
+   "size": [
+    0.45,
+    0.7,
+    0.45
+   ],
+   "desc": "櫛を大きさ順に刺した藁束",
+   "material": "藁・木",
+   "stand": "stump_b",
+   "count": 1,
+   "scenes": [
+    "yk_kami"
+   ]
+  },
+  "fuda_ki": {
+   "size": [
+    0.09,
+    0.02,
+    0.2
+   ],
+   "desc": "木札。紐つき。絵の札と空の札",
+   "material": "木",
+   "stand": "branch_3",
+   "count": 4,
+   "scenes": [
+    "yk_ito",
+    "ha_mado",
+    "rd_21",
+    "sk_mitate"
+   ]
+  },
+  "fuda_kake": {
+   "size": [
+    1.2,
+    1.3,
+    0.18
+   ],
+   "desc": "札を掛ける横木。空の釘が残る",
+   "material": "木",
+   "stand": "barricade",
+   "count": 3,
+   "scenes": [
+    "yk_ito",
+    "fu_shirushi",
+    "ok_tera"
+   ]
+  },
+  "waraji_retsu": {
+   "size": [
+    1.6,
+    0.12,
+    0.35
+   ],
+   "desc": "揃えた草鞋の列（二十足のうちの五足ずつ）",
+   "material": "藁",
+   "stand": "bones",
+   "count": 3,
+   "scenes": [
+    "fu_nedoko",
+    "fc_kane",
+    "ha_tobu"
+   ]
+  },
+  "seoiko": {
+   "size": [
+    0.5,
+    0.9,
+    0.4
+   ],
+   "desc": "背負い子。肩縄が短い",
+   "material": "木・縄",
+   "stand": "crates",
+   "count": 2,
+   "scenes": [
+    "mi_nimotsu",
+    "kd_seoiko"
+   ]
+  },
+  "bento": {
+   "size": [
+    0.24,
+    0.16,
+    0.24
+   ],
+   "desc": "包みを解いた弁当",
+   "material": "竹・布",
+   "stand": "greyrock_1",
+   "count": 3,
+   "scenes": [
+    "ha_tesuri",
+    "sk_shita",
+    "rd_02"
+   ]
+  },
+  "nabe_fuku": {
+   "size": [
+    0.5,
+    0.45,
+    0.5
+   ],
+   "desc": "煤けた鍋と自在鉤",
+   "material": "鉄",
+   "stand": "crucible",
+   "count": 3,
+   "scenes": [
+    "as_ie",
+    "ok_ie1",
+    "mi_chaya"
+   ]
+  },
+  "kasagi_kui": {
+   "size": [
+    0.22,
+    0.95,
+    0.22
+   ],
+   "desc": "握り跡で黒くなった杭",
+   "material": "木",
+   "stand": "stub",
+   "count": 4,
+   "scenes": [
+    "kd_kui",
+    "sk_ue",
+    "sk_hiroi",
+    "rd_14"
+   ]
+  },
+  "sen_iwa": {
+   "size": [
+    2.2,
+    1.6,
+    0.9
+   ],
+   "desc": "白い線が四十三本引かれた岩",
+   "material": "岩",
+   "stand": "face_b",
+   "count": 2,
+   "scenes": [
+    "ha_shio",
+    "fu_shirushi"
+   ]
+  },
+  "tomariwa": {
+   "size": [
+    1.1,
+    1.2,
+    0.9
+   ],
+   "desc": "舟つなぎの穴が斜めに九つ開いた岩",
+   "material": "岩",
+   "stand": "boulder_a",
+   "count": 1,
+   "scenes": [
+    "sk_ana"
+   ]
+  },
+  "kaigara_yama": {
+   "size": [
+    1.8,
+    0.8,
+    1.8
+   ],
+   "desc": "貝の山。下ほど殻が大きい",
+   "material": "貝",
+   "stand": "coral_b",
+   "count": 1,
+   "scenes": [
+    "sk_san"
+   ]
+  },
+  "hidai_hikui": {
+   "size": [
+    0.28,
+    0.55,
+    0.28
+   ],
+   "desc": "膝の高さの灯台。灯と油皿",
+   "material": "石・油",
+   "stand": "torch",
+   "count": 3,
+   "scenes": [
+    "so_hi1",
+    "rd_24",
+    "rd_29"
+   ]
+  },
+  "hizara": {
+   "size": [
+    0.16,
+    0.07,
+    0.16
+   ],
+   "desc": "灯皿。爪の印。割れた姿も",
+   "material": "陶",
+   "stand": "crucible",
+   "count": 2,
+   "scenes": [
+    "tm_kagari",
+    "rd_18"
+   ]
+  },
+  "fune_omocha": {
+   "size": [
+    0.36,
+    0.2,
+    0.14
+   ],
+   "desc": "小さな舟の玩具",
+   "material": "木",
+   "stand": "boat",
+   "count": 1,
+   "scenes": [
+    "rd_22"
+   ]
+  },
+  "mushiro": {
+   "size": [
+    1.8,
+    0.06,
+    0.9
+   ],
+   "desc": "寝跡のある莚",
+   "material": "藁",
+   "stand": "slab_a",
+   "count": 4,
+   "scenes": [
+    "yk_kagi",
+    "so_sumi",
+    "rd_06",
+    "as_michi"
+   ]
+  },
+  "fuetsu_sao": {
+   "size": [
+    2.6,
+    0.1,
+    0.1
+   ],
+   "desc": "減った柄の釣り竿と糸",
+   "material": "竹",
+   "stand": "spear",
+   "count": 2,
+   "scenes": [
+    "ok_sanbashi",
+    "fd_1"
+   ]
+  },
+  "hana_taba": {
+   "size": [
+    0.35,
+    0.45,
+    0.2
+   ],
+   "desc": "枯れた草花の束。一つだけ茎が青い",
+   "material": "草",
+   "stand": "branch_1",
+   "count": 2,
+   "scenes": [
+    "yk_hana",
+    "fd_5"
+   ]
+  },
+  "hana_wa": {
+   "size": [
+    0.8,
+    0.8,
+    0.12
+   ],
+   "desc": "乾いた花輪",
+   "material": "草",
+   "stand": "banner",
+   "count": 1,
+   "scenes": [
+    "ok_fune"
+   ]
+  },
+  "suzu_himo": {
+   "size": [
+    0.2,
+    0.9,
+    0.2
+   ],
+   "desc": "馬の鈴。紐の色が違う五つ",
+   "material": "鉄・紐",
+   "stand": "bell",
+   "count": 2,
+   "scenes": [
+    "ku_hokora",
+    "hi_minami"
+   ]
+  },
+  "hakari_zara": {
+   "size": [
+    1.4,
+    1.8,
+    0.6
+   ],
+   "desc": "秤の柱と吊り皿。片方は紐だけ",
+   "material": "木・銅",
+   "stand": "chain_post",
+   "count": 1,
+   "scenes": [
+    "mi_hashira"
+   ]
+  },
+  "ushi_wa": {
+   "size": [
+    1.3,
+    1.3,
+    0.2
+   ],
+   "desc": "外れた車輪",
+   "material": "木・鉄",
+   "stand": "cart",
+   "count": 2,
+   "scenes": [
+    "kd_magari",
+    "ku_neko"
+   ]
+  },
+  "doro_ita": {
+   "size": [
+    1.2,
+    0.12,
+    1.2
+   ],
+   "desc": "皿のように割れた乾いた泥。踏むと鳴る",
+   "material": "泥",
+   "stand": "slab_a",
+   "count": 2,
+   "scenes": [
+    "ok_ichi",
+    "ok_sanbashi"
+   ]
+  },
+  "kaisou_obi": {
+   "size": [
+    2.4,
+    0.5,
+    1.2
+   ],
+   "desc": "乾いた帯の海藻の重なり",
+   "material": "海藻",
+   "stand": "branch_1",
+   "count": 3,
+   "scenes": [
+    "tm_ne",
+    "hi_ue",
+    "ok_tana"
+   ]
+  },
+  "fujitsubo_ita": {
+   "size": [
+    1.4,
+    0.3,
+    0.5
+   ],
+   "desc": "藤壺の付いた船板",
+   "material": "木・貝",
+   "stand": "log_a",
+   "count": 2,
+   "scenes": [
+    "tm_sao",
+    "rd_24"
+   ]
+  },
+  "tesuri_furui": {
+   "size": [
+    2.4,
+    1.05,
+    0.12
+   ],
+   "desc": "握って光った手すり。新しい木の姿も一つ",
+   "material": "木",
+   "stand": "barricade",
+   "count": 2,
+   "scenes": [
+    "ha_tesuri",
+    "ha_tobu"
+   ]
+  },
+  "kaidan_sao": {
+   "size": [
+    0.55,
+    3.2,
+    0.12
+   ],
+   "desc": "梯子。桁が二本折れる",
+   "material": "木",
+   "stand": "boardwalk",
+   "count": 2,
+   "scenes": [
+    "hi_hashi2",
+    "as_yane"
+   ]
+  }
+ }
+}

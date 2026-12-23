@@ -1,10 +1,10 @@
 // 羽のある体：畳む・広げて干す・羽ばたく・滑る を一つの翼の解き方で。羽の束は腕と別に向きを持ち、畳むと後ろへ揃う
-import { V3, Q, v, cl, lerp, ss, dmp, wrap, X, Y, Z, PI, eul, axa, basis, Rig, Lang, Steps, Spring, restLimb, solve2 } from './core.js';
+import { V3, Q, v, cl, lerp, ss, dmp, wrap, X, Y, Z, PI, eul, axa, basis, Rig, Lang, Steps, Spring, restLimb, solve2, softInit, softStep } from './core.js';
 const K = ['hx', 'hy', 'hz', 'pit', 'yaw', 'rol', 'nx', 'ny', 'nz', 'hp', 'hh', 'hr', 'jaw', 'fold', 'up', 'sw', 'tw', 'upR', 'swR', 'foldR', 'flap', 'tail', 'fan', 'tuck']; export const WL = new Lang(K, { H: ['hx', 'hy', 'hz'], N: ['nx', 'ny', 'nz'] }); const I = WL.I;
 /** 欄：H 体 pit yaw rol、N 頭の位置（素の頭からの差）、hp hh hr 頭の向き、fold 0広げる..1畳む、up 上げ sw 後ろへ引く tw 翼の面の傾き（1.57で縦に立ち、前から見える）、~R は右翼への足し、flap 羽ばたきの強さ、tuck 脚を畳む */
 export class WingBody extends Rig {
   constructor(name, scene, scale, o = {}) {
-    super(name, scene, scale, o); const J = this.J, T = this.T, inf = this.info; this.o = { freq: 2.4, ...o }; this.lang = WL; this.sp = new Spring(K.length, o.spring ?? 300, .95); this.nk = inf.neck; this.hr = J.head.clone().sub(J.body); this.nb = J[this.nk[0]].clone();
+    super(name, scene, scale, o); const J = this.J, T = this.T, inf = this.info; this.o = { freq: 2.4, ...o }; this.lang = WL; softInit(this, o.dangle); this.sp = new Spring(K.length, o.spring ?? 300, .95); this.nk = inf.neck; this.hr = J.head.clone().sub(J.body); this.nb = J[this.nk[0]].clone();
     this.legs = inf.legs.map((n, i) => { const a = n + 'a', b = n + 'b', c = n + 'c'; const r = restLimb(J, a, b, c, v(0, 0, -1)); return { n, a, b, c, r, home: v(J[c].x, 0, J[c].z), an: J[c].y, i, g: i % 2 }; }); this.steps = new Steps(this, this.legs, { lift: .10, time: .24, reach: .17, groups: 2, ...o.steps }); this.wg = ['L', 'R'].map(n => ({ n, s: n === 'L' ? 1 : -1, bones: [1, 2, 3].map(i => 'W' + n + i), gr: Object.entries(inf.groups).map(([k, a]) => ({ b: 'W' + n + k, a, root: this.par['W' + n + k], inc: k === 'q' ? 1 : k === 'p' ? .75 : k === 'e' ? .7 : k === 's' || k === 'd' || k === 'v' ? .3 : 0 })) })); this.ph = 0; this.br = Math.random() * 9; this.seg0 = v(); this.seg1 = v(); this.py = 0; this.air = 0; this.bank = 0; this.lk = 0;
   }
   apply(p0, pos, face, ground, dt, st = {}) {
@@ -26,7 +26,7 @@ export class WingBody extends Rig {
     }
     // 脚
     for (const L of this.legs) { const f = F[L.i], hip = this.at('body', J[L.a], t1); if (ar > .25) { t2.set(L.home.x * .55, L.an - .04, -.34).sub(J.body).applyQuaternion(B.q).add(B.p); t2.lerp(this.at('body', t3.set(L.home.x, .16, .30), t4), P('tuck') < 0 ? -P('tuck') : 0); solve2(this, L.a, L.b, L.r, hip, t2, t3.set(0, .2, -1).applyQuaternion(B.q)); this.fk(L.c, q2.copy(B.q).multiply(axa(X, P('tuck') < 0 ? -.7 : 1.3, q4))); } else { this.toLocal(f.w, t2); const u = f.on ? 0 : Math.sin(Math.min(1, f.t) * PI); t2.y += L.an; solve2(this, L.a, L.b, L.r, hip, t2, t3.set(0, .1, -1).applyQuaternion(B.q)); this.fk(L.c, eul(u * .8, 0, 0, q2)); } }
-    const sg = st.seg; if (sg === 'WL' || sg === 'WR') { const n = sg; this.seg0.copy(W[n + '2'].p); this.at(n + 'q', this.T[n + 'q'], this.seg1); } else if (sg === 'G') { this.seg0.copy(W[this.legs[0].c].p); this.seg1.copy(W[this.legs[1].c].p); } else { this.at('head', J.head, this.seg0); this.at('head', this.T.head, this.seg1); } this.end([this.seg0, this.seg1]);
+    softStep(this, g); this.extra?.(p, st); const sg = st.seg; if (sg === 'WL' || sg === 'WR') { const n = sg; this.seg0.copy(W[n + '2'].p); this.at(n + 'q', this.T[n + 'q'], this.seg1); } else if (sg === 'G') { this.seg0.copy(W[this.legs[0].c].p); this.seg1.copy(W[this.legs[1].c].p); } else { this.at('head', J.head, this.seg0); this.at('head', this.T.head, this.seg1); } this.end([this.seg0, this.seg1]);
   }
 }
 const tk = v(), t0 = v(), t1 = v(), t2 = v(), t3 = v(), t4 = v(), t5 = v(), t6 = v(), t7 = v(), t8 = v(), t9 = v(), q1 = new Q(), q2 = new Q(), q3 = new Q(), q4 = new Q();

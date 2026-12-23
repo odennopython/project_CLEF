@@ -1,0 +1,2584 @@
+{
+ "region": "ashi",
+ "note": [
+  "葦の沈み森の固有部品の依頼（区画1「森の入口」から）。size=[幅x,高さy,奥行z] m。+z が正面、y=0 が地面",
+  "name をそのまま kit.json の modules に足せば、置き場所は design/regions/ashi_src/b1/*.txt に書いてあるので、build.py で自動で出る",
+  "priority 1 は、道から見える物・仕掛けの読みに要る物。2 は近くで見る物",
+  "跡（footprints・wheel_rut・heel_grooves・slime_track・burn_ring・ash_wave など）は薄い面でよい。泥と土で浮かないよう、縁を地面の色へ溶かす",
+  "造形班が既に予定に入れている物（reed_wall・reed_sheaves・kutsu・oke・kai など）は同じ名で使うので、ここには書かない",
+  "傷は模様でなく形で付ける。一種 150〜900 三角"
+ ],
+ "already_used_planned": [
+  "basket",
+  "bed",
+  "bell_swamp",
+  "boat_toy",
+  "clothes",
+  "clothes_small",
+  "clothesline",
+  "desk",
+  "ear_mound",
+  "ferry_post",
+  "flower_shell",
+  "foot_bridge_rope",
+  "fuda_bundle",
+  "fumidai",
+  "gabion",
+  "height_post",
+  "heron_decoy",
+  "isu_small",
+  "kago",
+  "kai",
+  "kanaduchi",
+  "kizuchi",
+  "kugi",
+  "kugi_bako",
+  "kutsu",
+  "kutsu_2",
+  "kutsu_small",
+  "kuwa",
+  "letter",
+  "lily_pads",
+  "mokushi_board",
+  "moufu",
+  "moufu_2",
+  "musubi",
+  "net_mend",
+  "nomi",
+  "nuno",
+  "nuno_2",
+  "nuno_long",
+  "nuno_tatami",
+  "obi",
+  "oil_jar",
+  "oke",
+  "palanquin",
+  "paper",
+  "plank_single",
+  "plank_stack",
+  "pot",
+  "pot_big",
+  "reed_boat",
+  "reed_clump",
+  "reed_doll",
+  "reed_sheaves",
+  "reed_stubble",
+  "reed_wall",
+  "reed_wall_bent",
+  "ribbon",
+  "rope_line",
+  "rope_line_k",
+  "sakana_hone",
+  "salt_bag",
+  "salt_crust",
+  "sara",
+  "sawhorse",
+  "seed_bag",
+  "shavings",
+  "shell_row",
+  "shoe_row",
+  "shovel",
+  "snail_stone",
+  "stick",
+  "stick_2",
+  "stone_row",
+  "tally_post",
+  "tansu",
+  "tarai",
+  "tebukuro",
+  "tenbin",
+  "tsubo",
+  "tsue",
+  "uki",
+  "uo_kago",
+  "wan",
+  "wan_2",
+  "wara",
+  "warataba",
+  "wedge",
+  "weir",
+  "wind_chimes_shell"
+ ],
+ "modules": [
+  {
+   "name": "answer_board",
+   "priority": 1,
+   "size": [
+    0.6,
+    0.5,
+    0.1
+   ],
+   "material": "木",
+   "wear": "膝の高さの板。刻みが「一つ」「二つ」の二段。角が涙でなく爪で欠ける",
+   "use": "墓の返事の仕方を書いて置いた板",
+   "count": 1,
+   "where": [
+    {
+     "v": "tomurai_hikikaeshi",
+     "x": -1530.8,
+     "z": 1122.4
+    }
+   ]
+  },
+  {
+   "name": "arrow_broken",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.3,
+    0.4
+   ],
+   "material": "竹・鉄",
+   "wear": "途中で折れた三本の矢。折れ口が同じ向き",
+   "use": "獣が鼻で折った跡",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_kemono",
+     "x": -1349.7,
+     "z": 1211.9
+    }
+   ]
+  },
+  {
+   "name": "arrow_bundle",
+   "priority": 2,
+   "size": [
+    0.25,
+    0.8,
+    0.25
+   ],
+   "material": "竹・羽",
+   "wear": "舟底に立てた矢の束。一本だけ矢羽が水で開く",
+   "use": "撃ち手の備え",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_ido_bune",
+     "x": -1364.5,
+     "z": 1213.6
+    }
+   ]
+  },
+  {
+   "name": "ash_pile",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.15,
+    0.5
+   ],
+   "material": "灰",
+   "wear": "日ごとに重ねた小山。頂に指の跡",
+   "use": "待った日数、見張った日数",
+   "count": 3,
+   "where": [
+    {
+     "v": "otoaratame_todana",
+     "x": -1412.1,
+     "z": 1115.6
+    },
+    {
+     "v": "fuchi_nagame",
+     "x": -1525.3,
+     "z": 963.7
+    },
+    {
+     "v": "shiomachi_shiokura",
+     "x": -1311.4,
+     "z": 1055.4
+    }
+   ]
+  },
+  {
+   "name": "ash_wave",
+   "priority": 2,
+   "size": [
+    1.2,
+    0.05,
+    1.2
+   ],
+   "material": "灰",
+   "wear": "平らにならした灰に、指で引いた波の線が五本",
+   "use": "声を出さない歌の跡",
+   "count": 1,
+   "where": [
+    {
+     "v": "tomurai_kurumaza",
+     "x": -1491.8,
+     "z": 1118.4
+    }
+   ]
+  },
+  {
+   "name": "bark_hand",
+   "priority": 2,
+   "size": [
+    0.35,
+    0.4,
+    0.3
+   ],
+   "material": "樹皮",
+   "wear": "柄を握った手の形のまま巻いた樹皮。指の間が空く",
+   "use": "根に取り込まれた樵",
+   "count": 1,
+   "where": [
+    {
+     "v": "kuchi_uragaeri",
+     "x": -1510.4,
+     "z": 1084.4
+    }
+   ]
+  },
+  {
+   "name": "bell_clapper_pile",
+   "priority": 1,
+   "size": [
+    0.6,
+    0.3,
+    0.5
+   ],
+   "material": "鉄・銅",
+   "wear": "抜かれた鈴の舌が二十ほど。大小の順に崩れる",
+   "use": "音を預けた数",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_suzu",
+     "x": -1439.6,
+     "z": 1131.2
+    }
+   ]
+  },
+  {
+   "name": "bow_big",
+   "priority": 1,
+   "size": [
+    0.3,
+    2.2,
+    0.9
+   ],
+   "material": "木・腱",
+   "wear": "舳先に括った大弓。握りの革が三度巻き直される",
+   "use": "鴨撃ちの兄の弓",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_ido_bune",
+     "x": -1365.4,
+     "z": 1211.1
+    }
+   ]
+  },
+  {
+   "name": "bowl_broken",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.1,
+    0.5
+   ],
+   "material": "木・陶",
+   "wear": "踏み固められた椀の欠片。土へ半分埋まる",
+   "use": "割れた列",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_utsuwa",
+     "x": -1524.2,
+     "z": 1177.6
+    }
+   ]
+  },
+  {
+   "name": "bowl_field",
+   "priority": 1,
+   "size": [
+    2.4,
+    0.12,
+    1.2
+   ],
+   "material": "陶",
+   "wear": "伏せた器が三列十八個。奥の一列だけ欠けが無い",
+   "use": "音を立てずに渡る稽古場。踏むと割れる",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_utsuwa",
+     "x": -1521.0,
+     "z": 1177.0
+    }
+   ]
+  },
+  {
+   "name": "broom_small",
+   "priority": 2,
+   "size": [
+    0.4,
+    1.1,
+    0.2
+   ],
+   "material": "葦",
+   "wear": "片減りした小箒。穂先が一方へ曲がる",
+   "use": "毎朝掃く道",
+   "count": 2,
+   "where": [
+    {
+     "v": "kuchi_bannin",
+     "x": -1488.9,
+     "z": 1047.2
+    },
+    {
+     "v": "fuchi_sakaki",
+     "x": -1553.3,
+     "z": 1015.2
+    }
+   ]
+  },
+  {
+   "name": "burn_ground",
+   "priority": 1,
+   "size": [
+    4.0,
+    0.06,
+    4.0
+   ],
+   "material": "焦土",
+   "wear": "扇の形の焼け跡。縁の草だけ半分焦げる",
+   "use": "火が音へ逃げた向き",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_yaki",
+     "x": -1316.0,
+     "z": 1006.0
+    }
+   ]
+  },
+  {
+   "name": "burn_ring",
+   "priority": 2,
+   "size": [
+    1.0,
+    0.05,
+    1.0
+   ],
+   "material": "焦土",
+   "wear": "円い焦げ。大きさ三つ（.3・.7・1.4m）",
+   "use": "死んだ人の年の数",
+   "count": 2,
+   "where": [
+    {
+     "v": "toushin_batake_tomurai_bi",
+     "x": -1379.4,
+     "z": 980.4
+    },
+    {
+     "v": "toushin_batake_tomurai_bi",
+     "x": -1375.8,
+     "z": 980.8
+    }
+   ]
+  },
+  {
+   "name": "cargo_tag",
+   "priority": 1,
+   "size": [
+    0.2,
+    0.3,
+    0.05
+   ],
+   "material": "木",
+   "wear": "荷札と縄。日付の刻みは全部同じ位置",
+   "use": "塩待ちの市の一日",
+   "count": 3,
+   "where": [
+    {
+     "v": "shiomachi_honebune",
+     "x": -1280.4,
+     "z": 1064.6
+    },
+    {
+     "v": "shiomachi_nemachi",
+     "x": -1300.0,
+     "z": 1036.1
+    },
+    {
+     "v": "shiomachi_akindo_haka",
+     "x": -1291.2,
+     "z": 1018.0
+    }
+   ]
+  },
+  {
+   "name": "carp_net",
+   "priority": 2,
+   "size": [
+    1.8,
+    0.2,
+    1.8
+   ],
+   "material": "網",
+   "wear": "水面に張った細い網。破れ目なし、魚もなし",
+   "use": "守り続ける空の囲い",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_kago_sashi",
+     "x": -1509.8,
+     "z": 976.2
+    }
+   ]
+  },
+  {
+   "name": "chopsticks_row",
+   "priority": 2,
+   "size": [
+    1.0,
+    0.25,
+    0.15
+   ],
+   "material": "竹",
+   "wear": "土に刺した箸十膳。端の一膳だけ低い",
+   "use": "十人ぶんの昼",
+   "count": 1,
+   "where": [
+    {
+     "v": "shiomachi_hiyoke",
+     "x": -1277.0,
+     "z": 1001.2
+    }
+   ]
+  },
+  {
+   "name": "cloth_door",
+   "priority": 2,
+   "size": [
+    1.2,
+    1.7,
+    0.1
+   ],
+   "material": "布",
+   "wear": "吊った目隠しの布。外側だけ茶けている",
+   "use": "灯を避けた穴の口",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_kuragari",
+     "x": -1388.2,
+     "z": 989.9
+    }
+   ]
+  },
+  {
+   "name": "clothes_pin_box",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.2,
+    0.3
+   ],
+   "material": "木",
+   "wear": "割り竹の布留め。半分が箱の外",
+   "use": "途中で止めた手",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_hoshiba",
+     "x": -1459.0,
+     "z": 1033.4
+    }
+   ]
+  },
+  {
+   "name": "comb_box",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.15,
+    0.2
+   ],
+   "material": "漆",
+   "wear": "櫛と蓋の開いた小箱。櫛の歯が二本欠ける",
+   "use": "花嫁の持ち物。離れた二か所に出る",
+   "count": 2,
+   "where": [
+    {
+     "v": "kuchi_hanayome",
+     "x": -1477.7,
+     "z": 1063.1
+    },
+    {
+     "v": "fuchi_sokozara",
+     "x": -1540.4,
+     "z": 998.2
+    }
+   ]
+  },
+  {
+   "name": "cord_up",
+   "priority": 1,
+   "size": [
+    0.1,
+    1.8,
+    0.1
+   ],
+   "material": "麻",
+   "wear": "墓から竿の先へ伸びる緩んだ紐。先に何も無い",
+   "use": "鈴を外された墓",
+   "count": 2,
+   "where": [
+    {
+     "v": "tomurai_himo",
+     "x": -1523.6,
+     "z": 1108.6
+    },
+    {
+     "v": "tomurai_himo",
+     "x": -1521.0,
+     "z": 1108.4
+    }
+   ]
+  },
+  {
+   "name": "cord_up_taut",
+   "priority": 1,
+   "size": [
+    0.1,
+    1.8,
+    0.1
+   ],
+   "material": "麻",
+   "wear": "同じ紐の、張った姿。引き込まれた土の窪みつき",
+   "use": "返事をする墓",
+   "count": 2,
+   "where": [
+    {
+     "v": "tomurai_himo",
+     "x": -1518.3,
+     "z": 1108.8
+    },
+    {
+     "v": "tomurai_hikikaeshi",
+     "x": -1529.6,
+     "z": 1122.7
+    }
+   ]
+  },
+  {
+   "name": "dog_collar",
+   "priority": 2,
+   "size": [
+    0.25,
+    0.1,
+    0.25
+   ],
+   "material": "革",
+   "wear": "輪のままの首輪と短い縄。噛み跡なし",
+   "use": "主を待たなかった犬",
+   "count": 2,
+   "where": [
+    {
+     "v": "otoaratame_inu",
+     "x": -1454.7,
+     "z": 1104.8
+    },
+    {
+     "v": "tomurai_matsu",
+     "x": -1549.1,
+     "z": 1102.7
+    }
+   ]
+  },
+  {
+   "name": "drum_torn",
+   "priority": 1,
+   "size": [
+    0.8,
+    0.7,
+    0.8
+   ],
+   "material": "革・木",
+   "wear": "胴だけ残る太鼓。皮は内から外へ破れる",
+   "use": "鳴り物を置いた一座",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_shibai",
+     "x": -1462.6,
+     "z": 1132.2
+    }
+   ]
+  },
+  {
+   "name": "duck_dead",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.15,
+    0.4
+   ],
+   "material": "羽",
+   "wear": "首を垂れた鴨。脚に細い紐",
+   "use": "獲物",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_hisomi",
+     "x": -1390.1,
+     "z": 1185.6
+    }
+   ]
+  },
+  {
+   "name": "duck_decoy",
+   "priority": 1,
+   "size": [
+    0.45,
+    0.35,
+    0.7
+   ],
+   "material": "木",
+   "wear": "囮の鴨。彫りの出来が三段（丁寧・粗い・首無し）",
+   "use": "撃ち手の向きを指す。向け直せる",
+   "count": 5,
+   "where": [
+    {
+     "v": "kamo_otori",
+     "x": -1395.1,
+     "z": 1202.2
+    },
+    {
+     "v": "kamo_otori",
+     "x": -1393.6,
+     "z": 1203.3
+    },
+    {
+     "v": "kamo_otori",
+     "x": -1392.3,
+     "z": 1204.5
+    },
+    {
+     "v": "kamo_otori",
+     "x": -1396.8,
+     "z": 1203.8
+    }
+   ]
+  },
+  {
+   "name": "duck_heads",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.2,
+    0.3
+   ],
+   "material": "羽",
+   "wear": "籠の縁に並ぶ頭。みな同じ方を向く",
+   "use": "羽だけ取った残り",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_hoshidai",
+     "x": -1384.4,
+     "z": 1223.8
+    }
+   ]
+  },
+  {
+   "name": "feather_line",
+   "priority": 1,
+   "size": [
+    3.0,
+    1.4,
+    0.2
+   ],
+   "material": "羽・縄",
+   "wear": "羽を大きさ順に吊った縄",
+   "use": "婚礼の羽を選る仕事",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_hoshidai",
+     "x": -1383.0,
+     "z": 1225.0
+    }
+   ]
+  },
+  {
+   "name": "feather_pile",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.15,
+    0.6
+   ],
+   "material": "羽",
+   "wear": "敷いた羽。真ん中に片足の跡",
+   "use": "沈む足の敷物",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_sute",
+     "x": -1367.8,
+     "z": 1194.4
+    }
+   ]
+  },
+  {
+   "name": "fishing_rod",
+   "priority": 2,
+   "size": [
+    0.1,
+    1.6,
+    2.4
+   ],
+   "material": "竹",
+   "wear": "二股に掛けた竿。糸は水へ落ちたまま",
+   "use": "夜釣りの叔父",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_kawabe",
+     "x": -1354.2,
+     "z": 966.8
+    }
+   ]
+  },
+  {
+   "name": "float_gourd",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.3,
+    0.3
+   ],
+   "material": "瓢箪",
+   "wear": "脇に括る浮き瓢箪が二つ。紐の輪が子の胴の太さ",
+   "use": "泳ぎの稽古",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_minamo",
+     "x": -1545.2,
+     "z": 974.0
+    }
+   ]
+  },
+  {
+   "name": "flute_broken",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.08,
+    0.3
+   ],
+   "material": "竹",
+   "wear": "節で割った笛が七片。指穴の間隔で並ぶ",
+   "use": "捨てた音",
+   "count": 1,
+   "where": [
+    {
+     "v": "kuchi_fue",
+     "x": -1525.2,
+     "z": 1069.0
+    }
+   ]
+  },
+  {
+   "name": "footprint_beast",
+   "priority": 2,
+   "size": [
+    0.9,
+    0.06,
+    0.9
+   ],
+   "material": "泥",
+   "wear": "人の胴ほどの足跡。爪が三つ",
+   "use": "束を寝床にした獣",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_kuiarashi",
+     "x": -1443.4,
+     "z": 983.1
+    }
+   ]
+  },
+  {
+   "name": "footprints",
+   "priority": 1,
+   "size": [
+    0.8,
+    0.04,
+    2.6
+   ],
+   "material": "泥",
+   "wear": "大人の足跡が左右四つ。深さを変えた浅・深の二種",
+   "use": "歩いた向き・荷の重さ",
+   "count": 4,
+   "where": [
+    {
+     "v": "higata_watashi",
+     "x": -1307.8,
+     "z": 1144.2
+    },
+    {
+     "v": "kuchi_kago",
+     "x": -1516.2,
+     "z": 1052.7
+    },
+    {
+     "v": "toushin_batake_nagori",
+     "x": -1320.9,
+     "z": 989.3
+    },
+    {
+     "v": "shiomachi_oki_oi",
+     "x": -1317.1,
+     "z": 1098.2
+    }
+   ]
+  },
+  {
+   "name": "footprints_small",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.04,
+    1.8
+   ],
+   "material": "泥",
+   "wear": "子の足跡四つ",
+   "use": "途中で舟へ移った子",
+   "count": 1,
+   "where": [
+    {
+     "v": "higata_watashi",
+     "x": -1304.3,
+     "z": 1144.2
+    }
+   ]
+  },
+  {
+   "name": "green_figure",
+   "priority": 1,
+   "size": [
+    0.9,
+    0.1,
+    1.9
+   ],
+   "material": "草",
+   "wear": "焼け野に残った、人の形の青い草",
+   "use": "火に回られた男",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_yaki",
+     "x": -1315.8,
+     "z": 1006.6
+    }
+   ]
+  },
+  {
+   "name": "hair_tuft",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.5,
+    0.2
+   ],
+   "material": "毛",
+   "wear": "折れた葦の先に絡む剛い毛",
+   "use": "獣の背の高さ",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_kuiarashi",
+     "x": -1442.4,
+     "z": 983.9
+    }
+   ]
+  },
+  {
+   "name": "hand_hollow",
+   "priority": 1,
+   "size": [
+    1.0,
+    0.05,
+    0.7
+   ],
+   "material": "泥",
+   "wear": "押した両手と膝の窪み。深い",
+   "use": "鐘の車を一人で押した",
+   "count": 1,
+   "where": [
+    {
+     "v": "higata_kane",
+     "x": -1336.4,
+     "z": 1155.1
+    }
+   ]
+  },
+  {
+   "name": "hand_marks",
+   "priority": 2,
+   "size": [
+    0.8,
+    0.05,
+    0.6
+   ],
+   "material": "苔",
+   "wear": "苔を掴んだ手の跡が三人ぶん",
+   "use": "息を合わせて隠れた夜",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_taiju",
+     "x": -1531.6,
+     "z": 1160.1
+    }
+   ]
+  },
+  {
+   "name": "heel_grooves",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.06,
+    1.6
+   ],
+   "material": "土",
+   "wear": "踵で掘った平行の溝二本",
+   "use": "引き合い",
+   "count": 2,
+   "where": [
+    {
+     "v": "shiomachi_tomo_gui",
+     "x": -1324.8,
+     "z": 1076.8
+    },
+    {
+     "v": "shiomachi_tomo_gui",
+     "x": -1321.1,
+     "z": 1077.6
+    }
+   ]
+  },
+  {
+   "name": "horseshoe_set",
+   "priority": 2,
+   "size": [
+    1.0,
+    0.3,
+    0.1
+   ],
+   "material": "鉄",
+   "wear": "杭に掛けた蹄鉄四つ組。一組は三つ",
+   "use": "音を外した馬",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_tsunagi",
+     "x": -1441.2,
+     "z": 1149.7
+    }
+   ]
+  },
+  {
+   "name": "kake_bou",
+   "priority": 2,
+   "size": [
+    1.4,
+    0.2,
+    0.3
+   ],
+   "material": "木",
+   "wear": "鐘を吊る太い梁。半分が割られて薪",
+   "use": "鐘を諦めた最後の夜",
+   "count": 1,
+   "where": [
+    {
+     "v": "higata_takibi",
+     "x": -1318.8,
+     "z": 1165.2
+    }
+   ]
+  },
+  {
+   "name": "kasa",
+   "priority": 1,
+   "size": [
+    0.6,
+    0.25,
+    0.6
+   ],
+   "material": "葦・竹",
+   "wear": "編み笠。顎紐の切れたものと結んだもの",
+   "use": "置いて逃げた・待っている",
+   "count": 3,
+   "where": [
+    {
+     "v": "karigoya_hakari",
+     "x": -1469.3,
+     "z": 1009.4
+    },
+    {
+     "v": "karigoya_watari",
+     "x": -1409.8,
+     "z": 1027.4
+    },
+    {
+     "v": "fuchi_nagame",
+     "x": -1530.0,
+     "z": 962.3
+    }
+   ]
+  },
+  {
+   "name": "kasa_child",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.18,
+    0.4
+   ],
+   "material": "葦",
+   "wear": "子の丈の編み笠",
+   "use": "帰りを待つ印",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_oshie",
+     "x": -1551.1,
+     "z": 1215.2
+    }
+   ]
+  },
+  {
+   "name": "kasa_lamp",
+   "priority": 1,
+   "size": [
+    0.6,
+    0.4,
+    0.6
+   ],
+   "material": "葦・灯心",
+   "wear": "縁に芯を立てた笠。縁の一か所が内から焦げる",
+   "use": "両手を空けた夜釣り",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_kawabe",
+     "x": -1356.6,
+     "z": 964.5
+    }
+   ]
+  },
+  {
+   "name": "knife_small",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.04,
+    0.06
+   ],
+   "material": "鉄",
+   "wear": "柄に糸を巻いた小刀",
+   "use": "鰻を裂く手",
+   "count": 1,
+   "where": [
+    {
+     "v": "minawa_ukaba",
+     "x": -1505.4,
+     "z": 1191.9
+    }
+   ]
+  },
+  {
+   "name": "ladle",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.1,
+    0.1
+   ],
+   "material": "木",
+   "wear": "柄の長い柄杓",
+   "use": "水場・油場",
+   "count": 2,
+   "where": [
+    {
+     "v": "minawa_mizugame",
+     "x": -1455.7,
+     "z": 1168.5
+    },
+    {
+     "v": "toushin_batake_hatake",
+     "x": -1347.3,
+     "z": 1001.3
+    }
+   ]
+  },
+  {
+   "name": "letter_string",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.5,
+    0.1
+   ],
+   "material": "紙・紐",
+   "wear": "枝から下がる、文の無い紐が五本",
+   "use": "選ばれなかった文",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_kyuukei",
+     "x": -1547.7,
+     "z": 1025.8
+    }
+   ]
+  },
+  {
+   "name": "lock_plate",
+   "priority": 2,
+   "size": [
+    0.2,
+    0.2,
+    0.05
+   ],
+   "material": "銅",
+   "wear": "水鳥の形の錠金具",
+   "use": "開かない一段",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_hanyome_nimotsu",
+     "x": -1556.5,
+     "z": 992.6
+    }
+   ]
+  },
+  {
+   "name": "makura",
+   "priority": 1,
+   "size": [
+    0.4,
+    0.15,
+    0.25
+   ],
+   "material": "木・布",
+   "wear": "頭の跡のある木枕。片側だけ擦れる",
+   "use": "耳を当てる向き",
+   "count": 3,
+   "where": [
+    {
+     "v": "tomurai_koya",
+     "x": -1520.0,
+     "z": 1130.2
+    },
+    {
+     "v": "kuchi_bannin",
+     "x": -1485.3,
+     "z": 1046.0
+    },
+    {
+     "v": "yana_yanagoya",
+     "x": -1397.6,
+     "z": 1090.8
+    }
+   ]
+  },
+  {
+   "name": "mari",
+   "priority": 2,
+   "size": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "material": "糸",
+   "wear": "雨で割れた手鞠。中の木鍵が覗く",
+   "use": "子の墓の玩具",
+   "count": 1,
+   "where": [
+    {
+     "v": "tomurai_chiisai",
+     "x": -1534.5,
+     "z": 1135.1
+    }
+   ]
+  },
+  {
+   "name": "mask_row",
+   "priority": 1,
+   "size": [
+    1.2,
+    1.2,
+    0.2
+   ],
+   "material": "木",
+   "wear": "竿に掛けた面が四つ。口の彫りが無い",
+   "use": "音の無い芝居",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_shibai",
+     "x": -1461.1,
+     "z": 1130.9
+    }
+   ]
+  },
+  {
+   "name": "medicine_bottle",
+   "priority": 2,
+   "size": [
+    0.2,
+    0.3,
+    0.2
+   ],
+   "material": "陶",
+   "wear": "苔でくるんだ瓶と、割れた一本",
+   "use": "鳴らない荷造り",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_kusuri",
+     "x": -1474.8,
+     "z": 1127.7
+    }
+   ]
+  },
+  {
+   "name": "mirror_shard",
+   "priority": 1,
+   "size": [
+    0.4,
+    0.5,
+    0.05
+   ],
+   "material": "鏡",
+   "wear": "壁に貼る鏡の欠片。形三つ。映る面は暗い銀",
+   "use": "足もとを映す。上を歩く敵の足だけ映す仕掛け",
+   "count": 3,
+   "where": [
+    {
+     "v": "awase_kagami_suimon",
+     "x": -1369.9,
+     "z": 1144.8
+    },
+    {
+     "v": "awase_kagami_suimon",
+     "x": -1368.2,
+     "z": 1144.8
+    },
+    {
+     "v": "awase_kagami_suimon",
+     "x": -1367.1,
+     "z": 1144.9
+    }
+   ]
+  },
+  {
+   "name": "mirror_small",
+   "priority": 2,
+   "size": [
+    0.2,
+    0.25,
+    0.05
+   ],
+   "material": "銅",
+   "wear": "曇った手鏡。中央だけ指で拭く",
+   "use": "家の形に並べた品",
+   "count": 1,
+   "where": [
+    {
+     "v": "yana_yanagoya",
+     "x": -1396.2,
+     "z": 1090.4
+    }
+   ]
+  },
+  {
+   "name": "mokko",
+   "priority": 1,
+   "size": [
+    1.0,
+    0.3,
+    0.8
+   ],
+   "material": "縄・土",
+   "wear": "二人担ぎの土運び。片側の縄が切れる",
+   "use": "土手・土台・畑",
+   "count": 3,
+   "where": [
+    {
+     "v": "dote_niguruma",
+     "x": -1293.2,
+     "z": 1191.4
+    },
+    {
+     "v": "minawa_jokou",
+     "x": -1487.6,
+     "z": 1208.1
+    },
+    {
+     "v": "une_hansen",
+     "x": -1430.6,
+     "z": 1220.6
+    }
+   ]
+  },
+  {
+   "name": "moss_dent",
+   "priority": 2,
+   "size": [
+    0.6,
+    0.05,
+    0.4
+   ],
+   "material": "苔",
+   "wear": "苔に残る尻の跡、背中合わせに二つ",
+   "use": "耳を貸し合った子ら",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_michikusa",
+     "x": -1525.5,
+     "z": 1025.5
+    }
+   ]
+  },
+  {
+   "name": "moss_square",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.08,
+    0.5
+   ],
+   "material": "苔",
+   "wear": "四角く切った苔。縁に根が出る。裏返しの姿も",
+   "use": "鳴らない道の材料",
+   "count": 5,
+   "where": [
+    {
+     "v": "otoaratame_kusuri",
+     "x": -1477.0,
+     "z": 1126.1
+    },
+    {
+     "v": "mimi_narashi_shima_hata",
+     "x": -1538.1,
+     "z": 1237.9
+    },
+    {
+     "v": "kuchi_kokemichi",
+     "x": -1503.4,
+     "z": 1066.3
+    },
+    {
+     "v": "kuchi_kokemichi",
+     "x": -1502.0,
+     "z": 1067.3
+    }
+   ]
+  },
+  {
+   "name": "name_tag_nailed",
+   "priority": 1,
+   "size": [
+    0.15,
+    0.3,
+    0.05
+   ],
+   "material": "木",
+   "wear": "幹に打つ札。字の上手下手三種と、犬の足形",
+   "use": "紐を持たない者の墓",
+   "count": 2,
+   "where": [
+    {
+     "v": "tomurai_matsu",
+     "x": -1549.7,
+     "z": 1101.6
+    },
+    {
+     "v": "tomurai_matsu",
+     "x": -1550.4,
+     "z": 1101.4
+    }
+   ]
+  },
+  {
+   "name": "naruko",
+   "priority": 1,
+   "size": [
+    1.2,
+    0.5,
+    0.15
+   ],
+   "material": "木・縄",
+   "wear": "縄に吊る鳴子の板が五枚。一枚だけ裏返し",
+   "use": "触れると鳴る。切れる",
+   "count": 2,
+   "where": [
+    {
+     "v": "minawa_nakido",
+     "x": -1485.1,
+     "z": 1231.9
+    },
+    {
+     "v": "minawa_nakido",
+     "x": -1481.9,
+     "z": 1231.8
+    }
+   ]
+  },
+  {
+   "name": "net_square",
+   "priority": 2,
+   "size": [
+    4.0,
+    0.3,
+    4.0
+   ],
+   "material": "網",
+   "wear": "四つ手の網。一隅が落ちて水へ浸かる",
+   "use": "眠った漁師",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_nemuri",
+     "x": -1355.0,
+     "z": 1246.0
+    }
+   ]
+  },
+  {
+   "name": "noren",
+   "priority": 2,
+   "size": [
+    1.6,
+    1.0,
+    0.1
+   ],
+   "material": "布",
+   "wear": "裂けた暖簾。片側だけ巻き上げてある",
+   "use": "客を待つ茶屋",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_tsumi",
+     "x": -1537.0,
+     "z": 1039.6
+    }
+   ]
+  },
+  {
+   "name": "nut_shells",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.04,
+    0.4
+   ],
+   "material": "殻",
+   "wear": "木の実の殻。片側へ寄る",
+   "use": "森を向いて食べた",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_michikusa",
+     "x": -1524.2,
+     "z": 1026.2
+    }
+   ]
+  },
+  {
+   "name": "paint_pot",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.3,
+    0.3
+   ],
+   "material": "陶",
+   "wear": "青・赤・白の三つの壺。白だけ蓋が開いていない",
+   "use": "舟を塗り分けた",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_sansou",
+     "x": -1522.2,
+     "z": 992.6
+    }
+   ]
+  },
+  {
+   "name": "palanquin_blind",
+   "priority": 2,
+   "size": [
+    0.9,
+    1.0,
+    0.05
+   ],
+   "material": "竹",
+   "wear": "外された輿の簾。飾り糸が歯で切られる",
+   "use": "花嫁の輿",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_hanayome_kago",
+     "x": -1486.2,
+     "z": 1135.3
+    }
+   ]
+  },
+  {
+   "name": "peel_heap",
+   "priority": 1,
+   "size": [
+    1.0,
+    0.35,
+    0.9
+   ],
+   "material": "草",
+   "wear": "剥いた草の皮の山。乾いたもの・青いものの二種",
+   "use": "座の片方は今朝まで居た",
+   "count": 2,
+   "where": [
+    {
+     "v": "toushin_batake_hoshi",
+     "x": -1331.8,
+     "z": 992.6
+    },
+    {
+     "v": "toushin_batake_hoshi",
+     "x": -1336.0,
+     "z": 992.6
+    }
+   ]
+  },
+  {
+   "name": "pipe_row",
+   "priority": 1,
+   "size": [
+    1.6,
+    0.1,
+    0.2
+   ],
+   "material": "葦",
+   "wear": "大きい順に並ぶ吹き口。終わりの十本は人の口より広い",
+   "use": "誰かの口に合わせて削った",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_okizari",
+     "x": -1486.4,
+     "z": 992.6
+    }
+   ]
+  },
+  {
+   "name": "puppet_hung",
+   "priority": 1,
+   "size": [
+    0.5,
+    1.2,
+    0.2
+   ],
+   "material": "木・布",
+   "wear": "背中から吊る人形。顔は向こうを向く",
+   "use": "海を見る背中の芝居",
+   "count": 2,
+   "where": [
+    {
+     "v": "shiomachi_kugutsu",
+     "x": -1300.5,
+     "z": 1080.3
+    },
+    {
+     "v": "shiomachi_kugutsu",
+     "x": -1299.3,
+     "z": 1080.3
+    }
+   ]
+  },
+  {
+   "name": "rag_wrap",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "material": "布",
+   "wear": "滑車に巻く七色の襤褸",
+   "use": "音の無い井戸",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_ori",
+     "x": -1534.0,
+     "z": 1213.0
+    }
+   ]
+  },
+  {
+   "name": "rake_small",
+   "priority": 2,
+   "size": [
+    0.3,
+    0.1,
+    1.0
+   ],
+   "material": "竹",
+   "wear": "貝掘りの熊手。歯が一本曲がる",
+   "use": "三人の掘り筋",
+   "count": 1,
+   "where": [
+    {
+     "v": "higata_kago_ana",
+     "x": -1372.9,
+     "z": 1119.8
+    }
+   ]
+  },
+  {
+   "name": "reed_bed",
+   "priority": 2,
+   "size": [
+    1.9,
+    0.15,
+    1.2
+   ],
+   "material": "葦",
+   "wear": "葦を敷いた産の床。中央だけ取り替えた跡",
+   "use": "一人で産んだ",
+   "count": 1,
+   "where": [
+    {
+     "v": "yana_nakasu",
+     "x": -1365.0,
+     "z": 1057.2
+    }
+   ]
+  },
+  {
+   "name": "reed_knot",
+   "priority": 1,
+   "size": [
+    0.4,
+    1.6,
+    0.4
+   ],
+   "material": "葦",
+   "wear": "立ったまま結んだ葦。蝶・片・逆の三態",
+   "use": "帰り道の印",
+   "count": 3,
+   "where": [
+    {
+     "v": "karigoya_fumiwake",
+     "x": -1511.0,
+     "z": 1007.0
+    },
+    {
+     "v": "karigoya_fumiwake",
+     "x": -1507.6,
+     "z": 1008.6
+    },
+    {
+     "v": "karigoya_fumiwake",
+     "x": -1504.6,
+     "z": 1010.0
+    }
+   ]
+  },
+  {
+   "name": "reed_nest",
+   "priority": 1,
+   "size": [
+    3.4,
+    0.5,
+    3.4
+   ],
+   "material": "葦",
+   "wear": "渦に踏み敷いた大きな寝床。中央がくぼむ",
+   "use": "獣の寝床。中へ入れる",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_kuiarashi",
+     "x": -1447.0,
+     "z": 981.5
+    }
+   ]
+  },
+  {
+   "name": "reed_pipe",
+   "priority": 2,
+   "size": [
+    0.05,
+    0.9,
+    0.05
+   ],
+   "material": "葦",
+   "wear": "潜り筒。吹き口に歯の跡",
+   "use": "水に隠れる遊び",
+   "count": 3,
+   "where": [
+    {
+     "v": "karigoya_mizuba",
+     "x": -1414.4,
+     "z": 1056.0
+    },
+    {
+     "v": "karigoya_mizuba",
+     "x": -1411.4,
+     "z": 1056.6
+    },
+    {
+     "v": "karigoya_okizari",
+     "x": -1484.8,
+     "z": 992.8
+    }
+   ]
+  },
+  {
+   "name": "rice_cup",
+   "priority": 2,
+   "size": [
+    0.15,
+    0.1,
+    0.15
+   ],
+   "material": "陶",
+   "wear": "供えの飯碗。箸が立つ",
+   "use": "祠",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_sakaki",
+     "x": -1554.7,
+     "z": 1016.6
+    }
+   ]
+  },
+  {
+   "name": "ring_glint",
+   "priority": 2,
+   "size": [
+    0.1,
+    0.04,
+    0.1
+   ],
+   "material": "金",
+   "wear": "泥から半分出た指輪",
+   "use": "舟代",
+   "count": 1,
+   "where": [
+    {
+     "v": "fuchi_sokozara",
+     "x": -1540.0,
+     "z": 997.6
+    }
+   ]
+  },
+  {
+   "name": "saddle_pack",
+   "priority": 2,
+   "size": [
+    0.8,
+    0.5,
+    0.7
+   ],
+   "material": "革",
+   "wear": "鳴り金具を抜いた荷鞍",
+   "use": "番所の馬",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_tsunagi",
+     "x": -1439.4,
+     "z": 1149.7
+    }
+   ]
+  },
+  {
+   "name": "salt_spill",
+   "priority": 1,
+   "size": [
+    1.6,
+    0.06,
+    1.2
+   ],
+   "material": "塩",
+   "wear": "こぼれて固まった塩。踏んだ跡が抜ける",
+   "use": "争い、墓",
+   "count": 2,
+   "where": [
+    {
+     "v": "shiomachi_tomo_gui",
+     "x": -1322.8,
+     "z": 1078.6
+    },
+    {
+     "v": "shiomachi_akindo_haka",
+     "x": -1289.2,
+     "z": 1020.2
+    }
+   ]
+  },
+  {
+   "name": "sandal_print",
+   "priority": 2,
+   "size": [
+    0.8,
+    0.04,
+    1.6
+   ],
+   "material": "泥",
+   "wear": "濡れた草鞋の跡。行きだけで帰りが無い",
+   "use": "裾を抜けた者",
+   "count": 1,
+   "where": [
+    {
+     "v": "otoaratame_shiokado",
+     "x": -1418.0,
+     "z": 1154.6
+    }
+   ]
+  },
+  {
+   "name": "scale_big",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.08,
+    0.3
+   ],
+   "material": "鱗",
+   "wear": "掌より大きい鱗が三枚",
+   "use": "岸へ上がった鰻",
+   "count": 1,
+   "where": [
+    {
+     "v": "yana_dashi",
+     "x": -1349.8,
+     "z": 1071.0
+    }
+   ]
+  },
+  {
+   "name": "scissors",
+   "priority": 2,
+   "size": [
+    0.25,
+    0.04,
+    0.15
+   ],
+   "material": "鉄",
+   "wear": "開いたまま錆びた鋏",
+   "use": "帯を切った日々",
+   "count": 1,
+   "where": [
+    {
+     "v": "une_kudari",
+     "x": -1488.4,
+     "z": 1247.7
+    }
+   ]
+  },
+  {
+   "name": "sheaf_hair",
+   "priority": 1,
+   "size": [
+    0.4,
+    1.1,
+    0.4
+   ],
+   "material": "葦・髪",
+   "wear": "白い髪で括った痩せた束",
+   "use": "最後の供え",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_nushi",
+     "x": -1424.6,
+     "z": 969.3
+    }
+   ]
+  },
+  {
+   "name": "sheaf_half",
+   "priority": 2,
+   "size": [
+    0.7,
+    0.4,
+    1.3
+   ],
+   "material": "葦",
+   "wear": "括りかけの束。縄の端が人の歩幅で伸びる",
+   "use": "途中で居なくなった刈り手",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_kama",
+     "x": -1481.3,
+     "z": 1024.2
+    }
+   ]
+  },
+  {
+   "name": "sheep_bell_strap",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.06,
+    0.1
+   ],
+   "material": "革",
+   "wear": "鈴の跡だけ丸く白い革帯",
+   "use": "羊飼い",
+   "count": 1,
+   "where": [
+    {
+     "v": "kuchi_fue",
+     "x": -1527.0,
+     "z": 1069.8
+    }
+   ]
+  },
+  {
+   "name": "sheet_big",
+   "priority": 1,
+   "size": [
+    5.0,
+    1.8,
+    1.2
+   ],
+   "material": "布",
+   "wear": "干し場に掛けた大布。片側だけ留まり、垂れる",
+   "use": "留め終わらない側",
+   "count": 1,
+   "where": [
+    {
+     "v": "karigoya_hoshiba",
+     "x": -1457.0,
+     "z": 1031.2
+    }
+   ]
+  },
+  {
+   "name": "shell_path",
+   "priority": 1,
+   "size": [
+    2.2,
+    0.08,
+    2.2
+   ],
+   "material": "貝",
+   "wear": "寝床を囲む殻の輪。一筋だけ掃いてある",
+   "use": "踏むと鳴る床",
+   "count": 1,
+   "where": [
+    {
+     "v": "kuchi_bannin",
+     "x": -1488.8,
+     "z": 1048.8
+    }
+   ]
+  },
+  {
+   "name": "shoe_last_row",
+   "priority": 2,
+   "size": [
+    1.0,
+    0.15,
+    0.3
+   ],
+   "material": "木",
+   "wear": "草鞋の木型。左が厚く右が薄い",
+   "use": "音の出ない底を探した順",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_waraji",
+     "x": -1544.0,
+     "z": 1197.0
+    }
+   ]
+  },
+  {
+   "name": "shroud_torn",
+   "priority": 2,
+   "size": [
+    1.6,
+    0.1,
+    0.7
+   ],
+   "material": "布",
+   "wear": "肩で破られた白布。泥の手の跡",
+   "use": "自分で起きた男",
+   "count": 1,
+   "where": [
+    {
+     "v": "tomurai_aita",
+     "x": -1539.4,
+     "z": 1118.4
+    }
+   ]
+  },
+  {
+   "name": "sickle",
+   "priority": 1,
+   "size": [
+    0.4,
+    0.06,
+    0.3
+   ],
+   "material": "鉄・木",
+   "wear": "葦刈り鎌。刃の減り方が三種（婆・孫・叔母）",
+   "use": "同じ人の鎌が離れた所に出る",
+   "count": 4,
+   "where": [
+    {
+     "v": "karigoya_toishi",
+     "x": -1449.6,
+     "z": 1004.8
+    },
+    {
+     "v": "karigoya_kama",
+     "x": -1483.9,
+     "z": 1025.2
+    },
+    {
+     "v": "karigoya_fumiwake",
+     "x": -1503.8,
+     "z": 1010.8
+    },
+    {
+     "v": "toushin_batake_nagori",
+     "x": -1323.3,
+     "z": 991.7
+    }
+   ]
+  },
+  {
+   "name": "sleeve_caught",
+   "priority": 1,
+   "size": [
+    0.6,
+    0.3,
+    0.5
+   ],
+   "material": "布",
+   "wear": "簀に掛かって開く着物の袖。家紋つき",
+   "use": "上流の同じ家",
+   "count": 1,
+   "where": [
+    {
+     "v": "yana_yana",
+     "x": -1378.7,
+     "z": 1085.8
+    }
+   ]
+  },
+  {
+   "name": "slime_track",
+   "priority": 1,
+   "size": [
+    1.2,
+    0.05,
+    4.0
+   ],
+   "material": "粘液",
+   "wear": "一抱えの這い跡。乾いて光る。継ぎ足し可",
+   "use": "大鰻の道",
+   "count": 1,
+   "where": [
+    {
+     "v": "yana_dashi",
+     "x": -1352.0,
+     "z": 1069.0
+    }
+   ]
+  },
+  {
+   "name": "soot_hand",
+   "priority": 2,
+   "size": [
+    0.12,
+    0.15,
+    0.02
+   ],
+   "material": "煤",
+   "wear": "柱に付いた小さな手形",
+   "use": "灯守の子の頃",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_mizuba2",
+     "x": -1331.0,
+     "z": 1029.3
+    }
+   ]
+  },
+  {
+   "name": "stone_hollow_lid",
+   "priority": 1,
+   "size": [
+    0.6,
+    0.2,
+    0.6
+   ],
+   "material": "石",
+   "wear": "くり抜いた石の蓋。内側に鑿の列",
+   "use": "鳴る石の種明かし",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_ishi",
+     "x": -1531.4,
+     "z": 1187.9
+    }
+   ]
+  },
+  {
+   "name": "sweet_wrap",
+   "priority": 2,
+   "size": [
+    0.15,
+    0.06,
+    0.15
+   ],
+   "material": "紙",
+   "wear": "菓子の包み。開いた・開けないの二態",
+   "use": "兄のぶん、生徒のぶん",
+   "count": 3,
+   "where": [
+    {
+     "v": "mimi_narashi_modori",
+     "x": -1554.3,
+     "z": 1246.4
+    },
+    {
+     "v": "mimi_narashi_modori",
+     "x": -1552.9,
+     "z": 1246.3
+    },
+    {
+     "v": "karigoya_tabakabe",
+     "x": -1435.2,
+     "z": 1012.2
+    }
+   ]
+  },
+  {
+   "name": "tane_shelf",
+   "priority": 2,
+   "size": [
+    1.2,
+    0.9,
+    0.4
+   ],
+   "material": "木",
+   "wear": "種の小袋の棚。三段目だけ空",
+   "use": "種番の小屋",
+   "count": 1,
+   "where": [
+    {
+     "v": "une_tanemaki",
+     "x": -1440.6,
+     "z": 1239.6
+    }
+   ]
+  },
+  {
+   "name": "tawashi_shoe",
+   "priority": 2,
+   "size": [
+    0.4,
+    0.1,
+    0.4
+   ],
+   "material": "葦",
+   "wear": "泥の上を歩く大きな輪の履き物、片方",
+   "use": "抜けなくなった片足",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_sute",
+     "x": -1370.4,
+     "z": 1192.3
+    }
+   ]
+  },
+  {
+   "name": "tick_marks",
+   "priority": 1,
+   "size": [
+    0.6,
+    0.6,
+    0.03
+   ],
+   "material": "刻み",
+   "wear": "壁・桶・板に付く数え刻み。途中で手が変わる",
+   "use": "待った日、当番、潮",
+   "count": 4,
+   "where": [
+    {
+     "v": "otoaratame_kiku",
+     "x": -1436.1,
+     "z": 1098.8
+    },
+    {
+     "v": "minawa_mizugame",
+     "x": -1456.5,
+     "z": 1168.0
+    },
+    {
+     "v": "karigoya_shio_ireguchi",
+     "x": -1428.4,
+     "z": 1039.0
+    },
+    {
+     "v": "fuchi_hatsuka",
+     "x": -1555.8,
+     "z": 1064.0
+    }
+   ]
+  },
+  {
+   "name": "tide_marks",
+   "priority": 1,
+   "size": [
+    0.8,
+    0.8,
+    0.05
+   ],
+   "material": "石",
+   "wear": "岩の潮の刻み。上ほど新しい",
+   "use": "次の引きを売る商売",
+   "count": 1,
+   "where": [
+    {
+     "v": "shiomachi_tokei",
+     "x": -1339.0,
+     "z": 1092.4
+    }
+   ]
+  },
+  {
+   "name": "trap_door",
+   "priority": 1,
+   "size": [
+    1.1,
+    0.12,
+    1.1
+   ],
+   "material": "木",
+   "wear": "床板と同じ板の落とし戸。指穴が一つ。閉・開の二態",
+   "use": "墓守の床下、塩蔵の隠れ間",
+   "count": 2,
+   "where": [
+    {
+     "v": "tomurai_koya",
+     "x": -1515.8,
+     "z": 1133.8
+    },
+    {
+     "v": "shiomachi_shiokura",
+     "x": -1311.0,
+     "z": 1057.4
+    }
+   ]
+  },
+  {
+   "name": "vine_heap",
+   "priority": 2,
+   "size": [
+    1.4,
+    0.7,
+    1.0
+   ],
+   "material": "草",
+   "wear": "根ごと引いた豆の蔓の山。鞘が乾いて割れる",
+   "use": "鳴る作物を抜いた畑",
+   "count": 1,
+   "where": [
+    {
+     "v": "mimi_narashi_shima_hata",
+     "x": -1534.6,
+     "z": 1241.2
+    }
+   ]
+  },
+  {
+   "name": "wallow",
+   "priority": 2,
+   "size": [
+    1.8,
+    0.2,
+    1.6
+   ],
+   "material": "泥",
+   "wear": "根の下の寝た窪み。小さい窪みが三つ並ぶ",
+   "use": "猪の仔",
+   "count": 1,
+   "where": [
+    {
+     "v": "kamo_kemono",
+     "x": -1350.1,
+     "z": 1210.6
+    }
+   ]
+  },
+  {
+   "name": "waraji_bundle",
+   "priority": 1,
+   "size": [
+    0.5,
+    0.5,
+    0.4
+   ],
+   "material": "葦",
+   "wear": "新しい草鞋を束ねて吊ったもの",
+   "use": "番所の履き替え",
+   "count": 2,
+   "where": [
+    {
+     "v": "otoaratame_hakikae",
+     "x": -1452.2,
+     "z": 1121.4
+    },
+    {
+     "v": "mimi_narashi_waraji",
+     "x": -1545.2,
+     "z": 1195.2
+    }
+   ]
+  },
+  {
+   "name": "waraji_small",
+   "priority": 1,
+   "size": [
+    0.25,
+    0.06,
+    0.2
+   ],
+   "material": "葦",
+   "wear": "子の草鞋一足。揃う",
+   "use": "人柱の祠",
+   "count": 1,
+   "where": [
+    {
+     "v": "dote_hitobashira",
+     "x": -1337.9,
+     "z": 1181.4
+    }
+   ]
+  },
+  {
+   "name": "waraji_wall",
+   "priority": 1,
+   "size": [
+    3.0,
+    0.6,
+    0.4
+   ],
+   "material": "葦",
+   "wear": "片方だけの草鞋が三段に並ぶ。外の列ほど新しい",
+   "use": "根門",
+   "count": 2,
+   "where": [
+    {
+     "v": "kuchi_nemon",
+     "x": -1499.8,
+     "z": 1050.5
+    },
+    {
+     "v": "kuchi_nemon",
+     "x": -1490.4,
+     "z": 1060.7
+    }
+   ]
+  },
+  {
+   "name": "wax_plug",
+   "priority": 2,
+   "size": [
+    0.12,
+    0.06,
+    0.1
+   ],
+   "material": "蝋",
+   "wear": "指の形が残る耳栓の蝋が二つ",
+   "use": "塩の値、耳をふさいだ跡",
+   "count": 2,
+   "where": [
+    {
+     "v": "une_uma",
+     "x": -1463.6,
+     "z": 1248.7
+    },
+    {
+     "v": "kuchi_kago",
+     "x": -1517.7,
+     "z": 1051.3
+    }
+   ]
+  },
+  {
+   "name": "wheel_rut",
+   "priority": 1,
+   "size": [
+    0.9,
+    0.06,
+    4.0
+   ],
+   "material": "泥",
+   "wear": "車輪一本の轍。深さ二種、継ぎ足し可",
+   "use": "牛方を追う痕（L25）",
+   "count": 5,
+   "where": [
+    {
+     "v": "dote_niguruma",
+     "x": -1296.3,
+     "z": 1189.4
+    },
+    {
+     "v": "awase_kagami_ushi",
+     "x": -1399.0,
+     "z": 1139.8
+    },
+    {
+     "v": "awase_kagami_ushi",
+     "x": -1396.8,
+     "z": 1139.0
+    },
+    {
+     "v": "higata_kane",
+     "x": -1338.6,
+     "z": 1155.9
+    }
+   ]
+  },
+  {
+   "name": "wick_bundle",
+   "priority": 1,
+   "size": [
+    0.3,
+    0.3,
+    0.6
+   ],
+   "material": "草",
+   "wear": "灯心の白い束。大・小",
+   "use": "灯心の里の値と供え",
+   "count": 5,
+   "where": [
+    {
+     "v": "toushin_batake_hoshi",
+     "x": -1333.8,
+     "z": 991.5
+    },
+    {
+     "v": "toushin_batake_akari_uri",
+     "x": -1320.1,
+     "z": 972.6
+    },
+    {
+     "v": "toushin_batake_tomurai_bi",
+     "x": -1375.0,
+     "z": 979.8
+    },
+    {
+     "v": "toushin_batake_mizuba2",
+     "x": -1332.0,
+     "z": 1029.6
+    }
+   ]
+  },
+  {
+   "name": "wick_field",
+   "priority": 1,
+   "size": [
+    3.0,
+    0.35,
+    3.0
+   ],
+   "material": "草",
+   "wear": "低い灯心草。先に炎の座が一本ずつ",
+   "use": "音で揺れて消える畑",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_hatake",
+     "x": -1349.0,
+     "z": 1004.0
+    }
+   ]
+  },
+  {
+   "name": "wick_line",
+   "priority": 2,
+   "size": [
+    3.0,
+    1.2,
+    0.1
+   ],
+   "material": "草",
+   "wear": "白い芯を渡した干し糸",
+   "use": "干し場",
+   "count": 1,
+   "where": [
+    {
+     "v": "toushin_batake_hoshi",
+     "x": -1334.0,
+     "z": 988.2
+    }
+   ]
+  },
+  {
+   "name": "yoke",
+   "priority": 1,
+   "size": [
+    1.4,
+    0.3,
+    0.4
+   ],
+   "material": "木",
+   "wear": "牛の頸木。首の側が擦れて光る",
+   "use": "轍のはじまり",
+   "count": 1,
+   "where": [
+    {
+     "v": "awase_kagami_ushi",
+     "x": -1401.7,
+     "z": 1140.1
+    }
+   ]
+  },
+  {
+   "name": "zen_tray",
+   "priority": 2,
+   "size": [
+    0.5,
+    0.2,
+    0.4
+   ],
+   "material": "漆",
+   "wear": "一人ぶんの膳。箸が左",
+   "use": "塩蔵に隠れた人",
+   "count": 1,
+   "where": [
+    {
+     "v": "shiomachi_shiokura",
+     "x": -1310.0,
+     "z": 1057.6
+    }
+   ]
+  }
+ ]
+}

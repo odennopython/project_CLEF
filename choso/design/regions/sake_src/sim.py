@@ -40,7 +40,7 @@ class Sim:
         ok=~np.isnan(Y); ok&=(s.lev[t][None]-Y)<1.2
         # 頭上：1.7m 未満の隙間は歩けない
         for i in range(len(Y)-1):
-            for j in range(i+1,len(Y)): d=Y[j]-Y[i]; ok[i]&=~((d<1.7)&(d>.0))
+            for j in range(i+1,len(Y)): d=Y[j]-Y[i]; ok[i]&=~((d<1.7)&(d>.5))
         fr=ok.copy(); wide=ok.copy()
         def solid(o,c,y,sc=1):
             nonlocal fr,wide
@@ -54,7 +54,9 @@ class Sim:
             for c in cols(b['m']): solid(b,c,y,b.get('s',1))
         s.nogate=fr.copy()
         if shut:
-            for g in S.gates: solid(g,dict(w=g['w']/2,l=.3,h=5),s.gy(g['x'],g['z']) if g.get('y') is None else g['y'])
+            for g in S.gates:
+                if shut is not True and g['id'] not in shut: continue
+                solid(g,dict(w=g['w']/2,l=.3,h=5),s.gy(g['x'],g['z']) if g.get('y') is None else g['y'])
         return Y,fr,wide,TG
     def edges(s,Y,fr):
         K,n,m=Y.shape; E=[]
@@ -70,7 +72,7 @@ class Sim:
                 ft=np.take_along_axis(fb,best[None],0)[0]; it=np.take_along_axis(ib,best[None],0)[0]; up=hb-ya
                 ok=fa&ft&~((up>d*1.25+.02)&(up>-.3))&(up>-8)
                 # 面の継ぎ目の段は 0.5m まで
-                ok&=~((best!=i)&(best>0)&(up>.5)); E.append((id[i][a][ok],it[ok]))
+                ok&=~((best!=i)&(best>0)&(up>.5)&~(np.nan_to_num(abs(Yb[i]-hb),nan=9)<.5)); E.append((id[i][a][ok],it[ok]))
         return E
     def reach(s,shut=False,wide=False,back=False,toll=True):
         S=s.S; B=[s.build(t,shut) for t in (0,1)] if shut else s.tide; Off=[0,B[0][0].size]; src=[];dst=[]
@@ -124,6 +126,42 @@ def check(site,res=1.0):
     if S.gates and S.kind in('legacy','dungeon'):
         lost=[q['id'] for q in S.spaces if any(c in q['at'] and not fp(t,q['x'],q['z'],vs,y=q.get('_y')) for t,c in((0,'L'),(1,'H')))]; info['扉を閉じると']=lost
         nt=m.reach(toll=False)
+    # 扉：どちらの側から開くか、閉じたままだとどれだけ遠回りか
+    if S.gates:
+        ids=[g['id'] for g in S.gates]; opened=set(); info['扉']={}
+        def side(g,V,q):
+            X=g['x']+q*1.9*math.sin(g['a']); Z=g['z']+q*1.9*math.cos(g['a']); y=g.get('y',m.gy(X,Z)); return [bool((V[t]&(np.hypot(m.X-X,m.Z-Z)<1.5)[None]&(abs(m.tide[t][0]-y)<1.6)).any()) for t in(0,1)]
+        def depth(g,q): # 入口からの歩数
+            X=g['x']+q*1.9*math.sin(g['a']); Z=g['z']+q*1.9*math.cos(g['a']); y=g.get('y',m.gy(X,Z)); b=9999
+            for t in(0,1):
+                for l,j,c in zip(*np.nonzero(m.vv[t]&(np.hypot(m.X-X,m.Z-Z)<1.5)[None]&(abs(m.tide[t][0]-y)<1.6))):
+                    i=int(np.ravel_multi_index((l,j,c),m.tide[t][0].shape)+t*m.Off); n=0
+                    while i>=0 and i!=m.M and n<3000: i=int(m.pred[i]); n+=1
+                    b=min(b,n); break
+            return b
+        for g in S.gates: # 初めは全部閉じて、浅い側・深い側を決める
+            pass
+        for _ in range(6):
+            V=m.reach(shut=set(ids)-opened); m.vv=V; new=set()
+            for g in S.gates:
+                if g['id'] in opened: continue
+                A,Bk=side(g,V,1),side(g,V,-1); o=g['open']
+                if o=='inside':
+                    if any(A) and any(Bk):
+                        da,db=depth(g,1),depth(g,-1)
+                        if da>db: g['a']=round((g['a']+math.pi)%(2*math.pi),3); da,db=db,da
+                        info['扉'][g['id']]=f'浅い側{da}歩・開く側{db}歩'; new.add(g['id'])
+                        if db-da<14: err.append(f"扉 {g['id']}：近道になっていない（{da}歩と{db}歩）")
+                    elif any(A): g['a']=round((g['a']+math.pi)%(2*math.pi),3); new.add(g['id']); info['扉'][g['id']]='奥へ続く唯一の口（開く側しか届かない）'
+                    elif any(Bk): new.add(g['id']); info['扉'][g['id']]='奥へ続く唯一の口（開く側しか届かない）'
+                elif o.startswith('tide:'):
+                    t=int(o.endswith('high')); 
+                    if A[t] or Bk[t]: new.add(g['id']); info['扉'][g['id']]='両側から届く' if (any(A) and any(Bk)) else '奥を塞ぐ'
+                elif any(A) or any(Bk): new.add(g['id']); info['扉'][g['id']]='両側から届く' if (any(A) and any(Bk)) else '奥を塞ぐ'
+            if not new: break
+            opened|=new
+        for g in S.gates:
+            if g['id'] not in opened: err.append(f"扉 {g['id']}（{g['open']}）：開ける側へ着けない")
     # 敵
     pl=[]
     for f in S.foes:
