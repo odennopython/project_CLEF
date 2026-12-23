@@ -23,9 +23,9 @@ export const STF = {
   laundress: P({ yaw: -.10, tw: -.04, ln: .14, hy: -.05, R: [-.34, -.26, .34], B: [-.5, -.3, .8], L: [.34, -.26, .34], fL: [.12, 0, .16, 0], fR: [-.13, 0, -.14, .08], hp: .06 }) };
 const k = STF.knight, a = STF.archer, m = STF.monk, d = STF.diver, g = STF.giant, b = STF.boss_salt, ih = STF.icehusk, sa = STF.saltstatue, ng = STF.nagare, lw = STF.laundress;
 // どの体にも使う、のけぞり・崩れ・死
-const hurt = (s, t = .55, back = -.6) => clip(s, [{ t: .07, ln: s[5] - .42, tw: s[4] + .5, sd: .18, hh: .3, two: 0, R: [-.46, -.22, .04], L: [.46, -.18, .06], e: 'out' }, rest(s, t)], { mv: [0, .2, back] });
-const stag = (s, t, o) => clip(s, [{ t: .30, hy: -.44, ln: .50, hp: .35, yaw: 0, tw: .1, two: 0, R: [-.30, -.42, .30], B: [-.1, -.25, 1], L: [.30, -.42, .26], fL: [.16, 0, .26, 0], fR: [-.16, .03, -.38, 1.], e: 'in', ...o }, { t: t - .8, ln: .60 }, rest(s, t)], { open: [.18, t - .75] });
-const die = (s, o) => clip(s, [{ t: .14, ln: s[5] - .55, tw: .45, sd: .2, hp: -.4, two: 0, e: 'out' }, { t: .62, hy: -.44, ln: .2, yaw: 0, tw: .2, fL: [.15, .02, -.1, .9], fR: [-.15, .02, -.2, .9], R: [-.36, -.44, .12], B: [-.3, -.6, .8], L: [.34, -.44, .1], e: 'q' }, { t: 1.18, hy: -.70, ln: .5, roll: 1.05, hz: .1, R: [-.52, .1, .16], B: [-.9, .1, .3], L: [.46, .05, .2], e: 'in', ...o }], { hold: 1, len: 99 });
+export const hurt = (s, t = .55, back = -.6) => clip(s, [{ t: .07, ln: s[5] - .42, tw: s[4] + .5, sd: .18, hh: .3, two: 0, R: [-.46, -.22, .04], L: [.46, -.18, .06], e: 'out' }, rest(s, t)], { mv: [0, .2, back] });
+export const stag = (s, t, o) => clip(s, [{ t: .30, hy: -.44, ln: .50, hp: .35, yaw: 0, tw: .1, two: 0, R: [-.30, -.42, .30], B: [-.1, -.25, 1], L: [.30, -.42, .26], fL: [.16, 0, .26, 0], fR: [-.16, .03, -.38, 1.], e: 'in', ...o }, { t: t - .8, ln: .60 }, rest(s, t)], { open: [.18, t - .75] });
+export const die = (s, o) => clip(s, [{ t: .14, ln: s[5] - .55, tw: .45, sd: .2, hp: -.4, two: 0, e: 'out' }, { t: .62, hy: -.44, ln: .2, yaw: 0, tw: .2, fL: [.15, .02, -.1, .9], fR: [-.15, .02, -.2, .9], R: [-.36, -.44, .12], B: [-.3, -.6, .8], L: [.34, -.44, .1], e: 'q' }, { t: 1.18, hy: -.70, ln: .5, roll: 1.05, hz: .1, R: [-.52, .1, .16], B: [-.9, .1, .3], L: [.46, .05, .2], e: 'in', ...o }], { hold: 1, len: 99 });
 
 export const MF = {
   // ==== 騎士：正面は盾で通らない。振った後か、盾を割った後に斬る ====
@@ -140,3 +140,7 @@ export const PLAYER_EXTRA = {
 };
 // 受けの数値：stam=受けた威力1につき減る持久、cut=威力を何割通すか、arc=正面とみなす半角、sta=弾いた相手の体勢削り、slow=弾いた瞬間の間
 export const GUARD = { stam: 1.15, cut: .18, arc: 1.15, regen: .35, sta: 60, slow: .16, breakAt: 0, unblock: ['boom', 'ring', 'cast'] };
+// 刃の向き：h＝横に払う（壁に当たると弾かれる） v＝縦に落とす t＝突き（どちらも狭い所を通る） b＝体ごと・掴み（刃ではない）
+// 二段の技は dir2 が二打目。住人の分は moves_life.js
+const DIR = { k_slash: 'h', k_thrust: 't', k_over: 'v', k_bash: 'b', k_follow: 'h', a_stab: 't', m_staff: 'h', d_rake: 'h h', d_lunge: 't', d_rise: 'v', g_slam: 'v', g_sweep: 'h', ih_sweep: 'h', ih_slam: 'v', sa_grab: 'b', sa_fist: 't', ng_push: 'b', ng_cling: 'b', lw_whip: 'h', lw_strangle: 'b', lw_slap: 'h', bs_sweep: 'h', bs_back: 'h', bs_slam: 'v', bs_thrust: 't', bs_leap: 'v', bs_twin: 'h h' };
+export const mark = D => { for (const [n, d] of Object.entries(D)) { const [a, b] = d.split(' '); if (!MF[n]) throw Error('向きの表に、無い技 ' + n); MF[n].dir = a; if (b) MF[n].dir2 = b; } }; mark(DIR);

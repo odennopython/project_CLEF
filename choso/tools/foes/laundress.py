@@ -33,7 +33,7 @@ def build(b):
 def c_skirt(K,b,T): dropskirt(K,b,T,'suso','quilt',1.075,.40,.008,.070,0,0,lambda u:.012*np.sin(u*13)+.010*np.sin(u*41),[(b['v'],b['q'])],'lk',nu=80,nv=46,seed=4,amp=.012,closed=True,lo=(41,17),stiff=1.6,mass=.6,sd=87)
 def c_apron(K,b,T):
     """濡れて貼り付く前掛け"""
-    dropskirt(K,b,T,'mae','linen',1.095,.46,.020,.080,118,128,lambda u:.03*np.sin(u*9)+.02*np.sin(u*31),cols(K,b,('suso',),False),'la',nu=44,nv=44,seed=6,amp=.010,stiff=1.2,mass=.9,sd=89,lo=(17,15))
+    dropskirt(K,b,T,'mae','linen',1.095,.46,.026,.098,118,128,lambda u:.03*np.sin(u*9)+.02*np.sin(u*31),cols(K,b,('kimono',),True),'la',nu=44,nv=44,seed=6,amp=.010,stiff=1.2,mass=.9,sd=89,lo=(17,15))
 CFG=dict(water=.55,wet=1.,salt=.05,saltk=.4,quilt=np.array([.030,.044,.070],np.float32),linen=np.array([.26,.245,.21],np.float32),linenf=np.array([.36,.345,.31],np.float32),wool=np.array([.070,.026,.022],np.float32))
 V_=[([((0,.95,0),22,4,3.7),((0,.95,0),160,6,3.7)],dict(W=360,HH=520)),([((0,1.60,.02),25,2,.95),((0,.08,.05),30,14,.8)],dict(W=440,HH=440))]
 if __name__=='__main__': stage('laundress',body,build,[c_skirt,c_apron],lambda K,b,T:None,V_)

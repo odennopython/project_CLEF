@@ -77,7 +77,7 @@ def pelt(t, base, back, belly=None, seed=0, streak=1., wet=.0, frost=0., mats=(F
     t.lay(w, b, np.clip(.82 - .45 * wet + .2 * n2, .22, .97), 0, st * .0022 * streak + n3 * .0006); t.lay(w * np.clip(-t.cav * 2.2 - .05, 0, 1) * .75, b * 1.9 + .02, .85 - .4 * wet); t.lay(w * np.clip(t.cav2 * 2.2, 0, 1) * .85, np.array(base) * .16, .9)
     if frost: f = np.clip(ss(.0, .7, t.up) * .7 + n1 * .9 + n3 * .5 - .15, 0, 1) * frost * (t.m(EYEM, NOSE, GUM) < .5); t.lay(f, np.array([.50, .54, .58]) * (1 + .2 * n3[:, None]), .62, 0, n3 * .0012)
     t.lay(t.m(NOSE), (.022, .018, .018), .28); t.lay(t.m(GUM), np.array([.20, .055, .055]) * (1 + .4 * n2[:, None]), .30); t.lay(t.m(TOOTH), np.array([.44, .37, .24]) * (1 + .35 * n2[:, None]), .34); t.lay(t.m(TOOTH) * np.clip(t.cav2 * 3, 0, 1), (.10, .06, .035), .5); t.lay(t.m(HORN), np.array([.055, .045, .036]) * (1 + .7 * n2[:, None]), .42); t.lay(t.m(HOOF), np.array([.040, .034, .030]) * (1 + .6 * n2[:, None]), .45, 0, n3 * .0008); t.lay(t.m(EYEM), eye, .10)
-    md = ss(mud, .0, P[:, 1] + n1 * .15) * .7; t.lay(md, dirt, .7)
+    if mud > 0: md = ss(mud, .0, P[:, 1] + n1 * .15) * .7; t.lay(md, dirt, .7)
 def frostwolf():
     """霜狼。帆船の犬。凍った鬣が背に立ち、首に切れた綱と真鍮の名札。目は白い"""
     s = Beast(zs=.34, zh=-.36, hs=.86, hh=.82, cr=(.118, .190), br=(.082, .115), pr=(.092, .125), w=.098, wh=.100, head=(.99, .72), nr=(.098, .068), lw=1.08, tail=(5, .46, (-.62, -1), .040), pawr=1.18, h=.0066); g = s.g; canine(s, 1.16, .150, ear=(.078, .038))

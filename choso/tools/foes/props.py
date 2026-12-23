@@ -173,7 +173,32 @@ def P_fish(K):
     lathe(K,'b','bone',[(.0005,-.150),(.007,-.140),(.012,-.110),(.024,-.060),(.034,0),(.036,.045),(.031,.085),(.020,.120),(.009,.142),(.0005,.146)],V(0,0,0),ONE,nu=17,nv=17,ov=1.,mod=lambda a,v,r_,y:r_*(1-.45*np.abs(np.sin(a))**1.0),disp=lambda u,v,S,T_,X:.0009*np.abs(np.sin(X[...,1]*330+np.cos(u*12.566)*2)*np.sin(u*2*np.pi*14))*(X[...,1]<.075)-.0030*g(X[...,1]-.082,.0035)-.0045*g(np.hypot(X[...,1]-.112,X[...,2]-.006),.0055),rims=())
     def P(u,v): x=u*2-1; w=.010+.040*v; return np.stack([.002*np.sin(v*9+x*3),-.140-.055*v-.020*np.abs(x)*v,x*w],-1)
     sheet(K,'t','bone',P,7,4,ONE,rims=ALL,t=.0016,lip=.003,roll={},disp=lambda u,v,S,T_,X:.0008*np.sin((u*2-1)*42))
-PROPS=dict(board=P_board,wedgeknife=P_wedgeknife,bow=P_bow,arrow=P_arrow,staff=P_staff,hook=P_hook,log=P_log,mast=P_mast,handbell=P_handbell,pot=P_pot,potb=lambda K:P_pot(K,True),shroud=P_shroud,rock=P_rock,iceblock=P_iceblock,icechest=P_icechest,icearm=P_icearm,load=P_load,hammer=P_hammer,nail=P_nail,spade=P_spade,bucket=P_bucket,lantern=P_lantern,gutknife=P_gutknife,fish=P_fish)
+def P_saw(K):
+    """木挽きの鋸：広い刃、撫で肩、曲がった柄"""
+    def P(u,v): x=u*2-1; w=np.interp(v,[0,.08,.25,.9,1],[.010,.030,.060,.075,.060]); return np.stack([.002*np.sin(v*7),.10+.44*v,x*w-.004*v],-1)
+    sheet(K,'b','steel',P,7,17,ONE,rims=ALL,t=.0022,lip=.004,roll={},disp=lambda u,v,S,T_,X:.0003*fbm(X,60,2,3)+.0016*(np.abs(((v*62)%1.)-.5)*2)*(u>.955)); tube(K,'e','wood',np.array([[0,-.13,.030],[0,-.05,.004],[0,.03,0],[0,.13,0]]),lambda u:.0145-.002*np.cos(u*9),ONE,nl=9,nc=7,hc=14,asp=.8); ropewrap(K,'w',.02,.10,.0135,.0032,'rope')
+def P_mallet(K):
+    """舟大工の木槌：打つ面が潰れて毛羽立つ"""
+    tubeY(K,'e','wood',[-.08,0,.12,.24],[.0140,.0155,.0130,.0125],nl=6,nc=7); lathe(K,'h','wood',[(.0005,-.078),(.034,-.078),(.040,-.070),(.0375,-.03),(.037,.03),(.041,.070),(.034,.078),(.0005,.078)],V(0,.235,0),ONE,nu=17,nv=11,ax=(0,0,1),fr=(0,1,0),disp=lambda u,v,S,T_,X:.0012*np.sin(u*2*np.pi*11+3*noise(X,20,3))+.0012*fbm(X,40,2,4),rims=())
+def P_tag(K):
+    """引換えの木札（穴に細縄）"""
+    def P(u,v): a=u*2*np.pi; sq=lambda k:np.sign(k)*np.abs(k)**.3; return np.stack([sq(np.sin(a))*.0045,.02+v*.105,sq(np.cos(a))*.026],-1)
+    sheet(K,'b','wood',P,9,4,ONE,closed=True,flip=False,rims=('v0','v1'),t=.003,lip=.02,roll={},disp=lambda u,v,S,T_,X:-.0013*(np.sin(T_/.015*2*np.pi)>.72)*(np.abs(np.sin(u*2*np.pi))<.75)*0-.0012*(np.sin(T_/.015*2*np.pi)>.72)); tube(K,'r','rope',np.array([[0,.112,0],[.012,.150,.010],[.004,.185,.022],[-.008,.150,.012],[0,.112,0]]),.0022,ONE,nl=9,nc=4,hc=8)
+def P_lots(K):
+    """籤：揃えて持つ五本。一本だけ短い"""
+    r_=np.random.default_rng(6)
+    for i in range(5): a=(i-2)*.13; L=.20 if i!=3 else .135; tube(K,f's{i}','wood',np.array([[0,-.05,(i-2)*.004],[0,.06,(i-2)*.012],[.002*i,L,(i-2)*.012+np.sin(a)*L*.55]]),.0036,ONE,nl=4,nc=5,hc=8)
+def P_lot1(K): tubeY(K,'s','wood',[-.05,.06,.20],[.0036,.0036,.0030],nl=4,nc=5,hc=8)
+def P_kimono(K):
+    """子の小さな着物。肩の真ん中が原点、下へ垂れる。片袖が無い"""
+    def P(u,v): x=u*2-1; w=np.interp(v,[0,.10,.55,1],[.115,.125,.140,.155]); y=-.52*v-.030*np.abs(x)**2*(1-v); return np.stack([x*w,y,.014*np.sin(x*7+v*4)*v+.012*np.sin(x*15)*v**2],-1)
+    sheet(K,'b','linen',P,15,13,ONE,rims=ALL,roll=dict(u0=.0014,u1=.0014,v1=.0018),t=.0020,lip=.010,disp=cloth_disp(95))
+    def Q(u,v): x=v; y=-.015-.17*u; return np.stack([-.110-.150*x,y-.035*x,.012*np.sin(x*9+u*5)*x],-1)
+    sheet(K,'s','linen',Q,8,8,ONE,rims=ALL,roll=dict(v1=.0014,u1=.0014),t=.0020,lip=.010,disp=cloth_disp(96)); strap(K,'e',np.array([[-.045,0,.010],[-.012,-.10,.016],[.010,-.22,.018],[.020,-.36,.020]]),V(0,0,1),.030,ONE,mat='wool',nv=9,t=.0030,stitch=False)
+def P_futon(K):
+    """抱えて運ぶ寝床：二つ折りの布団と藁枕（真ん中が原点）"""
+    chunk(K,'f','quilt',(0,0,0),(.30,.085,.19),191,3,620,pw=6.,dens=.9); chunk(K,'g','linen',(.01,.125,.004),(.285,.050,.180),192,3,520,pw=6.,dens=.9); lathe(K,'m','straw',[(.0005,-.16),(.045,-.158),(.056,-.12),(.058,0),(.056,.12),(.045,.158),(.0005,.16)],V(.02,.225,.01),ONE,nu=17,nv=11,ax=(1,0,0),fr=(0,1,0),rims=(),disp=lambda u,v,S,T_,X:.0024*np.sin(u*2*np.pi*22)+.002*fbm(X,20,2,2))
+PROPS=dict(board=P_board,wedgeknife=P_wedgeknife,bow=P_bow,arrow=P_arrow,staff=P_staff,hook=P_hook,log=P_log,mast=P_mast,handbell=P_handbell,pot=P_pot,potb=lambda K:P_pot(K,True),shroud=P_shroud,rock=P_rock,iceblock=P_iceblock,icechest=P_icechest,icearm=P_icearm,load=P_load,hammer=P_hammer,nail=P_nail,spade=P_spade,bucket=P_bucket,lantern=P_lantern,gutknife=P_gutknife,fish=P_fish,saw=P_saw,mallet=P_mallet,tag=P_tag,lots=P_lots,lot1=P_lot1,kimono=P_kimono,futon=P_futon)
 CFG=dict(rust=.72,tarn=.8,water=-9.,wet=.4,salt=.05,saltk=.4)
 def load_all():
     K=Kit(base.rig()); 

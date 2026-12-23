@@ -22,7 +22,7 @@ def build(b):
     sheet(K,'tenugui','linen',Pc,27,9,{'head':1.},closed=True,rims=('v0',),roll=dict(v0=.0016),t=.0018,lip=.010,disp=lambda u,v,S,T_,X:.0014*fbm(X,50,3,7)+.0016*np.sin(v*26+4*np.sin(u*8)),dens=1.2)
     # 数珠と、名を書いた札の束
     f=np.linspace(-np.pi,np.pi,55)[:-1]; ring_=np.stack([np.sin(f)*.098,1.515-.105*(.5+.5*np.cos(f))**2.2,.02+np.cos(f)*.088+.052*(.5+.5*np.cos(f))**2],1)
-    tube(K,'juzu','wood',ring_,lambda s:.0078+0*s,{'chest':1.},nl=55,nc=4,closed=True,hl=700,hc=12,disp=lambda s,f,u:-.0052*np.abs(np.cos(u*54*np.pi))**6)
+    tube(K,'juzu','wood',ring_,lambda s:.0078+0*s,{'chest':1.},nl=55,nc=4,closed=True,hl=700,hc=12,disp=lambda s,f,u:-.0052*np.abs(np.cos(s/s.max()*54*np.pi))**6)
     strapbelt(K,T,1.055,.007,.050,buck=False,name='obi'); beltrope(K,T,'cord',1.03,.012,.0080,{'hips':1.},2,mat='straw')
     p=tt.P(ty(1.0),-58*D2,.022); [tube(K,f'hyo{i}','wood',np.stack([p+V(0,.02-.066*i,.0),p+V(0,-.02-.066*i,.004),p+V(0,-.052-.066*i,.002)]),lambda s,i=i:(.040 if i else .028)*np.sin(np.pi*np.clip(s*.92+.05,0,1))**.6,{'hips':.7,'thighR':.3},nl=8,nc=9,hc=22) for i in range(2)]
     return K,T

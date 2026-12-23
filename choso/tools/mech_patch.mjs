@@ -18,11 +18,14 @@ export const EDITS = {
     ['試験の口', `const g = window.__g = { lost,`, `const g = window.__g = { get mech() { return EXT.mech; }, ctx, lost,`]
   ]
 };
+// 部屋の位置を使う仕掛け（光の筋・組の床・霧の棚）のために、世界の索引へ部屋の点だけを残す（描画・配信班の tools/pack_world.py）
+export const PACK = ["e['mech']=list(s.get('mech',[])); sites.append(e)", "e['mech']=list(s.get('mech',[])); sites.append(e)\n        if any(m.get('type') in ('beam','fogdam') or m.get('pair') for m in e['mech']): e['spaces']=[dict(id=q.get('id'),x=q['x'],z=q['z']) for q in s.get('spaces',[]) if 'x' in q]"];
+export function addSpaces(game) { const f = game + '/assets/world/index.json', I = JSON.parse(fs.readFileSync(f, 'utf8')), D = path.join(game, '../design/regions'), by = new Map(); for (const n of fs.readdirSync(D)) if (n.endsWith('.json')) for (const s of JSON.parse(fs.readFileSync(path.join(D, n), 'utf8')).sites) by.set(s.id, s); let n = 0; for (const e of I.sites) if (e.mech?.some(m => m.type === 'beam' || m.type === 'fogdam' || m.pair)) { e.spaces = (by.get(e.id)?.spaces ?? []).map(q => ({ id: q.id, x: q.x, z: q.z })); n++; } fs.writeFileSync(f, JSON.stringify(I)); return n; }
 export function patch(src, file) { const log = []; for (const [why, a, b] of EDITS[file] ?? []) { if (src.includes(b)) { log.push(['済', why]); continue; } const n = src.split(a).length - 1; if (n !== 1) { log.push([`当たらない（${n} か所）`, why]); continue; } src = src.replace(a, () => b); log.push(['当てた', why]); } return { src, log, ok: !log.some(l => /当たらない/.test(l[0])) }; }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const real = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game'), a = process.argv[2];
-  if (a === '--show') { for (const f in EDITS) { console.log('=== game/' + f); for (const [why, x, y] of EDITS[f]) console.log(`# ${why}\n- ${x.trim()}\n+ ${y.trim()}\n`); } }
+  if (a === '--show') { for (const f in EDITS) { console.log('=== game/' + f); for (const [why, x, y] of EDITS[f]) console.log(`# ${why}\n- ${x.trim()}\n+ ${y.trim()}\n`); } console.log(`=== tools/pack_world.py\n# 部屋の点を索引に残す（回した後、世界を詰め直す）\n- ${PACK[0]}\n+ ${PACK[1]}`); }
   else if (a === '--check') { let bad = 0; for (const f in EDITS) for (const [r, why] of patch(fs.readFileSync(path.join(real, f), 'utf8'), f).log) { if (r !== '済') bad = 1; console.log(f, r === '済' ? '入っている' : r === '当てた' ? '入っていない' : r, why); } process.exit(bad); }
-  else if (a && path.resolve(a) !== path.resolve(real)) { let bad = 0; for (const f in EDITS) { const p = path.join(a, f), r = patch(fs.readFileSync(p, 'utf8'), f); fs.writeFileSync(p, r.src); if (!r.ok) bad = 1; for (const l of r.log) console.log(f, ...l); } process.exit(bad); }
+  else if (a && path.resolve(a) !== path.resolve(real)) { let bad = 0; for (const f in EDITS) { const p = path.join(a, f), r = patch(fs.readFileSync(p, 'utf8'), f); fs.writeFileSync(p, r.src); if (!r.ok) bad = 1; for (const l of r.log) console.log(f, ...l); } console.log('索引に部屋の点を足した拠点', addSpaces(a)); process.exit(bad); }
   else { console.error('写しの場所を渡す。本体には当てない'); process.exit(2); }
 }

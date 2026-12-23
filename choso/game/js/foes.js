@@ -3,6 +3,7 @@
 //                    潜り「足元の泡に気づくか？」 背負い「外で待つか、懐へ潜るか？」 灯守「光から隠れ、潮を抜けられるか？」
 import { THREE } from './engine.js';
 import { loadChar } from './char.js';
+import { install as life } from './jobs.js';
 import { plant } from './feet.js';
 import { MF, STF, COMBOS, FROZEN, FLIGHT, WASH } from './moves_foes.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), v = () => new V3();
@@ -86,7 +87,7 @@ function stepShot(o, dt) {
 const _m = new THREE.Matrix4(), _q = new Q4(), _e = new THREE.Euler(), _s = v(), _p = v();
 function drawBlocks() { let n = 0; for (const o of shots) if (o.k === 'spike' && o.up > 0) { const N = o.stand ? 9 : 6; for (let i = 0; i < N && n < 240; i++) { const r = x => { const y = Math.sin(o.seed * 13.7 + i * 47.3 + x * 91.1) * 43758.5; return y - Math.floor(y); }, a = i * 2.4 + r(1), q = o.r * .62 * Math.sqrt(i / N), h = (o.stand ? 2.7 : 1.7) * (1 - .55 * i / N) * (.75 + r(2) * .5) * o.up, w = o.r * (o.stand ? .46 : .30) * (.7 + r(3) * .6); _e.set((r(4) - .5) * .5 + Math.cos(a) * q * .5, r(5) * 3, (r(6) - .5) * .5 - Math.sin(a) * q * .5); blocks.setMatrixAt(n++, _m.compose(_p.set(o.p.x + Math.sin(a) * q, o.p.y - .15, o.p.z + Math.cos(a) * q), _q.setFromEuler(_e), _s.set(w, h, w))); } } blocks.count = n; if (n) blocks.instanceMatrix.needsUpdate = true; }
 export function update(dt, ctx) {
-  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); const P = ctx.P;
+  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LIFE.update(dt, ctx); const P = ctx.P;
   for (const p of pillars) { const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), m = p.r + P.r; if (d < m && d > .01) { P.pos.x += (P.pos.x - p.x) / d * (m - d); P.pos.z += (P.pos.z - p.z) / d * (m - d); } }
   if (P.mark > ctx.T && !P.dead) { if (Math.random() < dt * 22) { const a = ctx.rnd(0, 6.28); ctx.FX.add({ x: P.pos.x + Math.sin(a) * .5, y: P.pos.y + ctx.rnd(.1, 1.2), z: P.pos.z + Math.cos(a) * .5 }, { x: 0, y: 1.1, z: 0 }, [4, 2.6, 1, 1], .035, .9, .5); } } else P.mark = 0;
 }
@@ -108,14 +109,14 @@ function cloth(ctx, f) {
 let bits = [];
 function shatter(ctx, at, r, n, mat, up = 2.4) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(G.rock, mat), a = i * 2.4 + ctx.rnd(0, .6), q = ctx.rnd(.3, 1) * r, s = ctx.rnd(.10, .34); m.scale.set(s, s * ctx.rnd(.5, 1.3), s * ctx.rnd(.5, 1)); m.position.set(at.x + Math.sin(a) * q, at.y + ctx.rnd(.2, 1.5), at.z + Math.cos(a) * q); m.rotation.set(a, a * 2, 0); m.castShadow = true; ctx.R.scene.add(m); bits.push({ m, v: v(Math.sin(a) * ctx.rnd(1, 3.6), ctx.rnd(.2, up), Math.cos(a) * ctx.rnd(1, 3.6)), w: ctx.rnd(4, 12), t: ctx.rnd(1.6, 2.8), s: m.scale.clone() }); } ctx.dust(at, 14, 1.2); }
 function stepBits(dt) { bits = bits.filter(b => { b.t -= dt; b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); const y = gy(b.m.position.x, b.m.position.z, b.m.position.y + 1) + b.s.y * .2; if (b.m.position.y < y) { b.m.position.y = y; b.v.set(b.v.x * .4, Math.abs(b.v.y) > 1.5 ? -b.v.y * .28 : 0, b.v.z * .4); b.w *= .4; } b.m.rotation.x += b.w * dt; b.m.rotation.z += b.w * .6 * dt; if (b.t < .7) b.m.scale.copy(b.s).multiplyScalar(Math.max(.01, b.t / .7)); if (b.t <= 0) { C.R.scene.remove(b.m); return false; } return true; }); }
-export function clear() { for (const b of bits) C?.R.scene.remove(b.m); bits = []; shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
+export function clear() { for (const b of bits) C?.R.scene.remove(b.m); bits = []; LIFE.clear(); shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
 
 // ---------- 水と押し（どの種類の敵からも使う） ----------
 // 敵は出身の高さで消えない。いま立っている所の深さだけで決まる：0.35m超で遅い、0.7m超で近くの高い所へ逃げる、1.3m超で3.3秒で沈む。
 //  使い方：足の速さ(vx,vz)を決めた後、go の直前に [vx,vz] = bodyForces(f, dt, ctx, vx, vz) を挟む。f.fleeing の間は新しい技を出さない
 //  f.water で種類ごとに変えられる（潜りだけは水の者なので逃げも沈みもしない）
 export const WATER = { slow: .35, k: .6, flee: .7, drown: 1.3, secs: 3.3 };
-export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
+export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
 const depthAt = (ctx, x, z, y) => { const g = ctx.W.ground(x, z, y); return ctx.waterDepth({ x, y: g, z }); };
 // 押す。dir は向き（ラジアン、+z が 0）か Vector3。重さで減り、崩れている間は 2.5倍。返り値は実際に押す距離(m)
 export function push(f, dir, metres) { const a = typeof dir === 'number' ? dir : Math.atan2(dir.x, dir.z), m = metres / (f.mass ?? MASS[f.kind] ?? 1) * (f.open ? 2.5 : 1); if (f.dead || f.under) return 0; const p = f.pushed ??= { x: 0, z: 0 }; p.x += Math.sin(a) * m; p.z += Math.cos(a) * m; return m; }
@@ -138,6 +139,7 @@ const qi = new Q4(), mb = new THREE.Matrix4(), X = v(), Y = v(), Z = v(), H = v(
 function place(m, body, pos, y, z) { Z.copy(z).normalize(); Y.copy(y).addScaledVector(Z, -y.dot(Z)); if (Y.lengthSq() < 1e-5) Y.set(.01, 1, .02); Y.normalize(); X.crossVectors(Y, Z); m.quaternion.setFromRotationMatrix(mb.makeBasis(X, Y, Z)).premultiply(qi.copy(body.root.quaternion).invert()); m.position.copy(pos); body.root.worldToLocal(m.position); }
 const child = (body, g, mat, s = 1) => { const m = new THREE.Mesh(g, mat); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.root.add(m); return m; };
 function rig(f, ctx) { // 体の動きの後に、左手の物を合わせる
+  { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { if (!f.layer) return ap(p, ...r); q.set(p); f.layer(q); ap(q, ...r); }; }
   plant(f, { off: () => f.under || (f.c === MF.d_rise && f.t < .9) || f.c?.dive }); const b = f.body, an = f.anim.bind(f), F = v(), Lf = v(), D = v(), N = v(), P1 = v(), u = v(); f.anim = (dt, idle) => { an(dt, idle); f.hdt = dt; hold(); };
   const hold = () => {
     if (f.rise) { b.root.position.y += f.rise; b.root.updateMatrixWorld(true); } if (f.after) f.after();
@@ -154,7 +156,7 @@ function rig(f, ctx) { // 体の動きの後に、左手の物を合わせる
 function spawn(ctx, d, o) {
   const { Actor, Body, R, rnd } = ctx, lv = ctx.level?.(d.site) ?? 1, sc = o.sc * (o.boss ? 1 : rnd(.97, 1.03));
   const f = new Actor({ x: d.x, z: d.z, sc, st: STF[o.kind], face: d.a ?? rnd(-3, 3), ph0: rnd(0, 6), br: o.br ?? 1.3, kind: o.kind, r: o.r * sc, h: o.h * sc, metal: o.metal });
-  f.body = new Body(o.kind, R.scene, R, sc, o.boss ? 1 : rnd(.88, 1.1)); f.max = f.hp = Math.round(o.hp * lv); f.pz = f.poise = o.pz; f.echo = Math.round(o.echo * lv ** 1.6); f.dmg = 1 + (lv - 1) * .7; f.cd = rnd(.4, 1.2); f.or = Math.random() < .5 ? 1 : -1; f.def = d; f.fl = {}; f.fln = 0; f.view = o.view ?? 15; f.tough = o.tough; f.lead = o.lead ?? .5; f.cn = '';
+  f.body = new Body(o.mesh ?? o.kind, R.scene, R, sc, o.boss ? 1 : rnd(.88, 1.1)); f.max = f.hp = Math.round(o.hp * lv); f.pz = f.poise = o.pz; f.echo = Math.round(o.echo * lv ** 1.6); f.dmg = 1 + (lv - 1) * .7; f.cd = rnd(.4, 1.2); f.or = Math.random() < .5 ? 1 : -1; f.def = d; f.fl = {}; f.fln = 0; f.view = o.view ?? 15; f.tough = o.tough; f.lead = o.lead ?? .5; f.cn = '';
   if (d.y !== undefined) f.pos.y = d.y; if (d.path) f.path = d.path.map(p => [(d.site?.x ?? 0) + p[0], (d.site?.z ?? 0) + p[1]]);
   const st = ctx.steps?.(o.step ?? .7); f.onStep = function (s) { st?.call(f, s); if (o.quake) { const q = ctx.near(f, ctx.P); if (q < 16) ctx.shake(o.quake * (1 - q / 16)); } };
   f.clips = o.clips; const pl = f.play.bind(f); // 共通の「のけぞり・崩れ・死」の呼び出しを、この体の動きへ読み替える
@@ -351,6 +353,7 @@ export const FOES = {
     }
   }
 };
-for (const k in FOES) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
+const LIFE = life({ glow: () => glowTex(), FOES, get G() { return G; }, get MT() { return MT; }, spawn, rig, strap, child, brain, gate, finish, bodyForces, gy, FACE, shatter, loadProps, HAVE });
+for (const k in FOES) if (!FOES[k].load) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
 let _str, _gt; const STR = () => _str ??= new THREE.BoxGeometry(1, 1, 1);
 function glowTex() { if (_gt) return _gt; const n = 64, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = (i % n + .5) / n * 2 - 1, y = ((i / n | 0) + .5) / n * 2 - 1, k = Math.max(0, 1 - Math.hypot(x, y)) ** 2.4 * 255; a.set([k, k, k, 255], i * 4); } _gt = new THREE.DataTexture(a, n, n); _gt.needsUpdate = true; _gt.magFilter = _gt.minFilter = THREE.LinearFilter; return _gt; }

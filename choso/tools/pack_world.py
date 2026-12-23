@@ -33,6 +33,7 @@ wc=[dict(w=3.05,l=.62,h=11),dict(x=-3,w=.45,l=1.6,h=7),dict(x=3,w=.45,l=1.6,h=7)
 ENV={'arch':pc,'archb':pc,'wall':wc,'wallb':[dict(w=3.05,l=.65,h=4.2)],'tower':[dict(w=5,l=5,h=30)],'gate':[dict(x=-4.9,r=2,h=11),dict(x=4.9,r=2,h=11),dict(x=-3.1,w=1.45,l=1.5,h=9),dict(x=3.1,w=1.45,l=1.5,h=9)],
  'house':[dict(x=-3.15,w=.3,l=2.7,h=5),dict(x=3.15,w=.3,l=2.7,h=3),dict(z=-2.5,w=3.4,l=.3,h=3.5),dict(x=-1.75,z=2.5,w=1.6,l=.3,h=3.5),dict(x=2.3,z=2.5,w=1.1,l=.3,h=3)],'stub':[dict(r=.85,h=3)],'pier':[dict(r=.9,h=9)],'shrine':[dict(x=-.95,r=.4),dict(x=.95,r=.4)],
  'stack':[dict(r=4.6,h=9)],'wreck':[dict(w=2.6,l=12,h=4)],'hulk':[dict(w=1.8,l=5,h=1)],'grave':[dict(w=.36,l=.12,h=1.2,thin=1)],'tree':[dict(r=.3,h=5,thin=1)],'rock1':[dict(r=1.02,h=.7,b=-9,min=.75)],'rock2':[dict(r=1.45,h=1.2,b=-9,min=.75)],'rock3':[],'cliff':[],'anchor':[]}
+for k_ in('sword','axe','spear','bell'): ENV.setdefault(k_,[])   # 地面に刺した武器や落ちた鐘も、置き物として使える
 KIT=load(ROOT+'/design/kit.json',{'modules':{},'materials':{}}); MOD={k:dict(col=[dict(c,h=c.get('h',9),b=c.get('b',-3)) for c in v],plat=[]) for k,v in ENV.items()}
 for k,m in KIT['modules'].items():
     e=dict(col=m.get('col',[]),plat=m.get('plat',[])); 
@@ -111,15 +112,16 @@ if CL:
     foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
     for v in I[:nb]:
         c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
-    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//5+1,N//5+1),bool); jj,ii=np.nonzero(R.random((N,N),np.float32)<f*.22); o=R.permutation(len(jj)); keep=[]
+    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(R.random((N,N),np.float32)<f*.5); o=R.permutation(len(jj)); keep=[]   # 8m に1つ
     for t in o:
-        if not cell[jj[t]//5,ii[t]//5]: cell[jj[t]//5,ii[t]//5]=1; keep.append(t)
-    from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); best=np.full(n_,-1e9); sel=[None]*n_; res=np.zeros((n_,7))
+        if not cell[jj[t]//4,ii[t]//4]: cell[jj[t]//4,ii[t]//4]=1; keep.append(t)
+    from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); from scipy.ndimage import maximum_filter,minimum_filter; relief=(maximum_filter(hq[::4,::4],9)-minimum_filter(hq[::4,::4],9))[j//4,i//4]; best=np.full(n_,-1e9);   # 高い崖ほど大きな岩を貼る
+    sel=[None]*n_; res=np.zeros((n_,7))
     # 斜面に沿わせ、表の面の7割が地面から出て、縁が宙に浮かない置き方だけを採る（表の点と地面の差を数えて決める）
     for m in CL:
         P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[R.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0])
         for _k in range(2):
-            sc=R.uniform(.9,1.9,n_); a=a0+R.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=R.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
+            sc=R.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)); a=a0+R.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=R.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
             for _i in range(5):
                 C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,28,axis=1),-3,3)
             C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; ok=(out>.55)&(ed<1.5)&(hi<4.2)&(s>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
@@ -130,6 +132,13 @@ if CL:
         if sel[u]: x,y,zz_,a,sc,lean,rz=res[u]; add(sel[u],x,y,zz_,a,sc,lean,rz,2); nc+=1
     log('崖の候補',n_,'採用',nc)
     cnt['崖']=nc
+    # 崖下の崩れ石：すぐ上（12m 以内）に急な面があり、足もとが緩い所。崖に近いほど大きく、離れるほど細かい
+    BG=[k for k in('boulder_a','boulder_b','boulder_c','boulder_d','boulder_e') if k in MOD]; SM=[k for k in ['greyrock_%d'%q for q in range(1,8)] if k in MOD]
+    if BG:
+        from scipy.ndimage import distance_transform_edt; steep=(ny<.62)&(hq>-50); d_,(aj,ai)=distance_transform_edt(~steep,return_indices=True); up=hq[aj,ai]-hq; tm=(d_<7)&(d_>0)&(ny>.66)&(up>.4)&(path<.05)&~foot&~FN.mask(N)&~busy&(hq>-50); jj,ii=np.nonzero(R.random((N,N),np.float32)<tm*.16*np.exp(-d_/3.2)*np.clip(n1*1.7-.25,0,1)); nt=0
+        for j_,i_ in zip(jj,ii):
+            x=i_*2.-H0+R.uniform(-1,1); zz_=j_*2.-H0+R.uniform(-1,1); near=np.exp(-d_[j_,i_]/3); big=R.random()<.45*near+.08; sc=R.uniform(.5,1.1+1.5*near)*(1 if big else .9); m=(BG if big or not SM else SM); m=m[int(R.integers(len(m)))]; add(m,x,float(raw(x,zz_))-.28*sc,zz_,R.uniform(0,6.283),sc,R.uniform(-.35,.35),R.uniform(-.35,.35)); nt+=1
+        cnt['崩れ石']=nt
 log('散らし',len(I)-nb,cnt)
 # ---- 置き物を 256m タイル → 32m セル → 種類 の順に
 kinds=sorted({v[0] for v in I}); ki={k:n for n,k in enumerate(kinds)}; A=np.array([v[1:10] for v in I],np.float64); K=np.array([ki[v[0]] for v in I]); tx=np.clip((A[:,0]+H0)//256,0,19).astype(int); tz=np.clip((A[:,2]+H0)//256,0,19).astype(int); cx=np.clip((A[:,0]+H0-tx*256)//32,0,7).astype(int); cz=np.clip((A[:,2]+H0-tz*256)//32,0,7).astype(int); tile=tz*20+tx
@@ -172,6 +181,18 @@ used={k:dict(MOD[k]) for k in MOD}
 for k,(P,J,e) in bake_gi.geo().items():
     if k in used: c=(P.min(0)+P.max(0))/2; used[k].update(r=round(float(np.linalg.norm(P-c,axis=1).max()),2),cl=round(float(np.linalg.norm(c)),2))
 idx=dict(v=2,yb=YB,yr=YR,tide=W['tide'],basins=[dict(low=W['tide']['low'],high=W['tide']['high'],rate=.62),dict(low=rl,high=rh,time=14)],origin=[isl['x'],isl['z']],regions=[dict(id=r['id'],name=r['name'],level=r['level'],c=r['c'],r=r['r']) for r in W['regions']],sites=sites,bells=bells,gates=gates,lights=lights,kinds=kinds,kit=used,materials=KIT.get('materials',{}))
+# 区画ごとの別の水面：design/regions/**/pools.json
+pools=[]
+for f_ in sorted(glob.glob(ROOT+'/design/regions/**/pools.json',recursive=True)):
+    d_=load(f_,[]); d_=d_.get('pools',d_) if isinstance(d_,dict) else d_; by={s['id']:s for s in sites}
+    for i_,p_ in enumerate(d_ if isinstance(d_,list) else [dict(v,id=k) for k,v in d_.items() if isinstance(v,dict)]):
+        P_=p_.get('poly') or p_.get('pts') or p_.get('points') or p_.get('polygon'); o_=by.get(p_.get('site')) if p_.get('rel') else None
+        if not P_ or len(P_)<3: log('池の形が無い',f_,p_.get('id',i_)); continue
+        P_=[[round(float(a[0])+(o_['x'] if o_ else 0),2),round(float(a[1])+(o_['z'] if o_ else 0),2)] for a in P_]; e_=dict(id=p_.get('id',f'pool{len(pools)}'),poly=P_)
+        if p_.get('y') is not None: e_['y']=p_['y']   # 数、または [引き潮の高さ, 満ち潮の高さ]
+        pools.append(e_)
+idx['pools']=pools
+if pools: log('別の水面',len(pools),'うち乾いた所',sum('y' not in p for p in pools))
 s=json.dumps(idx,ensure_ascii=False,separators=(',',':')); DONE['index.json']=s.encode()
 for k,d in DONE.items(): open(f'{OUT}/.{k}','wb').write(d)
 for k in DONE: os.replace(f'{OUT}/.{k}',f'{OUT}/{k}')

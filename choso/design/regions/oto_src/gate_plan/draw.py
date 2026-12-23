@@ -30,6 +30,7 @@ cx,cz,Rb,nb_,rs,tr=BOWL; d_=np.hypot(XX-cx,ZZ-cz); m=d_<Rb; H[m]=42.95-rs*np.min
 for n,q,y in DAN: flat(q,y)
 for n,a,b_,w,st in RAMP:
     b,s_,_=seg_d(XX,ZZ,[a,b_]); e=np.hypot(XX-a[0],ZZ-a[1]); t=((XX-a[0])*(b_[0]-a[0])+(ZZ-a[1])*(b_[1]-a[1]))/math.dist(a[:2],b_[:2])**2; m=(b<w/2)&(t>=0)&(t<=1); H[m]=a[2]+(b_[2]-a[2])*t[m]; XD[m]=1; own[m]=-1
+gap=(XX>-44)&(XX<-36.5)&(ZZ>576)&(ZZ<605)&~XD&(H<50); gap&=~RD; H[gap]=np.where(ZZ[gap]>602.9,50.1,62.3)
 b,s_,_=seg_d(XX,ZZ,CANAL); CM=(b<CANW/2)&(ZZ<609.6)&(ZZ>583.6)
 own[CM]=-1; H[CM]=H[CM]*0+np.interp(ZZ[CM],[584,609.4],[43.65,42.95])-CAND; XD[CM]=0
 if __name__=='__main__': print('区画の重なり',over); print('道に食い込む',ro)

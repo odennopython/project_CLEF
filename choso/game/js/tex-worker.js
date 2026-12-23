@@ -1,7 +1,9 @@
 // 画像を受け取り、縮小版を作り、端末の GPU がそのまま読める圧縮形式（ASTC 4x4 / EAC RG11）へ変える。二度目からは保存した結果を使う
 let X, mem; const VER = 4;
 const ready = fetch('../assets/texpack.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(m => { X = m.instance.exports; mem = X.memory; }).catch(() => { });
-const pixels = async (u, W) => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), w = W || b.width, h = W || b.height, c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); c.drawImage(b, 0, 0, w, h); b.close(); return { d: c.getImageData(0, 0, w, h).data, w, h }; };
+let memo = null; // 法線と粗さは同じ画像から作るので、直前の一枚を覚えておく
+const pixels = async (u, W) => { const k = u + '|' + W; if (memo?.k === k) return { ...memo.v, d: memo.v.d.slice() }; const v = await pixels0(u, W); memo = { k, v: { ...v, d: v.d.slice() } }; return v; };
+const pixels0 = async (u, W) => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), w = W || b.width, h = W || b.height, c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); c.drawImage(b, 0, 0, w, h); b.close(); return { d: c.getImageData(0, 0, w, h).data, w, h }; };
 const grow = n => { const need = n - mem.buffer.byteLength; if (need > 0) mem.grow(Math.ceil(need / 65536)); return new Uint8Array(mem.buffer); };
 // kind: c=色 n=法線xy r=粗さ(と覆い)。src から成分 a,b を取り出す
 function levels(d, w, h, kind, a, b, comp, lin) {

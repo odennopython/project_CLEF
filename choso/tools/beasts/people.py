@@ -100,7 +100,7 @@ def dress(t, tone=(.27, .285, .27), livid=(.125, .105, .135), cloth_=None, col=N
         if k in ('wood', 'stone', 'clay'): t.lay(w * np.clip(-t.cav * 1.8 - .1, 0, 1) * .5, np.array(C[k]) * 2.0, ro)
     hw = t.m(HAIR); st = np.sin(t.P[:, 0] * 850 + t.P[:, 1] * 50 + t.noise(30, 2) * 14); t.lay(hw, np.array(hairc) * (1 + .5 * st[:, None]), .40, 0, st * .0004); hw = t.m('hairw'); t.lay(hw, np.array([.30, .285, .255]) * (1 + .4 * st[:, None]), .7, 0, st * .0005)
     if extra: extra(t, n1, n2, n3)
-    md = ss(mud, .0, t.P[:, 1] + n1 * .18) * .75; cm_, hm, _ = t.tex('mud', 1.8, dirt); t.lay(md, cm_, .62, None, hm * .0016); t.lay(np.clip(t.cav2 * 2 - .25, 0, 1) * .55, np.array(dirt) * .2, .75); t.col *= (.48 + .52 * t.ao)[:, None]
+    md = ss(mud, .0, t.P[:, 1] + n1 * .18) * .75 if mud > 0 else t.P[:, 1] * 0; cm_, hm, _ = t.tex('mud', 1.8, dirt); t.lay(md, cm_, .62, None, hm * .0016); t.lay(np.clip(t.cav2 * 2 - .25, 0, 1) * .55, np.array(dirt) * .2, .75); t.col *= (.48 + .52 * t.ao)[:, None]
 def bag(g, p, c, r, seed=0, tie=True): g.add(p, lambda q: ell(q, c, r) + .05 * min(r) * np.sin(np.arctan2(q[0] - c[0], q[2] - c[2]) * 7 + seed) + .07 * min(r) * noise(q, 9), c - A(*r) * 1.3, c + A(*r) * 1.3, k=.01)
 def bellshape(g, p, c, H_, R, th=.004, up=(0, 1, 0), k=0.):
     """小さな鐘・鈴。c は口の中心"""

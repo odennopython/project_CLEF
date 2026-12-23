@@ -25,7 +25,7 @@ def build(b):
     shellpart(K,b,'tunic','linen',lambda v,G:(v[:,1]>1.0)&(v[:,1]<1.53)&(arm(G)<.72+.06*np.sin(v[:,2]*160)),lambda v:.007+.006*ss(1.35,1.1,v[:,1]),2100,.0085,3)
     shellpart(K,b,'hose','quilt',lambda v,G:(v[:,1]<1.05)&(v[:,1]>.10)&(arm(G)<.2),.006,1500,.004,5,f=30.); T=over(b)
     # 口を覆う麻布：鼻と顎へ張り渡し、唇の形は出さない
-    shellpart(K,b,'mask','linen',lambda v,G:(lambda h:(h[:,1]<.030-.022*ss(.02,.075,np.abs(h[:,0]))+.004*noise(v,40))&(h[:,1]>-.125)&(G[:,[B('head'),B('neck')]].sum(1)>.55))(v-J['head']),.0085,900,.0028,9,sm_=30,f=85.,dens=1.5,hem=.0016)
+    shellpart(K,b,'mask','linen',lambda v,G:(lambda h:(h[:,1]<.030-.022*ss(.02,.075,np.abs(h[:,0]))+.004*noise(v,40))&(h[:,1]>-.125)&(G[:,[B('head'),B('neck')]].sum(1)>.55))(v-J['head']),.0085,900,.0028,9,sm_=140,f=85.,dens=1.5,hem=.0016)
     for s in 'LR':
         t=T['leg'+s]; kn=t.at(J['shin'+s])[0][0]; bandage(K,'wrap'+s,t,kn+.07,.93,8.5,.050,.0095,{'shin'+s:1.},seed=ord(s),nl=52); bandage(K,'wrapk'+s,t,kn-.05,kn+.03,2.2,.045,.0095,{'shin'+s:.6,'thigh'+s:.4},seed=ord(s)+3); boot(K,b,T['foot'+s],s,ST,plates=False,seed=s=='L')
     al=T['armL']; e=al.at(J['foreL'])[0][0]

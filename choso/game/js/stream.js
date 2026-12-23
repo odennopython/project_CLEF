@@ -4,7 +4,7 @@ import { THREE } from './engine.js';
 export const TILE = 256, HALF = 2560, NT = 20, CELL = 8;
 export async function loadWorld(base = 'assets/world/') {
   const w = new Worker(new URL('./stream-worker.js', import.meta.url)); const abs = new URL(base, location.href).href;
-  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { let far; const fp = new Promise(r => far = r); w.onmessage = ({ data: e }) => { if ('hlod' in e) { w.terminate(); far(e.hlod); } else if (e.err) { w.terminate(); far(null); ng(Error(e.err)); } else ok(Object.assign(e, { far: fp })); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs }); })]);
+  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { let far; const fp = new Promise(r => far = r); w.onmessage = ({ data: e }) => { if ('hlod' in e) { w.terminate(); far(e.hlod); } else if (e.err) { w.terminate(); far(null); ng(Error(e.err)); } else ok(Object.assign(e, { far: () => { w.postMessage({ go: 1 }); return fp; } })); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs }); })]);
   return Object.assign(d, { idx });
 }
 // 当たりと歩ける面を 8m の格子に入れる。区画ごとにまとめて消せる
@@ -17,20 +17,23 @@ export class Grid {
 export class Tiles {
   constructor(data, grid) {
     const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
-    const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); this.rec = new Array(n); this.tiles = [];
+    const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); this.kd = new Uint16Array(n); this.fl = new Uint8Array(n); this.tiles = [];
     for (let t = 0; t < NT * NT; t++) {
       const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;
       for (let i = off[t]; i < off[t + 1]; i++) {
-        const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb, sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.rec[i] = { x: T.x + x, y, z: T.z + z, s: sc, k, fl, m: m.elements.slice(0, 12) };
+        const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb, sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.kd[i] = k; this.fl[i] = fl;
         this.count[k]++; const e = this.kit[this.kinds[k]] ?? {}, r = (e.r ?? 1.5) * sc, off2 = (e.cl ?? 1) * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
         if (!b || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
       }
       for (const b of T.B) { b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; b.z = (b.z0 + b.z1) / 2; b.R = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2 + b.r; b.see = see(this.kinds[b.k], b.sz); T.see = Math.max(T.see, b.see); T.y0 = Math.min(T.y0, b.y0 - b.r); T.y1 = Math.max(T.y1, b.y1 + b.r); }
     }
   }
+  // i 番目の置き物（行列から起こす。1個ずつの記録は持たない）
+  at(i, t) { const o = i * 16, m = this.mat, s = Math.hypot(m[o], m[o + 1], m[o + 2]); return { x: (t % NT) * TILE - HALF + m[o + 12], y: m[o + 13], z: (t / NT | 0) * TILE - HALF + m[o + 14], s, k: this.kd[i], fl: this.fl[i], m: m.subarray(o, o + 12) }; }
+  get rec() { const L = []; for (let t = 0; t < NT * NT; t++) for (let i = this.off[t]; i < this.off[t + 1]; i++) L.push(this.at(i, t)); return L; }
   // 当たりを組み立てる
   // 1つの区画を途中で区切れるようにして、1コマの時間を守る。終わるまで loaded は false
-  wake(t, until) { let L = this.live.get(t); if (!L) this.live.set(t, L = { t, keys: [], i: this.off[t], ok: false }); const end = this.off[t + 1]; while (L.i < end) { for (let n = 0; n < 12 && L.i < end; n++) { const r = this.rec[L.i++]; if (!(r.fl & 2)) this.solid(this.kinds[r.k], r, t, L.keys); } if (performance.now() > until) break; } return L.ok = L.i >= end; }
+  wake(t, until) { let L = this.live.get(t); if (!L) this.live.set(t, L = { t, keys: [], i: this.off[t], ok: false }); const end = this.off[t + 1]; while (L.i < end) { for (let n = 0; n < 12 && L.i < end; n++) { const i = L.i++; if (!(this.fl[i] & 2)) { const r = this.at(i, t); this.solid(this.kinds[r.k], r, t, L.keys); } } if (performance.now() > until) break; } return L.ok = L.i >= end; }
   solid(name, r, own, keys) {
     const d = this.kit[name]; if (!d) return; const m = r.m, S = r.s, C = m[0] / S, D = m[8] / S, l = Math.hypot(C, D) || 1, c = C / l, s = D / l, tide = r.fl & 12;
     for (const q of d.col) { if (q.min && S < q.min) continue; const cx = (q.x ?? 0) * S, cz = (q.z ?? 0) * S, o = { x: r.x + cx * c + cz * s, z: r.z - cx * s + cz * c, top: r.y + (q.h ?? 9) * S, bot: r.y + (q.b ?? -3) * S, thin: q.thin, tide, own }; let R; if (q.r) R = o.r = q.r * S; else { const a = q.a ?? 0, ca = Math.cos(a), sa = Math.sin(a); o.w = q.w * S; o.l = q.l * S; o.c = c * ca - s * sa; o.s = s * ca + c * sa; R = Math.hypot(o.w, o.l); o.R2 = (R + 2) ** 2; } this.grid.add('c', o, R, keys); }

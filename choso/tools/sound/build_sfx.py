@@ -156,7 +156,7 @@ def impact():
         h = np.clip((6 - st) / 16, 0, 1)  # 0軽い..1重い
         body = lambda i: (thump(R, 150 - 80 * h, 58 - 24 * h, .22 + .35 * h, .14 + .3 * h), -13 + 9 * h); down = -2 - 5 * h
         # 肉：最初に刃の当たり（鋭さ）、すぐ下に体の重さ、遅れて濡れた音。続く布と骨
-        put('impact', 'flesh_' + w, [lay((norm(ps(head(pick(meat, i)), down * .5)), 0), (norm(single(ps(head(pick(hp_, i * 5 + int(10 * h))), down))), -3 + 2 * h), body(i), (norm(single(ps(head(pick(rv, i * 3 + int(4 * h))), -1))), -9 + 3 * sharp, .008), (norm(eq(single(ps(head(pick(spl, i)), down * .4)), hp=250)), -12, .028), (norm(single(head(pick(bone, i + int(6 * h))))), -15 + 8 * h, .012)) for i in range(4)], -10 + 2 * h, .45 + .4 * h, .15)
+        put('impact', 'flesh_' + w, [decay(lay((norm(ps(head(pick(meat, i)), down * .5)), 0), (norm(single(ps(head(pick(hp_, i * 5 + int(10 * h))), down))), -3 + 2 * h), body(i), (norm(single(ps(head(pick(rv, i * 3 + int(4 * h))), -1))), -9 + 3 * sharp, .008), (norm(eq(single(ps(head(pick(spl, i)), down * .4)), hp=250)), -12, .028), (norm(single(head(pick(bone, i + int(6 * h))))), -15 + 8 * h, .012)), .5 + .3 * h, .16 + .12 * h) for i in range(4)], -10 + 2 * h, .45 + .4 * h, .15)
         put('impact', 'metal_' + w, [lay((norm(ps(head(pick(clash, i * 4 + 3)), -5 * h)), -1), (norm(decay(ps(head(pick(pan, i * 5 + int(9 * h))), -8 * h), .5 + .8 * h)), -5 + 4 * h), (norm(decay(ps(head(pick(anv if h < .6 else brk, i + 3)), -4 * h), .7)), -14 + 6 * h), body(i)) for i in range(4)], -11 + 2 * h, .8 + .6 * h, .3)
         put('impact', 'stone_' + w, [lay((norm(ps(head(STONE(i)), down * .6 + i - 1)), 0), (norm(ps(head(pick(rock, i)), down * .5)), -4), (norm(decay(eq(ps(head(pick(clash, i * 3)), -2), hp=1500), .25)), -9 - (10 if not sharp else 0)), body(i), (norm(eq(pick(fall, i), hp=300)), -20 + 7 * h, .09)) for i in range(4)], -12 + 2 * h, .6 + .6 * h, .25)
         put('impact', 'wood_' + w, [lay((norm(single(ps(head(pick(wh, i)), down * .5))), 0), (norm(single(ps(head(pick(wood, i * 7 + int(8 * h))), down * .5))), -5 + 3 * h, .004), body(i)) for i in range(4)], -12 + 2 * h, .6 + .4 * h, .2)
@@ -238,6 +238,26 @@ def work():  # 住人の手仕事と、村の息。拍は動きの側が持つ�
     put('work', 'net_hum', [HUM(i, 5.2, f) for i, f in enumerate((196, 174.6, 220))], -30, 5.2, 1.4, keep=True)
     wv = WAVES(); put('work', 'under_wave', [lay((norm(eq(ps(pick(wv, i), -5), lp=520)), 0), (norm(modal(62 + 6 * i, [(1, 1, .9), (1.9, .4, .5)], 1.6)), -9, .35)) for i in range(4)], -22, 3.4, 1.2, keep=True)
     put('work', 'gull', [GULL(i, c, b) for i, (c, b) in enumerate(((1, 900), (3, 860), (4, 940), (2, 820), (5, 900)))], -24, None, .08, keep=True)
+def village():  # 忘れ村の家ごとの仕事と水（docs/regions/mura.md 4章）。組は work に入れる
+    wh = hits('wood hammering', 8); lo = hits('low hammering', 6); cl = CLAP(); sw = [s('swish-bamboo-stick-weapon-swhoshes', f'swosh-{i:02d}') for i in (11, 12, 15, 17)]; ru = RUSTLE(); fl = s('waterflow-sound', '*'); big = [head(s('water-splash-and-sand-footsteps', f'splash{k}_0')) for k in (1, 2)]
+    hollow = lambda f, i: modal(f + 9 * i, [(1, 1, .16), (1.48, .7, .12), (2.3, .5, .08), (3.4, .25, .05)], .35)
+    put('work', 'loom', [lay((norm(fade(eq(ps(sw[i], -2), hp=300, lp=4200), .24, .08)), -9), (norm(ps(head(pick(cl, i), .3), -3)), -2, .46), (norm(hollow(165, i)), -4, .461), (norm(ps(head(pick(cl, i + 1), .3), -4)), 0, .80), (norm(hollow(158, i)), -3, .801)) for i in range(4)], -19, 1.3, .3)  # 杼が走り、筬を二度
+    put('work', 'mallet', [lay((norm(ps(head(pick(wh, i + 2), .3), 3)), -4), (norm(hollow(236, i)), 0), (norm(ps(head(pick(cl, i), .3), 1)), -6)) for i in range(5)], -18, .5, .25)  # 舟底を詰める木槌。父の槌より軽く、鉄の音が無い
+    put('work', 'bellows', [lay((norm(eq(noise(R, 1.0), hp=90, lp=900) * np.sin(np.linspace(0, np.pi, SR)) ** 1.6), 0), (norm(eq(noise(R, 1.0), hp=1200, lp=5000) * np.sin(np.linspace(0, np.pi, SR)) ** 3), -13), (norm(ps(CREAK(.4 + .8 * i, .5), -3)), -12, .04)) for i in range(3)], -21, 1.05, .3, keep=True)
+    key = [x for i in (3, 5, 8, 11, 14) for x in [hits('jingle', 6, .5)[i % 6 if len(hits('jingle', 6, .5)) > i % 6 else 0]]]; put('work', 'keys', [eq(ps(key[i], 2 + i % 3), hp=900) for i in range(5)], -26, .5, .25)
+    dish = ss('100-cc0-sfx', 'dishes_0*'); put('work', 'bowl', [lay((norm(ps(head(pick(cl, i + 2), .3), 5)), -2), (norm(modal(520 + 40 * i, [(1, 1, .07), (2.7, .4, .04)], .16)), -4), (norm(eq(ps(head(pick(dish, i), .3), -5), lp=3500)), -15)) for i in range(4)], -26, .3, .15)
+    put('work', 'tag', [lay((norm(ps(head(pick(cl, i), .3), 9)), 0), (norm(modal(1480 + 110 * i, [(1, 1, .04), (1.8, .5, .03)], .1)), -5)) for i in range(4)], -27, .2, .1)
+    put('work', 'thread', [fade(eq(ps(pick(ru, i), 5), hp=1500, lp=9000)[:int(.5 * SR)], None, .2, .1) for i in range(3)], -34, .5, .2, keep=True)
+    put('work', 'boards', [lay((norm(eq(ps(head(pick(lo, i), .3), -2), lp=900)), 0), (norm(ps(CREAK(.3 + .7 * i, .7), -4)), -6, .05)) for i in range(4)], -22, .9, .3)
+    put('work', 'fish', [lay((norm(eq(ps(head(pick(ru, i), .3), -3), hp=300, lp=5000)), 0), (norm(ps(head(pick(cl, i), .3), 3)), -12, .16)) for i in range(3)], -29, .5, .2)
+    # 沢と小滝：実録の流れを芯に、落ちる水の塊（計算）と岩の窪みの泡を足す。4.4秒ずつ重ねて途切れさせない
+    def water(i, lp, tilt, drops, body): x = fl[int((.2 + i * .35) * SR):][:int(4.4 * SR)]; x = np.resize(x, int(4.4 * SR)); g = np.random.default_rng(300 + i); m = np.interp(np.arange(len(x)) / SR, np.linspace(0, 4.4, 60), g.lognormal(0, .28, 60)); return fade(lay((norm(eq(x, hp=140, lp=lp, shelf=(2500, tilt))), 0), (norm(eq(noise(g, 4.4), hp=body[0], lp=body[1]) * m), body[2]), *[(norm(eq(ps(bub_(k % 2), g.uniform(-9, 5)), lp=3200)), g.uniform(-19, -10), g.uniform(.1, 4.0)) for k in range(drops)])[:int(4.4 * SR)], None, 1., 1.)
+    put('work', 'fall', [water(i, 9000, -5, 10, (90, 1500, -3)) for i in range(4)], -22, 4.4, 1., keep=True); put('work', 'brook', [water(i, 5200, -8, 20, (200, 900, -12)) for i in range(4)], -27, 4.4, 1., keep=True)
+    # 戸の内側から、一度だけ、弱く三度。拳でなく、力の無い手
+    kn = lambda i, g: lay((norm(eq(ps(head(pick(lo, i), .4), 1), lp=700)), 0), (norm(hollow(118, i % 2)), -3), (norm(eq(ps(head(pick(cl, i), .3), -8), lp=1100)), -10)) * g
+    k3 = np.zeros(int(3.4 * SR), np.float32)
+    for t, i, g in ((.05, 0, .8), (.98, 1, 1.), (2.12, 2, .55)): x = kn(i, g)[:int(1.1 * SR)]; a_ = int(t * SR); k3[a_:a_ + len(x)] += x[:len(k3) - a_]
+    put('work', 'knock_in', [k3], -26, 3.4, .5, keep=True)
 if __name__ == '__main__':
-    G = dict(work=work, step=step, foley=foley, swing=swing, impact=impact, guard=guard, water=water, world=world)
-    for g in sys.argv[1:] or G: SRC.clear(); G[g](); json.dump(sorted(SRC), open(f'{OUT}/{g}/src.json', 'w')); print(g, REG.get(g))
+    G = dict(village=village, work=work, step=step, foley=foley, swing=swing, impact=impact, guard=guard, water=water, world=world)
+    for g in sys.argv[1:] or G: SRC.clear(); G[g](); json.dump(sorted(SRC), open(f'{OUT}/{g}/src.json' if g != 'village' else f'{OUT}/work/src_village.json', 'w')); print(g, REG.get(g))

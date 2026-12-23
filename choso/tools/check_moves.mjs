@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 const G = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game');
 registerHooks({ resolve: (s, c, n) => s === 'three' ? { url: pathToFileURL(G + '/vendor/three.module.js').href, shortCircuit: true, format: 'module' } : n(s, c), load: (u, c, n) => u.endsWith('.js') && u.startsWith('file:') ? n(u, { ...c, format: 'module' }) : n(u, c) });
-const { MF, STF, COMBOS, PLAYER_EXTRA } = await import(pathToFileURL(G + '/js/moves_foes.js').href);
+const { MF, STF, COMBOS, PLAYER_EXTRA } = await import(pathToFileURL(G + '/js/moves_foes.js').href); await import(pathToFileURL(G + '/js/moves_life.js').href);
 const R = {
   WIND: .80,     // 初手：技の始まりから最初の判定まで（予告 pre を含む）
   FOLLOW: .50,   // 続き技と二段目：前の判定が終わってから次の判定まで
@@ -39,7 +39,7 @@ function clipRules(n, c, st, lastInCombo, bad = fail) {
 }
 for (const [kind, L] of Object.entries(COMBOS)) {
   const ends = new Set(L.map(o => o.c[o.c.length - 1])), all = [...new Set(L.flatMap(o => o.c))]; if (kind === 'diver') { all.push('d_rise'); ends.add('d_rise'); }
-  for (const n of all) if (!MF[n]) fail(kind, `技 ${n} が無い`); else clipRules(n, MF[n], STF[kind], ends.has(n));
+  for (const n of all) if (!MF[n]) fail(kind, `技 ${n} が無い`); else { clipRules(n, MF[n], STF[kind], ends.has(n)); if (MF[n].hit && !'hvtb'.includes(MF[n].dir ?? '?') || MF[n].hit2 && !MF[n].dir2) fail(kind, `技 ${n} に刃の向き（h v t b）が無い`); }
   for (const o of L) { if (o.c.length > 3) fail(kind, `連続技が長い ${o.c}`); if (MF[o.c[0]].follow) fail(kind, `続き技 ${o.c[0]} が初手に来る`); for (let i = 1; i < o.c.length; i++) { const a = MF[o.c[i - 1]], b = MF[o.c[i]]; if (a.chain === undefined) { fail(kind, `${o.c[i - 1]} に chain が無い`); continue; } const e = events(a), g = a.chain + events(b)[0].s - Math.max(...e.map(x => x.e)); if (g < R.FOLLOW) fail(kind, `${o.c[i - 1]}→${o.c[i]} の間 ${g.toFixed(2)}s`); } if (!(o.far > o.near)) fail(kind, `間合いが逆 ${o.c}`); }
   // 同じに見える溜めで、出る時刻だけ違う技を禁じる
   const at = all.filter(n => MF[n] && events(MF[n]).length); for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) { const A = MF[at[i]], B = MF[at[j]], q = dist(apex(A), apex(B)), t = Math.abs(events(A)[0].s - events(B)[0].s); if (q < R.SAME && t > R.SAMET) fail(kind, `${at[i]} と ${at[j]} は溜めが見分けられない（形の差 ${q.toFixed(2)}、時間差 ${t.toFixed(2)}s）`); }

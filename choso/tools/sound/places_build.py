@@ -9,7 +9,11 @@ for r in ('shima', 'shio'):
         for v in x.get('vignettes', []): V[v['id']] = dict(p=(x['x'] + v['x'], x['z'] + v['z']), B=[q for q in B if q[3] == v['id']] or [q for q in B if math.dist(q[1:3], (x['x'] + v['x'], x['z'] + v['z'])) < v['r']], F=V[x['id']]['F'])
 out, lost = [], []
 for s in D['places']['spots']:
-    s = dict(s); at, m, role = s.pop('at'), s.pop('m', None), s.pop('role', None); v = V.get(at); q = None
+    s = dict(s)
+    if s.get('wait'):  # まだ立っていない場所。物が本番に入ったら places.on に名を足す
+        if s['wait'] in D['places'].get('on', []): s.pop('wait'); out.append(s)
+        continue
+    at, m, role = s.pop('at'), s.pop('m', None), s.pop('role', None); v = V.get(at); q = None
     if v: q = v['p'] if not m and not role else next(((x, z) for r, x, z in v['F'] if role in r), None) if role else next(((x, z) for k in m.split('|') for n, x, z, _ in v['B'] if n.startswith(k)), None)
     if not q: lost.append(f'{s["id"]}（{at} / {m or role}）'); continue
     out.append({**s, 'x': round(q[0], 1), 'z': round(q[1], 1)})

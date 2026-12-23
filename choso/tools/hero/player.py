@@ -73,6 +73,14 @@ def hood_grid(b,off=.030,nu=112,nv=84,open_=(.074,.118),full=1.10,hem=1.415,seed
     sew+=[(m[-1,i],m[-1,nu-1-i]) for i in range(nu//2)]
     for i in range(nu//2): G[-1,i]=G[-1,nu-1-i]=(G[-1,i]+G[-1,nu-1-i])/2
     return G,sew,v,u
+def star(G,v0=.50,sg=.15,c=(0,1.690,-.012)):
+    """頭巾の後ろ半分の折れ込みを消す：頭の中心からの距離を、方向の近い点どうしで均す。縫い目が終わる後頭の真ん中に強く、ほかは襞を残すため弱く（顔の縁と襟は触らない）"""
+    nv,nu=G.shape[:2]; v=np.linspace(0,1,nv)[:,None]; c=np.array(c); w=ss(v0,v0+.10,v)*ss(.045,-.015,G[...,2])*(.18+.82*ss(.075,.030,np.abs(G[...,0]))*ss(1.76,1.72,G[...,1])); X=G-c
+    Y=X.copy()
+    for _ in range(40): # 方向の詰まりも、行と列でほどく（縫い目の最後の行は動かさない）
+        Z=Y.copy(); Z[1:-1]=.5*Y[1:-1]+.25*(Y[2:]+Y[:-2]); Z2=Z.copy(); Z2[:,1:-1]=.5*Z[:,1:-1]+.25*(Z[:,2:]+Z[:,:-2]); Y=Y+(Z2-Y)*w[...,None]
+    d=nz(Y); r=np.linalg.norm(X,axis=-1); k=np.broadcast_to(v>.42,r.shape); D0=nz(X)[k]; r0=r[k]; A=np.linalg.norm(np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0)),axis=-1)[k]+1e-9
+    W=np.exp(-2*(1-d.reshape(-1,3)@D0.T)/(2*sg*sg)*1.)*A; rs=((W@r0)/W.sum(1)).reshape(nv,nu); return G+(c+d*rs[...,None]-G)*w[...,None]
 def hood_w(P):
     W=np.zeros((len(P),len(BONES)),np.float32); B=BONES.index; h=ss(1.525,1.64,P[:,1]); x=P[:,0]; o=ss(.150,.228,np.abs(x))*(1-h)*ss(1.40,1.455,P[:,1]); W[:,B('head')]=h*.9; W[:,B('neck')]=h*.1+(1-h)*ss(1.47,1.54,P[:,1])*.5; r=1-W.sum(1)
     W[:,B('chest')]=r*(1-o*.88)
@@ -118,7 +126,7 @@ def cloths(K,b,T):
     J=K.J; co=cols(K,b,('cop','lam','breast','back','skull','visor','brow','gor','piv'),True,(1.2,1.9))
     hf=lambda u:-.030*np.exp(-((u-.5)/.20)**2)+.013*np.sin(u*37)+.012*np.sin(u*91+1)+.009*np.sin(u*173+2)-.020*np.exp(-((np.minimum(u,1-u))/.05)**2)
     G,sew,v,u=hood_grid(b,hemf=hf); pin=np.zeros(G.shape[:2]); e=np.minimum(u,1-u); pin[:]=np.maximum((ss(.80,.97,v)[:,None]*ss(.12,0,e)[None])*.6,.45*(ss(.28,.36,v)*ss(.60,.50,v))[:,None]*(.45+.55*ss(.16,.03,e))[None])
-    G=drape(G,co,pin,sew=sew,bend=2.6,gap=.0120,fin=(.52,24),tag='h6')
+    G=drape(G,co,pin,sew=sew,bend=2.6,gap=.0120,fin=(.52,24),tag='h6'); G=star(G)
     d=sheet(K,'hood','wool',None,45,33,hood_w,G=G,roll=dict(u0=.0022,u1=.0022),rims=('v0','u0','u1'),t=.0026,lip=.02,disp=cloth_disp(5),V=np.r_[np.linspace(0,1,33)],dens=1.2)
     # 鎖の裾
     G,u,v=skirt_grid(T['tor'],1.05,.80,.0095,.036,0,0,97,28,lambda u:.03*np.sin(u*17),waves=8,amp=.007,seed=1); G[:,-1]=G[:,0]

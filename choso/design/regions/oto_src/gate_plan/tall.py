@@ -6,7 +6,8 @@ Z_=np.load('/home/user/project_CLEF/choso/build/world.npz'); h0=Z_['h'].astype('
 XG,ZG=np.meshgrid(ax,ax); ro=np.asarray(Image.fromarray((reg.argmax(-1)==2).astype('u1')*255).resize((M,M))).astype('f4')/255
 rad=np.hypot((XG+60)/690,(ZG-150)/640); w=np.clip((1.12-rad)/.14,0,1)*ro
 hc=h0.copy(); q_=(rad<1.)&(np.abs(XG+60)<640)&(ZG>-420)&(ZG<760); own_h=_t.at(XG[q_],ZG[q_]); u_=np.clip((.93-rad[q_])/.1,0,1); hc[q_]=own_h*u_+h0[q_]*(1-u_)   # 都の中は、彫り直しの前の段（都の軸に新しい岩を立てない）
-h1=h0*(1-w)+F(hc)*w; h1=h1.astype('f4')
+LIFT=h0[int((20+2560)/ST),int((-60+2560)/ST)]>220      # 生成器がもう高くした後なら、そのまま使う
+h1=(h0 if LIFT else h0*(1-w)+F(hc)*w).astype('f4')
 def at(H_,x,z): 
     i=np.clip((np.asarray(z)+2560)/ST,0,M-1.01); j=np.clip((np.asarray(x)+2560)/ST,0,M-1.01); a=i.astype(int); b=j.astype(int); u=i-a; v=j-b; return (H_[a,b]*(1-v)+H_[a,b+1]*v)*(1-u)+(H_[a+1,b]*(1-v)+H_[a+1,b+1]*v)*u
 TA=[('大鐘楼',-60,20,202,'潮を呼び、退かせる鐘を打つ','海側の一面だけ、下から上まで白く塩を吹く','まっすぐな一本'),
