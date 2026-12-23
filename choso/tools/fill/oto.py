@@ -2,7 +2,7 @@
 import math
 from okbase import scene,LURE,MORE,PI
 O='oto'
-LURE.update(toi_ore='崖ぎわに立ち残った水道橋の一連と、落ちる水の光',ishi_hiki='坂の途中で止まった大石と、号令の旗',kubi_zou='石を割る音と、首の無い台座',hitsugi_retsu='坂に並ぶ棺の列と、その頭の灯',shio_batake='白い段々の畑と、回る鴉',mizu_arasoi='水路を挟んで向き合う二色の旗',kane_ware='坂に散った大鐘と、煙',inu_zuka='枯れ木の下の塚を、輪になって回る影',nedoko='長屋の前を、行ったり来たりする灯',nuke_ana='石垣の下で動く火',arai_nuno='坂を流れる長い布と、灯の柱',tori_no_ki='鳥籠の下がった木と、舞う鴉',gareba='土の中から突き出た屋根と、舞う鴉',nige_ato='坂の上で輪を描く鴉',sekisho='道を塞ぐ跳ね棒と、関の灯',kao_nashi='太く昇る煙と、舞う灰',hashira_tate='傾いて立つ大柱',mizu_gura='甕の割れる音と、灯の柱',torikumi='割れかけた大岩と、石を打つ音',gake_hokora='崖の中ほどで、はためく布',miharashi='高い小屋と、旗',kago_ochi='谷底の壊れた籠と、鎖の柱',nagasare_ya='岩に引っ掛かって傾いた家',kubikiri='一人だけ立つ大男と、舞う鴉',tsuna_oroshi='段の上から下へ張られた長い綱',chaya='坂の茶店の煙',gaikotsu_nimotsu='道の上で舞う鴉と、傾いた荷車',nobori_retsu='坂を登っていく灯',yomi_ishi='擁壁の下の灯と、石を打つ音')
+LURE.update(toi_ore='崖ぎわに立ち残った水道橋の一連と、落ちる水の光',ishi_hiki='坂の途中で止まった大石と、号令の旗',kubi_zou='石を割る音と、首の無い台座',hitsugi_retsu='坂に並ぶ棺の列と、その頭の灯',shio_batake='白い段々の畑と、回る鴉',mizu_arasoi='水路を挟んで向き合う二色の旗',kane_ware='坂に散った大鐘と、煙',inu_zuka='枯れ木の下の塚を、輪になって回る影',nedoko='長屋の前を、行ったり来たりする灯',nuke_ana='石垣の下で動く火',arai_nuno='坂を流れる長い布と、灯の柱',tori_no_ki='鳥籠の下がった木と、舞う鴉',gareba='土の中から突き出た屋根と、舞う鴉',nige_ato='坂の上へ点々と続く灯と、輪を描く鴉',sekisho='道を塞ぐ跳ね棒と、関の灯',kao_nashi='太く昇る煙と、舞う灰',hashira_tate='傾いて立つ大柱',mizu_gura='甕の割れる音と、灯の柱',torikumi='割れかけた大岩と、石を打つ音',gake_hokora='崖の中ほどで、はためく布',miharashi='高い小屋と、旗',kago_ochi='谷底の壊れた籠と、鎖の柱',nagasare_ya='岩に引っ掛かって傾いた家',kubikiri='一人だけ立つ大男と、舞う鴉',tsuna_oroshi='段の上から下へ張られた長い綱',chaya='坂の茶店の煙',gaikotsu_nimotsu='道の上で舞う鴉と、傾いた荷車',nobori_retsu='坂を登っていく灯',yomi_ishi='擁壁の下の灯と、石を打つ音')
 MORE.update(toi_ore=['水番への払い','樋の釘袋','苔の下の銭'],ishi_hiki=['曳き賃の残り','綱元の割り符','汗止めの布銭'],kubi_zou=['像の目の石','石屋の手間賃','鼻から出た金'],hitsugi_retsu=['席取りの包み','白い手袋の銭','棺番の心付け'],shio_batake=['畦の下の壺','最後の種代','地代の袋'],mizu_arasoi=['割れた水札','板番の小銭','上の段の詫び金'],kane_ware=['送り状の銭','鐘師の前金','舌の無い小鐘'],inu_zuka=['帽子の裏の銭','首輪の札','革の切れ端'],nedoko=['七番の貯え','三番の貯え','十二番の貯え'],nuke_ana=['匙の束','土に埋めた袋','抜けた石の裏'],arai_nuno=['小さい袖','洗い賃','桶の底の環'],tori_no_ki=['蝋の耳栓','籠の鍵','鳥の爪の環'],gareba=['棟木の銭','仏の代わりの石','行李の底'],nige_ato=['鳴らない鈴','縫い込んだ銭','赤子の匙'],sekisho=['没収の指輪','通行料の箱','関守の袖の下'],kao_nashi=['焼け残りの名札','溶けた印','帳面の留め金'],hashira_tate=['柱の下の銭','石工の誓い札','縄の結び賃'],mizu_gura=['甕の底の指輪','口止めの銭','甕焼きの印'],torikumi=['岩の芯の晶','矢の代金','割れ目の銀'],gake_hokora=['石工の下げ振り','供えの銀','布に包んだ歯'],miharashi=['綱渡しの笛','矢羽の束','見張りの夜食代'],kago_ochi=['籠番の刻み棒','鎖の輪の銀','乗り賃の袋'],nagasare_ya=['濡れた行李','柱に隠した銭','仏壇の金具'],kubikiri=['断った舟の鈴','砥石の下の銀','名の無い纜'],tsuna_oroshi=['荷札の束','滑車の銀','綱元の取り分'],chaya=['払われた銭','四つ目の席の銭','急須の中の指輪'],gaikotsu_nimotsu=['封をした荷','荷主の割り符','鞍の下の銀'],nobori_retsu=['擦り減った天秤棒','灯の芯の銀','足袋の中の銭'],yomi_ishi=['名のある石','彫り賃','隠し名の札'])
 @scene('toi_ore',O,'水道橋の一連だけが立ち残り、水運びはまだ、落ちた樋の切れ目へ桶の水を注いでいる','登る','樋の上に置き忘れた銭',13,(0,.27),'down')
 def _(S):
@@ -11,13 +11,14 @@ def _(S):
     S.job('water',0,0,path=[(6.5,9.5,.3),(3.6,.8,3.1)],role='落ちた樋へ水を注ぎ続ける')
     S.job('watch',-5,1.5,0,who='spear',r=2.6,role='水番') if S.yes(.5) else S.job('sit',-4.4,3.2,1.2,role='注ぐ順を待つ')
     S.item(1.4,-4.6,110,'樋に残った銭','水と一緒に流した、上の段への払い。')
-@scene('ishi_hiki',O,'大石を載せた橇の綱が切れ、曳き手は綱の形に倒れたまま。頭だけがまだ号令の位置に立つ','戦う','頭の持つ曳き賃',16,(.03,.3),'up')
+@scene('ishi_hiki',O,'大石を載せた橇の綱が切れ、曳き手は綱の形に倒れたまま。頭だけがまだ号令の位置に立つ','くさびを抜き、大石を坂の下の者へ滑らせる','頭の持つ曳き賃',19,(.03,.3),'up')
 def _(S):
-    S.add('sledge',0,0,0,1.35,keep=1); S.add('boulder_a',0,-.3,.4,1.05,y=S.h(0,0)+.5); S.add('wedge',1.5,-1.4); S.row('log_a',0,-2.6,0,-6.8,4,0,.75,skip=0,ja=.3)
+    S.add('sledge',0,0,0,1.35,keep=1); S.pour('boulder',[(0,-1.2),(S.j(1),-8),(S.j(2),-17)],(2.2,-1.6),1.5) or S.add('boulder_a',0,-.3,.4,1.05,y=S.h(0,0)+.5); S.add('wedge',1.5,-1.4); S.row('log_a',0,-2.6,0,-6.8,4,0,.75,skip=0,ja=.3)
     for s_ in(-1,1): S.add('rope_line',s_*.7,4.2,s_*.12); S.row(['bones','bones','helmet','kutsu'],s_*1.3,4,s_*1.9,11,4,skip=.2)
     S.add('rope_tangle',.2,7.5); S.add('mooring_post',-3.4,-3.2,0,1.4); S.life('flag',-3.4,-3.2,y=4.4,w=.7,h=1.9,c=S.ch([.45,.14,.1],[.5,.42,.2],[.2,.24,.3])); S.add('oars_lean',-3.4,-3.2)
     S.job('watch',2.6,1.2,2.8,who='elite',r=2.4,role='号令の位置に立つ頭'); S.job('loot',-1.6,6.8,2.6,role='倒れた曳き手を漁る')
     if S.yes(.6): S.job('loot',1.4,9,-1.2,role='倒れた曳き手を漁る')
+    S.job('sit',-.8,-11,.2,who='spear',role='石の下で、次の曳き手を待つ'); S.add('campfire',.4,-12.4)
     S.life('crow',0,8,n=4,r=4); S.item(2.8,-1.6,150,'曳き賃の札','「七十人で一日。着かぬ日は無し」')
 @scene('kubi_zou',O,'倒した像の首だけを運び出す途中。石を割る音は、顔を消すために続いている','奪う','像の口に隠した物',14,(0,.2))
 def _(S):
@@ -35,6 +36,7 @@ def _(S):
     S.item(-1.5,n*3.1-5,140,'餞別の包み','「先に着いたら、席を取っておいて」')
 @scene('shio_batake',O,'水が来なくなり、塩の上がった段々の畑。鍬を持つ者は、もう石しか出ない土を返す','崩れた畦を伝って戦う','畦の下の壺',16,(.1,.4),'down')
 def _(S):
+    if S.s.slope<12: S.dai(0,-9.5,7,2.6,1.6); S.dai(0,-2.6,7.4,1.3,1.6)   # 平らな土地では、自分で段を起こす
     for k in range(3):
         v=-7+k*6.5
         for i in range(4): S.add(S.ch('wall_dry','wall_dry','rubble_wall','wall_dry_end'),-6.2+i*3.5,v+S.j(.35),S.j(.08),flat=.9) if S.yes(.85) else None
@@ -42,9 +44,9 @@ def _(S):
     S.add('scarecrow_net',S.j(5),1.8,S.j(1)); S.add('salt_crust',2,-2.6,.4); S.add('salt_crust',-3.4,4,.4); S.add('soil_mound',4,4.4); S.add('jar_broken',4.8,5.6)
     S.job('dig',-1.8,3.6,.4,role='石しか出ない土を返す'); S.job('dig',3.4,-3.4,2.8,role='石しか出ない土を返す') if S.yes(.5) else None; S.job('watch',6.2,-7.8,0,who='spear',role='畑の番') if S.yes(.5) else S.foe('hound',5.5,-1.5,1,role='畦を駆ける番犬')
     S.life('crow',0,0,n=6,fly=1,R=9,up=11); S.item(5.6,4.4,90,'種の残り','三つだけ、まだ生きている。')
-@scene('mizu_arasoi',O,'一枚の堰板を挟み、上の段と下の段の者が刺し違えた。生き残りは今も、板の両側を見張る','挟まれて戦う','堰板の下の水札',14,(0,.32),'down')
+@scene('mizu_arasoi',O,'一枚の堰板を挟み、上の段と下の段の者が刺し違えた。生き残りは今も、板の両側を見張る','堰の梃子を引き、下の者を水で流す','堰板の下の水札',15,(0,.32),'down')
 def _(S):
-    S.shelf(4); S.add('sluice_board',0,0,0,1.25,keep=1); S.life('flow',0,0,pts=[(0,-11),(.6,-5),(0,-.4)],w=.8,deep=.10); S.row('stakes_row',-1.8,-3,-1.6,-9,3,1.57,.8); S.add('gabion',2,-.4); S.add('gabion',-2.2,-.2)
+    S.shelf(4); S.add('sluice_board',0,0,0,1.25,keep=1); S.life('flow',0,0,pts=[(0,-11),(.6,-5),(0,-.4)],w=.8,deep=.10); S.row('stakes_row',-1.8,-3,-1.6,-9,3,1.57,.8); S.pour('water',[(0,-10),(.3,-4),(-.2,2),(.6,10)],(2.6,-4.2),1.,shots=3,sec=2); S.add('gabion',2,-.4); S.add('gabion',-2.2,-.2)
     for s_,v,c in((-1,-4.5,[.42,.12,.1]),(1,4.2,[.18,.24,.36])):
         S.litter(['bones','shield_broken','helm_spear','arrows_ground'],s_*2,v,3,4); S.add('barricade',s_*4,v+s_*-1.2,S.j(.3)+(0 if v<0 else 3.14),.8); S.life('flag',s_*4.6,v+s_*1.4,y=3.6,w=.6,h=1.7,c=c); S.add('mooring_post',s_*4.6,v+s_*1.4,0,2.2)
     S.job('watch',-2.6,-5.6,0,who='spear',role='上の段の見張り'); S.job('watch',2.8,5.6,3.1,who='spear',role='下の段の見張り'); S.foe('knight',.6,2.2,3.14,role='堰板を支える') if S.yes(.45) else S.job('loot',1.6,3.2,.4,role='倒れた者を漁る')
@@ -94,11 +96,11 @@ def _(S):
     S.shelf(5); S.add('tile_roof_sunk',0,0,S.j(.4),1.,sink=S.ch(.3,.8),rz=S.ch(.10,-.12),flat=.9,keep=1); S.litter(['boulder_e','boulder_d','slab_a','rubble_small','boulder_b'],0,-5.5,6,9); S.litter(['log_a','branch_1','plank_single','slab_a'],2,5.6,5,6); S.add('roots_a',-6,-4.5,.4); S.add('ladder_fallen',4.8,3.4,1.); S.add('chair_broken',3.2,5); S.add('cradle',-5,4)
     S.job('dig',-3.,5.2,3.2,role='中の者を掘り出す'); S.job('dig',5.2,2.4,3.9,role='中の者を掘り出す') if S.yes(.5) else None; S.job('watch',1.4,8,0,who='spear',role='掘る者の見張り') if S.yes(.5) else S.foe('gutterbeast',-1,7.4,3.1,role='崩れた段をうろつく')
     S.life('crow',0,0,n=5,fly=1,R=7,up=10); S.item(0,1.2,130,'屋根裏の手鏡','割れていない。')
-@scene('nige_ato',O,'追う者と逃げた者の一夜。捨てた荷が、靴、桶、赤子の布の順に、坂の上へ続く','跡を辿る','最後まで捨てなかった物',18,(.03,.42),'up')
+@scene('nige_ato',O,'追う者と逃げた者の一夜。捨てた荷が、靴、桶、赤子の布の順に、坂の上へ続く。追っ手は、灯の足もとに吊り上げの罠を置いて回った','追っ手を、追っ手の罠へ誘う','最後まで捨てなかった物',18,(.03,.42),'up')
 def _(S):
     Q=['trunk','oke_2','kutsu_2','moufu','wan_fuse','clothes_small','stick','omocha_kuwa','ribbon']
     for i,m in enumerate(Q): S.add(m,math.sin(i*1.1)*2.4,-10+i*2.6)
-    S.add('bones',1.4,12.4); S.add('cradle',.2,13.8,.4); S.add('boulder_c',-2.2,14.8,.4,1.3); S.job('march',0,0,path=[(1.8,-11),(-1.2,-4),(1.6,3),(-.4,9.5,1)],who='axe',sp=1.0,role='跡を辿る追っ手'); S.foe('hound',2.4,-8,0,path=[(2.4,-8),(-1,-1),(1.6,6)],role='先を嗅ぐ')
+    S.add('lantern_post',3.4,-3.8,.4,keep=1); S.light(3.4,-3.8,2.9,10); S.add('lantern_post',-3.6,5.8,2.6); S.light(-3.6,5.8,2.9,10); S.add('lantern_post',3.8,11.2,.4); S.light(3.8,11.2,2.9,10); S.add('barricade',-3.2,-4.4,.4,.9); S.add('stakes_row',3.6,4.4,1.3); S.mech('snare',2.2,-3.4,r=.8,up=6); S.mech('snare',-2.4,5.2,r=.8,up=6); S.mech('snare',2.6,10.6,r=.8,up=6); S.add('bones',1.4,12.4); S.add('cradle',.2,13.8,.4); S.add('boulder_c',-2.2,14.8,.4,1.3); S.job('march',0,0,path=[(1.8,-11),(-1.2,-4),(1.6,3),(-.4,9.5,1)],who='axe',sp=1.0,role='跡を辿る追っ手'); S.foe('hound',2.4,-8,0,path=[(2.4,-8),(-1,-1),(1.6,6)],role='先を嗅ぐ')
     S.life('crow',0,13,n=6,fly=1,R=5,up=10); S.item(1.6,14.1,170,'泣かない子の鈴','振っても鳴らない。中に綿が詰めてある。')
 @scene('sekisho',O,'下の段の者を通さない関。通行の札は、もう誰も作れない','突破する','没収の指輪',14,(0,.22),'path',('road',))
 def _(S):
@@ -164,16 +166,11 @@ def _(S):
     S.shelf(6); S.add('stall_a',0,-3,0,1.1,keep=1); S.add('table_supper',-2.8,.8,.2); S.add('table',2.6,1.2,-.2); S.add('stool_pair',-2.9,2.6,.2); S.add('isu',4,1.6,-1.8); S.add('hearth_pot',2.6,-4); S.life('smoke',2.6,-4,s=.6,h=14); S.add('parasol',-5.4,-.4,.3) if S.yes(.5) else S.add('sign_post',-5.2,2,.4); S.add('jars_row',-2.2,-4.2); S.add('pot_bowls',3,3.2); S.add('lantern_string',0,-5.8,0,1.)
     S.job('sit',-4.4,1.1,1.5,role='注文を待つ客'); S.job('sit',4.4,.4,-1.6,who='spear',role='注文を待つ客'); S.job('loot',.2,-4.8,0,role='銭箱を漁る') if S.yes(.7) else None
     S.item(-1.2,-4.8,140,'払われた銭','三人分。席は四つある。')
-@scene('gaikotsu_nimotsu',O,'荷獣が力尽きた所で、列も止まった。荷を捨てれば助かったのに、誰も縄を解いていない','漁る者の背を襲う','封をした荷',14,(0,.33),'path')
-def _(S):
-    S.add('bone_beast',0,0,.4,1.3,keep=1); S.add('cart',-2.8,-3.6,.3,.95); S.add('bone_beast',2.6,4.8,.9,1.1); S.litter(['sack_salt_torn','crates','sack_stack','trunk','barrel_burst'],-1.6,-1,3.6,6); S.row(['bones','kutsu','tenbin'],3.2,-2.4,5.4,5,4,skip=.15); S.add('sign_post',5.8,-4.6,.8) if S.yes(.4) else None
-    S.job('loot',-1.2,1.4,1.4,role='荷の封を切る'); S.job('loot',-4.8,-1.2,3.,role='荷の封を切る') if S.yes(.6) else None; S.foe('bonegull',3.4,2.6,3.,role='骸をついばむ'); S.life('crow',2.4,4.6,n=6,fly=1,R=6,up=9)
-    S.item(-3.6,-5.8,150,'封をした荷','宛名は「水のある段の、どなたか」')
-@scene('nobori_retsu',O,'水を運ぶ列は、死んでも上の段へ登り続ける。先頭の灯が消えない限り、列は途切れない','列を断つ','擦り減った天秤棒の銀',17,(.02,.32),'up')
+@scene('nobori_retsu',O,'水を運ぶ列は、死んでも上の段へ登り続ける。先頭の灯が消えない限り、列は途切れない','止め木を外し、列へ荷車を落とす','擦り減った天秤棒の銀',17,(.02,.32),'up')
 def _(S):
     P=[(0,-16,1),(2.4,-7),(-1.8,1),(1.6,9),(0,16,2)]; S.march(P,S.ch(3,4),('axe','axe','spear'),1,2.1,'水運びの列')
     for i in range(4): S.add(S.ch('oke_te','bucket_split','oke_broken','tenbin','kutsu'),S.j(2.6)+S.ch(-2,2),-12+i*7)
-    S.add('lantern_post',3.6,-5,.4,keep=1); S.light(3.6,-5,2.9,9); S.add('cairn',-3.8,7,.2,.9); S.add('stone_carry',3.8,12.4,.4); S.item(-3.6,-1.2,110,'擦り減った天秤棒','肩の形に、二人分へこんでいる。')
+    S.add('lantern_post',3.6,-5,.4,keep=1); S.light(3.6,-5,2.9,9); S.add('cairn',-3.8,7,.2,.9); S.add('stone_carry',3.8,12.4,.4); S.need(S.pour('cart',[(.6,15),(1.2,6),(-1.4,-2),(.4,-12)],(2.8,15.6),2.5),'坂が足りない'); S.item(-3.6,-1.2,110,'擦り減った天秤棒','肩の形に、二人分へこんでいる。')
 @scene('yomi_ishi',O,'段を支える擁壁に、積んだ者が隠して名を彫った。見つかった石だけが、抜かれている','読む・壁ぎわで戦う','裏に名のある石',11,(.12,.55),'down')
 def _(S):
     S.shelf(4.4); n=S.ch(3,4)

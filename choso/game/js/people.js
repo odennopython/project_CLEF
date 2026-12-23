@@ -12,9 +12,9 @@ import { Rope, along } from './haha.js';
 import { keep } from './mure.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), UP = v(0, 1, 0);
 export const PEOPLE = {
-  mura_ami: { mesh: 'ami', job: 'net', id: 'mura_gyofu', see: '網を結ぶもの', who: '漁師の妻', hp: 380, pz: 64, echo: 210, shell: [3, 2], face: [1], hold: 'none', ph: { lo: .8, hi: 2.6, side: .7 } },
-  mura_kan: { mesh: 'kan', job: 'saw', id: 'mura_hitsugi', see: '鋸を当てるもの', who: '棺屋', hp: 520, pz: 90, echo: 260, shell: [3, 4, 2], face: [1], hold: 'long', tough: 1, mass: 1.3, ph: { lo: .8, hi: 1.9, side: .35 } },
-  mura_kagi: { mesh: 'kagi', job: 'keys', id: 'mura_kagi', see: '灯を持つもの', who: '鍵を預かる男', hp: 430, pz: 74, echo: 240, shell: [4, 3, 2], face: [1], hold: 'hang', ph: { lo: .7, hi: 2.2, side: .8 } } };
+  mura_ami: { mesh: 'ami', job: 'net', id: 'mura_gyofu', see: '網を結ぶもの', who: '漁師の妻', hp: 560, pz: 64, echo: 210, shell: [3, 2], face: [1], hold: 'none', ph: { lo: .8, hi: 2.6, side: .7 } },
+  mura_kan: { mesh: 'kan', job: 'saw', id: 'mura_hitsugi', see: '鋸を当てるもの', who: '棺屋', hp: 760, pz: 90, echo: 260, shell: [3, 4, 2], face: [1], hold: 'long', tough: 1, mass: 1.3, ph: { lo: .8, hi: 1.9, side: .35 } },
+  mura_kagi: { mesh: 'kagi', job: 'keys', id: 'mura_kagi', see: '灯を持つもの', who: '鍵を預かる男', hp: 640, pz: 74, echo: 240, shell: [4, 3, 2], face: [1], hold: 'hang', ph: { lo: .7, hi: 2.2, side: .8 } } };
 
 export function install(E) {
   const { FOES, drop, gy, brain, finish, FACE, mesh } = E, all = new Set(), play = (ctx, n, p, o) => ctx.A.play?.(n, { p, ...o });

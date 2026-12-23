@@ -47,7 +47,7 @@ def toami_taba(K):
     for i in range(9): a=i/9*2*np.pi; r=.035+.012*(i%3); tube(K,f'tb0_{i}','rope',[TO+V(np.sin(a+.8*t)*r*(.4+1.5*t),-.62*t+.02,np.cos(a+.8*t)*r*(.4+1.5*t)) for t in np.linspace(0,1,8)],lambda s,i=i:.012*(1+.35*np.sin(s*19+i)),hp,nl=6,nc=4,hc=10,disp=lambda s,f,u:.0024*np.sin(f*5+s*160))
     for i in range(6): a=i/6*6.28; p=TO+V(np.sin(a+.8)*.075,-.60-.03*(i%2),np.cos(a+.8)*.075); tube(K,f'tb2_{i}','steel',[p,p-V(0,.05,0)],.011,hp,nl=3,nc=4,hc=10)
 def shell(K,b,T):
-    key=C+'shell_ami3.npz'
+    key=C+'shell_ami4.npz'
     if os.path.exists(key): z=np.load(key); L=[(z[f'v{i}'],z[f'q{i}']) for i in range(3)]
     else:
         from scipy.ndimage import zoom
@@ -55,11 +55,11 @@ def shell(K,b,T):
         def nzf(f,s,o=3): q=P[::3,::3,::3]; n=fbm(q.reshape(-1,3).astype(float),f,o,s).reshape(q.shape[:3]); return zoom(n,[a/c for a,c in zip(P.shape[:3],n.shape)],order=1).astype(np.float32)
         n1,n2=nzf(12,61),nzf(5.5,62,2); rd=1-np.abs(nzf(20,63,2)); a=np.arctan2(X-.01,Z_+.02)
         # 天幕：頭頂から、肩より広く裾へ開く。襞は縦に走る
-        t=np.clip((1.835-Y)/.52,0,1.3); r=np.hypot((X-.012-.03*t)/1.22,Z_+.020)-(.045+.215*t**.62); fold=np.sin(a*9+2.5*n2)*.014*t+np.sin(a*4+1+n1)*.012*t; out=np.maximum(r*.78-fold,Y-1.838); out=smin(out,d0-.022,.035)-(.010*n1+.009*(rd-.6))
+        t=np.clip((1.835-Y)/.52,0,1.3); r=np.hypot((X-.012-.03*t)/1.22,Z_+.020)-(.045+.215*t**.62); fold=np.sin(a*9+2.5*n2)*.014*t+np.sin(a*4+1+n1)*.012*t; out=np.maximum(r*.78-fold,Y-1.838); out=smin(out,d0-.031,.035)-(.010*n1+.009*(rd-.6))
         net=np.minimum(np.abs(np.sin((a*1.36+Y*13)*np.pi)),np.abs(np.sin((a*1.36-Y*13)*np.pi))); out=out-.0052*np.exp(-(net/.16)**2)+.0015 # 網の目が、塩の下から菱に浮く
         ic=zoom(np.repeat(fbm((P[::3,:1,::3]*np.array([24,0,24],np.float32)).reshape(-1,3).astype(float),1.,3,64).reshape(P[::3,:1,::3].shape[:3]),2,1),[P.shape[0]/len(P[::3]),P.shape[1]/2,P.shape[2]/P[:,:,::3].shape[2]],order=1).astype(np.float32)
         sh=np.maximum(out,-(out+.016+.004*n1)); sh=np.maximum(sh,-(d0-.010-.012*ss(1.56,1.48,Y))); sh=np.maximum(sh,1.225+.10*ic+.05*np.cos(a)-.05*np.sin(a)-Y)
-        hole=(np.sqrt(((X-H(-.0335,1.572,0)[0]+.004)/.0185)**2+((Y-H(0,1.572,0)[1])/.0175)**2)-1)*.015; sh=np.where(Z_>.04,np.maximum(sh,-(hole+.0025*n1)),sh) # 前に、奥が暗い破れ目
+        hole=(np.sqrt(((X-H(-.0335,1.572,0)[0]+.004)/.0360)**2+((Y-H(0,1.572,0)[1])/.0300)**2)-1)*.026; sh=np.where(Z_>.04,np.maximum(sh,-(hole+.0025*n1)),sh) # 前に、奥が暗い破れ目
         c1=Z_-.020+.050*n2+.015*n1; c3=-(X-.125-.06*n2+.10*(Y-1.45)); L=[F.mesh(gaussian_filter(np.maximum.reduce([sh]+q),.6)) for q in([-c1+.0012,-c3+.0012],[c1+.0012,-c3+.0012],[c3+.0012])]; np.savez(key,**{f'v{i}':x for i,(x,_) in enumerate(L)},**{f'q{i}':x for i,(_,x) in enumerate(L)})
     for i,(v,q) in enumerate(L): W=np.zeros((len(v),len(BONES))); h=ss(1.50,1.60,v[:,1])*(i<2); W[:,BONES.index('head')]=h; W[:,BONES.index('chest')]=1-h; organic(K,f'crust{i+1}','crust',v,q,(1450,1450,650)[i],W,angle=1.25); K.last()['part']=f'crust_{i+1}'
 def on_shell(K,b):

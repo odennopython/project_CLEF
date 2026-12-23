@@ -80,7 +80,7 @@ def sail(m,p,q,h,sag=.5,mt='linen',n=6,tear=0.,k=3,dr=(0,-1)):
     for i in range(n):
         for j in range(k):
             if tear and j==k-1 and math.sin(i*12.9+p[0]*3+h)*.5+.5<tear: continue
-            kz=math.sin(i*5.3+j*9.1+p[0]*1.7+p[1])*.5+.5; mm=mt if kz>.22 else ('burlap' if mt!='burlap' else 'linen') if kz>.07 else 'dyed'
+            kz=math.sin(i*5.3+j*9.1+p[0]*1.7+p[1])*.5+.5; mm=mt if kz>.16 else ('burlap' if mt!='burlap' else 'linen') if kz>.03 else 'dyed'
             m.quad(mm,g(i/n,j/k),g((i+1)/n,j/k),g((i+1)/n,(j+1)/k),g(i/n,(j+1)/k),1)
     for i in range(0,n+1,2): [m.beam('thatch',g(i/n,j/k),g(i/n,(j+1)/k),.022) for j in range(k) if not tear or j<k-1]
     m.beam('thatch',p,q,.035)
@@ -101,7 +101,9 @@ def along(P,ds):
 NAMES={}
 def ledge(key,P,seed,spec):
     r=np.random.default_rng(seed); Q=np.array(P,float); l=np.r_[0,np.cumsum(np.hypot(*np.diff(Q[:,:2],axis=0).T))]; at=lambda s:np.array([np.interp(s,l,Q[:,k]) for k in range(3)]); wd=dict(一=5.4,二=4.8,三=4.2)[key[0]]; m=mod(key,*[at(l[-1]/2)[i] for i in(0,2,1)]); s=.6; k=0
-    for w,h,roof,mt,rm,gap,kind in spec:
+    RES=[(T[0]-T[1]-1.7,T[0]+T[1]+1.7) for T in L.TOWER.values() if T[8]==key]+[(T[0]-T[2]*T[1]-1.9,T[0]-T[2]*T[1]+1.2) for T in L.TOWER.values() if T[9]==key]; xat=lambda s:float(at(s)[0])
+    for w,h,roof,mt,rm,gap,kind in spec*2:
+        while s<l[-1] and any(xat(s+w+.2)>a_ and xat(max(s-.2,0))<b_ for a_,b_ in RES): s+=.4
         if s+w>l[-1]-.3: break
         c=at(s+w/2); t=at(min(s+w,l[-1]))-at(s); an=math.atan2(-t[1],t[0]); nx,nz=(math.sin(an),math.cos(an)); 
         if nz>0: nx,nz=-nx,-nz
@@ -124,16 +126,33 @@ S2_=[(8.6,0,'','','',.6,9),(6.4,2.9,'gable','timber_grey','slate',.4,0),(5.,5.2,
 S2e=[(6.2,2.9,'gable','timber_tar','slate',.5,0),(7.8,5.3,'hip','timber_grey','slate',1.8,2),(5.4,2.8,'shed','timber','timber_grey',.4,1),(9,0,'','','',.6,9),(6.4,2.8,'gable','timber_grey','slate',.6,0)]
 S3=[(6.,2.7,'shed','timber_grey','timber_grey',.5,1),(7.6,2.9,'gable','timber','slate',1.,0),(5.4,2.7,'gable','timber_tar','slate',.4,0),(6.4,0,'','','',.5,9),(5,2.6,'shed','timber','slate',.4,0)]
 ledge('一の岩棚',L.LED['一の岩棚'],1,S1); ledge('一の岩棚東',L.LED['一の岩棚東'],2,S1e); ledge('二の岩棚',L.LED['二の岩棚'],3,S2_); ledge('二の岩棚東',L.LED['二の岩棚東'],4,S2e); ledge('三の岩棚',L.LED['三の岩棚'],5,S3); ledge('三の岩棚東',L.LED['三の岩棚東'],6,S3[:3])
+def flight(m,a,b,w,trim,rails):
+    """一つの段。rails=(北,南)。踊り場から trim m は手すりを置かない"""
+    l=abs(b[0]-a[0]); dy=b[2]-a[2]; n=max(1,int(round(dy/.2))); sx=1 if b[0]>a[0] else -1; z=a[1]
+    for k in range(n): m.box('timber',(a[0]+sx*l*(k+.5)/n,a[2]+dy*(k+1)/n-.05,z),(l/n/2+.03,.045,w/2))
+    for sg in(-1,1): m.beam('timber_tar',(a[0],a[2]-.18,z+sg*w/2),(b[0],b[2]-.18,z+sg*w/2),.06,.16)
+    m.floor((a[0]+b[0])/2,z,w/2,l/2+.05,a[2],b[2],math.pi/2*sx)
+    for sg,on in zip((-1,1),rails):
+        if not on: continue
+        n_=4
+        for k in range(n_):
+            u0=trim+(l-2*trim)*k/n_; u1=trim+(l-2*trim)*(k+1)/n_; p=np.array([a[0]+sx*u0,a[2]+dy*u0/l,z+sg*(w/2+.05)]); q=np.array([a[0]+sx*u1,a[2]+dy*u1/l,z+sg*(w/2+.05)]); rail(m,p,q,1.0,'timber_grey',1,False); m.wall((p[0]+q[0])/2,p[2],(u1-u0)/2,.05,min(p[1],q[1])-.1,max(p[1],q[1])+1.0)
+for n,T in L.TOWER.items():
+    xc,w,sg,za,zb,y0,y1,zu,lo,up=T; P=L.SCAF[n]; N=L.NF; m=mod(n,xc,(y0+y1)/2,za); W_=1.7
+    for i in range(N):
+        a,b_=P[2*i],P[2*i+1]; flight(m,a,b_,W_,1.15,(1,i%2))
+        if i<3 or True:   # 踊り場：二つの列をつなぐ
+            x=b_[0]+(1 if b_[0]>xc else -1)*.95; y=b_[2]; z0,z1=(zb-.95,za+.95) if i<N-1 else (zb-.95,zu+.6); m.box('timber',(x,y-.06,(z0+z1)/2),(1.15,.07,(z1-z0)/2)); m.floor(x,(z0+z1)/2,1.15,(z1-z0)/2,y+.01); e=x+(1 if b_[0]>xc else -1)*1.12
+            rail(m,(e,y,z0),(e,y,z1 if i<N-1 else za+.8)); rail(m,(x-1.1,y,z0),(x+1.1,y,z0))
+    X0_,X1_=xc-w-2.1,xc+w+2.1; zf=zb-1.25
+    for i in range(5):
+        x=X0_+(X1_-X0_)*i/4; g=max(HT(x,zf)-.4,y0-9); m.beam('timber_tar',(x,g,zf),(x,y1+(2.4 if up!='縁' else .4),zf),.14); (i in(0,4)) and m.beam('timber_tar',(x,y0-.3,za+1.0),(x,y1+(2.4 if up!='縁' else -.2),za+1.0),.12)
+    for k in range(1,5): y=y0+(y1-y0)*k/4; [m.beam('timber_tar',(X0_,y-.25,z),(X1_,y-.25,z),.09) for z in(zf,)]; [m.beam('timber_tar',(x,y-.25,zf),(x,y-.25,za+1.),.09) for x in(X0_,X1_)]
+    for i in range(3):   # 外を覆う古い帆。段ごとに長さが違い、所々抜けている
+        y=y0+(y1-y0)*(i+1)/3+(1.6 if up!='縁' or i<2 else -.4); mt=['linen','burlap','linen','dyed'][(i+len(n)+int(X0_))%4]; u0,u1=[(0,.72),(.2,1),(0,1)][(i+int(-X0_))%3]; sail(m,(X0_+(X1_-X0_)*u0,y,zf-.12),(X0_+(X1_-X0_)*u1,y,zf-.12),[4.2,3.4,4.8][(i+int(xc))%3],.45,mt,6,.3,3)
+m=mod('sotomichi',-1051,74.2,-734.4); m.box('timber',(-1050,74.12,-734.5),(7.6,.08,.75)); m.floor(-1050,-734.5,7.6,.75,74.22); rail(m,(-1057.6,74.2,-735.2),(-1042.4,74.2,-735.2))
 for k,P in L.SCAF.items():
-    if '足場' not in k and '筋' not in k: continue
-    m=mod(k,P[len(P)//2][0],P[len(P)//2][2],P[len(P)//2][1]); stairs(m,P,1.7)
-    if '足場' in k:   # 折れ段を囲む柱と、外を覆う古い帆
-        xs=[p[0] for p in P]; zs=[p[1] for p in P]; x0,x1=min(xs)-1.3,max(xs)+1.3; zf=min(zs)-1.2; zb=min(zs)+.6; zz=lambda y:np.interp(y,[P[0][2],P[-1][2]],[P[0][1],P[-1][1]])-1.5
-        for i in range(5):
-            x=x0+(x1-x0)*i/4; g=max(HT(x,P[0][1]-1.5)-.4,P[0][2]-6); m.beam('timber_tar',(x,g,P[0][1]-1.5),(x,P[0][2]+2,P[0][1]-1.5),.13); m.beam('timber_tar',(x,P[0][2],P[0][1]-1.5),(x,P[-1][2]+(3 if '四' not in k else -.3),P[-1][1]-1.5),.13)
-        for i,p in enumerate(P[:-1] if '四' in k else P): y=p[2]; m.beam('timber_tar',(x0,y+2.6,zz(y+2.6)),(x1,y+2.6,zz(y+2.6)),.09)
-        for i in range(3 if '四' in k else 4):
-            y=P[i+1][2]+(2.7 if '四' not in k or i<2 else .6); mt=['linen','burlap','linen','dyed'][(i+len(k)+int(x0))%4]; a_=x0+(x1-x0)*(.0 if i%2 else .04); sail(m,(a_,y,zz(y)-.1),(x1,y,zz(y)-.1),4.6,.55,mt,9,.18 if i!=2 else .5,4)
+    if '筋' in k: m=mod(k,P[0][0],P[0][2],P[0][1]); stairs(m,P,1.7)
 # ================= 2 五つの段：石垣を背に、隣と壁を分ける
 G=lambda n,x,z,y:mod(n,x,y,z)
 yaw=lambda dx,dz:math.atan2(dx,dz)
@@ -145,7 +164,7 @@ m=G('ni_higashi',-995,-799,7.6); house(m,-993,-801.4,-.12,8.5,5.4,7.6,5.6,'gable
 m=G('kodomo',-1067,-824,-1.4)   # 子ども宿と湯：三の段と四の段をまたぐ
 house(m,-1067.5,-822.6,math.pi+.03,13.5,8.4,-1.4,10.6,'gable','timber_grey','slate',door=3.4,win=4,axis='x',ridge=4.4,chim=True); house(m,-1057.4,-823.,math.pi,5.4,6.6,-1.4,8.,'shed','masonry','slate',door=0,win=1,ridge=2)
 m=G('san',-1040,-814,3.8); house(m,-1057.6,-818.6+0,.0,5.2,3.8,3.8,2.8,'shed','timber_tar','timber_grey',door=.8,win=1); house(m,-1037.6,-819.9,-.06,8.8,4.6,3.8,5.8,'gable','timber','slate',door=-2.6,win=3,axis='x'); house(m,-1029.6,-821.8,-.32,5.6,4.4,3.8,3.,'gable','stone','slate',door=.6,win=1,chim=True); house(m,-1040.6,-812.6,math.pi-.04,7.,2.6,3.8,2.7,'shed','timber_grey','slate',door=1,win=2); house(m,-1064.,-810.2,math.pi+.12,5.2,3.4,3.8,3,'shed','stone','timber_grey',door=.4,win=1)
-m=G('san_higashi',-1000,-809,3.8); house(m,-1014.8,-812.6,.62,4.6,3.2,3.8,2.7,'shed','timber_grey','timber_grey',door=0,win=1)
+m=G('san_higashi',-1000,-809,3.8); house(m,-1015.8,-811.2,.62,4.6,3.2,3.8,2.7,'shed','timber_grey','timber_grey',door=0,win=1)
 m=G('yon',-1035,-829,-1.4); house(m,-1036,-831.2,.12,7.4,4,-1.4,3,'gable','timber_tar','slate',door=1.6,win=2,axis='x'); house(m,-1027.8,-830.4,.45,5.4,4,-1.4,2.8,'gable','stone','thatch',door=0,win=1,ruin=True)
 m=G('go',-1068,-838,-6.4); house(m,-1080.4,-839.4,.05,8,5.2,-6.4,3,'gable','timber_grey','timber_grey',door=2,win=2,axis='x',op=True); house(m,-1059.6,-843,-.05,8.6,4.6,-6.4,5.4,'gable','timber','slate',door=-2.8,win=3,axis='x',chim=True)
 # 石垣（段の縁）：一枚ずつ高さの違う石積み
@@ -215,11 +234,11 @@ def deck(mm,u0,u1,dy,holes,mt='timber',thick=.09,wid=.96,plat=True):
                 if any(a<u+6 and b>u and c<=v0+1.5<=d for a,b,c,d in holes): continue
                 e=min(u+6,u1); b=sec((u+e)/2,min(.99,dy/RAILH(u)))[0]
                 if abs(v0+1.5)>b: continue
-                c=SP((u+e)/2,v0+1.5,0); mm.floor(c[0],c[2],1.5,(e-u)/2+.05,YK(u)+dy+.02,YK(e)+dy+.02,ay)
+                c=SP((u+e)/2,v0+1.5,0); mm.floor(c[0],c[2],1.54,(e-u)/2+.08,YK(u)+dy+.02,YK(e)+dy+.02,ay)
 deck(m3,10,72,7.,[(10,16,-1.6,1.6),(38,46,-3.1,3.1)])
-for u in(24,31.5,48,60): [m3.box('timber_grey',SP(u,v,YK(u)+7.6),(.08,.6,2.4),ay+math.pi/2) for v in(-5.2,5.2)]; [m3.wall(*SP(u,v,0)[[0,2]],.1,2.4,YK(u)+6.8,YK(u)+8.2,ay+math.pi/2) for v in(-5.2,5.2)]
+for u in(24,31.5,48,60): [m3.box('timber_grey',SP(u,v,YK(u)+7.6),(.08,.6,1.5),ay+math.pi/2) for v in(-6.7,6.7)]; [m3.wall(*SP(u,v,0)[[0,2]],.1,1.5,YK(u)+6.8,YK(u)+8.2,ay+math.pi/2) for v in(-6.7,6.7)]
 [m3.beam('timber_tar',SP(u,v,YK(u)+.4),SP(u,v,YK(u)+13.4),.2) for u in(20,28,36,47,56,64) for v in(-3.4,3.4)]
-stairs(m3,[(*SP(15.5,0,0)[[0,2]],YK(15.5)+7),(*SP(9.5,0,0)[[0,2]],YK(9.5)+3.2),(*SP(4.6,0,0)[[0,2]],YK(4.6)+1.1)],1.8); deck(m3,2,9,1.1,[]); stairs(m3,[(*SP(3.2,-1,0)[[0,2]],YK(3)+1.1),(*SP(2.4,-7.2,0)[[0,2]],HT(*SP(2.4,-7.2,0)[[0,2]])+.05)],1.8)
+stairs(m3,[(*SP(16.3,0,0)[[0,2]],YK(16.3)+7),(*SP(15.5,0,0)[[0,2]],YK(15.5)+7),(*SP(9.5,0,0)[[0,2]],YK(9.5)+3.2),(*SP(4.6,0,0)[[0,2]],YK(4.6)+1.1)],1.8); deck(m3,2,9,1.1,[]); m3.floor(*SP(3.6,-.4,0)[[0,2]],1.7,2.2,YK(1.4)+1.13,YK(5.8)+1.13,ay); m3.box('timber',SP(3.6,-.4,YK(3.6)+1.05),(1.7,.05,2.2),ay); stairs(m3,[(*SP(3.2,-1,0)[[0,2]],YK(3)+1.1),(*SP(2.4,-7.2,0)[[0,2]],HT(*SP(2.4,-7.2,0)[[0,2]])+.05)],1.8,rails=(0,0))
 deck(m4,17,55,13.4,[(38,47,-4.6,4.6)],'timber_grey',plat=False); deck(m4,0,17,18.6,[],'timber_grey',plat=False); deck(m4,55,79,16.8,[(60,64,-1.6,1.6)],'timber_grey',plat=False)
 for u,dy0,dy1 in((17,13.4,18.6),(55,13.4,16.8)): b=sec(u,.8)[0]*.95; m4.quad('timber_grey',SP(u,-b,YK(u)+dy0),SP(u,b,YK(u)+dy0),SP(u,b,YK(u)+dy1),SP(u,-b,YK(u)+dy1),1); [m4.box('blackcut',SP(u+(.1 if u<20 else -.1),v,YK(u)+dy0+1.4),(.45,1.0,.05),ay) for v in(-4,4)]
 # 船尾の飾り窓
@@ -253,8 +272,8 @@ m=mod('niba',-1094,22,-786); house(m,-1108,-796.4,2.9,11,6.4,HT(-1108,-796.4),4.
 m=mod('akari_a',-1016,88,-716); m_=mod('akari_b',-965,76,-708); n_=0
 for k in range(60):   # 縁の道の谷側に、端まで一列。葬るごとに、西の端から十二ずつ火が走る
     x=-1033.5+k*1.72; z=float(np.interp(x,[-1034,-1012,-984,-958,-934],[-723.4,-714.6,-709,-709.2,-703]))-.9; g=HT(x,z)
-    mm=m if k<20 else m_; hh=1.25+.2*math.sin(k*2.3); mm.box('stone',(x,g+hh/2-.3,z),(.17,hh/2+.3,.17),k); mm.box('iron',(x,g+hh+.06,z),(.34,.07,.34),k*.7)
-    if n_<60: AKARI.append((x,g+hh+.42,z,5)); 
+    mm=m if k<20 else m_; hh=2.3+.35*math.sin(k*2.3); mm.beam('timber_tar',(x,g-.5,z),(x+.12*math.sin(k*5),g+hh,z),.12); mm.box('iron',(x,g+hh+.05,z),(.52,.08,.52),k*.7); [mm.beam('iron',(x+.5*math.cos(q+k),g+hh,z+.5*math.sin(q+k)),(x+.72*math.cos(q+k),g+hh+.75,z+.72*math.sin(q+k)),.035) for q in (0,1.57,3.14,4.71)]
+    if n_<60: AKARI.append((x,g+hh+.7,z,36)); 
     n_+=1
 m=mod('hoshiba',-975,78,-692)
 for i in range(6):
@@ -288,11 +307,11 @@ m=mod('mizugoya',-1078,-11,-858); house(m,-1079.6,-853.6,.0,8.6,5,HT(-1079.6,-85
 m=mod('barashi',-960,-12,-858); house(m,-962,-852.8,.02,12,5.6,HT(-962,-855),4,'shed','timber_tar','timber_grey',door=3,win=2,op=True); [m.beam('timber',(-976+x,-12.6,-862),(-976,-3,-862),.2) for x in(-2.4,2.4)]; m.beam('timber',(-976,-3.2,-862),(-981.6,-1.2,-862.4),.2); LIGHTS.append((-968,-9,-858.4,10))
 m=mod('ido',-1123,3,-846); house(m,-1131.4,-839.4,-1.3,4.4,3.8,HT(-1131.4,-839.4),2.7,'shed','stone','slate',door=0,win=1)
 m=mod('mihari',-1174,25,-762); house(m,-1176,-761,1.4,5.6,4.6,HT(-1176,-761),5.6,'gable','stone','slate',door=0,win=1,chim=True); m.beam('timber',(-1171.4,24,-765),(-1171.4,36,-765),.14)
-for x,y,z,w in((-1058,3.8,-814.8,1),(-1032,3.8,-817.4,1),(-1046.5,13.4,-787.6,1),(-1059,8.8,-801.6,1),(-1072,-1.4,-827,1),(-1069,-6.4,-840.6,1),(-1006,3.8,-812,1),(-1082,-11.4,-861,1),(-1066,42.4,-744,1),(-1084,58.8,-735,1),(-1056,74.4,-731.4,1),(-1010,41.4,-731,1),(-1016,57.7,-726.4,1)): LIGHTS.append((x,y+2.1,z,7))
+for x,y,z,w in((-1058,3.8,-814.8,1),(-1032,3.8,-817.4,1),(-1046.5,13.4,-787.6,1),(-1059,8.8,-801.6,1),(-1072,-1.4,-827,1),(-1069,-6.4,-840.6,1),(-1006,3.8,-812,1),(-1082,-11.4,-861,1),(-1066,42.4,-744,1),(-1074.6,58.7,-736.6,1),(-1056,74.4,-731.4,1),(-1010,41.4,-731,1),(-1016,57.7,-726.4,1)): LIGHTS.append((x,y+2.1,z,7))
 # 息つきの踊り場の手鐘。登って来る人が、次の踊り場を目で拾う
-for i,(a_,b_,y_) in enumerate(L.LAND): m=mod(f'tegane_{i}',a_+1.7,y_,b_); g=HT(a_+1.7,b_+.6); m.beam('timber_tar',(a_+1.7,g-.4,b_+.6),(a_+1.7,g+2.3,b_+.6),.08); m.beam('timber_tar',(a_+1.7,g+2.2,b_+.6),(a_+.9,g+2.3,b_+.6),.06); m.box('bronze',(a_+1.0,g+1.85,b_+.6),(.17,.24,.17)); LIFE.append(dict(k='flag',p=np.array([a_+1.7,g+2.2,b_+.6]),w=.7,h=.45,c=[.62,.12,.08]))
+for i,(a_,b_,y_) in enumerate(L.LAND): m=mod(f'tegane_{i}',a_+1.7,y_,b_); g=HT(a_+1.7,b_+.6); m.beam('timber_tar',(a_+1.7,g-.4,b_+.6),(a_+1.7,g+2.3,b_+.6),.08); m.beam('timber_tar',(a_+1.7,g+2.2,b_+.6),(a_+.9,g+2.3,b_+.6),.06); m.box('bronze',(a_+1.0,g+1.85,b_+.6),(.17,.24,.17)); LIFE.append(dict(k='flag',p=np.array([a_+1.7,g+2.2,b_+.6]),w=.5,h=.3,c=[.30,.045,.035]))
 # 休み棚：先に登った者の残した杭と、赤い布。下から見て、次に休める所が分かる
-for i,(n_,x_,z_,y_) in enumerate(L.NICHES): m=mod(f'yasumi_{i}',x_,y_,z_); m.beam('timber_tar',(x_,y_-.3,z_),(x_+.12,y_+1.5,z_+.1),.07); m.box('burlap',(x_+.4,y_+.14,z_),(.3,.16,.22),i); LIFE.append(dict(k='flag',p=np.array([x_,y_+1.5,z_]),w=.9,h=.5,c=[.62,.12,.08]))
+for i,(n_,x_,z_,y_) in enumerate(L.NICHES): m=mod(f'yasumi_{i}',x_,y_,z_); m.beam('timber_tar',(x_,y_-.3,z_),(x_+.12,y_+1.5,z_+.1),.07); m.box('burlap',(x_+.4,y_+.14,z_),(.3,.16,.22),i); LIFE.append(dict(k='flag',p=np.array([x_,y_+1.5,z_]),w=.55,h=.32,c=[.30,.045,.035]))
 rope(MODS[-1],(-1036.5,86,-736.5),(-1036.5,51.5,-735.6),.2,8,.05)
 # 生きている物：船と柱を回る鳥、煙、溝の水、縁の下を吹き上がる塵
 C_=lambda u,v,y:np.array(SP(u,v,YK(u)+y)); A_=lambda x,y,z:np.array([x,y,z],float)

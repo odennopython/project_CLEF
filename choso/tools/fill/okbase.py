@@ -45,6 +45,11 @@ class T:
         if not ok: raise F.Fail(why)
     def add(t,m,u,v,a=0.,sc=1.,sink=0.,rx=0.,rz=0.,y=None,j=.12,keep=0,flat=.42,wet=0):
         S=t.s.W.size.get(m,[1,1,1]); Y=None if y is None else y-t.h(u,v)
+        if max(S[0],S[2])*sc>6 and m in t.s.W.col:   # 大きな物は、下を道が横切らないか 1.5m ごとに見る
+            x,z=t.s.w(t.u(u),v); A=t.s.a+t.a(a); c,q=math.cos(A),math.sin(A); hx,hz=S[0]*sc*.45,S[2]*sc*.45; na,nb=int(hx/1.5)+1,int(hz/1.5)+1
+            if any(t.s.W.path[t.s.W.ij(x+i/na*hx*c+j/nb*hz*q,z-i/na*hx*q+j/nb*hz*c)]>.25 for i in range(-na,na+1) for j in range(-nb,nb+1)):
+                if keep: raise F.Fail('道の上 '+m)
+                return None
         if m in NAGAI and y is None and not rx and not rz:   # 丸太や綱のような長い物は、坂に沿わせて寝かせる（端が浮かない）
             W=t.s.W; x,z=t.s.w(t.u(u),v); A=t.s.a+t.a(a); k=max(S[0],S[2])*sc*.4; q=S[2]>=S[0]; dx,dz=(math.sin(A),math.cos(A)) if q else (math.cos(A),-math.sin(A)); dh=W.H(x+dx*k,z+dz*k)-W.H(x-dx*k,z-dz*k)
             if .1<abs(dh)<k*1.1: g=math.atan2(dh,2*k); mid=(W.H(x+dx*k,z+dz*k)+W.H(x-dx*k,z-dz*k))/2-W.H(x,z); return t.s.put(m,t.u(u),v,a=t.a(a),s=sc,sink=sink+.04,rx=-g if q else 0,rz=0 if q else g,y=min(mid,0.),must=keep)
@@ -87,6 +92,11 @@ class T:
         if 'to' in o: o['x2'],o['z2']=t.rel(*o.pop('to'))
         if 'pts' in o: o['pts']=[t.rel(*q) for q in o['pts']]
         if 'a' in o: o['a']=t.a(o['a'])
+        if k=='flag':   # 旗には必ず竿を立てる（宙に浮いた布にしない）。逆光で真っ赤に光るので、色は沈める
+            c=o.get('c',[.4,.35,.28]); g=sum(c)/3; o['c']=[round((g+(q-g)*.5)*.62,3) for q in c]; y,hh=o.get('y',4.),o.get('h',1.6); x,z=t.s.w(t.u(u),v); x-=t.s.x; z-=t.s.z
+            t.s.B[:]=[b for b in t.s.B if not(b['m']=='mooring_post' and math.hypot(b['x']-x,b['z']-z)<.5)]
+            if y<=6.8: t.s.put('beacon_mark',t.u(u),v,a=t.j(3),s=round((y+.3)/4.5,2),y=-.12)
+            else: t.s.put('beacon_mark',t.u(u),v,a=t.j(3),s=round((hh+1.1)/4.5,2),y=y-hh-.8)
         w=o.pop('v',None); t.s.life(k,t.u(u),v,**o)
         if w is not None: t.s.L[-1]['v']=w
     def mech(t,k,u,v,/,**o):
@@ -179,6 +189,10 @@ class T:
     def dai(t,u,v,r,h,e=2.4):
         """場面の芯の高さから h の平らな台を作り、その世界の高さを返す"""
         t.ground('flat',u,v,r,t.y0+h-t.h(u,v),e=e); return t.h(u,v)
+    def pour(t,payload,P,lever,drop=2.,**kw):
+        """梃子・くさびで転がす／流す（game の mech/burst.js pour）。P は上から下へ。drop m 以上の下りが無い土地では置かず、偽を返す"""
+        if t.h(*P[0][:2])-t.h(*P[-1][:2])<drop: return False
+        t.s.pour(payload,[(t.u(q[0]),q[1]) for q in P],(t.u(lever[0]),lever[1]),**kw); return True
     # ---- 部品の「立てる面」（kit の plat）の上へ置く。場面が左右に入れ替わっても、面から外れない
     def on(t,m,i=0,dx=0.,dz=0.):
         s=t.s; b=next((q for q in reversed(s.B) if q['m']==m),None); t.need(b is not None,'載せる部品が無い '+m); p=KIT[m]['plat'][i]; c,q,k=math.cos(b.get('a',0)),math.sin(b.get('a',0)),b.get('s',1)

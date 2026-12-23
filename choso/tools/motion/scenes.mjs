@@ -3,9 +3,13 @@ const hold = (g, x, y, run = 0) => { g.IN.mx = x; g.IN.my = y; g.IN.run = run; }
 const until = (g, n, f, back = 0) => { for (let i = 0; i < n && !f(g); i++) g.run(1); if (back && g.recOn) g.frames.splice(0, Math.max(0, g.frames.length + back)); };
 export const S = {
   walk: { pre: g => { hold(g, 0, .42); g.run(120); }, run: g => g.run(66) },
+  turn: { pre: g => g.run(40), run: g => { g.run(3); hold(g, 0, -1); g.run(4); hold(g, 0, 0); g.run(50); } }, turnwalk: { pre: g => g.run(40), run: g => { g.run(3); hold(g, -.6, -.4); g.run(60); } }, curve: { pre: g => { hold(g, 0, 1); g.run(70); }, run: g => { for (let k = 0; k < 64; k++) { hold(g, Math.min(1, k / 14), Math.max(-.25, 1 - k / 22)); g.run(1); } } },
+  glide: { pre: g => { hold(g, 0, 1); g.run(50); }, run: g => { until(g, 100, g => g.P.inAir, -3); g.run(12); g.want('roll'); g.run(70); hold(g, .8, .5); g.run(60); hold(g, -.8, .5); g.run(60); hold(g, 0, 1); until(g, 700, g => { g.P.stm = Math.max(g.P.stm, 40); return !g.P.gl; }); g.run(50); }, o: { ground: (x, z) => z < 6 ? 0 : -9 } },
+  stopjog: { pre: g => { hold(g, 0, 1); g.run(130); }, run: g => { hold(g, 0, 0); g.run(80); } },
   jog: { pre: g => { hold(g, 0, 1); g.run(120); }, run: g => g.run(48) },
   run: { pre: g => { hold(g, 0, 1, 1); g.run(120); }, run: g => g.run(42) },
   start: { pre: g => g.run(60), run: g => { hold(g, 0, 1, 1); g.run(60); } },
+  startwalk: { pre: g => g.run(60), run: g => { hold(g, 0, .5); g.run(60); } },
   startjog: { pre: g => g.run(60), run: g => { hold(g, 0, 1); g.run(60); } },
   stop: { pre: g => { hold(g, 0, 1, 1); g.run(130); }, run: g => { hold(g, 0, 0); g.run(80); } },
   stopwalk: { pre: g => { hold(g, 0, .6); g.run(130); }, run: g => { hold(g, 0, 0); g.run(70); } },
@@ -35,7 +39,7 @@ export const S = {
   runroll: { pre: g => { hold(g, 0, 1, 1); g.run(130); }, run: g => { g.want('roll'); g.run(80); } },
   slopeup: { o: { ground: (x, z) => z * .36 }, pre: g => { hold(g, 0, 1); g.run(100); }, run: g => g.run(48) }, slopedown: { o: { ground: (x, z) => -z * .36 }, pre: g => { hold(g, 0, 1); g.run(100); }, run: g => g.run(48) },
   stairs: { o: { ground: (x, z) => Math.floor(Math.max(0, z) / .32) * .17 }, pre: g => { hold(g, 0, .75); g.run(60); }, run: g => g.run(80) }, stairsrun: { o: { ground: (x, z) => Math.floor(Math.max(0, z) / .32) * .17 }, pre: g => { hold(g, 0, 1, 1); g.run(60); }, run: g => g.run(60) },
-  sidehill: { o: { ground: (x, z) => x * .4 }, pre: g => g.run(60), run: g => g.run(60) }, waterknee: { o: { water: .5 }, pre: g => { hold(g, 0, 1); g.run(100); }, run: g => g.run(60) }, waterwaist: { o: { water: 1.0 }, pre: g => { hold(g, 0, 1); g.run(100); }, run: g => g.run(80) },
+  sidehill: { o: { ground: (x, z) => x * .4 }, pre: g => g.run(60), run: g => g.run(60) }, waterknee: { o: { water: .5 }, pre: g => { hold(g, 0, 1); g.run(100); }, run: g => g.run(60) }, swim: { o: { ground: (x, z) => z < 6 || z > 12 ? -.9 : -3, water: 0 }, pre: g => { hold(g, 0, .7); g.run(60); }, run: g => { until(g, 400, g => g.P.swim, -4); g.run(130); until(g, 400, g => !g.P.swim); g.run(50); } }, waterwaist: { o: { water: 1.0 }, pre: g => { hold(g, 0, 1); g.run(100); }, run: g => g.run(80) },
   tired: { pre: g => { g.P.stm = 2; g.P.stW = 99; g.run(90); }, run: g => g.run(100) }, dying: { pre: g => { g.P.hp = 12; hold(g, 0, .55); g.run(150); }, run: g => g.run(80) }, turninplace: { pre: g => { g.st.lock = g.foe(4); g.run(90); }, run: g => { g.st.lock.pos.set(-4, 0, 0); g.run(70); } },
   l123near: { pre: g => { g.run(50); g.foe(1.1); g.run(10); }, run: g => { g.want('atk'); g.run(30); g.want('atk'); g.run(30); g.want('atk'); g.run(75); } }, l1far: { pre: g => { g.run(50); g.foe(2.6); g.run(10); }, run: g => { g.want('atk'); g.run(55); } }, hsnear: { pre: g => { g.run(50); g.foe(1.1); g.run(10); }, run: g => { g.IN.atk = 1; g.IN.atkT = g.st.T; g.want('atk'); g.run(75); g.IN.atk = 0; g.run(70); } },
   wall1: { pre: g => g.run(60), run: g => { g.x.swing('l1'); g.run(17); g.P.hs = .06; g.P.play('wall'); g.run(44); } }, wall2: { pre: g => g.run(60), run: g => { g.x.swing('l2'); g.run(16); g.P.hs = .06; g.P.play('wall'); g.run(44); } }, wall3: { pre: g => g.run(60), run: g => { g.x.swing('l3'); g.run(24); g.P.hs = .06; g.P.play('wall'); g.run(44); } },

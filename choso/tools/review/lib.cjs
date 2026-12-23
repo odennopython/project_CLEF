@@ -7,7 +7,7 @@ function walk(d, o = []) { for (const e of fs.readdirSync(d, { withFileTypes: tr
 exports.ROOT = ROOT; exports.sha = sha;
 exports.args = () => { const a = process.argv.slice(2), o = { _: [] }; for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? o[a[i].slice(2)] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : true : o._.push(a[i]); return o; };
 // --snap <場所> で前に写した物をもう一度使う（直す前後を同じ条件で撮るとき）
-let mine = null; exports.snapshot = (dir) => { if (dir) return path.resolve(dir); const d = mine = fs.mkdtempSync(path.join(os.tmpdir(), 'choso-review-')); fs.cpSync(ROOT + '/game', d + '/game', { recursive: true }); fs.cpSync(ROOT + '/design', d + '/design', { recursive: true });
+let mine = null; exports.snapshot = (dir) => { if (dir) return path.resolve(dir); sweep(); const d = mine = fs.mkdtempSync(path.join(os.tmpdir(), 'choso-review-')); fs.writeFileSync(d + '/.持ち主', String(process.pid)); fs.cpSync(ROOT + '/game', d + '/game', { recursive: true }); fs.cpSync(ROOT + '/design', d + '/design', { recursive: true });
   // 誰かが書いている最中の写しは、部品どうしの版が食い違う（偽の欠陥になる）。直前90秒の変更を知らせる
   const now = Date.now(), hot = walk(ROOT + '/game').filter(f => /\/(js|world)\//.test(f) && now - fs.statSync(f).mtimeMs < 9e4).map(f => path.relative(ROOT, f)); if (hot.length) console.log('★直前に書き換えられた部品がある。色や形の壊れ方が食い違いのせいかもしれない。落ち着いてから撮り直すこと：', hot.join(' ')); return d; };
 exports.hashes = snap => Object.fromEntries(walk(snap + '/game').filter(f => !f.includes('/vendor/')).map(f => [path.relative(snap, f), sha(f)]));
@@ -20,5 +20,8 @@ exports.open = async (snap, w, h, url, log = [], init) => {
 exports.save = (f, dataUrl) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(dataUrl.split(',')[1], 'base64')); };
 exports.names = (snap, d, need) => { const q = `${snap}/game/assets/${d}`; return fs.existsSync(q) ? fs.readdirSync(q).filter(f => f.endsWith('.json') && need.every(x => fs.existsSync(`${q}/${f.slice(0, -5)}${x}`))).map(f => f.slice(0, -5)) : []; };
 // 自分で写した物は、--keep が無ければ終わりに消す
-exports.drop = keep => { if (mine && !keep) fs.rmSync(mine, { recursive: true, force: true }); };
+exports.drop = keep => { if (keep) kept = true; if (mine && !keep) { fs.rmSync(mine, { recursive: true, force: true }); mine = null; } };
+// 途中で切られた時（heavy.sh の時間切れ・例外・手で止めた時）も、自分で作った写しだけは片付ける。kill -9 だけは防げないので、作った印を置き、次に動く時に持ち主の居ない古い写しを消す
+let kept = false; const bye = () => { if (mine && !kept) try { fs.rmSync(mine, { recursive: true, force: true }); } catch { } mine = null; }; process.on('exit', bye); for (const [k, c] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) process.on(k, () => { bye(); process.exit(c); });
+const sweep = () => { for (const n of fs.readdirSync(os.tmpdir())) { if (!n.startsWith('choso-review-')) continue; const d = path.join(os.tmpdir(), n), f = d + '/.持ち主'; if (!fs.existsSync(f)) continue; const p = +fs.readFileSync(f, 'utf8'); try { process.kill(p, 0); } catch (e) { if (e.code === 'ESRCH') fs.rmSync(d, { recursive: true, force: true }); } } };
 exports.stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '').replace(/(\d{8})/, '$1-');

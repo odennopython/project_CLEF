@@ -217,11 +217,11 @@ def kujiraatama(S):
 # ───────── 中の三角：平らな塩原こそ、眺めを塞ぐ物が要る ─────────
 @scene('塩の瘤山', mid=34, slope=(0,12), h=(.35,60), deep=1, lure='塩の柱を冠のように戴く、白い丘', story='塩守が掃き寄せた塩が丘になった。丘の下に、掃いた当人が居る', do='丘を登るか回るか。頂の塩の兵は、柱と見分けがつかない', gain='冠の真ん中の塩守の箱')
 def m_kobu(S):
-    S.need(S.depth(0,0)<3); S.face(S.next); S.hill(0,0,36,max(11,S.depth(0,0)+11),3); n=7
-    for k,(u,v) in enumerate(S.ring(n,8.4,j=.12)): S.put('salt_pillar',u,v,a=S.R(0,6),s=S.R(1.1,1.75),tol=3,must=k==0)
+    S.need(S.depth(0,0)<3); S.face(S.next); S.hill(0,0,36,max(11,S.depth(0,0)+11),3); n=7; S.ground('flat',0,0,8,0,6); S.put('shio_yama',0,0,a=0,s=1.05,tol=1.4,must=1)
+    for k,(u,v) in enumerate(S.ring(n,10.4,j=.1)): S.put('salt_pillar',u,v,a=S.R(0,6),s=S.R(1.1,1.75),tol=3,must=k==0)
     for k,(u,v) in enumerate(S.ring(5,19,j=.3)): S.put('salt_pillar' if k%2 else 'salt_cones',u,v,a=S.R(0,6),s=S.R(.7,1.4),tol=3)
-    S.put('salt_rakes',-1.4,1.6); S.put('salt_blocks',2,-2,s=1.3); S.put('sledge',10,11,a=.7,tol=2.4); S.ground('flat',0,-.6,6,0,4); S.put('shio_yama',0,-.6,a=0,s=1.05,tol=1.2); S.life('dust',0,0,y=3)
-    S.foe('saltstatue',-4,2.4,role='柱の間に立つ塩の兵'); S.foe('saltstatue',4.4,-1.6,role='柱の間に立つ塩の兵の二人目'); S.foe(S.turn(['elite','headsman','knight']),.8,1.4,a=0,role='箱の前に座る塩守'); S.foe(S.turn(['saltcrab','funamushi','hound']),13,-6,role='丘の裾で塩を掘る'); S.updraft(-15,6)
+    S.put('salt_rakes',-6,2.6); S.put('salt_blocks',6.4,-3,s=1.3); S.put('sledge',10,11,a=.7,tol=2.4); S.life('dust',0,0,y=3)
+    S.foe('saltstatue',-6.4,4.4,role='柱の間に立つ塩の兵'); S.foe('saltstatue',7,-1.6,role='柱の間に立つ塩の兵の二人目'); S.foe(S.turn(['elite','headsman','knight']),.8,6.6,a=0,role='板の道の口に座る塩守'); S.foe(S.turn(['saltcrab','funamushi','hound']),13,-6,role='丘の裾で塩を掘る'); S.updraft(-15,6)
     S.gift_on('shio_yama',0,(.8,-6),lore=[('掃き寄せの勘定','「一日 一寸。百年で、海より高い」'),('丘の下の声','耳を当てると、箒の音がする')],echo=('塩守の箱','掃き賃の銀'),val=470)
 @scene('海の門の岩', mid=30, slope=(0,10), h=(.35,14), deep=1, lure='塩原に立つ、二本足の大きな岩の門', story='海があった頃、舟はこの門をくぐって帰った。いまは、くぐった者が帰らない', do='門の下をくぐる影を狙われる。背を登って上から先に落とすか', gain='門の上の渡りに掛かった舟守の荷')
 def m_mon(S):
@@ -284,7 +284,7 @@ def monomidai(S):
     S.foe_on('watch_wood','archer',a=0,role='床の上から射る'); S.foe(S.turn(['axe','hound','spear']),2.4,3.2,a=0,role='台の脚もとで縄を結び、座る'); S.gift_on('watch_wood',0,(3,-3),lore=[('見張りの記録','「下の者 異状なし」毎日。最後の日だけ「下の者 上を見る」'),('遠眼鏡の空筒','覗くと、自分の目が映る')],echo=('床の上の箱','見張りの給金','物見の賭け金'),val=300)
 @scene('干上がった谷の吊り橋', r=17, slope=(0,60), h=(1,230), relief=(9,200), lure='谷に渡した長い吊り橋と、両端の灯', story='下に水が無くなってからも、橋番は渡し賃を取る。下を歩く者からも', do='橋の上は射られる。下を回れば獣が居る。帆で越えるのが三つ目の道', gain='橋番の銭箱', weight=.9)
 def tanibashi(S):
-    L,y=bridge(S); e=L/2+3.4; [S.ground('flat',0,q*e,3.6,y-S.H(0,q*e),4) for q in(-1,1)]; S.put('sus_bridge_%d'%L,0,0,a=0,y=y-S.H(0,0)+.05,must=1); S.put('lantern_post',2.6,e,a=.6); S.light(2.6,e,3,r=11); S.put('toll_bar',.4,-e-1.4,a=.1,tol=1.4); S.put('tally_desk',-2.4,-e,a=.4); S.put('umiuri_mats',-2.2,e+1); S.put('barrels',2.6,-e-1); S.put('chain_line',1.6,.6,a=.4); S.put('bones',-1,-2); S.life('flag',2.8,-e,w=1.2,h=5.4)
+    L,y=bridge(S); e=L/2+3.4; [S.ground('flat',0,q*e,5.,y-S.H(0,q*e),4) for q in(-1,1)]; S.put('sus_bridge_%d'%L,0,0,a=0,y=y-S.H(0,0)+.05,must=1); S.put('lantern_post',2.6,e,a=.6); S.light(2.6,e,3,r=11); S.put('toll_bar',.4,-e-1.4,a=.1,tol=1.4); S.put('tally_desk',-2.4,-e,a=.4); S.put('umiuri_mats',-2.2,e+1); S.put('barrels',2.6,-e-1); S.put('chain_line',1.6,.6,a=.4); S.put('bones',-1,-2); S.life('flag',2.8,-e,w=1.2,h=5.4)
     S.foe(S.turn(['archer','spear','archer']),0,e+.8,a=PI,role='橋の向こうから射る橋番の弟'); S.foe(S.turn(['axe','elite','laundress']),-.8,-e-.8,a=0,role='跳ね棒の内で座る橋番'); S.foe(S.turn(['hound','sandfin','saltcrab']),2,.8,role='谷底を回る')
     S.gift(-2,-e-1.8,[('渡し賃の定め','「上 二枚。下 三枚。飛ぶ者 応相談」'),('橋番の弟の手紙','兄まで、橋の長さしか離れていないのに、宛名がある')],('橋番の銭箱','谷底で拾った銭','渡し賃の釣り'),310)
 ARM.update({'仰向けの大像':['namida'],'追いつかれた荷車':['shiobune','shiokarabiki'],'傾いた木の物見':['shiozutsumi'],'空を仰ぐ顔':['senaka']})

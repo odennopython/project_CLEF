@@ -29,4 +29,4 @@ im.save(OUT+'11_heimen.png')
 # 立面：遠くから細い画角で見る＝ほぼ平行
 D=3000.; cx,cy=-1040,30; q,_=M.shot((cx,cy,-840-D),(cx,cy,-840),None,1500,950,2*math.degrees(math.atan(112/D)),mist=0,near=D-165,air=.12); im=Image.new('RGB',(1600,1000),(250,248,243)); im.paste(q,(90,46)); d=ImageDraw.Draw(im,'RGBA'); d.text((10,8),'立面　北（谷の底の側）から。縦横同じ縮尺',fill=INK,font=F(24)); s=950/224.
 for v in(-46,-14,-12,26,42,58,74,91,112): y=46+475-(v-cy)*s; d.line([84,y,1590,y],fill=(200,40,30,120) if v==-14 else (0,0,0,46)); d.text((80,y),f'{v:+d}m',fill=(180,30,20) if v==-14 else INK,font=F(14),anchor='rm')
-d.text((1400,46+475+44*s-20),'満ちの面 −14',fill=(180,30,20),font=F(14)); im.save(OUT+'12_ritsumen.png')
+d.text((96,46+475+44*s-19),'満ちの面 −14',fill=(200,30,20),font=F(15),stroke_width=2,stroke_fill=(255,255,255)); im.save(OUT+'12_ritsumen.png')

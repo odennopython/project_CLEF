@@ -19,7 +19,7 @@
       S.put('butt_tower',0,0,must=1)      # 部品, u(右), v(前), a=, s=, y=(地面からの高さ), sink=, rx=, rz=, must=1（置けなければ場面ごとやめる）, pile=1（重ねて積む：ほかの物と重なってよい）
       S.foe('archer',0,.5,y=8,role='櫓の上から射る')   # 種類, u, v, a=(+v からの角), role=, y=, wet=1（水の中でよい）
       S.item('echo','焦げた銀',1,0,240)    # 品：echo は値、lore は文、charm/flask/weapon は (種,名,u,v,文)
-      S.life('smoke',2,1,h=16,s=1.2)      # smoke fire steam flag(w,h,c) cloth gull(n,r / fly=1,R,up) crow crab drip fly ash…（game/js/life.js の頭）
+      S.life('smoke',2,1,h=16,s=1.2)      # smoke fire steam flag(w=布の幅,h=竿の高さ,c=色。竿も立つ) cloth gull(n,r / fly=1,R,up) crow crab drip fly ash…（game/js/life.js の頭）
       S.light(2,1,1.2,r=9)                # 灯
       S.ground('mound',4,-3,5,1.4)        # 'flat' 平らに・'mound' 盛る(＋)／掘る(−)・半径・高さ
       S.mech('snare',3,2,r=1.2)           # 仕掛け（game/js/mech.js の TYPES）
@@ -94,6 +94,7 @@ KIWA={'longhouse':[('wara_a',.3,.86,0),('suna_b',-.3,-.86,PI)],'reedhut':[('wara
   'lantern_post':[('kui_a',0,0,0)],'beacon_mark':[('kui_a',0,0,0)],'ferry_post':[('kui_a',0,0,0)],'banner':[('kui_a',0,0,0)],'well_sweet':[('suna_b',0,.75,0)],'tent':[('suna_b',-.7,0,-PI/2)],'boat_covered':[('suna_b',.8,.1,PI/2)],'slab_a':[('iwa_c',0,.8,0)]}   # 部品 → (形, 横, 奥 −1〜1, 向き)
 FAR={'giant'}
 UPRIGHT={'net_rack','fence_drift','fence_wattle','clothes_line','clothesline','stakes_row','prayer_strips','toll_bar','weir','barricade','lantern_string','rope_rack','net_wall','monohoshi','fish_rack','straw_rope_big','wind_chimes_shell','boardwalk','slipway','jetty','reed_wall','wall_dry','wall_dry_end','sluice_board','rope_line_k'}   # 立っている長い物は傾けない
+TREE=dict(willow=1.,mangrove=1.6,pine_dead=.7,tree_a=.9,tree_b=1.,tree_c=.6,tree=1.)
 SWIM={'diver','eelbell','leechrope','holeseal','tiderider','sandfin','potocto','handcrawler','ama','belljelly','kani','crabhelm','saltcrab'}
 body=lambda k:'soldier' if k in('axe','spear','elite','resident') else k   # この四つは同じ体（描く命令も一つ）
 ARMED=set(); ARS={q['id']:dict(q,kind=k) for f,k in(('weapons','weapon'),('charms','charm')) for q in json.load(open(ROOT+f'/design/arsenal/{f}.json'))['items']}
@@ -134,7 +135,7 @@ class Scene:
         """風穴：帆を広げると昇れる風の柱。埃と、なびく布で分かる"""
         x,z=s.w(u,v); s.Wi.append(dict(x=round(x-s.x,2),z=round(z-s.z,2),r=r,h=h)); s.life('dust',u,v,y=1.5); s.life('leaf' if 0 else 'ash',u,v,y=3); s.ground('flat',u+r+.6,v,2.2,0,2.4); s.put('wind_mark',u+r+.6,v,a=.55-s.a,tol=.7); s.put('rubble_small',u-r*.6,v+.4)
     def shelf(s,r,h=0.):
-        if s.slope>7: s.ground('flat',0,0,r,h,e=max(3.,r*.45+s.slope*.09))
+        if s.slope>3.5: s.ground('flat',0,0,r,h,e=max(3.,r*.45+s.slope*.09))
     def ledge(s,u,v,r,h=0.): s.ground('flat',u,v,r,h,e=max(2.4,r*.4+s.steep(u,v)*.07))   # 斜面のその場所だけに棚を切る
     def need(s,ok,why='場に合わない'):
         if not ok: raise Fail(why)
@@ -186,7 +187,8 @@ class Scene:
             if abs(k_)<.7: g=min(f(t)-math.tan(k_)*t for t in(-L_*.42,-L_*.2,0,L_*.2,L_*.42)); rx,rz=(0.,k_) if S_[0]>S_[2] else (-k_,0.)
         q=dict(m=m,x=round(x-s.x,2),z=round(z-s.z,2),a=round((s.a+a)%(2*PI),3)); q.update({'s':round(sc,2)} if sc!=1 else {}); q['Y']=(g if y is None else s.W.H(x,z)+y)-sink; q.update({'rx':round(rx,3)} if rx else {}); q.update({'rz':round(rz,3)} if rz else {}); q.update(kw); s.B.append(q); r=max(S_[0],S_[2])*sc*.5
         if m in s.W.col and y is None:
-            if r<4.5: s.foot.append((x,z,r*.8))
+            if m in TREE: s.foot.append((x,z,TREE[m]*sc))      # 木は幹だけ。枝の下には物も敵も置ける
+            elif r<4.5: s.foot.append((x,z,r*.8))
             else: L=max(S_[0],S_[2])*sc; w=min(S_[0],S_[2])*sc*.5; b=s.a+a+(0 if S_[2]>=S_[0] else PI/2); s.foot+=[(x+math.sin(b)*t,z+math.cos(b)*t,w) for t in np.arange(-L/2+1,L/2,2.5)]
         for f,du,dv,da in KIWA.get(m,()) if y is None and s.reg in('shio','ashi') else ():      # 物と土の間：根もとに吹き寄せた砂・落ちた藁や石・盛り土
             c_,q_=math.cos(a),math.sin(a); u2,v2=uu+(du*S_[0]*c_-dv*S_[2]*q_*-1)*sc*.5,vv+(-du*S_[0]*q_+dv*S_[2]*c_)*sc*.5; x2,z2=s.w(u2,v2); n_=f'kiwa_{f}_{s.reg}'
@@ -198,9 +200,9 @@ class Scene:
         if k=='resident' and not kw.get('job') and not kw.get('perch'): k=s.pick(['axe','spear'])   # 仕事の無い resident は棒立ちになる。axe spear は role の言葉から仕事を選ぶ（座る・掘る・割る・漁る・眠る・見張る）
         wet=wet or s.k['deep']; d0=s.depth(u,v)
         if wet and y is None and d0>1. and k not in SWIM: k='diver' if any(k in g for g in KIN[:2]) else s.pick(['holeseal','tiderider','diver'])   # 満ち潮で頭まで沈む所には、泳ぐ体だけ
-        for t in range(14):
-            uu,vv=(u,v) if not t else (u+s.R(-1,1)*t*.45,v+s.R(-1,1)*t*.45); x,z=s.w(uu,vv); d=s.depth(uu,vv)
-            if y is not None or (s.steep(uu,vv)<33 and (d<(6 if k in SWIM else 1.2) if wet else d<-.05) and all(math.hypot(p-x,q-z)>r+.45 for p,q,r in s.foot) and not s.W.hit(x,z,.6)): break
+        for t in range(18):
+            uu,vv=(u,v) if not t else (u+s.R(-1,1)*t*.6,v+s.R(-1,1)*t*.6); x,z=s.w(uu,vv); d=s.depth(uu,vv)
+            if y is not None or (s.steep(uu,vv)<36 and (d<(6 if k in SWIM else 1.2) if wet else d<-.05) and all(math.hypot(p-x,q-z)>r+.45 for p,q,r in s.foot) and not s.W.hit(x,z,.6)): break
         else: return None
         q=dict(k=k,x=round(x-s.x,2),z=round(z-s.z,2),a=round((s.a+(a if a is not None else s.R(-PI,PI)))%(2*PI),2),role=role); q.update({'Y':s.W.H(x,z)+y} if y is not None else {}); q.update({'tide':tide} if tide else {}); q.update(kw)
         if q.get('perch') and not q.get('job'): q['job']=dict(k='cairn',at=[q['x'],q['z'],q['a']])   # 棚の番は石を積む仕事をしながら、下へ投げる
@@ -223,6 +225,8 @@ class Scene:
         b=next((b for b in reversed(s.B) if b['m']==m),None); c,n=math.cos(s.a),math.sin(s.a); return s.foe(k,*((-b['x']*c+b['z']*n,b['x']*n+b['z']*c+2.) if b else (0,2)),**kw)
     def life(s,/,k,u=0,v=0,**kw):
         if k in('smoke','fire','steam','spark') and s.depth(u,v)+(-kw.get('y',0))>.45: return      # 満ち潮で沈む所に火は焚けない
+        if k=='flag' and 'y' not in kw and kw.get('h',0)>2.4:      # S.life('flag',u,v,w=幅,h=竿の高さ)：life.js の h は布の丈なので、竿の高さは y に移し、竿を立てる
+            top=kw['h']; kw['y']=round(top,2); kw['h']=round(kw.get('w',1.2)*.72,2); pole=min(top,6.5); s.put('height_post',u,v,s=pole/2.05,y=top-pole+.05)
         x,z=s.w(u,v); kw.update({'a':round(s.a+kw['a'],3)} if 'a' in kw else {}); s.L.append(dict(k=k,x=round(x-s.x,2),z=round(z-s.z,2),**kw)); s.lure=s.lure or k in('smoke','fire','flag') or bool(k in('gull','crow') and kw.get('fly'))
     def light(s,u,v,y=1.2,r=8,c=(1,.52,.2)): x,z=s.w(u,v); s.Lt.append(dict(x=round(x-s.x,2),z=round(z-s.z,2),y=y,r=r,c=list(c)))
     def mech(s,/,type,u=0,v=0,**kw): x,z=s.w(u,v); kw['a']=round(s.a+kw.get('a',0),3); s.Me.append(dict(type=type,x=round(x-s.x,2),z=round(z-s.z,2),**kw))

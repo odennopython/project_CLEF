@@ -127,7 +127,7 @@ def roofs():
                 for t in np.arange(-d/2+.6,d/2-.2,1.5): x_,z_=L((-w/2+.4) if f=='shed' else (w/2-.4),t); m.box('stone',(x_,hi-(.4)*(hi-lo)/w+.12,z_),(.19,.11,.16),t*1.7); n+=1
             elif f=='tower': P(0,0,w/2,d/2,a,e,e); x_,z_=L(0,0); m.box('stone',(x_,e+.05,z_),(.3,.06,.3)); n+=1
         if m.plat and n: put('mura_ya_%02d'%i,m,b['x'],b['y'],b['z'],b['a'])
-roofs()
+# roofs() は使わない：造形班の屋根（v_*_yane）に歩ける面が入った
 # ---- 石段：道の中心線に沿って、蹴上げ0.2mの段を置く
 def flights(k):
     q=along(LANES[k],.05); s_=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))]; y0=q[0,2]; out=[]; last=0
@@ -161,7 +161,7 @@ for d_ in np.arange(1,s_[-1],2.2):
     j=int(np.searchsorted(s_,d_)); p_=q[j]; t_=q[min(j+3,len(q)-1)]-q[max(j-3,0)]; an=math.atan2(t_[0],t_[1]); ox,oz=(math.cos(an),-math.sin(an)); ox,oz=(ox,oz) if ox>0 else (-ox,-oz); w_=p_[3]/2; X_=lambda r_:(p_[0]-o[0]+ox*r_,p_[1]-o[1]+oz*r_); y=p_[2]-o[2]
     a1=X_(w_+.75); m.box('timber_tar',(a1[0],y+.3,a1[1]),(.08,.85,.08)); a2=X_(w_-.2); m.box('timber_tar',(a2[0],y-.16,a2[1]),(1.1,.1,.09),math.atan2(-oz,ox)); a3=X_(w_+.1); m.box('timber_tar',(a3[0],y-1.05,a3[1]),(1.15,.08,.08),math.atan2(-oz,ox),rz=.95); a4=X_(w_+.4); m.box('timber',(a4[0],y+.0,a4[1]),(.55,.05,1.12),an); m.box('thatch',(a1[0],y+1.0,a1[1]),(.03,.03,1.12),an)
 put('mura_ashiba',m,o[0],o[2],o[1])
-m=M(); m.box('timber_tar',(0,2.2,0),(.16,2.6,.16)); m.box('timber_tar',(1.6,4.6,0),(2.4,.14,.14)); m.box('timber_tar',(.8,3.6,0),(1.2,.09,.09),rz=.9); m.box('iron',(3.6,4.4,0),(.3,.3,.09)); m.box('thatch',(3.6,-3.,0),(.04,7.2,.04)); m.box('timber_grey',(3.6,-10.6,0),(.9,.06,.9)); [m.box('timber_grey',(3.6+sx*.85,-9.6,sz*.85),(.05,1.,.05)) for sx in(-1,1) for sz in(-1,1)]; m.box('timber',(-.9,.7,.8),(.7,.7,.5)); put('mura_kago',m,51.0,74.2,-38,0)
+m=M(); m.box('timber_tar',(0,2.2,0),(.16,2.6,.16)); m.box('timber_tar',(1.6,4.6,0),(2.4,.14,.14)); m.box('timber_tar',(.8,3.6,0),(1.2,.09,.09),rz=.9); m.box('iron',(3.6,4.4,0),(.3,.3,.09)); m.box('thatch',(3.6,-3.,0),(.04,7.2,.04)); m.box('timber_grey',(3.6,-10.6,0),(.9,.06,.9)); [m.box('timber_grey',(3.6+sx*.85,-9.6,sz*.85),(.05,1.,.05)) for sx in(-1,1) for sz in(-1,1)]; put('mura_kago',m,51.0,74.2,-38,0)
 m=M()
 for j in range(8): m.box('timber',(0,1+j*2,0),(.24-.02*j,1.02,.24-.02*j),j*.1)
 m.box('timber',(0,12.4,0),(2.6,.1,.1),.5); m.box('timber',(0,9.0,0),(1.5,.08,.08),.5)
@@ -183,7 +183,7 @@ def kamado():
     m.box('timber',(1.45,.42,-1.0),(.42,.05,.5)); [m.box('timber',(1.45+a_*.33,.2,-1.0+b_*.4),(.05,.2,.05)) for a_ in(-1,1) for b_ in(-1,1)]; col(1.45,-1.0,.42,.5,.45)
     [m.box('timber',(-1.86+.05*math.sin(j),.09+.13*(j//4),-.95+.2*(j%4)),(.34,.06,.075),.08*math.sin(j*3)) for j in range(16)]; col(-1.86,-.65,.34,.45,.6)
     [m.box('stone',(-1.3+.62*j,1.18+.05,-1.05),(.13,.09,.13),.3*j) for j in range(5) if j!=2]
-    put('mura_kamado',m,-1.45,18.5,27.72)
+    put('mura_kamado',m,-2.35,18.5,27.75)
 kamado()
 def hari():
     # 7の家の梁へ降りる板：広場の口（18.5）から、抜けた屋根の梁（17.0）へ
@@ -216,10 +216,15 @@ def ship():
     # 砂の壁へ渡した、折れた舷側。隙間のある板の束で、曲がりの上の空をふさぐ
     for si,(ds,hh) in enumerate(Hm.STRAKES):
         g=np.random.default_rng(40+si); D_=M(); k=int(np.searchsorted(Hm.u,ds)); a_,b_=Hm.q[k-4,:2],Hm.q[k+4,:2]; t=(b_-a_)/np.hypot(*(b_-a_)); an=math.atan2(-t[1],t[0]); o=Hm.q[k,:3]; tl=.16*math.sin(si*2.1+.6)   # an：道に直角
+        def reach(sg):   # 道の芯から、板の高さで砂の壁に当たるまで。両端は壁に0.5m食い込ませる
+            for r in np.arange(1.5,7.6,.1):
+                if float(Hm.at(Hm.H,o[0]+math.sin(an)*r*sg,o[1]+math.cos(an)*r*sg))>o[2]+hh+.05: return r
+            return 7.6
+        dr,dl=reach(1),reach(-1); print('  舷側の板',si,'右',round(dr,1),'左',round(dl,1)); hl,md=(dr+dl)/2,(dr-dl)/2
         N3=9
         for j in range(N3):
             if (j*5+si)%9 in(3,): continue
-            off=(j-(N3-1)/2)*.40; L_=3.5+.5*g.random()-(1.2 if (j+si)%4==0 else 0); sf=(-1 if (j+si)%8==0 else 1)*(1.0 if (j+si)%4==0 else 0); ya=.06*math.sin(j*1.9+si)
+            off=(j-(N3-1)/2)*.40; kk=(j+si)%4==0; L_=hl+.45+.3*g.random()-(hl*.36 if kk else 0); sf=md+(-1 if (j+si)%8==0 else 1)*(hl*.36 if kk else 0); ya=.06*math.sin(j*1.9+si)
             D_.box('timber_tar' if j%3 else 'timber_grey',(t[0]*off+math.sin(an+ya)*sf,hh+.10*math.sin(j*1.3)+tl*off,t[1]*off+math.cos(an+ya)*sf),(.175,.035,L_),an+ya,rx=.05*math.sin(j*2.2+si),rz=.10*math.sin(j*1.1))
         for e in(-1.5,1.4): D_.box('timber_tar',(math.sin(an)*e,hh-.14,math.cos(an)*e),(.09,.11,1.9),math.atan2(t[0],t[1])+.05*e,rx=-tl)
         put('mura_ita_%d'%si,D_,o[0],o[2],o[1])
@@ -229,12 +234,44 @@ KITONLY="kit" in sys.argv[2:]
 def sao():
     # 竿と二本の柱：魚を干す女（干し場）と、縫い物の老女（戸口）。竿の高さ1.66m
     for n,x,y,z,a in people.SAO: m=M(); [m.box('timber_tar',(u,.9,0),(.05,.95,.05),0,rz=.03*u) for u in(-.45,1.75)]; m.box('timber_grey',(.65,1.68,0),(1.35,.028,.028),0,rz=.012); m.col+=[dict(x=u,z=0,r=.07,h=1.8,b=-1) for u in(-.45,1.75)]; put(n,m,x,float(at(H,x,z)) if y is None else y,z,a)
+def noboru():
+    # 屋根の筋。はしごは軒の外に立て、本体の登り（climb.js）で上がる。板は歩ける面
+    def hashigo(n,x,y,z,a,h):   # a：登る人が向く向き
+        m=M(); [m.box('timber_grey',(sg*.24,h/2+.1,0),(.035,h/2+.15,.04),0,rz=.01*sg) for sg in(-1,1)]; [m.box('timber',(0,.28+.31*j,.0),(.25,.022,.028),0,rz=.03*math.sin(j*2.3)) for j in range(int(h/.31))]; [m.box('thatch',(sg*.24,h*.62,0),(.05,.06,.055),0) for sg in(-1,1)]
+        m.col.append(dict(x=0,z=.06,a=0,w=.30,l=.07,h=round(h,2),b=-.4)); put(n,m,x,y,z,a)
+    def ita(n,p0,p1,w=.68):
+        (x0,y0,z0),(x1,y1,z1)=p0,p1; L_=math.hypot(x1-x0,z1-z0); an=math.atan2(x1-x0,z1-z0); m=M(); sl=math.atan2(y1-y0,L_); [m.box('timber_grey' if j%2 else 'timber',((j-2)*.27*math.cos(an),-.03+.004*(j%3),-(j-2)*.27*math.sin(an)),(.125,.03,math.hypot(L_,y1-y0)/2+.1-.07*(j%3==2)),an+.012*(j-2),rx=-sl) for j in range(5)]
+        for t in(-.7,.05,.72): m.box('timber_tar',(math.sin(an)*t*L_/2,-.085+(y1-y0)/2*t,math.cos(an)*t*L_/2),(.66,.03,.05),an)
+        m.plat.append(dict(x=0,z=0,a=round(an,3),w=w,l=round(L_/2+.05,2),y0=round(-(y1-y0)/2,2),y1=round((y1-y0)/2,2))); put(n,m,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2)
+    G=lambda nm,u,v:(lambda h:(h['x']+u*math.cos(h['a'])+v*math.sin(h['a']),h['z']-u*math.sin(h['a'])+v*math.cos(h['a']),h['a']))(HOUSES[nm])
+    # い：下の石段 → 棺屋の下屋 → 棟 → 中の道
+    ita('mura_wataru_0',(-8.7,10.75,41.0),(-5.7,10.95,40.6)); ita('mura_wataru_1',(-.7,14.04,40.4),(-.7,14.98,36.5))   # 胸壁の天端14.44を、足の遅れの分まで越す
+    # ろ：中の道 → 家8の外階段 → 屋根 → 父の庭の真上
+    x,z,a=G('魚を干す女',2.35,3.04); hashigo('mura_hashigo_0',x,16.,z,a+math.pi,2.55)
+    # は：井戸の広場 → 漁師の家の屋根 → 上の道
+    x,z,a=G('漁師の夫婦',-1.75,3.02); hashigo('mura_hashigo_1',x,float(at(H,x,z)),z,a+math.pi,2.75); ita('mura_wataru_2',(-4.6,24.02,15.2),(-4.6,24.85,11.7))
+noboru()
 import people; sao()
+def docase(s,Hm):
+    # 船から干潟までの筋の上に置いた物を、脇へ寄せる（人が真っすぐ歩いて引っかからない）
+    q_=Hm.q; K_=json.load(open(ROOT+'/design/kit.json'))['modules']
+    for q in s['build']:
+        if q.get('fune') or q['m'].startswith(('v_','mura_')): continue
+        x,z=s['x']+q['x']-CX,s['z']+q['z']-CZ; d=np.hypot(q_[:,0]-x,q_[:,1]-z); i=int(d.argmin()); sz=K_.get(q['m'],{}).get('size') or [1.2,1,1.2]; need=1.5+min(max(sz[0],sz[2])*q.get('s',1)/2,2.)
+        if d[i]>=need or K_.get(q['m'],{}).get('col')==[]: continue
+        t=q_[min(i+3,len(q_)-1),:2]-q_[max(i-3,0),:2]; t/=np.hypot(*t); n=np.array([-t[1],t[0]]); sg=1 if (x-q_[i,0])*n[0]+(z-q_[i,1])*n[1]>=0 else -1; p=q_[i,:2]+n*sg*need; print('筋の脇へ',q['m'],(round(x,1),round(z,1)),'→',tuple(np.round(p,1).tolist())); q['x'],q['z']=round(float(p[0])+CX-s['x'],2),round(float(p[1])+CZ-s['z'],2)
 def swap(p,d): open(p+'.tmp','wb' if isinstance(d,bytes) else 'w').write(d); os.replace(p+'.tmp',p)   # 途中を読ませない
 def main(W):
     IND=open(W+'/design/regions/shima.json').read(3).startswith('{\n')
     b=b''; J=json.load(open(W+'/game/assets/kit.json')); K=json.load(open(W+'/design/kit.json')); J={k:v for k,v in J.items() if not k.startswith('mura_')}; K['modules']={k:v for k,v in K['modules'].items() if not k.startswith('mura_')}
-    for k,m in MODS.items(): d_,e,bb=m.pack(len(b)); b+=d_; J[k]=e; K['modules'][k]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=m.col,plat=m.plat,built=True,file=KF,bbox=bb)
+    KAE0=K.get('mura_kae',{})
+    import glob,shutil   # ほかの班の部品（../bin/<班>_kit.json）：造形班の書き出しで消えないよう、便のたびに足す
+    for f in sorted(glob.glob(ROOT+'/design/regions/shima_src/bin/*_kit.json')):
+        E_=json.load(open(f)); J.update(E_.get('kit',{})); K['modules'].update(E_.get('modules',{})); K['materials'].update(E_.get('materials',{})); print('部品の便',os.path.basename(f),len(E_.get('kit',{})))
+        for a_,t_ in E_.get('files',{}).items(): os.makedirs(os.path.dirname(W+'/'+t_),exist_ok=True); shutil.copy(ROOT+'/design/regions/shima_src/bin/'+a_,W+'/'+t_)
+    for k,m in MODS.items():
+        if k in KAE0: continue   # 造形班の石に替わった物は、箱を入れない
+        d_,e,bb=m.pack(len(b)); b+=d_; J[k]=e; K['modules'][k]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=m.col,plat=m.plat,built=True,file=KF,bbox=bb)
     swap(W+'/game/assets/'+KF,b); swap(W+'/game/assets/kit.json',json.dumps(J)); ml=K['modules']; hd={k:v for k,v in K.items() if k not in('modules','planned')}; tx=json.dumps(hd,ensure_ascii=False,indent=1)[:-2]+',\n "modules":{\n'+',\n'.join(f'  {json.dumps(n)}:{json.dumps(v,ensure_ascii=False,separators=(",",":"))}' for n,v in ml.items())+'\n },\n "planned":'+json.dumps(K.get('planned',[]),ensure_ascii=False)+'\n}\n'; assert json.loads(tx)==K|{'planned':K.get('planned',[])}; swap(W+'/design/kit.json',tx)
     if KITONLY: return # 部品の形だけ差し替える（世界は焼き直さない。続けて patch_copy.py）
     R=json.load(open(W+'/design/regions/shima.json')); near_=lambda x,z: (-30<x-CX<58 and -76<z-CZ<62) or (-46<x-CX<30 and 184<z-CZ<252); gone=0; first=not any(q['id']=='shima_mura' for q in R['sites'])   # 古い置き物を外すのは最初の一回だけ（後から入る本物の家や小物を消さない）
@@ -266,10 +303,17 @@ def main(W):
     if first:
         n0=len(R['scatter']); R['scatter']=[q for q in R['scatter'] if ok(q)]; print('撒いた物を外した',n0-len(R['scatter']))
         for s in R['sites']: s['life']=[f for f in s['life'] if not near_(s['x']+f['x'],s['z']+f['z'])] if 'life' in s else None; s['life'] is None and s.pop('life')
-    be=next(q for q in R['sites'] if q['id']=='shima_beach'); bl=be['bell'][0] if isinstance(be.get('bell'),list) else be['bell']; bl.pop('y',None); bl.update(x=round(Hm.BELL[0]+CX-be['x'],2),z=round(Hm.BELL[1]+CZ-be['z'],2),a=round(math.atan2(-6.4,0.),3)); q_=Hm.SHIP; E_=K['mura_kumi']['始まりの船']; c__,s__=math.cos(E_['a']),math.sin(E_['a']); by=float(Hm.at(Hm.H,be['x']-CX,be['z']-CZ)); be['build']=[q for q in be['build'] if not q.get('fune')]+[dict(m=q['m'],x=round(E_['o'][0]+q['x']*c__+q['z']*s__-be['x'],3),z=round(E_['o'][2]-q['x']*s__+q['z']*c__-be['z'],3),y=round(E_['o'][1]+q['y']-by,3),a=round(E_['a']+q['a'],4),fune=1) for q in E_['put']]; be['inside']=[dict(x=round(E_['o'][0]-be['x'],2),z=round(E_['o'][2]-be['z'],2),w=6.6,d=26,a=round(E_['a'],3),calm=1)]; be['start']=dict(x=round(q_['x']-Hm.fx*10+CX-be['x'],2),z=round(q_['z']-Hm.fz*10+CZ-be['z'],2),a=round(q_['a'],3),tide=1.95)
+    if not R.get('teire'): import riyu; w_,o_,n_=riyu.teire(R,ROOT); R['teire']=1; print('理由の点検　残した',dict(w_),'外した',sum(o_.values()),'撒いた草木',n_)
+    be=next(q for q in R['sites'] if q['id']=='shima_beach'); bl=be['bell'][0] if isinstance(be.get('bell'),list) else be['bell']; bl.pop('y',None); bl.update(x=round(Hm.BELL[0]+CX-be['x'],2),z=round(Hm.BELL[1]+CZ-be['z'],2),a=round(math.atan2(-6.4,0.),3)); q_=Hm.SHIP; E_=K['mura_kumi']['始まりの船']; c__,s__=math.cos(E_['a']),math.sin(E_['a']); by=float(Hm.at(Hm.H,be['x']-CX,be['z']-CZ)); be['build']=[q for q in be['build'] if not q.get('fune')]+[dict(m=q['m'],x=round(E_['o'][0]+q['x']*c__+q['z']*s__-be['x'],3),z=round(E_['o'][2]-q['x']*s__+q['z']*c__-be['z'],3),y=round(E_['o'][1]+q['y']-by,3),a=round(E_['a']+q['a'],4),fune=1) for q in E_['put']]; be['build']+=[dict(m='plank_stack',x=round(-15.5+CX-be['x'],3),z=round(237.85+CZ-be['z'],3),y=round(1.36-by,3),a=1.45,s=.8,fune=1),dict(m='crate_open',x=round(-15.6+CX-be['x'],3),z=round(237.7+CZ-be['z'],3),y=round(1.74-by,3),a=.35,rx=.05,rz=-.08,fune=1)]; be['sprouts']=[dict(x=round(-15.65+CX-be['x'],3),z=round(237.65+CZ-be['z'],3),y=round(2.47-by,3),h=.17)]; docase(be,Hm); be['inside']=[dict(x=round(E_['o'][0]-be['x'],2),z=round(E_['o'][2]-be['z'],2),w=6.6,d=26,a=round(E_['a'],3),calm=1)]; be['start']=dict(x=round(-22.6+CX-be['x'],2),z=round(237.2+CZ-be['z'],2),a=round(q_['a'],3),tide=1.95)
     sx_,sz_=-4.,20.4; y0=float(at(H,sx_,sz_)); R['sites']=[q for q in R['sites'] if q['id']!='shima_mura']; V=dict(id='shima_mura',name='忘れ村の箱',kind='field',x=sx_+CX,z=sz_+CZ,r=60,level=1,build=[],foes=[],items=[],gates=[],lights=[]); R['sites'].append(V)
-    V['build']=[dict(m=k,x=round(x-sx_,3),z=round(z-sz_,3),y=round(y-y0,3),a=round(a,4)) for k,x,y,z,a in PUT]+[dict(m='well',x=WELL[0]-sx_,z=WELL[1]-sz_,a=.5,s=.9)]
-    import people; people.fill(V,sx_,sz_,y0,K,at)
-    R['paths']=[q for q in R.get('paths',[])]; swap(W+'/design/regions/shima.json',json.dumps(R,ensure_ascii=False,indent=1) if IND else json.dumps(R,ensure_ascii=False)); save(); Hm.save(); shutil_=1; import shutil; os.makedirs(W+'/design/fine',exist_ok=True); [shutil.copy(ROOT+'/design/fine/'+f,W+'/design/fine/') for f in('shima_mura.npz','shima_hama.npz') if os.path.realpath(W)!=os.path.realpath(ROOT)]
+    KAE=K.get('mura_kae',{}); V['build']=[dict(m=KAE.get(k,k),x=round(x-sx_,3),z=round(z-sz_,3),y=round(y-y0,3),a=round(a,4)) for k,x,y,z,a in PUT]+[dict({'m':'well','a':.5,'s':.9}|{k:v for k,v in(KAE.get('well') or {}).items() if k!='site'},x=WELL[0]-sx_,z=WELL[1]-sz_)]
+    import people; people.fill(V,sx_,sz_,y0,K,at); people.soto(R,CX,CZ); import kiwa; kiwa.main(V,sx_,sz_,y0,K)
+    # 画の主役（父の戸と背中）から目を奪う拾い物の光を、入口の画の外へ。庭の中の物は、葬った後に出る
+    for s in R['sites']:
+        for f in s.get('items',[]):
+            if f['id']=='shima_village_tsuna': f['x'],f['z']=round(-6.5+CX-s['x'],2),round(19.3+CZ-s['z'],2)
+            if f['id']=='shima_village_kugi': f['when']='laid:mura_chichi'
+    import noseru; noseru.main(R,CX,CZ,at,H)
+    R['paths']=[q for q in R.get('paths',[])]; swap(W+'/design/regions/shima.json',json.dumps(R,ensure_ascii=False,indent=1) if IND else json.dumps(R,ensure_ascii=False)); save(); Hm.save(); import higata; higata.save(); shutil_=1; import shutil; os.makedirs(W+'/design/fine',exist_ok=True); [shutil.copy(ROOT+'/design/fine/'+f,W+'/design/fine/') for f in('shima_mura.npz','shima_hama.npz') if os.path.realpath(W)!=os.path.realpath(ROOT)]
     print(len(MODS),'部品',sum(len(v) for m in MODS.values() for v in m.P.values()),'三角',len(b)//1024,'KB｜外した前の置き物',gone)
 if __name__=='__main__': main(sys.argv[1])

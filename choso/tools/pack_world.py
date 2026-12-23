@@ -35,6 +35,8 @@ ENV={'arch':pc,'archb':pc,'wall':wc,'wallb':[dict(w=3.05,l=.65,h=4.2)],'tower':[
  'stack':[dict(r=4.6,h=9)],'wreck':[dict(w=2.6,l=12,h=4)],'hulk':[dict(w=1.8,l=5,h=1)],'grave':[dict(w=.36,l=.12,h=1.2,thin=1)],'tree':[dict(r=.3,h=5,thin=1)],'rock1':[dict(r=1.02,h=.7,b=-9,min=.75)],'rock2':[dict(r=1.45,h=1.2,b=-9,min=.75)],'rock3':[],'cliff':[],'anchor':[]}
 for k_ in('sword','axe','spear','bell'): ENV.setdefault(k_,[])   # 地面に刺した武器や落ちた鐘も、置き物として使える
 KIT=load(ROOT+'/design/kit.json',{'modules':{},'materials':{}}); MOD={k:dict(col=[dict(c,h=c.get('h',9),b=c.get('b',-3)) for c in v],plat=[]) for k,v in ENV.items()}
+for k,v in KIT.get('env_col',{}).items():   # env の部品の天端に立つ面（部品班 tenba.py が測る）
+    if k in MOD and k not in KIT['modules']: MOD[k]=dict(col=v['col'],plat=v['plat'])
 for k,m in KIT['modules'].items():
     e=dict(col=m.get('col',[]),plat=m.get('plat',[])); 
     if m.get('light'): e['light']=m['light']
@@ -55,14 +57,16 @@ for g in files:
         y0=float(raw(s['x'],s['z'])); e={k:v for k,v in s.items() if k not in DROP}; e.update(region=g['id'],y=round(y0,2)); e['mech']=list(s.get('mech',[])); sites.append(e)
         if s.get('landmark'): e['landmark']=s['landmark']
         for b in s.get('build',[]):
-            m=b['m']; 
+            m=m0=b['m']; KW_=[m0]+[q for q in KIT.get('kawari',{}).get(m0,[]) if q in MOD]
+            if len(KW_)>2: q_=int(s['x']//320*7+s['z']//320*13); KW_=[KW_[(q_+k_)%len(KW_)] for k_ in(0,1)]   # 320m 四方で見える姿は二つまで（描画の命令を増やさない）
+            if len(KW_)>1 and not b.get('keep') and not b.get('float'): m=KW_[int(abs(s['x']*1.7+b.get('x',0)*3.1+s['z']*2.3+b.get('z',0)*5.3)*10)%len(KW_)]   # 同じ姿を並べない（部品班。元のままにしたい時は keep:1）
             if m not in MOD: warn[m]=warn.get(m,0)+1; continue
             if b.get('float'): c=b.get('s',1); e['mech'].append(dict(type='floatship',m=m,x=b['x'],z=b['z'],a=b.get('a',0),s=c,w=round(1.95*c,2),l=round(6.17*c,2),y=b.get('y',.55),deck=round(.17*c,2),draft=-.1)); continue
             x,zz_=loc(s,b); y=y0+b['y'] if b.get('y') is not None else float(raw(x,zz_))-b.get('sink',0); sc=b.get('s',1); add(m,x,y,zz_,b.get('a',0),sc,b.get('rx',0),b.get('rz',0),{'low':4,'high':8}.get(b.get('tide'),0))
-            L=MOD[m].get('light'); FI={'campfire':.6,'torch':.24,'crucible':.5}.get(m)
+            L=MOD[m].get('light'); FI={'campfire':.6,'torch':.24,'crucible':.5}.get(m0)
             if FI and L and not b.get('dark'): c,si=np.cos(b.get('a',0)),np.sin(b.get('a',0)); e.setdefault('life',[]).append(dict(k='fire',x=round(x-s['x']+(L[0]*c+L[2]*si)*sc,2),z=round(zz_-s['z']+(-L[0]*si+L[2]*c)*sc,2),y=round(y+L[1]*sc-float(raw(x,zz_))-FI*sc*.35,2),s=round(FI*sc,2)))
             if L and not b.get('dark'):
-                c,si=np.cos(b.get('a',0)),np.sin(b.get('a',0)); lights.append([round(v,2) for v in(x+(L[0]*c+L[2]*si)*sc,y+L[1]*sc,zz_+(-L[0]*si+L[2]*c)*sc,*WARM,{'belfry':60,'lighthouse':40,'chimney':50,'crucible':16,'foundry':22}.get(m,11))])
+                c,si=np.cos(b.get('a',0)),np.sin(b.get('a',0)); lights.append([round(v,2) for v in(x+(L[0]*c+L[2]*si)*sc,y+L[1]*sc,zz_+(-L[0]*si+L[2]*c)*sc,*WARM,{'belfry':60,'lighthouse':40,'chimney':50,'crucible':16,'foundry':22}.get(m0,11))])
         for L in s.get('lights',[]): x,zz_=loc(s,L); lights.append([round(v,2) for v in(x,float(raw(x,zz_))+L.get('y',2),zz_,*L.get('c',WARM),L.get('r',9),*([L['a']] if L.get('a') is not None else []))])
         for b in([s['bell']] if isinstance(s.get('bell'),dict) else s.get('bell') or []):
             x,zz_=loc(s,b); y=y0+b['y'] if b.get('y') is not None else float(raw(x,zz_)); bells.append(dict(id=b.get('id',s['id']),x=x,y=round(y,2),z=zz_,a=b.get('a',0),name=b.get('name',s['name']),region=g.get('name',g['id']),site=s['id'])); add('shrine',x,y,zz_,b.get('a',0))
@@ -73,6 +77,7 @@ for g in files:
         add(m,x,v[8] if len(v)>8 else float(raw(x,zz_))-sink,zz_,a,s,rx,rz)
 if warn: log('知らない部品',warn)
 if not bells: bells=[dict(id='start',x=-60,y=round(float(raw(-60,700)),2),z=700,a=0,name='南の門の鐘',region='',site='')]; add('shrine',-60,bells[0]['y'],700)
+sys.path.insert(0,ROOT+'/design/regions/yama_src'); import yokeru,bake_gi as _y; YO=yokeru.Yokeru(); I=YO.sift(I,_y.geo(),raw,log)   # 山道の上の岩を捨てる（決まりは yama_src/yokeru.py）
 nb=len(I); log('拠点',len(sites),'鐘',len(bells),'門',len(gates),'灯',len(lights),'部品',nb)
 # ---- 自然の散らし（地方ごと。道と拠点は避ける）
 gz,gx=np.gradient(hq,2.); ny=1/np.sqrt(1+gx*gx+gz*gz); rg=reg.argmax(-1); busy=np.zeros((N,N),bool)
@@ -118,20 +123,21 @@ if CL:
         if not cell[jj[t]//4,ii[t]//4]: cell[jj[t]//4,ii[t]//4]=1; keep.append(t)
     if old is not None: keep=[t for t in keep if BX(ii[t]*2.-H0,jj[t]*2.-H0)] or keep[:1]
     from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); from scipy.ndimage import maximum_filter,minimum_filter; TOP=maximum_filter(hq,7); relief=(maximum_filter(hq[::4,::4],9)-minimum_filter(hq[::4,::4],9))[j//4,i//4]; best=np.full(n_,-1e9);   # 高い崖ほど大きな岩を貼る
-    sel=[None]*n_; res=np.zeros((n_,7))
+    sel=[None]*n_; res=np.zeros((n_,7)); FL=np.hypot(gx,gz)<.62   # FL：歩ける面（傾き32度まで）
     # 斜面に沿わせ、表の面の7割が地面から出て、縁が宙に浮かない置き方だけを採る（表の点と地面の差を数えて決める）
     for m in CL:
         P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[RC.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0]); BK=cliff.rim(P_,I_)*[.84,.84,1]-[0,0,cliff.BACK]; BK=BK[RC.permutation(len(BK))[:60]]
-        for _k in range(2):
-            sc=RC.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)); a=a0+RC.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=RC.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
+        for _k in range(5):      # 三度目からは小さく：棚と棚の間の低い壁にも貼れるように
+            sc=RC.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)) if _k<2 else RC.uniform([.7,.5,.35][_k-2],[1.1,.8,.55][_k-2],n_); a=a0+RC.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=RC.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
             for _i in range(5):
                 C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,36,axis=1),-3,3)
-            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); ov=(W_[...,1]-TOP[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]).max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; W_=C[:,None]+np.einsum('nij,kj->nki',M,BK-mid)*sc[:,None,None]; ok=(out>.48)&(ov<.8)&(ed<.8)&(hi<3.4)&(s>best)&(np.percentile(W_[...,1]-raw(W_[...,0],W_[...,2]),92,axis=1)<-.3); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
+            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); ov=(W_[...,1]-TOP[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]).max(1); y_=W_[...,1]-raw(W_[...,0],W_[...,2]); yoke=((FL[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]&(y_>.45)&(y_<7)).mean(1)<.03)&YO.ok(W_,y_); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; W_=C[:,None]+np.einsum('nij,kj->nki',M,BK-mid)*sc[:,None,None]; ok=(out>.48)&(ov<.8)&(ed<.8)&(hi<3.4)&yoke&(s>best)&(np.percentile(W_[...,1]-raw(W_[...,0],W_[...,2]),92,axis=1)<-.3); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
             best[ok]=s[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
             for u in np.nonzero(ok)[0]: sel[u]=m
     nc=0; new=[]
     for u in range(n_):
         if sel[u]: x,y,zz_,a,sc,lean,rz=res[u]; new.append((sel[u],x,y,zz_,a,sc,lean,rz)); nc+=1
+    new=YO.cap(new); nc=len(new)
     if old is not None: new=[c for c in old if not BX(c[1],c[3])]+[c for c in new if BX(c[1],c[3])]; nc=len(new)
     for c in new: add(*c,2)
     for c in CF.plates(raw,GE,MOD): add(*c,2)
@@ -146,7 +152,7 @@ if CL:
         for j_,i_ in zip(jj,ii):
             x=i_*2.-H0+R.uniform(-1,1); zz_=j_*2.-H0+R.uniform(-1,1); near=np.exp(-d_[j_,i_]/3); big=R.random()<.45*near+.08; sc=R.uniform(.5,1.1+1.5*near)*(1 if big else .9); m=(BG if big or not SM else SM); m=m[int(R.integers(len(m)))]; add(m,x,float(raw(x,zz_))-.28*sc,zz_,R.uniform(0,6.283),sc,R.uniform(-.35,.35),R.uniform(-.35,.35)); nt+=1
         cnt['崩れ石']=nt
-log('散らし',len(I)-nb,cnt)
+I=I[:nb]+YO.sift(I[nb:],_y.geo(),raw,log); log('散らし',len(I)-nb,cnt)
 # ---- 置き物を 256m タイル → 32m セル → 種類 の順に
 kinds=sorted({v[0] for v in I}); ki={k:n for n,k in enumerate(kinds)}; A=np.array([v[1:10] for v in I],np.float64); K=np.array([ki[v[0]] for v in I]); tx=np.clip((A[:,0]+H0)//256,0,19).astype(int); tz=np.clip((A[:,2]+H0)//256,0,19).astype(int); cx=np.clip((A[:,0]+H0-tx*256)//32,0,7).astype(int); cz=np.clip((A[:,2]+H0-tz*256)//32,0,7).astype(int); tile=tz*20+tx
 o=np.lexsort((K,cz*8+cx,tile)); rec=np.zeros(len(I),dtype=[('x','<u2'),('z','<u2'),('y','<u2'),('s','<u2'),('q','<i2',4),('k','<u2'),('t','u1'),('f','u1')]); assert rec.dtype.itemsize==20

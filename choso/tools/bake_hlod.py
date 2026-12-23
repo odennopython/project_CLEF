@@ -4,7 +4,7 @@ import numpy as np, time
 from scipy.spatial.transform import Rotation
 import bake_gi as B
 import re
-NAT=re.compile(r'^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$')   # world.js の HNAT と同じ
+NAT=re.compile(r'^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|mangrove_b|willow_b|pine_dead_[bc]|salt_pillar_[bc]|coral_[ab]_b|ice_spire_b|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$')   # world.js の HNAT と同じ
 def simplify(P,I,C,N,cell):
     ax=np.abs(N).argmax(1); f=ax*2+(N[np.arange(len(N)),ax]<0); lo=P.min(0); g=((P-lo)/cell).astype(np.int64); key=(((g[:,0]*4096+g[:,1])*4096+g[:,2])*8)+f; u,inv,cnt=np.unique(key,return_inverse=True,return_counts=True); inv=inv.ravel()
     av=lambda a:np.stack([np.bincount(inv,a[:,k],len(u)) for k in range(3)],-1)/cnt[:,None]

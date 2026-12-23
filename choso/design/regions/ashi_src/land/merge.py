@@ -19,7 +19,7 @@ rk=(sl>1.05)&((h>6.5)|T|((o_<-18)&(s>8)&(s<112)))|(T&(h>9)); k[rk]=6; w[rk]=20
 wall=(sl>1.0)&~rk&(inn)&(s<112)&(np.abs(o_)<9); k[wall]=5
 wall=(C.d>3.4)&(C.d<5)&(C.s>112)&(h>-.6); k[wall]=5; k[(sl>.9)&fan]=5
 k[(WL.r<2.)&(h>3)&(k!=1)&(sl>.8)]=6
-k[(k==11)&((sl>.45)|(WL.r<9)|(h>4.3))]=9; k[(sl>.8)&(WL.r<11)&(h>3)]=6; k[(WL.r<1.3)&(sl<.8)]=1
+k[(k==11)&((sl>.45)|(WL.r<9)|(h>4.3))]=9; k[(sl>.8)&(WL.r<11)&(h>3)]=6; k[WL.r<11]=np.where((k[WL.r<11]==11)|(k[WL.r<11]==1)|(k[WL.r<11]==9),np.where((WL.r[WL.r<11]<.75)&(sl[WL.r<11]<.8),1,np.where(h[WL.r<11]>3.0,6,9)),k[WL.r<11]); k[(RL.r<1.9)&(sl<.6)&(h>1.5)]=1
 e=np.minimum.reduce([x-X0,X1-x,z-Z0,Z1-z])>6; a=K[260:861,400:1001]; b=W[260:861,400:1001]; K[260:861,400:1001]=np.where(e,k,a); W[260:861,400:1001]=np.where(e,w,b).astype('u1')
 np.savez_compressed('full0.npz',H=H.astype('f4'),K=K,wet=W); c=np.unique(K,return_counts=True); print(dict(zip(c[0].tolist(),(c[1]*.25).astype(int).tolist())))
 from scipy.ndimage import median_filter as mf; m=np.median(H)

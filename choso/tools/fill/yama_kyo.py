@@ -5,7 +5,7 @@ from fill import Fail
 import math, sys, os
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import deai as Dea
 PI=math.pi; import json
-ITADAKI=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/yama_itadaki.json'))   # 山道の付かなかった頂（yama_src/yama.py が決める）
+# 山道の付かなかった頂 26か所は、yama_src/itadaki.py が一つずつ手で決めた場面を先に置く
 def scene(name,**k):
     """fill.scene に、敵が一人も置けない場面は捨てる決まりを足した物"""
     def w(f):
@@ -199,12 +199,6 @@ def kyo():
         S.foe(S.turn(['spear','elite','axe']),a-.8,b-5,a=0,role='落ちて来る者を待ち、上だけを見ている'); S.foe(S.turn(['axe','spear']),a+3.4,b-5.4,a=.4,role='落ちた者の荷を分ける')
         pole(S,u+1.6,v+.6); S.item('echo',S.turn(['昇った者の荷','上の棚の銀','風番の隠し銭']),u,v+.4,380); S.put('cairn',u-1.4,v+.4,s=.8)
         S.gift(a+1.6,b-4.4,[('風の刻','「息は、吐く方が長い。急がずに乗れ」'),('落ちて来た物の覚え','帽子、笛、片方の靴。人、の所は数字だけ')],('風番の取り分','落ちた者の銭'),220)
-    @scene('道の無い頂', r=11, slope=(0,62), h=(25,600), weight=40,
-           lure='道の通じない頂で、一本だけはためく白い布', story='登る者と飛ぶ者だけが着ける。先に着いた者は、帰り方を考えずに来た', do='壁を登るか、風に乗って着き、狭い頂で一人の強い者と戦う', gain='この土地で一番の武具')
-    def michinashi(S):
-        S.need(any(q[3]==S.reg and math.hypot(q[0]-S.x,q[1]-S.z)<17 for q in ITADAKI),'道の無い頂ではない'); S.face(S.down); S.shelf(5.); pole(S,0,-2.6,h=5.6,w=3.2,hh=1.5,c=(.80,.79,.74)); S.put(S.turn(['throne','helm_spear','giant_anchor','bell_gate','column_fallen']),0,-.8,s=S.turn([1.,1.6,.5,1.8,.45]),must=1,tol=2.5); S.put('bones',1.8,1.2); S.put('cairn',-2.4,.8,s=.9); S.put('canvas_heap',2.4,-1.4); S.put('rope_coil_2',-1.4,2.2); S.put('candles',.8,-1.4)
-        S.foe(dict(shimo='elite',sake='chamberknight',oto='headsman',kuro='hammerer',ashi='reedknight',shio='knight')[S.reg],.2,1.8,a=0,role='道の無い頂の主。来た者の帰り道になる'); S.life('gull',0,0,n=4,fly=1,R=12,up=8)
-        S.gift(-.8,-2.,[('頂の覚え書き','「降り方は、降りてから考える」'),('白い布の端','名が一つ。その下に、同じ字で「次の人へ」')],('頂の主の持ち物','登り切った者の銭'),420)
     @scene('焼かれた隊商', r=17, slope=(0,14), h=(4,560), road=(3,90), weight=1.1,
            lure='荷車の列と、まだ上がる煙', story='追われて止まったのではない。前の車が止まり、後ろの車が火を付けた', do='列の両側から来る者を、車を盾に受ける', gain='縛られたままの荷')
     def taisho(S):

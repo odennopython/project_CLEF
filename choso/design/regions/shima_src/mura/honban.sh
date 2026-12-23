@@ -1,7 +1,25 @@
 #!/bin/bash
-# 本物へ入れて焼く（ディレクターの許しがある時だけ）。 honban.sh       必ず tools/heavy.sh で包む
-# honban.sh kit … 造形班の書き出し（bake_kit.py）が、私たちの mura_ の部品を部品表から消した時に、入れ直すだけ
-S=$(cd "$(dirname "$0")"&&pwd); C=$(cd $S/../../../..&&pwd); PY=/tmp/claude-0/s/678062605581/scratchpad/ven/bin/python
-B=${BACK:-/tmp/claude-0/s/678062605581/scratchpad/honban_mae}/$(date +%H%M%S); mkdir -p $B; cp $C/design/kit.json $C/design/regions/shima.json $B/; cp $C/game/assets/kit.json $B/assets_kit.json; cp $C/design/fine/shima_*.npz $B/; cp -r $C/game/assets/world $B/world; echo "控え $B"
-cd $C; if [ "$1" = kit ]; then $PY $S/boxes.py $C kit && $PY tools/pack_kit.py; exit; fi
-$PY $S/boxes.py $C && $PY tools/pack_kit.py && $PY tools/pack_world.py --rect -1300,1750,-1030,2230
+# 本物へ入れて焼く（ディレクターの許しがある時だけ。必ず tools/heavy.sh で包む）。別の場所で全部焼き、そろってから一組で差し替える。途中の状態を本編に残さない。
+# honban.sh dai … 別の場所で焼くだけ（試験は scratchpad/honban_dai を根にして回す）／honban.sh kae … 焼いてある一組を差し替える
+# SHIMA=1 honban.sh dai … 世界の埋めを入れず、始まりの島だけを早く焼く（試験用。差し替えには使えない）
+# REN=1 honban.sh dai … 世界全部を焼いた舞台の上へ、始まりの島の直しだけを重ねて焼く（埋めと世界の地形は、舞台に在る物のまま）
+# honban.sh kit … 造形班の書き出しが、私たちの mura_ の部品を部品表から消した時に、入れ直すだけ
+rm -f /tmp/choso_need_$(ps -o ppid= -p $PPID | tr -d " ")   # 始まったら、記憶の予約印（heavy.sh の HEAVY_NEED）を外す。残すと、焼いている間ずっと普通の列が止まる
+set -e; S=$(cd "$(dirname "$0")"&&pwd); C=$(cd $S/../../../..&&pwd); PY=/tmp/claude-0/s/678062605581/scratchpad/ven/bin/python; T=${DAI:-/tmp/claude-0/s/678062605581/scratchpad/honban_dai}
+B=${BACK:-/tmp/claude-0/s/678062605581/scratchpad/honban_mae}/$(date +%H%M%S); mkdir -p $B/fine; cp $C/design/kit.json $C/design/regions/shima.json $B/; cp $C/game/assets/kit.json $B/assets_kit.json; cp $C/game/assets/mura_box.bin $B/; cp $C/design/fine/shima_*.npz $B/fine/; cp -r $C/game/assets/world $C/game/assets/kit $B/; echo "控え $B"
+if [ "$1" = kit ]; then cd $C; $PY $S/boxes.py $C kit; $PY tools/pack_kit.py; exit; fi
+ima() { cat $C/design/kit.json $C/game/assets/kit.json $C/design/regions/shima.json | sha1sum; }
+if [ "$1" != kae ]; then if [ -n "$REN" ]; then [ -f $T/YAKETA ] || exit 5; rm $T/YAKETA; cp $C/design/regions/shima.json $T/design/regions/; cp $C/design/kit.json $T/design/; cp -ru $C/tools $T/; rm -rf $T/design/regions/shima_src; cp -r $C/design/regions/shima_src $T/design/regions/; cp $C/game/assets/kit.json $T/game/assets/; for d in $(ls $C/game/assets | grep -v '^world$\|^kit.json$'); do cp -ru $C/game/assets/$d $T/game/assets/; done; cp -r $C/game/js $C/game/vendor $C/game/index.html $T/game/; cat $C/design/kit.json $C/game/assets/kit.json $C/design/regions/shima.json | sha1sum > $T/moto; else h0=$(cat $C/design/kit.json $C/game/assets/kit.json $C/design/regions/shima.json | sha1sum); mkdir -p $T/game; cp -ru $C/tools $C/design $C/build $T/; cp $C/design/kit.json $T/design/; cp -r $C/design/regions $T/design/; cp -ru $C/game/assets $T/game/; cp $C/game/assets/kit.json $T/game/assets/; cp -r $C/game/assets/world $T/game/assets/; cp -r $C/game/js $C/game/vendor $C/game/index.html $T/game/; echo "$h0" > $T/moto; sleep 1; touch $T/HAJIME; rm -f $T/YAKETA; fi
+cd $T; $PY $S/boxes.py $T; $PY tools/pack_kit.py; R="--rect -1300,1750,-1030,2230"
+# 世界の埋め：地形は build/world_yama.npz（山の班）に tools/fill.py --tsugi が場面の整地を当てた物、拠点は design/regions/<地方>_ume.json。どちらかが変われば世界全部を焼く
+if [ -z "$REN" ]; then rm -f design/regions/*_ume.json; [ -n "$SHIMA" ] || cp $C/design/regions/*_ume.json design/regions/ 2>/dev/null || true; cp $C/build/world.npz build/world.npz; if [ -z "$SHIMA" ] ; then if [ -f $C/build/world_yama.npz ] || ls design/regions/*_ume.json >/dev/null 2>&1; then cp $C/build/world_yama.npz build/ 2>/dev/null || true; cp -r $C/tools/fill* tools/; $PY tools/fill.py --tsugi; cp build/world_tsugi.npz build/world.npz; fi; fi; $PY $S/shiraberu.py $C $T || exit 4; U=$(cat design/regions/*_ume.json build/world.npz 2>/dev/null | sha1sum | cut -c1-12); W0=$(cat $C/build/ume_moto 2>/dev/null || cat $C/build/world.npz | sha1sum | cut -c1-12); [ "$U" = "$W0" ] || [ -n "$SHIMA" ] || R=""; echo $U > build/ume_moto; echo "焼く範囲：${R:-世界全部}"; fi
+cp $S/bake_gi.py tools/bake_gi.py   # 升に割って焼く版（世界全部でもメモリが足りる）
+$PY tools/pack_world.py $R; cp $C/tools/eco.py tools/eco.py; sed -i "s# if 'choso/tools' in os.path.abspath(__file__) else '/home/user/project_CLEF/choso/tools'##" tools/eco.py; grep -q "^HERE=os.path.dirname(os.path.abspath(__file__));" tools/eco.py || { echo "eco.py の置き場の決め方が変わった"; exit 6; }; $PY tools/eco.py; [ game/assets/world/eco.bin -nt game/assets/world/index.json ] || { echo "eco.bin が舞台に書かれていない"; exit 6; }; $PY $S/yase.py game/assets/world/index.json; [ -n "$SHIMA" ] || date -u +%H:%M:%S > $T/YAKETA; fi
+[ "$1" = dai ] && exit 0
+[ -f $T/YAKETA ] || { echo "中止：舞台の焼きが最後まで終わっていない"; exit 5; }; cd $T; [ "$(cat $T/moto)" = "$(ima)" ] || { echo "中止：焼いている間に、部品表か拠点が書き換わった。差し替えていない"; exit 3; }
+# 差し替え：隣へ書いてから名前だけを替える
+put() { cp "$1" "$2.sashikae"; mv "$2.sashikae" "$2"; }
+for f in $(cd game/assets/world; find . -type f); do cmp -s game/assets/world/$f $C/game/assets/world/$f || { mkdir -p $(dirname $C/game/assets/world/$f); put game/assets/world/$f $C/game/assets/world/$f; }; done
+for f in mura_box.bin $(python3 -c "import json,glob;print(*[v[len('game/assets/'):] for q in glob.glob('$S/../bin/*_kit.json') for v in json.load(open(q)).get('files',{}).values()])"); do cmp -s game/assets/$f $C/game/assets/$f || put game/assets/$f $C/game/assets/$f; done;   # 世界と部品表の外は、便が作る物だけ（ほかの班の新しい資産を、写しの古い物で戻さない）
+ put game/assets/mura_box.bin $C/game/assets/mura_box.bin; put game/assets/kit.json $C/game/assets/kit.json; put design/kit.json $C/design/kit.json; put design/regions/shima.json $C/design/regions/shima.json; for f in $(cd build; find . -type f -newer $T/HAJIME -not -name world_yama.npz -not -name world_tsugi.npz); do put build/$f $C/build/$f; done; echo "差し替えた $(date +%H:%M:%S)"
+cd $C && tools/light.sh python3 tools/arsenal/pack.py || echo "武具の対応（pick.json）が作れなかった"   # 武具の班の頼み：索引の品の番号から、武具の置き場を作り直す

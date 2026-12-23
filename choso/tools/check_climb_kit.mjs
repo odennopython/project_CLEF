@@ -13,9 +13,12 @@ const gr=s.slice(s.indexOf('export class Grid'),s.indexOf('// 人の周りの正
 const gm=w.slice(w.indexOf('  ground(x, z, y = 1e9)'),w.indexOf('  normal(x, z, o)')),mv0=w.slice(w.indexOf('  move(p, dx, dz, r)')),mv=mv0.slice(0,mv0.indexOf('\n  }')+4);
 fs.writeFileSync(D+'/w.mjs',`const CELL=8,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));${gr}\nexport class W{constructor(){this.grid=new Grid();this.plat=[];this.dyn=[];this.kit={}}raw(x,z){return this.floor?.(x,z)??0}hid(){return 0}\n${sb}\n${gm}\n${mv}\n}`);
 const{Climb,V3_}=await import(D+'/climb.mjs'),{W}=await import(D+'/w.mjs');
-const M=JSON.parse(fs.readFileSync(KIT)).modules,use={};
+const KJ=JSON.parse(fs.readFileSync(KIT)),M=KJ.modules,use={};
+// 村の家は、壁と屋根を組んだ形で見る（家_父の家 など）
+for(const[h,v]of Object.entries(KJ.mura_kumi??{})){const e={col:[],plat:[]};for(const p of v.put??[]){const d=M[p.m];if(!d)continue;const a=p.a??0,c=Math.cos(a),q=Math.sin(a),y=p.y??0,mv=o=>({...o,x:p.x+o.x*c+o.z*q,z:p.z-o.x*q+o.z*c,a:(o.a??0)+a});for(const o of d.col??[])e.col.push({...mv(o),h:o.h+y,b:(o.b??-3)+y});for(const o of d.plat??[])e.plat.push({...mv(o),y0:o.y0+y,y1:(o.y1??o.y0)+y})}M['家_'+h]=e}
 for(const f of fs.readdirSync(ROOT+'design/regions').filter(f=>f.endsWith('.json')))for(const q of JSON.parse(fs.readFileSync(ROOT+'design/regions/'+f)).sites??[])for(const b of q.build??[])use[b.m]=(use[b.m]??0)+1;
-// 家の壁・小屋組みは屋根と組に、土留めは上の地面と組になって初めて登れる。聖堂の扉は開く物。どれも単体では見ない。梯子と綱は、上が崖の縁なので落ちて当たり前
+for(const[n,v]of Object.entries(KJ.env_col??{}))M[n]??=v;   // env.bin の部品（壁・折れ柱・石の家）
+// 家の壁・小屋組みは屋根と組に、土留めは上の地面と組になって初めて登れる。聖堂の扉は開く物。どれも単体では見ない。村の家は 家_名 で、組んだ形を見る。梯子と綱は、上が崖の縁なので落ちて当たり前
 const SKIP=/^(mura_|kiwa_|v_(?!ishi|hei|tower|broken|kuzure|hashira))|^cliff_(ladder|rope)|^gake_tsuri|^iwa_tobira/;
 const L=NAMES.length?NAMES:Object.keys(M).filter(n=>!SKIP.test(n)&&((M[n].col??[]).some(c=>c.h>=1.6&&!c.thin)||/bridge|gake_michi/.test(n)));let ng=0;const bad=[];
 for(const n of L){const d=M[n];if(!d){console.log(n,'約束表に無い');ng++;continue}const br=/^sus_bridge/.test(n);

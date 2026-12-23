@@ -163,7 +163,8 @@ def tana(nm,G_,w=1.5,rope=1):
             mx=(p[0]+q[0])/2+co*sd*w/2,(p[1]+q[1])/2-si*sd*w/2
             if HG(*mx)<(p[2]+q[2])/2-.3: m.beam('thatch',(co*sd*w/2,.95,-si*sd*w/2),(q[0]-o[0]+co*sd*w/2,q[2]-o[2]+.95,q[1]-o[1]-si*sd*w/2),.03)
         m.plat.append(dict(x=round((q[0]-p[0])/2,2),z=round((q[1]-p[1])/2,2),a=round(an,3),w=round(w/2,2),l=round(L0/2+.45,2),y0=0.,y1=round(q[2]-p[2],2))); put(f'kuchi_tana_{nm}_{i}',m,o[0],o[2],o[1])
-tana('1',G1); tana('2',G2); tana('3',G3,1.3); tana('4',G4,.95)
+tana('1',G1); tana('2',G2); tana('3',G3,1.3); tana('4',G4,.95); tana('5',[(-1435.4,988.6,25.5),(-1435.5,994.6,25.5)],1.1); _m=MODS['kuchi_tana_5_0']; _m.plat[0]['x']-=.5; _m.P={k:[(p+[-.5,0,0],q+[-.5,0,0],r+[-.5,0,0],nn) for p,q,r,nn in v] for k,v in _m.P.items()}   # 階段の頭をふさがないよう、西へ寄せる
+_m=MODS['kuchi_tana_3_0']; [_m.box('timber',(-.2,-.05,-3.9+k*.42),(1.2*(.95+.05*math.sin(k*3)),.045,.19)) for k in range(11)]; [_m.beam('timber_tar',(-.2+s_*1.,-.2,-4.),(-.2+s_*1.,-.2,.6),.1) for s_ in(-1,1)]; [_m.beam('timber_tar',(-.2+s_*1.,-.2,z_),(1.9,-2.4,z_),.09) for s_ in(-1,1) for z_ in(-3.4,-.6)]; _m.plat.append(dict(x=-.2,z=-1.75,a=0,w=1.2,l=2.2,y0=0,y1=0))   # 吊り橋の東の受け
 Bq=cr(BR,1.); m=M(); o=Bq[len(Bq)//2]; dl=np.r_[0,np.cumsum(np.hypot(*np.diff(Bq[:,:2],axis=0).T))]
 for u in np.arange(0,dl[-1],.36):
     x_,z_,y_=[np.interp(u,dl,Bq[:,k]) for k in range(3)]; i=min(np.searchsorted(dl,u),len(Bq)-1); t_=Bq[i]-Bq[max(i-1,0)]; an=math.atan2(t_[0],t_[1]) if np.hypot(*t_[:2])>0 else math.pi/2
@@ -189,7 +190,7 @@ for rx_,rz_ in T['root']+[(-1558,1033),(-1553,1049)]:
     dx,dz=rx_-T['x'],rz_-T['z']; l=math.hypot(dx,dz); Q=[]
     for t in np.linspace(0,1.25,7): Q.append((dx*(.25+.75*t),(3.6*(1-t)**1.7 if t<1 else 0)+HG(T['x']+dx*(.25+.75*t),T['z']+dz*(.25+.75*t))-g-(.2 if t<1 else .9),dz*(.25+.75*t),max(1.5*(1-.62*t),.35)))
     m.tube('bark',Q,6)
-for (p0,q0,r_) in(((-2,9.0,-3),(17,-1.2,2.5),1.25),((1,11.0,-5),(12.5,-1.0,-14.5),1.05),((4,12.5,1),(20,-1.4,12),1.1)):   # 道をまたぐ根
+for (p0,q0,r_) in(((-1,8.0,-1),(17,-1.2,2.5),1.25),((.5,10.0,-1.5),(12.5,-1.0,-14.5),1.05),((1.2,11.0,.6),(20,-1.4,12),1.1)):   # 道をまたぐ根
     Q=[]
     for t in np.linspace(0,1,9): x_,z_=p0[0]+(q0[0]-p0[0])*t,p0[2]+(q0[2]-p0[2])*t; y=(p0[1]+2.2)*(1-t**2.3)+q0[1]*t**2.3; Q.append((x_,y,z_,r_*(1-.45*t)))
     m.tube('bark',Q,7); m.col.append(dict(x=q0[0]*.97,z=q0[2]*.97,r=.9,h=3,b=-3))
@@ -199,7 +200,7 @@ import scene_reed as SR
 for i,(o,pts) in enumerate(SR.tufts(HG)):
     m=M()
     for x_,z_,y_,hh,a,ag,far in pts:
-        n_=(4,3,2)[far] if ag else (3,2,1)[far]; wd=((.028,.06,.12) if ag else (.03,.06,.1))[far]; sp=(.36,.6,1.1)[far]
+        n_=(6,3,2)[far] if ag else (3,2,1)[far]; wd=((.019,.05,.12) if ag else (.03,.06,.1))[far]; sp=(.36,.6,1.1)[far]
         for k in range(n_):
             b_=a+k*2.4; rr=sp*(.3+.7*((k*.618+a)%1)); px,pz=x_+math.cos(b_)*rr,z_+math.sin(b_)*rr; h_=hh*(.72+.28*((k*.37+a*1.7)%1)); ln=1.5 if ag==3 else .3; lx,lz=ln*(.22*math.sin(x_*.6+z_*.4)+.25*math.cos(b_*3))+.12*h_,ln*(.16*math.cos(x_*.5)+.25*math.sin(b_*5))+.05*h_; dx,dz=math.cos(b_*1.7)*wd,math.sin(b_*1.7)*wd; q=h_*.62
             if ag==0: m.two('thatch',(px-dx,y_-.15,pz-dz),(px+dx,y_-.15,pz+dz),(px+dx*.7,y_+h_,pz+dz*.7),(px-dx*.7,y_+h_,pz-dz*.7)); continue
@@ -303,7 +304,7 @@ def main(W):
     open(W+'/game/assets/kit/kuchi.bin','wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K_,open(W+'/design/kit.json','w'),ensure_ascii=False)
     F=W+'/design/regions/ashi.json'; R=json.load(open(F)); s=next(q for q in R['sites'] if q['id']=='ashi_kuchi'); y0=HG(s['x'],s['z'])
     s['build']=[dict(m=k,x=round(x-s['x'],3),z=round(z-s['z'],3),y=round(y-y0,3),a=round(a,4),**({'tide':t} if t else {})) for k,x,y,z,a,t in PUT]+[dict(m=k,x=round(a-s['x'],2),z=round(b_-s['z'],2),y=round(y-y0,2),a=t,s=c) for k,a,b_,y,t,c in STUCK]+[dict(m='boat',x=round(p[0]-s['x'],2),z=round(p[1]-s['z'],2),a=round(math.atan2(*K.at(50,0)[1])+a,2)) for p,a in BOATS]
-    B=lambda s_,o,y,r=9,c=[1,.52,.2]:dict(x=round(P(s_,o)[0]-s['x'],2),z=round(P(s_,o)[1]-s['z'],2),y=y,c=c,r=r); Lg=[(q[0],q[1],q[2]+1.0) for q in[(-1476,1006,11.5),(-1470,1002,11.5),(-1463,1001.5,11.5),(-1456,1002.5,11.5),(-1450,1004,11.5),(-1441,1003,15.5),(-1435,999.5,20),(-1435.5,994,25.5)]]
+    B=lambda s_,o,y,r=9,c=[1,.52,.2]:dict(x=round(P(s_,o)[0]-s['x'],2),z=round(P(s_,o)[1]-s['z'],2),y=y,c=c,r=r); Lg=[(q[0],q[1],q[2]+1.0) for q in[(-1476,1006,11.5),(-1470,1002,11.5),(-1463,1001.5,11.5),(-1456,1002.5,11.5),(-1450,1004,11.5),(-1441,1003,14.9),(-1434.3,1000.2,18.2),(-1431.2,995.4,20.7),(-1435.5,994,25.5)]]
     s['lights']=[B(91.5,2.6,2.2),B(98,-8.2,2.4),B(57,-4.5,2.6),B(20,-9,2.6),B(28,11.7,1.8),B(70,11.7,1.8),B(44,11.7,1.8)]+[dict(x=round(a-s['x'],2),z=round(b_-s['z'],2),y=round(y-HG(a,b_),2),c=[1,.52,.2],r=8) for a,b_,y in Lg]+[dict(x=round(a-s['x'],2),z=round(b_-s['z'],2),y=1.9,c=[1,.52,.2],r=9) for a,b_ in((-1322,1184),(-1524,1099),(-1549,871.5),(-1606,1057),(-1360,1062))]+[dict(x=round(a-s['x'],2),z=round(b_-s['z'],2),y=round(y-HG(a,b_),2),c=[1,.52,.2],r=10) for a,b_,y in N_LIGHT]
     from hito import HITO,MURE; YY=lambda a,c,y:round((HG(a,c) if y is None else y)-y0,2); s['foes']=[dict(k=h['k'],x=round(h['at'][0]-s['x'],2),z=round(h['at'][1]-s['z'],2),y=YY(*h['at'],h['y']),a=1.2,role=h['who'],who=dict(id='ashi_'+h['id'],see=h['see'],who=h['who'],name='〔仮〕')) for h in HITO]+[dict(k=k,x=round(a-s['x'],2),z=round(c-s['z'],2),y=YY(a,c,y),a=round(a*.7%6.28,2),role=t) for k,a,c,y,t in MURE]
     json.dump(R,open(F,'w'),ensure_ascii=False); print(len(MODS),'部品',sum(len(v) for m in MODS.values() for v in m.P.values()),'三角',len(b)//1024,'KB')

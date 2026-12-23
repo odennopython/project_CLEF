@@ -123,7 +123,7 @@ def moeru(S):
        lure='水面から突き出した寺の屋根', story='寺ごと沈んだ僧たちが、潮の引く間だけ屋根へ上がって経を干す', do='泳いで屋根へ上がり、足場の狭い所で戦う', gain='相輪の内の納め物')
 def sorin(S):
     S.need(S.depth(0,0)>.3 and S.depth(0,0)<4,'水が合わない'); B=S.turn(['pagoda_stub','tile_roof_sunk']); d=S.depth(0,0); S.put(B,0,0,a=S.R(0,6),s=1.35 if B=='pagoda_stub' else 1.1,must=1,wet=1,tol=3,rz=S.R(-.08,.08)); S.put('lantern_string',4.6,1.2,a=.7,wet=1,tol=2); S.light(4.6,1.2,2.4,r=9)
-    for u,v in S.ring(3,5.2): S.put('lily_pads',u,v,a=S.R(0,6),y=max(.05,d-.05),wet=1)
+    for u,v in S.ring(3,5.2): S.depth(u,v)>.1 and S.put('lily_pads',u,v,a=S.R(0,6),y=S.depth(u,v)-.05,wet=1)
     S.put('coffin_raft',-5.4,-2.4,a=S.R(0,6),y=max(.05,d-.15),wet=1); S.put('reed_green',3.6,-4.4,wet=1); S.put('reed_green',-3,5.2,wet=1); S.put('bell_swamp',-3.6,3.4,a=.7,wet=1,tol=2)
     S.foe(S.turn(['diver','eelbell','monk']),3,3,wet=1,role='屋根の周りを巡る'); S.foe(S.turn(['eelbell','leechrope','diver']),-3,-3.6,wet=1,role='筏の影の下'); S.life('drip',0,0,y=4)
     S.gift(1.8,-2.2,[('濡れない経','水から出すと、読める字が一つずつ減る'),('潜り僧の息継ぎ札','「七つ数えて戻れ。八つ目は仏の数」')],('相輪の納め物','沈み寺の賽銭','僧の托鉢袋'),280)
@@ -131,7 +131,7 @@ def sorin(S):
        lure='蓮の葉の間に、ひとつ揺れる灯', story='灯を頼りに舟を寄せた者が戻らない。灯は、持ち主の額から生えている', do='灯が揺れる向きで、体のある側を読む', gain='葉の下に沈む舟の荷')
 def hasubi(S):
     d=S.depth(0,0); S.need(.15<d<3,'水が合わない')
-    for k,(u,v) in enumerate(S.ring(6,3.8,j=.4)): S.put('lily_pads',u,v,a=S.R(0,6),y=max(.05,d-.03),s=S.R(1.1,1.7),wet=1)
+    for k,(u,v) in enumerate(S.ring(6,3.8,j=.4)): S.depth(u,v)>.1 and S.put('lily_pads',u,v,a=S.R(0,6),y=S.depth(u,v)-.03,s=S.R(1.1,1.7),wet=1)
     S.put('reed_boat',4.6,-1.6,a=S.R(0,6),wet=1,rz=.5,tol=2); S.put('mangrove',-5.6,1.4,a=S.R(0,6),s=S.R(.8,1.),must=1,wet=1,tol=2.5); S.put('mangrove',5.8,4.4,a=S.R(0,6),s=.7,wet=1,tol=2.5); S.put('kai',2.6,-3,wet=1); S.light(0,.6,1.4,r=12,c=(.5,.9,.8)); S.put('roots_a',-3.2,-3.4,wet=1); S.put('lantern_post',-3,3.4,a=.8,wet=1)
     S.foe('lurelight',0,.6,wet=1,role='灯を揺らして待つ'); S.foe(S.turn(['panfrog','leechrope','fogtoad']),-3.4,-1,wet=1,role='葉の下。灯の敵が斬られると出る')
     S.gift(4.2,-2.9,[('舟守の覚え','「灯が右へ揺れたら、体は左」'),('濡れた火打ち石','まだ、火が出る。この淵で火を持っていたのは、舟の側だった')],('沈み舟の荷','渡し守の銭袋','葉の下の銀'),230)
@@ -315,7 +315,7 @@ def bridge(S):
     S.need(best,'橋の掛かる窪みが無い'); L,a,y=best; S.face(a); return L,y
 @scene('谷の吊り橋', r=17, slope=(0,60), h=(3,230), relief=(9,200), lure='谷に渡した長い吊り橋と、両端の高い柱', story='対岸の村と縁を切るため、両側から同時に切り始めた。先に切り終えた方が落ちると気づき、どちらも手を止めた', do='揺れる橋の上で前後を挟まれる。下へ落ちて斬り直すか、帆で逃げる', gain='橋のたもとの切り賃', weight=.9)
 def tsuribashi(S):
-    L,y=bridge(S); e=L/2+3.4; [S.ground('flat',0,q*e,3.6,y-S.H(0,q*e),4) for q in(-1,1)]; S.put('sus_bridge_%d'%L,0,0,a=0,y=y-S.H(0,0)+.05,must=1); S.put('lantern_post',2.6,e,a=.6); S.light(2.6,e,3,r=11); S.put('cairn',-2.6,-e,s=.9); S.put('prayer_strips',-2.4,e+.6); S.put('axe',1.4,-e+1,rx=.3); S.put('rope_coil',2,-e-1); S.put('bedroll',-2,e+2); S.life('flag',-2.8,e,w=1.2,h=5.4); S.put('bones',.6,1.4); S.put('plank_single',-1,-.8)
+    L,y=bridge(S); e=L/2+3.4; [S.ground('flat',0,q*e,5.,y-S.H(0,q*e),4) for q in(-1,1)]; S.put('sus_bridge_%d'%L,0,0,a=0,y=y-S.H(0,0)+.05,must=1); S.put('lantern_post',2.6,e,a=.6); S.light(2.6,e,3,r=11); S.put('cairn',-2.6,-e,s=.9); S.put('prayer_strips',-2.4,e+.6); S.put('axe',1.4,-e+1,rx=.3); S.put('rope_coil',2,-e-1); S.put('bedroll',-2,e+2); S.life('flag',-2.8,e,w=1.2,h=5.4); S.put('bones',.6,1.4); S.put('plank_single',-1,-.8)
     S.foe(S.turn(['axe','reedknight','axe']),0,e+.6,a=PI,role='こちら側の綱に斧を当てて待つ'); S.foe(S.turn(['spear','netter','spear']),0,-e-.6,a=0,role='向こう側の綱を見張る'); S.foe(S.turn(['leechrope','hound','rootman']),2.4,.8,role='橋の下で、落ちた者を待つ') if S.i%2 else None
     S.gift(-1.4,-e-2,[('縁切りの約束','「せえの、で切る」。それきり、合図が無い'),('橋板の裏の名','両岸の子の名が、一枚ずつ交互に')],('切り賃','橋の通い銭','たもとの賽銭'),310)
 @scene('首の折れた見張り塔', r=15, slope=(0,20), h=(2,180), lure='葦の上に頭を出す、割れた石の塔', story='塔番は敵を見つけるたびに石を一つ抜いて投げた。塔が先に無くなる', do='崩れた西の肩から登って背を取るか、戸口から入って見上げるか', gain='中二階に残る塔番の箱', weight=.9)

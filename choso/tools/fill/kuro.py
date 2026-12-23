@@ -2,13 +2,16 @@
 import math
 from okbase import scene,LURE,MORE,PI
 K='kuro'
-LURE.update(k_suteba='滓の山から上がる湯気と、桶を運ぶ列',k_tategushi='竪穴の上の巻き上げ櫓',k_fukikko='赤く明滅する坩堝と、太い煙',k_funki='六つ数えるごとに噴き上がる湯気の柱',k_yagi='崖の途中の白い塩と、動く影',k_kaneba='伏せた大鐘の並びと、小さな灯',k_kido='途切れた軌道の先の、宙に浮いた車',k_sunahire='砂から突き出た肋骨の列',k_mushi='板の隙間から湯気の漏れる小屋',k_kani='岩の間で赤く光る殻',k_su='六角の岩の頂の、火の粉の上がる巣',k_igata='割れた型の並ぶ野と、槌の音',k_sakabaka='岩を積んだ墓と、積み続ける人影',k_hassha='岩へ延びる導火線と、休む者の煙',k_ochiishi='崖の縁に寄せた石と、旗',k_shotai='焼けた荷車の列と、舞う鴉',k_tsuna='六角の岩から下へ張られた綱',k_hiban='三人が囲む火',k_garasu='日を返して光る黒い岩',k_kusari='高い渡り足場と、垂れた鎖',k_kochi='山腹の坑口の灯',k_sumiyaki='炭窯の煙',k_shizumu='砂に沈んだ大屋根',k_funetoki='砂の上の船腹と、斧の音',k_kazayoke='風下に人の形を残した岩',k_iwami='六角の岩の頂の射手と、旗',k_kagura='輪になって回る火の粉',k_deshi='二つの槌の音と、炉の赤い光',k_haihori='灰の丘から伸びた手と、立つ煙',k_nukegara='立ったまま残った人の形の鋳型と、灯')
+LURE.update(k_suteba='煙を上げる、黒い滓の山',k_tategushi='竪穴の上の巻き上げ櫓',k_fukikko='赤く明滅する坩堝と、太い煙',k_funki='六つ数えるごとに噴き上がる湯気の柱',k_yagi='崖の途中の白い塩と、動く影',k_kaneba='伏せた大鐘の並びと、小さな灯',k_kido='坂を下る軌道と、その下の煙',k_sunahire='砂から突き出た肋骨の列',k_mushi='板の隙間から湯気の漏れる小屋',k_kani='岩の間で赤く光る殻',k_su='六角の岩の頂の、火の粉の上がる巣',k_igata='傾いた大坩堝の赤い光と、昇る煙',k_sakabaka='岩を積んだ墓と、積み続ける人影',k_hassha='岩へ延びる導火線と、休む者の煙',k_ochiishi='崖の縁に寄せた石と、旗',k_shotai='焼けた荷車の列と、舞う鴉',k_tsuna='六角の岩から下へ張られた綱',k_hiban='三人が囲む火',k_garasu='日を返して光る黒い岩',k_kusari='高い渡り足場と、垂れた鎖',k_kochi='山腹に開いた岩の口と、その前の灯',k_sumiyaki='炭窯の煙',k_shizumu='砂に沈んだ大屋根',k_funetoki='砂の上の船腹と、斧の音',k_kazayoke='風下に人の形を残した岩',k_iwami='六角の岩の頂の射手と、旗',k_kagura='輪になって回る火の粉',k_deshi='二つの槌の音と、炉の赤い光',k_haihori='灰の丘から伸びた手と、立つ煙',k_nukegara='立ったまま残った人の形の鋳型と、灯')
 MORE.update(k_suteba=['滓の中の銀粒','捨て賃','溶け残りの環'],k_tategushi=['巻き手の賃札','縄の結び目の銀','坑夫の歯'],k_fukikko=['炉口の飾り鋲','鞴番の夜食代','湯口の金'],k_funki=['岩の上の包み','吹き上げられた銭','湯気に磨かれた石'],k_yagi=['塩の塊の下','角に絡んだ環','山羊飼いの笛'],k_kaneba=['鐘の内側の銘','舌の無い理由の札','鋳損ないの割り引き'],k_kido=['車止めの銭','軌道番の札','宙の車の荷'],k_sunahire=['肋の間の銀','砂に磨かれた環','船大工の墨壺'],k_mushi=['湯の花','垢すりの石','番台の銭'],k_kani=['殻に付いた銀','焼き付いた兜','鋏の間の指輪'],k_su=['巣の中の釦','盗まれた銀','熾の芯'],k_igata=['型の中の指輪','漏れた青銅','職人の印'],k_sakabaka=['墓守の数え石','灯油の代金','名の無い札'],k_hassha=['火口の箱','歌の文句','発破の割増'],k_ochiishi=['落とし賃','石の数の刻み','見張りの外套の銭'],k_shotai=['焼け残りの帳面','荷主の印','溶けて固まった銭'],k_tsuna=['縄番の手袋','滑車の油銭','上の荷の札'],k_hiban=['火守りの交代札','賭けの銭','焼けた芋の皮'],k_garasu=['映らない鏡','黒い硝子の刃','磨き粉の袋'],k_kusari=['鎖の端の環','吊られた者の釦','解体賃'],k_kochi=['坑口の守り札','掘り賃の前借り','木組みの楔'],k_sumiyaki=['窯の口の銭','炭焼きの眉','俵の札'],k_shizumu=['梁の上の箱','親方の判','砂の中の椀'],k_funetoki=['船釘の束','竜骨の銀','船名の板'],k_kazayoke=['風待ちの財布','口に当てた布','数え石'],k_iwami=['見張りの遠眼鏡','矢の代金','岩の頂の貯え'],k_kagura=['火の輪の留め具','踊り手の足環','焦げた投げ銭'],k_deshi=['弟子の初鎚','親方の割り符','打ち損ねの釘'],k_haihori=['灰の中の匙','足袋の片方','掻き手の数え紐'],k_nukegara=['型の胸の銀','抜けた者の名','土の指の環'])
-@scene('k_suteba',K,'炉から出た滓を捨てる山。桶の列は途切れず、熱い滓の中に、捨てた者自身も混じっていく','待ち伏せを見抜く','滓の中の銀粒',15,(0,.36),'down')
+@scene('k_suteba',K,'炉から出た滓を捨てる山。桶の列は途切れず、熱い滓の中に、捨てた者自身も混じっていく','山へ登り、熱い滓の玉を列へ転がす','山の頂の銀粒',18,(0,.3),'down')
 def _(S):
-    S.add('slag',0,-1,S.j(1),1.25,keep=1); S.add('slag',5.2,1.6,1.4,.9); S.add('slag',-5,-2.8,.4,1.); S.add('handcart_tipped',1.8,4.4,.6,1.2); S.litter(['greyrock_5','oke_broken','bucket_over','rubble_small'],0,4,5,6); S.life('steam',0,-1,s=1.2,h=4); S.life('steam',5.2,1.6,s=.8,h=3); S.life('smoke',0,-1,s=1.1,h=17)
-    S.foe('ashghoul',-1.8,3.4,.6,role='灰の下に伏せる'); S.foe('ashghoul',3.4,-3.8,2.6,role='灰の下に伏せる') if S.yes(.5) else None; S.job('haul',0,0,path=[(9,8.5,3.6),(2.6,5.8,3.4)],role='滓を捨てに来る')
-    S.item(-3.4,.6,100,'滓の中の銀粒','捨てた後で、値の付くことがある。')
+    S.ground('mound',0,-5,8,S.ch(5.,6.,7.)); S.ground('flat',0,-5,1.8,0.,e=2.4); 
+    for u,v,q in((-2.6,-7.6,1.1),(3.8,-3.6,.8),(-5.4,-1.4,1.),(5.6,-8,.9),(-1.6,2.6,.7),(-6.4,4,.8)): S.add('slag',u,v,S.j(3),q,y=S.h(u,v)-.5*q)
+    S.add('handcart_tipped',2.8,5.4,.6,1.2); S.litter(['greyrock_5','oke_broken','bucket_over','rubble_small'],0,6,5,6); S.life('steam',-2.2,-7,s=1.2,h=4); S.life('smoke',0,-6,s=1.2,h=22)
+    S.need(S.pour('slagball',[(0,-3.8),(S.j(1),2),(S.j(2),9),(S.j(3),15)],(1.6,-5.6),3.,shots=3),'山が低い')
+    S.need(S.foe('ashghoul',-3.8,8.6,.6,role='灰の下に伏せる'),'灰の者が立てない'); S.job('haul',0,0,path=[(5,15,3.4),(1.2,8.4,3.2)],role='滓を捨てに来る'); S.job('dig',4.2,8.6,2.6,role='滓を選る') if S.yes(.6) else S.foe('ashghoul',4.4,6,2.6,role='灰の下に伏せる')
+    S.item(-.4,-6.4,140,'滓の中の銀粒','捨てた後で、値の付くことがある。')
 @scene('k_tategushi',K,'竪穴に綱が降りたまま、巻き手は合図を待っている。下からの合図は、三日前から同じ間で続く','櫓を守る者と戦う','巻き手の賃札',14,(0,.28))
 def _(S):
     S.shelf(5); S.add('shaft_head',0,0,S.ch(0,1.57),1.2,keep=1); S.add('soil_mound',4.2,-1.6,.4,1.4); S.add('soil_mound',4.8,1.6,1.9,1.1); S.add('soil_mound',-4.4,-2.6,.9,1.2); S.add('capstan',-3.4,1.4,.4,.9); S.add('rope_line',-1.8,.8,1.2); S.litter(['tools_dig','crate_trays','oke_2','shovel','greyrock_3','lamp_broken'],1,3.4,4,7); S.add('lantern_post',2.8,3.4,.6); S.light(2.8,3.4,2.9,9)
@@ -23,26 +26,27 @@ def _(S):
 def _(S):
     S.shelf(5); S.mech('vent',0,0,r=1.9,dir=[0,0],push=1,up=S.ch(9,10,11),period=6,phase=0,dur=1.1,warn=1.3,on='both')
     for a in(.3,1.4,2.4,3.6,4.9): S.add(S.ch('boulder_c','boulder_d','boulder_e'),math.sin(a)*3.5,math.cos(a)*3.5,a,S.ch(.8,1.,1.2))
-    S.add('basalt',-1.5,-7.4,S.j(.6),1.1,keep=1); S.life('steam',0,0,s=1.1,h=6); S.life('smoke',0,0,s=.8,h=15); S.litter(['crate_smashed','cloth_burnt','plank_single','bones'],1,6,4,5)
+    S.add('basalt',-1.5,-7.4,S.j(.6),1.1,keep=1); S.life('steam',0,0,s=1.1,h=6); S.life('smoke',0,0,s=.8,h=15); S.light(0,0,.6,10,(1,.4,.12)); S.life('spark',0,0,y=1.); S.add('crane_frame',4.6,-2.4,.4,1.6,keep=1); S.add('lantern_post',-4.8,5.4,.4); S.light(-4.8,5.4,2.9,10); S.litter(['crate_smashed','cloth_burnt','plank_single','bones'],1,6,4,5)
     S.job('loot',2.6,6,.4,role='吹き落とされた荷を漁る'); S.foe('emberbird',3.6,-5,2.,role='湯気の縁を舞う') if S.yes(.5) else S.job('watch',-4.4,4.2,0,who='spear',role='噴く間を数える')
     S.item(5.2,2.8,130,'吹き上げられた包み','六つ数えて、七つ目で手を放す。')
 @scene('k_yagi',K,'火口の壁に、塩を求めて山羊が集まる。山羊飼いは足場の選び方を習い、最後の一歩だけ間違えた','落とされずに登る','山羊飼いの笛',11,(.5,1.4),'down',('steep',))
 def _(S):
-    S.shelf(4); S.add('salt_blocks',-.4,-1.6,.3,1.2,keep=1); S.add('salt_loaves',1.4,-1.9); S.add('bones',2.2,.6); S.add('tsue',1.4,1.4); S.add('boulder_d',-2.8,-.6,.4,1.1); S.add('mooring_post',2.8,-1.2,0,2.4); S.life('flag',2.8,-1.2,y=3.7,w=.6,h=1.7,c=[.55,.52,.44]); S.life('crow',0,-1,n=3,r=2)
+    S.shelf(4); S.add('salt_blocks',-.4,-1.6,.3,1.2,keep=1); S.add('salt_loaves',1.4,-1.9); S.add('bones',2.2,.6); S.add('tsue',1.4,1.4); S.add('boulder_d',-2.8,-.6,.4,1.1); S.add('mooring_post',2.8,-1.2,0,2.4); S.life('flag',2.8,-1.2,y=3.7,w=.6,h=1.7,c=[.55,.52,.44]); S.life('crow',0,-1,n=3,r=2); S.add('campfire',-2.6,1.6); S.life('fire',-2.6,1.6,s=.6); S.life('smoke',-2.6,1.6,s=1.,h=20); S.light(-2.6,1.6,1.,12,(1,.45,.14)); S.add('bedroll',-3.6,.6,.8); S.add('windbreak_camp',-.6,-2.6,0,.8,flat=1.4)
     S.foe('cindergoat',-1.4,1.,0,role='塩を舐める。寄る者を縁へ押す'); S.foe('cindergoat',2,2,.6,role='見張りの雄') if S.yes(.5) else None
     S.item(1.8,.9,160,'山羊飼いの笛','吹くと、上の棚から石が一つ落ちる。')
-@scene('k_kaneba',K,'鋳損ねた鐘の捨て場。どれも、鳴らすと違う人の名に聞こえる','仲間を呼ばれる前に倒す','鐘の内側の銘',14,(0,.3))
+@scene('k_kaneba',K,'鋳損ねた鐘の捨て場。どれも、鳴らすと違う人の名に聞こえる','吊り鐘を鳴らして誘い、背を襲う','鐘の内側の銘',14,(0,.3))
 def _(S):
-    S.add('bell_swamp',0,0,S.j(1),1.2,keep=1); S.add('bell_split',4.4,1.8,.8,1.1); S.add('bell_swamp',-4.6,1.4,2.2,.85); S.add('bell_split',-1.8,-4.4,2.6,.8); S.litter(['rubble_small','nomi','greyrock_4','chain_line'],0,2,5,6); S.add('lantern_post',2.4,-3.2,.4); S.light(2.4,-3.2,2.9,9); S.add('bell_gate',-3.8,-3,.8)
+    S.add('bell_swamp',0,0,S.j(1),1.2,keep=1); S.add('bell_split',4.4,1.8,.8,1.1); S.add('bell_swamp',-4.6,1.4,2.2,.85); S.add('bell_split',-1.8,-4.4,2.6,.8); S.litter(['rubble_small','nomi','greyrock_4','chain_line'],0,2,5,6); S.add('lantern_post',2.4,-3.2,.4); S.light(2.4,-3.2,2.9,9); S.add('bell_gate',-6.4,-4,.8,1.3); S.mech('chime',-6.4,-4,r=1.6)
     S.foe('ringer',1.2,3.2,.4,role='音の合う一つを探す'); S.job('chop',3.8,3.4,2.8,role='鐘を割る'); S.job('march',0,0,path=[(-9,9),(-4,5.6),(0,6.6),(6,8.6)],who='spear',role='鐘の音へ寄る') if S.yes(.5) else None
     S.item(-1.4,-1.8,130,'鐘の内側の銘','「七度目。もう直さない」')
-@scene('k_kido',K,'鉱車の軌道は、橋が落ちた所で終わっている。それでも車は走り、谷の縁から半分だけ出て止まった','車を盾に戦う','宙の車の荷',15,(.04,.4),'down')
+@scene('k_kido',K,'鉱車の軌道は、橋が落ちた所で終わっている。それでも車は走り、下で待つ者が荷だけを拾った。いまは、荷でない物も落ちて来る','止め木を外し、鉱車を下の者へ走らせる','落ちた車の荷',19,(.05,.4),'down')
 def _(S):
-    for i in range(6): S.add('log_a',0,-10+i*2.1,0,.42)
-    for s_ in(-1,1): S.row('plank_single',s_*.62,-10,s_*.62,0,5,0,1.,skip=.1)
-    S.add('cart',0,2.6,S.j(.3),1.,rx=.16,keep=1); S.add('wheel_k',-2.6,4,.8,1.1); S.litter(['slag','greyrock_2','crate_smashed','rubble_small','wheel'],1,7,4,6,.7); S.add('sign_post',-2.8,-6,.4); S.add('toll_bar',2.4,-1.2,.1,.8); S.life('smoke',4.4,-7,s=.6,h=14); S.add('campfire',4.4,-7)
-    S.job('haul',0,0,path=[(.2,-9.6,0),(.4,-1.2,0)],role='車を押しに戻る'); S.job('sit',5.4,-7.4,-1.2,who='spear',role='次の車を待つ',fire=(4.4,-7,.2)); S.job('loot',1.8,4.2,-1.4,role='車の荷を漁る') if S.yes(.5) else None
-    S.item(-1.8,3.2,140,'宙の車の荷','止め木に使った弁当箱。中は空ではない。')
+    for i in range(9): S.add('log_a',0,-12+i*2.1,0,.42)
+    for s_ in(-1,1): S.row('plank_single',s_*.62,-12,s_*.62,4,7,0,1.,skip=.06)
+    S.need(S.pour('cart',[(0,-11),(0,-4),(0,4),(S.j(1.4),14)],(2.2,-11.4),2.5,shots=2),'坂が足りない'); S.add('door_frame',0,-13.4,0,1.2,keep=1,flat=1.4); S.add('boulder_d',2.6,-14.2,.4,1.5,flat=1.4); S.add('boulder_a',-2.8,-14,.9,1.5,flat=1.4)
+    S.add('cart',3.4,11.4,1.9,1.,rz=.2); S.add('wheel_k',-2.6,10,.8,1.1); S.litter(['slag','greyrock_2','crate_smashed','rubble_small','wheel'],0,14,4,7,.7); S.add('campfire',-4.4,9.4); S.life('smoke',-4.4,9.4,s=.7,h=17); S.life('fire',-4.4,9.4,s=.4); S.add('lantern_post',-2.4,-11); S.light(-2.4,-11,2.9,9)
+    S.job('loot',2.2,12.4,-1.4,role='車の荷を漁る'); S.job('sit',-5.4,9.8,1.4,who='spear',role='次の車を待つ',fire=(-4.4,9.4,.2)); S.job('watch',.4,8.4,PI,who='elite' if S.yes(.4) else 'spear',r=2,role='軌道の先で合図を待つ')
+    S.item(3.4,9.8,150,'車の荷','止め木に使った弁当箱。中は空ではない。')
 @scene('k_sunahire',K,'砂に埋まった船の肋。足音の乱れた者から、下へ引かれていった。岩の上だけが安全だ','岩から岩へ渡る','肋の間の銀',17,(0,.17))
 def _(S):
     for i in range(4): S.add('whale_rib',0,-7.5+i*3.4,S.j(.08),S.ch(.7,.85,.95),sink=S.ch(1.2,1.8,2.4),rz=S.j(.06),flat=.9,keep=i==1)
@@ -64,32 +68,25 @@ def _(S):
     S.add('basalt',0,0,S.j(3),S.ch(1.2,1.35),keep=1); q=S.s.B[-1]; top=q['Y']+6.4*q.get('s',1); S.life('fire',0,0,y=top-S.h(0,0)-.4,s=.7); S.life('smoke',0,0,y=top-S.h(0,0),s=.6,h=12); S.litter(['branch_1','branch_2','bones','greyrock_7'],0,0,7,9); S.add('boulder_c',5.4,3.4,.6,1.2); S.add('ladder_fallen',-5.4,3,.8)
     S.foe('emberbird',3.4,5.8,1.,role='巣の周りを舞う'); S.foe('emberbird',-5,-2.8,2.,role='巣の周りを舞う') if S.yes(.5) else S.job('loot',5.6,1,-1.4,role='落ちた銀を拾う')
     S.item(-1.2,5.8,120,'落ちた銀','上には、まだある。')
-@scene('k_igata',K,'割れた鋳型の捨て野。型を割り続ければ、いつか中に残った子が出てくると信じている','型を盾に戦う','型の中の指輪',14,(0,.26))
+@scene('k_igata',K,'割れた鋳型の捨て野。大坩堝に、最後の一杯がまだ溶けたまま残っている。型を割る者は、中に残った子が出てくると信じている','坩堝を傾け、溶けた鉄を型の列へ流す','型の中の指輪',16,(0,.26),'down')
 def _(S):
-    S.shelf(6)
+    S.shelf(6); S.add('crucible',0,-8.4,0,1.,keep=1,flat=.9); S.pour('melt',[(0,-6.6),(S.j(.6),-1),(S.j(1),4),(S.j(1.6),9)],(3.,-8.),-1.,shots=2,sec=2); S.life('smoke',0,-8.4,y=3.4,s=1.1,h=24); S.life('spark',0,-7.6,y=2.6); S.light(0,-7,3.,12,(1,.38,.1)); S.add('slag',-3.8,-9,.6,.7); S.add('basalt',4.6,-11,1.,.6)
     for i in range(3):
-        for k in range(3): S.add(S.ch('coffin_open','millstones','trough','pot_big','saltman_c','jar_broken'),-4.4+k*4.2+S.j(.5),-3.4+i*3.2+S.j(.4),S.r.uniform(0,6),S.ch(1.,1.2,1.35))
-    S.litter(['rubble_small','greyrock_2','kizuchi','shavings'],0,1,6,7); S.add('lantern_post',5.4,-4.6,.4,keep=1); S.light(5.4,-4.6,2.9,9)
-    S.job('chop',-2.6,1.6,.6,role='型を割る'); S.job('chop',2.4,5.2,3.4,role='型を割る') if S.yes(.6) else None; S.foe('saltstatue',4.6,2.4,-.8,role='型の並びに紛れて立つ') if S.yes(.35) else S.job('sit',5.2,-2.4,-1.6,who='spear',role='割れるのを待つ')
-    S.item(-.4,-1.6,130,'型の中の指輪','細い指の形に、土が焼けている。')
-@scene('k_sakabaka',K,'崩れた坑の前に、出てこない者の数だけ石を積む。積み手は途中で自分の分も積み始めた','背を襲う','墓守の数え石',13,(0,.34),'down')
-def _(S):
-    n=S.ch(4,5,6)
-    for i in range(n): S.add(S.ch('cairn','grave_ringstone','cairn','grave_plank'),-5+i*2.3,-1.4+S.j(1.1),S.j(.3),S.ch(.8,1.,1.15))
-    S.add('cairn',.6,-4.8,.4,1.6,keep=1); S.litter(['helmet','shovel','lamp_broken','flower_dry','greyrock_1'],0,1.6,5,8); S.add('candles',-.8,.9); S.add('lantern_post',-6.2,.4,.9); S.light(-6.2,.4,2.9,8)
-    S.job('cairn',2.2,1.4,2.8,role='自分の分を積む'); S.job('watch',-3.4,3.8,0,who='spear',role='坑口の番') if S.yes(.5) else S.job('cairn',-2.4,1.8,3.4,role='石を積む'); S.foe('hound',4.8,3,2,role='墓を嗅ぎ回る') if S.yes(.4) else None
-    S.item(.6,-2.4,140,'墓守の数え石','三十一。袋には、三十二入っている。')
+        for k in(-1,1): S.add(S.ch('coffin_open','millstones','trough','pot_big','saltman_c','jar_broken'),k*(3.4+S.j(.6)),-2.6+i*3.4+S.j(.4),S.r.uniform(0,6),S.ch(1.,1.2,1.35))
+    S.litter(['rubble_small','greyrock_2','kizuchi','shavings'],0,6,4,6)
+    S.job('chop',-1.6,1.6,.6,role='型を割る'); S.job('chop',1.8,5.6,3.4,role='型を割る'); S.foe('saltstatue',4.8,2.4,-.8,role='型の並びに紛れて立つ') if S.yes(.35) else S.job('watch',4.6,-3.4,-1.6,who='spear',role='坩堝の番')
+    S.item(-.4,8.6,130,'型の中の指輪','細い指の形に、土が焼けている。')
 @scene('k_hassha',K,'岩を割る前に、歌を歌い終わるまで離れる決まり。歌い手が死に、火を付ける者だけが残った','導火線に火を付け、岩ごと吹き飛ばす','岩の裏の箱',16,(0,.3),'down')
 def _(S):
     S.shelf(4); S.mech('fuse',0,-3,p=[(5,9),(2,4.5),(-1.4,0),(0,-5)],sec=5); S.litter(['barrels','barrel_burst','rubble_small','wedge','kusabi'],-3.4,-3.4,2.4,5); S.add('barricade',4.6,6.6,.3,.9); S.add('crates',6.2,8.2,.6); S.add('campfire',-3,3.4); S.life('smoke',-3,3.4,s=.7,h=15); S.life('fire',-3,3.4,s=.4)
     S.job('sit',-4.1,3.1,1.2,role='歌の終わりを待つ',fire=(-3,3.4,.2)); S.job('sit',-2.6,4.7,3.4,who='spear',role='歌の終わりを待つ',fire=(-3,3.4,.2)); S.job('watch',2.8,-1.2,0,role='岩の見張り')
     S.item(.4,-10.4,220,'岩の裏の箱','歌の三番に、開け方が入っている。')
-@scene('k_ochiishi',K,'谷の道を通る者から取った通行料。払わない者の上へ、縁から石を落とした。払った者にも','下を駆け抜けるか、裏から登る','落とし賃の袋',15,(.2,.62),'down',('foot',))
+@scene('k_ochiishi',K,'谷の道を通る者から取った通行料。払わない者の上へ、縁から石を落とした。払った者にも','裏から登り、縁の大石のくさびを抜く','落とし賃の袋',15,(.2,.62),'down',('foot',))
 def _(S):
     S.need(S.h(0,-10)-S.h(0,6)>4,'高さが足りない'); S.ground('flat',0,-10,3.4,0.)
     for i in range(4): S.add('greyrock_6',-1.8+i*1.3,-7.4+S.j(.3),S.j(3),1.2)
     S.add('ladder_lean',3.4,-6,.2,1.,flat=2); S.add('mooring_post',-3,-10.4,0,2.4); S.life('flag',-3,-10.4,y=3.7,w=.7,h=1.9,c=[.16,.15,.15]); S.litter(['boulder_e','bones','boulder_d','helmet','cart'],0,7,4,7)
-    S.job('cairn',-.6,-8.8,0,perch=1,role='縁から石を落とす'); S.job('cairn',2.2,-9.4,0,perch=1,role='縁から石を落とす') if S.yes(.5) else None; S.job('loot',1.6,8.4,.4,role='落ちた者を漁る')
+    S.pour('boulder',[(-3.6,-8.4),(-2.6,-1),(-1,8)],(-5.,-9.8),3.); S.job('cairn',-.6,-8.8,0,perch=1,role='縁から石を落とす'); S.job('cairn',2.2,-9.4,0,perch=1,role='縁から石を落とす') if S.yes(.5) else None; S.job('loot',1.6,8.4,.4,role='落ちた者を漁る')
     S.item(.8,-11.6,170,'落とし賃の袋','銭は全部、少しずつ曲がっている。')
 @scene('k_shotai',K,'荷車を並べて一夜を越そうとした隊商。火の粉が一つ、油の荷へ落ちた','焼け跡を漁る者を襲う','焼け残りの帳面',16,(0,.26))
 def _(S):
@@ -118,11 +115,11 @@ def _(S):
     S.shelf(8); S.add('gantry',0,0,S.j(.1),1.,keep=1); g=S.s.B[-1]['Y']; S.add('chain_post',4.8,-4.6,.6,1.); S.add('chain_line',-1.9,2.4,.1,1.3); S.add('chain_line',2.3,-3,.2,1.2); S.litter(['bones','kutsu','clothes','oke_broken'],1,1,5.6,8); S.add('ladder_lean',0,-6.9,0,1.5); S.life('crow',0,0,n=6,fly=1,R=8,up=11)
     S.foe('giant',-4.8,3.6,1.6,role='下ろす者を待つ'); S.job('watch',4.8,3.4,0,who='spear',role='吊り場の番') if S.yes(.5) else None
     S.item(.2,3.4,240,'鎖の端の環','「もう少し待て」と彫った釘が、隣にある。',y=5.2+g-S.y0)
-@scene('k_kochi',K,'坑口が崩れた夜。中から叩く音が止んでからも、外の者は掘る手を止められない','掘る者と戦う','坑口の守り札',13,(.2,.66),'down',('foot',))
+@scene('k_kochi',K,'坑口が崩れた夜。掘り出した穴に、中の者はいなかった。掘る者たちは、自分たちが中の者だと、まだ気づいていない','洞の奥へ入る','洞の奥の守り札',16,(.12,.6),'down',('foot',))
 def _(S):
-    S.shelf(4.4); S.add('door_frame',0,-3.6,0,1.25,keep=1,flat=1.4); S.add('log_b',-2.4,-3.2,1.2,.6,flat=.9); S.add('boulder_d',1.8,-3.4,.4,1.2,flat=.9); S.add('boulder_e',-1.4,-2.6,.9,1.2); S.litter(['rubble_small','slab_a','lamp_broken','oke_2','stone_carry'],0,.6,3.6,8); S.add('soil_mound',3.6,1,.6,1.3); S.add('lantern_post',-3.2,.8,.7); S.light(-3.2,.8,2.9,9)
-    S.job('dig',-.6,-1.6,3.14,role='中の者を掘り出す'); S.job('dig',1.2,-1.4,3.3,role='中の者を掘り出す'); S.job('watch',-1.8,3.6,0,who='spear',role='音を聴く') if S.yes(.5) else S.job('haul',0,0,path=[(.6,.2,3.1),(4.8,3.4,1.2)],role='土を運び出す')
-    S.item(-2.2,-.8,150,'坑口の守り札','入る者の名。出た者は、線で消す。')
+    S.need(S.h(0,-9)-S.h(0,3)>2.5,'背にする山が無い'); S.ground('flat',0,-1.5,6.4,0.,e=3); S.add('cave_shelter',0,-3.8,0,1.,keep=1,flat=9,y=S.h(0,-1)-.1,j=0); S.add('log_b',-2.9,1.4,1.2,.5,flat=.9); S.add('boulder_e',3.4,1.,.9,1.2); S.litter(['rubble_small','slab_a','lamp_broken','oke_2','stone_carry'],0,4.4,3.6,8); S.add('soil_mound',5.2,3,.6,1.4); S.add('soil_mound',-5.4,3.6,1.6,1.2); S.add('lantern_post',-2.6,2.4,.7,keep=1); S.light(-2.6,2.4,2.9,10); S.light(0,-3.4,1.,7); S.add('bones',.8,-4.8,.4,y=S.h(0,-1))
+    S.job('dig',1.4,2.6,3.14,role='中の者を掘り出す'); S.job('dig',-1.2,3.2,3.3,role='中の者を掘り出す'); S.job('watch',3.6,5.4,0,who='spear',role='音を聴く') if S.yes(.5) else S.job('haul',0,0,path=[(2.4,3.4,3.1),(5.6,5.4,1.2)],role='土を運び出す')
+    S.item(-.6,-4.4,190,'坑口の守り札','入る者の名。出た者は、線で消す。',y=S.h(0,-1)+.12-S.y0)
 @scene('k_sumiyaki',K,'骨まで炭にする窯。焼く木が尽きた後も、煙は同じ色で上がっている','煙の中で戦う','窯の口の銭',14,(0,.33))
 def _(S):
     S.shelf(5); S.add('v_kamado',0,-1,0,1.15,keep=1); S.life('smoke',0,-1,y=2.2,s=1.5,h=26); S.add('woodpile',3.8,-1.6,.4,1.3); S.add('woodpile',4.4,.8,1.2,1.1); S.add('chopping_block',2.4,2.8,.4); S.add('peat_stack',-3.8,-.6,.3,1.3); S.litter(['firewood','branch_1','bones','cloth_burnt','log_a'],0,3,4.6,7); S.add('smokehut',-5.4,-4.8,.5,.9)

@@ -9,7 +9,7 @@ def add(name, rot, hip, C, fps, **k):
     for i in range(1, len(q)): f = (q[i] * q[i - 1]).sum(-1) < 0; q[i][f] *= -1
     a = np.c_[np.round(q.reshape(len(q), 84) * 32767), np.round(hip * 1e4)].astype('<i2'); b = a.tobytes(); iv = [[[int(x), int(y)] for x, y in runs(C[:, i])] for i in (0, 1)]; clips[name] = {'n': len(q), 'fps': round(float(fps), 3), 'o': off, 'c': iv, **k}; blob.append(b); off += len(b)
 for n, a in cycles.CYC.items():
-    c = cycles.cycle(*a); add(n, c['rot'], c['hip'], c['C'], cycles.N / c['T'], loop=1, v=round(float(c['v']), 3), T=round(float(c['T']), 4), dir=c['dir'])
+    c = cycles.make(a); add(n, c['rot'], c['hip'], c['C'], cycles.N / c['T'], loop=1, v=round(float(c['v']), 3), T=round(float(c['T']), 4), dir=c['dir'])
 for n, a in shots.SHOT.items():
     c = shots.shot(**a); add(n, c['rot'], c['hip'], c['C'], c['fps'], root=np.round(c['root'], 4).tolist(), **a.get('meta', {}))
 if attacks: attacks.build(add)

@@ -1,0 +1,12 @@
+--- /tmp/claude-0/s/678062605581/scratchpad/outer/h/game/js/world.js	2026-12-23 12:40:32.590203222 +0000
++++ /tmp/claude-0/s/678062605581/scratchpad/outer/world_slide.js	2026-12-23 12:56:35.756758318 +0000
+@@ -85,7 +85,8 @@
+   // 円柱の体を動かす。急な崖は登れない。床への段差は 0.5m まで上がれる
+   move(p, dx, dz, r) {
+     const y0 = p.y, step = (ax, az) => { const nx = p.x + ax, nz = p.z + az, d = Math.hypot(ax, az); if (Math.abs(nx) > 2545 || Math.abs(nz) > 2545) return false; const g0 = this.ground(p.x, p.z, y0), g = this.ground(nx, nz, y0), up = g - g0; if (up > d * 1.25 + .02 && g > y0 - .3 && !(this._p && g - y0 < .5)) return false; p.x = nx; p.z = nz; return true; };
+-    if (!step(dx, dz)) { step(dx, 0); step(0, dz); }
++    if (!step(dx, dz)) { // 斜めの壁：等高線に沿って滑らせる（東西・南北だけに分けると、斜めの壁へ押した時に止まる）
++      const d = Math.hypot(dx, dz) || 1, X = p.x + dx / d * .2, Z = p.z + dz / d * .2, gx = this.raw(X + .3, Z) - this.raw(X - .3, Z), gz = this.raw(X, Z + .3) - this.raw(X, Z - .3), l = Math.hypot(gx, gz), k = l > .1 ? (dz * gx - dx * gz) / l : 0; let s = 0; if (Math.abs(k) > d * .12) for (const o of [0, -.25]) if (s = step(-gz / l * k + gx / l * o * d, gx / l * k + gz / l * o * d)) break; if (!s) { step(dx, 0); step(0, dz); } }
+     for (let k = 0; k < 2; k++) { const L = k ? { c: this.dyn } : this.grid.at(p.x, p.z); if (L) for (const c of L.c) {
+       if (c.off || p.y > c.top - (c.rock ? .45 : 0) || p.y + 1.7 < c.bot || this.hid(c.tide)) continue; const X = p.x - c.x, Z = p.z - c.z;
+       if (c.r) { const d = Math.hypot(X, Z), m = c.r + r; if (d < m && d > 1e-4) { p.x = c.x + X / d * m; p.z = c.z + Z / d * m; } continue; }

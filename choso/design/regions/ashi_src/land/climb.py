@@ -21,9 +21,17 @@ for t in ALL:
         for j,d in enumerate(np.linspace(A,B,n)):   # 棚と、つなぐ縁
             rr=rad(d,y+.3); a=np.radians(d); hw=1.5 if j in(0,n-1) else .85; dep=min(2.3 if j in(0,n-1) else 1.15,rr*.42); u=(X-cx)*np.sin(a)+(Z-cz)*np.cos(a); v=(X-cx)*np.cos(a)-(Z-cz)*np.sin(a); wl=max(hw,abs(np.radians(B-A))/n*rr*.75) if j not in(0,n-1) else hw
             m=(np.abs(v)<wl)&(u>rr-dep)&(u<rr+1.0)&near; H[m]=np.where(H[m]>y-.05,y,np.where((u[m]<rr+.55),y,H[m])); K[m&(np.abs(H-y)<.02)]=6
+        if k==0 and nm in('屏風岩','蓋岩'):   # 途中に、立てない傾きの縁があって手が外れる所。一枚の面に削る
+            a=np.radians(A); rr=rad(A,y+.3); u=(X-cx)*np.sin(a)+(Z-cz)*np.cos(a); v=(X-cx)*np.cos(a)-(Z-cz)*np.sin(a); ch=(np.abs(v)<1.3)&(u>=rr+.5)&(u<rr+11)&(H>fy+.3)&(EL<1.7); H[ch]=fy+.3*np.clip(2.5-(u[ch]-rr),0,2.5); K[ch]=6
         legs.append(dict(y=round(y,1),arrive=[round(cx+(rad(A,y+.3)-.6)*np.sin(np.radians(A)),1),round(cz+(rad(A,y+.3)-.6)*np.cos(np.radians(A)),1)],leave=[round(cx+(rad(B,y+.3)-.6)*np.sin(np.radians(B)),1),round(cz+(rad(B,y+.3)-.6)*np.cos(np.radians(B)),1)]))
     f=[round(cx+(foot_r+2)*np.sin(np.radians(th0)),1),round(cz+(foot_r+2)*np.cos(np.radians(th0)),1)]
     m=near&(H>top-1.2)&(EL<.95); print(nm,round(top,1),int(m.sum())) if m.sum()<9 else 0; m=m if m.any() else near&(H>=H[near].max()-.6); tx,tz=float(X[m].mean()),float(Z[m].mean()); i_=int(np.argmin(np.hypot(X[m]-tx,Z[m]-tz))); tx,tz=float(X[m][i_]),float(Z[m][i_]); c_=np.hypot(X-tx,Z-tz)<1.9; H[c_]=np.clip(H[c_],top-.45,top-.1); out[nm]=dict(foot=f,foot_y=round(fy,1),legs=legs,top=[round(tx,1),round(top,1),round(tz,1)],leg_m=round(gp,1))
+# 棚道が岩の角を抜ける所を、人の背だけ削る
+from land import G1,G2,G3,G4
+for G in(G1,G2,G3,G4):
+    G=np.array(G)
+    for a_,b_ in zip(G,G[1:]):
+        l=np.hypot(*(b_-a_)[:2]); u=(b_-a_)[:2]/l; tt=np.clip(((X-a_[0])*u[0]+(Z-a_[1])*u[1])/l,0,1); dd=np.hypot(X-a_[0]-tt*l*u[0],Z-a_[1]-tt*l*u[1]); y=a_[2]+(b_[2]-a_[2])*tt; m=(dd<1.25)&(H>y+.05); H[m]=(y-.12)[m]; K[m]=6
 # 賭け：満タン（約20m）でぎりぎりの丈 19.6m に、小さい棚を一つ。元の筋の棚を一つ飛ばせる
 for t in ALL:
     nm,cx,cz,rx,rz=t[:5]; g=RT[nm][2]; o=out[nm]; R=np.hypot(X-cx,Z-cz); a=np.radians(g); a0=t[5]; r=np.arange(0,min(max(rx,rz)*1.9,1.75/np.hypot((np.sin(a)*np.cos(a0)+np.cos(a)*np.sin(a0))/rx,(-np.sin(a)*np.sin(a0)+np.cos(a)*np.cos(a0))/rz)+3),.25); h=mc(H,[(cz+r*np.cos(a)-830)/D,(cx+r*np.sin(a)+1760)/D],order=1); top=o['top'][1]; k=np.nonzero(h>=min(top*.6,16))[0]

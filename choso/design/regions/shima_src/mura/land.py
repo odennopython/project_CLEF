@@ -91,6 +91,8 @@ BRIDGES=[('一枚石の橋',13.8,20.4,17.8,20.4,1.8,18.5),('上の渡り板',12.
 d,q=near(GORGE); half=q[...,3]/2; wt=1-S(half-.35,half+.1,d); H=H*(1-wt)+np.minimum(H,q[...,2])*wt
 YARDS={'井戸の広場':([(-7,18.9),(-.3,18.6),(.5,18.6),(.5,27.2),(-2,27.4),(-6.4,27.8),(-6.8,24)],18.5),'父の庭':([(.9,21.5),(8.9,21.5),(8.9,27.3),(.9,27.5)],18.5),'舟の段':([(0,47.2),(9,47),(12.6,49.4),(12.6,51.8),(0,51.8)],3.5),'墓':([(-20.6,-10),(-10.6,-10.3),(-10.4,-7.2),(-20.6,-7)],35.5),'干し場':([(25.2,4.6),(35.4,6),(35.8,11.8),(28.4,12.2),(25,10)],23.5),'長の前庭':([(-19.4,2.6),(-7,2.3),(-6.8,3.7),(-19.4,4.9)],28.5),'機の踊り場':([(10.95,12.2),(13.9,12.2),(13.9,15.0),(10.95,15.0)],21.5),'洗い場':([(17.4,14.4),(19.0,14.4),(19.0,18.4),(17.4,18.4)],18.0)}
 for k,(P,y) in YARDS.items(): m=inside(P)&~STREAM; w_=gaussian_filter(m.astype(float),.18/ST); H=H*(1-w_)+y*w_
+# 堰から上る道の両脇：道より高い削り残しの瘤をならす（道の高さは動かさない）。肩は1mで0.12mだけ上がり、その先で落ちる
+d,q=near(LANES['堰から上る道']); _hf=q[...,3]/2; _e=np.clip(d-_hf,0,None); _w=(1-S(3.4,5.2,_e))*S(37.6,39.2,Z)*(1-S(52,54.5,Z))*(~LANE); _cap=q[...,2]+.05+.12*_e+.05*noise(1.1,81); H=H*(1-_w)+np.minimum(H,_cap)*_w; TEBUTE=(d<_hf+3.6)&(Z>37.6)&(Z<56)
 WELL=(-3.2,23.4); _d=np.hypot(X-WELL[0],Z-WELL[1]); H=H+.17*(1-S(1.75,1.85,_d))+.17*(1-S(1.25,1.35,_d))
 FATHER=(8.2,24.2); MAST=(-7.4,3.0,28.5,16.)   # 旗竿：難破した舟の帆柱。x,z,根もと,高さ
 # ---- 4 建物（造形班の約束：幅3/4/5m・奥行2m刻み・一階2.5m・屋根45度・棟は奥行きの向き）
@@ -137,9 +139,21 @@ edge=np.minimum(np.minimum(X-X0,X0+SX-X),np.minimum(Z-Z0,Z0+SZ-Z)); k_=S(0,5,edg
 HB=np.where(np.hypot(X-MAST[0],Z-MAST[1])<.3,MAST[2]+MAST[3],HB)
 def at(F,x,z): x,z=np.atleast_1d(np.asarray(x,float)),np.atleast_1d(np.asarray(z,float)); r=map_coordinates(F,[(z-Z0)/ST,(x-X0)/ST],order=1,mode='nearest'); return r if len(r)>1 else float(r[0])
 def door(b,out=.7): D={'S':(0,1),'E':(1,0),'W':(-1,0),'N':(0,-1)}[b['door'][0]]; o=b['door'][1]; q=b['blocks'][0]; u=q[0]+(D[0]*(b['fw']/2+out) if D[0] else o); v=q[1]+(D[1]*(b['fd']/2+out) if D[1] else o); c,s=math.cos(b['a']),math.sin(b['a']); return b['x']+u*c+v*s,b['z']-u*s+v*c
+def iwa(h,kd,w):
+    """岩の班の直し（../bin/iwa.npz）を重ねる。村（④〜⑦）の高さは動かさない"""
+    f=ROOT+'/design/regions/shima_src/bin/iwa.npz'
+    if not os.path.exists(f): return h,kd
+    z=np.load(f); i0=round((float(z['x0'])-CX-X0)/.5); j0=round((float(z['z0'])-CZ-Z0)/.5); hh,ww=z['h'],np.clip(z['w'],0,1); n,m_=hh.shape; J,I=np.mgrid[0:n,0:m_]; ok=(I+i0>=0)&(I+i0<h.shape[1])&(J+j0>=0)&(J+j0<h.shape[0])&(ww>0)&np.isfinite(hh); a,b=(J+j0)[ok],(I+i0)[ok]; lx,lz=X0+b*.5,Z0+a*.5
+    mura=((lz>6.5)&(lz<61)&(lx>-30)&(lx<37))|((lz>-12)&(lz<=6.5)&(lx>-28)&(lx<5.5)); mv=np.abs((hh[ok]-h[a,b])*ww[ok]); bad=mura&(mv>.02)
+    if bad.any(): raise SystemExit(f'岩の直しが村の高さを動かす：{int(bad.sum())}点、最大{mv[bad].max():.2f}m、例 L({lx[bad][0]:.1f},{lz[bad][0]:.1f})')
+    h=h.copy(); kd=kd.copy(); h[a,b]=h[a,b]*(1-ww[ok])+hh[ok]*ww[ok]; k_=z['kind'][ok] if 'kind' in z else np.full(ok.sum(),255); s_=(k_!=255)&(ww[ok]>.5); kd[a[s_],b[s_]]=k_[s_]; print('岩の直しを重ねた',int(ok.sum()),'点　動いた高さ 最大',round(float(mv.max()),2)); return h,kd
+def iwakado(h,kd):
+    """崖の縁と、岩に混じった番号なしの点を岩（6）にする。番号なしが立った面に残ると、地方の土の色が縦に裂けた帯になって出る"""
+    from scipy.ndimage import maximum_filter,uniform_filter
+    s=np.hypot(*np.gradient(np.asarray(h,float),.5)); e=maximum_filter(s,3)>1.5; r=uniform_filter((kd==6).astype(float),5)>.38; m=(kd==0)&(e|r); kd=kd.copy(); kd[m]=6; print('岩の縁にした点',int(m.sum())); return kd
 def save():
     """0.5m格子で書き出す。境から5mで w が0になる。使う側：高さ = 元の地面*(1-w) + h*w"""
-    k=2; w=S(0,5,edge); np.savez_compressed(ROOT+'/design/fine/shima_mura.npz',h=H[::k,::k].astype('f4'),w=w[::k,::k].astype('f4'),kind=KIND[::k,::k],x0=np.float32(CX+X0),z0=np.float32(CZ+Z0),step=np.float32(ST*k))
+    k=2; w=S(0,5,edge); h_,kd_=iwa(H[::k,::k].astype('f4'),KIND[::k,::k],w); kd_=iwakado(h_,kd_); np.savez_compressed(ROOT+'/design/fine/shima_mura.npz',h=h_,w=w[::k,::k].astype('f4'),kind=kd_,x0=np.float32(CX+X0),z0=np.float32(CZ+Z0),step=np.float32(ST*k))
 KIND=np.zeros((nz,nx),'u1')   # 0 触っていない 1 道 2 広場・庭 3 沢 4 建物の床 5 積んだ石垣の面 6 岩肌 7 泥（舟の段・干し場・墓）
 _s=np.hypot(*np.gradient(H,ST)); KIND[_s>1.1]=6
 for k,(P,y) in YARDS.items(): KIND[inside(P)&~STREAM]=7 if k in('舟の段','干し場','墓') else 2
@@ -148,5 +162,9 @@ KIND[LANE&(X>-11)&(X<16)&(Z>7)&(Z<45)]=10; KIND[inside(YARDS['井戸の広場'][
 TANAM=np.zeros((nz,nx),bool)
 for P,y in TANA.values(): TANAM|=gaussian_filter(inside(P).astype(float),.4/ST)>.2
 KIND[TANAM]=9   # 棚は彫られないように守る
-ROCKWAY=('裂け目の石段','滝の落ち口','東へ抜ける裂け目','頂への石段','崖の足場','大石段・二','墓へ上がる道','長の段へ','風の側の細道')
+ROCKWAY=('裂け目の石段','滝の落ち口','東へ抜ける裂け目','頂への石段','崖の足場','大石段・二','墓へ上がる道','長の段へ','風の側の細道','下の石段')
 for k in ROCKWAY: d,q=near(LANES[k]); KIND[(d<q[...,3]/2+.55)&(HOUSE==0)&~WATER]=9   # 岩の中の道。9（草）だけが、①崖を彫る道具（cliff.py）に触られず ②両脇の岩を石積みに変えられない。草は拠点の inside で止める
+for k in ROCKWAY:   # 道の外の、立った面は岩（9 のままだと、草の地面の模様が縦に引き伸ばされる）
+    d,q=near(LANES[k]); KIND[(d>q[...,3]/2+.22)&(d<q[...,3]/2+.62)&(_s>1.3)&(KIND==9)&(HOUSE==0)]=6
+_t=TEBUTE&(HOUSE==0)&~WATER; _sl=gaussian_filter(np.hypot(*np.gradient(H,ST)),.4/ST); KIND[_t]=13   # 土手。砂の番号だけが、塩の割れ板も石の鱗も出さない
+KIND[_t&(_sl>.95)&(d>_hf+1.0)]=6; KIND[_t&(d<_hf+1.9+.5*noise(1.4,82))&(_sl<.95)&(noise(2.,83)>-.55)]=9; KIND[_t&(d<_hf*.62+.22*noise(.9,84))]=1   # 側面は岩、肩は草、真ん中は人が踏んで禿げた筋

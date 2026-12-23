@@ -21,9 +21,9 @@ def raw(lv):
     p='f' if SEX[0]=='f' else ''; b0=np.load(C+p+'body0.npz')['v']; d=np.load(C+f'{p}body{lv}.npz'); v=d['v'].astype(float); v[:,0]-=(b0[:,0].min()+b0[:,0].max())/2; return v,d
 def male(lv):
     b0=np.load(C+'body0.npz')['v']; v=np.load(C+f'body{lv}.npz')['v'].astype(float); v[:,0]-=(b0[:,0].min()+b0[:,0].max())/2; return v
-def f2v(x,val):
+def f2v(x,val,k=6,e=1e-5):
     """女の体の点 x へ、粗い段（番号が男と同じ）の頂点の値を、位置の近さで写す"""
-    from scipy.spatial import cKDTree; D,I=cKDTree(raw(0)[0]).query(x,k=6); w=1/(D+1e-5)**2; w/=w.sum(1,keepdims=True); return (val[I]*w[...,None]).sum(1)
+    from scipy.spatial import cKDTree; D,I=cKDTree(raw(0)[0]).query(x,k=k); w=1/(D+e)**2; w/=w.sum(1,keepdims=True); return (val[I]*w[...,None]).sum(1)
 def src():
     J=_src()
     if SEX[0]!='f': return J
