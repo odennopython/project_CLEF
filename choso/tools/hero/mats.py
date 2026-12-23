@@ -38,7 +38,7 @@ def leather(p,tint=None,boot=False):
     d=smp('brown_leather','d',.34,s,t); d/=d.mean(0); e=smp('fabric_leather_02','d',.46,t,s,(.33,.1)); l=lum(e); l=l/l.mean(); hh=smp('brown_leather','h',.34,s,t)-.5; h2=smp('fabric_leather_02','h',.46,t,s,(.33,.1))-.5
     col=tint*(d*.5+.5)*np.clip(l,.4,2.2)[:,None]**.9*(1+.22*p.big+.12*p.fin)[:,None]; edge=sm(.06,.32,p.c2+.05*p.fin); col=mix(col,f3(.21,.135,.078),edge*.62*sm(-1.1,.8,p.fin)); cr=sm(.9,1.9,l)*.5; col=mix(col,f3(.17,.105,.062),cr*.5)
     rough=.50+.10*p.mid*.5+.10*p.gr*.4-.10*edge+.12*cr; col=mix(col,f3(.012,.009,.007),p.cav*.6); wet=p.low*c.get('wet',.6); col=col*(1-.45*wet)[:,None]; rough=rough-.18*wet
-    mud=p.low*sm(-.2,1.2,p.fin+.5*p.gr+.9*p.cav)*.8; col=mix(col,f3(.105,.086,.064),mud); rough=mix(rough,.92,mud); sl=p.salt*c.get('saltk',.35)*.9; col=mix(col,f3(.42,.40,.36),sl); rough=mix(rough,.92,sl)
+    mud=p.low*sm(-1.,2.0,p.fin+.4*p.gr+.9*p.cav+.5*p.mid)*.62; col=mix(col,f3(.066,.054,.040),mud); rough=mix(rough,.92,mud); sl=p.salt*c.get('saltk',.35)*.55; col=mix(col,f3(.30,.285,.255),sl); rough=mix(rough,.92,sl)
     return col,rough,0*rough,.0011*hh*.5+.0007*h2*.5+.00005*p.gr,1-.3*p.cav
 def boot(p): return leather(p,f3(.052,.031,.019))
 def sole(p): c,r,m,h,a=leather(p,f3(.045,.031,.021)); return mix(c,f3(.09,.075,.058),.4*sm(-.5,1,p.fin)),np.maximum(r,.75),m,h,a
@@ -47,8 +47,8 @@ def cloth(p,src,size,col0,fade,k=1.,fuzz=0.):
     col=col0*np.clip(d,.25,2.2)[:,None]**.9*(1+.13*h)[:,None]
     w=sm(-.6,2.2,.8*p.big+.5*p.mid+.7*np.clip(p.n[:,1],0,1)+.2*p.fin); col=mix(col,fade*np.clip(d,.4,1.8)[:,None],w*.55); edge=sm(.05,.40,p.c2); col=mix(col,fade*1.25,edge*.45*sm(-.8,1,p.fin))
     col=col*(1-.20*sm(.2,1.5,-p.mid+.4*p.fin))[:,None]; col=mix(col,col*.34,p.cav*.85)
-    hem=p.low; col=col*(1-.55*hem*c.get('wet',.6))[:,None]; mud=hem*sm(-.8,1.8,p.fin+.4*p.gr+.5*p.mid)*.5; col=mix(col,f3(.095,.080,.060),mud)
-    sl=np.clip(p.line*1.0*sm(-1.2,.8,p.fin+.3*p.gr)+p.salt*.55,0,1)*c.get('saltk',.35)*1.35; col=mix(col,f3(.36,.335,.30),np.clip(sl,0,.8))
+    hem=p.low; col=col*(1-.55*hem*c.get('wet',.6))[:,None]; g_=lum(col)[:,None]*f3(1.12,1.,.86); col=mix(col,g_,.18+.25*sm(-1,1.5,p.big+.4*p.mid)); mud=np.clip(hem*sm(-1.1,1.5,p.fin+.4*p.gr+.5*p.mid)*.85,0,1); col=mix(col,f3(.050,.041,.030),mud)
+    sl=np.clip(p.line*1.0*sm(-1.2,.8,p.fin+.3*p.gr)+p.salt*.55,0,1)*c.get('saltk',.35)*1.35; col=mix(col,f3(.25,.232,.205),np.clip(sl,0,.7))
     rough=.93-.22*hem*c.get('wet',.6)+.03*h; return col,rough,0*rough,.00016*h*k+.00006*p.gr,1-.2*p.cav
 def wool(p):
     """縮絨した毛織：細かな綾目と毛羽、擦れた所だけ粗い織りが出る"""
@@ -59,14 +59,14 @@ def brocade(p):
     c,r,m,h,a=cloth(p,'rough_linen',.40,p.cfg.get('broc',f3(.040,.052,.054)),p.cfg.get('brocf',f3(.090,.105,.100)),.8); j=lum(smp('floral_jacquard','d',.62,p.s,p.t)); j=sm(.95,1.25,j/j.mean()); g_=j*sm(-1.2,.6,p.mid+.4*p.fin)*(1-.8*p.low); c=mix(c,f3(.30,.205,.085)*(.7+.5*sm(-1,1,p.gr))[:,None],g_*.75); return c,mix(r,.48,g_*.8),g_*.55,h+.00016*j,a
 def mail(p):
     common(p); z,ao,W,Hh=ringtile(); s,t=p.s,p.t; ny,nx=z.shape; q=[(t/Hh)*ny%ny,(s/W)*nx%nx]; h=map_coordinates(z,q,order=1,mode='wrap'); a=map_coordinates(ao,q,order=1,mode='wrap'); top=sm(-.0012,.0016,h)
-    rm=.6*p.mid+.4*p.fin+.8*p.low+.9*p.cav+(p.cfg.get('rust',.4)-.5)*2; r1=sm(-.1,1.3,rm); rc=smp('rust_coarse_01','d',.5,s,t)*f3(1.,.85,.75); col=mix(f3(.34,.325,.31)*(.55+.75*top)[:,None],rc*(.4+.8*top)[:,None],r1*.8); gap=sm(-.0009,-.0019,h); col=mix(col,f3(.008,.007,.006),gap); met=(1-.65*r1)*(1-gap); rough=mix(.34+.06*p.gr*.5,.75,r1); rough=mix(rough,.95,gap); sl=p.salt*p.cfg.get('saltk',.35)*.5*top; return mix(col,f3(.45,.43,.4),sl),rough,met*(1-sl),h*.62,np.clip(a,.12,1)
+    rm=.6*p.mid+.4*p.fin+.8*p.low+.9*p.cav+(p.cfg.get('rust',.4)-.5)*2; r1=sm(-.1,1.3,rm); rc=smp('rust_coarse_01','d',.5,s,t)*f3(1.,.85,.75); col=mix(f3(.185,.175,.165)*(.45+.75*top)[:,None],rc*(.4+.8*top)[:,None],r1*.8); gap=sm(-.0009,-.0019,h); col=mix(col,f3(.008,.007,.006),gap); met=(1-.65*r1)*(1-gap); rough=mix(.34+.06*p.gr*.5,.75,r1); rough=mix(rough,.95,gap); sl=p.salt*p.cfg.get('saltk',.35)*.22*top; return mix(col,f3(.34,.32,.29),sl),rough,met*(1-sl),h*.62,np.clip(a,.12,1)
 def skin(p):
     """干からびた肌：皺・染み・透ける骨の色・黒ずんだ窪み"""
     common(p); P=p.p; w=p.n; d=lum(tri('fabric_leather_02','d',.21,P,w)); d=d/d.mean(); hh=tri('leather_white','h',.10,P,w); hh=(hh-hh.mean())/(hh.std()+1e-6); h2=tri('fabric_leather_02','h',.21,P,w); h2=(h2-h2.mean())/(h2.std()+1e-6); cr=nv(P,.055,1.2,21,(1,2.6,1)); wr=-np.abs(cr)
     base=mix(f3(.215,.150,.098),f3(.125,.098,.070),sm(-.8,1.2,p.mid)); base=mix(base,f3(.115,.112,.090),sm(.2,1.7,p.big+.5*p.fin)*.65); col=base*np.clip(d,.45,1.9)[:,None]**.8
     bone=sm(.10,.55,p.c2)*.75; col=mix(col,f3(.36,.285,.195),bone*.65); vein=np.exp(-(np.abs(nv(P,.12,1.5,23))/.07))*sm(-.4,1,nv(P,.4,2.,24)); col=mix(col,f3(.055,.048,.052),vein*.42); spots=sm(1.1,1.9,p.gr+.5*p.fin); col=mix(col,f3(.045,.028,.020),spots*.6)
     col=mix(col,f3(.030,.019,.014),p.cav*.80); sl=p.salt*p.cfg.get('saltk',.4)*1.0; col=mix(col,f3(.50,.48,.44),np.clip(sl,0,.8)); rough=.56+.08*p.gr*.6-.12*bone+.2*sl+.12*p.cav; tip=np.array([nm.startswith('hand') for nm in p.name])[p.part]
-    return col,rough,0*rough,.00020*wr+.00010*hh+.00012*h2+.00005*p.gr,1-.35*p.cav
+    return col,rough,0*rough,.00011*wr+.00010*hh+.00012*h2+.00005*p.gr,1-.35*p.cav
 def bone(p):
     common(p); P=p.p; col=mix(f3(.44,.375,.27),f3(.27,.205,.13),sm(-.6,1.4,p.mid+.5*p.fin)); cr=np.exp(-np.abs(nv(P,.10,1.6,31))/.05); col=mix(col,f3(.10,.07,.045),cr*.5); col=mix(col,f3(.045,.030,.020),p.cav*.85); return col,.58+.05*p.gr,0*p.mid,-.0002*cr+.00006*p.gr,1-.3*p.cav
 def teeth(p): common(p); y=nv(p.p,.03,1.4,33); col=mix(f3(.40,.32,.19),f3(.20,.135,.07),sm(-.8,1.4,y)); col=mix(col,f3(.03,.018,.012),p.cav*.9); return col,.34+.06*y,0*y,.00004*p.gr,1-.3*p.cav

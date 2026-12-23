@@ -133,11 +133,14 @@ def _lod(strips,k,closed):
             rr=[0,min(2,len(s)-1)]; t=s[np.ix_(rr,j)]; q.append(np.stack([t[:-1,:-1],t[1:,:-1],t[1:,1:],t[:-1,1:]],-1).reshape(-1,4))
     return np.concatenate(q)
 def ang(n,a=0.,b=1.): return np.linspace(a,b,n)
-def sheet(K,name,mat,P,nu,nv,w,hu=None,hv=None,closed=False,roll=None,t=.0018,lip=.010,rims=ALL,disp=None,rope=0,dens=1.,G=None,U=None,V=None,flip=False,res=.0016,mask=None):
+def sheet(K,name,mat,P,nu,nv,w,hu=None,hv=None,closed=False,roll=None,t=.0018,lip=.010,rims=ALL,disp=None,rope=0,dens=1.,G=None,U=None,V=None,flip=None,res=.0016,mask=None):
     """P(u,v)→点。u,v∈[0,1]。G(密な格子 Nv×Nu×3) を渡すと布の結果をそのまま使う"""
     if G is not None:
         nn=G.shape; f=lambda u,v:np.stack([map_coordinates(G[...,c],[np.clip(v,0,1)*(nn[0]-1),np.clip(u,0,1)*(nn[1]-1)],order=1,mode='nearest') for c in range(3)],-1)
         Gs=[_spl(G[...,c]) for c in range(3)]; P=lambda u,v:np.stack([g(np.clip(v,0,1),np.clip(u,0,1)) for g in Gs],-1)
+        if flip is None: # 体を巻く布は、縦軸から外を向く側を表にする
+            a_=np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0)); c_=G.reshape(-1,3).mean(0)*np.array([0,0,0]); flip=bool((a_*(G-c_)*np.array([1,0,1])).sum()<0)
+    flip=bool(flip)
     U=ang(nu) if U is None else np.asarray(U,float); V=ang(nv) if V is None else np.asarray(V,float)
     if closed: rims=tuple(r for r in rims if r[0]=='v')
     P0=P
@@ -193,8 +196,8 @@ def tube(K,name,mat,path,rad,w,nl=12,nc=6,closed=False,hl=None,hc=16,disp=None,r
             for e,o in((0,1),(nl-1,0)):
                 ce=len(v); v=np.r_[v,c[e:e+1]+(-T[e:e+1] if e==0 else T[e:e+1])*rf(u[e:e+1])*.35]; i=e*(nc+1)+np.arange(nc); q2=np.stack([i+1,i,np.full(nc,ce),np.full(nc,ce)] if o else [i,i+1,np.full(nc,ce),np.full(nc,ce)],1); q=np.r_[q,q2]
                 rr=per/(2*np.pi); base=np.array([rr*1.2+ (0 if o else 2.6*rr)-0*per,(-1.6*rr if o else -1.6*rr)]); g=lambda k:base+rr*np.stack([np.cos(k),np.sin(k)],-1); uv=np.concatenate([uv,np.stack([g(f[1:] if o else f[:-1]),g(f[:-1] if o else f[1:]),np.tile(base,(nc,1)),np.tile(base,(nc,1))],1)])
-        q,uv=q[:, ::-1].copy(),uv[:, ::-1].copy(); c_=q[:,0]==q[:,1]; q[c_]=np.roll(q[c_],2,1); uv[c_]=np.roll(uv[c_],2,1); return v,q,uv
-    lv,lq,lu=mk(nl,nc,False); gi=np.arange(nl*(nc+1)).reshape(nl,nc+1); lods=[_sq(gi[np.ix_(_pick(nl,f,mn),_pick(nc+1,f,4))])[:, ::-1] for f,mn in((1.6,4 if closed else 3),(2.6,4 if closed else 3))]; uvv=np.zeros((len(lv),2)); uvv[lq.ravel()]=lu.reshape(-1,2); hl=hl or int(np.clip(s[-1]/.0016/RES,nl*4,900)); hv,hq,_=mk((nl-1)*max(1,round(hl/(nl-1)))+1,hc,True); d=K.add(name,mat,lv,lq,lu,hv,hq,w,dens=dens); d['lods']=lods; d['uvv']=uvv; return d
+        return v,q,uv
+    lv,lq,lu=mk(nl,nc,False); gi=np.arange(nl*(nc+1)).reshape(nl,nc+1); lods=[_sq(gi[np.ix_(_pick(nl,f,mn),_pick(nc+1,f,4))]) for f,mn in((1.6,4 if closed else 3),(2.6,4 if closed else 3))]; uvv=np.zeros((len(lv),2)); uvv[lq.ravel()]=lu.reshape(-1,2); hl=hl or int(np.clip(s[-1]/.0016/RES,nl*4,900)); hv,hq,_=mk((nl-1)*max(1,round(hl/(nl-1)))+1,hc,True); d=K.add(name,mat,lv,lq,lu,hv,hq,w,dens=dens); d['lods']=lods; d['uvv']=uvv; return d
 def strap(K,name,pts,nrm,width,w,mat='leather',t=.0028,nv=10,nu=2,stitch=True,dens=1.,edge=.0011,seed=0):
     """革帯：pts に沿い、nrm を表とする"""
     pts=np.asarray(pts,float); nrm=np.asarray(nrm,float); nrm=np.tile(nrm,(len(pts),1)) if nrm.ndim==1 else nrm; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; L=s[-1]; s=s/L
@@ -205,7 +208,7 @@ def strap(K,name,pts,nrm,width,w,mat='leather',t=.0028,nv=10,nu=2,stitch=True,de
         h=.0002*fbm(X,220,3,seed)-.0006*np.exp(-((np.abs(u-.5)*width-(width/2-.0035))/.0006)**2)
         if stitch: h=h+.0007*np.exp(-((np.abs(u-.5)*width-(width/2-.0035))/.0007)**2)*(np.sin(T_/.0052*2*np.pi)>-.2)
         return h
-    return sheet(K,name,mat,P,nu+1,nv,w,roll=dict(u0=edge,u1=edge,v0=edge,v1=edge),t=t,lip=.002,disp=disp,dens=dens,res=.0011,flip=True)
+    return sheet(K,name,mat,P,nu+1,nv,w,roll=dict(u0=edge,u1=edge,v0=edge,v1=edge),t=t,lip=.002,disp=disp,dens=dens,res=.0011)
 def buckle(K,name,c,n,along,w,size=(.026,.022),r=.0021,mat='brass',nl=9):
     """c: 中心, n: 表, along: 帯の向き。枠と舌"""
     n=nz(n); a=nz(np.asarray(along,float)-n*np.dot(along,n)); b=np.cross(n,a); W,H_=size[0]/2,size[1]/2; f=np.linspace(0,2*np.pi,40,endpoint=False); sq=lambda f,p=.55:np.stack([np.sign(np.cos(f))*np.abs(np.cos(f))**p*W,np.sign(np.sin(f))*np.abs(np.sin(f))**p*H_],-1); p=sq(f); path=c+n*r*.9+p[:,:1]*b+p[:,1:]*a
@@ -259,10 +262,10 @@ def solid_field(cols,lo,hi,h=.0036,close=2):
     v=[];q=[];o=0
     for a,b in cols: v.append(a); q.append(np.asarray(b)+o); o+=len(a)
     F=Field(np.array(lo)-.03,np.array(hi)+.03,h); return F,gaussian_filter(F.solid(np.concatenate(v),np.concatenate(q),close),.8)
-def drape(G,cols,pin,frames=70,closed=False,sew=None,mass=.35,tension=18,bend=1.2,shrink=None,gap=.004,self_=True,q=6,grav=1.,wind=None,damp=5.,tag='',steps=150,its=9,shear=.30,lift=None):
+def drape(G,cols,pin,frames=70,closed=False,sew=None,mass=.35,tension=18,bend=1.2,shrink=None,gap=.004,self_=True,q=6,grav=1.,wind=None,damp=5.,tag='',steps=150,its=9,shear=.30,fin=None):
     """布の計算（位置ベースの拘束。塊の距離場で当たりを取るので突き抜けない）。
     G: (nv,nu,3) の型紙＝縫い上がりの寸法。pin: 0..1 で留める強さ。bend: 腰の強さ(0..4)。sew: 縫い合わせる点の組"""
-    nv,nu=G.shape[:2]; key=hashlib.md5(np.round(G,5).tobytes()+np.round(pin,3).tobytes()+str(('x5',closed,bend,gap,steps,its,shear,grav,tag,len(sew or ()))).encode()+b''.join(np.round(c[0][::41],4).tobytes() for c in cols)).hexdigest()[:14]; f=C+f'sim_{key}.npy'
+    nv,nu=G.shape[:2]; key=hashlib.md5(np.round(G,5).tobytes()+np.round(pin,3).tobytes()+str(('x5',closed,bend,gap,steps,its,shear,fin,grav,tag,len(sew or ()))).encode()+b''.join(np.round(c[0][::41],4).tobytes() for c in cols)).hexdigest()[:14]; f=C+f'sim_{key}.npy'
     if os.path.exists(f): return np.load(f)
     X0=G.reshape(-1,3).copy(); lo=X0.min(0)-[.06,.14,.06]; hi=X0.max(0)+[.06,.05,.06]; F,D=solid_field(cols,lo,hi); gr=np.stack(np.gradient(D,F.h),-1).astype(np.float32); ix=np.arange(nu*nv).reshape(nv,nu); P=[]
     def add(A,B,k,mx):
@@ -308,6 +311,12 @@ def drape(G,cols,pin,frames=70,closed=False,sew=None,mass=.35,tension=18,bend=1.
     # 仕上げ：格子の細かな折れだけを均す
     Y=x.reshape(nv,nu,3)
     for _ in range(2): Z=Y.copy(); Z[1:-1]=Z[1:-1]*.6+.2*(Y[2:]+Y[:-2]); Z2=Z.copy(); Z2[:,1:-1]=Z[:,1:-1]*.6+.2*(Z[:,2:]+Z[:,:-2]); Y=Z2; Y=push(Y.reshape(-1,3)).reshape(nv,nu,3)
+    if fin is not None: # fin=(行の割合, 回数)：そこから先の行は張った布として均す
+        a_=int(nv*fin[0]); k_=ss(a_-4,a_+4,np.arange(nv))[:,None,None]
+        for _ in range(fin[1]):
+            Z=Y.copy(); Z[1:-1]=Z[1:-1]*.5+.25*(Y[2:]+Y[:-2]); Z2=Z.copy(); Z2[:,1:-1]=Z[:,1:-1]*.5+.25*(Z[:,2:]+Z[:,:-2]); Y=Y+(Z2-Y)*k_; q_=Y.reshape(-1,3)
+            if S is not None: m=(q_[S[:,0]]+q_[S[:,1]])*.5; q_[S[:,0]]=m; q_[S[:,1]]=m
+            Y=push(q_).reshape(nv,nu,3)
     x=Y.reshape(-1,3)
     if S is not None: m=(x[S[:,0]]+x[S[:,1]])*.5; x[S[:,0]]=m; x[S[:,1]]=m
     R=x.reshape(nv,nu,3)
@@ -334,3 +343,21 @@ def tris(K):
 
 def stud(K,name,c,n,r,h,w,mat='brass',seg=9):
     lv,lq=dome(np.asarray(c,float),n,r,h,seg=seg,rings=3); hv,hq=dome(np.asarray(c,float),n,r,h,seg=28,rings=8); nn=nz(n); a=nz(np.cross(nn,[.31,.2,.9])); b=np.cross(nn,a); p=lv-c; pr=np.stack([p@a,p@b],-1); rr=np.linalg.norm(pr,axis=1,keepdims=True); hh=(p@nn)[:,None]; pr=pr/np.maximum(rr,1e-6)*(rr+np.maximum(h-hh,0)*.6); return K.add(name,mat,lv,lq[:, ::-1] if 0 else lq,pr[lq],hv,hq,w)
+
+def stoop(K,ang,fwd,down):
+    """首を前へ落とす：頭と首に付いた物を、重みに応じて前へ傾ける（関節も動かす）"""
+    from tex import weights
+    p0=K.J['neck'].copy(); R=rotv([1,0,0],ang); t=np.array([0,-down,fwd]); H_,N_=BONES.index('head'),BONES.index('neck'); mv=lambda v,k:v+k[:,None]*(((v-p0)@R.T+p0+t)-v)
+    for d in K.p:
+        W=weights(d,d['lv']); W=W/np.maximum(W.sum(1,keepdims=True),1e-9); k=W[:,H_]+.5*W[:,N_]
+        if k.max()<.01: continue
+        if isinstance(d['w'],dict) and d.get('lw') is None: kh=np.full(len(d['hv']),k[0])
+        elif callable(d['w']): w=d['w'](d['hv']); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); kh=w[:,H_]+.5*w[:,N_]
+        else: D,I=cKDTree(d['lv']).query(d['hv'],k=3); x=1/(D+1e-5); x/=x.sum(1,keepdims=True); kh=(k[I]*x).sum(1)
+        if callable(d['w']): d['lw']=W; d['w']={'hips':1.}
+        d['lv']=mv(d['lv'],k); d['hv']=mv(d['hv'],kh); d.pop('P',None)
+    K.J['head']=mv(K.J['head'][None],np.ones(1))[0]
+
+def ball(c,r):
+    """当たり用の球"""
+    f=np.linspace(0,2*np.pi,25); t=np.linspace(0,np.pi,13); a,b=np.meshgrid(f,t); return np.stack([c[0]+r*np.sin(b)*np.cos(a),c[1]+r*np.cos(b),c[2]+r*np.sin(b)*np.sin(a)],-1).reshape(-1,3),quads(25,13)

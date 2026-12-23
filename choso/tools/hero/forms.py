@@ -51,13 +51,20 @@ def colony(K,name,host,center,ext,count,sizes,seed=0,up=None,big=.0085,spread=1.
     if len(ix)==0: print('藤壺の宿主なし',name); return
     P=[];R=[];Bv=[];Bq=[];Bu=[];Bw=[];Hv=[];Hq=[];o=0;oh=0
     pr=np.exp(-2.2*dst[ix]**2); pr/=pr.sum()
-    for t in range(count*14):
-        if len(P)>=count: break
-        i=rg.choice(ix,p=pr); u=dst[i]; r=(sizes[0]+(sizes[1]-sizes[0])*rg.beta(1.15,1.7+2.6*u))*(1-.35*u); p=V_[i]
+    # 先に付いた大きな個体のまわりに、小さな個体が隙間を埋めて増える
+    rad=np.sort(np.where(rg.random(count)<.26,rg.uniform(.55,1.,count),rg.beta(1.1,3.2,count)*.6))[::-1]; k_=0; miss=0
+    for t in range(count*40):
+        if k_>=count: break
+        i=rg.choice(ix,p=pr); u=dst[i]; q0=rad[k_]
+        if q0>.5 and u>.62: continue
+        r=sizes[0]+(sizes[1]-sizes[0])*q0; p=V_[i]
         if P:
             D=np.linalg.norm(np.array(P)-p,axis=1); lim=np.array(R)+r
-            if (D<lim*.80).any(): continue
-        P.append(p); R.append(r); n=nz(N[i]+rg.normal(0,.13,3)); h=r*rg.uniform(.62,1.05); h=h if r>=big else min(h,.0056); d=hs[di[i]]; st=rg.bit_generator.state; v,q,_=barnacle(p-n*r*.05,n,r,h,rg,na=44 if r>.004 else 26)
+            if (D<lim*.74).any():
+                miss+=1
+                if miss>60: miss=0; k_+=1
+                continue
+        k_+=1; miss=0; P.append(p); R.append(r); n=nz(N[i]+rg.normal(0,.13,3)); h=r*rg.uniform(.62,1.05); h=h if r>=big else min(h,.0056); d=hs[di[i]]; st=rg.bit_generator.state; v,q,_=barnacle(p-n*r*.05,n,r,h,rg,na=44 if r>.004 else 26)
         if r>=big:
             rg2=np.random.default_rng(0); rg2.bit_generator.state=st; lv,lq,(L,na,rr)=barnacle(p-n*r*.05,n,r,h,rg2,na=7,hi=False); Hv.append(v); Hq.append(q+oh); oh+=len(v); nr=len(lv)//na; uv=np.zeros((len(lq),4,2)); per=2*np.pi*r*.72
             for e,qq in enumerate(lq): a=e%na; b=e//na; uv[e]=[(a/na*per,L[b]),((a+1)/na*per,L[b]),((a+1)/na*per,L[b+1]),(a/na*per,L[b+1])]
@@ -88,7 +95,7 @@ def weed(K,name,host,start,length,width,seed=0,out=(0,0,1),n=26,nl=8,twist=.5,ma
     P=gaussian_filter1d(np.array(P),1.,axis=0,mode='nearest'); N=gaussian_filter1d(np.array(N),1.6,axis=0,mode='nearest'); s=np.linspace(0,1,n); from scipy.interpolate import CubicSpline; cp=CubicSpline(s,P); cn=CubicSpline(s,N); ph=rg.uniform(0,6,4)
     def S(u,v):
         c=cp(v); T_=nz(cp(v,1)); nn=nz(cn(v)); nn=nz(nn-T_*(nn*T_).sum(-1,keepdims=True)); B=np.cross(T_,nn); tw=twist*np.sin(v*5+ph[0])*v; B2=B*np.cos(tw)[...,None]+nn*np.sin(tw)[...,None]; x=u*2-1; w=width*.5*ss(0,.10,v)*(1-ss(.72,1.02,v)**1.5*.93)*(1+.16*np.sin(v*17+ph[1])+.10*np.sin(v*31+ph[2])); ruf=.20*width*x**2*np.sin(v*length/.016+ph[3]+x*1.2)*ss(.05,.25,v); return c+B2*(x*w)[...,None]+nn*(ruf*.55+.0015*(1-x*x)+.0008)[...,None]
-    d=sheet(K,name,mat,S,3,nl,lambda P_:np.tile(_hw(hs[0],np.array(start)),(len(P_),1)) if stiff else np.stack([_hw(min(hs,key=lambda h:((h['lv']-x)**2).sum(1).min()),x) for x in P_]),rims=(),disp=lambda u,v,S_,T_,X:.0008*g_(u-.5,.05)+.0003*fbm(X,150,2,seed),res=.0011,flip=True); d['drop']=2; return d
+    d=sheet(K,name,mat,S,3,nl,lambda P_:np.tile(_hw(hs[0],np.array(start)),(len(P_),1)) if stiff else np.stack([_hw(min(hs,key=lambda h:((h['lv']-x)**2).sum(1).min()),x) for x in P_]),rims=(),disp=lambda u,v,S_,T_,X:.0008*g_(u-.5,.05)+.0003*fbm(X,150,2,seed),res=.0011); d['drop']=2; return d
 def strand_rope(K,name,path,r,w,nl=20,closed=False,lay=.026,dens=1.,mat='rope'):
     return tube(K,name,mat,path,r,w,nl=nl,nc=6,closed=closed,hc=26,dens=dens,disp=lambda s,f,u:r*.24*(np.abs(np.cos((f*3+s/lay*2*np.pi*1.)/2))-.62)+r*.05*np.sin(f*13+s/lay*40))
 # ── 枝珊瑚：空間の取り合いで伸ばし、太さは枝の合流で決める ──

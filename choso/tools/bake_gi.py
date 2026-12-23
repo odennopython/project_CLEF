@@ -33,12 +33,12 @@ def run(h,shade,reg,builds,mats,log=print):
     so=f'{ROOT}/build/gi_{hashlib.md5(src).hexdigest()[:8]}.so'
     if not os.path.exists(so): subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',so,HERE+'/gi.c','-lpthread','-lm'])
     SL={}
-    def slim(m):   # 光を遮る形は 20〜60cm の目（部品の大きさの1/30）でまとめる。部屋の壁と戸口は残り、細かな彫りだけが消える。全部で2,000万枚を超えると記憶が足りなくなる
+    def slim(m):   # 光を遮る形は 25〜80cm の目（部品の大きさの1/18）でまとめる。部屋の壁と戸口は残り、細かな彫りだけが消える。全部で2,000万枚を超えると記憶が足りなくなる
         if m in SL: return SL[m]
         P,I,e=G[m]; c=np.broadcast_to(al.get(e['mat'],al['rock']),(len(I),3)).astype(np.float32).copy()
         for mt,o,n in e.get('g',[]): c[o//3:(o+n)//3]=al.get(mt,al['rock'])
         if len(I)>600:
-            u_=float(np.clip(np.linalg.norm(P,axis=1).max()/30,.2,.6)); g=np.round(P/u_).astype(np.int64)+512; key=(g[:,0]*4096+g[:,1])*4096+g[:,2]; u,inv=np.unique(key,return_inverse=True); inv=inv.ravel(); n=np.bincount(inv); Q=np.stack([np.bincount(inv,P[:,k])/n for k in range(3)],-1).astype(np.float32); J=inv[I.astype(np.int64)]; ok=(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2]); q=np.sort(J,1); _,k=np.unique((q[:,0]*2000003+q[:,1])*2000003+q[:,2],return_index=True); w=np.zeros(len(J),bool); w[k]=1; ok&=w; P,I,c=Q,J[ok],c[ok]
+            u_=float(np.clip(np.linalg.norm(P,axis=1).max()/18,.25,.8)); g=np.round(P/u_).astype(np.int64)+512; key=(g[:,0]*4096+g[:,1])*4096+g[:,2]; u,inv=np.unique(key,return_inverse=True); inv=inv.ravel(); n=np.bincount(inv); Q=np.stack([np.bincount(inv,P[:,k])/n for k in range(3)],-1).astype(np.float32); J=inv[I.astype(np.int64)]; ok=(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2]); q=np.sort(J,1); _,k=np.unique((q[:,0]*2000003+q[:,1])*2000003+q[:,2],return_index=True); w=np.zeros(len(J),bool); w[k]=1; ok&=w; P,I,c=Q,J[ok],c[ok]
         SL[m]=(P,I,e,c); return SL[m]
     T=[];C=[]; near=np.zeros((M,M),bool)
     for m,x,y,z,a,s,rx,rz in [v[:8] for v in builds]:

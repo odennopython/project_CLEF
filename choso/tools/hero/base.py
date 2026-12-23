@@ -54,7 +54,7 @@ def wrap(m,Lk,Cn,rho,wind=1):
     for L in Lk:
         a=P[-1]; v=np.array(Cn)-a; D=np.linalg.norm(v); rr=min(rho,D*.999); al=np.arcsin(rr/D); b=np.arctan2(v[1],v[0])-al*wind; P.append(a+L*np.array([np.cos(b),np.sin(b)]))
     return P
-def pose_body(grip=(.018,.018),lv=2,thick=.0085,C2off=(.013,.0205)):
+def pose_body(grip=(.018,.018),lv=2,thick=.0085,C2off=(.013,.0205),slim=0.):
     """→ v,q,uv,fs,W(頂点×骨),骨名,J。grip は (右,左) の柄の太さ（手袋の厚み込み）"""
     d=np.load(C+f'body{lv}.npz'); v=d['v'].astype(float); b0=np.load(C+'body0.npz')['v']; cx=(b0[:,0].min()+b0[:,0].max())/2; v[:,0]-=cx
     A=src(); J=rig(); W,names=np.load(C+f'bw{lv}.npy').astype(float),list(np.load(C+'bwn.npy')); T={}
@@ -87,6 +87,11 @@ def pose_body(grip=(.018,.018),lv=2,thick=.0085,C2off=(.013,.0205)):
     out=np.zeros_like(v)
     for i,nm in enumerate(names):
         M,t=T[nm]; k=W[:,i]>0; out[k]+=W[k,i:i+1]*(v[k]@M.T+t)
+    if slim: # 胴の腰まわりと手足を細くする（骨の位置は変えない）
+        G=merge_w(W,names); B=BONES.index; tw=G[:,[B('hips'),B('spine'),B('chest')]].sum(1); k=np.exp(-((out[:,1]-1.13)/.115)**2)*tw*slim; out[:,0]*=1-.95*k; out[:,2]=-.004+(out[:,2]+.004)*(1-.75*k)
+        for n in 'LR':
+            for x,a,c in(('arm',J['arm'+n],J['fore'+n]),('fore',J['fore'+n],K['wrist'+n]),('thigh',J['thigh'+n],J['shin'+n]),('shin',J['shin'+n],J['foot'+n])):
+                w=G[:,B(x+n)]; m=w>.01; ax=nz(c-a); p=out[m]-a; r=p-np.outer(p@ax,ax); out[m]-=r*(w[m]*slim*.55)[:,None]
     return dict(v=out,q=d['q'],uv=d['uv'],fs=d['fs'],W=W,names=names,J=J,K=K,T=T,v0=v)
 def merge_w(W,names):
     """指などをゲームの骨へまとめる"""

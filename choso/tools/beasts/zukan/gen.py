@@ -27,10 +27,10 @@ for r in REG:
         d={k:f[k] for k in NEED}; d['relations']=[q if isinstance(q,dict) else dict(zip(('to','how'),str(q).split(':',1))) for q in d['relations']]; d.update(common=False,native=r,regions=[r],by=f'{r}班'); foes.append(d); have.add(d['id'])
 for q in skip: print('取り込めない',*q)
 IMPL=json.load(open(S+'/impl.json')) if os.path.exists(S+'/impl.json') else {}
-cj=R+'game/js/creatures.js'
-if os.path.exists(cj): # 素材まで揃っている獣だけを「動く」とする
-    for m in re.finditer(r"^def\('(\w+)', \{(?:\s*asset: '?(\w+)'?)?", open(cj).read(), re.M):
-        if all(os.path.exists(R+f'game/assets/chars/{m.group(2) or "c_"+m.group(1)}{e}') for e in ('.bin','.json','_color.webp','_normal.webp','_orm.webp')): IMPL[m.group(1)]='js/creatures.js'
+cj=sorted(glob.glob(R+'game/js/creatures*.js'))
+if cj: # 素材まで揃っている獣だけを「動く」とする
+    for m in re.finditer(r"^\s*def\('(\w+)', \{(?:\s*asset: '?(\w+)'?)?", ''.join(open(p).read() for p in cj), re.M):
+        if m.group(2)=='null' or all(os.path.exists(R+f'game/assets/chars/{m.group(2) or "c_"+m.group(1)}{e}') for e in ('.bin','.json','_color.webp','_normal.webp','_orm.webp')): IMPL[m.group(1)]='js/creatures.js'
 for d in foes: d['impl']=IMPL.get(d['id']); d['state']='candidate' if d['impl'] else 'paper'
 out=dict(version=1,note='敵の図鑑（正）。敵は、海に葬る人々の仕事と、その傍で生きる物から作る（docs/22 §6 の18〜20）。idle が仕事の理由。元は tools/beasts/zukan/*.txt、書き出しは gen.py。数字は秒。wind=始まりから判定まで、aim=追尾の終わりから判定まで、act=判定の長さ、rec=判定の後の隙。common は複数の地方に出る。state は paper（紙だけ）/ candidate（動く。審査前）/ ready（審査役だけが付ける）',units='m, s',regions=REG,foes=foes)
 json.dump(out,open(R+'design/bestiary.json','w'),ensure_ascii=False,indent=1); print(len(foes),'kinds')

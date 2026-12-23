@@ -1,6 +1,6 @@
 """主人公：鐘を継ぐ者。面頬の兜、赤い毛織の頭巾、使い込んだ板金、鎖帷子、革の長靴。"""
 from armor import *
-ST=dict(pad=.0135,roll=.0031,etch=[.0085],lames=5,seed=11,big=1.)
+ST=dict(pad=.0108,globe=.019,flare=.0062,roll=.0031,etch=[.0085],lames=5,seed=11,big=1.)
 def base_layer(K,b,mats,cut,tris=(2000,1300),pad=(.0045,.006),waist=1.0):
     """鎖帷子の胴と袖、脚衣。体の形を外へ広げて厚みにする"""
     v,q,W,nm=b['v'],b['q'],b['W'],b['names']; G=merge_w(W,nm); B=BONES.index; nr=normals(v,q); sv=smooth(v,q,14); nr=smooth(nr,q,6); nr=nz(nr)
@@ -49,7 +49,7 @@ def gorget(K,T,st):
         def P(u,v): a=(u*360-180)*D2; r=r0*(1-v)+r1*v; y=y0*(1-v)+y1*v+.022*np.cos(a)*(1-v)*-1; return np.stack([np.sin(a)*r*1.02,y,np.cos(a)*r*1.0+z0*(1-v)+z1*v],-1)
         return P
     for i,(p,w) in enumerate(((mk(1.462,1.525,.128,.094,-.012,-.008),{'chest':1.}),(mk(1.505,1.560,.0925,.0895,-.010,-.004),{'chest':.5,'neck':.5}),(mk(1.545,1.596,.0865,.0855,-.004,.002),{'neck':1.}))): sheet(K,f'gor{i}','steel',p,18,3,w,closed=True,roll=dict(v1=rr*.8,v0=rr*.5),disp=dents(st['seed']+340+i,.0004,seedn=4))
-def hood_grid(b,off=.030,nu=112,nv=84,open_=(.074,.118),full=1.10,hem=1.415,seed=0,hemf=None,sh=.245,crest=0.):
+def hood_grid(b,off=.030,nu=112,nv=84,open_=(.074,.118),full=1.10,hem=1.415,seed=0,hemf=None,sh=.222,crest=0.):
     """頭巾の型紙：左右二枚を頂と前で縫い合わせた形。v: 裾→頂、u: 左前→背→右前"""
     s=np.linspace(0,1,41)
     def half(y,hx,zf,zb,xf,yb=None,n=2.3):
@@ -84,7 +84,7 @@ def cols(K,b,names,body=True,yr=(0,2)):
         if any(d['name'].startswith(n) for n in names): v.append(d['lv']); q.append(d['lq']+o); o+=len(d['lv'])
     r.append((np.concatenate(v),np.concatenate(q))) if v else 0
     if body: # 計算用は粗い体で足りる（布の間隔は 4mm 以上）
-        c=b.get('col'); c=c or pose_body(grip=b.get('gp',(.0225,.0225)),lv=0); b['col']=c; k=(c['v'][:,1]>yr[0])&(c['v'][:,1]<yr[1]); x,f,_=sub(c['v'],c['q'],k); r.append((x,f))
+        c=b.get('col'); c=c or pose_body(grip=b.get('gp',(.0225,.0225)),lv=0,slim=b.get('slim',0.)); b['col']=c; k=(c['v'][:,1]>yr[0])&(c['v'][:,1]<yr[1]); x,f,_=sub(c['v'],c['q'],k); r.append((x,f))
     return r
 def cloth_disp(seed,hemw=.010,f=1.):
     """縁かがり・縫い目・細かな皺（織り目は質感の側で入れる）"""
@@ -118,15 +118,15 @@ def cloths(K,b,T):
     J=K.J; co=cols(K,b,('cop','lam','breast','back','skull','visor','brow','gor','piv'),True,(1.2,1.9))
     hf=lambda u:-.030*np.exp(-((u-.5)/.20)**2)+.013*np.sin(u*37)+.012*np.sin(u*91+1)+.009*np.sin(u*173+2)-.020*np.exp(-((np.minimum(u,1-u))/.05)**2)
     G,sew,v,u=hood_grid(b,hemf=hf); pin=np.zeros(G.shape[:2]); e=np.minimum(u,1-u); pin[:]=np.maximum((ss(.80,.97,v)[:,None]*ss(.12,0,e)[None])*.6,.45*(ss(.28,.36,v)*ss(.60,.50,v))[:,None]*(.45+.55*ss(.16,.03,e))[None])
-    G=drape(G,co,pin,sew=sew,bend=1.9,gap=.0105,tag='h3')
+    G=drape(G,co,pin,sew=sew,bend=2.6,gap=.0120,fin=(.52,24),tag='h6')
     d=sheet(K,'hood','wool',None,45,33,hood_w,G=G,roll=dict(u0=.0022,u1=.0022),rims=('v0','u0','u1'),t=.0026,lip=.02,disp=cloth_disp(5),V=np.r_[np.linspace(0,1,33)],dens=1.2)
     # 鎖の裾
     G,u,v=skirt_grid(T['tor'],1.05,.80,.0095,.036,0,0,97,28,lambda u:.03*np.sin(u*17),waves=8,amp=.007,seed=1); G[:,-1]=G[:,0]
-    sheet(K,'mskirt','mail',None,33,6,lambda P:skirt_w(P),G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),flip=False,dens=.55)
+    sheet(K,'mskirt','mail',None,33,6,lambda P:skirt_w(P),G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),dens=.55)
     # 腰から下の布（前は開く、背と脇に裂け目）
-    co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))
-    hem=lambda u:.05*np.sin(u*9+1)+.07*np.sin(u*23)*.5+.05*np.sin(u*57+2)*.6-.10*np.exp(-(np.minimum(u,1-u)/.05)**2)
-    G,u,v=skirt_grid(T['tor'],1.012,.50,.0150,.170,9,21,132,62,hem,waves=13,amp=.024,seed=2); m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2]); 
+    co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))+[ball(J['shin'+n]+V(0,.012,.004),.104) for n in 'LR']
+    hem=lambda u:.10*np.exp(-((u-.5)/.22)**2)+.05*np.sin(u*9+1)+.07*np.sin(u*23)*.5+.05*np.sin(u*57+2)*.6-.10*np.exp(-(np.minimum(u,1-u)/.05)**2)
+    G,u,v=skirt_grid(T['tor'],1.012,.395,.0140,.185,9,19,132,70,hem,waves=13,amp=.024,seed=2); m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2]); 
     for i,vt in((34,.52),(66,.42),(97,.58)): # 裂け目
         G[:,i+1]=G[:,i]
     sew=[(m[j,i],m[j,i+1]) for i,vt in((34,.52),(66,.42),(97,.58)) for j in range(len(v)) if v[j]<vt]
@@ -134,10 +134,10 @@ def cloths(K,b,T):
         for j in range(len(v)):
             if v[j]>=vt: G[j,i]-=.002*nz(G[j,i+3]-G[j,i-3]); G[j,i+1]+=.002*nz(G[j,i+3]-G[j,i-3])
     pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.8
-    S_=drape(G,co,pin,sew=sew,bend=1.3,gap=.006,tag='s3')
+    S_=drape(G,co,pin,sew=sew,bend=1.3,gap=.0125,tag='s6')
     # 裂け目ごとに別の布片として書き出す
     ed=[0,35,67,98,132]
-    for k in range(4): g_=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/3.4)); sheet(K,f'skirt{k}','wool',None,n,15,lambda P:skirt_w(P),G=g_,roll=dict(u0=.0016,u1=.0016,v1=.0018),rims=('u0','u1','v1'),t=.0024,lip=.012,disp=cloth_disp(9+k),flip=False)
+    for k in range(4): g_=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/3.4)); sheet(K,f'skirt{k}','wool',None,n,15,lambda P:skirt_w(P),G=g_,roll=dict(u0=.0016,u1=.0016,v1=.0018),rims=('u0','u1','v1'),t=.0024,lip=.012,disp=cloth_disp(9+k))
 def belts(K,b,T,st):
     hp={'hips':1.}; tt=T['tor']; off=st['pad']*1.1+.0215; a=np.linspace(-180,180,37)
     def bp(y,o,w,name,tilt,wd): 
@@ -154,6 +154,7 @@ def belts(K,b,T,st):
     for nam,ang_,y,s in(('pouch',66,1.050,(.074,.082,.036)),('pouch2',-68,1.050,(.060,.072,.034))):
         c=tt.P(ty(y),ang_*D2,off+.032); n=nz(c*V(1,0,1)); box(nam,c,n,s,seed=int(ang_)%50); q=c+n*(s[2]/2+.001)-V(0,.006,0); buckle(K,nam+'b',q,n,V(0,1,0),hp,(.018,.018),.0016,nl=8); 
         for sx in(-1,1): x=nz(np.cross(V(0,1,0),n))*sx*s[0]*.28; strap(K,f'{nam}l{sx}',[c+x-n*.012+V(0,s[1]/2-.004,0),c+x-n*.010+V(0,s[1]/2+.018,0),c+x*1.-n*.016+V(0,s[1]/2+.036,0)],n,.013,hp,nv=4,t=.0022)
-CFG=dict(wool=np.array([.150,.036,.030],np.float32),woolf=np.array([.215,.090,.070],np.float32),rust=.42,tarn=.8,salt=.0,saltk=.30,wet=.6,water=.34)
+CFG=dict(wool=np.array([.090,.025,.0215],np.float32),woolf=np.array([.122,.070,.058],np.float32),rust=.42,tarn=.8,salt=.0,saltk=.22,wet=.75,water=.45)
+SLIM=.15
 def make():
-    b=pose_body(grip=(.0225,.0225),lv=1); K,T=build(b); cloths(K,b,T); belts(K,b,T,ST); return K
+    b=pose_body(grip=(.0225,.0225),lv=1,slim=SLIM); b['slim']=SLIM; K,T=build(b); cloths(K,b,T); belts(K,b,T,ST); stoop(K,.17,.016,.006); return K

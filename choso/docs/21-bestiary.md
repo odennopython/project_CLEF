@@ -2,6 +2,59 @@
 
 **この文書の数はその日の写し。正しい数は `python3 tools/check_bestiary.py` が出す。紙の上の数と、動く数を混ぜない。**
 
+## 担当表（重ならないための約束。2026-12-23）
+図鑑班＝獣・異形・群れ・連れ（二人組）・乗り手。**敵と戦闘班＝人型（と、人型の解き方で動く大男、棺担ぎ）。** ただし状態が「図鑑班」の人型と `ashi_doro` は図鑑班（`creatures_jobs.js`。2026-12-23 ディレクター判断）。 置かれた体数の多い順に作る。体が出来ていない種類は「紙」のまま。色違いの代用品は置かない。
+`tools/foes/<id>.py`＝体、`js/moves_foes.js`＝動き、`js/foes.js`＝頭。状態：**動く**＝頭と動きが検査を通り体が代用品、**候補**＝体も実物比の人体から作り直して焼いた（審査待ち）、**紙**＝まだ無い。
+
+| 置かれた数 | id | 名 | 状態 |
+|---|---|---|---|
+| 128 | `archer` | 綱渡しの射手 | 動く |
+| 85 | `diver` | 泥海士 | 動く |
+| 39 | `knight` | 堰板持ち | 動く |
+| 35 | `ringer` | 霧鐘の子 | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 31 | `mourner` | 弔い女 | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 29 | `ashi_tsubo` | 壺かぶり | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 28 | `reedknight` | 葦刈り | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 23 | `netter` | 投網打ち | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 23 | `hammerer` | 鎚打ち | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 21 | `ashghoul` | 灰掻き | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 19 | `icehusk` | 順番待ち | 着手 |
+| 19 | `ama` | 素潜り女 | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
+| 18 | `nagare` | 流され | 着手 |
+| 16 | `saltstatue` | 塩の立像 | 着手 |
+| 16 | `laundress` | 洗い女 | 着手 |
+| 15 | `bearer` | 棺担ぎ | 紙 |
+| 15 | `taxman` | 秤の徴収人 | 紙 |
+| 15 | `kuro_futamochi` | 炉蓋持ち | 紙 |
+| 13 | `hunter` | 霧の聞き手 | 紙 |
+| 13 | `founder` | 炉守の親方 | 紙 |
+| 13 | `harpooner` | 銛打ち | 紙 |
+| 12 | `monk` | 潮読み | 動く |
+| 12 | `noble` | 検め人 | 紙 |
+| 11 | `giant` | 石負い | 動く |
+| 10 | `beggar` | 石段の物乞い | 紙 |
+| 10 | `rigger` | 縄渡り | 紙 |
+| 10 | `kuro_hinawa` | 導火持ち | 紙 |
+| 10 | `kusari` | 鎖曳き | 紙 |
+| 9 | `stilt` | 葦渡り | 紙 |
+| 9 | `obsidian` | 鏡磨き | 紙 |
+| 8 | `rakeman` | 塩掻き | 紙 |
+| 8 | `bellowsman` | 鞴男 | 紙 |
+| 8 | `captain` | 凍え船頭 | 紙 |
+| 7 | `bellback` | 鐘担ぎ | 紙 |
+| 7 | `ashi_sao` | 竿渡し | 紙 |
+| 7 | `kuro_warekane` | 歩き鐘 | 紙 |
+| 4 | `widow` | 塩の寡婦 | 紙 |
+| 4 | `drummer` | 太鼓の子 | 紙 |
+| 3 | `dryman` | 干からび | 紙 |
+| 3 | `tsuribi` | 灯釣り | 紙 |
+| 1 | `divingman` | 潜水鐘の男 | 紙 |
+| 1 | `coralknight` | 珊瑚の待ち人 | 紙 |
+
+### 図鑑班が着手した id（獣・群れ・異形・根付き・主。人型は触らない）
+人型のうち `ringer mourner ashi_tsubo ashi_doro reedknight netter hammerer ashghoul ama` の9種だけは図鑑班（2026-12-23 の決め）。`tools/foes/` にある ringer・mourner・ashi_tsubo の彫りからは、頭の斜め巻き、壺の藁の肩当て、名を書いた欠片を採った。
+次に着手する順（置かれた数）：`crabhelm`40 → `bonegull`33 → `ashi_kawauso`21・`frostwolf`20・`lanternhound`15・`cindergoat`12（四つ足の骨組みを共有、形・動き・決まりは別）→ `emberbird`14 → `frostflea`14 → `holeseal`13 → `potocto`12 → `leechrope`・`cagebird`・`kani`・`chamberknight`・`iciclebat`11 → `fogtoad`・`cinderfly`・`cliffeater`・`sumi`10 → 9以下。途中で主を挟む。
+
 ## 考え方
 - 敵は「配役」ではなく**仕事**から作る。海に葬る人々の、まだ続いている仕事（舟を解く、澪を打つ、潮を読む、棺を運ぶ）と、その傍で生きる物。`docs/22` §6 の18〜20 による。騎士・司教・処刑人・巨人などの語は検査が弾く。
 - 図鑑は一覧ではなく**つながり**。すべての敵に「誰も見ていない時に何をしているか」「誰と関わるか」「潮で何が変わるか」がある。

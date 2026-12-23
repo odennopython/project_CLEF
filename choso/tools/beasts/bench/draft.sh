@@ -1,0 +1,3 @@
+#!/bin/bash
+# 下彫り（半分の細かさ）を順番待ちで一度に数種： draft.sh 名前…
+R=$(cd $(dirname $0)/../../..; pwd); cd $R; mkdir -p build; HEAVY_MAX=580 tools/heavy.sh ${CHOSO_PY:-/tmp/claude-0/s/678062605581/scratchpad/ven/bin/python} -W ignore tools/bake_creatures.py "$@" --draft 2>&1 | grep -v "^ *$" | tail -${TAIL:-30}

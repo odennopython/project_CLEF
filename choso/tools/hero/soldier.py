@@ -4,7 +4,7 @@ from forms import *
 from player import cols, skirt_grid, skirt_w, cloth_disp, base_layer, sph, C0, head_r
 import player
 ST=dict(pad=.012,roll=.0028,etch=[.008],lames=4,seed=57,big=.92,flute=0)
-CFG=dict(rust=.86,tarn=1.,salt=.25,saltk=.45,wet=.9,water=.55,wool=np.array([.085,.095,.082],np.float32),woolf=np.array([.150,.152,.128],np.float32),linen=np.array([.165,.146,.105],np.float32),quilt=np.array([.130,.112,.080],np.float32))
+CFG=dict(rust=.86,tarn=1.,salt=.25,saltk=.45,wet=.9,water=.55,wool=np.array([.046,.055,.048],np.float32),woolf=np.array([.088,.092,.078],np.float32),linen=np.array([.105,.096,.070],np.float32),linenf=np.array([.165,.155,.125],np.float32),quilt=np.array([.085,.076,.056],np.float32))
 def skull_xf(p,b):
     """同梱の頭骨を、体の頭の眼窩・頭頂・眉間に合わせて置く（元の体の座標→ゲームの姿勢）"""
     q=np.stack([p[:,0]*.93,1.5737+(p[:,1]-.342)*np.where(p[:,1]>.342,1.0,.93),.95*(p[:,2]-.0455)+.049],1); M_,t=b['T']['head']; return q@M_.T+t
@@ -85,7 +85,7 @@ def build():
     vb,qb=b['v'],b['q']; sv=smooth(vb,qb,30); nr=nz(smooth(normals(sv,qb),qb,8)); tt,tf=T['tor'].at(sv); arm=G[:,[B('armL'),B('foreL'),B('armR'),B('foreR')]].sum(1); aR=G[:,B('armR')]+G[:,B('foreR')]; aL=G[:,B('armL')]+G[:,B('foreL')]; tR,fR=T['armR'].at(sv); tL,fL=T['armL'].at(sv)
     edL=.235+.03*noise(np.stack([fL*2,0*fL,0*fL],1),1.,4)+.012*noise(np.stack([fL*9,0*fL,0*fL],1),1.,5); edR=.80+.02*noise(np.stack([fR*3,0*fR,0*fR],1),1.,6); neck=np.hypot(sv[:,0],(sv[:,2]+.01))
     fc=np.minimum(sv[:,1]-.985,1.528-.020*np.cos(tf)-.10*g(neck,.02)-sv[:,1]); fc=np.where(aL>.15,np.minimum(fc,(edL-tL)*T['armL'].L),fc); fc=np.where(aR>.15,np.minimum(fc,(edR-tR)*T['armR'].L),fc); fc=np.where((G[:,B('head')]>.35)|(G[:,B('handL')]+G[:,B('handR')]>.25),-.01,fc)
-    onR=ss(.35,.65,aR); q1=np.abs(np.sin(tf*13)); q2=np.abs(np.sin(fR*5)); puff=(1-onR)*q1**.45+onR*q2**.45; th=.0085+.0048*puff+.0022*fbm(sv,16,3,8)+.003*np.sin(sv[:,1]*55+3*noise(sv,8,3))*g(sv[:,1]-1.13,.06); x,qq,_,GG=cut_iso(sv+nr*th[:,None],qb,fc,G); x,qq,GG=hemmed(x,qq,GG); organic(K,'jack','linen',x,qq,1800,GG,angle=1.25,dens=1.05)
+    onR=ss(.35,.65,aR); q1=np.abs(np.sin(tf*13)); q2=np.abs(np.sin(fR*5)); puff=(1-onR)*q1**.45+onR*q2**.45; th=.0085+.0048*puff+.0022*fbm(sv,16,3,8)+.003*np.sin(sv[:,1]*55+3*noise(sv,8,3))*g(sv[:,1]-1.13,.06); x,qq,_,GG=cut_iso(sv+nr*th[:,None],qb,fc,G); x,qq,GG=hemmed(x,qq,GG); organic(K,'jack','linen',x,qq,1650,GG,angle=1.25,dens=1.05)
     kettle(K,b,st)
     # 右肩だけ残った肩甲
     spaulder(K,T['armR'],'R',st); [K.p.pop(i) for i in range(len(K.p)-1,-1,-1) if K.p[i]['name'] in('rereR','lamR2','lamR3')]
@@ -101,23 +101,26 @@ def cloths(b,K,T):
     J=b['J']; ropes(b,K,T)
     # 裾：裂けた布
     hem=lambda u:.10*np.sin(u*11+.5)+.09*np.sin(u*29+2)+.07*np.sin(u*71)-.05
-    G,u,v=skirt_grid(T['tor'],1.035,.56,.0165,.150,2,9,120,56,hem,waves=12,amp=.022,seed=5); cuts=((28,.35),(58,.60),(83,.30),(103,.55))
+    G,u,v=skirt_grid(T['tor'],1.035,.56,.0165,.150,2,9,120,56,hem,waves=12,amp=.022,seed=5); cuts=((28,.62),(58,.74),(83,.58),(103,.70))
     for i,vt in cuts: G[:,i+1]=G[:,i]
     m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2]); sew=[(m[j,i],m[j,i+1]) for i,vt in cuts for j in range(len(v)) if v[j]<vt]
     for i,vt in cuts:
         for j in range(len(v)):
-            if v[j]>=vt: e=.003*nz(G[j,min(i+3,119)]-G[j,i-3]); G[j,i]-=e; G[j,i+1]+=e
-    pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.7; S_=drape(G,cols(K,b,('hose','boot'),False)+[] if 0 else cols(K,b,('hose',),False),pin,sew=sew,bend=1.0,gap=.0055,tag='ss')
+            if v[j]>=vt: e=.0015*nz(G[j,min(i+3,119)]-G[j,i-3]); G[j,i]-=e; G[j,i+1]+=e
+    pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.7; S_=drape(G,cols(K,b,('hose','boot'),False)+[] if 0 else cols(K,b,('hose',),False)+[ball(J['shin'+n]+V(0,.02,.0),.080) for n in 'LR'],pin,sew=sew,bend=1.0,gap=.0110,tag='ss2')
     ed=[0,29,59,84,104,120]
     for k in range(5): g_2=S_[:,ed[k]:ed[k+1]]; n=max(6,round((ed[k+1]-ed[k])/4.2)); sheet(K,f'rag{k}','linen',None,n,10,skirt_w,G=g_2,rims=('u0','u1','v1'),roll=dict(u0=.0014,u1=.0014,v1=.0016),t=.0022,lip=.010,disp=cloth_disp(30+k,1e-4))
     # 肩掛け：破れた外套の残り
     nu,nv=84,40; u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); a=(28+(342-28)*u)*D2; G=np.zeros((nv,nu,3)); hm=.10+.05*np.sin(u*13)+.035*np.sin(u*41+1)+.10*np.exp(-((u-.52)/.16)**2)
     for j,t in enumerate(v):
         r=.094+(.262-.094)*ss(0,.62,t)+.05*t; y=1.555-.055*t-.26*np.clip(t-.42,0,1)**1.1*(1+hm*3); r=r+.012*np.sin(a*7+1)*ss(.2,.8,t); G[j]=np.stack([np.sin(a)*r*1.08,y+.012*np.cos(a)*0,np.cos(a)*r*.86-.012],-1)
-    pin=np.zeros((nv,nu)); pin[0]=1; pin[1]=.6; S2=drape(G,cols(K,b,('jack','copR','lamR','armskinL','rope0','rope1'),False),pin,bend=1.5,gap=.0055,tag='sm'); 
-    def mw(P):
-        from player import hood_w; W=hood_w(P); W[:,B('chest')]+=W[:,B('head')]*.7; W[:,B('neck')]+=W[:,B('head')]*.3; W[:,B('head')]=0; return W
-    B=BONES.index; sheet(K,'cloak','wool',None,24,12,mw,G=S2,roll=dict(v0=.003,u0=.002,u1=.002,v1=.0018),t=.0028,lip=.012,disp=cloth_disp(41),flip=False)
+    pin=np.zeros((nv,nu)); pin[0]=1; pin[1]=.6; S2=drape(G,cols(K,b,('jack','copR','lamR','armskinL','rope0','rope1'),False),pin,bend=1.7,gap=.0120,tag='sm2'); 
+    c=pose_body(grip=(.0165,.0175),lv=0); Gb=merge_w(c['W'],c['names']); kb=Gb[:,[BONES.index(x) for x in('handL','handR','foreL','foreR','head')]].sum(1)<.2; tb=cKDTree(c['v'][kb]); Gb=Gb[kb]
+    def mw(P): # 下の体と同じだけ動き、垂れた裾ほど胸に従う
+        D,I=tb.query(P,k=10); x=1/(D+.02); x/=x.sum(1,keepdims=True); W=(Gb[I]*x[...,None]).sum(1); f=1-.85*ss(1.44,1.30,P[:,1]); C_=W[:,BONES.index('chest')].copy()
+        for n in 'LR': a=BONES.index('arm'+n); C_+=W[:,a]*(1-f); W[:,a]*=f
+        W[:,BONES.index('chest')]=C_; return W
+    B=BONES.index; sheet(K,'cloak','wool',None,24,12,mw,G=S2,roll=dict(v0=.003,u0=.002,u1=.002,v1=.0018),t=.0028,lip=.012,disp=cloth_disp(41))
 def ropes(b,K,T):
     tt=T['tor']
     # 舫い綱：胸を斜めに二巻き、端がほどけて垂れる
@@ -131,12 +134,12 @@ def dress(b,K,T):
     tt=T['tor']; J=b['J']; hp={'hips':1.}
     a=np.linspace(-180,180,33); pts=tt.P(ty(1.055+.012*np.sin(a*D2)),a*D2,.0215); nr=nz(pts*V(1,0,1)); strap(K,'belt',pts,nr,.034,hp,nv=20,t=.0034); buckle(K,'bk',pts[18]+nr[18]*.003,nr[18],pts[19]-pts[17],hp,(.044,.038),.003,nl=10,mat='steel')
     # 藤壺：左の肩と背、鍋兜の右後ろ、左の前腕、右の肩甲
-    colony(K,'barn1',['cloak'],V(.13,1.44,-.075),(.13,.12,.10),70,(.0060,.0290),seed=1,big=.0125)
-    colony(K,'barn2',['hat'],V(-.075,1.775,-.055),(.085,.075,.09),56,(.0055,.0250),seed=2,big=.0125)
-    colony(K,'barn3',['armskinL','handL'],V(.44,1.15,-.02),(.10,.11,.06),44,(.0045,.0190),seed=3,big=.0125)
-    colony(K,'barn4',['copR','lamR0'],V(-.225,1.47,-.01),(.075,.055,.075),40,(.0055,.0240),seed=4,big=.0125)
-    colony(K,'barn5',['jack'],V(-.06,1.17,.14),(.09,.10,.10),36,(.0050,.0200),seed=5,big=.0125)
-    colony(K,'barn6',['bootR','hose'],V(-.13,.16,-.02),(.08,.14,.10),30,(.0045,.0170),seed=6,big=.0125)
+    colony(K,'barn1',['cloak'],V(.13,1.44,-.075),(.13,.12,.10),70,(.0060,.0290),seed=1,big=.0140)
+    colony(K,'barn2',['hat'],V(-.075,1.775,-.055),(.085,.075,.09),56,(.0055,.0250),seed=2,big=.0140)
+    colony(K,'barn3',['armskinL','handL'],V(.44,1.15,-.02),(.10,.11,.06),44,(.0045,.0190),seed=3,big=.0140)
+    colony(K,'barn4',['copR','lamR0'],V(-.225,1.47,-.01),(.075,.055,.075),40,(.0055,.0240),seed=4,big=.0140)
+    colony(K,'barn5',['jack'],V(-.06,1.17,.14),(.09,.10,.10),36,(.0050,.0200),seed=5,big=.0140)
+    colony(K,'barn6',['bootR','hose'],V(-.13,.16,-.02),(.08,.14,.10),30,(.0045,.0170),seed=6,big=.0140)
     B_=(b['v'],b['q'])
     for i,(s,l,wd,o,h) in enumerate(((V(-.10,1.725,.085),.30,.024,(-.6,0,.8),['hat']),(V(-.128,1.722,.040),.36,.020,(-1,0,.3),['hat']),(V(.10,1.50,.055),.42,.030,(.3,0,1),['cloak','jack']),(V(.155,1.475,.03),.33,.022,(.8,0,.6),['cloak','jack']),(V(.05,1.055,.135),.36,.026,(.2,0,1),['belt','rag*']),(V(-.13,1.05,-.05),.30,.022,(-1,0,-.3),['belt','rag*']))): weed(K,f'weed{i}',h,s,l,wd,seed=i+3,out=o,stiff=(i<2))
 def make():

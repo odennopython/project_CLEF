@@ -106,16 +106,17 @@ def load(*names):
 def stage(name,body,build,cloths,dress,views):
     """python <敵>.py build | cloth:<番号> | dress | view:<番号>[:hi] | tris"""
     import time; t=time.time(); a=sys.argv[1]; 
-    if a=='build': b=body(); K,T=build(b); save(K,name+'_a'); print('部品',len(K.p))
-    elif a.startswith('cloth:'): b=body(); T=tubes(b); K=load(name+'_a'); n=len(K.p); cloths[int(a[6:])](K,b,T); K.p=K.p[n:]; save(K,f'{name}_c{a[6:]}')
+    of=f'{WORK}/{name}_o.npy'
+    if a=='build': b=body(); K,T=build(b); np.save(of,b['_out']) if '_out' in b else None; save(K,name+'_a'); print('部品',len(K.p))
+    elif a.startswith('cloth:'): b=body(); b.update({'_out':np.load(of)} if os.path.exists(of) else {}); T=tubes({**b,'v':b['_out']}) if getattr(sys.modules['__main__'],'OVER',0) else tubes(b); K=load(name+'_a'); n=len(K.p); cloths[int(a[6:])](K,b,T); K.p=K.p[n:]; save(K,f'{name}_c{a[6:]}')
     elif a=='dress': b=body(); K,T=build(b); n=len(K.p); dress(K,b,T); K.p=K.p[n:]; save(K,name+'_d')
     elif a.startswith('view:'):
-        x=a.split(':'); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_')]); v=views[int(x[1])]; look(K,f"{os.environ['FOE_OUT']}/{name}_v{x[1]}.png",v[0],hi='hi' in x,**(v[1] if len(v)>1 else {}))
+        x=a.split(':'); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_') and f.endswith('.pkl')]); v=views[int(x[1])]; look(K,f"{os.environ['FOE_OUT']}/{name}_v{x[1]}.png",v[0],hi='hi' in x,**(v[1] if len(v)>1 else {}))
     elif a.startswith('bake:') or a.startswith('make:'):
-        import tex; T=int(a[5:]); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_')]); 
+        import tex; T=int(a[5:]); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_') and f.endswith('.pkl')]); 
         if a[0]=='b': tex.bake(K,name,T)   # 途中で切れても、tex.py が続きから再開する
         else:
             R=tex.bake(K,name,T); m=sys.modules['__main__']; c,o,n=tex.compose(K,R,getattr(m,'CFG',{}),T); O=os.environ.get('CHOSO_OUT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../game/assets/chars')); print('画像',tex.save(c,o,n,f'{O}/{name}',T)); tex.export(K,R,name,O)
     elif a=='tris':
-        K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_')]); r=geo.tris(K); print(sum(r.values()),sorted(r.items(),key=lambda x:-x[1])[:15])
+        K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_') and f.endswith('.pkl')]); r=geo.tris(K); print(sum(r.values()),sorted(r.items(),key=lambda x:-x[1])[:15])
     print(a,round(time.time()-t,1),'秒')

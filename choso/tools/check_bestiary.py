@@ -48,8 +48,8 @@ def implemented():
         if re.search(rf"\b{k}\b", s): have.setdefault(k, 'game.js')
     s = g('foes.js'); i = s.find('export const FOES'); [have.setdefault(k, 'foes.js') for k in re.findall(r'^  (\w+): \{\s*$', s[i:], re.M)]
     if 'export const HOUND' in g('quad.js'): have.setdefault('hound', 'quad.js')
-    s = g('creatures.js'); i = s.find('FOES'); [have.setdefault(k, 'creatures.js') for k in re.findall(r'^\s*(?:FOES\.)?(\w+)(?:: \{| = \{)\s*make', s[i:], re.M)]; 
-    for m in re.finditer(r"^def\('(\w+)', \{(?:\s*asset: '?([\w]+)'?)?", s, re.M):  # 素材まで揃って初めて「ある」
+    s = g('creatures.js') + g('creatures_jobs.js') + g('creatures_beasts.js'); i = s.find('FOES'); [have.setdefault(k, 'creatures.js') for k in re.findall(r'^\s*(?:FOES\.)?(\w+)(?:: \{| = \{)\s*make', s[i:], re.M)]; 
+    for m in re.finditer(r"^\s*def\('(\w+)', \{(?:\s*asset: '?([\w]+)'?)?", s, re.M):  # 素材まで揃って初めて「ある」
         a = m.group(2) or 'c_' + m.group(1)
         if a == 'null' or all(os.path.exists(P('game/assets/chars', a + e)) and os.path.getsize(P('game/assets/chars', a + e)) > 0 for e in ('.bin', '.json', '_color.webp', '_normal.webp', '_orm.webp')): have.setdefault(m.group(1), 'creatures.js')
         else: warn.append(('コードはあるが素材がまだ', m.group(1), a))

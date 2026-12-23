@@ -4,7 +4,7 @@ import sys, os
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/beasts'); os.environ.setdefault('NUMBA_CACHE_DIR', os.environ.get('CHOSO_BEASTS', '/tmp/claude-0/s/678062605581/scratchpad/beasts') + '/cache/nb')
 import core, importlib
 MOD = {}
-for m in ('arthro', 'human', 'chain', 'wing', 'soft', 'tree'):
+for m in ('arthro', 'human', 'chain', 'wing', 'soft', 'tree', 'people1', 'people2', 'people3', 'people4', 'quads', 'birds', 'small'):
     if os.path.exists(f'{H}/beasts/{m}.py'): MOD[m] = importlib.import_module(m)
 if __name__ == '__main__':
     dr = '--draft' in sys.argv; out = core.WORK + '/draft' if dr else os.path.abspath(H + '/../game/assets/chars'); os.makedirs(out, exist_ok=True); ns = [a for a in sys.argv[1:] if a[0] != '-']

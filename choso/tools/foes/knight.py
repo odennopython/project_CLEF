@@ -1,82 +1,45 @@
-"""沈んだ家の護り手：伏せた鐘の兜、片高の喉当て、重い錆びた板金、裂けた陣羽織、富士壺と昆布。"""
-from parts import *
-ST=dict(pad=.0150,roll=.0040,etch=[.0095],lames=4,seed=501,big=1.22,globe=.030,wide=1.05,rope=520,hoops=5,tass=.205,wing=.062,flute=0)
-def bell_helm(K,st):
-    hd={'head':1.}; sd=st['seed']+900; zc=V(0,0,.010)
-    pr=[(.143,1.592),(.138,1.602),(.1235,1.627),(.1135,1.662),(.1085,1.720),(.1065,1.780),(.1015,1.828),(.087,1.866),(.060,1.892),(.026,1.904),(.004,1.906)]
-    el=lambda a:.0085*g(a/D2,7)                                                    # 前の稜
-    slit=lambda a,y:(np.abs(y-1.752-.010*np.cos(a*2))<.0068)&(np.abs(a/D2)<48)&(np.abs(a/D2)>4)
-    def msk(u,v): 
-        a=((u*2-1)*180)*D2; y=np.interp(v,vs,ys); m=slit(a,y)
-        for i in range(4):
-            for j in range(2): m|=((np.abs(np.abs(a/D2)-13-7*i)/1.35)**4+(np.abs(y-1.695+.020*j)/.0066)**4)<1
-        return m
-    p=np.array(pr); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; L/=L[-1]; vs,ys=L,p[:,1]
-    def dp(u,v,S,T_,X):
-        a=np.arctan2(X[...,0],X[...,2]-.010); y=X[...,1]; h=dents(sd,.0009,12,seedn=16)(u,v,S,T_,X)
-        for y0,k,w_ in((1.612,.0030,.0035),(1.622,.0022,.0025),(1.846,.0024,.0028)): h=h+k*g(y-y0,w_)
-        h=h+.0045*ss(.0165,.0125,np.abs(y-1.752-.010*np.cos(a*2)))*ss(54,50,np.abs(a/D2))                 # 目の隙間を囲む補強
-        for q in(60,180,-60): h=h+.0032*ss(.011,.0085,np.abs(((a/D2-q+180)%360-180))*D2*.108)*ss(1.632,1.64,y)*ss(1.885,1.87,y)   # 縦の帯
-        return h-.006*msk(u,v)
-    d=lathe(K,'helm','steel',pr,zc,hd,nu=31,nv=15,ov=1.13,mod=lambda a,v,r,y:r+el(a)*ss(1.60,1.64,y)*ss(1.90,1.85,y),roll=dict(v0=st['roll']*1.15),disp=dp,mask=(msk,'dark'),rope=0,t=.0024,dens=1.7,res=.0010)
-    def riv(az,y): 
-        u=(az/360+.5)%1; v=np.interp(y,ys,vs); q,n=surf(d,np.array(u),np.array(v),.0035); bump_add(d,*dome(q,n,.0042,.0028,flat=.3),'brass')
-    for q in(60,180,-60): [riv(q,y) for y in(1.655,1.71,1.765,1.815,1.855)]
-    for q in range(-165,180,30): riv(q,1.6365)
-    a=np.linspace(0,2*np.pi,15)[:-1]; tube(K,'loop','brass',np.stack([np.sin(a)*.026,1.927+np.cos(a)*.026,0*a+.010],1),lambda s:.0072+.0015*np.cos(s*2*np.pi),hd,nl=13,nc=7,closed=True,hl=140,hc=20,ref=(0,0,1),disp=lambda s,f,u:.0005*np.sin(s*300)); lathe(K,'boss','brass',[(.026,1.897),(.024,1.905),(.012,1.910),(.0005,1.911)],zc,hd,nu=13,nv=4,rims=())
-    lathe(K,'liner','dark',[(.110,1.612),(.099,1.68),(.096,1.79),(.076,1.845),(.02,1.875)],zc,hd,nu=11,nv=5,ov=1.1,rims=(),dens=.25)
-def haute(K,st):
-    """左肩だけの高い喉当て：突きを頸へ入れさせない"""
-    w={'clavL':.6,'chest':.4}
-    def P(u,v): a=(-62+150*u)*D2; r=.088+.010*(1-v)+.012*v**2; h=.050+.030*np.sin(np.pi*u)**.8; c=V(.120,1.500,-.006); return c+np.stack([np.sin(a+.65)*r*.98,h*v-.012*np.cos(a)+.012*(1-v)*0,np.cos(a+.65)*r*1.08],-1)
-    e=1e-2; h=np.array(.5); n=np.cross(P(h+e,h)-P(h-e,h),P(h,h+e)-P(h,h-e)); d=sheet(K,'haute','steel',P,13,5,w,flip=n@(P(h,h)-V(.120,1.52,-.006))<0,roll=dict(v1=st['roll'],u0=st['roll']*.8,u1=st['roll']*.8,v0=st['roll']*.4),disp=dents(st['seed']+77,.0006,etch=st['etch'],seedn=5),rope=520); rivets(d,[(x,.14) for x in(.1,.3,.5,.7,.9)],.0040,.0026,'brass'); return d
+"""堰板持ち：水門の板を立てる役。割れた小鐘を頭にかぶり、刺し子の仕事着、革の長い前垂れ、腿までの革袴。"""
+from sew import *
+import bellhelm as _p
+OVER=1
+ST=dict(pad=.0095,roll=.0036,etch=[.0095],lames=3,seed=501,big=1.05,rope=0)
 def body(): return rigged({'armL':(.196,1.462,-.012),'foreL':(.402,1.222,-.018)},lv=2,grip=(.018,.020))
 def build(b):
-    J=b['J']; K=Kit(J); T=tubes(b); st=ST
-    import player
-    k0=player.helm,player.hood_w
-    def c0(v,G):
-        k=np.ones(len(v),bool)
-        for n in 'LR':
-            t,f=T['arm'+n].at(v); e=T['arm'+n].at(J['fore'+n])[0][0]; onarm=(G[:,BONES.index('arm'+n)]+G[:,BONES.index('fore'+n)])>.6; k&=~(onarm&(t>e+.105)); k&=~(onarm&(t>e-.155)&(t<e-.075))
-        k&=~((v[:,1]>1.0)&(v[:,1]<1.44)&(np.abs(v[:,0])<.13)); return k
-    def c1(v,G):
-        k=np.ones(len(v),bool)
-        for n in 'LR':
-            t,f=T['leg'+n].at(v); kn=T['leg'+n].at(J['shin'+n])[0][0]; s=(v[:,0]>0)==(n=='L'); f=f/D2; k&=~(s&(t>kn+.13)); k&=~(s&(t>.20)&(t<kn-.10)&(np.abs(f)<78)); k&=~(s&(t>kn-.05)&(t<kn+.05)&(np.abs(f)<75))
-        return k&(v[:,1]<.99)
-    base_layer(K,b,('mail','mail'),(c0,c1),tris=(1500,900)); cuirass(K,T['tor'],st); fauld(K,T['tor'],st)
-    for n in 'LR': spaulder(K,T['arm'+n],n,st); couter(K,T['arm'+n],n,st); vambrace(K,T['arm'+n],n,st); gauntlet(K,b,T['arm'+n],n,st); legs(K,b,T['leg'+n],n,st); boot(K,b,T['foot'+n],n,st,seed=n=='L')
-    bell_helm(K,st); gorget(K,T,st); haute(K,st); return K,T
-def tab(sd):
-  def go(K,b,T):
-    """陣羽織：胸と背から膝下まで垂れる二枚。裂けて、左の裾が短い"""
-    tt=T['tor']; env=lambda y:np.interp(y,[.79,.84,.90,1.08,1.13,1.24,1.36,1.50],[.030,.060,.084,.072,.046,.040,.052,.040]); co=[envelope(T,.80,1.50,env)]+cols(K,b,('cuis','pol') if sd==0 else ('cuis','pol','grvB'),body=False)
-    if 1:
-        nm,cut=(('tabF',lambda x:.045*np.sin(x*23)+.03*np.sin(x*51+1)-.13*ss(.55,1,x)),('tabB',lambda x:.05*np.sin(x*17+2)+.035*np.sin(x*47)-.05*ss(.4,0,x)))[sd]
-        nu,nv=34,52; u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); G=np.zeros((nv,nu,3)); f0=0 if nm=='tabF' else np.pi
-        for j,t in enumerate(v):
-            y=1.462-(1.462-.42)*t*(1-cut(u)); hw=(.128+.060*ss(.0,.5,t)); x=(2*u-1)*hw; rr=np.array([tt.r(ty(np.clip(yy,.80,1.54)),0. if sd==0 else np.pi) for yy in y]); z=(rr+.050+.050*ss(1.20,1.09,y)+.030*ss(.95,.6,y))*np.sqrt(np.clip(1-(x/.30)**2,.2,1)); G[j]=np.stack([x,y,(z if sd==0 else -z)-.010],-1)
-        pin=np.zeros((nv,nu)); pin[:2]=1; pin[2:5]=.4; S=drape(G,co,pin,frames=52,q=6,self_=False,mass=.55,tension=24,bend=2.6,gap=.005,tag='tab3'+nm)
-        def w(P): W=skirt_w(P); t=ss(1.02,1.14,P[:,1])[:,None]; W=W*(1-t); W[:,BONES.index('chest')]+=t[:,0]; return W
-        d=sheet(K,nm,'wool',None,13,25,w,G=S,roll=dict(u0=.0018,u1=.0018,v0=.0018),rims=ALL,t=.0026,lip=.012,disp=cloth_disp(31+sd),flip=sd==1,dens=1.1)
-        s=np.linspace(.03,.97,16); p,n=surf(d,s,np.full(16,.012),.0015); strap(K,nm+'b',p,n,.020,{'chest':1.},nv=9,t=.0026)
-  return go
+    J=b['J']; K=Kit(J); T=tubes(b); arm=lambda G:G[:,[B_(x+s) for x in('arm','fore','hand') for s in 'LR']].sum(1); tt=T['tor']
+    _p.bell_helm(K,_p.ST)
+    shellpart(K,b,'coat','quilt',lambda v,G:(v[:,1]>1.0)&(v[:,1]<1.545)&(G[:,[B_('handL'),B_('handR')]].sum(1)<.3),lambda v:.013+.007*ss(1.35,1.05,v[:,1]),2900,.010,2); scarf(K,b,'scarf','linen',3)
+    shellpart(K,b,'waders','boot',lambda v,G:(v[:,1]<1.04)&(v[:,1]>.10)&(arm(G)<.2),lambda v:.011+.012*ss(.82,.95,v[:,1])*ss(1.0,.95,v[:,1])+.006*ss(.35,.12,v[:,1]),1700,.0075,5,f=30.,sm_=160)
+    T=over(b); tt=T['tor']
+    for n in 'LR':
+        gauntlet(K,b,T['arm'+n],n,ST); boot(K,b,T['foot'+n],n,ST,plates=False,seed=n=='L'); t=T['arm'+n]; e=t.at(J['fore'+n])[0][0]
+        for i,x in enumerate((e+.10,e+.20)): f_=np.linspace(-170,170,17)*D2; pts=t.P(np.full(17,x),f_,.0055); strap(K,f'as{n}{i}',pts,nz(pts-t._i(t.A,np.full(17,x*399))),.016,{'fore'+n:1.},nv=11,t=.0024)
+        l=T['leg'+n]; f_=np.linspace(-180,180,21)*D2; k=l.at(J['shin'+n])[0][0]
+        for i,x in enumerate((k+.085,)): pts=l.P(np.full(21,x),f_,.0065); nr=nz(pts-l._i(l.A,np.full(21,x*399))); strap(K,f'ls{n}{i}',pts,nr,.022,{'shin'+n:1.},nv=13,t=.0030); buckle(K,f'lb{n}{i}',pts[7]+nr[7]*.003,nr[7],pts[8]-pts[6],{'shin'+n:1.},(.030,.026),.0022)
+    # 左肩だけの鉄当て：板の重みと水を受ける側
+    spaulder(K,T['armL'],'L',{**ST,'pad':.0085}); K.p=[d for d in K.p if not d['name'].startswith('rere')]
+    # 板を吊る肩革（右肩から左脇へ、二重）
+    for j,o in enumerate((0,.042)):
+        s=np.linspace(0,1,19); fa=np.interp(s,[0,.28,.62,1],[-30,6,58,124])*D2; yy=np.interp(s,[0,.28,.62,1],[1.505,1.36,1.20,1.10])-o; pts=tt.P(ty(yy),fa,.0085+.002*j); nr=nz(pts-np.stack([0*s,yy,0*s],1)); strap(K,f'sling{j}',pts,nr,.034,{'chest':.8,'spine':.2},nv=15,t=.0040); buckle(K,f'slb{j}',pts[12]+nr[12]*.003,nr[12],pts[13]-pts[11],{'chest':1.},(.046,.038),.0030,mat='steel')
+    strapbelt(K,T,1.075,.0085,.042,buck=False); beltrope(K,T,'cord',1.03,.0105,.0085,{'hips':1.},2)
+    # 腰の楔と木槌
+    c=tt.P(ty(1.03),-78*D2,.030); o=nz(c*V(1,0,1)); x=np.cross(V(0,1,0),o); hp={'hips':.8,'thighR':.2}
+    for i in range(3): p=c+x*(.034*i-.034); f=lambda s,i=i:np.interp(s,[0,.75,1],[.0125,.0105,.004]); tube(K,f'wedge{i}','wood',np.stack([p+V(0,.05,0),p-V(0,.01,0),p-V(0,.105,0)]),f,hp,nl=4,nc=4,hc=8,asp=.6)
+    p=tt.P(ty(1.02),70*D2,.036); tube(K,'mal','wood',np.stack([p+V(0,.05,0),p-V(0,.06,0),p-V(0,.20,.0)]),.0115,{'hips':.8,'thighL':.2},nl=5,nc=7,hc=14,disp=lambda s,f,u:.0008*np.sin(f*3+s*30)); h=p-V(0,.205,0); o=nz(p*V(1,0,1)); x=np.cross(V(0,1,0),o); tube(K,'malh','wood',np.stack([h-x*.060,h-x*.02,h+x*.02,h+x*.060]),lambda s:.031*(1-.10*np.abs(2*s-1)**6),{'hips':.6,'thighL':.4},nl=5,nc=9,hc=20,disp=lambda s,f,u:.0014*np.sin(f*5+s*60)-.002*(np.abs(s-s.max()/2)<.004)); return K,T
+def c_tail(K,b,T): dropskirt(K,b,T,'tail','quilt',1.045,.62,.012,.105,62,70,lambda u:.03*np.sin(u*13+1)+.02*np.sin(u*37),cols(K,b,('waders',),False),'kt',nu=72,nv=40,seed=5,amp=.018,stiff=3.5,mass=.8,sd=39,lo=(25,13))
+def c_apron(K,b,T):
+    """胸から脛までの革の前垂れ。水に晒されて端が反る"""
+    tt=T['tor']; nu,nv=40,54; u=np.linspace(0,1,nu); G=np.zeros((nv,nu,3))
+    for j,t in enumerate(np.linspace(0,1,nv)):
+        y=1.44-(1.44-.33)*t*(1-(.03*np.sin(u*9)+.02*np.sin(u*31)+.05*ss(.6,1,u))); hw=.115+.090*ss(.12,.5,t); x=(2*u-1)*hw; r=np.array([tt.r(ty(np.clip(a,.80,1.54)),0.) for a in y]); G[j]=np.stack([x,y,(r+.020+.024*ss(1.17,1.08,y)+.05*ss(.95,.5,y))*np.sqrt(np.clip(1-(x/.33)**2,.2,1))-.008],-1)
+    env=lambda y:np.interp(y,[.79,.90,1.0,1.10,1.2,1.5],[.014,.024,.036,.034,.016,.011]); pin=np.zeros((nv,nu)); pin[:2]=1; pin[int(nv*.31)-1:int(nv*.31)+2]=.35; S_=drape(G,[envelope(T,.80,1.50,env)]+cols(K,b,('waders',),False),pin,frames=50,mass=1.1,tension=30,bend=9.,gap=.006,self_=False,q=6,tag='apron')
+    def w(P): W=skirt_w(P); t=ss(1.02,1.14,P[:,1])[:,None]; W=W*(1-t); W[:,B_('chest')]+=t[:,0]; return W
+    d=sheet(K,'apron','leather',None,13,21,w,G=S_,roll=dict(u0=.0022,u1=.0022,v0=.0022,v1=.0022),rims=ALL,t=.0045,lip=.010,disp=cloth_disp(35,.014),dens=1.1); [rivets(d,[(x,.012)],.0055,.0034,'steel') for x in(.06,.94)]
 def dress(K,b,T):
-    P={d['name']:d for d in K.p}
-    sp=clump(P['copL'],[(.30,.55),(.72,.70)],16,(.07,.12),1)+clump(P['breast'],[(.80,.30)],12,(.05,.07),2)+clump(P['tasR'],[(.4,.8)],8,(.10,.08),3); thin=[]
-    for c,n in sp:
-        if all(np.linalg.norm(c-q)>.013 for q,_ in thin): thin.append((c,n))
-    near=lambda P_:np.zeros(len(P_)) 
-    for nm,keys,w in(('barA',('copL',),{'armL':1.}),('barC',('breast',),{'chest':1.}),('barT',('tasR',),{'hips':.25,'thighR':.75})):
-        q=[(c,n) for c,n in thin if min((np.linalg.norm(P[k]['lv']-c,axis=1).min(),k) for k in('copL','breast','tasR'))[1] in keys]; barnacles(K,nm,q,w,seed=len(nm)+7)
-    sph_=[(P['helm'],(.30,.16)),(P['helm'],(.62,.13))]; h=clump(P['helm'],[(.33,.22),(.68,.80)],10,(.03,.06),4); t2=[]
+    dd={d['name']:d for d in K.p}; r=np.random.default_rng(3); h=clump(dd['helm'],[(.33,.22),(.68,.80)],10,(.03,.06),4); t2=[]
     for c,n in h:
         if all(np.linalg.norm(c-q)>.012 for q,_ in t2): t2.append((c,n))
     barnacles(K,'barH',t2,{'head':1.},seed=5,R=(.005,.013))
-    r=np.random.default_rng(3)
-    for i,(k,u,v,L) in enumerate((('haute',.45,.9,.30),('haute',.62,.9,.22),('copL',.35,.5,.26),('copR',.6,.6,.20),('back',.30,.92,.34),('back',.38,.93,.42),('back',.66,.92,.30),('fau2',.86,.5,.26),('fau2',.10,.5,.30))):
-        p,n=surf(P[k],np.array(u),np.array(v),.002); kelp(K,f'kelp{i}',p,n,L,r.uniform(.022,.036),P[k]['w'],seed=i+20,nv=7)
-CFG=dict(rust=.82,tarn=.9,water=.55,wet=.8,salt=.15,saltk=.5,wool=np.array([.030,.052,.078],np.float32),woolf=np.array([.085,.120,.150],np.float32))
-V_=[([((0,1.0,0),22,4,3.7),((0,1.0,0),160,6,3.7)],dict(W=360,HH=520)),([((0,1.72,.02),25,2,.85),((.25,1.45,0),55,10,.9)],dict(W=440,HH=440)),([((0,1.2,0),0,2,2.0),((-.55,1.02,.05),-30,5,.6)],dict(W=440,HH=440))]
-if __name__=='__main__': stage('knight',body,build,[tab(0),tab(1)],dress,V_)
+    for i,(k,u,v,L) in enumerate((('sling0',.5,.10,.26),('sling0',.5,.18,.20),('copL',.35,.5,.26),('belt',.5,.30,.30),('belt',.5,.72,.36),('belt',.5,.80,.24))): p,n=surf(dd[k],np.array(u),np.array(v),.002); kelp(K,f'kelp{i}',p,n,L,r.uniform(.018,.032),dd[k]['w'],seed=i+20,nv=7)
+CFG=dict(rust=.80,tarn=.9,water=.80,wet=.9,salt=.12,saltk=.5,quilt=np.array([.040,.066,.098],np.float32))
+V_=[([((0,1.0,0),22,4,3.7),((0,1.0,0),160,6,3.7)],dict(W=360,HH=520)),([((0,1.72,.02),25,2,.85),((.25,1.30,.1),35,6,1.0)],dict(W=440,HH=440))]
+if __name__=='__main__': stage('knight',body,build,[c_apron,c_tail],dress,V_)

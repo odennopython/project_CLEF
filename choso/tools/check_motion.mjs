@@ -1,7 +1,7 @@
 // 敵の動きを1コマずつ測る。 node tools/check_motion.mjs [種類…] [-v]   画面は要らない
 //  重心は、両足が着いたまま0.15秒を超えて足の間から外れたときだけ違反（踏み替えの途中は動いている歩きと同じ）
 //  足の滑り（つま先の付け根が地面に着いている間の水平のずれ）、武器の床へのめり込み、重心が足の間にあるか、手が目標へ届くか、判定の届く距離
-import { THREE, C, F, MF, COMBOS, ctx, inW, clamp, clock } from './foe_rig.mjs';
+import { MISSING, THREE, C, F, MF, COMBOS, ctx, inW, clamp, clock } from './foe_rig.mjs';
 const v = new THREE.Vector3(), w = new THREE.Vector3(), rows = [], bad = [], verb = process.argv.includes('-v'), want = process.argv.slice(2).filter(a => a[0] !== '-');
 const LIM = { slip: .02, tip: -.03, com: .16, miss: .10 };
 function run(k, cn, secs, vel) {
@@ -18,5 +18,5 @@ function run(k, cn, secs, vel) {
   if (slip > LIM.slip) bad.push(`${cn}: 足が ${(slip * 100).toFixed(1)}cm 滑る（${at.toFixed(2)}s）`); if (tip < LIM.tip) bad.push(`${cn}: 刃が床へ ${(-tip * 100).toFixed(0)}cm`); if (com > LIM.com) bad.push(`${k} ${cn}: 重心が足の外へ ${(com * 100).toFixed(0)}cm（${comT.toFixed(2)}s、身長1.8m換算）`); if (two > .05) bad.push(`${k} ${cn}: 両手持ちの左手が柄から ${(two * 100).toFixed(0)}cm 離れる（${tt.toFixed(2)}s）`); if (miss > LIM.miss) bad.push(`${k} ${cn}: 手が目標へ ${(miss * 100).toFixed(0)}cm 届かない（${mt.toFixed(2)}s）`);
   f.body.dispose();
 }
-for (const k of Object.keys(COMBOS)) { if (want.length && !want.includes(k)) continue; run(k, 'idle', 2, 0); run(k, 'walk', 3, 1.4 * Math.sqrt(F.FOES[k].sc ?? 1)); run(k, 'run', 3, 3.3); const pre = { knight: 'k_', archer: 'a_', monk: 'm_', diver: 'd_', giant: 'g_', boss_salt: 'bs_' }[k]; for (const n of Object.keys(MF)) if (n.startsWith(pre)) run(k, n, Math.min(MF[n].len, 7)); }
+for (const k of Object.keys(COMBOS)) { if (want.length && !want.includes(k)) continue; if (MISSING.includes(k)) { bad.push(`${k}: 体か持ち物の資産が無く、調べていない`); continue; } run(k, 'idle', 2, 0); run(k, 'walk', 3, 1.4 * Math.sqrt(F.FOES[k].sc ?? 1)); run(k, 'run', 3, 3.3); const pre = { knight: 'k_', archer: 'a_', monk: 'm_', diver: 'd_', giant: 'g_', boss_salt: 'bs_', icehusk: 'ih_', saltstatue: 'sa_', nagare: 'ng_', laundress: 'lw_' }[k]; for (const n of Object.keys(MF)) if (n.startsWith(pre)) run(k, n, Math.min(MF[n].len, 7)); }
 if (verb || !bad.length) console.table(rows); for (const b of bad) console.log('違反', b); console.log(bad.length ? `違反 ${bad.length} 件 / ${rows.length} 動き` : `合格 ${rows.length} 動き`); process.exit(bad.length ? 1 : 0);

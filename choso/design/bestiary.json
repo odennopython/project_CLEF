@@ -664,8 +664,8 @@
    ],
    "common": true,
    "native": null,
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "bonegull",
@@ -987,8 +987,8 @@
    ],
    "common": true,
    "native": null,
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "crabhelm",
@@ -1607,8 +1607,8 @@
    ],
    "common": false,
    "native": "shio",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "saltworm",
@@ -1897,8 +1897,8 @@
    ],
    "common": false,
    "native": "shio",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "sledger",
@@ -2375,8 +2375,8 @@
    ],
    "common": false,
    "native": "ashi",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "fogtoad",
@@ -2502,8 +2502,8 @@
    ],
    "common": false,
    "native": "ashi",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "eelbell",
@@ -4162,8 +4162,8 @@
    ],
    "common": false,
    "native": "oto",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "beggar",
@@ -4568,8 +4568,8 @@
    ],
    "common": false,
    "native": "kuro",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "sandfin",
@@ -6639,8 +6639,8 @@
    ],
    "common": false,
    "native": "sake",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "icehusk",

@@ -1,5 +1,6 @@
 """白塩の灯守：頭は灯籠、肩に見張りの廻廊、油引きの長外套、左半身を岩塩が食う。"""
-from giant import *
+from sew import *
+from diver import surfpts, nearw, skin_parts
 ST=dict(pad=.012,roll=.0036,etch=[],lames=3,seed=1001)
 def body():
     b=rigged(dict(armL=(.245,1.468,-.012),foreL=(.462,1.190,-.018),handL=(.655,.925,.006),clavL=(.056,1.492,.004),thighL=(.112,.952,.004),shinL=(.132,.512,.012),footL=(.142,.09,-.016),toeL=(.154,.026,.112)),lv=2,grip=(.026,.026))
@@ -71,7 +72,7 @@ def c_coat(K,b,T):
 def c_cape(K,b,T):
     """肩の短い外套（油引き）"""
     nu,nv=80,34; f=np.linspace(-162,162,nu)*D2; v=np.linspace(0,1,nv); G=np.zeros((nv,nu,3)); 
-    for j,x in enumerate(v): r=.105+.235*x**.8; G[j]=np.stack([np.sin(f+np.pi)*r*1.12,1.575-.05*x-.17*x**2,np.cos(f+np.pi)*r*.98-.01],1)
+    for j,x in enumerate(v): r=.105+.235*x**.8; G[j]=np.stack([np.sin(f+np.pi)*r*1.12,1.575-.05*x-.17*x**2+0*f,np.cos(f+np.pi)*r*.98-.01],1)
     pin=np.zeros((nv,nu)); pin[:2]=1; S_=drape(G,cols(K,b,('coat',),False),pin,frames=50,mass=.9,tension=26,bend=5.,gap=.007,self_=False,q=5,tag='bp')
     def w(P): W=nearw(b)(P); return W
     sheet(K,'cape','leather',None,33,13,w,G=S_,roll=dict(u0=.0022,u1=.0022,v1=.0024),rims=('u0','u1','v1'),t=.0040,lip=.016,disp=cloth_disp(77,.016))

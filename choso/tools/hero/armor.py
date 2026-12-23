@@ -127,10 +127,10 @@ def cuirass(K,T,st):
 def fauld(K,T,st):
     o0=st['pad']*1.1; rr=st['roll']; seed=st['seed']+130; N=st.get('hoops',4); h=.036
     for i in range(N):
-        y=1.118-h*i; w={'hips':1.} if i else {'hips':.6,'spine':.4}; fl=.0085*i
+        y=1.118-h*i; w={'hips':1.} if i else {'hips':.6,'spine':.4}; fl=st.get('flare',.0085)*i
         d=ring(K,f'fau{i}',T,ty(y),ty(y-h-.012),lambda u,v,t,f:o0+.0065+fl+.0065*v+.004*g(np.abs(f/D2),6),w,25,3,roll=dict(v1=rr*.8),t=.0016,rims=('v1',) if i else ('v0','v1'),lip=.012,disp=dents(seed+i,.0004,seedn=6,etch=[]),rope=st.get('rope',0)); rivets(d,[((a+.5)/8,.55) for a in range(8)],.0032,.002,'brass')
     # 草摺：帯で吊る
-    y0=1.118-h*N+.012; off=o0+.0065+.0085*N+.012
+    y0=1.118-h*N+.012; off=o0+.0065+st.get('flare',.0085)*N+.012
     for s,n in((1,'L'),(-1,'R')):
         w={'hips':.25,'thigh'+n:.75}; L=st.get('tass',.185)
         def P(u,v):

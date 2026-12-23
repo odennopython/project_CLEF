@@ -1,0 +1,97 @@
+[
+{
+"at": "2026-12-23T03:05",
+"box": null,
+"shima": {
+"site_parts_p10": 20.8,
+"site_parts_med": 43.0,
+"site_kinds_med": 15.0,
+"kinds": 62,
+"dup": 0.003372681281618887
+},
+"shio": {
+"road8_empty": 0.956140350877193,
+"road20_med": 0.0,
+"road20_empty": 0.8267543859649122,
+"road40_kinds": 0.0,
+"gap_med": 197.8958484028407,
+"gap_max": 409.9145615509268,
+"mono": 0.046052631578947366,
+"site_parts_p10": 6.0,
+"site_parts_med": 12.0,
+"site_kinds_med": 6.0,
+"kinds": 81,
+"dup": 0.0014566642388929353
+},
+"ashi": {
+"road8_empty": 0.8864265927977839,
+"road20_med": 0.0,
+"road20_empty": 0.725207756232687,
+"road40_kinds": 3.0,
+"gap_med": 124.29539710209448,
+"gap_max": 706.6829333494102,
+"mono": 0.030470914127423823,
+"site_parts_p10": 7.0,
+"site_parts_med": 15.0,
+"site_kinds_med": 8.0,
+"kinds": 63,
+"dup": 0.0
+},
+"oto": {
+"road8_empty": 0.6941626475968734,
+"road20_med": 1.0,
+"road20_empty": 0.48411774488608017,
+"road40_kinds": 6.0,
+"gap_med": 115.54049929628817,
+"gap_max": 483.9913452074939,
+"mono": 0.04107766505903875,
+"site_parts_p10": 9.0,
+"site_parts_med": 16.0,
+"site_kinds_med": 9.0,
+"kinds": 64,
+"dup": 0.14121037463976946
+},
+"kuro": {
+"road8_empty": 0.8920863309352518,
+"road20_med": 0.0,
+"road20_empty": 0.7152278177458034,
+"road40_kinds": 4.0,
+"gap_med": 126.11450042182713,
+"gap_max": 1207.1946587081245,
+"mono": 0.03357314148681055,
+"site_parts_p10": 6.0,
+"site_parts_med": 12.0,
+"site_kinds_med": 8.0,
+"kinds": 75,
+"dup": 0.0
+},
+"sake": {
+"road8_empty": 0.8950617283950617,
+"road20_med": 0.0,
+"road20_empty": 0.7098765432098766,
+"road40_kinds": 4.0,
+"gap_med": 123.62238186770634,
+"gap_max": 296.8844200370722,
+"mono": 0.006172839506172839,
+"site_parts_p10": 12.0,
+"site_parts_med": 15.0,
+"site_kinds_med": 10.0,
+"kinds": 59,
+"dup": 0.0
+},
+"shimo": {
+"road8_empty": 0.8310502283105022,
+"road20_med": 0.0,
+"road20_empty": 0.6027397260273972,
+"road40_kinds": 4.0,
+"gap_med": 117.40643903234974,
+"gap_max": 559.7347550369166,
+"mono": 0.05251141552511415,
+"site_parts_p10": 12.0,
+"site_parts_med": 16.0,
+"site_kinds_med": 11.0,
+"kinds": 68,
+"dup": 0.0
+}
+}
+]
