@@ -2,7 +2,7 @@
 //   塩は、いつも W.saltAt（焼いた塩から、葬った人ごとの輪を引いた値。式は engine.js に一つ）。塩が下がれば、同じ決まりがひとりでに芽→草→花へ変わる。別の絵は無い
 //   株は 8m（足もとの草）と 32m（背の高い物・遠くの株・物の根もとと上）の区画ごとに、場所だけで決まる種から作る。何度来ても同じ所に同じ株がある
 import { THREE, G, feetOf } from './engine.js';
-import { HAT } from './terrain.js';
+import { HATD as HAT } from './terrain.js';
 import { TILE, HALF, NT } from './stream.js';
 G.uAir ??= { value: new THREE.Vector4(0, 0, .56, 0) };
 export const WINDDIR = [.848, .53], AIRK = .0029; // engine.js の cloudAt と同じ目の大きさ。雲の影・靄・草が、同じ風で流れる

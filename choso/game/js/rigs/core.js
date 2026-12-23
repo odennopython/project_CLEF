@@ -1,5 +1,6 @@
 // 獣の体の土台：骨は全部「体の座標」に直に置く（親子の掛け算をしない）。解き方だけを共有し、形と動きは獣ごと
 import { THREE, loadTex } from '../engine.js';
+import { hitSkin } from '../kizu.js';
 export const V3 = THREE.Vector3, Q = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), PI = Math.PI, TAU = PI * 2;
 export const cl = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dmp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), fr = x => x - Math.floor(x);
 export const X = v(1, 0, 0), Y = v(0, 1, 0), Z = v(0, 0, 1);
@@ -41,7 +42,7 @@ float grn(vec3 p){ vec3 w=pow(abs(normalize(vRN)),vec3(5.)); w/=w.x+w.y+w.z; vec
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+(gH-.35)*.28,.05,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal), R2=cross(normal,sx); float dt=dot(sx,R1); float gf=gH+.5*grn(vRP*uGa.x*3.7); vec2 dh=vec2(dFdx(gf),dFdy(gf))*uGa.y*smoothstep(6.,1.5,length(vViewPosition)); vec3 gg=sign(dt)*(dh.x*R1+dh.y*R2); normal=normalize(abs(dt)*normal-clamp(gg,-abs(dt)*.9,abs(dt)*.9)); }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n vec3 vd=normalize(vViewPosition); float nv=dot(normal,vd); float fr=pow(1.-clamp(nv,0.,1.),3.5)*smoothstep(.0,.16,nv); vec3 sv=normalize((viewMatrix*vec4(SUN,0.)).xyz); reflectedLight.directSpecular+=vec3(1.,.66,.4)*fr*max(0.,-dot(sv,vd)*.5+.5)*.5*step(.05,1.-uDis); reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.42,.28)*uGa.z*(pow(max(0.,dot(-sv,vd)),2.)*.8+.25)*fr;`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.55,.3)*uFlash*.5+vec3(.7,.85,.9)*dz*1.3+uGlow*smoothstep(.55,1.,diffuseColor.r-diffuseColor.b*.6);'); };
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.7,.85,.9)*dz*1.3+uGlow*smoothstep(.55,1.,dc0.r-dc0.b*.6);'); hitSkin(s, B); };
   if (o.bug) { const f = m.onBeforeCompile, t = m.userData.t = { value: 0 }; m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uT = t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('vRP=position;', 'vRP=position; { float lx=abs(position.x)-.20; float ph=dot(instanceMatrix[3].xyz,vec3(7.,0.,5.)); if(lx>0.&&position.z<.5){ float w=sin(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.); transformed.y+=max(0.,w)*lx*.32; transformed.z+=cos(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.)*lx*.28; } if(position.z>.6) transformed.x+=sin(uT*9.+ph)*.10*(position.z-.6); }'); }; }
   m.customProgramCacheKey = () => 'beast' + (o.bug ? 'bug' : ''); return m;
 }

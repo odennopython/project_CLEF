@@ -15,7 +15,8 @@ async function serve(e, p) {
   return new Response(b, { headers: { 'content-type': type } });
 }
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// 初めての回は、開いている頁を受け持たない（claim しない）：読み込みの最中に保存も重なると、記憶の山が200MB上がった。初回の分は、遊び始めた後に頁から頼まれて、一つずつ残す
+self.addEventListener('activate', e => e.waitUntil(0));
 self.addEventListener('fetch', e => {
   const q = e.request, u = q.url.split('#')[0]; if (q.method !== 'GET' || !u.startsWith(base) || q.headers.has('range') || u.includes('?nosw')) return; let p = u.slice(base.length); if (p.includes('__')) return;
   if (q.mode === 'navigate') { e.respondWith((async () => { await load(); e.waitUntil(tidy()); const h = list['index.html'], c = await caches.open(BOX), hit = h && await c.match(key('index.html', h)); if (hit) return hit; try { const r = await fetch(base + 'index.html', { cache: 'no-cache' }); if (h && r.status === 200) { const [b] = await keep('index.html', h, r); return new Response(b, { headers: { 'content-type': 'text/html; charset=utf-8' } }); } return r; } catch (x) { return new Response('通信できません', { status: 503 }); } })()); return; }

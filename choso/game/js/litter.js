@@ -1,6 +1,6 @@
 // 足もとの落とし物：小石・貝・打ち上がった海藻・枝と藁・塩や氷の欠片。9m 以内だけ立体で出し、置く場所も種類も、地方・水際・道・草の境目から頂点シェーダが決める
 import { THREE } from './engine.js';
-import { HAT, GAT } from './terrain.js';
+import { HATD as HAT, GAT } from './terrain.js';
 import { Field } from './stream.js';
 const R = 9.5;
 // 形：[位置, 法線, 高さの割合k]。どれも原点が地面、+y が上

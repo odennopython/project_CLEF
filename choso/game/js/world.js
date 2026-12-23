@@ -1,6 +1,7 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
 import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT } from './terrain.js';
+import { danMap } from './dan.js';
 import { Grid, Tiles, Field } from './stream.js';
 import { Cells, Rocks } from './props.js';
 import { Litter } from './litter.js';
@@ -39,7 +40,7 @@ export class World {
     const D = env.world, I = this.idx = D.idx; this.R = R; R.view = (c, dt) => { const p = c.position, q = this.vp ??= new V3(1e9, 0, 0); this._farTick(p, dt, q.distanceTo(p) > 60); this._near16(p); q.copy(p); this.t.select(c, -58); this.occl(p); this._occ2(p); this.cull(c); this.cells.see(this.t.fr, p, dt); this.ones.see(this.t.fr, p, dt); this.mids.see(this.t.fr, p, dt); this.flora.see(this.t.fr, c); this.litter.see(this.t.fr); }; this.scene = R.scene; this.env = env; this.origin = { x: I.origin[0], z: I.origin[1] }; this.A = D.A; this.B = D.B; this.path = D.path; this.basins = I.basins; this.rk = null; loadLayers(R.r); this.born = []; this.fms = [];
     this.tide = LOW; this.tideTo = LOW; this.rift = null; this.wet = { value: LOW }; this.grid = new Grid(); this.plat = []; this.kmats = {}; this.dyn = []; this.mechV = 1;
     this.mats = { masonry: triMat('masonry', .34, { bump: 1.15 }), rock: triMat('rock', .26, { tint: [.92, .9, .86], bump: 1.2 }), wood: triMat('wood', .55, { grain: 'z', bump: .9 }), treewood: triMat('bark', .8, { bump: 1.2, tint: [1, .96, .92] }), metal: triMat('iron', 1.1, { metal: .75, bump: .5 }) };
-    this._inside(D); this._ponds(D); this.t = new Terrain(R, D, I.origin); this.H = D.H; this.part = k => env[k] ?? env[FALL[k]];
+    this._inside(D); this._ponds(D); D.dan = /[?&]nodan/.test(location.search) ? null : danMap({ ...D, idx: I }); this.t = new Terrain(R, D, I.origin); D.lift = this.t.dan ? (x, z, k, s) => (I.kit[I.kinds[k]]?.r ?? 1.5) * s < 2.6 ? this.t.lift(x, z) : 0 : null; /* 小物は、段と溝に合わせて上下する */ this.H = D.H; this.part = k => env[k] ?? env[FALL[k]];
     this.tiles = new Tiles(D, this.grid); for (const T of this.tiles.tiles) { T.K = [...new Set(T.B.map(b => b.k))]; for (const b of T.B) { b.T = T; b.hl = !HNAT.test(I.kinds[b.k]) && !b.tide; } }
     this.cells = new Cells(this); this.ones = new Cells(this, 1); this.mids = new Cells(this, 2); this.rocks = new Rocks(this); this._mid(); this.mid.scene.add(this.t.shadowMesh, this.cells.mid, this.ones.mid); this.pools = I.kinds.map((k, i) => Object.assign(new Pool(this, k), { k: i, small: this.cells.small[i] || this.ones.big[i], one: this.ones.big[i] }));
     this._eco(D); D.L = D.g = D.S = D.inst = null; if (D.F) D.F.G = null; /* GPU へ送り終えた物は手放す（計 80MB あまり） */ this.far = []; this.sup = []; this.farGo = () => D.far?.().then(b => { D.far = null; return b && this._hlod(b); }); this._water(); this.flora = new Flora(this); this.litter = new Litter(this); this._mist(); this._places(); this.life = new Life(this);
@@ -81,6 +82,7 @@ export class World {
   }
   // ---- 高さと当たり
   raw(x, z) { return this.t.raw(x, z); }
+  raw0(x, z) { return this.t.raw(x, z) - this.t.lift(x, z); }   // 段と溝を足す前
   // 潮は連続した高さ。k は 0（いちばん引いた）〜1（いちばん満ちた）
   kOf(y) { return clamp((y - LOW) / (HIGH - LOW), 0, 1); }
   // 水域ごとの水位。index.json の basins に levels:[…]（等間隔の表）があればそれに沿い、無ければ low〜high をまっすぐ
@@ -94,7 +96,7 @@ export class World {
   normal(x, z, o) { const e = 1; return o.set(this.raw(x - e, z) - this.raw(x + e, z), 2 * e, this.raw(x, z - e) - this.raw(x, z + e)).normalize(); }
   // 円柱の体を動かす。急な崖は登れない。床への段差は 0.5m まで上がれる
   move(p, dx, dz, r) {
-    const y0 = p.y, step = (ax, az) => { const nx = p.x + ax, nz = p.z + az, d = Math.hypot(ax, az); if (Math.abs(nx) > 2545 || Math.abs(nz) > 2545) return false; const g0 = this.ground(p.x, p.z, y0), g = this.ground(nx, nz, y0), up = g - g0; if (up > d * 1.25 + .02 && g > y0 - .3 && !(this._p && g - y0 < .5)) return false; p.x = nx; p.z = nz; return true; };
+    const y0 = p.y, step = (ax, az) => { const nx = p.x + ax, nz = p.z + az, d = Math.hypot(ax, az); if (Math.abs(nx) > 2545 || Math.abs(nz) > 2545) return false; const g0 = this.ground(p.x, p.z, y0), g = this.ground(nx, nz, y0), up = g - g0 - (this._p || !this.t?.dan ? 0 : this.t.lift(nx, nz) - this.t.lift(p.x, p.z)); if (up > d * 1.25 + .02 && g > y0 - .3 && !(this._p && g - y0 < .5)) return false; p.x = nx; p.z = nz; return true; };
     if (!step(dx, dz)) { step(dx, 0); step(0, dz); }
     for (let k = 0; k < 2; k++) { const L = k ? { c: this.dyn } : this.grid.at(p.x, p.z); if (L) for (const c of L.c) {
       if (c.off || p.y > c.top - (c.rock ? .45 : 0) || p.y + 1.7 < c.bot || this.hid(c.tide)) continue; const X = p.x - c.x, Z = p.z - c.z;

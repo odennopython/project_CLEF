@@ -185,6 +185,7 @@ if not TRY:   # --out は形だけの試し焼き：照り返しと遠景は前�
         for k in range(4): l,c=_[i*4+k]; A_[(k//2)*1296:(k//2+1)*1296,(k%2)*1296:(k%2+1)*1296]=np.pad(g[l,:,:,c],((0,15),(0,15)),'edge')
         b=io.BytesIO(); Image.fromarray(A_).convert('RGB').save(b,'WEBP',quality=95,method=4); DONE[f'gi{i}.webp']=b.getvalue()
     log('gi*.webp',sum(len(DONE[f'gi{i}.webp']) for i in range(5)))
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from split_gi import split; S_=split([g[l,:,:,c] for l,c in _]); DONE.update(S_); log('gi_lo と gi/ の区画',sum(map(len,S_.values())))   # 遊びが読むのはこちら。gi0〜4 は、圧縮できない端末だけ
 land=h>W['tide']['low']; log('日陰の陸 %.0f%%'%(100*(land[::2,::2]&(E[0]/65535.*YR+YB>h[::2,::2]+.8)).sum()/land[::2,::2].sum()))
 # ---- 道と遮蔽
 _=np.maximum((gaussian_filter(h,2.5)-h)*.16+(gaussian_filter(h,7)-h)*.06,0); occ=(1-.62*_/(_+.85))[::2,::2]; put('ground.bin',(np.clip(path,0,1)*255).round().astype(np.uint8).tobytes()+(occ*255).round().astype(np.uint8).tobytes())
@@ -210,6 +211,7 @@ for f_ in sorted(glob.glob(ROOT+'/design/regions/**/pools.json',recursive=True))
 idx['pools']=pools
 if pools: log('別の水面',len(pools),'うち乾いた所',sum('y' not in p for p in pools))
 s=json.dumps(idx,ensure_ascii=False,separators=(',',':')); DONE['index.json']=s.encode()
-for k,d in DONE.items(): open(f'{OUT}/.{k}','wb').write(d)
-for k in DONE: os.replace(f'{OUT}/.{k}',f'{OUT}/{k}')
+tmp=lambda k: os.path.join(OUT,os.path.dirname(k),'.'+os.path.basename(k))
+for k,d in DONE.items(): os.makedirs(os.path.dirname(tmp(k)),exist_ok=True); open(tmp(k),'wb').write(d)
+for k in DONE: os.replace(tmp(k),f'{OUT}/{k}')
 log('置き物',len(I),'合計 %.1f MB'%(sum(map(len,DONE.values()))/1e6))

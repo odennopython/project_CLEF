@@ -65,11 +65,11 @@ export const unhold = () => { for (const q of held) q.b.hd8 = null; held.length 
 const at = new V3(), from = { x: 0, y: 0, z: 0 };
 export function wound(b, dm, ps, p) {
   if (b.dead) return 0; if (b === C.P) { from.x = p.x + (p.x === b.pos.x && p.z === b.pos.z ? 1e-3 : 0); from.z = p.z; from.y = p.y ?? b.pos.y; return C.hurtMe(dm, ps, from, ps >= 60); }
-  at.set(b.pos.x, b.pos.y + (b.h ?? 1.7) * .6, b.pos.z); dm *= 1.15; if (b.hp - dm <= 0) { (C.envFoe ?? C.hurtFoe)(b, dm + 1, 0, at, 0); return 1; } b.hp -= dm; b.shown = C.T; if (b.body?.uf) b.body.uf.value = 1; if (dist(b, C.P.pos.x, C.P.pos.z) < 40) C.ichor(at, null, 8);
+  at.set(b.pos.x, b.pos.y + (b.h ?? 1.7) * .6, b.pos.z); dm *= 1.15; if (b.hp - dm <= 0) { (C.envFoe ?? C.hurtFoe)(b, dm + 1, 0, at, 0); return 1; } b.hp -= dm; b.shown = C.T; if (dist(b, C.P.pos.x, C.P.pos.z) < 40) C.ichor(at, null, 8);
   if (!b.boss) { b.poise = (b.poise ?? 20) - ps; b.pzT = C.T; if (b.poise <= 0 || !b.c?.hit) { if (b.poise <= 0) b.poise = b.pz; if (!b.hd8) b.play?.('s_hurt'); } } else if (ps >= 60) { b.poise -= ps * .5; if (b.poise <= 0 && !b.open) (C.envFoe ?? C.hurtFoe)(b, 1, 99, at, 0); } return 1;
 }
 // 焼ける・溺れる・毒：毎秒 v。止めを刺すときだけ hurtMe を通す
-export function sear(b, v) { if (b.dead || b.cool8 > X.T) return; if (b.cup8) { b.cup8 = 0; b.cool8 = X.T + 8; snd('world/steam', b.pos, { dB: 4 }); return; } if (b !== C.P) { if (b.hp - v * X.dt <= 0) wound(b, 9, 0, b.pos); else { b.hp -= v * X.dt; b.shown = C.T; if (b.body?.uf) b.body.uf.value = Math.max(b.body.uf.value, .35); } return; } if (b.safe > 0 || C.mode && C.mode !== 'play') return; const n = b.hp - v * X.dt; if (n > .5) b.hp = n; else { b.hp = .5; C.hurtMe(9, 0, { x: b.pos.x + .01, y: b.pos.y, z: b.pos.z }, 0); } if (C.R?.fx) C.R.fx.hurt = Math.max(C.R.fx.hurt, .35); }
+export function sear(b, v) { if (b.dead || b.cool8 > X.T) return; if (b.cup8) { b.cup8 = 0; b.cool8 = X.T + 8; snd('world/steam', b.pos, { dB: 4 }); return; } if (b !== C.P) { if (b.hp - v * X.dt <= 0) wound(b, 9, 0, b.pos); else { b.hp -= v * X.dt; b.shown = C.T; } return; } if (b.safe > 0 || C.mode && C.mode !== 'play') return; const n = b.hp - v * X.dt; if (n > .5) b.hp = n; else { b.hp = .5; C.hurtMe(9, 0, { x: b.pos.x + .01, y: b.pos.y, z: b.pos.z }, 0); } if (C.R?.fx) C.R.fx.hurt = Math.max(C.R.fx.hurt, .35); }
 
 // ---------- 気配：鳴った所へ敵が見に行く ----------
 const drawn = []; export const lures = drawn;
