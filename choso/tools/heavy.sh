@@ -5,7 +5,7 @@
 # 大きな焼きは HEAVY_NEED=7 のように要る GB を付ける：待つ間は普通の仕事が新しく始まらず、空き次第すぐ始まる（優先と一緒に使う）
 # 1回の上限は HEAVY_MAX 秒（既定300、最長600。優先の時だけ最長なし）。待ちは60分まで
 Q=/tmp/choso_q; mkdir -p $Q; X=${HEAVY_PRI:+0}; [ "$HEAVY_PRI" = 2 ] && X=00; T=$Q/$X$(date +%s%N)_$$; : > $T; [ -n "$HEAVY_NEED" ] && [ -n "$HEAVY_PRI" ] && : > /tmp/choso_need_$$; trap 'rm -f $T /tmp/choso_need_$$' EXIT
-# 普通の列の先頭。この道具が書き替わる前から待つ仕事（古い決まりで動く）は数えない
+# 普通の列の先頭。この道具の実体が替わる前から待つ仕事は数えない（それらは順番が来ない）。だからこの道具を直す時は mv で置き替えず、必ず `cat 新しい版 > tools/heavy.sh` で中身だけを書く
 first(){ for f in $(ls $Q | grep -v '^0'); do p=${f##*_}; case "$(readlink /proc/$p/fd/255 2>/dev/null)" in *"(deleted)"|"") ;; *) echo $p; return;; esac; done; }
 M=${HEAVY_MAX:-300}; [ -n "$HEAVY_PRI" ] || { [ "$M" -gt 600 ] && M=600; }
 for n in $(seq 1 3600); do
