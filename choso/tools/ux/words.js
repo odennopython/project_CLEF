@@ -1,0 +1,3 @@
+// 画面に出る言葉を、ソースから拾って数える。node tools/ux/words.js
+const fs = require('fs'), p = require('path'), root = process.env.ROOT || p.join(__dirname, '../../game'); const J = /[\u3040-\u30ff\u4e00-\u9fff]/;
+for (const f of ['index.html', 'js/game.js', 'js/mount.js', 'js/foes.js', 'js/quad.js']) { if (!fs.existsSync(p.join(root, f))) continue; const s = fs.readFileSync(p.join(root, f), 'utf8').split('\n'); s.forEach((l, i) => { const c = l.replace(/\/\/ .*$/, '').replace(/\/\*.*?\*\//g, ''); const m = f.endsWith('html') ? [...c.matchAll(/>([^<>]+)</g)].map(x => x[1]) : [...c.matchAll(/(['`])((?:(?!\1).)*)\1/g)].map(x => x[2]); for (const t of m) if (J.test(t)) console.log(`${f}:${i + 1}\t${t.length}字\t${t.slice(0, 70)}`); }); }
