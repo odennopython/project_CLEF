@@ -141,7 +141,7 @@ def fight(k, ph, seed=11):
     return P, dict(a=dict(target=-14 if ph == 1 else -13.5, mud=.35, pres=.7, air=.5))
 # ---- ほかの曲 ----
 def title(seed=21):
-    r = R['shima']; LA, LB = r['LA'], r['LB']; P = Piece(16 + LA + 8 + LB + LA + 16, 52, seed, 'nave', .55, rub=.06, phrase=12); a1 = 16; b1 = a1 + LA + 8; a2 = b1 + LB; drone(P, r, 0, 16 + LA, .16); P.bell(50, .5, .8, hard=.5, sec=14); P.bell(57, 8.5, .4, hard=.35); play(P, 'vc', r['A'], a1, .46, g=1.25); P.pad(r['Ac'], a1 + 0, .14, insts=('va', 'vn', 'vn'), bass=None, ranges=[(53, 65), (60, 72), (65, 79)], g=.55)
+    r = R['shima']; LA, LB = r['LA'], r['LB']; P = Piece(16 + LA + 8 + LB + LA + 16, 52, seed, 'nave', .55, rub=.06, phrase=12); a1 = 16; b1 = a1 + LA + 8; a2 = b1 + LB; drone(P, r, 0, b1 + 4, .16); P.bell(50, .5, .8, hard=.5, sec=14); P.bell(57, 8.5, .4, hard=.35); play(P, 'vc', r['A'], a1, .46, g=1.25); P.pad(r['Ac'], a1 + 0, .14, insts=('va', 'vn', 'vn'), bass=None, ranges=[(53, 65), (60, 72), (65, 79)], g=.55)
     P.pad(r['Bc'], b1, .42, g=.95, thick=True); play(P, 'hn', r['B'], b1, .5, g=1.0); P.choir(r['Bc'], b1, .34, vow='o', n=5, g=.7); P.arp('harp2', r['Bc'], .5, b1, .32, lo=48, n=6, g=.6, order='wave'); P.hit('cym_cresc', a2 - 4, .5, .8, spread=1); P.bell(38, a2, 1., hard=.7, sec=14); P.hit('gong', a2, .5, .6)
     P.pad(r['Ac'], a2, .62, g=1.1, thick=True); play(P, 'vn', r['A'], a2, .68, g=1.2, k=24); play(P, 'vc', r['A'], a2, .6, g=.9); P.choir(r['Ac'], a2, .6, vows=('a', 'o', 'a', 'a'), n=5, g=.85)
     for q in (0, 12, 40): play(P, 'hn', [(b, d, p) for b, d, p in ((0, 3, 62), (3, 1, 61), (4, 2, 67), (6, 6, 69))], a2 + q, .6, g=.95)  # 動機の返し：D C♯ G A

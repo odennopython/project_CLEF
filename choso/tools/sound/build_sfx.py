@@ -12,10 +12,14 @@ def orc(k, i): x = np.array(smp(BANK[k]['s'][i % len(BANK[k]['s'])]['f'])); SRC.
 def one(x, m=.24): a, b, p = events(x, gap=.06, thr=.2, floor=.08, maxlen=m)[0]; return fade(x[a:min(len(x), a + int(m * SR))], None, .05)  # 最初の一打だけ
 def quiet(L, fl=-46): r = [x for x in L if desc(x)['floor'] <= fl]; return r or L  # 地の雑音が多い録音を外す
 TH = dict(impact=.3, guard=.3, step=.16)
+def contact(x):  # 足が着く瞬間を先頭6msに合わせる（水や砂は手前の擦れが長く、着地の絵より遅れて聞こえていた）
+    i = int(np.argmax(np.abs(x) > .4 * np.abs(x).max())); j = i - int(.006 * SR)
+    if j <= 0: return x
+    y = x[j:].copy(); k = int(.003 * SR); y[:k] *= np.linspace(0, 1, k); return y
 def put(pack, name, clips, target=-14, dur=None, out=.04, keep=False):
     os.makedirs(f'{OUT}/{pack}', exist_ok=True)
     for i, x in enumerate(clips):
-        x = eq(x, hp=28); x = x if keep else head(x, TH.get(pack, .08)); y = lev(fade(x, dur, out), target); np.save(f'{OUT}/{pack}/{name}_{i + 1}.npy', y); 
+        x = eq(x, hp=28); x = x if keep else head(x, TH.get(pack, .08)); x = contact(x) if pack == 'step' and name != 'scuff' else x; y = lev(fade(x, dur, out), target); np.save(f'{OUT}/{pack}/{name}_{i + 1}.npy', y); 
     REG.setdefault(pack, []).append((name, len(clips)))
 R = np.random.default_rng(11); pick = lambda L, i: L[i % len(L)]
 VEH = 'fantasy-weapons-and-apparel-sfx-library'
@@ -26,14 +30,20 @@ def vm(pat):  # VSCO 2 CE の雑多な打音・擦り音
 def glob_(p): return p.replace('[', '[[]')
 BFH = '75-cc0-breaking-falling-hit-sfx'
 SH = '68-workshop-sounds'
-def hits(name, k=6, dur=.8): x = s(SH, 'workshop - ' + name); return [fade(y, None, .15) for y in strikes(x, gap=.2, dur=dur, k=2.)[:k]]  # 工房の実録から一打ずつ
+def single(y):  # 次の一打が始まる手前で切る（弾きの音に二打目が混じっていた）
+    from clips import env; e, h = env(y, .005); p = int(np.argmax(e[:40])); lo = e[p]; cut = len(e)
+    for i in range(p + 4, len(e)):
+        lo = min(lo, e[i])
+        if e[i] > 3.5 * lo and e[i] > .06 * e[p]: cut = i - 1; break
+    return fade(y[:max(int(.08 * SR), cut * h)], None, min(.12, cut * h / SR * .4))
+def hits(name, k=6, dur=.8): x = s(SH, 'workshop - ' + name); return [single(y) for y in strikes(x, gap=.2, dur=dur, k=2.)[:k]]  # 工房の実録から一打ずつ
 def WOOD(): return [decay(x, .5, .05) for x in hits('wood on wood thuds', 6) + hits('wood hammering', 8) + hits('wood on concrete', 3) + ss(SH, '*wood cl*') + quiet(ss(BFH, '*wood_breaking*') + ss(BFH, '*wood_falling*') + ss('80-cc0-rpg-sfx', 'wood_0*'))]
 def WHIT(): return ss(BFH, '*wood_hit*') + ss('80-cc0-rpg-sfx', 'item_wood*') + [orc('logd', i) for i in range(3)]
 _pan = None
 def PAN():  # 鉄の当たり：VSCO の金物打音・制動輪・金床、rubberduck の金属、Kenney の鍋
     global _pan
     if _pan is None: _pan = [x for t in zip(vm('metal_hit*'), [orc('brakeh', i) for i in range(8)] + [orc('anv', i) for i in range(5)]) for x in t] + ss(BFH, '*metal_hit*') + ss('50-rpg-sound-effects', 'metalPot*')
-    if len(_pan) < 40: W1 = [x for n in ('metal hammering 2', 'metal hammering 3', 'metal hammering 5_2', 'metal hammering 6', 'metal hammering') for x in hits(n, 3, 1.)]; R1 = [x for n in ('01', '04', '05', '06', '07', '09', '10', '12') for x in ss('100-cc0-sfx', 'metal_' + n)]; _pan = [x for t in zip(R1 * 3, W1, _pan) for x in t] + _pan  # 重い鉄は rubberduck の実録、硬い鉄は工房の実録、間に管弦の金物
+    if len(_pan) < 40: W1 = [x for n in ('metal hammering 2', 'metal hammering 3', 'metal hammering 5_2', 'metal hammering 6', 'metal hammering') for x in hits(n, 3, 1.)]; R1 = [x for n in ('01', '04', '05', '06', '07', '09', '10', '12') for x in ss('100-cc0-sfx', 'metal_' + n)]; _pan = [x for t in zip(R1 * 3, W1, _pan) for x in t] + _pan; _pan = [single(x[:int(1.6 * SR)]) if len(x) > 2000 else x for x in _pan]  # 重い鉄は rubberduck の実録、硬い鉄は工房の実録、間に管弦の金物
     SRC.update(['VSCO 2 CE / VCSL: metal_hit*', 'VSCO 2 CE / VCSL: brakeh', 'VSCO 2 CE / VCSL: anv', BFH, '50-rpg-sound-effects']); return [x.copy() for x in _pan]
 def PING(): return [eq(ps(head(x), 3), hp=1800) for x in sorted(ss(VEH, 'sword-knife-clash-*'), key=len)[4:9]]
 def KEYS(): return ss(SH, '*jingle*') + ss(SH, '*tool clatter*') + ss('50-rpg-sound-effects', 'handleCoins*') + ss('80-cc0-rpg-sfx', 'lock_0*')
@@ -145,7 +155,7 @@ def guard():
     clash = sorted(ss(VEH, 'sword-knife-clash-*'), key=len); lg = clash[-9:]; pan = dict(zip((10, 32, 11, 33, 21, 26, 23, 27, 8, 2), PAN())); wood = WOOD(); wh = ss('impact', '*Wood*')
     # 弾き：一番短く、一番澄んだ音。刃の当たり＋小さな鐘。鐘の部分音は「鐘の動機」の D と A
     chime = lambda f: modal(f, [(1, .9, 1.5), (2, .6, 1.1), (2.4, .35, .9), (3.0, .4, .8), (4.17, .3, .5), (5.43, .22, .35), (6.8, .14, .25)], 1.7)
-    put('guard', 'parry', [lay((norm(ps(head(lg[i]), .5 * i)), 0), (norm(head(pan[(26, 27, 32, 26)[i]])), -4), (chime((1174.7, 1174.7, 1760, 1174.7)[i]), -13, .001), (chime(587.3), -19, .001), (thump(R, 170, 60, .25, .16), -7)) for i in range(4)], -7, 1.9, .9)
+    put('guard', 'parry', [lay((norm(single(ps(head(lg[i]), .5 * i))), 0), (norm(head(pan[(26, 27, 32, 26)[i]])), -4), (chime((1174.7, 1174.7, 1760, 1174.7)[i]), -13, .001), (chime(587.3), -19, .001), (thump(R, 170, 60, .25, .16), -7)) for i in range(4)], -7, 1.9, .9)
     put('guard', 'metal', [lay((norm(decay(ps(head(pan[(10, 11, 21, 23, 8)[i]]), -4), .7)), 0), (norm(decay(ps(head(clash[i * 3]), -3), .3)), -6), (thump(R, 120, 48, .35, .25), -5), (norm(ps(head(wh[0]), -3)), -7)) for i in range(5)], -10, .9, .4)
     put('guard', 'wood', [lay((norm(ps(head(pick(wh, i)), -4)), 0), (norm(ps(head(pick(wood, i * 6 + 2)), -3)), -4), (thump(R, 110, 46, .3, .2), -4), (norm(decay(ps(head(clash[i * 2]), -2), .12)), -9)) for i in range(4)], -10, .7, .3)
     put('guard', 'break', [lay((norm(ps(head(pan[(32, 33, 2)[i]]), -7)), 0), (norm(ps(head(wood[(i * 9 + 5) % len(wood)]), -3)), -3, .012), (thump(R, 95, 30, 1.2, 1.), 0), (norm(ps(head(clash[-1 - i]), -5)), -8, .03), (norm(eq(ps(head(pick(ss('75-cc0-breaking-falling-hit-sfx', '*metal_falling*'), i)), -4), hp=200)), -9, .22)) for i in range(3)], -7, 2.4, 1.)

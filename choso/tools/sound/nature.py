@@ -3,7 +3,7 @@ import numpy as np
 from scipy.signal import oaconvolve
 from fx import *
 def _bubbles(rng, n, dens, lo, hi, d=(.002, .02)):  # 泡：一つずつが高さの決まった短い鳴り（ミナートの共鳴）。dens は一秒の数（時間で変わる配列でよい）
-    y = np.zeros(n, np.float32); dens = np.broadcast_to(dens, n) if np.ndim(dens) == 0 else dens; c = np.cumsum(dens) / SR; m = int(c[-1]); at = np.searchsorted(c, np.sort(rng.uniform(0, c[-1], m))); f = np.exp(rng.uniform(np.log(lo), np.log(hi), m)); T = rng.uniform(*d, m) * (2000 / f) ** .4; a = rng.pareto(2.2, m) + .2; ph = rng.uniform(0, 6.3, m)
+    y = np.zeros(n, np.float32); dens = np.broadcast_to(dens, n) if np.ndim(dens) == 0 else dens; c = np.cumsum(dens) / SR; m = int(c[-1]); at = np.searchsorted(c, np.sort(rng.uniform(0, c[-1], m))); f = np.clip(np.exp(rng.normal((np.log(lo) + np.log(hi)) / 2, (np.log(hi) - np.log(lo)) / 3.4, m)), 90, 15000); T = rng.uniform(*d, m) * (2000 / f) ** .4; a = rng.pareto(2.2, m) + .2; ph = rng.uniform(0, 6.3, m)
     for i, q, t, g, p in zip(at, f, T, np.minimum(a, 6), ph):
         k = int(min(t * 5, .12) * SR); k = min(k, n - i)
         if k > 8: x = np.arange(k) / SR; y[i:i + k] += (g * np.sin(2 * np.pi * q * x * (1 + 1.5 * x) + p) * np.exp(-x / t)).astype(np.float32)
@@ -15,7 +15,7 @@ def wave(rng, size=1., near=1., sec=None):
         z = rng.standard_normal(n).astype(np.float32); lowr = eq(z, hp=34, lp=230 / size ** .3) * I([0, b * .8, b + .05, .7, 1], [0, .7, 1, .15, 0]) * 1.9  # うねりの胴
         cr = eq(z, hp=180, lp=1500, o=1) * I([0, b - .05, b + .03, b + .2, .8, 1], [0, .12, 1, .45, .05, 0])  # 砕け
         hi = eq(rng.standard_normal(n).astype(np.float32), hp=1500, lp=7500, o=1) * I([0, b - .02, b + .06, b + .3, .92, 1], [0, .03, .8, .5, .07, 0]) * near  # 白く走る泡
-        den = 1500 * near * I([0, b, b + .08, b + .32, .95, 1], [0, .05, 1, .7, .15, 0]); fo = _bubbles(rng, n, den, 700, 9000) * .34; pull = _bubbles(rng, n, 260 * near * I([0, .5, .68, .9, 1], [0, 0, 1, .4, 0]), 1800, 6500, (.001, .004)) * .5  # 引き波が小石を撫でる
+        den = 1500 * near * I([0, b, b + .08, b + .32, .95, 1], [0, .05, 1, .7, .15, 0]); fo = _bubbles(rng, n, den * .8, 900, 9000) * .34 + _bubbles(rng, n, den * .25, 260, 2200) * .22; pull = _bubbles(rng, n, 260 * near * I([0, .5, .68, .9, 1], [0, 0, 1, .4, 0]), 1800, 6500, (.001, .004)) * .5  # 引き波が小石を撫でる
         pan = 1 + (.35 if c else -.35) * np.sin(np.pi * (t - .5) * 1.3 + mv); out[:, c] = (lowr + .9 * cr + .55 * hi + fo + pull) * pan
     j = int(.25 * SR); out[-j:] *= np.linspace(1, 0, j)[:, None]; return out / 6.
 def ocean(rng, sec, near=1., lap=None):  # 大小の波が重なり続ける。七つに一つ大きいのが来る

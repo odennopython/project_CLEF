@@ -9,14 +9,17 @@ def st(slug, pat='*', a=0, d=None): f = find(slug, pat)[0]; SRC.add(slug); x = r
 def mo(slug, pat='*'): SRC.add(slug); return rd(find(slug, pat)[0])
 def eq2(x, **k): return np.stack([eq(x[:, c], **k) for c in range(2)], 1)
 two = lambda x, d=.013: np.stack([x, np.roll(x, int(d * SR))], 1)
-til = lambda x, sec: np.concatenate([fade(x, None, .4, .4)] * (int(sec * SR) // max(1, len(x)) + 1))[:int(sec * SR)]
+def til(x, sec, X=.8):  # 短い録音を重ねながら繋ぐ（無音の谷を作らない）。毎回ちがう所から入る
+    n = int(sec * SR); k = int(min(X * SR, len(x) // 3)); r = np.random.default_rng(len(x)); y = np.zeros(n + len(x) + k, np.float32); p = 0; up = np.sin(np.linspace(0, np.pi / 2, k)).astype(np.float32)
+    while p < n + k: a = int(r.uniform(0, len(x) * .3)); z = x[a:].copy(); z[:k] *= up; z[-k:] *= up[::-1]; y[p:p + len(z)] += z[:len(y) - p]; p += len(z) - k
+    return y[k:n + k]
 def level(x, target, comp=.5, win=1.5):  # 録音の中の大きな波を均し、目標の大きさへ
     from orch import lufs
     e = np.sqrt(uniform_filter1d((x ** 2).mean(1).astype(np.float64), int(win * SR))) + 1e-6; m = np.median(e); g = np.where(e > m, (e / m) ** -comp, (e / m) ** (-comp * .4)); y = x * g[:, None]; y = y * 10 ** ((target - lufs(y)) / 20); return np.clip(np.tanh(y * 1.05) / 1.05, -.95, .95).astype(np.float32)
 def night(r, T):  # 沈み森の夜：裏庭の虫（実録）と、遠近に置いた蛙（計算）
     cr = eq(til(clean(np.concatenate([rd(f) for f in find('cricket-sounds')]), .8), T), hp=1500); sw = eq(til(np.concatenate([rd(f) for f in find('swamp-environment-audio', 'cricket_*')]), T), hp=700); L = [f for f in find('random-sounds-samples') if 'ricket' in f] if os.path.isdir(find.__globals__['O'] + '/random-sounds-samples') else []; ng = norm(cr) * .6 + norm(sw) * .3; SRC.update(['cricket-sounds', 'swamp-environment-audio'])
     if L: ng = ng + norm(eq(til(rd(L[0]), T), hp=900)) * .5; SRC.add('random-sounds-samples')
-    ng = two(ng.astype(np.float32), .019)
+    ng = two(ng.astype(np.float32), 23.3)
     for k in range(int(T * .5)): x = N.far(np.concatenate([norm(N.frog(r)), np.zeros(SR, np.float32)]), 'marsh', round(r.uniform(-1, 1), 1), .75, r.uniform(900, 3000)); a = int(r.uniform(0, T - 6) * SR); p = r.uniform(.2, .8); m = min(len(x), len(ng) - a); ng[a:a + m] += (x[:m] * r.uniform(.1, .5) * np.array([p, 1 - p])).astype(np.float32)
     return ng
 def beds():
