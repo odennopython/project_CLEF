@@ -13,7 +13,7 @@ for n in $(seq 1 3600); do
   A=$(awk '/MemAvailable/{print $2}' /proc/meminfo); ok=; S=
   if [ -n "$HEAVY_PRI" ]; then W=${HEAVY_NEED:-4}; ls $Q | grep '^0' | head -1 | grep -q "_$$\$" && [ $A -gt $((W*1000000)) ] && { ok=1; S=3; [ "$HEAVY_PRI" = 2 ] && S="3 1 2"; }
   elif ! ls /tmp/choso_need_* >/dev/null 2>&1; then [ $A -gt 5000000 ] && [ "$(first)" = "$$" ] && { ok=1; S="1 2"; }; fi
-  if [ -n "$ok" ]; then for s in $S; do exec 9>/tmp/choso_heavy_$s.lock; if flock -n 9; then rm -f $T; nice -n 5 timeout $M "$@" 9>&-; exit $?; fi; done; fi
+  if [ -n "$ok" ]; then for s in $S; do exec 9>/tmp/choso_heavy_$s.lock; if flock -n 9; then rm -f $T /tmp/choso_need_$$; nice -n 5 timeout $M "$@" 9>&-; exit $?; fi; done; fi
   sleep 1 9>&-
 done
 echo "順番待ちが60分を超えた" >&2; exit 75
