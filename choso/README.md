@@ -10,4 +10,6 @@
 道具の準備：Python 3.13 で `pip install bpy numpy scipy scikit-image pillow`。
 地形は `game/assets/level.json` の道筋と共有しているので、道を変えたら `bake_terrain.py` を実行する。
 
+体の動きの出典：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
 素材の出典：Poly Haven（CC0）の brown_mud_03 / grass_path_3 / rock_face_03 / cobblestone_floor_04 / bark_willow / rusty_metal_04 / rock_boulder_dry。three.js r187（MIT、`game/vendor/THREE-LICENSE`）。人物・建物・武器・動き・音はこの作品のための自作。

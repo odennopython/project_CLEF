@@ -1,0 +1,1 @@
+{"verts": 4523, "index": 15600, "bones": ["body", "bell"], "joints": {"body": [0.0, 0.66, -0.05], "bell": [0.0, 0.66, -0.05]}, "tails": {"body": [0.0, 0.8, 0.0], "bell": [0.0, 1.22, -0.4]}, "par": {"bell": "body"}, "alias": {"head": "bell", "chest": "bell", "hips": "body", "handR": "body", "handL": "body"}, "info": {"kind": "prop"}}

@@ -48,7 +48,7 @@ class Mesh:
             a=len(I)
             for A_,B_,C_,nn in T_: k=len(P_); P_+=[A_,B_,C_]; N_+=[np.r_[nn,1.]]*3; I+=[k,k+1,k+2]
             g.append([m,a,len(I)-a])
-        P_=np.array(P_,'f4'); assert len(P_)<65535,len(P_); N_=np.round(np.array(N_)*127).astype('i1'); b=P_.tobytes()+N_.tobytes()+np.array(I,'u2').tobytes(); b+=b'\\0'*((-len(b))%4); lo,hi=P_.min(0),P_.max(0); return b,dict(f='kit/kuro1.bin',mat=g[0][0],v=len(P_),i=len(I),o=o,r=round(float(np.linalg.norm(P_,axis=1).max()),2),g=g),[round(float(v),2) for v in 2*np.maximum(abs(lo),abs(hi))]
+        P_=np.array(P_,'f4'); assert len(P_)<65535,len(P_); N_=np.round(np.array(N_)*127).astype('i1'); b=P_.tobytes()+N_.tobytes()+np.array(I,'u2').tobytes(); b+=bytes((-len(b))%4); lo,hi=P_.min(0),P_.max(0); return b,dict(f='kit/kuro1.bin',mat=g[0][0],v=len(P_),i=len(I),o=o,r=round(float(np.linalg.norm(P_,axis=1).max()),2),g=g),[round(float(v),2) for v in 2*np.maximum(abs(lo),abs(hi))]
 MODS={}; PUT=[]
 G=lambda x,z: float(nd.map_coordinates(h,[[(z-Z0)/ST],[(x-X0)/ST]],order=1)[0])
 class At:
@@ -176,13 +176,13 @@ for a,b in zip(Q,Q[1:]): m.beam(BS,(a[0]-1566,a[1]-27.6,a[2]-900),(b[0]-1566,b[1
 m.cyl(BS,(1598-1566,912-900),1.5,1.1,G(1598,912)-28.6,64-27.6,9); m.box(BC,(0,0,0),(1.8,2,1.8),.3,col=True)
 # ---------- 湯取りの帆
 x,z,y0,y1,_n=MAST; k=At('kuro1_sail',x,y0,z); m=k.m; m.cyl(TT,(0,0),.62,.24,-1.5,y1-y0,10,col=True)
-for i,(y,w_) in enumerate(((7,9),(14,8),(20.5,6.8),(26.5,5.6),(32,4.4))):
-    t=.35+i*.1; ux,uz=math.cos(t),math.sin(t); m.beam(TT,(-ux*w_,y+4.9,-uz*w_),(ux*w_,y+4.9,uz*w_),.13); m.beam(TT,(-ux*w_*1.05,y,-uz*w_*1.05),(ux*w_*1.05,y,uz*w_*1.05),.1); N_=6; torn=i==3
+for i,(y,w_) in enumerate(((7,10),(15,8.8),(22.5,7.5),(29.5,6.2),(36.5,5))):
+    t=.35+i*.1; ux,uz=math.cos(t),math.sin(t); m.beam(TT,(-ux*w_,y+5.6,-uz*w_),(ux*w_,y+5.6,uz*w_),.13); m.beam(TT,(-ux*w_*1.05,y,-uz*w_*1.05),(ux*w_*1.05,y,uz*w_*1.05),.1); N_=6; torn=i==3
     for a in range(N_):
         for b in range(3):
             if torn and a>2 and b<2 and (a+b)%2: continue
-            f=lambda s_,t_: (ux*w_*(2*s_-1)-uz*math.sin(math.pi*t_)*1.3*math.sin(math.pi*s_),y+4.9*t_,uz*w_*(2*s_-1)+ux*math.sin(math.pi*t_)*1.3*math.sin(math.pi*s_)); m.two('linen',f(a/N_,b/3),f((a+1)/N_,b/3),f((a+1)/N_,(b+1)/3),f(a/N_,(b+1)/3))
-for a in(.9,2.5,4.0,5.6): p=(math.cos(a)*9,math.sin(a)*9); m.beam('thatch',(0,33,0),(p[0],G(x+p[0],z+p[1])-y0,p[1]),.05)
+            f=lambda s_,t_: (ux*w_*(2*s_-1)-uz*math.sin(math.pi*t_)*1.3*math.sin(math.pi*s_),y+5.6*t_,uz*w_*(2*s_-1)+ux*math.sin(math.pi*t_)*1.3*math.sin(math.pi*s_)); m.two('linen',f(a/N_,b/3),f((a+1)/N_,b/3),f((a+1)/N_,(b+1)/3),f(a/N_,(b+1)/3))
+for a in(.9,2.5,4.0,5.6): p=(math.cos(a)*9,math.sin(a)*9); m.beam('thatch',(0,38,0),(p[0],G(x+p[0],z+p[1])-y0,p[1]),.05)
 m.box(TB,(0,.5,0),(3.,.5,3.),.35); m.box(TT,(-3.4,.9,1),(.9,.9,.7),.3)
 # ---------- 索道
 x,z,y0,y1=PYL; y0=G(x,z)-.6; k=At('kuro1_pylon',x,y0,z); m=k.m; H_=y1-y0
@@ -257,7 +257,7 @@ for x_,z_,r_,H_ in KILN: gy=G(x_,z_); k=At(f'kuro1_oldkiln{int(x_)}',x_,gy,z_); 
 if __name__=='__main__':
     W=sys.argv[1]; b=b''; J=json.load(open(W+'/game/assets/kit.json')); K=json.load(open(W+'/design/kit.json')); J={k:v for k,v in J.items() if not k.startswith('kuro1_')}; K['modules']={k:v for k,v in K['modules'].items() if not k.startswith('kuro1_')}
     for k,m in MODS.items(): d_,e,bb=m.pack(len(b)); b+=d_; J[k]=e; K['modules'][k]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=m.col,plat=m.plat,built=True,file='kit/kuro1.bin',bbox=bb)
-    open(W+'/game/assets/kit/kuro1.bin','wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K,open(W+'/design/kit.json','w'),ensure_ascii=False); shutil.copy(C+'/design/fine/kuro_naritachi.npz',W+'/design/fine/')
+    open(W+'/game/assets/kit/kuro1.bin','wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K,open(W+'/design/kit.json','w'),ensure_ascii=False); None
     R=json.load(open(W+'/design/regions/kuro.json')); inb=lambda x,z:1336<x<1644 and 756<z<1064; keep={'kuro_b_odori','kuro_bell_kata'}; gone=0
     for s in R['sites']:
         if s['id'] in keep: continue

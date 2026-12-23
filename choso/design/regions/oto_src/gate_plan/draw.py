@@ -2,7 +2,7 @@ from plan import *
 print(len(P),'軒',len(R),'道')
 FONT='/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'; ff=lambda s:ImageFont.truetype(FONT,s)
 # ---- 地面へ重ねる：区画の床 → 道
-own=np.full((N,N),-1); over=[]
+own=np.full((N,N),-1); over=[]; BASEH=H.copy()
 def ypath(P_,x,z): b,s,_=seg_d(np.array([x]),np.array([z]),P_); return float(along(P_,s)[0,2]),float(b[0])
 for i,p in enumerate(P):
     f=np.array(p['front']).mean(0)

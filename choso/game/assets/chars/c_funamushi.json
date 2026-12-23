@@ -1,0 +1,1 @@
+{"verts": 3233, "index": 9000, "bones": ["body"], "joints": {"body": [0.0, 0.13, 0.0]}, "tails": {"body": [0.0, 0.13, 0.3]}, "par": {}, "alias": {"chest": "body", "hips": "body", "head": "body", "handR": "body", "handL": "body"}, "info": {"kind": "bug"}}

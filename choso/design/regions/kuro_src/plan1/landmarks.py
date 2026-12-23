@@ -3,7 +3,7 @@ import json,numpy as np,glob,sys
 from scipy import ndimage as nd
 C=__import__('os').path.abspath(__file__).split('/design/')[0]; h=np.load(C+'/build/world.npz')['h']; f=lambda x,z:nd.map_coordinates(h,[(np.asarray(z,float)+2560)/2,(np.asarray(x,float)+2560)/2],order=1,mode='nearest')
 #  名, x, z, 足もとの高さ(None=今の地面), 物の高さ
-L=[('湯取りの帆（立ち岩の鋳場）',1606,894,61,39),('一番 帯の煙突（立ち岩の鋳場）',1571,858,27.6,56.4),('半鐘の大釣り台（大鋳所）',1788,92,None,92),('片羽根（鞴の谷）',1640,-470,None,74),('送り坂（鐘流しの船台）',None,'kuro_sendai',None,62),('重ね倉（灰捨て倉）',None,'kuro_haigura',None,58),('息の徳利（硝子窯）',None,'kuro_hitomi',None,46),('逆さ船（船ばらしの渠）',None,'kuro_minato',None,78),('火口の釣り竿（火口の縁）',1815,-300,None,64)]
+L=[('湯取りの帆（立ち岩の鋳場）',1606,894,61,45),('一番 帯の煙突（立ち岩の鋳場）',1571,858,27.6,70.4),('半鐘の大釣り台（大鋳所）',1788,92,None,92),('片羽根（鞴の谷）',1640,-470,None,74),('送り坂（鐘流しの船台）',2050,1262,None,62),('重ね倉（灰捨て倉）',1970,995,None,58),('息の徳利（硝子窯）',2100,590,None,46),('逆さ船（船ばらしの渠）',None,'kuro_minato',None,78),('火口の釣り竿（火口の縁）',1815,-300,None,64)]
 S={s['id']:s for s in json.load(open(C+'/design/regions/kuro.json'))['sites']}; ro=json.load(open(C+'/build/roads.json'))['roads']; Z=np.load(C+'/build/world.npz')['reg'].argmax(-1)
 P=[];N=[]
 for k,q in ro.items():

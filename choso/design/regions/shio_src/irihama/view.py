@@ -1,6 +1,6 @@
 """道に沿って歩いた順の下見と、見通しの計算。今の世界（2m）に、この区画の 0.5m の土地と、仮の形を重ねて描く（10秒ほど）
 python view.py walk 出力.jpg [間隔m] ／ python view.py at 出力.jpg "x,z,向き,目の高さ,上下" …"""
-import sys,os,math,ctypes,subprocess,numpy as np,land as L,lm
+import sys,os,math,ctypes,subprocess,numpy as np,land as L,lm,parts
 from PIL import Image,ImageDraw,ImageFont
 from scipy.ndimage import map_coordinates
 SO=os.environ.get('RAST',L.HERE+'/../../../../build/irihama_rast.so')
@@ -22,7 +22,7 @@ def colors(a,st,wet=None):
     s,n=shade(a,st);rock=np.array([.74,.69,.60])*(.90+.10*np.sin(a*2.4)[...,None]);sand=np.array([.66,.62,.52]);gr=np.array([.47,.45,.30]);k=np.clip((a-1.6)/1.6,0,1)[...,None];c=sand*(1-k)+gr*k;c=np.where((n<.80)[...,None],rock,c);top=(a>17)[...,None];c=np.where(top&(n>=.80)[...,None],np.array([.62,.58,.46]),c);return (c*(.34+.95*s)[...,None]).astype('f4')
 C1=colors(h,.5);skip=None
 ii=(L.X>L.BX[0]+1);k=np.zeros(W2.shape,bool);k[i0:i0+h[::4].shape[0]-1,j0:j0+h[0,::4].shape[0]-1]=1;SK=k.astype('u1');C2=colors(W2,2.)
-NF=[(n,fn(gy)) for n,fn in lm.ALL];NF+=[('村',lm.village(gy)),('巻き上げ機',lm.winch(gy))];MESH=[(n,)+m.out() for n,m in NF];print('三角',sum(len(q[1]) for q in MESH))
+NF=[(n,fn(gy)) for n,fn in lm.ALL];NF+=parts.all_parts(gy);MESH=[(n,)+m.out() for n,m in NF];print('三角',sum(len(q[1]) for q in MESH))
 def water(t):
     lv=np.where(ins,L.INN[t],L.SEA[t]).astype('f4');s1=((h>lv+.05)).astype('u1');m=np.ones(h.shape,bool);c=np.zeros(h.shape+(3,),'f4');dp=np.clip((lv-h)/2.,0,1)[...,None];c[:]=np.array([.62,.66,.66])*(1-dp*.55)+np.array([.20,.30,.36])*dp*.55
     l2=np.full(W2.shape,L.SEA[t],'f4');s2=((W2>L.SEA[t]+.05)|(SK>0)).astype('u1');d2=np.clip((l2-W2)/6,0,1)[...,None];c2=(np.array([.55,.60,.61])*(1-d2)+np.array([.24,.33,.39])*d2).astype('f4');return lv,c,s1,l2,c2,s2

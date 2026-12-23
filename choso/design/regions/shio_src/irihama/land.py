@@ -99,6 +99,8 @@ PANS=[(3.2,8.6,3.35),(8.6,14.4,2.45),(14.4,20.6,1.55)]                          
 REST=[(-966,1529.2),(-944,1525.9),(-925,1527.6)]                                                                        # 荷の休み場：背の荷を下ろさず載せる高さ0.95mの石の棚
 KERB=[('肩石',[q for q in off(R1W,2.15) if -1106<q[0]<-1012],.7)]
 SEEP=[(-966,1466),(-967,1484),(-944,1511.5),(-921,1514.5),(-946,1501),(-985,1612),(-962,1649),(-938,1655),(-938,1624),(-948,1612),(-927,1700),(-929,1741),(-893,1700),(-892,1745),(-1078,1590),(-1100,1546)]     # 塩水のにじむ所：白い垂れ
+# 混ぜる重み：島と深い水道には触らない
+_c=seg([(-1156,1738),(-1000,1741),(-972,1752),(-952,1790),(-941,1830),(-940,1885),(-944,1920)]);WT=np.where(_c[2]<0,1,0)*S(0,7,_c[0])*S(0,4,np.minimum.reduce([X-BX[0],BX[2]-X,Z-BX[1],BX[3]-Z]))
 def build(base):
     h=base.copy()
     # 1 岩：割れ目でずれた塊 → 傾いた地層（厚さは一枚ずつ違う）→ 崩れ
@@ -109,7 +111,7 @@ def build(base):
     C_=np.c_[rg.uniform(BX[0]-9,BX[2]+9,1500),rg.uniform(BX[1]-9,BX[3]+9,1500)];_,k=cKDTree(C_*[1,.8]).query(np.c_[X.ravel(),Z.ravel()*.8]);of=rg.normal(0,1.15,(1500,2))[k].reshape(X.shape+(2,));of*=S(4,9,h)[...,None];h=map_coordinates(h,[(Z-BX[1]+of[...,1])/C,(X-BX[0]+of[...,0])/C],order=1,mode='nearest')
     p=h+.155*(X+1000)-.06*(Z-1580)+.8*noise(.03,0)+.25*noise(.13,3);T=rg.uniform(1.1,5.2,60);B=np.r_[0,np.cumsum(T)]-70;hd=rg.random(60);i=np.clip(np.searchsorted(B,p)-1,0,59);f=(p-B[i])/T[i];a_=.55+.33*hd[i];led=B[i]+T[i]*(.16*f+.84*S(a_,a_+.16,f))-(p-h);k=S(4.5,8,h)*np.clip(.72+.9*noise(.04,4),.12,.95)*(.55+.45*(hd[i]>.35));h=h*(1-k)+led*k
     for x,z,dp,wd,ht,a in SCAR:
-        c,s_=math.cos(a),math.sin(a);u=(X-x)*c-(Z-z)*s_;v=(X-x)*s_+(Z-z)*c;q=np.hypot(u/(wd/2),(v+dp*.2)/dp)+.10*noise(.2,2);h=np.where(q<1,np.minimum(h,ht*.6+np.maximum(q-.62,0)*52),h);r=np.hypot(u,(v-dp*.35)*.9)+1.*noise(.25,1);h=np.maximum(h,np.where(r<ht*2.2,ht-r*.62+.35*noise(.5,0)+.25*noise(.9,3),-9))
+        c,s_=math.cos(a),math.sin(a);u=(X-x)*c-(Z-z)*s_;v=(X-x)*s_+(Z-z)*c;q=np.hypot(u/(wd/2),(v+dp*.2)/dp)+.10*noise(.2,2);h=np.where(q<1,np.minimum(h,.4+np.maximum(q-.55,0)*dp*7),h);r=np.hypot(u*.85,(v+dp*.45)*.8)+1.1*noise(.25,1);h=np.maximum(h,np.where(r<ht*2.4,ht*1.35-r*.66+.45*noise(.5,0)+.3*noise(.9,3),-9))
     # 2 北の岩を人が切る：中腹と上の段。切った石は堤と樋になった
     d11,l11,_=seg(E11);i11=inside(P11);i20=inside(P20);d20,_,_=seg(P20[:11]);e=.55*noise(.14,2)
     sd=np.where(i11,-d11,d11)+e;ws=(Z>1438)&(X<-862)&(X>-990)
@@ -171,12 +173,11 @@ def build(base):
     # 14 階と坂
     for nm,w,P,to in WAYS3:
         d,l,g=seg([p[:2] for p in P]);s=np.r_[0,np.cumsum([math.dist(a[:2],b[:2]) for a,b in zip(P,P[1:])])];y=np.interp(l,s,[p[2] for p in P]);sh=.45;t=np.where(d<w/2,1,np.where((d<w/2+sh)&(nm not in('崖の下段','崖の切り通し')),1-(d-w/2)/sh,0));h=h*(1-t)+y*t
-    e=np.minimum.reduce([X-BX[0],BX[2]-X,Z-BX[1],BX[3]-Z]);t=S(0,4,e);return h*t+base*(1-t),ins
+    return h*WT+base*(1-WT),ins
 def val(h,x,z):return float(h[min(max(int(round((z-BX[1])/C)),0),h.shape[0]-1),min(max(int(round((x-BX[0])/C)),0),h.shape[1]-1)])
 W2=os.environ.get('WORLD',HERE+'/../../../../build/world.npz')
 def world():return np.load(W2)['h'].astype(float)
 def base(B=None):
     from scipy.ndimage import map_coordinates;return map_coordinates(world() if B is None else B,[(Z+2560)/2,(X+2560)/2],order=3)
 if __name__=='__main__':
-    b=base();h,ins=build(b);np.savez_compressed(HERE+'/land.npz',h=h.astype('f4'),base=b.astype('f4'),ins=ins);print(h.shape,h.min(),h.max())
-    for q in H:print(q[0],*(round(v,1) for v in q[1:8]))
+    b=base();h,ins=build(b);np.savez_compressed(HERE+'/land.npz',h=h.astype('f4'),base=b.astype('f4'),ins=ins,w=WT.astype('f4'));print(h.shape,h.min(),h.max())
