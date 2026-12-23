@@ -37,7 +37,7 @@ export function install(E) {
       if (f.cn === 'ya_stuck') { f.turn(f.face, 0, dt); if (!f.fl.st) { f.fl.st = 1; ctxA(ctx, 'work/plank_give', f.pos, { dB: 4, r: .7 }); } } return null; } });
 
   // ---- 王都：水鏡 ----
-  const RIPPLE = 'void main(){ float r=length(p.xz); if(r>1.) discard; float g=atan(p.x,p.z); float w=n2(vec2(g*2.,t*.7))*.05; float q=fract((r+w)*3.-t*1.15); float ring=smoothstep(.0,.10,q)*smoothstep(.34,.12,q); float e=smoothstep(1.,.62,r); vec3 c1=mix(vec3(.03,.055,.065),vec3(1.05,1.22,1.28),ring*(.5+.5*a)); gl_FragColor=vec4(c1,e*(.42+.55*ring)*a); }';
+  const RIPPLE = 'void main(){ float r=length(p.xz); if(r>1.) discard; float g=atan(p.x,p.z); float w=n2(vec2(g*2.,t*.7))*.05; float q=fract((r+w)*3.-t*1.15); float ring=smoothstep(.0,.10,q)*smoothstep(.34,.12,q); float e=smoothstep(1.,.38,r); vec3 c1=mix(vec3(.03,.055,.065),vec3(.62,.72,.75),ring*(.5+.5*a)); gl_FragColor=vec4(c1,e*(.42+.55*ring)*a); }';
   const twinArm = f => { strap(f, [E.G.wedgeknife, E.MT.prop], [], 1.20, 1.05); };
   lord('boss_oto_mizukagami', { p: 'mi', v8: ['v_knight/alert', .82], mesh: 'knight', name: '水鏡の縁を守る二人', say: '一人は水の影　影の足もとには、輪が立たない', end: '水が、一人ぶんの影を映している', tint: [.85, 1.05, 1.15], cd: [.7, .7], gap: { lo: .8, hi: 2.4, walk: 2.1, run: 4.2, side: .8 },
     body: { sc: 1.45, r: .38, h: 1.9, hp: 2300, pz: 120, echo: 2600 }, arm: twinArm,

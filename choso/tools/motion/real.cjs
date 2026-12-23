@@ -1,0 +1,27 @@
+// 本番のゲームの画で主人公の動きを撮る。1回の起動でまとめて。 node tools/motion/real.cjs 出力dir [場面,…]
+// 平地・坂・石段・砂の上を歩く／走る、三連、転がり後の斬り、滑空から着地して走る。カメラはゲームの物
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const root=path.join(__dirname,'../../game'),out=process.argv[2],only=process.argv[3]?.split(',');fs.mkdirSync(out,{recursive:true});
+const mt={js:'text/javascript',html:'text/html',json:'application/json',webp:'image/webp',wasm:'application/wasm'},t0=Date.now(),L=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(0)+'秒',...a);
+const s=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html');fs.readFile(path.join(root,u),(e,d)=>{r.writeHead(e?404:200,{'content-type':mt[u.split('.').pop()]||'application/octet-stream',etag:'"1"'});r.end(q.method=='HEAD'?'':d)})}).listen(0,async()=>{
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await(await b.newContext({viewport:{width:640,height:296},deviceScaleFactor:1})).newPage();p.on('pageerror',e=>L('ERR',e.message.slice(0,300)));
+await p.addInitScript(()=>localStorage.setItem('choso.v2',JSON.stringify({inv:1})));await p.goto(`http://localhost:${s.address().port}/`);await p.waitForFunction('window.__g&&__g.mode=="title"',null,{timeout:400000,polling:500});L('起動');
+const spots=await p.evaluate(()=>{const g=__g,W=g.W;window.R0=g.R.render.bind(g.R);g.R.render=()=>{};g.go();window.S0=g.step.bind(g);
+ const G=(x,z,y)=>W.ground(x,z,y),wl=(x,z)=>W.waterLevel(x,z),free=(x,z,y)=>{const L=W.grid.at(x,z);if(!L)return true;for(const c of L.c){if(c.off||c.top<y+.4||c.bot>y+1.8)continue;if(Math.hypot(x-c.x,z-c.z)<(c.r??Math.sqrt(c.R2))+.6)return false}return true};
+ const best={flat:null,slope:null,steps:null,sand:null},put=(k,m,o)=>{if(!best[k]||m<best[k].m)best[k]={m,...o}};
+ for(const q of W.idx.bells){const bx=q.x??q[0],bz=q.z??q[2]??q[1];for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const x=bx+i*6,z=bz+j*6,y0=W.raw(x,z);if(y0<wl(x,z)+.3)continue;
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,sx=Math.sin(a),sz=Math.cos(a);let ok=1,mx=0,h=[],up=0;for(let d=-3;d<=18;d+=1.5){const X=x+sx*d,Z=z+sz*d,r=W.raw(X,Z);if(!free(X,Z,r)||r<wl(X,Z)+.15||G(X,Z,r+2)>r+.12){ok=0;break}h.push(r)}
+   if(ok){const r0=h[2],e=Math.max(...h)-Math.min(...h),gr=(h.at(-1)-r0)/18;let lin=0;h.forEach((v,n)=>{lin=Math.max(lin,Math.abs(v-r0-gr*(n-2)*1.5))});const over=r0-wl(x,z);
+    if(over>2.5)put('flat',e,{x,z,a});if(over<2.2&&e<1.4&&over>.4)put('sand',Math.abs(over-1)+e,{x,z,a});if(gr>.2&&gr<.5)put('slope',Math.abs(gr-.34)*8+lin,{x,z,a,gr})}}}
+  // 石段：床の面を細かく追い、0.1〜0.32m ずつ上がり続ける所
+  for(let i=-16;i<=16;i++)for(let j=-16;j<=16;j++){const x=bx+i*2,z=bz+j*2;const c=W.grid.at(x,z);if(!c||!c.p.length)continue;const y=G(x,z,W.raw(x,z)+1.5);for(let k=0;k<4;k++){const a=k*Math.PI/2,sx=Math.sin(a),sz=Math.cos(a);let yy=y,n=0,bad=0,run=0;for(let d=.1;d<9;d+=.1){const v=G(x+sx*d,z+sz*d,yy+.4),u=v-yy;if(u>.34||u<-.05){bad=1;break}if(u>.09)n++;if(!free(x+sx*d,z+sz*d,v)){bad=1;break}yy=v}if(!bad&&n>8)put('steps',-n,{x,z,a,rise:yy-y})}}}
+ return best}).catch(e=>({err:e.message}));L(JSON.stringify(spots));if(spots.err){process.exit(1)}
+const F=(n,at,pre,act,nf,st=2)=>({n,at,pre,act,nf,st});
+const SC=[];for(const [k,j] of [['flat','平地'],['slope','坂'],['steps','石段'],['sand','砂']]){SC.push(F('歩く_'+j,k,'I.my=.5;I.run=0','',14,4),F('走る_'+j,k,'I.my=1;I.run=1','',14,2))}
+SC.push(F('三連','flat','','if(k===2||k===30||k===60)g.want("atk")',46),F('転がり後の斬り','flat','I.my=1','if(k===1)g.want("roll");if(k===34)g.want("atk")',40),F('止まる','flat','I.my=1;I.run=1','if(k>=2){I.my=0;I.run=0}',24),F('滑空から着地','flat','','GL(k)',70,3));
+for(const c of SC){if(only&&!only.some(o=>c.n.includes(o)))continue;const q=spots[c.at];if(!q){L('場所なし',c.at);continue}
+ const r=await p.evaluate(async([c,q])=>{const g=__g,W=g.W,P=g.P,I=g.IN;await Promise.race([W.ready(q.x,q.z),new Promise(r=>setTimeout(r,25000))]);window.RS=()=>{P.pos.set(q.x,W.ground(q.x,q.z,W.raw(q.x,q.z)+1.5),q.z);P.face=q.a;P.cl=null;P.c=null;P.cn='';P.q=null;P.sp=0;P.inAir=0;P.gl=null;P.hp=100;P.stm=100;P.cape.first=true;I.mx=I.my=I.run=0;g.lock=null;g.cam.yaw=q.a;g.cam.f=null};
+  window.QA=q.a;window.STP=(n,f)=>{for(let i=0;i<n;i++){f&&f(CNT);CNT++;g.foes.forEach(f=>{f.pos.y=-400});P.stm=Math.max(P.stm,70);P.hp=100;g.cam.yaw=QA;S0(1/60)}};
+  window.GL=k=>{if(k===0){P.pos.y+=9;P.inAir=1;P.yv=0}if(k===8)g.want('roll');I.my=1;I.run=1};
+  window.CNT=0;RS();for(let i=0;i<40;i++){STP(2);await new Promise(r=>setTimeout(r,25))}RS();STP(20);eval(c.pre);STP(c.n.startsWith('走')||c.n.startsWith('歩')?46:60);window.CNT=0;window.ACT=new Function('k','g','I','P',c.act);return P.pos.toArray().map(v=>+v.toFixed(1)).join()+' '+W.areaName(P.pos)},[c,q]).catch(e=>'ERR '+e.message.slice(0,300));L(c.n,r);if(r.startsWith('ERR'))continue;
+ const st=[];for(let f=0;f<c.nf;f++){const u=await p.evaluate(n=>{const g=__g,P=g.P;STP(n,k=>ACT(k,g,g.IN,P));for(let i=0;i<1;i++){R0(P.pos,n/60);g.R.r.getContext().finish()}document.querySelectorAll('body > *:not(canvas)').forEach(e=>{if(!e.querySelector('canvas'))e.style.opacity=0});return (P.gl?'飛':P.inAir?'空':P.cn||'-')+(P.sp||0).toFixed(1)},c.st).catch(e=>'ERR '+e.message.slice(0,200));st.push(u);if(u.startsWith('ERR')){L(u);break}await p.screenshot({path:`${out}/${c.n}_${String(f).padStart(2,'0')}.jpg`,type:'jpeg',quality:88})}L(c.n,st.join(' '))}
+L('済み');await b.close();s.close();process.exit(0)});

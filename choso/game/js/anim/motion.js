@@ -92,7 +92,7 @@ export function motion(f, o = {}) {
       const hh = hipJ(m, v()), ax = v(1, 0, 0).applyQuaternion(m.q); ax.y = 0; ax.normalize(); const q0 = m.q.clone(), max = m.T.z > hh.z + .05 ? 0 : m.on && !m.st ? .85 : .25, put = a => { m.q.copy(q0).premultiply(tq.setFromAxisAngle(ax, a)); m.A.copy(off[m.to]).applyQuaternion(m.q).multiplyScalar(-1).add(m.T); return hh.distanceTo(m.A); };
       let a = 0, d = hh.distanceTo(m.A); for (let i = 0; i < 6 && d > R && a < max; i++) { a = Math.min(max, a + clamp((d - R) / .09, .02, .3)); d = put(a); } m.hr ??= 0; m.hr += (a - m.hr) * dmp(a > m.hr ? .018 : .035, dt); if (m.hr > .002) d = put(m.hr); else { m.q.copy(q0); d = put(0); }
       if (d > R && (m.on || m.st)) { const h = Math.hypot(hh.x - m.A.x, hh.z - m.A.z), y = h < R ? Math.sqrt(R * R - h * h) : .1; need = Math.max(need, Math.min(.3, hh.y - m.A.y - y)); } }
-    S.drop = need > S.drop ? lerp(S.drop, need, dmp(.012, dt)) : Math.max(need, S.drop * 2 ** (-dt / .06)); if (S.drop > .0005) WP[0].y -= S.drop;
+    S.drop = need > S.drop ? lerp(S.drop, need, dmp(.012, dt)) : Math.max(need, S.drop * 2 ** (-dt / .085)); if (S.drop > .0005) WP[0].y -= S.drop;
   }
   // ---- 剣と手 ----
   const RA = b.rest.R.d.clone().normalize(), RD = b.rest.R.d, basisH = (d, h, out) => { tv.copy(d).normalize(); const t3 = v().copy(h).addScaledVector(tv, -h.dot(tv)); if (t3.lengthSq() < 1e-5) t3.set(0, 0, 1).addScaledVector(tv, -tv.z); t3.normalize(); return out.setFromRotationMatrix(M4.makeBasis(tv.clone(), v().crossVectors(t3, tv), t3)); }, gripOff = v().copy(RD).multiplyScalar(.068).addScaledVector(b.rest.R.n, -.024);

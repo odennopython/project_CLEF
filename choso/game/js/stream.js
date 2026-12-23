@@ -1,10 +1,10 @@
 // 世界のデータの受け取りと、近くだけを「生きた」状態にする区画（256m）。
 // 実測で全域の置き物が約0.4MBしかないため、通信で流すのではなく最初に全部受け取り、当たり判定だけを近くで組み立てる
-import { THREE } from './engine.js';
+import { THREE, compOK } from './engine.js';
 export const TILE = 256, HALF = 2560, NT = 20, CELL = 8;
 export async function loadWorld(base = 'assets/world/') {
   const w = new Worker(new URL('./stream-worker.js', import.meta.url)); const abs = new URL(base, location.href).href;
-  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { let far, eco; const fp = new Promise(r => far = r), ep = new Promise(r => eco = r); w.onmessage = ({ data: e }) => { if ('eco' in e) eco(e.eco ? e : null); else if ('hlod' in e) { w.terminate(); far(e.hlod); } else if (e.err) { w.terminate(); far(null); eco(null); ng(Error(e.err)); } else ok(Object.assign(e, { eco: ep, far: () => { w.postMessage({ go: 1 }); return fp; } })); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs }); })]);
+  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { let far, eco; const fp = new Promise(r => far = r), ep = new Promise(r => eco = r); w.onmessage = ({ data: e }) => { if ('eco' in e) eco(e.eco ? e : null); else if ('hlod' in e) { w.terminate(); far(e.hlod); } else if (e.err) { w.terminate(); far(null); eco(null); ng(Error(e.err)); } else ok(Object.assign(e, { eco: ep, far: () => { w.postMessage({ go: 1 }); return fp; } })); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs, comp: compOK() }); })]);
   return Object.assign(d, { idx });
 }
 // 当たりと歩ける面を 8m の格子に入れる。区画ごとにまとめて消せる
