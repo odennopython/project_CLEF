@@ -8,7 +8,7 @@ export { THREE };
 export const SUN = new THREE.Vector3(.656, .375, -.656).normalize();
 const V = v => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
 // 全ての材質が同じ値を見る：焼いた影・中くらいの影・灯り・水位・霧の底
-export const G = { uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uAir: { value: new THREE.Vector4(0, 0, .47, 0) } };
+export const G = { uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uAir: { value: new THREE.Vector4(0, 0, .47, 0) }, uNz: { value: null } };
 
 // 空と霧と水面が同じ式を使うので、境目がつながる。格子は256で折り返す（世界の端で乱数の小数が尽きるため）
 export const ATMOS = /* glsl */`
@@ -41,14 +41,14 @@ float cloudSun(vec3 w){ return 1.-.90*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
 float slab(float y0,float dy,float L,float k){ float t=dy*k; return exp(-max(y0,-60.)*k)*(abs(t)<1e-5?L:(1.-exp(-clamp(L*t,-30.,30.)))/t); }
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float y=cameraPosition.y, a=fogDensity;
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
-  float R=slab(y,d.y,L,1./520.)*a*.50, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
+  float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1;   // 靄の帯
   float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00019; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
   vec3 T=exp(-(R*vec3(.74,1.,1.36)+vec3(M+J+far)));
   // 散った光：日の側は暖かく、反対の側は空の青。遠いほど地平の色へ
   vec3 sky=mix(vec3(.268,.308,.352),vec3(.44,.395,.345),s*s), sunc=vec3(1.,.70,.42), hz=atmos(normalize(vec3(d.x,max(d.y,.015),d.z)));
   float sh=1.; if(L>60.){ vec3 e=r*min(1.,1100./L); sh=.5*(cloudSun(cameraPosition+e*.28)+cloudSun(cameraPosition+e*.75)); }
-  float mie=(pow(s,2.5)*.16+pow(s,9.)*.42)*(.25+.75*sh);
+  float mie=(pow(s,2.5)*.095+pow(s,9.)*.27)*(.25+.75*sh);
   vec3 S=mix(sky*(.62+.38*sh),hz*.95,smoothstep(300.,2400.,L)); S+=sunc*mie;
   return c*T+S*(1.-T); }`;
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vFogW; uniform vec3 fogColor; uniform float fogDensity; uniform vec4 uLow,uAir;\n${ATMOS}\n${FOG}
@@ -104,16 +104,27 @@ export class Renderer {
   }
   _sky() {
     this.time = { value: 0 };
-    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: this.time },
+    { // 乱数の格子（ATMOS の h21）を 256 四方の画像に一度だけ焼く。雲がこれを引く
+      const T = new THREE.WebGLRenderTarget(256, 256, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, fog: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `${ATMOS} void main(){ gl_FragColor=vec4(vec3(h21(floor(gl_FragCoord.xy))),1.); }` })), sc = new THREE.Scene(); q.frustumCulled = false; sc.add(q); this.r.setRenderTarget(T); this.r.render(sc, new THREE.Camera()); this.r.setRenderTarget(null); G.uNz.value = T.texture; q.geometry.dispose(); q.material.dispose(); }
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: this.time, uAir: G.uAir, uNz: G.uNz },
       vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-      fragmentShader: `varying vec3 d; uniform float t; ${ATMOS}
+      fragmentShader: `varying vec3 d; uniform float t; uniform vec4 uAir; ${ATMOS}
+      // 地面に影を落としている雲そのもの。cloudAt と同じ場所・同じ風。底は平ら、上はもこもこ。日の側の縁が光り、遠い雲は空気へ溶ける
+      uniform sampler2D uNz; float tn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return texture2D(uNz,(i+f+.5)/256.).r; }   // vn と同じ値を、焼いた格子1枚から引く
+      float cf(vec2 q,float fine){ float a=tn(q)*.66+tn(q*2.7+7.)*.34; a+=(tn(q*6.+3.)-.5)*.22+(tn(q*14.-5.)-.5)*.13; if(fine>0.) a+=((tn(q*33.+9.)-.5)*.075+(tn(q*79.)-.5)*.04)*fine; return a-uAir.z; }
+      vec4 clouds(vec3 n,float s,vec3 hz){ float L=(420.-min(cameraPosition.y,380.))/n.y; if(L>16000.) return vec4(0.); vec2 q=(cameraPosition.xz+n.xz*L)*.0029+uAir.xy, sd=normalize(SUN.xz)*.0029; float fine=1.-smoothstep(2500.,7000.,L);
+        float a=cf(q,fine), A=smoothstep(-.005,.17,a); A*=A*(1.6-.6*A); if(A<.004) return vec4(0.);
+        float b=cf(q+sd*70.,fine*.5), e=cf(q+sd*190.,0.), thick=smoothstep(.06,.40,a), li=clamp(.50+(a-b)*5.4+(a-e)*1.7,0.,1.)*(1.-.68*thick);   // 日の側の面が明るく、厚い芯と底は暗い
+        vec3 c=mix(vec3(.118,.142,.184),mix(vec3(1.02,.97,.91),vec3(1.70,1.12,.66),pow(s,3.)),li); c+=vec3(2.1,1.25,.62)*pow(s,9.)*(1.-A)*A*3.;   // 縁が光る
+        return vec4(mix(hz,c,exp(-L*.00021)),A*mix(.97,.80,smoothstep(3000.,12000.,L))); }
       float fb(vec2 p){ float a=.5,r=0.; for(int i=0;i<5;i++){ r+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return r; }
       void main(){ vec3 n=normalize(d); vec3 c=atmos(n); float s=max(dot(n,SUN),0.);
         if(n.y>.005){ vec2 p=n.xz/(n.y+.13); vec2 q=p*.9+vec2(t*.004,t*.002); float w=fb(q*.7+3.); float f=fb(q*vec2(1.,1.5)+w*1.3); float g=fb((q+SUN.xz*.10)*vec2(1.,1.5)+w*1.3);
           float cov=smoothstep(.38,.72,f); float lit=clamp((f-g)*3.2+.35,0.,1.);
           vec3 dark=mix(vec3(.105,.135,.180),vec3(.20,.145,.125),pow(s,3.)), li=mix(vec3(.46,.47,.50),vec3(1.65,1.02,.58),pow(s,2.)); vec3 cl=mix(dark,li,lit*(.42+.58*(1.-cov))); cl+=vec3(1.5,.9,.5)*pow(s,14.)*(1.-cov)*.8;
-          c=mix(c,cl,cov*.93*smoothstep(.005,.16,n.y)); }
-        c+=vec3(7.,4.2,2.)*smoothstep(.99925,.9997,s)*smoothstep(.0,.05,n.y);
+          c=mix(c,cl,cov*.60*smoothstep(.005,.16,n.y)); }
+        float A=0.; if(n.y>.022){ vec4 k=clouds(n,s,c); float f=smoothstep(.022,.075,n.y); A=k.a*f; c=mix(c,k.rgb,A); }
+        c+=vec3(7.,4.2,2.)*smoothstep(.99925,.9997,s)*smoothstep(.0,.05,n.y)*(1.-A);
         gl_FragColor=vec4(c,1.); }` });
     const s = this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = 5; this.scene.add(s);
     const pm = new THREE.PMREMGenerator(this.r), es = new THREE.Scene(); const s2 = new THREE.Mesh(s.geometry, m.clone()); s2.material.vertexShader = `varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`; s2.material.uniforms.t = this.time;
