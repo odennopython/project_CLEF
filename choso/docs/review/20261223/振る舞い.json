@@ -1,0 +1,200 @@
+{
+ "回復の杯": {
+  "前": 30,
+  "後": 75,
+  "杯": [
+   4,
+   3
+  ],
+  "戻り始め秒": 0.63,
+  "戻り終わり秒": 1.12
+ },
+ "杯が空のとき": {
+  "動作": "empty"
+ },
+ "持久切れの前転": {
+  "前転した": false,
+  "札": 0
+ },
+ "敵 spear（設計 98 体）": {
+  "拠点": "ashi_kuchi",
+  "出た数": 1,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 archer（設計 62 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 12,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 axe（設計 157 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 12,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 diver（設計 51 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 12,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 monk（設計 25 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 12,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 elite（設計 26 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 12,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 knight（設計 51 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 12,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 boss_yaso（設計 1 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 12,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 giant（設計 8 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 hound（設計 91 体）": "出てこない ashi_inu,ashi_inu",
+ "敵 boss_kagura（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_teshoku（設計 17 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_mizukagami（設計 1 体）": {
+  "拠点": "oto_naien",
+  "出た数": 5,
+  "種類": [
+   "knight",
+   "monk",
+   "spear",
+   "giant"
+  ]
+ },
+ "敵 oto_niwashi（設計 8 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_okeinu（設計 17 体）": {
+  "拠点": "oto_r_q3",
+  "出た数": 3,
+  "種類": [
+   "spear",
+   "giant"
+  ]
+ },
+ "敵 oto_shasei（設計 6 体）": {
+  "拠点": "oto_r_qb",
+  "出た数": 3,
+  "種類": [
+   "knight",
+   "archer"
+  ]
+ },
+ "敵 boss_oto_shitahime（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_kokumori（設計 1 体）": {
+  "拠点": "oto_boss_koku",
+  "出た数": 1,
+  "種類": [
+   "knight"
+  ]
+ },
+ "敵 oto_shumoku（設計 4 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_kagomori（設計 10 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_bunrei（設計 15 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_hakarite（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_katsugite（設計 9 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_tomori（設計 12 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_sakasa（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_somete（設計 15 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_kamaban（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_tsuchimori（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_suikatsugi（設計 9 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_mizukatsugi（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 oto_ishiku（設計 8 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 boss_oto_igatamori（設計 1 体）": "出てこない oto_n_foundry",
+ "敵 boss_oto_narisokone（設計 1 体）": "出てこない oto_n_foundry",
+ "敵 boss_oto_ishikudaki（設計 1 体）": "出てこない oto_n_quarry",
+ "敵 boss_oto_migakare（設計 1 体）": "出てこない oto_n_quarry",
+ "敵 oto_tsuji（設計 3 体）": "出てこない oto_n_court,oto_n_court",
+ "敵 boss_oto_hanjite（設計 1 体）": "出てこない oto_n_court",
+ "敵 boss_oto_hikoku（設計 1 体）": "出てこない oto_n_court",
+ "敵 oto_menya（設計 3 体）": "出てこない oto_n_theatre,oto_n_theatre",
+ "敵 boss_oto_menzoroe（設計 1 体）": "出てこない oto_n_theatre",
+ "敵 boss_oto_kuroko（設計 1 体）": "出てこない oto_n_theatre",
+ "敵 boss_oto_dokumi（設計 1 体）": "出てこない oto_n_garden",
+ "敵 boss_oto_mizuyari（設計 1 体）": "出てこない oto_n_garden",
+ "敵 boss_oto_honeban（設計 1 体）": "出てこない oto_n_crypt",
+ "敵 boss_oto_nayose（設計 1 体）": "出てこない oto_n_crypt",
+ "敵 boss_oto_sokosarai（設計 1 体）": "出てこない oto_n_cistern",
+ "敵 boss_oto_minamo（設計 1 体）": "出てこない oto_n_cistern",
+ "敵 boss_oto_hyoro（設計 1 体）": "出てこない oto_n_granary",
+ "敵 boss_oto_rouban（設計 1 体）": "出てこない oto_n_prison",
+ "敵 boss_oto_shujin（設計 1 体）": "出てこない oto_n_prison",
+ "敵 boss_oto_funadaiku（設計 1 体）": "出てこない oto_n_shipyard",
+ "敵 boss_oto_senshu（設計 1 体）": "出てこない oto_n_shipyard",
+ "敵 boss_oto_shironuno（設計 1 体）": "出てこない oto_n_hospice",
+ "敵 boss_oto_netsugyou（設計 1 体）": "出てこない oto_n_hospice",
+ "敵 boss_oldrek（設計 1 体）": {
+  "拠点": "shima_cathedral",
+  "出た数": 5,
+  "種類": [
+   "spear",
+   "axe",
+   "elite",
+   "boss_oldrek"
+  ]
+ },
+ "敵 boss_salt（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "斬った相手以外は動き続けるか": {
+  "普段": [
+   false,
+   false
+  ],
+  "当たった方": false,
+  "他": false
+ },
+ "死から復帰まで（触れない）": {
+  "秒": 2.48
+ }
+}
