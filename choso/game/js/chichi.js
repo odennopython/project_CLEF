@@ -18,7 +18,7 @@ export function install(E) {
     close(); const [x, z, a] = J.at, F = v(Math.sin(a), 0, Math.cos(a)), X = v(F.z, 0, -F.x), y = gy(x - F.x * .6, z - F.z * .6, f.pos.y + 1); D = { shells: [], x, z, a, F, X, y, p: v(x, y + 1.2, z), due: [], said: 0, n: NAILS, pegs: [], f, st: 'work', t: 0, ctx };
     // 遊び手が後で抜く釘：腰と肩の高さに、頭の浮いた太い釘が二本。最後の一本は父の打っていた所
     for (let i = 0; i < NAILS + 1; i++) { const m = mesh(E.G.nail, E.MT.prop); m.scale.setScalar(1.6); m.quaternion.setFromUnitVectors(UP, F); m.position.copy(D.p).addScaledVector(X, [-.34, .36, 0][i]).addScaledVector(UP, [.34, -.28, .06][i]).addScaledVector(F, -.045); ctx.R.scene.add(m); D.pegs.push(m); }
-    const q = J.pile ?? [x - F.x * .52 + X.x * .62, z - F.z * .52 + X.z * .62]; D.pile = { x: q[0], z: q[1], n: 16, m: [] }; for (let i = 0; i < 16; i++) { const m = mesh(E.G.nail, E.MT.prop), r = rnd(0, .16), t = rnd(0, 6.28); m.position.set(q[0] + Math.sin(t) * r, gy(q[0], q[1], y + .5) + .008 + .012 * Math.max(0, 1 - r / .1) * rnd(0, 2), q[1] + Math.cos(t) * r); m.rotation.set(Math.PI / 2 + rnd(-.15, .15), 0, rnd(0, 6.28)); ctx.R.scene.add(m); D.pile.m.push(m); }
+    const q = J.pile ?? [x - F.x * .52 + X.x * .62, z - F.z * .52 + X.z * .62]; D.pile = { x: q[0], z: q[1], n: 34, m: [] }; for (let i = 0; i < 34; i++) { const m = mesh(E.G.nail, E.MT.prop), r = .20 * Math.random() ** .8, t = rnd(0, 6.28); m.position.set(q[0] + Math.sin(t) * r, gy(q[0], q[1], y + .5) + .010 + .055 * Math.max(0, 1 - r / .17) * rnd(.3, 1), q[1] + Math.cos(t) * r); m.rotation.set(Math.PI / 2 + rnd(-.3, .3), 0, rnd(0, 6.28)); m.scale.setScalar(rnd(1.3, 1.7)); ctx.R.scene.add(m); D.pile.m.push(m); }
     const at = v(x, y, z).addScaledVector(F, -.55); D.uses = [
       { x: at.x, z: at.z, r: 1.25, s: '戸を叩く', ok: () => D && D.st !== 'open' && D.st !== 'still' && D.st !== 'last' && !(ctx.T < (D.wait ?? 0)) && facing(ctx), f: () => E.DOORS.knock(ctx, D, () => { answer(ctx.T, 2.3); if (!D.f.dead && ctx.near(D.f, ctx.P) < 12 && D.st === 'work') D.f.hark = ctx.T + 7; }) },
       { x: at.x, z: at.z, r: 1.35, s: '釘を抜く', ok: () => D && D.st === 'still' && D.n > 0 && !D.pull, f: () => { turnP(ctx); ctx.P.play('pl_pull'); D.pull = ctx.T + MF.pl_pull.out; } }]; ctx.uses = (ctx.uses ?? []).filter(u => !u.chichi); for (const u of D.uses) { u.chichi = 1; ctx.uses.push(u); }
@@ -49,7 +49,7 @@ export function install(E) {
     if (D.pile.n && !P.dead) { const q = D.pile, d = Math.hypot(P.pos.x - q.x, P.pos.z - q.z), sp = Math.hypot(P.vx ?? 0, P.vz ?? 0), h = P.c?.hit; if (d < .55 && sp > 1.4) scatter(ctx, P.pos); else if (h && P.t > h[0] && P.t < h[1] && Math.hypot(P.body.tip.x - q.x, P.body.tip.z - q.z) < .6 && P.body.tip.y < D.y + .7) scatter(ctx, P.pos); }
     // 力で倒した後：数秒の静けさ。それから、内側から弱く三度
     if (D.shells.some(m => m.gone8 && T > m.gone8)) D.shells = D.shells.filter(m => { if (!(m.gone8 && T > m.gone8)) return true; m.removeFromParent(); return false; });
-    if (f.dead && !f.laid && !D.after) { crack(f, ctx, 1); D.after = 1; D.due = []; answer(T, 5.2, 1); }
+    if (f.dead && !f.laid && !D.after) { crack(f, ctx, 1); for (const m of D.shells) if (m.gone8) m.gone8 = Math.min(m.gone8, T + 4.5); D.after = 1; D.due = []; answer(T, 5.2, 1); }
     if (D.tide) tide(dt, ctx);
   }
   function hear(f, ctx) { D.st = 'heard'; D.due = []; f.aggro = 0; f.sus = 0; f.gaze = null; f.comb = []; f.open = 0; f.peace = 1; f.play('jd_hear'); tell(f, ctx, 'breath/spent', -2); ctx.WHO?.know(ID); }

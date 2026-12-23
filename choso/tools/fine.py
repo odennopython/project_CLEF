@@ -4,18 +4,18 @@ npz の中身
   x0,z0 float            左上の世界座標（0.5 の倍数）
   step  float            0.5
   w     float32 [nz,nx]  任意。混ぜる重み 0〜1（1 で h そのまま）。無ければ、縁の 3m で自動になだらかにする
-  kind  uint8  [nz,nx]   任意。設計の番号：0 触っていない 1 道 2 広場・庭 3 沢 4 建物の床 5 石垣の面 6 岩肌 7 泥 8 畑 9 草 10 石畳 11 貝殻 12 灰
+  kind  uint8  [nz,nx]   任意。設計の番号：0 触っていない 1 道 2 広場・庭 3 沢 4 建物の床 5 石垣の面 6 岩肌 7 泥 8 畑 9 草 10 石畳 11 貝殻 12 灰 13 砂（急な面は砂の壁になる）
   wet   uint8  [nz,nx]   任意。濡れ 0〜255（200 以上で平らなら水溜まり）
 縁は全域地形へなだらかに合わせる（書く側は縁を気にしなくてよい）。0.5m で 1m 以上の段は、側面が石積み（kind=5）か土に見える"""
 import numpy as np, glob, os, zlib
-CODE={0:'地方まかせ',1:'石垣・石積み',2:'踏み固めた道',3:'石畳',4:'畑・耕した土',5:'溝・泥',6:'草',7:'岩肌',8:'貝殻の層',9:'灰・炭',10:'土間'}
-KIND=np.array([0,2,10,5,10,1,7,5,4,6,3,8,9],np.uint8); T=32; S=65; NC=160; H0=2560
+CODE={0:'地方まかせ',1:'石垣・石積み',2:'踏み固めた道',3:'石畳',4:'畑・耕した土',5:'溝・泥',6:'草',7:'岩肌',8:'貝殻の層',9:'灰・炭',10:'土間',11:'砂'}
+KIND=np.array([0,2,10,5,10,1,7,5,4,6,3,8,9,11],np.uint8); T=32; S=65; NC=160; H0=2560
 class Fine:
     def __init__(self,root,coarse,log=print,cliff=None):
         self.idx=np.zeros((NC,NC),np.uint16); self.t=[]; self.H=[]; self.M=[]; self.W=[]; self.coarse=coarse; self.names=[]; acc={}
-        for f in sorted(glob.glob(root+'/design/fine/*.npz')):
+        for f in sorted(glob.glob(os.environ.get('FINE_DIR',root+'/design/fine')+'/*.npz')):
             z=np.load(f); h=z['h'].astype(np.float64); st=float(z['step']); x0=float(z['x0']); z0=float(z['z0']); nz,nx=h.shape; name=os.path.basename(f)[:-4]
-            assert abs(st-.5)<1e-6,(name,'step は 0.5'); assert (x0*2)%1==0 and (z0*2)%1==0,(name,'x0,z0 は 0.5 の倍数'); m=KIND[np.clip(z['kind'],0,12)] if 'kind' in z else z['m'] if 'm' in z else np.zeros((nz,nx),np.uint8); w=z['wet'] if 'wet' in z else np.where((z['kind']==3)|(z['kind']==7),170,0).astype(np.uint8) if 'kind' in z else np.zeros((nz,nx),np.uint8)
+            assert abs(st-.5)<1e-6,(name,'step は 0.5'); assert (x0*2)%1==0 and (z0*2)%1==0,(name,'x0,z0 は 0.5 の倍数'); m=KIND[np.clip(z['kind'],0,13)] if 'kind' in z else z['m'] if 'm' in z else np.zeros((nz,nx),np.uint8); w=z['wet'] if 'wet' in z else np.where((z['kind']==3)|(z['kind']==7),170,0).astype(np.uint8) if 'kind' in z else np.zeros((nz,nx),np.uint8)
             ok=np.isfinite(h)
             from scipy.ndimage import distance_transform_edt
             d=distance_transform_edt(np.pad(ok,1))[1:-1,1:-1]*st; k=np.clip((d-st)/3,0,1); k=k*k*(3-2*k)

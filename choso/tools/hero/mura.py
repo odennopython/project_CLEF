@@ -7,18 +7,23 @@ from face import split1, sculpt
 WHO=os.environ.get('CHOSO_WHO','chichi')
 ST=dict(pad=.012,roll=.0028,etch=[.008],lames=4,seed=77,big=.92,flute=0)
 f3=lambda *a:np.array(a,np.float32)
-P_=dict(chichi=dict(slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
+P_=dict(haha=dict(slim=.22,sex='f',grip=(.0130,.0130),face=dict(gaunt=.55,age=.16,worry=.80,droop=.40,bag=.85,open=.0030,neck=.45,seed=9)),chichi=dict(grip=(.0165,.0100),pinch='L',slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
+import base as _base; _base.SEX[0]=P_.get('sex','m')
 CFG=dict(rust=.95,tarn=1.1,salt=.02,saltk=.85,wet=.7,water=.30,wool=f3(.040,.052,.066),woolf=f3(.120,.135,.140),linen=f3(.120,.108,.080),linenf=f3(.20,.185,.15),quilt=f3(.070,.060,.047),worry=1.,stubble=.8)
 def lbs(b,p,W):
     o=np.zeros_like(p)
     for i,nm in enumerate(b['names']):
         M,t=b['T'][nm]; k=W[:,i]>0; o[k]+=W[k,i:i+1]*(p[k]@M.T+t)
     return o
+def f2m(b):
+    """女の頭の座標 → 男の頭の座標（彫りと色の位置の決まりを共用する）"""
+    if _base.SEX[0]!='f': return np.eye(3),np.zeros(3)
+    a,f=_base.male(0),_base.raw(0)[0]; k=a[:,1]>1.47; X=np.c_[f[k],np.ones(k.sum())]; Z=np.linalg.lstsq(X,a[k],rcond=None)[0]; return Z[:3].T,Z[3]
 def head(K,b,tris_=3900):
     """顔・首・胸元：下地の座標で彫ってから、体と同じ姿勢へ動かす"""
-    v,q,W=b['v0'],b['q'],b['W']; G=merge_w(W,b['names']); ar=G[:,[i for i,x in enumerate(BONES) if x[:3] in('arm','for','han')]].sum(1); k=(v[:,1]>1.27)&(np.abs(v[:,0])<.135)&(ar<.5); x,qq,i=sub(v,q,k); x,qq,w=split1(x,qq,W[i]); p=sculpt(x,qq,P_['face']); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); x=lbs(b,p,w); G=merge_w(w,b['names']); x=_frail(x,G); x=x-normals(x,qq)*(.0055*ss(1.500,1.455,x[:,1])*ss(.045,.075,np.abs(x[:,0])-.35*np.maximum(x[:,1]-1.36,0)))[:,None]
-    organic(K,'face','flesh',x,qq,tris_,G,dens=2.1,angle=1.2); b['fv'],b['fq']=x,qq; M_,t=b['T']['head']; CFG['face']=(M_,t); CFG['kn']=[b['K'][f+n][j] for n in 'LR' for f in FN+('thumb',) for j in(0,1,2)]+[b['K']['wrist'+n]*.0+b['J']['fore'+n]+V(0,-.02,-.03) for n in 'LR']; CFG['eyes']=[]; CFG['gaze']=nz(M_@V(0,-.05,1)); b['H']=lambda *a:M_@V(*a)+t; b0=np.load(C+'body0.npz')['v']; cx=(b0[:,0].min()+b0[:,0].max())/2
-    for n in 'LR': e=np.load(C+f'eye{n}.npz'); ev=e['v'].astype(float); ev[:,0]-=cx; ev=ev@M_.T+t; c=(ev.min(0)+ev.max(0))/2; CFG['eyes'].append(c); organic(K,'eyeball'+n,'eyeball',ev,e['q'],190,np.eye(len(BONES))[[4]*len(ev)],dens=1.6,angle=1.4)
+    v,q,W=b['v0'],b['q'],b['W']; G=merge_w(W,b['names']); ar=G[:,[i for i,x in enumerate(BONES) if x[:3] in('arm','for','han')]].sum(1); k=(v[:,1]>1.27)&(np.abs(v[:,0])<.135)&(ar<.5); x,qq,i=sub(v,q,k); xm=_base.male(2)[i] if _base.SEX[0]!='f' else x+_base.f2v(x,_base.male(0)-_base.raw(0)[0]); x,qq,w,xm=split1(x,qq,W[i],xm); p=sculpt(x,qq,P_['face']) if _base.SEX[0]!='f' else x+(sculpt(xm,qq,P_['face'])-xm); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); x=lbs(b,p,w); G=merge_w(w,b['names']); x=_frail(x,G); x=x-normals(x,qq)*(.0055*ss(1.500,1.455,x[:,1])*ss(.045,.075,np.abs(x[:,0])-.35*np.maximum(x[:,1]-1.36,0)))[:,None]
+    organic(K,'face','flesh',x,qq,tris_,G,dens=2.1,angle=1.2); b['fv'],b['fq']=x,qq; M_,t=b['T']['head']; A_,o_=f2m(b); Ai=np.linalg.inv(A_); M_,t=M_@Ai,t-M_@Ai@o_; CFG['face']=(M_,t); H0=b['T']['head']; CFG['kn']=[b['K'][f+n][j] for n in 'LR' for f in FN+('thumb',) for j in(0,1,2)]+[b['K']['wrist'+n]*.0+b['J']['fore'+n]+V(0,-.02,-.03) for n in 'LR']; CFG['eyes']=[]; CFG['gaze']=nz(M_@V(0,-.05,1)); b['H']=lambda *a:M_@V(*a)+t; pf='f' if _base.SEX[0]=='f' else ''; b0=np.load(C+pf+'body0.npz')['v']; cx=(b0[:,0].min()+b0[:,0].max())/2
+    for n in 'LR': e=np.load(C+f'{pf}eye{n}.npz'); ev=e['v'].astype(float); ev[:,0]-=cx; ev=ev@H0[0].T+H0[1]; c=(ev.min(0)+ev.max(0))/2; CFG['eyes'].append(c); organic(K,'eyeball'+n,'eyeball',ev,e['q'],190,np.eye(len(BONES))[[4]*len(ev)],dens=1.6,angle=1.4)
 def nail(K,name,a,d,w,L=.060,part=None,r=.0023):
     a=np.asarray(a,float); d=nz(d); tube(K,name,'steel',[a,a+d*.0022,a+d*.0030,a+d*L*.5,a+d*L],lambda s:np.where(s<.045,.0042,r*(1-.55*s)),w,nl=6,nc=4,hc=8,caps=True,dens=1.3); 
     if part: K.last()['part']=part
@@ -26,17 +31,17 @@ def frail(b,k=1.):
     b['v']=_frail(b['v'],merge_w(b['W'],b['names']),k); return b
 def _frail(v,G,k=1.):
     w=G[:,[BONES.index(x) for x in('chest','spine','clavL','clavR')]].sum(1)*ss(1.10,1.24,v[:,1])*ss(1.50,1.42,v[:,1])*k; v=v.copy(); v[:,0]*=1-.085*w; v[:,2]=-.006+(v[:,2]+.006)*(1-.17*w); return v
-def limbs(K,b,T,sl=(.55,.50)):
+def limbs(K,b,T,sl=(.55,.50),leg=.36):
     v,q=b['v'],b['q']; G=merge_w(b['W'],b['names']); nm=b['names']; B=BONES.index; s1=smooth(v,q,8,.6); v=v+(v-s1)*.9
     for n,cut in(('L',sl[0]),('R',sl[1])):
         t,f=T['arm'+n].at(v); arm=G[:,B('arm'+n)]+G[:,B('fore'+n)]+G[:,B('hand'+n)]; k=(arm>.5)&(t>cut-.05); x,qq,i=sub(v,q,k); x=x+normals(x,qq)*(.00045*fbm(x,130,3,5))[:,None]; W=b['W'][i]; hd=W[:,[a for a,z in enumerate(nm) if z[-1]==n and (z[:-1]=='hand' or z[:-2] in FN+('thumb',))]].sum(1)>.5; kh=hd[qq].any(1)
         for nam,kk,tr,dn in((f'hand{n}',kh,1000,1.9),(f'armskin{n}',~kh,360,1.15)): u,j=np.unique(qq[kk],return_inverse=True); organic(K,nam,'flesh',x[u],j.reshape(-1,4),tr,G[i][u],dens=dn,angle=1.3)
-        k=(v[:,1]<.36)&((v[:,0]>0)==(n=='L')); x,qq,i=sub(v,q,k); organic(K,'foot'+n,'flesh',x,qq,480,G[i],dens=1.1,angle=1.3)
+        k=(v[:,1]<leg)&((v[:,0]>0)==(n=='L')); x,qq,i=sub(v,q,k); organic(K,'foot'+n,'flesh',x,qq,480,G[i],dens=1.1,angle=1.3)
 def clothes(K,b,T,sl=(.55,.50)):
     G=merge_w(b['W'],b['names']); B=BONES.index; vb,qb=b['v'],b['q']; sv=smooth(vb,qb,26); nr=nz(smooth(normals(sv,qb),qb,8)); tt,tf=T['tor'].at(sv); X,Y,Z_=sv.T; arm=G[:,[B('armL'),B('foreL'),B('armR'),B('foreR')]].sum(1); aR=G[:,B('armR')]+G[:,B('foreR')]; aL=G[:,B('armL')]+G[:,B('foreL')]; tR,fR=T['armR'].at(sv); tL,fL=T['armL'].at(sv)
     # 潮で固まった上着：左前の打ち合わせ、まくり上げた袖
     vn=.004+.078*ss(1.285,1.50,Y)**1.2; fc=np.minimum(Y-.985,1.535-.10*np.exp(-(np.hypot(X,Z_+.01)/.02)**2)-Y); fc=np.where((Z_>.0)&(Y>1.27),np.minimum(fc,(np.abs(X-.004)-vn)*.9),fc); fc=np.where(aL>.15,np.minimum(fc,(sl[0]-tL)*T['armL'].L),fc); fc=np.where(aR>.15,np.minimum(fc,(sl[1]-tR)*T['armR'].L),fc); fc=np.where((G[:,B('head')]>.35)|(G[:,B('handL')]+G[:,B('handR')]>.25),-.01,fc)
-    lap=(X-(.004-.085*ss(1.30,1.02,Y)))*(Z_>0)+(Z_<=0)*-.1; rd=1-np.abs(fbm(sv*V(1,.8,1),9,3,8)); cuff=g((sl[0]-.035-tL)*T['armL'].L,.016)*(aL>.3)+g((sl[1]-.035-tR)*T['armR'].L,.016)*(aR>.3); th=.0125+.026*g(Y-1.115,.075)*(aR+aL<.4)+.010*ss(1.44,1.30,Y)*ss(1.05,1.15,Y)*(aR+aL<.4)+.0048*rd+.0022*fbm(sv,26,3,3)+.0042*ss(-.002,.003,lap)*(Y<1.32)*(Z_>0)+.0075*cuff+.0045*np.sin(np.where(aR+aL>.4,(tR*(aR>.3)+tL*(aL>.3))*95+2*noise(sv,14,2),Y*60+3*noise(sv,9,4)))*np.where(aR+aL>.4,.8,g(Y-1.10,.06)); x,qq,_,GG=cut_iso(sv+nr*th[:,None],qb,fc,G); x,qq,GG=hemmed(x,qq,GG); ca=ss(1.425,1.32,x[:,1])*ss(.25,.17,np.abs(x[:,0]))*.92
+    lap=(X-(.004-.085*ss(1.30,1.02,Y)))*(Z_>0)+(Z_<=0)*-.1; rd=1-np.abs(fbm(sv*V(1,.8,1),9,3,8)); cuff=g((sl[0]-.035-tL)*T['armL'].L,.016)*(aL>.3)+g((sl[1]-.035-tR)*T['armR'].L,.016)*(aR>.3); th=.0125+.026*g(Y-1.115,.075)*(aR+aL<.4)+.010*ss(1.44,1.30,Y)*ss(1.05,1.15,Y)*(aR+aL<.4)+.0048*rd+.0022*fbm(sv,26,3,3)+.0042*ss(-.002,.003,lap)*(Y<1.32)*(Z_>0)+.0075*cuff+.0045*np.sin(np.where(aR+aL>.4,(tR*(aR>.3)+tL*(aL>.3))*95+2*noise(sv,14,2),Y*60+3*noise(sv,9,4)))*np.where(aR+aL>.4,.8,g(Y-1.10,.06)); x,qq,_,GG=cut_iso(sv+nr*th[:,None],qb,fc,G); x,qq,GG=hemmed(x,qq,GG); ca=ss(1.45,1.34,x[:,1])*ss(.27,.19,np.abs(x[:,0]))*.96
     for n in 'LR': m_=GG[:,B('arm'+n)]*ca; GG[:,B('chest')]+=m_; GG[:,B('arm'+n)]-=m_
     organic(K,'jack','wool',x,qq,2050,GG,angle=1.25,dens=1.15)
     # 襟：首の後ろから胸へ回る帯
@@ -65,17 +70,17 @@ def _near(b,P,ex=('hand','fore','head')):
     t,G=b['nr']; D,I=t.query(P,k=8); x=1/(D+.01); x/=x.sum(1,keepdims=True); return (G[I]*x[...,None]).sum(1)
 def belongings(K,b,T):
     tt=T['tor']; hp={'hips':1.}; hd={'head':1.}; f=np.linspace(0,2*np.pi,36,endpoint=False)
-    for i in range(2): strand_rope(K,f'rope{i}',tt.P(ty(1.045+.017*i+.006*np.sin(f*2+i)),f,.0290+.001*i),.0070,hp,nl=22,closed=True)
+    for i in range(2): strand_rope(K,f'rope{i}',tt.P(ty(1.045+.017*i+.006*np.sin(f*2+i)),f,.0290+.001*i),.0070,hp,nl=16,closed=True)
     # 釘袋：口の開いた革の袋に、釘が頭を出している
     c=tt.P(ty(.975),-58*D2,.052); n=nz((c-V(0,c[1],0))*V(1,0,1)); s=np.cross(V(0,1,0),n)
     def Pb(u,v): a=u*2*np.pi; y=.052-.135*np.minimum(v*1.16,1); r=.92-.18*g(v-.12,.10)+.14*g(v-.62,.30); cl=np.sqrt(np.clip(1-np.clip((v-.74)/.26,0,1)**2,0,1)); q=.004*np.sin(a*5+1)*ss(.45,.05,v); return c+s*((.050*np.cos(a)*r*cl)+q)[...,None]+n*((.031*np.sin(a)*r*cl))[...,None]+V(0,1,0)*(y-.010*ss(.7,1,v)*(1-cl))[...,None]
     h_=np.array(.3); e=1e-2; fl=np.dot(np.cross(Pb(h_+e,h_)-Pb(h_-e,h_),Pb(h_,h_+e)-Pb(h_,h_-e)),Pb(h_,h_)-c)<0; sheet(K,'bag','leather',Pb,15,8,hp,closed=True,rims=('v0',),flip=fl,roll=dict(v0=.0030),t=.0030,lip=.014,disp=lambda u,v,S,T_,X:.0012*fbm(X,55,3,4)+.0010*np.sin(u*2*np.pi*7)*g(v-.12,.08)); a=np.linspace(0,2*np.pi,16,endpoint=False); strand_rope(K,'bagcord',c+s*(np.cos(a)*.044)[:,None]+n*(np.sin(a)*.027)[:,None]+V(0,.034,0),.0026,hp,nl=12,closed=True)
     for j,x in enumerate((-.018,.0,.016)): strap(K,f'bagst{j}' ,np.array([c+s*x*1.6+V(0,.050,0)+n*(-.024),c+s*x*1.6+V(0,.085,0)+n*(-.026),c+s*x*1.6+V(0,.100,0)+n*(-.030)]),np.array([n]*3),.009,hp,nv=3,t=.0024,stitch=False) if j!=1 else None
     rg=np.random.default_rng(5)
-    for i in range(7): a=rg.uniform(0,6.28); r=rg.uniform(.1,.75); p=c+s*.034*r*np.cos(a)+n*.018*r*np.sin(a)+V(0,.064+rg.uniform(-.006,.012),0); nail(K,f'bn{i}',p,V(0,-1,0)+rg.normal(0,.28,3)*V(1,0,1),hp); K.last()['drop']=1
+    for i in range(5): a=rg.uniform(0,6.28); r=rg.uniform(.1,.75); p=c+s*.034*r*np.cos(a)+n*.018*r*np.sin(a)+V(0,.064+rg.uniform(-.006,.012),0); nail(K,f'bn{i}',p,V(0,-1,0)+rg.normal(0,.28,3)*V(1,0,1),hp); K.last()['drop']=1
     # 濡れて貼りついた薄い髪：側頭と後ろ、頭頂へは数本だけ
     H=b['H']
-    for i in range(46):
+    for i in range(40):
         a=rg.uniform(1.10,3.10)*(1 if i%2 else -1); e0=rg.uniform(22,50)*D2; p=C0+V(np.sin(a)*np.cos(e0),np.sin(e0),np.cos(a)*np.cos(e0))*.125; weed(K,f'hair{i}',['face'],p,rg.uniform(.08,.19),rg.uniform(.0060,.0125),seed=160+i,out=(np.sin(a),.15,np.cos(a)),n=14,nl=5,twist=.18,mat='hair',stiff=True)
     for i in range(11): x=-.034+.0068*i; p=C0+V(x*1.2,.125,.050-.010*abs(i-5)*.5); weed(K,f'hairt{i}',['face'],p,rg.uniform(.07,.13),rg.uniform(.0035,.0065),seed=190+i,out=(x*8,.5,1.),n=12,nl=5,twist=.08,mat='hair',stiff=True)
     # 釘：左手に一本、口に三本
@@ -110,7 +115,7 @@ def shell(K,b,T):
             if i==0: d=np.maximum(d,-sl_)
             L.append(F.mesh(gaussian_filter(d,.62)))
         np.savez(key,**{f'v{i}':a for i,(a,_) in enumerate(L)},**{f'q{i}':a for i,(_,a) in enumerate(L)})
-    bn=('head','head','chest','chest','armR'); tr=(950,780,980,720,620)
+    bn=('head','head','chest','chest','armR'); tr=(740,590,720,530,470)
     for i,(v,q) in enumerate(L):
         W=np.zeros((len(v),len(BONES))); W[:,BONES.index(bn[i])]=1; organic(K,f'crust{i+1}','crust',v,q,tr[i],W,dens=1.05,angle=1.25); K.last()['part']=f'crust_{i+1}'
 def on_shell(K,b):
@@ -121,9 +126,9 @@ def on_shell(K,b):
     S={i:next(d for d in K.p if d['name']==f'crust{i}') for i in range(1,6)}; tr={i:cKDTree(S[i]['hv']) for i in S}; at=lambda i,p:S[i]['hv'][tr[i].query(p)[1]] # 殻の面の上の点
     col=lambda i,nm,p,ex,n,sz,sd,big: tag(i,lambda:colony(K,nm,[f'crust{i}'],at(i,p),ex,n,sz,seed=sd,big=big))
     e=b['H'](.033,1.571,.20); A=J['armR']
-    col(1,'cb1',e+V(-.075,.030,0),(.085,.075,.07),60,(.0055,.0290),61,.0165); col(1,'cb1b',e+V(-.01,-.085,0),(.06,.04,.05),30,(.0045,.0170),66,.0140); col(2,'cb2',V(.08,1.80,-.14),(.09,.09,.09),40,(.0060,.0280),62,.0175)
-    col(3,'cb3',V(-.16,1.60,-.30),(.12,.12,.10),64,(.0060,.0360),63,.0195); col(3,'cb3b',V(-.26,1.56,.10),(.08,.07,.09),34,(.0055,.0270),68,.0175); col(4,'cb4',V(.20,1.56,.12),(.09,.09,.09),44,(.0055,.0280),64,.0180); col(5,'cb5',A*.45+E*.55+V(-.08,.05,0),(.09,.12,.10),50,(.0055,.0290),65,.0180)
-    fb=E+(J['handR']-E)*.45; tag(5,lambda:colony(K,'cb6',['armskinR'],fb+V(-.03,.02,0),(.06,.10,.06),30,(.0050,.0200),seed=67,big=.0135)); ah=next(d for d in K.p if d['name']=='armskinR'); ah['hm'][:]=M['flesh'] # 落ちた後の腕には、輪の跡だけが残る
+    col(1,'cb1',e+V(-.075,.030,0),(.085,.075,.07),60,(.0055,.0290),61,.0190); col(1,'cb1b',e+V(-.01,-.085,0),(.06,.04,.05),30,(.0045,.0170),66,.0150); col(2,'cb2',V(.08,1.80,-.14),(.09,.09,.09),40,(.0060,.0280),62,.0205)
+    col(3,'cb3',V(-.16,1.60,-.30),(.12,.12,.10),64,(.0060,.0360),63,.0235); col(3,'cb3b',V(-.26,1.56,.10),(.08,.07,.09),34,(.0055,.0270),68,.0205); col(4,'cb4',V(.20,1.56,.12),(.09,.09,.09),44,(.0055,.0280),64,.0210); col(5,'cb5',A*.45+E*.55+V(-.08,.05,0),(.09,.12,.10),50,(.0055,.0290),65,.0210)
+    fb=E+(J['handR']-E)*.45; tag(5,lambda:colony(K,'cb6',['armskinR'],fb+V(-.03,.02,0),(.06,.10,.06),30,(.0050,.0200),seed=67,big=.0150)); ah=next(d for d in K.p if d['name']=='armskinR'); ah['hm'][:]=M['flesh'] # 落ちた後の腕には、輪の跡だけが残る
     rg=np.random.default_rng(12)
     for i,(c,p,l,w,o,k) in enumerate(((1,V(.055,1.86,.14),.30,.030,(.4,0,1),7),(1,V(-.10,1.84,.12),.26,.030,(-.5,0,1),5),(3,V(-.12,1.70,-.30),.36,.045,(0,0,-1),6),(3,V(-.26,1.66,-.08),.32,.035,(-1,0,0),5),(4,V(.13,1.62,-.20),.30,.035,(.2,0,-1),5),(4,V(.15,1.60,.12),.24,.028,(.5,0,1),4))): # 細く裂けた束
         for q in range(k): tag(c,lambda:weed(K,f'kb{i}_{q}',[f'crust{c}'],at(c,p+np.cross(V(0,1,0),nz(o))*w*rg.normal(0,.55)+V(0,rg.uniform(-.02,.02),0)),l*rg.uniform(.45,1.),rg.uniform(.0035,.0085),seed=300+i*10+q,out=o,n=14,nl=5,twist=.6,stiff=True))
@@ -140,11 +145,11 @@ def lines(K,S):
                 a=e
     bw={1:{'head':1.},2:{'head':1.},3:{'chest':1.},4:{'chest':1.},5:{'armR':1.}}
     def rope(p,w,m): n[0]+=1; strand_rope(K,f'cr{n[0]}',p,.0098,bw[w],nl=max(3,m//4))
-    def net(p,w,m): n[0]+=1; tube(K,f'cn{n[0]}','rope',p,.0021,bw[w],nl=max(3,m//3),nc=3,hc=8)
+    def net(p,w,m): n[0]+=1; tube(K,f'cn{n[0]}','rope',p,.0021,bw[w],nl=max(3,m//5),nc=3,hc=8)
     f=np.linspace(0,2*np.pi,72)
     for tl,ph,y in((.55,.6,.18),(-.35,2.2,-.18)): put(np.stack([np.sin(f),y+tl*np.sin(f+ph),np.cos(f)],1),.0098,rope,.05)
     u=np.linspace(0,1,26) # 右の肩から背へ掛かった網
-    for i in range(9): a=2.6+.26*i; put(np.stack([np.sin(a+1.1*u)*np.cos(1.0-1.5*u),np.sin(1.0-1.5*u),np.cos(a+1.1*u)*np.cos(1.0-1.5*u)],1),.0021,net); put(np.stack([np.sin(a+1.1-1.1*u)*np.cos(1.0-1.5*u),np.sin(1.0-1.5*u),np.cos(a+1.1-1.1*u)*np.cos(1.0-1.5*u)],1),.0021,net)
-VAR=None
+    for i in range(8): a=2.6+.29*i; put(np.stack([np.sin(a+1.1*u)*np.cos(1.0-1.5*u),np.sin(1.0-1.5*u),np.cos(a+1.1*u)*np.cos(1.0-1.5*u)],1),.0021,net); put(np.stack([np.sin(a+1.1-1.1*u)*np.cos(1.0-1.5*u),np.sin(1.0-1.5*u),np.cos(a+1.1-1.1*u)*np.cos(1.0-1.5*u)],1),.0021,net)
+VAR=None; PACK=True; TEX=2048; CFG['pack']=1
 def make():
     b=frail(pose_body(grip=(.0165,.0100),lv=2,slim=P_['slim'],pinch='L')); K=Kit(b['J']); T=tubes(b); K.var='ax'; head(K,b); limbs(K,b,T); print('体',flush=True); clothes(K,b,T); print('布',flush=True); belongings(K,b,T); comb(K); K.var='x'; shell(K,b,T); print('殻',flush=True); on_shell(K,b); K.var=None; K.cfg=CFG; return K

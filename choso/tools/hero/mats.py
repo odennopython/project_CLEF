@@ -79,13 +79,15 @@ def rope(p):
 def weed(p):
     common(p); v=nv(p.p,.05,1.3,51); col=mix(f3(.030,.036,.014),f3(.070,.046,.018),sm(-.8,1.2,p.mid+.4*v)); col=mix(col,f3(.115,.095,.035),sm(.05,.3,p.c2)*.5); col=mix(col,f3(.30,.29,.25),p.salt*.35); return col,.30+.10*np.abs(v)+.4*p.salt*.4,0*v,.00008*v,1-.2*p.cav
 def dark(p): n=len(p.s); return np.tile(f3(.0035,.0032,.003),(n,1)),np.full(n,.95,np.float32),np.zeros(n,np.float32),np.zeros(n,np.float32),np.full(n,.35,np.float32)
-def hair(p): common(p); s=nv(p.p,.03,1.,61,(1,.12,1)); return mix(f3(.035,.028,.020),f3(.10,.085,.065),sm(-.8,1.4,s)),.6+.1*s,0*s,.0002*s,1-.3*p.cav
+def hair(p):
+    common(p); s=nv(p.p,.03,1.,61,(1,.12,1)); q=np.stack([p.s*1.,p.t*.035,p.r[:,0]*3],-1).astype(np.float32); a=nv(q,.022,.9,62); b=nv(q,.060,1.3,63) # 房の中の、一本ずつの筋
+    lo_,hi_=(f3(.016,.0145,.0135),f3(.052,.046,.041)) if p.cfg.get('scalp') else (f3(.035,.028,.020),f3(.10,.085,.065)); return mix(lo_,hi_,sm(-1.,1.7,.6*s+.7*a+.4*b)),np.clip(.50+.10*a,.3,.8),0*s,.00030*a+.00022*b,1-.3*p.cav-.25*sm(.3,1.6,-a)
 def wood(p): return leather(p,f3(.09,.065,.04))
 def eye(p): common(p); v=nv(p.p,.012,1.4,71); col=mix(f3(.16,.13,.09),f3(.045,.030,.022),sm(-.6,1.2,v)); return mix(col,f3(.012,.008,.006),p.cav*.7),.22+.08*np.abs(v),0*v,.00006*v,1-.2*p.cav
 def flesh(p):
     """生きた人の肌：潮焼け、鼻と耳の赤み、目の下の隈、無精髭、割れた手。cfg['face']=(M,t) で下地の座標へ戻す"""
     common(p); P=p.p; w=p.n; hh=tri('leather_white','h',.075,P,w); hh=(hh-hh.mean())/(hh.std()+1e-6); d=lum(tri('fabric_leather_02','d',.16,P,w)); d=d/d.mean(); c=p.cfg; nm=p.name[p.part]
-    col=mix(f3(.225,.163,.130),f3(.148,.106,.086),sm(-.9,1.3,p.mid)); col=mix(col,f3(.165,.143,.135),sm(.1,1.6,p.big+.4*p.fin)*.60); col=col*np.clip(d,.6,1.5)[:,None]**.45; rough=.68+.05*p.gr
+    pl=c.get('pale',0.); col=mix(f3(.225,.163,.130),f3(.148,.106,.086),sm(-.9,1.3,p.mid)*(1-.6*pl)); col=mix(col,f3(.262,.205,.178),.55*pl); col=mix(col,f3(.165,.143,.135),sm(.1,1.6,p.big+.4*p.fin)*.60); col=col*np.clip(d,.6,1.5)[:,None]**.45; rough=.68+.05*p.gr
     red=np.zeros(len(P),np.float32); fc=nm=='face'
     if 'face' in c:
         M_,t_=c['face']; q=((P-t_.astype(np.float32))@np.linalg.inv(M_).T.astype(np.float32)); x,y,z=q.T; ax=np.abs(x); e=lambda a,b,rx,ry:np.exp(-((ax-a)/rx)**2-((y-b)/ry)**2)*(z>.03)*fc
@@ -93,9 +95,10 @@ def flesh(p):
         col=mix(col,col*f3(.62,.50,.56),bag*.85); col=mix(col,f3(.205,.098,.085),lip*.75); col=mix(col,f3(.215,.095,.082),lid*.50); rough=rough-.12*lip-.25*(e(0,1.562,.0065,.026)+.65*e(0,1.625,.034,.018))
         n1=nv(P,.026,.7,81,(1,1,1)); n2=nv(P,.010,.5,82); br=sm(1.532,1.512,y)*sm(1.405,1.445,y)*sm(-.005,.03,z)*sm(.075,.055,ax)*fc*(1-.9*lip); st=np.clip(br*(.42+.5*sm(.2,1.3,n1+.8*n2)),0,1); col=mix(col,mix(f3(.075,.070,.066),f3(.33,.32,.30),sm(.5,1.4,n2)),st*c.get('stubble',.8)); 
         yb=1.594+.0040*c.get('worry',1.)*(1-np.clip((ax-.010)/.03,0,1)*2.4); bm=np.exp(-((y-yb)/.0040)**2)*sm(.006,.012,ax)*sm(.054,.042,ax)*(z>.05)*fc; col=mix(col,mix(f3(.040,.035,.030),f3(.22,.21,.20),sm(.6,1.6,n1)),np.clip(bm*(.85+.6*sm(-.5,1,nv(P,.014,.6,83,(1,2.4,1)))),0,.95)); sc=sm(1.60,1.635,y+np.maximum(0,-z)*.55)*fc; col=mix(col,col*f3(.72,.74,.78),sc*.5)
+        if c.get('scalp'): hl=sm(-.004,.006,y-(1.632+.004*np.sin(x*190)-1.05*np.maximum(0,.062-z)+.25*np.maximum(0,ax-.030)))*sm(1.470,1.50,y)*fc*(1-sm(.076,.082,ax)*(np.abs(z-.0)<.04)*(y<1.60)); sg=nv(P,.020,1.,97,(1,.3,1)); col=mix(col,mix(f3(.018,.015,.012),f3(.050,.043,.036),sm(-.6,1.4,sg)),hl*.97); rough=mix(rough,.55,hl)
     
     if 'kn' in c: D_=cKDTree(np.array(c['kn'])).query(P,workers=3)[0].astype(np.float32); red=red+.60*np.exp(-(D_/.0125)**2)*(1-fc)
-    col=mix(col,f3(.245,.108,.088),np.clip(red,0,1)*.58); spots=sm(1.2,2.0,p.gr+.6*p.fin); col=mix(col,f3(.105,.058,.038),spots*.5); vein=np.exp(-(np.abs(nv(P,.12,1.5,23))/.05))*(1-fc)*sm(-.4,1,nv(P,.4,2.,24)); col=mix(col,f3(.13,.125,.135),vein*.35)
+    col=mix(col,f3(.245,.108,.088),np.clip(red,0,1)*.58); spots=sm(1.2,2.0,p.gr+.6*p.fin); col=mix(col,f3(.105,.058,.038),spots*.5*(1-.9*pl)); vein=np.exp(-(np.abs(nv(P,.12,1.5,23))/.05))*(1-fc)*sm(-.4,1,nv(P,.4,2.,24)); col=mix(col,f3(.13,.125,.135),vein*.35)
     hr=nm=='handR'; ck=np.exp(-np.abs(nv(P,.050,1.3,91))/.055)*sm(-.5,.7,nv(P,.09,1.5,92))*hr; col=mix(col,f3(.150,.018,.014),np.clip(ck*1.1,0,.95)); rough=rough-.18*ck; kn=np.isin(nm,('handL','handR','footL','footR')); col=mix(col,f3(.060,.045,.034),kn*sm(-.2,1.6,p.fin+.5*p.gr+1.2*p.cav)*.55)
     edge=sm(.12,.5,p.c2); col=mix(col,col*1.18,edge*.5); col=mix(col,f3(.060,.026,.020),p.cav*.60); sl=p.salt*c.get('saltk',.4)*(.10+.75*sm(.1,.9,p.cav)*sm(-.2,1.2,p.fin))*(1-.8*fc); col=mix(col,f3(.42,.40,.37),np.clip(sl,0,.5)); rough=rough+.2*sl
     return col,rough,0*rough,.00010*hh+.00004*p.gr-.00055*ck,1-.30*p.cav
@@ -109,6 +112,9 @@ def crust(p):
     """潮で固まった殻：塩の板が鱗のように重なり、割れ目に黒い湿りと錆が残る"""
     common(p); P=p.p; w=p.n; r1,e1,t1=plates(P,2600,3); r2,e2,t2=plates(P,24000,4); fine=nv(P,.030,.9,95); st=nv(P,.16,1.4,96,(1.6,.14,1.6)); l=lum(tri('leather_white','d',.12,P,w)); l=l/l.mean()
     col=mix(f3(.255,.240,.212),f3(.135,.122,.100),sm(-.9,1.3,.8*p.big+.5*p.mid+.7*st)); col=col*(.72+.42*r1+.20*r2)[:,None]*np.clip(l,.7,1.3)[:,None]; up=sm(.1,.9,w[:,1]); col=mix(col,f3(.40,.385,.355),up*sm(-.6,1.,p.fin)*.55); col=mix(col,f3(.44,.425,.395),sm(.10,.55,p.c2)*.55)
-    c1=sm(.0032,.0004,e1); c2=sm(.0012,.0002,e2)*.6; col=mix(col,f3(.045,.038,.029),np.clip(c1*.75+c2*.45,0,.85)); col=mix(col,f3(.155,.068,.030),sm(.6,1.7,st+.6*p.fin+.5*c1)*.50); col=mix(col,f3(.052,.056,.034),sm(.5,1.7,-p.mid+.6*st-.5*up)*.50); col=mix(col,f3(.040,.036,.029),p.cav*.55); wet=sm(.2,1.4,-p.mid+.4*p.big)
+    c1=sm(.0032,.0004,e1); c2=sm(.0012,.0002,e2)*.6
+    if p.cfg.get('scalp'): # 顔の幕：塩の下に、髪の筋がまだ見える
+        vl=np.isin(p.name[p.part],('crust1','crust2')); hs=nv(P,.055,1.1,98,(1,.05,1)); col=mix(col,f3(.030,.026,.023),vl*np.clip(sm(-.15,1.1,hs+.5*p.cav-.5*sm(.05,.4,p.c2)),0,1)*.88)
+    col=mix(col,f3(.045,.038,.029),np.clip(c1*.75+c2*.45,0,.85)); col=mix(col,f3(.155,.068,.030),sm(.6,1.7,st+.6*p.fin+.5*c1)*.50); col=mix(col,f3(.052,.056,.034),sm(.5,1.7,-p.mid+.6*st-.5*up)*.50); col=mix(col,f3(.040,.036,.029),p.cav*.55); wet=sm(.2,1.4,-p.mid+.4*p.big)
     return col,.90-.30*wet*(1-up),0*fine,.0022*r1+.10*np.clip(t1,-.02,.02)+.0007*r2+.05*np.clip(t2,-.008,.008)+.00016*fine-.0009*c1,1-.4*p.cav-.25*c1
 MAT={n:globals()[n] for n in MATS}

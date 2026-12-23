@@ -22,8 +22,8 @@ class M:
                 k=len(P); P+=[A_,B_,C_]; N_+=[np.r_[nn,1.]]*3; I+=[k,k+1,k+2]
             g.append([m,a,len(I)-a])
         P=np.array(P,'f4'); assert len(P)<65535,len(P); N_=np.round(np.array(N_)*127).astype('i1'); b=P.tobytes()+N_.tobytes()+np.array(I,'u2').tobytes(); b+=b'\0'*((-len(b))%4); lo,hi=P.min(0),P.max(0)
-        return b,dict(f='kit/mura_box.bin',mat=g[0][0],v=len(P),i=len(I),o=o,r=round(float(np.linalg.norm(P,axis=1).max()),2),g=g),[round(float(v),2) for v in 2*np.maximum(abs(lo),abs(hi))]
-MODS={}; PUT=[]
+        return b,dict(f=KF,mat=g[0][0],v=len(P),i=len(I),o=o,r=round(float(np.linalg.norm(P,axis=1).max()),2),g=g),[round(float(v),2) for v in 2*np.maximum(abs(lo),abs(hi))]
+MODS={}; PUT=[]; KF='mura_box.bin'
 OPENH={'宿','抜けた若者の家','鐘直しの鍛冶','燻し小屋'}
 def DOORS(k,b):
     if k in('舟小屋','網小屋'): return []
@@ -33,6 +33,17 @@ def DOORS(k,b):
 def put(name,m,x,y,z,a=0.): MODS[name]=m; PUT.append((name,x,y,z,a))
 WM={'宿':'timber','長の家':'masonry','鐘直しの鍛冶':'masonry','舟小屋':'timber_tar','網小屋':'timber_grey','燻し小屋':'timber_tar','父の家':'stone','機を織る女':'timber_grey','魚を干す女':'timber_grey','抜けた若者の家':'timber'}
 RM_={'宿':'slate','長の家':'slate','鐘直しの鍛冶':'slate','父の家':'thatch','舟大工':'timber_grey','舟小屋':'timber_grey','燻し小屋':'timber_tar','網小屋':'timber_grey','機を織る女':'timber_grey','魚を干す女':'timber_grey'}
+def nails(m):
+    # 戸（局所 x=-2.0, z=-.1）の足もとに、曲がった釘が帯になって積もる。長さ16〜22cm の大釘。戸の幅だけは踏み分けられて薄い
+    g=np.random.default_rng(5); n=0
+    hill=lambda d,z: .46*math.exp(-(d/.42)**2)*(math.exp(-((z-1.15)/.62)**2)+.75*math.exp(-((z+1.3)/.5)**2)+.22)   # 戸の南（z=1.15）が高い
+    for zc,hw in((1.15,.75),(-1.3,.6)):
+        for k in range(7): f=1-k/7; m.box('iron',(-2.02-.55*f*.5,.44*(1-f)*(1 if zc>0 else .75)+.02,zc),(.55*f*.5+.05,.04,hw*f),.06*k)
+    while n<420:
+        d=abs(g.normal(0,.75)); z=g.uniform(-2.5,2.6); p=(math.exp(-((z-1.15)/.8)**2)+.8*math.exp(-((z+1.3)/.65)**2)+.35)*math.exp(-(d/1.3)**2)
+        if g.random()>p: continue
+        y=hill(d,z)+.02; a=g.uniform(0,6.28); l=g.uniform(.065,.10); t=g.normal(0,.35); x=-2.03-d; ca,sa=math.sin(a),math.cos(a); m.box('iron',(x,y,z),(.013,.013,l),a,rx=t); b2=a+g.choice([-1,1])*g.uniform(.5,1.3); e=np.array([x+ca*l,y-math.sin(t)*l,z+sa*l]); m.box('iron',(e[0]+math.sin(b2)*l*.8,e[1]+.012,e[2]+math.cos(b2)*l*.8),(.013,.013,l*.8),b2,rx=-t*.6); n+=1
+        if n%3==0: m.box('iron',(x-ca*l,y+.004,z-sa*l),(.032,.032,.010),a,rx=t)
 for i,(k,b) in enumerate(HOUSES.items()):
     m=M(); wm=WM.get(k,'stone'); rm=RM_.get(k,'thatch'); openf=k in('舟小屋','網小屋')
     for bi,q in enumerate(b['blocks']):
@@ -89,7 +100,7 @@ for i,(k,b) in enumerate(HOUSES.items()):
             wx=(px-t*1.75 if D[1] else px); wz=(pz if D[1] else pz-t*1.75)
             if (D[1] and abs(wx-q[0])<hx-.5) or (D[0] and abs(wz-q[1])<hz-.5): m.box('timber_tar',(wx,1.45,wz),(.34,.36,.06),ax); m.box('timber_grey',(wx+D[0]*.05,1.45,wz+D[1]*.05),(.42,.07,.04),ax,rz=.2*t)
     if q[5]>=2: [m.box('timber_tar',(q[0]+t*hx*.5,3.7,q[1]+hz+(.5 if k=='宿' else .03)),(.36,.42,.06)) for t in(-1,1)]
-    if k=='父の家': m.box('masonry',(1.3,2.8,-2.3),(.4,4.0,.4)); [m.box('timber_grey',(-2.15,.4+.27*t,-.1+.03*t),(.03,.09,.95+.08*math.sin(t*3)),0,rx=.25*math.sin(t*2.3+.5)) for t in range(7)]; [m.box('iron',(-2.35-.05*(t%7)*.9,.03+.02*(t%3),1.2+.07*(t%9)),(.012,.012,.09),t*1.3) for t in range(60)]; [m.box('timber',(.4+.95*t,.45,1.6),(.32-.05*t,.28-.05*t,1.0-.22*t)) for t in(-.6,.3,1.1)]
+    if k=='父の家': m.box('masonry',(1.3,2.8,-2.3),(.4,4.0,.4)); [m.box('timber_grey',(-2.15,.4+.27*t,-.1+.03*t),(.03,.09,.95+.08*math.sin(t*3)),0,rx=.25*math.sin(t*2.3+.5)) for t in range(7)]; nails(m); [m.box('timber',(.4+.95*t,.45,1.6),(.32-.05*t,.28-.05*t,1.0-.22*t)) for t in(-.6,.3,1.1)]
     if k=='魚を干す女':
         [m.box('timber',(-1.9+.32*n_,-2.5+.25*(n_+1)-.05,b['fd']/2+.62),(.17,.05,.55)) for n_ in range(10)]; m.box('timber',(1.8,-.08,b['fd']/2+.62),(.9,.06,.6)); [m.box('timber_tar',(x_,-1.3,b['fd']/2+1.1),(.08,1.3,.08)) for x_ in(1.0,2.6)]; vz=b['fd']/2+.62; m.plat+=[dict(x=-.46,z=vz,a=round(math.pi/2,4),w=.55,l=1.61,y0=-2.5,y1=0),dict(x=1.8,z=vz,a=0,w=.9,l=.6,y0=0,y1=0)]
         # 段の下はくぐれない。上る人には当たらないよう、当たりの上端は足より0.36m低い
@@ -108,7 +119,7 @@ def flights(k):
     for j in range(1,len(q)):
         if abs(q[j,2]-q[last,2])>=.2: out.append((last,j)); last=j
     return q,s_,out
-WOOD={'崖の足場'}
+WOOD={'崖の足場'}; WORN={'くぐり路地','裂け目の石段','東へ抜ける裂け目','狭い口','頂への石段'}
 for ki,k in enumerate(LANES):
     q,s_,fl=flights(k)
     if k in('舟揚げの坂','風の側の細道','堰から上る道'): continue
@@ -118,6 +129,7 @@ for ki,k in enumerate(LANES):
         o=q[F_[len(F_)//2][0]]; m=M(); mt='timber' if k in WOOD else 'stone'
         for a_,b_ in F_:
             A_,B_=q[a_],q[b_]; hi_=max(A_[2],B_[2]); an=math.atan2(B_[0]-A_[0],B_[1]-A_[1]); c_=(A_+B_)/2; L_=math.hypot(B_[0]-A_[0],B_[1]-A_[1]); m.box(mt,(c_[0]-o[0],hi_-o[2]-.16+.02,c_[1]-o[1]),((A_[3]/2+.04)*(1 if k not in WOOD else 1.25),.18 if k not in WOOD else .05,L_/2+.05),an)
+            if k in WORN: up_=1 if B_[2]>A_[2] else -1; e_=A_ if up_>0 else B_; W5=A_[3]/2*.86; [m.box('salt',(e_[0]-o[0]+math.cos(an)*W5*c5,hi_-o[2]+.041,e_[1]-o[1]-math.sin(an)*W5*c5),(W5*w5,.006,.022+.010*math.sin(a_*1.7+c5*9)),an+.03*math.sin(a_+c5*5)) for c5,w5 in((-.62+.1*math.sin(a_),.22),(-.05+.12*math.sin(a_*.7),.30),(.62+.08*math.sin(a_*1.3),.20)) if math.sin(a_*12.9+c5*40)<.72]
         put('mura_dan_%02d_%d'%(ki,ch//40),m,o[0],o[2],o[1])
 # ---- 塀・胸壁、橋、足場の柱、昇降籠の跡、旗竿、滝
 for wi,(nm,a,b,c,e,t,k) in enumerate(WALLS):
@@ -145,6 +157,23 @@ R_=lambda x,y,z:(x-MAST[0],y-MAST[2],z-MAST[1]); T_=(0,15.2,0)
 rope(T_,R_(-2.8,21.6,22.4),26,2.2,['dyed','linen','burlap']); rope(T_,R_(12.4,25.2,8.6),22,2.,['linen','dyed']); rope(T_,R_(-14.6,34.6,-1),12,.8,['linen','burlap']); rope(T_,R_(-10,26,13.6),12,.6)
 put('mura_hata',m,MAST[0],MAST[2],MAST[1])
 m=M(); [m.box('ice',(.35*math.sin(j*2.1),-j*1.0-.5,.1*math.sin(j)),(1.0+.25*math.sin(j*1.3),.56,.16),0.05*j) for j in range(19)]; put('mura_taki',m,17.0,47.7,-9.0)
+def kamado():
+    # 石の竈（口が二つ）と煙突と差し掛け。局所 +z が海、-z が広場
+    m=M(); col=lambda x,z,w,l,h: m.col.append(dict(x=x,z=z,a=0,w=w,l=l,h=h,b=-1))
+    m.box('masonry',(-.2,.5,-.75),(1.35,.55,.5)); m.box('stone',(-.2,1.09,-.78),(1.45,.06,.58)); m.box('masonry',(-.2,1.7,-.5),(1.05,.6,.34)); m.box('masonry',(-.2,3.4,-.42),(.42,1.6,.3)); m.box('stone',(-.2,5.03,-.42),(.52,.07,.4)); col(-.2,-.72,1.4,.58,2.3)
+    for x_ in(-.85,.45): m.box('timber_tar',(x_,.42,-1.262),(.3,.3,.012)); m.box('stone',(x_,.80,-1.27),(.42,.09,.04)); m.box('basalt',(x_,.06,-1.45),(.34,.05,.24))
+    for x_ in(-2.0,-.1,1.9): m.box('timber_tar',(x_,1.35,-1.75),(.075,1.35,.075)); m.col.append(dict(x=x_,z=-1.75,r=.1,h=2.7,b=-1)) if x_!=-.1 else None
+    m.box('timber_tar',(-.05,2.68,-1.75),(2.15,.08,.09)); [m.box('timber_tar',(x_,2.98,-.85),(.05,.06,1.05),0,rx=.32) for x_ in np.arange(-2.0,2.0,.5)]
+    [m.box('thatch' if j%3 else 'timber_grey',(-1.95+.3*j,3.07+.012*math.sin(j*2.7),-.87),(.145,.045,1.14),0,rx=.32) for j in range(14) if j not in(5,6,10)]
+    m.box('timber',(1.45,.42,-1.0),(.42,.05,.5)); [m.box('timber',(1.45+a_*.33,.2,-1.0+b_*.4),(.05,.2,.05)) for a_ in(-1,1) for b_ in(-1,1)]; col(1.45,-1.0,.42,.5,.45)
+    [m.box('timber',(-1.86+.05*math.sin(j),.09+.13*(j//4),-.95+.2*(j%4)),(.34,.06,.075),.08*math.sin(j*3)) for j in range(16)]; col(-1.86,-.65,.34,.45,.6)
+    [m.box('stone',(-1.3+.62*j,1.18+.05,-1.05),(.13,.09,.13),.3*j) for j in range(5) if j!=2]
+    put('mura_kamado',m,-1.45,18.5,27.72)
+kamado()
+def hari():
+    # 7の家の梁へ降りる板：広場の口（18.5）から、抜けた屋根の梁（17.0）へ
+    m=M(); [m.box('timber_grey',(-.36+.24*j,-1.45,1.05),(.105,.04,1.25),.02*math.sin(j*3)) for j in range(4)]; m.box('timber_tar',(0,-1.56,2.1),(.7,.08,.08)); m.box('timber_tar',(0,-1.56,.2),(.7,.08,.08)); m.plat.append(dict(x=0,z=1.05,a=0,w=.5,l=1.25,y0=-1.41,y1=-1.41)); put('mura_hari',m,-4.6,18.5,28.1)
+hari()
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../hama'); import hama as Hm
 def ship():
     sh=Hm.SHIP; roll=.19; cr,sr=math.cos(roll),math.sin(roll); hl=sh['L']/2; Ht=sh['H']
@@ -169,26 +198,57 @@ def ship():
         if j%9 in(4,) or j in(20,21,22,31,40): continue
         bar(A_,'timber_grey',pt(t,.74,-1,-.15),pt(t,.74,1,-.15),.2,.03)
     for i in range(6): v0,v1=i/6*1.0,(i+1)/6*1.0; P=[pt(-.98,v0,-1),pt(-.98,v0,1),pt(-.98,v1,1),pt(-.98,v1,-1)]; B_.quad('timber_tar',*P); B_.quad('timber_tar',*P[::-1])
+    # 砂の壁へ渡した、折れた舷側。隙間のある板の束で、曲がりの上の空をふさぐ
+    for si,(ds,hh) in enumerate(Hm.STRAKES):
+        g=np.random.default_rng(40+si); D_=M(); k=int(np.searchsorted(Hm.u,ds)); a_,b_=Hm.q[k-4,:2],Hm.q[k+4,:2]; t=(b_-a_)/np.hypot(*(b_-a_)); an=math.atan2(-t[1],t[0]); o=Hm.q[k,:3]; tl=.16*math.sin(si*2.1+.6)   # an：道に直角
+        N3=9
+        for j in range(N3):
+            if (j*5+si)%9 in(3,): continue
+            off=(j-(N3-1)/2)*.40; L_=3.5+.5*g.random()-(1.2 if (j+si)%4==0 else 0); sf=(-1 if (j+si)%8==0 else 1)*(1.0 if (j+si)%4==0 else 0); ya=.06*math.sin(j*1.9+si)
+            D_.box('timber_tar' if j%3 else 'timber_grey',(t[0]*off+math.sin(an+ya)*sf,hh+.10*math.sin(j*1.3)+tl*off,t[1]*off+math.cos(an+ya)*sf),(.175,.035,L_),an+ya,rx=.05*math.sin(j*2.2+si),rz=.10*math.sin(j*1.1))
+        for e in(-1.5,1.4): D_.box('timber_tar',(math.sin(an)*e,hh-.14,math.cos(an)*e),(.09,.11,1.9),math.atan2(t[0],t[1])+.05*e,rx=-tl)
+        put('mura_ita_%d'%si,D_,o[0],o[2],o[1])
     for n_,m_ in(('mura_fune_a',A_),('mura_fune_b',B_),('mura_fune_c',C_)): put(n_,m_,sh['x'],0,sh['z'],sh['a'])
 ship()
 KITONLY="kit" in sys.argv[2:]
 def main(W):
     b=b''; J=json.load(open(W+'/game/assets/kit.json')); K=json.load(open(W+'/design/kit.json')); J={k:v for k,v in J.items() if not k.startswith('mura_')}; K['modules']={k:v for k,v in K['modules'].items() if not k.startswith('mura_')}
-    for k,m in MODS.items(): d_,e,bb=m.pack(len(b)); b+=d_; J[k]=e; K['modules'][k]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=m.col,plat=m.plat,built=True,file='kit/mura_box.bin',bbox=bb)
-    open(W+'/game/assets/kit/mura_box.bin','wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K,open(W+'/design/kit.json','w'),ensure_ascii=False)
+    for k,m in MODS.items(): d_,e,bb=m.pack(len(b)); b+=d_; J[k]=e; K['modules'][k]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=m.col,plat=m.plat,built=True,file=KF,bbox=bb)
+    open(W+'/game/assets/'+KF,'wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K,open(W+'/design/kit.json','w'),ensure_ascii=False)
     if KITONLY: return # 部品の形だけ差し替える（世界は焼き直さない。続けて patch_copy.py）
-    R=json.load(open(W+'/design/regions/shima.json')); near_=lambda x,z: (-30<x-CX<58 and -76<z-CZ<62) or (-46<x-CX<30 and 184<z-CZ<252); gone=0
+    R=json.load(open(W+'/design/regions/shima.json')); near_=lambda x,z: (-30<x-CX<58 and -76<z-CZ<62) or (-46<x-CX<30 and 184<z-CZ<252); gone=0; first=not any(q['id']=='shima_mura' for q in R['sites'])   # 古い置き物を外すのは最初の一回だけ（後から入る本物の家や小物を消さない）
     inb=lambda x,z: X0<x-CX<X0+SX and Z0<z-CZ<Z0+SZ
-    for s in R['sites']:
+    # 新しい土地で埋まる・宙に浮く拾い物は、意味の合う、歩いて届く所へ
+    MOVE={'shima_beach_futa':(-5.2,235.2),'shima_village_tsuna':(-5.3,24.9),'shima_village_kugi':(6.4,26.4),'shima_village_ningyo':(-3.5,9.0),'shima_village_kagi':(22.8,21.2),'shima_seki_kusari':(-13.6,47.6)}
+    for s in(R['sites'] if first else []):
+        for f in s.get('items',[]):
+            if f['id'] in MOVE: f.pop('y',None); f['x'],f['z']=round(MOVE[f['id']][0]+CX-s['x'],2),round(MOVE[f['id']][1]+CZ-s['z'],2)
+    # 頂：墓は皆、王都の鐘の方（北から東へ30.2度）を向いて並ぶ。その列の先の、空いた所に鐘楼が立つ。視線を遮っていた小屋と井戸は脇へ
+    if first:
+        c=next(q for q in R['sites'] if q['id']=='shima_cathedral'); AX,AZ,TH=26.4,-66.6,math.radians(30.2); fx_,fz_=math.sin(TH),-math.cos(TH); rx_,rz_=math.cos(TH),math.sin(TH); gr=[q for q in c['build'] if q['m']=='grave' and 20<c['x']+q['x']-CX<36 and -92<c['z']+q['z']-CZ<-66]; W0=np.load(ROOT+'/build/world.npz')['h']; g_=np.random.default_rng(9); sl=[(sg*(2.5+2.9*lane),3.2+3.1*j+1.2*lane) for lane in range(3) for j in range(6) for sg in(-1,1)]
+        for q,(u_,v_) in zip(gr,sl): u_+=g_.normal(0,.12); v_+=g_.normal(0,.2); q['x']=round(AX+rx_*u_+fx_*v_+CX-c['x'],2); q['z']=round(AZ+rz_*u_+fz_*v_+CZ-c['z'],2); q['a']=round(math.atan2(fx_,fz_)+g_.normal(0,.05),3); q.pop('y',None)
+        print('墓を並べ直した',len(gr))
+        for q in c['build']:
+            x,z=c['x']+q['x']-CX,c['z']+q['z']-CZ
+            if q in gr: continue
+            if 34.5<x<42 and -99<z<-89: q['x']=round(q['x']+17,2); q['z']=round(q['z']-6,2)
+            elif q['m']=='well' and 44<x<47: q['x']=round(q['x']+9,2)
+    keep_=lambda s:s['id']=='shima_fune'   # 難破船の櫃の仕掛けは、土地が変わらない所にある
+    for s in(R['sites'] if first else []):
+        if keep_(s):
+            n0=len(s['build']); s['build']=[q for q in s['build'] if not(near_(s['x']+q['x'],s['z']+q['z']) and s['z']+q['z']-CZ<53)]; gone+=n0-len(s['build']); continue
         n0=len(s['build']); s['build']=[q for q in s['build'] if not(near_(s['x']+q['x'],s['z']+q['z']) and not(s['id']=='shima_cathedral' and s['z']+q['z']-CZ<-68))]; gone+=n0-len(s['build']); s['foes']=[f for f in s['foes'] if not near_(s['x']+f['x'],s['z']+f['z'])]; s['mech']=[f for f in s.get('mech',[]) if not near_(s['x']+f['x'],s['z']+f['z'])]; s['gates']=[f for f in s['gates'] if not near_(s['x']+f['x'],s['z']+f['z'])]; s['lights']=[f for f in s['lights'] if not near_(s['x']+f['x'],s['z']+f['z'])]
     def ok(q):
         x,z=q[1]-CX,q[2]-CZ
         if not inb(q[1],q[2]): return True
         i,j=int((z-Z0)/ST),int((x-X0)/ST); return not HOUSE[i,j] and near_(q[1],q[2]) is False
-    R['scatter']=[q for q in R['scatter'] if ok(q)]
+    if first:
+        n0=len(R['scatter']); R['scatter']=[q for q in R['scatter'] if ok(q)]; print('撒いた物を外した',n0-len(R['scatter']))
+        for s in R['sites']: s['life']=[f for f in s['life'] if not near_(s['x']+f['x'],s['z']+f['z'])] if 'life' in s else None; s['life'] is None and s.pop('life')
+    be=next(q for q in R['sites'] if q['id']=='shima_beach'); bl=be['bell'][0] if isinstance(be.get('bell'),list) else be['bell']; bl.pop('y',None); bl.update(x=round(Hm.BELL[0]+CX-be['x'],2),z=round(Hm.BELL[1]+CZ-be['z'],2),a=round(math.atan2(-6.4,0.),3)); q_=Hm.SHIP; be['start']=dict(x=round(q_['x']-Hm.fx*10+CX-be['x'],2),z=round(q_['z']-Hm.fz*10+CZ-be['z'],2),a=round(q_['a'],3),tide=1.95)
     sx_,sz_=-4.,20.4; y0=float(at(H,sx_,sz_)); R['sites']=[q for q in R['sites'] if q['id']!='shima_mura']; V=dict(id='shima_mura',name='忘れ村の箱',kind='field',x=sx_+CX,z=sz_+CZ,r=60,level=1,build=[],foes=[],items=[],gates=[],lights=[]); R['sites'].append(V)
     V['build']=[dict(m=k,x=round(x-sx_,3),z=round(z-sz_,3),y=round(y-y0,3),a=round(a,4)) for k,x,y,z,a in PUT]+[dict(m='well',x=WELL[0]-sx_,z=WELL[1]-sz_,a=.5,s=.9)]
-    V['lights']=[dict(x=x-sx_,z=z-sz_,y=y,c=[1,.52,.2],r=9) for x,z,y in[(8.2,22.6,2.0),(-9,19.6,2.2),(5.2,43.2,1.6),(12.6,13,1.8),(-14,3,2),(10.6,35.6,1.8),(0,8.4,1.8)]]
+    V['lights']=[dict(x=x-sx_,z=z-sz_,y=y,c=[1,.52,.2],r=9) for x,z,y in[(8.2,22.6,2.0),(7.9,26.3,.42),(-9,19.6,2.2),(5.2,43.2,1.6),(12.6,13,1.8),(-14,3,2),(10.6,35.6,1.8),(0,8.4,1.8)]]
     R['paths']=[q for q in R.get('paths',[])]; json.dump(R,open(W+'/design/regions/shima.json','w'),ensure_ascii=False); save(); Hm.save(); shutil_=1; import shutil; os.makedirs(W+'/design/fine',exist_ok=True); [shutil.copy(ROOT+'/design/fine/'+f,W+'/design/fine/') for f in('shima_mura.npz','shima_hama.npz')]
     print(len(MODS),'部品',sum(len(v) for m in MODS.values() for v in m.P.values()),'三角',len(b)//1024,'KB｜外した前の置き物',gone)
 if __name__=='__main__': main(sys.argv[1])

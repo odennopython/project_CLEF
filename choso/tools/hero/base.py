@@ -15,7 +15,24 @@ _L=dict(arm=(.163,1.352,-.010),fore=(.292,1.088,-.006),hand=(.378,.878,.062),thi
 SRC=dict(hips=(0,.955,-.005),spine=(0,1.06,-.01),chest=(0,1.22,-.02),neck=(0,1.425,-.012),head=(0,1.512,.022),htop=(0,1.684,.03))
 FING=dict(index=((.410,.805,.130),(.420,.783,.148),(.420,.760,.160),(.424,.742,.170)),middle=((.419,.796,.111),(.430,.769,.123),(.432,.739,.136),(.437,.719,.149)),ring=((.419,.789,.088),(.430,.759,.098),(.428,.733,.106),(.431,.712,.115)),little=((.411,.786,.066),(.421,.758,.063),(.424,.739,.063),(.430,.721,.062)))
 THUMB=((.366,.866,.088),(.368,.843,.127),(.370,.818,.158),(.369,.812,.181))
+SEX=['m']; _fj={}
+def raw(lv):
+    """下地の体（中心を x=0 に）。女の体は、頂点の番号が男と同じ"""
+    p='f' if SEX[0]=='f' else ''; b0=np.load(C+p+'body0.npz')['v']; d=np.load(C+f'{p}body{lv}.npz'); v=d['v'].astype(float); v[:,0]-=(b0[:,0].min()+b0[:,0].max())/2; return v,d
+def male(lv):
+    b0=np.load(C+'body0.npz')['v']; v=np.load(C+f'body{lv}.npz')['v'].astype(float); v[:,0]-=(b0[:,0].min()+b0[:,0].max())/2; return v
+def f2v(x,val):
+    """女の体の点 x へ、粗い段（番号が男と同じ）の頂点の値を、位置の近さで写す"""
+    from scipy.spatial import cKDTree; D,I=cKDTree(raw(0)[0]).query(x,k=6); w=1/(D+1e-5)**2; w/=w.sum(1,keepdims=True); return (val[I]*w[...,None]).sum(1)
 def src():
+    J=_src()
+    if SEX[0]!='f': return J
+    if not _fj: # 男の関節を、まわりの頂点の動きから女の体へ写す
+        a,b=male(0),raw(0)[0]
+        for k,x in J.items():
+            i=np.argsort(((a-x)**2).sum(1))[:48 if len(k)>7 and k[-2].isdigit() else 90]; D=((a[i]-x)**2).sum(1); w=np.exp(-D/D.max())[:,None]; r=np.sqrt(D.max()); X=np.c_[(a[i]-x)/r,np.ones(len(i))]; Y=b[i]-a[i]; _fj[k]=x+np.linalg.lstsq(np.r_[X*w,np.eye(4)[:3]*.6],np.r_[Y*w,np.zeros((3,3))],rcond=None)[0][3]
+    return dict(_fj)
+def _src():
     J={k:V(*v) for k,v in SRC.items()}
     for s,n in((1,'L'),(-1,'R')):
         m=V(s,1,1)
@@ -32,6 +49,8 @@ def rig(grip=.018,ext=None):
     for s,n in((1,'L'),(-1,'R')):
         J.update({'clav'+n:V(s*.048,1.490,.005),'arm'+n:V(s*.184,1.458,-.012),'fore'+n:V(s*.383,1.221,-.018),'thigh'+n:V(s*.094,.952,.004),'shin'+n:V(s*.114,.512,.012),'foot'+n:V(s*.124,.09,-.016),'toe'+n:V(s*.136,.026,.112)})
         d=nz(V(s*.170,-.205,.022)); J['hand'+n]=J['fore'+n]+d*.268
+        if SEX[0]=='f':
+            for k in('arm','fore','hand'): J[k+n]=J[k+n]-V(s*.018,0,0) # 女の体は肩幅が狭い
     return J
 BONES=['hips','spine','chest','neck','head']+[k+s for s in 'LR' for k in('clav','arm','fore','hand','thigh','shin','foot','toe')]
 PAR=dict(spine='hips',chest='spine',neck='chest',head='neck')
@@ -56,8 +75,8 @@ def wrap(m,Lk,Cn,rho,wind=1):
     return P
 def pose_body(grip=(.018,.018),lv=2,thick=.0085,C2off=(.013,.0205),slim=0.,pinch=''):
     """→ v,q,uv,fs,W(頂点×骨),骨名,J。grip は (右,左) の柄の太さ（手袋の厚み込み）"""
-    d=np.load(C+f'body{lv}.npz'); v=d['v'].astype(float); b0=np.load(C+'body0.npz')['v']; cx=(b0[:,0].min()+b0[:,0].max())/2; v[:,0]-=cx
-    A=src(); J=rig(); W,names=np.load(C+f'bw{lv}.npy').astype(float),list(np.load(C+'bwn.npy')); T={}
+    v,d=raw(lv)
+    A=src(); J=rig(); W,names=(np.load(C+f'bw{lv}.npy').astype(float) if SEX[0]!='f' else f2v(v,np.load(C+'bw0.npy').astype(float))),list(np.load(C+'bwn.npy')); T={}
     def seg(n,a,b,ra,A2,B2,rb,sc=S):
         """元の線分 a→b（参照軸 ra）を A2→B2（rb）へ。太さは sc、長さは比"""
         F=frame(b-a,ra); G=frame(B2-A2,rb); k=np.linalg.norm(B2-A2)/np.linalg.norm(b-a); M=G@np.diag([k,sc,sc])@F.T; T[n]=(M,A2-M@a)

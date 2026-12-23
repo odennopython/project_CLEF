@@ -8,9 +8,9 @@
 
 | 置かれた数 | id | 名 | 状態 |
 |---|---|---|---|
-| 128 | `archer` | 綱渡しの射手 | 動く |
-| 85 | `diver` | 泥海士 | 動く |
-| 39 | `knight` | 堰板持ち | 動く |
+| 128 | `archer` | 綱渡しの射手 | 候補 |
+| 85 | `diver` | 泥海士 | 候補 |
+| 39 | `knight` | 堰板持ち | 候補 |
 | 35 | `ringer` | 霧鐘の子 | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
 | 31 | `mourner` | 弔い女 | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
 | 29 | `ashi_tsubo` | 壺かぶり | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
@@ -18,20 +18,20 @@
 | 23 | `netter` | 投網打ち | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
 | 23 | `hammerer` | 鎚打ち | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
 | 21 | `ashghoul` | 灰掻き | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
-| 19 | `icehusk` | 順番待ち | 着手 |
+| 19 | `icehusk` | 順番待ち | 候補 |
 | 19 | `ama` | 素潜り女 | **図鑑班**が仕上げ中（`js/creatures_jobs.js`） |
-| 18 | `nagare` | 流され | 着手 |
-| 16 | `saltstatue` | 塩の立像 | 着手 |
-| 16 | `laundress` | 洗い女 | 着手 |
+| 18 | `nagare` | 流され | 候補 |
+| 16 | `saltstatue` | 塩の立像 | 候補 |
+| 16 | `laundress` | 洗い女 | 候補 |
 | 15 | `bearer` | 棺担ぎ | 紙 |
 | 15 | `taxman` | 秤の徴収人 | 紙 |
 | 15 | `kuro_futamochi` | 炉蓋持ち | 紙 |
 | 13 | `hunter` | 霧の聞き手 | 紙 |
 | 13 | `founder` | 炉守の親方 | 紙 |
 | 13 | `harpooner` | 銛打ち | 紙 |
-| 12 | `monk` | 潮読み | 動く |
+| 12 | `monk` | 潮読み | 候補 |
 | 12 | `noble` | 検め人 | 紙 |
-| 11 | `giant` | 石負い | 動く |
+| 11 | `giant` | 石負い | 候補 |
 | 10 | `beggar` | 石段の物乞い | 紙 |
 | 10 | `rigger` | 縄渡り | 紙 |
 | 10 | `kuro_hinawa` | 導火持ち | 紙 |

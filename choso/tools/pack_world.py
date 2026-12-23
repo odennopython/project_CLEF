@@ -121,12 +121,12 @@ if CL:
     sel=[None]*n_; res=np.zeros((n_,7))
     # 斜面に沿わせ、表の面の7割が地面から出て、縁が宙に浮かない置き方だけを採る（表の点と地面の差を数えて決める）
     for m in CL:
-        P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[RC.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0])
+        P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[RC.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0]); BK=cliff.rim(P_,I_)*[.84,.84,1]-[0,0,cliff.BACK]; BK=BK[RC.permutation(len(BK))[:60]]
         for _k in range(2):
             sc=RC.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)); a=a0+RC.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=RC.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
             for _i in range(5):
-                C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,28,axis=1),-3,3)
-            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; ok=(out>.55)&(ed<1.5)&(hi<4.2)&(s>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
+                C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,36,axis=1),-3,3)
+            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; W_=C[:,None]+np.einsum('nij,kj->nki',M,BK-mid)*sc[:,None,None]; ok=(out>.48)&(ed<.8)&(hi<3.4)&(s>best)&(np.percentile(W_[...,1]-raw(W_[...,0],W_[...,2]),92,axis=1)<-.3); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
             best[ok]=s[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
             for u in np.nonzero(ok)[0]: sel[u]=m
     nc=0; new=[]
@@ -189,6 +189,8 @@ used={k:dict(MOD[k]) for k in MOD}
 for k,(P,J,e) in bake_gi.geo().items():
     if k in used: c=(P.min(0)+P.max(0))/2; used[k].update(r=round(float(np.linalg.norm(P-c,axis=1).max()),2),cl=round(float(np.linalg.norm(c)),2))
 idx=dict(v=2,yb=YB,yr=YR,tide=W['tide'],basins=[dict(low=W['tide']['low'],high=W['tide']['high'],rate=.62),dict(low=rl,high=rh,time=14)],origin=[isl['x'],isl['z']],regions=[dict(id=r['id'],name=r['name'],level=r['level'],c=r['c'],r=r['r']) for r in W['regions']],sites=sites,bells=bells,gates=gates,lights=lights,kinds=kinds,kit=used,materials=KIT.get('materials',{}))
+for m_ in idx['materials'].values():   # 走査の質感が枠に入りきらない時の代わり：土台の質感（detail）に掛ける色
+    if m_.get('uvtex'): m_['ft']=[round(float(v),3) for v in np.clip(bake_gi.tex(m_['uvtex'])/np.maximum(bake_gi.tex(m_.get('detail','rock')),.004),.2,4)]
 # 区画ごとの別の水面：design/regions/**/pools.json
 pools=[]
 for f_ in sorted(glob.glob(ROOT+'/design/regions/**/pools.json',recursive=True)):

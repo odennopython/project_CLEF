@@ -1,6 +1,6 @@
 """崖を岩に見せる：2m の全域地形の急な面を、傾いた地層の棚・節理で割れた塊・縦の割れ目へ 0.5m で彫り、硬い層に走査した岩を帯で貼り、裾に崩れ石を落とす。
 層の番号と位置は phase(x,y,z)。engine.js の GLSL `bedAt` と同じ式なので、彫った棚と色の層がそろう。式を変える時は両方を変える。"""
-import numpy as np, json, glob
+import numpy as np, json, glob, re
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
 H0=2560
 # 彫る範囲（世界の m）：x0,z0,x1,z1,何度以上を崖と見るか（傾き）
@@ -19,6 +19,21 @@ def vor(x,z,k,s):
     return id_,f2-f1
 def vn(x,z,s,k=0):
     u,v=x/s+k*13.7,z/s+k*7.1; i,j=np.floor(u),np.floor(v); f,g=u-i,v-j; f=f*f*(3-2*f); g=g*g*(3-2*g); return (h21(i,j)*(1-f)+h21(i+1,j)*f)*(1-g)+(h21(i,j+1)*(1-f)+h21(i+1,j+1)*f)*g
+def rim(P,I):
+    """殻の縁（一度しか使われない辺）の点。継ぎ目で割れた点は 1cm でまとめてから数える"""
+    _,inv=np.unique(np.round(P*100).astype(np.int64),axis=0,return_inverse=True); inv=inv.ravel(); J=inv[I.astype(np.int64)]; E=np.concatenate([J[:,[0,1]],J[:,[1,2]],J[:,[2,0]]]); V=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]); E.sort(1); _,k,c=np.unique(E[:,0]*(1<<32)+E[:,1],return_index=True,return_counts=True); return P[np.unique(V[k[c==1]])]
+SHELL=re.compile(r'^(cliff|face)_[a-z]$'); BACK=6.
+def solid(P,N,U,I,mat='_cliff'):
+    """走査の殻の縁を奥（-z）へ BACK m 押し出し、側面のある岩の塊にする。側面は別の材（世界座標で貼る岩）。戻り値：P,N,U,I,側面の添字の数"""
+    _,inv=np.unique(np.round(P*100).astype(np.int64),axis=0,return_inverse=True); inv=inv.ravel(); T=I.reshape(-1,3); V=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); E=np.sort(inv[V],1); _,k,c=np.unique(E[:,0]*(1<<32)+E[:,1],return_index=True,return_counts=True); V=V[k[c==1]]; V=V[inv[V[:,0]]!=inv[V[:,1]]]
+    ids,j=np.unique(inv[V],return_inverse=True); j=j.reshape(-1,2); rep=np.zeros(len(ids),np.int64); rep[j.ravel()]=V.ravel(); A=P[rep].astype(np.float64); c=(A.min(0)+A.max(0))/2; R=np.random.default_rng(3); n=len(ids); d=A-c; d[:,2]=0; r=np.linalg.norm(d,axis=1,keepdims=True)+1e-6; out=d/r
+    def ease(X,k):   # 縁のぎざぎざを、隣とならして消す
+        for _ in range(k): Y=np.zeros_like(X); w=np.zeros((n,1)); [np.add.at(Y,j[:,q],X[j[:,1-q]]) for q in(0,1)]; [np.add.at(w,j[:,q],1.) for q in(0,1)]; X=X*.4+Y/np.maximum(w,1)*.6
+        return X
+    S1=ease(A,5); S2=ease(A,22); L=[A,S1+out*R.uniform(-.10,.34,(n,1))+np.stack([np.zeros(n),R.uniform(-.15,.15,n),-R.uniform(.35,.8,n)],-1),S2+out*R.uniform(-.35,.25,(n,1))-np.stack([np.zeros(n),np.zeros(n),R.uniform(1.8,2.8,n)],-1),S2-out*r*.16-np.array([0,0,BACK])]; m=len(P); Q=np.concatenate([P]+[l.astype(np.float32) for l in L]).astype(np.float32); a,b=j[:,0],j[:,1]; F=[]
+    for t in(0,1,2): o=m+t*n; F+=[np.stack([o+b,o+a,o+n+a],1),np.stack([o+b,o+n+a,o+n+b],1)]
+    F=np.concatenate(F); fn=np.cross(Q[F[:,1]]-Q[F[:,0]],Q[F[:,2]]-Q[F[:,0]]); M=np.zeros((len(Q),3)); [np.add.at(M,F[:,q],fn) for q in range(3)]; M/=np.linalg.norm(M,axis=1,keepdims=True)+1e-9; K=np.zeros((len(Q),4),np.int8); K[:m]=N; K[m:,:3]=np.round(M[m:]*126); K[m:,3]=np.concatenate([np.full(n,v) for v in(104,92,60,30)]); W=np.zeros((len(Q),2),np.uint16); W[:m]=U
+    return Q,K,W,np.concatenate([I,F.ravel()]),F.size
 class Cliff:
     def __init__(s,root,hq,path,W,KIT,log=print):
         s.log=log; s.hq=hq.astype(np.float64); N=hq.shape[0]; s.N=N; guard=path>.12
@@ -47,7 +62,8 @@ class Cliff:
         w=s.at(s.W,x,z); gx,gz,sl=s.at(s.gx,x,z),s.at(s.gz,x,z),s.at(s.sl,x,z)+1e-6; tx,tz=-gz/sl,gx/sl; T=np.linspace(-9,9,13); K=np.exp(-(T/5.5)**2); K/=K.sum(); b=sum(k*s.at(s.hq,x+tx*t,z+tz*t) for t,k in zip(T,K))   # 等高線に沿ってならし、縦の襞を消す
         g=np.minimum(sl,3.4); b=b+g*((vn(x,z,17)-.5)*5.+(vn(x,z,8,3)-.5)*1.6)   # 張り出した岩の柱と、その間の沢
         k0=np.floor(phase(x,b,z)); d,e=vor(x,z,k0,6.8); d2,e2=vor(x,z,k0+50,2.9); b=b+g*((d-.5)*2.1+(d2-.5)*.75)-g*(.95*(1-np.clip(e/.13,0,1))+.32*(1-np.clip(e2/.2,0,1)))
-        f=phase(x,b,z); k=np.floor(f); t=f-k; r=.26+.20*h21(k+3,np.floor(x/23)+np.floor(z/23)*7)*1.; S=np.where(t<r,t/r*.08,.08+.92*(1-(1-np.clip((t-r)/(1-r),0,1))**1.15)); m=np.clip((vn(x,z,21,k)*.7+vn(x,z,9,k+4)*.3-.22)/.32,.12,1)   # 棚は所々で途切れ、上下の層が一枚の壁につながる; y=np.interp(k+t*(1-m)+S*m,_P,_Y)-bed(x,z)
+        # 棚は所々で途切れ（m）、上下の層が一枚の壁につながる
+        f=phase(x,b,z); k=np.floor(f); t=f-k; r=.26+.20*h21(k+3,np.floor(x/23)+np.floor(z/23)*7)*1.; S=np.where(t<r,t/r*.08,.08+.92*(1-(1-np.clip((t-r)/(1-r),0,1))**1.15)); m=np.clip((vn(x,z,21,k)*.7+vn(x,z,9,k+4)*.3-.22)/.32,.12,1); y=np.interp(k+t*(1-m)+S*m,_P,_Y)-bed(x,z)
         return y,w
     def tiles(s,acc,coarse,S=65,T=32):
         """Fine の貯まり acc へ、崖のタイルを足す。人が描いた所（性質の番号があるか、全域地形と違う高さ）には触らない"""
@@ -65,7 +81,7 @@ class Cliff:
         from scipy.spatial.transform import Rotation as Ro
         R=np.random.default_rng(seed); out=[]; step=1.
         for x0,z0,x1,z1,_ in AREAS:
-            X,Z=np.meshgrid(np.arange(x0,x1,step),np.arange(z0,z1,step)); X,Z=X.ravel(),Z.ravel(); m=s.at(s.W,X,Z)>.55; X,Z=X[m],Z[m]; Y=raw(X,Z); f=phase(X,Y,Z); t=f-np.floor(f); m=(t>.42)&(t<.72); X,Y,Z,f=X[m],Y[m],Z[m],f[m]; o=R.permutation(len(X)); P=np.zeros((0,4)); keep=[]
+            X,Z=np.meshgrid(np.arange(x0,x1,step),np.arange(z0,z1,step)); X,Z=X.ravel(),Z.ravel(); m=(s.at(s.W,X,Z)>.55)&(s.at(s.sl,X,Z)>1.5); X,Z=X[m],Z[m]; Y=raw(X,Z); f=phase(X,Y,Z); t=f-np.floor(f); m=(t>.42)&(t<.72); X,Y,Z,f=X[m],Y[m],Z[m],f[m]; o=R.permutation(len(X)); P=np.zeros((0,4)); keep=[]
             for i in o:   # 層の中では横に詰め、上下の層とは段をずらす
                 r=5.2+3.2*h21(np.floor(f[i]),float(int(X[i]//19)))
                 if len(P) and (((P[:,:3]-[X[i],Y[i],Z[i]])*[1,.95,1])**2).sum(1).min()<r*r: continue
@@ -73,12 +89,13 @@ class Cliff:
             X,Y,Z=X[keep],Y[keep],Z[keep]; n=len(X); gx,gz=s.at(s.gx,X,Z),s.at(s.gz,X,Z); a0=np.arctan2(-gx,-gz); nr=np.stack([np.sin(a0),np.zeros(n),np.cos(a0)],-1); top=np.interp(np.floor(phase(X,Y,Z))+1.,_P,_Y)-bed(X,Z); TH=top-(np.interp(np.floor(phase(X,Y,Z)),_P,_Y)-bed(X,Z)); best=np.full(n,-1e9); sel=[None]*n; res=np.zeros((n,7)); C0=np.stack([X,Y,Z],-1)
             for k in('cliff_a','cliff_b','face_a','face_b'):
                 if k not in MOD: continue
-                P_,I_,_=GE[k]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[R.choice(len(w),150,p=w/w.sum())]].mean(1); lo,hi_=np.percentile(q,[12,88],0); edge=(q[:,0]<lo[0])|(q[:,0]>hi_[0])|(q[:,1]>hi_[1]); mid=np.array([0,P_[:,1].max()/2,0])
-                for _k in range(4):
-                    HK=P_[:,1].max(); sc=np.clip(TH*R.uniform(.62,.98,n)/HK,.9,2.1 if k!='cliff_b' else 1.5); a=a0+R.uniform(-.3,.3,n); lean=-R.uniform(.02,.20,n); rz=R.uniform(-.07,.07,n)+.05*np.cos(a0); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off=np.zeros(n); C0=np.stack([X,top-HK*sc*.5+R.uniform(-.5,.35,n),Z],-1)
+                P_,I_,_=GE[k]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[R.choice(len(w),150,p=w/w.sum())]].mean(1); lo,hi_=np.percentile(q,[12,88],0); edge=(q[:,0]<lo[0])|(q[:,0]>hi_[0])|(q[:,1]>hi_[1]); mid=np.array([0,P_[:,1].max()/2,0]); B=rim(P_,I_); LO=B[B[:,1]<np.percentile(B[:,1],35)]; B=B*[.9,.9,1]-[0,0,BACK]; B=B[R.permutation(len(B))[:140]]
+                for _k in range(9):
+                    HK=P_[:,1].max(); sc=np.clip(TH*R.uniform(.62,.98,n)/HK,.9,2.1 if k!='cliff_b' else 1.5); a=a0+R.uniform(-.3,.3,n); lean=-np.clip(np.pi/2-np.arctan(s.at(s.sl,X,Z)*1.25),.02,.6)*R.uniform(.25,.8,n); rz=R.uniform(-.07,.07,n)+.05*np.cos(a0); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off=np.zeros(n); C0=np.stack([X,top-HK*sc*.5+R.uniform(-.5,.35,n),Z],-1)
                     d=lambda:s.sd(raw,C0[:,None]+nr[:,None]*off[:,None,None]+L)
-                    for _i in range(5): off-=np.clip(np.percentile(d(),34,axis=1),-3,3)
-                    D=d(); C=C0+nr*off[:,None]; ed=np.percentile(D[:,edge],82,axis=1); hi=D.max(1); out_=(D>.05).mean(1); w_=C[:,None]+L; g=((s.at(s.gd,w_[...,0],w_[...,2])<1.)|(s.at(s.auth.astype(np.float64),w_[...,0],w_[...,2])>.2))&(D>.05); sc_=out_*2-np.maximum(0,ed-1.)*.7-np.maximum(0,hi-3.4)*.5+R.uniform(0,.5,n); ok=(out_>.42)&(ed<2.4)&(hi<6)&~g.any(1)&(sc_>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]; best[ok]=sc_[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
+                    pc=(38,45,52,59,66)[_k%5]
+                    for _i in range(5): off-=np.clip(np.percentile(d(),pc,axis=1,keepdims=False),-3,3)
+                    D=d(); C=C0+nr*off[:,None]; ed=np.percentile(D[:,edge],82,axis=1); hi=D.max(1); out_=(D>.05).mean(1); w_=C[:,None]+L; DB=s.sd(raw,C[:,None]+np.einsum('nij,kj->nki',M,B-mid)*sc[:,None,None]); eb=np.percentile(DB,92,axis=1); dn=s.sd(raw,C[:,None]+np.einsum('nij,kj->nki',M,LO-mid)*sc[:,None,None]); dn=np.percentile(dn,80,axis=1); g=((s.at(s.gd,w_[...,0],w_[...,2])<1.)|(s.at(s.auth.astype(np.float64),w_[...,0],w_[...,2])>.2))&(D>.05); sc_=out_*1.4-np.maximum(0,ed-1.)*.5-np.maximum(0,hi-2.8)*.4-np.maximum(0,dn-.7)*.7-(1.1 if k=='cliff_a' else 0)+R.uniform(0,.5,n); ok=(out_>.26)&(eb<-.4)&(ed<2.6)&(hi<4.8)&(dn<1.8)&~g.any(1)&(sc_>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]; best[ok]=sc_[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
                     for u in np.nonzero(ok)[0]: sel[u]=k
             for u in range(n):
                 if sel[u]: x,y,z,a,sc,le,rz=res[u]; out.append((sel[u],x,y,z,a,sc,le,rz))

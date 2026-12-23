@@ -23,7 +23,14 @@ m=(1-fall)*S(ub-6,ub-1,su); H=np.where(m>0,np.maximum(E0,D)*m+E0*(1-m),E0); _b=g
 N_=1-S(uc-2,uc+3,su); H=np.where((su>uc-1)&(d<16),E0*(1-(1-S(3,16,d))*S(uc-1,uc+2,su)*1.)+np.minimum(np.maximum(E0,fl-.12*np.clip(d-hf,0,None)),fl+.4)*(1-S(3,16,d))*S(uc-1,uc+2,su),H)   # 稜線の先は開ける。左右に何も立てない
 _b=gaussian_filter(H,.9/ST); _k=S(.3,2.,d-hf)*S(uc-6,uc-1,su); H=H*(1-_k)+_b*_k; H+=.05*np.sin((X*.8+Z*2.2)+noise(3,8)*.7)*S(1.5,3,H)*(d>hf)   # 風紋
 edge=np.minimum(np.minimum(X-X0,X0+SX-X),np.minimum(Z-Z0,Z0+SZ-Z)); w=S(0,5,edge); H=E0*(1-w)+H*w
-KIND=np.zeros((nz,nx),'u1'); BELL=(8.2,198.6)
+BELL=(8.2,198.6)
+# 地面の種類。番号を付けないと、最初の試作の島の石畳が下から出る。急な面に岩肌（6）以外を付けると、描く側が石積みに変えるので、平らな所と急な所を分ける。
+# 砂の番号ができたら SAND と WALL を替える（高さは変えない）
+SAND,WALL=2,6; _op=np.fromfile(ROOT+'/game/assets/terrain.bin',np.uint8)[513*513*2:513*513*3].reshape(513,513)/255.; _op=map_coordinates(_op,[Z+256,X+256],order=1,mode='constant'); _op=gaussian_filter((_op>.03).astype(float),.8/ST)>.05
+KIND=np.zeros((nz,nx),'u1'); _s=gaussian_filter(np.hypot(*np.gradient(H,ST)),.5/ST); KIND[((d<hf+.5+.25*noise(.8,62))&(su>ub-3)|_op&(H>.2))&(_s<.8)]=SAND; KIND[_op&(H>.2)&(_s>=.8)]=WALL
+# 舷側の板：曲がりの上へ渡して、空をふさぐ（道の始まりからの距離, 足もとからの高さ）
+STRAKES=[(ub+13,4.6),(ub+24.5,4.4),(ub+31,4.8),(uc-21,4.3),(uc-15.5,4.6)]
+
 # 船体（中が空の殻）：横断面は u（左右）v（上）。屋根は半分落ちている
 def hullw(t): return SHIP['W']/2*(1-abs(t)**3.2*(.95 if t<0 else .35))   # t:-1 艫 〜 1 折れた舳先
 c_,s_=math.cos(SHIP['a']),math.sin(SHIP['a']); dx,dz=X-SHIP['x'],Z-SHIP['z']; U=dx*c_-dz*s_; T=(dx*s_+dz*c_)/(SHIP['L']/2); HWs=np.vectorize(hullw)(np.clip(T,-1,1)); inhull=(abs(T)<1)&(abs(U)<HWs); shell=inhull&((HWs-abs(U)<.35)|(T<-.96))
