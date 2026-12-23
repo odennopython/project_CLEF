@@ -5,7 +5,7 @@ from scipy.ndimage import map_coordinates
 W=os.path.realpath(sys.argv[1]); subprocess.run([L.HERE+'/../../../../tools/guard.sh','cp',W+'/design',W+'/build',W+'/game'],check=True)
 def export(R):
     os.makedirs(R+'/design/fine',exist_ok=True); os.makedirs(R+'/design/land',exist_ok=True); g=np.hypot(*np.gradient(L.h,L.S)); K=np.zeros(L.h.shape,'u1'); M=L.MAN
-    K[M==1]=2; K[M==2]=5; K[M==3]=10; K[M==4]=1; K[M==5]=1; K[M==6]=3; K[(M==0)&(g>1.0)]=6; K[(M==0)&(g<=1.0)&(L.h<-14.3)&(L.h>-43)]=6; K[(M==0)&(L.h<=-43)]=13; K[(M==1)&(L.Z<-846)&(L.h<-11)]=10; K[(M==1)&(L.h<-14)&(L.X<-1150)]=7
+    K[M==1]=2; K[M==2]=5; K[M==3]=10; K[M==4]=1; K[M==5]=1; K[M==6]=3; K[(M==0)&(L.h<=-43.5)&(g<.5)]=13; K[(M==1)&(L.Z<-846)&(L.h<-11)]=10; K[(M==1)&(L.h<-14)&(L.X<-1150)]=7
     wet=np.zeros(L.h.shape,'u1'); wet[(L.h<-12.6)]=120; wet[L.h<-36]=170; wet[M==6]=210
     for a,b,r in L.POOL: wet[np.hypot(L.X-a,(L.Z-b)*1.3)<r]=230
     w=L.sm(0,14,L.EDG); np.savez_compressed(R+'/design/fine/sake_kudari.npz',h=L.h.astype('f4'),x0=float(L.X0),z0=float(L.Z0),step=.5,w=w.astype('f4'),kind=K,wet=wet)

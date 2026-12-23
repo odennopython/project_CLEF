@@ -80,7 +80,9 @@ def sail(m,p,q,h,sag=.5,mt='linen',n=6,tear=0.,k=3,dr=(0,-1)):
     for i in range(n):
         for j in range(k):
             if tear and j==k-1 and math.sin(i*12.9+p[0]*3+h)*.5+.5<tear: continue
-            m.quad(mt,g(i/n,j/k),g((i+1)/n,j/k),g((i+1)/n,(j+1)/k),g(i/n,(j+1)/k),1)
+            q=math.sin(i*5.3+j*9.1+p[0]*1.7+p[1])*.5+.5; mm=mt if q>.22 else ('burlap' if mt!='burlap' else 'linen') if q>.07 else 'dyed'
+            m.quad(mm,g(i/n,j/k),g((i+1)/n,j/k),g((i+1)/n,(j+1)/k),g(i/n,(j+1)/k),1)
+    for i in range(0,n+1,2): [m.beam('thatch',g(i/n,j/k),g(i/n,(j+1)/k),.022) for j in range(k) if not tear or j<k-1]
     m.beam('thatch',p,q,.035)
 def rope(m,p,q,sag=.8,n=10,w=.04,mt='thatch'):
     p,q=np.array(p,float),np.array(q,float); f=lambda t:p+(q-p)*t-np.array([0,sag*4*t*(1-t),0]); [m.beam(mt,f(i/n),f((i+1)/n),w) for i in range(n)]
@@ -178,8 +180,9 @@ for side,mm in((1,m1),(-1,m2)):
         for j in range(len(TS)-1):
             if hole(side,i,j): continue
             q=[]
-            for u,t in((US[i],TS[j]),(US[i+1],TS[j]),(US[i+1],TS[j+1]),(US[i],TS[j+1])): b,y=sec(u,t); q.append(SP(u,b*side,y))
-            e=np.array([0,.05*math.sin(j*2.),0]); mt='timber_tar' if j<5 else ['timber_grey','timber','timber_grey'][(i*3+j)%3] if (i+j*5)%11==0 else 'timber_grey'; mm.quad(mt,*q,1)
+            for u,t,o_ in((US[i],TS[j],.13),(US[i+1],TS[j],.13),(US[i+1],TS[j+1],0),(US[i],TS[j+1],0)): b,y=sec(u,t); q.append(SP(u,(b+o_)*side,y))   # 鎧張り：板の下の縁が、下の板へかぶさる
+            e=np.array([0,.05*math.sin(j*2.),0]); mt='timber_tar' if j<5 else ['timber_grey','timber','timber_grey'][(i*3+j)%3] if (i+j*5)%11==0 else 'timber_grey'; mm.quad(mt,*q,1); b0_,y0_=sec(US[i],TS[j]); b1_,y1_=sec(US[i+1],TS[j]); mm.quad('timber_tar',q[0],q[1],SP(US[i+1],(b1_-.02)*side,y1_),SP(US[i],(b0_-.02)*side,y0_),1)
+            if (i*5+j*3)%7==0: mm.beam('timber_tar',(q[0]*.97+q[1]*.03),(q[3]*.97+q[2]*.03),.05,.09)   # 板の継ぎ目の当て木
         for k_ in(5,9,13):
             q=[SP(u,(sec(u,TS[k_])[0]+.12)*side,sec(u,TS[k_])[1]) for u in(US[i],US[i+1])]; mm.beam('timber_tar',q[0],q[1],.14,.2)
     for u in np.arange(1,SL_-2,2.6):   # 肋
@@ -291,6 +294,11 @@ for i,(a_,b_,y_) in enumerate(L.LAND): m=mod(f'tegane_{i}',a_+1.7,y_,b_); g=HT(a
 # 休み棚：先に登った者の残した杭と、赤い布。下から見て、次に休める所が分かる
 for i,(n_,x_,z_,y_) in enumerate(L.NICHES): m=mod(f'yasumi_{i}',x_,y_,z_); m.beam('timber_tar',(x_,y_-.3,z_),(x_+.12,y_+1.5,z_+.1),.07); m.box('burlap',(x_+.4,y_+.14,z_),(.3,.16,.22),i); LIFE.append(dict(k='flag',p=np.array([x_,y_+1.5,z_]),w=.9,h=.5,c=[.62,.12,.08]))
 rope(MODS[-1],(-1036.5,86,-736.5),(-1036.5,51.5,-735.6),.2,8,.05)
+# 生きている物：船と柱を回る鳥、煙、溝の水、縁の下を吹き上がる塵
+C_=lambda u,v,y:np.array(SP(u,v,YK(u)+y)); A_=lambda x,y,z:np.array([x,y,z],float)
+LIFE+=[dict(k='smoke',p=C_(66,2,18.5),s=1.5,h=26),dict(k='smoke',p=C_(20,-3,19.4),s=.9,h=14),dict(k='gull',p=C_(42,0,30),n=12,r=9,fly=1,R=46,up=16),dict(k='gull',p=A_(-930,47,-820),n=8,r=12),dict(k='gull',p=A_(-1097,41,-828),n=5,r=5),dict(k='crow',p=C_(74,0,23),n=5,r=4),dict(k='gull',p=A_(-985,-34,-962),n=7,r=14),dict(k='crow',p=A_(-1186,12,-868),n=5,r=9),dict(k='dust',p=A_(-1060,88,-733),box=[14,9,5]),dict(k='drip',p=C_(34,0,.8),h=1.2),dict(k='drip',p=C_(16,1,.8),h=1.)]
+for n_,w_ in(('沢の水路',.5),('湧き水の溝',.5),('長屋の溝',.4),('船の下の溝',.4)): LIFE.append(dict(k='flow',pts=L.DITCH[n_],w=w_,deep=.08))
+LIFE.append(dict(k='flow',pts=[q[:2] for q in L.GU[2:]],w=1.1,deep=.12)); [LIFE.append(dict(k='flow',pts=[q[:2] for q in P],w=.35,deep=.05)) for P in L.OUTLET]
 def raster(G,OX,OZ,st=1.):
     """箱の頂の高さを格子に写す（眺めの計算用）"""
     T=G.copy()
@@ -305,7 +313,12 @@ def main(W):
     open(W+'/game/assets/kit/soko.bin','wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K,open(W+'/design/kit.json','w'),ensure_ascii=False)
     s=json.load(open(W+'/design/regions/sake.json')); V=[a for a in s['sites'] if a['id']=='sake_kudari'][0]; sy=HT(V['x'],V['z'])
     V['build']=[dict(m=m.n,x=round(m.o[0]-V['x'],3),z=round(m.o[2]-V['z'],3),y=round(m.o[1]-sy,3),a=0) for m in MODS if m.P]; V['ground']=[]
-    fy=lambda x,z:HT(x,z); V['lights']=[dict(x=round(x-V['x'],2),z=round(z-V['z'],2),y=round(y-fy(x,z),2),c=[1,.55,.22],r=r) for x,y,z,r in LIGHTS]; V['life']=[dict({k_:v_ for k_,v_ in q.items() if k_ not in('p','k')},k=q['k'],x=round(float(q['p'][0]-V['x']),2),z=round(float(q['p'][2]-V['z']),2),y=round(float(q['p'][1])-fy(q['p'][0],q['p'][2]),2)) for q in LIFE]
+    fy=lambda x,z:HT(x,z); V['lights']=[dict(x=round(x-V['x'],2),z=round(z-V['z'],2),y=round(y-fy(x,z),2),c=[1,.55,.22],r=r) for x,y,z,r in LIGHTS]; V['life']=[]
+    for q in LIFE:
+        e={k_:v_ for k_,v_ in q.items() if k_ not in('p','pts')}
+        if 'pts' in q: e.update(x=0,z=0,pts=[[round(p[0]-V['x'],2),round(p[1]-V['z'],2)] for p in q['pts']])
+        else: x,y,z=[float(v) for v in q['p']]; e.update(x=round(x-V['x'],2),z=round(z-V['z'],2),y=round(y-fy(x,z),2))
+        V['life'].append(e)
     import naka; naka.fill(V,sy)
     json.dump(s,open(W+'/design/regions/sake.json','w'),ensure_ascii=False,separators=(',',':')); print(len(MODS),'部品',nt,'三角',len(b)//1024,'KB 灯',len(LIGHTS))
 if __name__=='__main__': main(sys.argv[1])

@@ -71,7 +71,7 @@ for s in I['sites']:
 hum=np.clip(np.maximum(hum,.34*near*(.6+.8*noise(1/14,13))),0,1); log('土・日・風・人')
 sea=h<low-2; Q6=lambda v:np.where(sea,0,np.round(np.round(np.clip(v,0,1)*31)*255/31)).astype(np.uint8); ch=[Q6(W),np.where(sea,255,Q6(salt)).astype(np.uint8),Q6(D),Q6(hum)]; c8=[np.repeat(np.repeat(np.round(np.clip(v[::2,::2],0,1)*15)*17,2,0),2,1)[:N,:N].astype(np.uint8)*(~sea) for v in(sun,wind)]
 # ---- 部品の上がり目。上から見た高さの図で、土の溜まる平らな所（隣に高い壁があれば優先）と、落ちる縁を拾う
-import bake_gi; GE=bake_gi.geo(); used=[k for k in I['kinds']]; SKIP=('tree','branch','greyrock','cliff','face','coast','pine','willow','mangrove','roots','net','rope','grave','bones'); PC=[]; names=[]; R=np.random.default_rng(3)
+import bake_gi; GE=bake_gi.geo();  SKIP=('tree','branch','greyrock','pine','willow','mangrove','roots','net','rope','grave','bones'); PC=[]; names=[]; R=np.random.default_rng(3); GROW={k:v['grow'] for k,v in json.load(open(ROOT+'/design/kit.json'))['modules'].items() if v.get('grow')}; used=list(dict.fromkeys(I['kinds']+list(GROW)))   # 造形班が付けた「生えてよい点」があれば、棚・屋根・軒はそれに従う
 for k in used:
     if k not in GE or k.startswith(SKIP): continue
     V,J,_=GE[k]; J=np.asarray(J).reshape(-1,3); T=V[J].astype(np.float64); ar=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1)
@@ -81,25 +81,40 @@ for k in used:
     g=((q[:,[0,2]]-lo[[0,2]])/c).astype(int)+2; sh_=tuple(g.max(0)+3); M=np.full(sh_,-1e3); np.maximum.at(M,(g[:,0],g[:,1]),q[:,1]); ok=M>-900
     mx5=maximum_filter(M,5); near_=sum((np.abs(np.roll(M,(a,b),(0,1))-M)<c*1.5).astype(int) for a in(-1,0,1) for b in(-1,0,1)); flat=ok&(near_>=6)&(M>max(.35,lo[1]+.35))
     big=uniform_filter(flat.astype(float),5)>.5; cre=flat&(mx5-M>.35); edge=ok&(M-minimum_filter(M,3)>.9)&(M>1.3)&(uniform_filter(flat.astype(float),3)>.3)
-    out=[]; area=flat.sum()*c*c; 
+    out=[]; area=flat.sum()*c*c; cliffy=k.startswith(('cliff','face','coast','stack'))
     def take(mask,m,ty):
-        a=np.argwhere(mask); 
+        a=np.argwhere(mask)
         if not len(a): return
         for i in R.permutation(len(a))[:m]:
-            x,z=a[i]; e=0.
+            x,z=a[i]; n_=(0,1,0)
             if ty==2:   # 落ちる向き
-                w_=M[x-1:x+2,z-1:z+2]; dx,dz=np.mgrid[-1:2,-1:2]; f=(w_<M[x,z]-.7); 
+                w_=M[x-1:x+2,z-1:z+2]; dx,dz=np.mgrid[-1:2,-1:2]; f=(w_<M[x,z]-.7)
                 if not f.any(): continue
-                e=np.arctan2((dx*f).sum(),(dz*f).sum())
-            out.append((lo[0]+(x-2+.5)*c,M[x,z],lo[2]+(z-2+.5)*c,ty,e))
-    take(cre,int(min(26,4+cre.sum()*c*c*3)),1); take(flat&big&~cre,int(min(30,area*1.2)),0); take(edge,int(min(22,edge.sum()*c*.9)),2)
-    if len(out)>2: names.append(k); PC.append(np.array(out))
+                a_,b_=(dx*f).sum(),(dz*f).sum(); l_=np.hypot(a_,b_)
+                if l_<.1: continue
+                n_=(a_/l_,0,b_/l_)
+            out.append((lo[0]+(x-2+.5)*c,M[x,z],lo[2]+(z-2+.5)*c,ty,*n_))
+    if k in GROW:
+        for g_ in GROW[k]:
+            ty={'foot':3,'crack':1,'ledge':1,'roof':0,'eave':2}.get(g_[7],0); ty=4 if g_[7]=='crack' and abs(g_[4])<.6 else ty; out.append((*g_[:3],ty,*g_[3:6]))
+    else: take(cre,int(min(26,4+cre.sum()*c*c*3)),1); take(flat&big&~cre,int(min(30,area*1.2)),0); take(edge,int(min(22,edge.sum()*c*.9)),2)
+    # 壁の面：根と蔦が下から登る所。外を向いた、立った面だけ
+    if hi[1]>1.5:
+        nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9; nq=nn[t]; cx=(lo+hi)/2; ow=((q[:,0]-cx[0])*nq[:,0]+(q[:,2]-cx[2])*nq[:,2])>0
+        if k.startswith(('cliff','face')): ow=nq[:,2]>.25
+        i_=np.nonzero(ow&(np.abs(nq[:,1])<.55)&(q[:,1]>.15)&(q[:,1]<14))[0]; cell=set(); m_=0; hm=.62 if not cliffy else 1.0
+        for i in i_:
+            u_=(int(np.floor(q[i,0]/hm)),int(np.floor(q[i,1]/hm)),int(np.floor(q[i,2]/hm)))
+            if u_ in cell: continue
+            cell.add(u_); out.append((*q[i],5,*nq[i])); m_+=1
+            if m_>=150: break
+    if len(out)>2: names.append(k); PC.append(np.array(out,float))
 log('上がり目のある部品',len(names),'点',sum(map(len,PC)))
 pk=b''
-for a in PC: s_=max(.001,float(np.abs(a[:,:3]).max())); r_=np.zeros(len(a),[('p','<i2',3),('t','u1'),('e','u1')]); r_['p']=np.round(a[:,:3]/s_*32767); r_['t']=a[:,3]; r_['e']=np.round((a[:,4]%(2*np.pi))/(2*np.pi)*255); pk+=np.float32(s_).tobytes()+r_.tobytes()
+for a in PC: s_=max(.001,float(np.abs(a[:,:3]).max())); r_=np.zeros(len(a),[('p','<i2',3),('t','i1'),('n','i1',3)]); r_['p']=np.round(a[:,:3]/s_*32767); r_['t']=a[:,3]; r_['n']=np.round(np.clip(a[:,4:7],-1,1)*127); pk+=np.float32(s_).tobytes()+r_.tobytes()
 # ---- 書き出す：eco.bin＝1281² を 水・塩・土・人・日・風 の順に6枚（各 0〜255＝0〜1、deflate-raw。32段に丸めて小さくする）。perch.bin＝部品の上がり目
 def put(n,b): z=zlib.compressobj(9,zlib.DEFLATED,-15); d=z.compress(b)+z.flush(); open(f'{OUT}/.{n}','wb').write(d); os.replace(f'{OUT}/.{n}',f'{OUT}/{n}'); log(n,len(b),'→',len(d))
-put('eco.bin',b''.join(v.tobytes() for v in ch+c8)); head=json.dumps(dict(v=1,perch=[[k,len(a)] for k,a in zip(names,PC)]),separators=(',',':')).encode(); head+=b' '*(-len(head)%4); put('perch.bin',np.uint32(len(head)).tobytes()+head+pk)
+put('eco.bin',b''.join(v.tobytes() for v in ch+c8)); pk+=b'\0'*(-len(pk)%4); head=json.dumps(dict(v=2,perch=[[k,len(a)] for k,a in zip(names,PC)]),separators=(',',':')).encode(); head+=b' '*(-len(head)%4); put('perch.bin',np.uint32(len(head)).tobytes()+head+pk)
 on=(h>high+.3); log('陸の中央値','　'.join(f'{n} {np.median(v[on]):.2f}' for n,v in(('水',W),('塩',salt),('土',D),('日',sun),('風',wind),('人',hum))),'塩<.3 の割合 %.3f'%(salt[on]<.3).mean())
 if ARG('--view'):
     from PIL import Image,ImageDraw; f=np.clip((-gx*.7-gz*.7)*.6+.62,.25,1.); t=[]

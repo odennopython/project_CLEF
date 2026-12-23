@@ -7,7 +7,7 @@ from face import split1, sculpt
 WHO=os.environ.get('CHOSO_WHO','chichi')
 ST=dict(pad=.012,roll=.0028,etch=[.008],lames=4,seed=77,big=.92,flute=0)
 f3=lambda *a:np.array(a,np.float32)
-P_=dict(ami=dict(slim=.30,sex='f',grip=(.0085,.0040),pinch='L',face=dict(gaunt=.85,age=.70,worry=.55,droop=.75,bag=.75,jowl=.45,nose=.35,open=.0020,neck=.85,seed=17,scale=dict(jaw=.03,cheek=.02))),haha=dict(slim=.22,sex='f',grip=(.0130,.0130),face=dict(gaunt=.55,age=.16,worry=.80,droop=.40,bag=.85,open=.0030,neck=.80,seed=9)),chichi=dict(grip=(.0165,.0100),pinch='L',slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
+P_=dict(kagi=dict(slim=.30,grip=(.0150,.0110),face=dict(gaunt=.75,age=.75,worry=-.35,droop=.55,bag=.70,open=.0015,nose=1.1,ear=.5,jowl=.8,neck=.7,brow=1.1,seed=23,scale=dict(jaw=.05,cheek=-.02,brow=.01))),ami=dict(slim=.30,sex='f',grip=(.0085,.0040),pinch='L',face=dict(gaunt=.85,age=.70,worry=.55,droop=.75,bag=.75,jowl=.45,nose=.35,open=.0020,neck=.85,seed=17,scale=dict(jaw=.03,cheek=.02))),haha=dict(slim=.22,sex='f',grip=(.0130,.0130),face=dict(gaunt=.55,age=.16,worry=.80,droop=.40,bag=.85,open=.0030,neck=.80,seed=9)),chichi=dict(grip=(.0165,.0100),pinch='L',slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
 import base as _base; _base.SEX[0]=P_.get('sex','m')
 CFG=dict(rust=.95,tarn=1.1,salt=.02,saltk=.85,wet=.7,water=.30,wool=f3(.040,.052,.066),woolf=f3(.120,.135,.140),linen=f3(.120,.108,.080),linenf=f3(.20,.185,.15),quilt=f3(.070,.060,.047),worry=1.,stubble=.8)
 def lbs(b,p,W):
@@ -27,7 +27,9 @@ def head(K,b,tris_=3900):
 TO=V(1.25,1.,0)
 def tool(K,name,f):
     """武器にする道具。体から離れた所 TO に置いて同じ画像へ焼く。原点は握る所、json の tools に入れる。ふだんは隠れていて、body.tool(名) が独立した形を返す"""
-    n=len(K.p); v=getattr(K,'var',None); K.var=None; f(); K.var=v; [d.update(part=name) for d in K.p[n:]]; K.tools=dict(getattr(K,'tools',{}),**{name:[round(float(x),4) for x in TO]})
+    n=len(K.p); v=getattr(K,'var',None); K.var=None; f(); K.var=v; o=V(0,0,2.6*len(getattr(K,'tools',{})) if name!='toami_taba' else 2.6) # 道具どうしが影を落とし合わないよう離す
+    for d in K.p[n:]: d['part']=name; d['lv']=d['lv']+o; d['hv']=d['hv']+o
+    K.tools=dict(getattr(K,'tools',{}),**{name:[round(float(x),4) for x in TO+o]})
 def lathe(K,name,mat,c,r,y,nu,nv,w={'hips':1.},**k):
     """縦軸まわりの器。r(v), y(v)"""
     P=lambda u,v:c+np.stack([np.sin(u*2*np.pi)*r(v),y(v)+0*u,np.cos(u*2*np.pi)*r(v)],-1); return sheet(K,name,mat,P,nu,nv,w,closed=True,**k)
@@ -43,7 +45,9 @@ def limbs(K,b,T,sl=(.55,.50),leg=.36):
     for n,cut in(('L',sl[0]),('R',sl[1])):
         t,f=T['arm'+n].at(v); arm=G[:,B('arm'+n)]+G[:,B('fore'+n)]+G[:,B('hand'+n)]; k=(arm>.5)&(t>cut-.05); x,qq,i=sub(v,q,k); x=x+normals(x,qq)*(.00045*fbm(x,130,3,5))[:,None]; W=b['W'][i]; hd=W[:,[a for a,z in enumerate(nm) if z[-1]==n and (z[:-1]=='hand' or z[:-2] in FN+('thumb',))]].sum(1)>.5; kh=hd[qq].any(1)
         for nam,kk,tr,dn in((f'hand{n}',kh,1000,1.9),(f'armskin{n}',~kh,360,1.15)): u,j=np.unique(qq[kk],return_inverse=True); organic(K,nam,'flesh',x[u],j.reshape(-1,4),tr,G[i][u],dens=dn,angle=1.3)
-        k=(v[:,1]<leg)&((v[:,0]>0)==(n=='L')); x,qq,i=sub(v,q,k); organic(K,'foot'+n,'flesh',x,qq,480,G[i],dens=1.1,angle=1.3)
+        k=(v[:,1]<leg)&((v[:,0]>0)==(n=='L'))
+        if not k.any(): continue
+        x,qq,i=sub(v,q,k); organic(K,'foot'+n,'flesh',x,qq,480,G[i],dens=1.1,angle=1.3)
 def clothes(K,b,T,sl=(.55,.50)):
     G=merge_w(b['W'],b['names']); B=BONES.index; vb,qb=b['v'],b['q']; sv=smooth(vb,qb,26); nr=nz(smooth(normals(sv,qb),qb,8)); tt,tf=T['tor'].at(sv); X,Y,Z_=sv.T; arm=G[:,[B('armL'),B('foreL'),B('armR'),B('foreR')]].sum(1); aR=G[:,B('armR')]+G[:,B('foreR')]; aL=G[:,B('armL')]+G[:,B('foreL')]; tR,fR=T['armR'].at(sv); tL,fL=T['armL'].at(sv)
     # 潮で固まった上着：左前の打ち合わせ、まくり上げた袖

@@ -5,7 +5,7 @@ import { THREE } from './engine.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), V3 = THREE.Vector3;
 export const C = { gap: .36, up: 1.02, side: .86, down: 1.35, cost: 5.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5 };   // 満タン100で約22m
 export class Climb {
-  constructor(W) { this.W = W; }
+  constructor(W) { this.W = W; Climb.cur = this; }   // cur：動きの側（anim/climb.js）が手足の先を壁に当てるのに使う
   // その点は固いか
   solid(x, y, z) {
     const W = this.W; if (y < W.raw(x, z)) return 1; const hit = c => { if (c.off || c.thin || c.noclimb === 2 || y > c.top || y < c.bot || W.hid(c.tide)) return 0; const X = x - c.x, Z = z - c.z; return c.r ? X * X + Z * Z < c.r * c.r : Math.abs(X * c.c - Z * c.s) < c.w && Math.abs(X * c.s + Z * c.c) < c.l; };
@@ -31,7 +31,7 @@ export class Climb {
     P.stm -= (g > .15 || k.leap > 0 ? C.cost * (.45 + .55 * Math.min(1, g)) : C.hang) * dt; if (P.stm <= 0) { P.cl = null; P.stm = -12; return 'fall'; }
     // 横と上へ。体の中に物があれば進まない
     const nx = p.x - c * vx * dt, nz = p.z + s * vx * dt; if (!vx || this.dist(p.x, p.y + 1.0, p.z, k.a - Math.sign(vx) * Math.PI / 2, P.r + .12) >= P.r + .11) { p.x = nx; p.z = nz; }
-    if (vy > 0 && this.solid(p.x, p.y + 1.92, p.z)) vy = 0; p.y += vy * dt; k.ph = (k.ph + Math.hypot(vx, vy) * dt * .92) % 1; k.dx += (clamp(vx, -1, 1) - k.dx) * damp(12, dt); k.dy += (clamp(vy, -1, 1) - k.dy) * damp(12, dt);
+    if (vy > 0 && this.solid(p.x, p.y + 1.92, p.z)) vy = 0; p.y += vy * dt; k.ph = (k.ph + Math.hypot(vx / .70, vy / .90) * dt) % 1; k.dx += (clamp(vx, -1, 1) - k.dx) * damp(12, dt); k.dy += (clamp(vy, -1, 1) - k.dy) * damp(12, dt);
     const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .02) { p.y = gy; if (vy < 0 || my < -.2) { P.cl = null; return 'land'; } }
     // 面に沿わせる：胸の高さで測り、無ければ頭と腰で探す
     k.a = wrap(k.a + wrap(this.face(p, p.y + 1.15, k.a) - k.a) * damp(9, dt)); P.face = k.a; const S = Math.sin(k.a), Q = Math.cos(k.a), d1 = this.dist(p.x, p.y + 1.15, p.z, k.a, 1.25), d0 = this.dist(p.x, p.y + .45, p.z, k.a, 1.25); let d = Math.min(d1, d0 + .25);
@@ -42,8 +42,5 @@ export class Climb {
   }
   _flat(x, z, g) { const W = this.W, e = .3; let m = 0; for (const [i, j] of [[e, 0], [-e, 0], [0, e], [0, -e]]) m = Math.max(m, Math.abs(W.ground(x + i, z + j, g + .4) - g)); return m < .34 || m > .9; }   // 立てる傾き。狭い天端は、端が落ちていても立てる
 }
-// 登る姿（動きの班の本物が入るまでの仮）。t は体の姿勢の数
-export function pose(t, k, T, stm) {
-  const a = k.ph * Math.PI * 2, sn = Math.sin(a), up = k.dy, tr = stm < 25 ? Math.sin(T * 31) * .012 : 0; if (k.m) { const u = k.u ?? 0, q = u < .5 ? u * 2 : 2 - u * 2; t[7] = -.24; t[13] = .24; t[8] = .30 - .75 * u; t[14] = .30 - .75 * u; t[9] = t[15] = .34 - .1 * u; t[5] = .55 * q; t[18] = .55 * q; t[19] = .25 * q; t[22] = .15 * q; t[1] = -.08 * q; return; }
-  const r = .17 * Math.min(1, Math.abs(up) + Math.abs(k.dx)); t[7] = -.25 - k.dx * .05; t[8] = .34 + r * sn * 1.1 + tr; t[9] = .34; t[13] = .25 - k.dx * .05; t[14] = .34 - r * sn * 1.1 - tr; t[15] = .34; t[5] = .05 + (k.lean ?? 0) * .7; t[26] = -.32; t[18] = .30 - r * sn; t[19] = .20; t[22] = .30 + r * sn; t[23] = .20; t[20] = t[24] = .45; t[1] = -.07; t[0] = k.dx * -.05 + sn * .02;
-}
+// 登る姿は anim/climb.js（手足を壁に掴ませる）。game.js の呼び口だけを残す
+export function pose() { }

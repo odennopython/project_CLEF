@@ -1,0 +1,38 @@
+[
+ {
+  "file": "game/js/climb.js",
+  "why": "60fps では1コマの上がりが .017m で、床から .02m 以内なら床へ戻す決まりに負けて登り出せない（30fps では .034m で登れる）。上がっている間は床へ戻さない",
+  "a": "if (p.y <= gy + .02) { p.y = gy;",
+  "b": "if (p.y <= gy + (vy > 0 ? 0 : .02)) { p.y = gy;"
+ },
+ {
+  "file": "game/js/game.js",
+  "why": "6m を超える着地は、前へ転がって受ける（無敵なし）。壁の方を向いている時は、壁へ潜らないよう後ろへ受け身を取る（今の 9m 超は壁の方へ吹き飛ぶ）",
+  "a": "if (P.hp <= 0) return die(); if (h > 9) { P.kb = P.face; P.play('down'); } }",
+  "b": "if (P.hp <= 0) return die(); P.mk = 1; if (CL.dist(P.pos.x, P.pos.y + .8, P.pos.z, P.face, 3) < 3) { P.kb = P.face + Math.PI; P.play('down'); } else P.play('landroll'); }"
+ },
+ {
+  "file": "game/js/game.js",
+  "why": "乗り上げた足で、そのまま歩き出す",
+  "a": "if (e === 'top') { hap('step');",
+  "b": "if (e === 'top') { if (moveDir()) P.sp = 1.6; hap('step');"
+ },
+ {
+  "file": "game/js/game.js",
+  "why": "崖の上の縁や、崖のすぐ下に立つと、前後1mの差だけで「急な斜面」と見なして滑り出す（乗り上げた直後と、崖下への着地で必ず起きる）。上側が登り、下側も下っている時だけ滑る",
+  "a": "if (m > 1.35 && wetAt(P.pos) < .9) {",
+  "b": "if (m > 1.35 && wetAt(P.pos) < .9 && [1, -1].every(k => (W.raw(P.pos.x + sx / m / 2 * k, P.pos.z + sz / m / 2 * k) - W.raw(P.pos.x, P.pos.z)) * k > .4)) {"
+ },
+ {
+  "file": "game/js/climb.js",
+  "why": "乗り上げの終わりで前への速さが0になり、歩き出しまで一度止まって見える。進む入力がある時は 約1.4m/s で抜ける",
+  "a": "v = clamp((u - .30) / .70, 0, 1); p.set(m.x0 + (m.x1 - m.x0) * v * v * (3 - 2 * v), m.y0 + (m.y1 - m.y0) * Math.min(1, e * 1.25), m.z0 + (m.z1 - m.z0) * v * v * (3 - 2 * v));",
+  "b": "v = clamp((u - .30) / .70, 0, 1), w = v * v * ((m.go ??= IN.my > .3 ? 1 : 0) ? 2 - v : 3 - 2 * v); p.set(m.x0 + (m.x1 - m.x0) * w, m.y0 + (m.y1 - m.y0) * Math.min(1, e * 1.25), m.z0 + (m.z1 - m.z0) * w);"
+ },
+ {
+  "file": "game/js/climb.js",
+  "why": "走って来た時は、壁の前で 0.16秒足踏みせず、その勢いのまま跳び付く（敵が近い時の待ちはそのまま）",
+  "a": "if (P.clT < (foe ? C.waitFoe : C.wait)) return false;",
+  "b": "if (P.clT < (foe ? C.waitFoe : (P.sp ?? 0) > 3.4 ? .02 : C.wait)) return false;"
+ }
+]

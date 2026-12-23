@@ -1,5 +1,5 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
-import { THREE, ROCK, dropCopy, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, SUN } from './engine.js';
+import { THREE, ROCK, dropCopy, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT } from './terrain.js';
 import { Grid, Tiles, Field } from './stream.js';
 import { Cells } from './props.js';
@@ -34,18 +34,34 @@ class Pool {
 
 export class World {
   constructor(R, env) {
-    const D = env.world, I = this.idx = D.idx; this.R = R; R.view = (c, dt) => { const p = c.position, q = this.vp ??= new V3(1e9, 0, 0); this._farTick(p, dt, q.distanceTo(p) > 60); q.copy(p); this.t.select(c, -58); this.occl(p); this.cull(c); this.cells.see(this.t.fr, p, dt); { const q = this.gu[0].pc.value, y = (x, z) => this.raw(x, z); for (const [o, f] of this.gf) if (this.grassOn !== false) { const n = f.see(this.t.fr, q, y); o.geometry.instanceCount = n; o.visible = n > 0; } this.litter.see(this.t.fr); } }; this.scene = R.scene; this.env = env; this.origin = { x: I.origin[0], z: I.origin[1] }; this.A = D.A; this.B = D.B; this.path = D.path; this.basins = I.basins; this.rk = null; loadLayers(R.r); this.born = [];
+    const D = env.world, I = this.idx = D.idx; this.R = R; R.view = (c, dt) => { const p = c.position, q = this.vp ??= new V3(1e9, 0, 0); this._farTick(p, dt, q.distanceTo(p) > 60); this._near16(p); q.copy(p); this.t.select(c, -58); this.occl(p); this.cull(c); this.cells.see(this.t.fr, p, dt); { const q = this.gu[0].pc.value, y = (x, z) => this.raw(x, z); for (const [o, f] of this.gf) if (this.grassOn !== false) { const n = f.see(this.t.fr, q, y); o.geometry.instanceCount = n; o.visible = n > 0; } this.litter.see(this.t.fr); } }; this.scene = R.scene; this.env = env; this.origin = { x: I.origin[0], z: I.origin[1] }; this.A = D.A; this.B = D.B; this.path = D.path; this.basins = I.basins; this.rk = null; loadLayers(R.r); this.born = [];
     this.tide = LOW; this.tideTo = LOW; this.rift = null; this.wet = { value: LOW }; this.grid = new Grid(); this.plat = []; this.kmats = {}; this.dyn = []; this.mechV = 1;
     this.mats = { masonry: triMat('masonry', .34, { bump: 1.15 }), rock: triMat('rock', .26, { tint: [.92, .9, .86], bump: 1.2 }), wood: triMat('wood', .55, { grain: 'z', bump: .9 }), treewood: triMat('bark', .8, { bump: 1.2, tint: [1, .96, .92] }), metal: triMat('iron', 1.1, { metal: .75, bump: .5 }) };
     this._ponds(D); this.t = new Terrain(R, D, I.origin); this.H = D.H; this.part = k => env[k] ?? env[FALL[k]];
     this.tiles = new Tiles(D, this.grid); for (const T of this.tiles.tiles) { T.K = [...new Set(T.B.map(b => b.k))]; for (const b of T.B) { b.T = T; b.hl = !HNAT.test(I.kinds[b.k]) && !b.tide; } }
     this.cells = new Cells(this); this._mid(); this.mid.scene.add(this.t.shadowMesh, this.cells.mid); this.pools = I.kinds.map((k, i) => Object.assign(new Pool(this, k), { k: i, small: this.cells.small[i] }));
-    this.far = []; this.sup = []; this.farGo = () => D.far().then(b => b && this._hlod(b)); this._water(); this._grass(); this.litter = new Litter(this); this._mist(); this._places(); this.life = new Life(this);
+    this._eco(D); this.far = []; this.sup = []; this.farGo = () => D.far().then(b => b && this._hlod(b)); this._water(); this._grass(); this.litter = new Litter(this); this._mist(); this._places(); this.life = new Life(this);
   }
   kmat(k) { const d = this.idx.materials[k]; return this.kmats[k] ??= d?.uvtex ? uvMat(d) : d ? triMat(d.tex ?? k, d.scale ?? .4, { bump: d.bump, metal: d.metal, tint: d.tint }) : triMat(k, .4); }
   matOf(e, n) { if (!e.kit) return n === 'tree' ? this.mats.treewood : this.mats[e.mat] ?? this.mats.rock; return this.kitM ??= kitMat(); }
 
   // 近づく前に部品と質感を取り寄せる。1コマに作る形は1つまで
+  // ---- 土地の量と塩。W.eco は [水, 塩, 土, 人, 日, 風]（各 1281²、0〜255）が届く約束
+  _eco(D) {
+    this.graves = new Map(); this.buN = 0; const mk = (a, w) => { const t = new THREE.DataArrayTexture(a, w, w, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.onUpdate = () => { t.onUpdate = null; t.image = { width: w, height: w, depth: 2, data: null }; t.source.dataReady = false; if (w > 1) for (const b of this.graves.values()) this._ring(b); }; t.needsUpdate = true; return t; }; G.uEco.value = mk(new Uint8Array([102, 102, 128, 0, 0, 160, 128, 0]), 1);
+    this.eco = Promise.resolve(D.eco).then(e => { if (!e) return null; const n = 1281 * 1281, a = new Uint8Array(e.eco); this.ecoA = [0, 1, 2, 3, 4, 5].map(i => a.subarray(i * n, (i + 1) * n)); G.uEco.value = mk(new Uint8Array(e.ecoT), 1281); this.ecoSee = 1; return this.ecoA; });
+  }
+  // 葬った所。同じ id で呼び直すと上書き。r 半径(m)、k 抜けた割合 0〜1
+  bury(id, x, z, r, k = 1) { const o = this.graves.get(id); if (o && o[0] === x && o[1] === z && Math.abs(o[2] - r) < .02 && Math.abs(o[3] - k) < .004) return; const b = [x, z, r, clamp(k, 0, 1)]; this.graves.set(id, b); this.buN++; this.lbu = undefined; if (this.ecoA) this._ring(b, o?.[2]); }
+  saltAt(x, z) { const A = this.ecoA?.[1]; let s = .4; if (A) { const u = clamp((x + 2560) * .25, 0, 1279.99), v = clamp((z + 2560) * .25, 0, 1279.99), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * 1281 + i; s = ((A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + 1281] * (1 - a) + A[k + 1282] * a) * b) / 255; } for (const b of this.graves.values()) { const R = b[2] * 1.13; if (Math.abs(x - b[0]) < R && Math.abs(z - b[1]) < R) s *= ringK(x, z, b); } return s; }
+  // 遠くから見る輪は、4m 格子の画像へ描き込む（近い 16 個は、画素ごとに式で解く）
+  _ring(b, r0 = 0) {
+    const T = G.uEco.value, r = this.R.r, h = T && r.properties.get(T).__webglTexture; if (!h || T.image.width < 2) return; const R = Math.max(b[2], r0) * 1.13 + 4, c = v => clamp(v, 0, 1280), i0 = c(Math.floor((b[0] - R + 2560) / 4)), i1 = c(Math.ceil((b[0] + R + 2560) / 4)), j0 = c(Math.floor((b[1] - R + 2560) / 4)), j1 = c(Math.ceil((b[1] + R + 2560) / 4)), w = i1 - i0 + 1, n = j1 - j0 + 1, a = new Uint8Array(w * n * 4), L = [...this.graves.values()].filter(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < R + q[2] * 1.13 + 6);
+    for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < w; i++, o += 4) { const x = (i0 + i) * 4 - 2560, z = (j0 + j) * 4 - 2560, m = (j0 + j) * 1281 + i0 + i; let k = 1; for (const q of L) k *= ringK(x, z, q); a[o] = Math.round((1 - k) * 255); a[o + 1] = this.ecoA[4][m]; a[o + 2] = this.ecoA[5][m]; }
+    const gl = r.getContext(), S = r.state; S.activeTexture(gl.TEXTURE0); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1); S.bindTexture(gl.TEXTURE_2D_ARRAY, h); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, i0, j0, 1, w, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); S.unbindTexture();
+  }
+  // 近い 16 個を選んで渡す
+  _near16(c) { if (this.lbu !== undefined && Math.hypot(c.x - this.lbu[0], c.z - this.lbu[1]) < 6) return; this.lbu = [c.x, c.z]; const L = [...this.graves.values()].map(b => [Math.hypot(b[0] - c.x, b[1] - c.z) - b[2], b]).filter(q => q[0] < 170).sort((a, b) => a[0] - b[0]).slice(0, 16); L.forEach(([, b], i) => G.uBu.value[i].set(...b)); G.uBn.value = L.length; }
   // 部品が使う走査の質感の名前（形が届く前に、部品の表から分かる）
   scanOf(n) { const lz = this.env.lazy, M = lz?.has(n) ? lz.mats(n) : null; return M ? [...new Set(M.map(m => this.idx.materials[m]?.uvtex).filter(Boolean))] : []; }
   _supply(p, R = 560) {

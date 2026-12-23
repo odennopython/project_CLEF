@@ -6,6 +6,7 @@ import { loadChar } from './char.js';
 import { install as life } from './jobs.js';
 import { plant } from './feet.js';
 import { MF, STF, COMBOS, FROZEN, FLIGHT, WASH } from './moves_foes.js';
+import * as HIGH from './high.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), v = () => new V3();
 let G = null, MT = null, C = null, shots = [], pillars = [], beams = [], blocks = null;
 
@@ -31,7 +32,8 @@ const loadProps = () => props ??= Promise.all([fetch('assets/foeprops.json').the
 }).catch(e => { props = null; throw e; });
 export const load = k => Promise.all([loadProps(), HAVE.has(k) ? 0 : loadChar(k).then(() => HAVE.add(k))]);
 export async function register(ctx) {
-  C = ctx; Object.assign(ctx.M, MF); Object.assign(ctx.ST, STF); ctx.push ??= push; ctx.bodyForces ??= bodyForces;
+  C = ctx; Object.assign(ctx.M, MF); Object.assign(ctx.ST, STF); ctx.push ??= push; ctx.bodyForces ??= bodyForces; ctx.high ??= (f, dt) => HIGH.high(f, dt, ctx); ctx.hearHigh ??= f => HIGH.hear(f, ctx);
+  HIGH.setup({ shot: o => addProjectile(o), stone: k => { const m = new THREE.Mesh(G.rock, MT.prop); m.scale.setScalar(k); m.castShadow = true; C.R.scene.add(m); return m; } });
   MT = { string: new THREE.MeshBasicMaterial({ color: 0x8d8674 }), core: new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6), fog: false }), salt: arMat('salt') };
   G = {};
   G.disc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2); G.col = new THREE.CylinderGeometry(1, 1.15, 1, 24, 1, true).translate(0, .5, 0); G.bit = new THREE.BoxGeometry(1, 1, 1, 2, 3, 2).toNonIndexed(); { const p = G.bit.attributes.position, jt = (x, y, z, k) => Math.sin(x * 41.3 + y * 17.7 + z * 29.1 + k) * .07; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 - (y + .5) * .42; p.setXYZ(i, x * w + jt(x, y, z, 1) + (y > .4 ? x * .1 : 0), y + .3 + jt(x, y, z, 3) + (y > .4 ? (x + z * .6) * .32 : 0), z * w + jt(x, y, z, 5)); } G.bit.computeVertexNormals(); const nn = G.bit.attributes.normal, a = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) a.set([nn.getX(i), nn.getY(i), nn.getZ(i), Math.min(1, .35 + Math.max(0, p.getY(i)) * .9)], i * 4); G.bit.setAttribute('nao', new THREE.BufferAttribute(a, 4)); }
@@ -50,23 +52,30 @@ const BEAM = 'void main(){ float s=u.y; float w=abs(u.x*2.-1.); float n=.75+.25*
 export function addProjectile(o) {
   const S = C.R.scene; o.t = 0; o.p = o.p.clone();
   if (o.k === 'arrow') { o.m = new THREE.Mesh(G.arrow, MT.prop); o.m.scale.setScalar(1.15); o.m.castShadow = true; }
+  else if (o.k === 'stone') { o.m = new THREE.Mesh(G.rock, MT.prop); o.m.scale.setScalar(o.s ?? .4); o.m.castShadow = true; o.w = [C.rnd(-9, 9), C.rnd(-9, 9)]; }
   else if (o.k === 'rock') { o.m = new THREE.Mesh(G.rock, MT.prop); o.m.scale.setScalar(o.s ?? 1.7); o.m.castShadow = true; o.p0 = o.p.clone(); }
   else if (o.k === 'zone') { ground(o.p); o.m = new THREE.Mesh(G.disc, fxMat(DISC, { sty: { value: o.kind === 'light' ? 2 : o.kind === 'rock' ? 1 : 0 }, c: { value: new THREE.Color(...(o.kind === 'light' ? [2.0, 1.25, .45] : [.62, .74, .76])) } }, 0)); o.m.scale.set(o.r, 1, o.r); lay(o.m, o.p); }
   else if (o.k === 'spike') { ground(o.p); o.m = new THREE.Mesh(G.disc, fxMat(DISC, { sty: { value: 1 } }, 0)); o.m.scale.set(o.r * 1.1, 1, o.r * 1.1); lay(o.m, o.p); o.seed = Math.random() * 99; }
   else if (o.k === 'front') { const g = new THREE.PlaneGeometry(o.w * 2, 1, 1, 1).translate(0, .5, 0); o.gaps ??= [[1e4, 0], [1e4, 0]]; o.m = new THREE.Mesh(g, fxMat(WALL, { gp: { value: new THREE.Vector4(...o.gaps[0], ...o.gaps[1]) }, L: { value: o.w * 2 } }, 0)); o.m.rotation.y = o.dir; o.m.scale.y = .05; o.own = g; }
-  o.m.renderOrder = o.k === 'arrow' || o.k === 'rock' ? 0 : 8; if (o.k !== 'zone' && o.k !== 'spike') o.m.position.copy(o.p); S.add(o.m); shots.push(o); return o;
+  o.m.renderOrder = o.k === 'arrow' || o.k === 'rock' || o.k === 'stone' ? 0 : 8; if (o.k !== 'zone' && o.k !== 'spike') o.m.position.copy(o.p); S.add(o.m); shots.push(o); return o;
 }
 const gy = (x, z, y = 1e4) => C.W.ground(x, z, y);
 const ground = p => (p.y = gy(p.x, p.z, p.y + 1.5), p);
 function lay(m, p) { m.position.copy(p); m.position.y += .07; const n = C.W.normal?.(p.x, p.z, v()); if (n && n.y > .5 && Math.abs((C.W.raw?.(p.x, p.z) ?? p.y) - p.y) < .3) m.quaternion.setFromUnitVectors(UP, n); }
 function drop(o) { C.R.scene.remove(o.m); if (o.m.material.isShaderMaterial) o.m.material.dispose(); o.own?.dispose(); if (o.col) { C.R.scene.remove(o.col); o.col.material.dispose(); } }
-const hitP = (o, big) => C.hurtMe(o.dm, o.ps, o.from ?? o.p, big);
+const hitP = (o, big) => { const r = C.hurtMe(o.dm, o.ps, o.from ?? o.p, big); if (r) HIGH.knock(C.P, o.ps); return r; };
 function stepShot(o, dt) {
   const P = C.P, t0 = o.t; o.t += dt;
   if (o.k === 'arrow') {
     if (o.stuck) return o.t < o.stuck; const a = o.p.clone(); o.v.y -= 5 * dt; o.p.addScaledVector(o.v, dt); const L = a.distanceTo(o.p); o.m.position.copy(o.p); o.m.quaternion.setFromUnitVectors(UP, v().copy(o.v).normalize());
     if (!o.done) { const N = Math.max(1, Math.ceil(L / .2)); for (let i = 0; i <= N; i++) { const x = a.x + (o.p.x - a.x) * i / N, y = a.y + (o.p.y - a.y) * i / N, z = a.z + (o.p.z - a.z) * i / N; if (y > P.pos.y + .1 && y < P.pos.y + P.h && Math.hypot(x - P.pos.x, z - P.pos.z) < P.r + .08) { o.done = 1; o.from = v().copy(P.pos).addScaledVector(o.v, -1); if (hitP(o, 0)) return false; break; } } }
     if (o.p.y < gy(o.p.x, o.p.z, o.p.y + .4) + .02 || (C.W.ray && L > .01 && C.W.ray(a, o.p, .02) < .9)) { o.stuck = o.t + 5; o.p.addScaledVector(o.v, -.004); o.m.position.copy(o.p); C.spark?.(o.p, 4); } return o.t < 4;
+  }
+  if (o.k === 'stone') { // 投げた石。当たっても外れても、重さどおりに落ちて転がって残る
+    if (o.rest) return o.t < o.rest; const a = o.p.clone(); o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt); const L = a.distanceTo(o.p), N = Math.max(1, Math.ceil(L / .12)), rr = .05 + .10 * (o.s ?? .4); o.m.rotation.x += o.w[0] * dt; o.m.rotation.z += o.w[1] * dt;
+    if (!o.done) for (let i = 0; i <= N; i++) { const x = a.x + (o.p.x - a.x) * i / N, y = a.y + (o.p.y - a.y) * i / N, z = a.z + (o.p.z - a.z) * i / N; if (y > P.pos.y + .05 && y < P.pos.y + P.h + rr && Math.hypot(x - P.pos.x, z - P.pos.z) < P.r + rr) { o.from = v().copy(P.pos).addScaledVector(o.v, -1); o.done = 1; if (hitP(o, 0)) { o.p.set(x, y, z); o.v.multiplyScalar(-.15); C.A.play?.('impact/wood_hammer', { p: o.p.clone(), dB: -6, r: 1.3 }); } break; } }
+    const g = gy(o.p.x, o.p.z, o.p.y + .3) + rr * .7; if (o.p.y < g) { o.p.y = g; if (o.v.y < -1.2) { C.dust(o.p, 4, .35); C.A.play?.('step/gravel', { p: o.p.clone(), dB: -3, r: .9 }); } o.done = 1; o.v.y *= -.30; o.v.x *= .5; o.v.z *= .5; if (Math.hypot(o.v.x, o.v.y, o.v.z) < .5) o.rest = o.t + 12; } else if (C.W.ray && L > .01 && C.W.ray(a, o.p, .02) < .9) { o.p.copy(a); o.v.multiplyScalar(-.25); o.done = 1; C.dust(o.p, 5, .3); C.A.play?.('step/gravel', { p: o.p.clone(), dB: 0, r: 1.1 }); }
+    o.m.position.copy(o.p); return o.t < 9;
   }
   if (o.k === 'rock') { const u = o.t / o.T; if (u >= 1) return false; o.m.position.lerpVectors(o.p0, o.to, u); o.m.position.y += o.H * 4 * u * (1 - u); o.m.rotation.x += 5 * dt; o.m.rotation.z += 3 * dt; return true; }
   if (o.k === 'zone' || o.k === 'spike') {
@@ -87,6 +96,7 @@ function stepShot(o, dt) {
 const _m = new THREE.Matrix4(), _q = new Q4(), _e = new THREE.Euler(), _s = v(), _p = v();
 function drawBlocks() { let n = 0; for (const o of shots) if (o.k === 'spike' && o.up > 0) { const N = o.stand ? 9 : 6; for (let i = 0; i < N && n < 240; i++) { const r = x => { const y = Math.sin(o.seed * 13.7 + i * 47.3 + x * 91.1) * 43758.5; return y - Math.floor(y); }, a = i * 2.4 + r(1), q = o.r * .62 * Math.sqrt(i / N), h = (o.stand ? 2.7 : 1.7) * (1 - .55 * i / N) * (.75 + r(2) * .5) * o.up, w = o.r * (o.stand ? .46 : .30) * (.7 + r(3) * .6); _e.set((r(4) - .5) * .5 + Math.cos(a) * q * .5, r(5) * 3, (r(6) - .5) * .5 - Math.sin(a) * q * .5); blocks.setMatrixAt(n++, _m.compose(_p.set(o.p.x + Math.sin(a) * q, o.p.y - .15, o.p.z + Math.cos(a) * q), _q.setFromEuler(_e), _s.set(w, h, w))); } } blocks.count = n; if (n) blocks.instanceMatrix.needsUpdate = true; }
 export function update(dt, ctx) {
+  HIGH.stepRoutes(ctx);
   C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LIFE.update(dt, ctx); const P = ctx.P;
   for (const p of pillars) { const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), m = p.r + P.r; if (d < m && d > .01) { P.pos.x += (P.pos.x - p.x) / d * (m - d); P.pos.z += (P.pos.z - p.z) / d * (m - d); } }
   if (P.mark > ctx.T && !P.dead) { if (Math.random() < dt * 22) { const a = ctx.rnd(0, 6.28); ctx.FX.add({ x: P.pos.x + Math.sin(a) * .5, y: P.pos.y + ctx.rnd(.1, 1.2), z: P.pos.z + Math.cos(a) * .5 }, { x: 0, y: 1.1, z: 0 }, [4, 2.6, 1, 1], .035, .9, .5); } } else P.mark = 0;
@@ -109,14 +119,14 @@ function cloth(ctx, f) {
 let bits = [];
 function shatter(ctx, at, r, n, mat, up = 2.4) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(G.rock, mat), a = i * 2.4 + ctx.rnd(0, .6), q = ctx.rnd(.3, 1) * r, s = ctx.rnd(.10, .34); m.scale.set(s, s * ctx.rnd(.5, 1.3), s * ctx.rnd(.5, 1)); m.position.set(at.x + Math.sin(a) * q, at.y + ctx.rnd(.2, 1.5), at.z + Math.cos(a) * q); m.rotation.set(a, a * 2, 0); m.castShadow = true; ctx.R.scene.add(m); bits.push({ m, v: v(Math.sin(a) * ctx.rnd(1, 3.6), ctx.rnd(.2, up), Math.cos(a) * ctx.rnd(1, 3.6)), w: ctx.rnd(4, 12), t: ctx.rnd(1.6, 2.8), s: m.scale.clone() }); } ctx.dust(at, 14, 1.2); }
 function stepBits(dt) { bits = bits.filter(b => { b.t -= dt; b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); const y = gy(b.m.position.x, b.m.position.z, b.m.position.y + 1) + b.s.y * .2; if (b.m.position.y < y) { b.m.position.y = y; b.v.set(b.v.x * .4, Math.abs(b.v.y) > 1.5 ? -b.v.y * .28 : 0, b.v.z * .4); b.w *= .4; } b.m.rotation.x += b.w * dt; b.m.rotation.z += b.w * .6 * dt; if (b.t < .7) b.m.scale.copy(b.s).multiplyScalar(Math.max(.01, b.t / .7)); if (b.t <= 0) { C.R.scene.remove(b.m); return false; } return true; }); }
-export function clear() { for (const b of bits) C?.R.scene.remove(b.m); bits = []; LIFE.clear(); shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
+export function clear() { HIGH.reset(); for (const b of bits) C?.R.scene.remove(b.m); bits = []; LIFE.clear(); shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
 
 // ---------- 水と押し（どの種類の敵からも使う） ----------
 // 敵は出身の高さで消えない。いま立っている所の深さだけで決まる：0.35m超で遅い、0.7m超で近くの高い所へ逃げる、1.3m超で3.3秒で沈む。
 //  使い方：足の速さ(vx,vz)を決めた後、go の直前に [vx,vz] = bodyForces(f, dt, ctx, vx, vz) を挟む。f.fleeing の間は新しい技を出さない
 //  f.water で種類ごとに変えられる（潜りだけは水の者なので逃げも沈みもしない）
 export const WATER = { slow: .35, k: .6, flee: .7, drown: 1.3, secs: 3.3 };
-export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, mura_chichi: 1.4, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
+export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, mura_chichi: 1.4, mura_haha: 1.2, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
 const depthAt = (ctx, x, z, y) => { const g = ctx.W.ground(x, z, y); return ctx.waterDepth({ x, y: g, z }); };
 // 押す。dir は向き（ラジアン、+z が 0）か Vector3。重さで減り、崩れている間は 2.5倍。返り値は実際に押す距離(m)
 export function push(f, dir, metres) { const a = typeof dir === 'number' ? dir : Math.atan2(dir.x, dir.z), m = metres / (f.mass ?? MASS[f.kind] ?? 1) * (f.open ? 2.5 : 1); if (f.dead || f.under) return 0; const p = f.pushed ??= { x: 0, z: 0 }; p.x += Math.sin(a) * m; p.z += Math.cos(a) * m; return m; }
@@ -216,7 +226,8 @@ function gate(f, ctx, far = 64) { // 遠い敵は止める
   const { P } = ctx; if (f.hid && !f.under) f.hid = false; const d = ctx.near(f, P); if (d > far) { f.body.root.visible = false; return false; } f.body.root.visible = !f.under; f.body.mesh.castShadow = d < 34; return true;
 }
 function sense(f, ctx) {
-  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < 4.2) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < 7) o.aggro = 1; } }
+  if (!f.aggro && ctx.P.cl) { f.ear = Math.max(0, (f.ear ?? 0) + (HIGH.hear(f, ctx) * 1.1 - .25) * (f.hdt ?? .016)); if (f.ear > 1) { f.ear = 0; f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); } } // 頭の上で、壁を掻く音がする
+  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < 4.2 && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < 7) o.aggro = 1; } }
   if (f.aggro && (P.dead || Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) > (f.kind === 'archer' ? 26 : 36))) f.aggro = 0, f.back = 1;
 }
 function calm(f, dt, ctx) { // 戻る・見回る
@@ -236,6 +247,7 @@ function finish(f, dt, ctx, vx, vz) {
 }
 function brain(f, dt, ctx, o) {
   if (!gate(f, ctx)) return; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
+  if (!f.boss && f.sc < 1.6 && f.kind !== 'diver' && (r = HIGH.high(f, dt, ctx))) return finish(f, dt, ctx, ...r);
   if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && busyFoes(f, ctx) < 2) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
   finish(f, dt, ctx, ...r);
 }

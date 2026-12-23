@@ -1,5 +1,6 @@
 // 一覧画像と計測の場面。g は rig.mjs の make() の戻り値
 const hold = (g, x, y, run = 0) => { g.IN.mx = x; g.IN.my = y; g.IN.run = run; };
+const until = (g, n, f, back = 0) => { for (let i = 0; i < n && !f(g); i++) g.run(1); if (back && g.recOn) g.frames.splice(0, Math.max(0, g.frames.length + back)); };
 export const S = {
   walk: { pre: g => { hold(g, 0, .42); g.run(120); }, run: g => g.run(66) },
   jog: { pre: g => { hold(g, 0, 1); g.run(120); }, run: g => g.run(48) },
@@ -41,4 +42,18 @@ export const S = {
   runrollrun: { pre: g => { hold(g, 0, 1, 1); g.run(130); }, run: g => { g.want('roll'); g.run(62); } }, walljog: { pre: g => g.run(60), run: g => { g.x.swing('l1'); g.run(17); g.P.hs = .06; g.P.play('wall'); g.run(32); } },
   s_wall: { pre: g => g.run(60), run: g => { g.P.play('s_chop'); g.run(51); g.P.hs = .06; g.P.play('s_wall'); g.run(52); } },
   drink: { pre: g => g.run(60), run: g => { g.want('drink'); g.run(80); } },
+  // 登り：z=3 に高さ10m の崖（face：少し寝た岩肌、low：1.9m の塀）
+  ...Object.fromEntries(Object.entries({
+    cl_enter: [g => { hold(g, 0, .6); g.run(108); }, g => { until(g, 200, g => g.P.cl, -14); g.run(56); }], cl_jump: [g => { hold(g, 0, 1, 1); g.run(20); }, g => { until(g, 200, g => g.P.cl, -14); g.run(50); }],
+    cl_up: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(70); }, g => g.run(64)], cl_down: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(330); hold(g, 0, -1); g.run(40); }, g => g.run(50)],
+    cl_left: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(160); hold(g, -1, 0); g.run(60); }, g => g.run(66)], cl_right: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(160); hold(g, 1, 0); g.run(60); }, g => g.run(66)], cl_diag: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(160); hold(g, .7, .7); g.run(60); }, g => g.run(66)],
+    cl_hang: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(160); hold(g, 0, 0); }, g => g.run(290)], cl_tired: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(160); hold(g, 0, 0); g.P.stm = 14; g.run(30); }, g => { for (let i = 0; i < 200; i++) { g.P.stm = Math.max(g.P.stm, 6); g.run(1); } }],
+    cl_leap: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(120); }, g => { g.want('atk'); g.run(60); }], cl_leapside: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(150); hold(g, 1, 0); g.run(20); }, g => { g.want('atk'); g.run(54); }],
+    cl_top: [g => { hold(g, 0, 1); until(g, 1500, g => { g.P.stm = 100; return g.P.cl?.m; }, -14); }, g => g.run(80)],
+    cl_drop: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(210); }, g => { hold(g, 0, 0); g.want('roll'); g.run(80); }], cl_dropsmall: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(80); }, g => { hold(g, 0, 0); g.want('roll'); g.run(60); }], cl_dropbig: [g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); for (let i = 0; i < 430; i++) { g.P.stm = 100; g.run(1); } }, g => { hold(g, 0, 0); g.want('roll'); g.run(125); }],
+  }).map(([k, [pre, run]]) => [k, { pre, run, o: { wall: 1, ground: (x, z) => z > 3 ? 10 : 0 }, d: { slab: [3, 10] } }])),
+  cl_face: { pre: g => { hold(g, 0, 1); until(g, 300, g => g.P.cl); g.run(120); }, run: g => g.run(64), o: { wall: 1, ground: (x, z) => z < 3 ? 0 : Math.min(12, .4 + (z - 3) * 4.2 + .35 * Math.sin(z * 14 + x) + .25 * Math.sin(x * 5)) } },
+  cl_low: { pre: g => { hold(g, 0, 1); g.run(20); }, run: g => { until(g, 300, g => g.P.cl, -6); g.run(110); }, o: { wall: 1, ground: (x, z) => z > 3 ? 2.1 : 0 }, d: { slab: [3, 2.1] } },
+slide: { pre: g => { g.run(4); g.P.pos.set(0, -3, 3); g.P.face = 0; }, run: g => { hold(g, 0, 0); g.run(120); }, o: { ground: (x, z) => z < 1.6 ? 0 : z < 9 ? -(z - 1.6) * 1.7 : -12.58 } },
+  fall: { pre: g => { hold(g, 0, 1); g.run(50); }, run: g => { until(g, 100, g => g.P.inAir, -3); hold(g, 0, 0); g.run(80); }, o: { ground: (x, z) => z < 6 ? 0 : -5 } }, fallbig: { pre: g => { hold(g, 0, 1); g.run(50); }, run: g => { until(g, 100, g => g.P.inAir, -3); hold(g, 0, .8); g.run(120); }, o: { ground: (x, z) => z < 6 ? 0 : -8 } },
 };

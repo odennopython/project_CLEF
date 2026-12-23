@@ -230,10 +230,12 @@ def sao():
     # 竿と二本の柱：魚を干す女（干し場）と、縫い物の老女（戸口）。竿の高さ1.66m
     for n,x,y,z,a in people.SAO: m=M(); [m.box('timber_tar',(u,.9,0),(.05,.95,.05),0,rz=.03*u) for u in(-.45,1.75)]; m.box('timber_grey',(.65,1.68,0),(1.35,.028,.028),0,rz=.012); m.col+=[dict(x=u,z=0,r=.07,h=1.8,b=-1) for u in(-.45,1.75)]; put(n,m,x,float(at(H,x,z)) if y is None else y,z,a)
 import people; sao()
+def swap(p,d): open(p+'.tmp','wb' if isinstance(d,bytes) else 'w').write(d); os.replace(p+'.tmp',p)   # 途中を読ませない
 def main(W):
+    IND=open(W+'/design/regions/shima.json').read(3).startswith('{\n')
     b=b''; J=json.load(open(W+'/game/assets/kit.json')); K=json.load(open(W+'/design/kit.json')); J={k:v for k,v in J.items() if not k.startswith('mura_')}; K['modules']={k:v for k,v in K['modules'].items() if not k.startswith('mura_')}
     for k,m in MODS.items(): d_,e,bb=m.pack(len(b)); b+=d_; J[k]=e; K['modules'][k]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=m.col,plat=m.plat,built=True,file=KF,bbox=bb)
-    open(W+'/game/assets/'+KF,'wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K,open(W+'/design/kit.json','w'),ensure_ascii=False)
+    swap(W+'/game/assets/'+KF,b); swap(W+'/game/assets/kit.json',json.dumps(J)); ml=K['modules']; hd={k:v for k,v in K.items() if k not in('modules','planned')}; tx=json.dumps(hd,ensure_ascii=False,indent=1)[:-2]+',\n "modules":{\n'+',\n'.join(f'  {json.dumps(n)}:{json.dumps(v,ensure_ascii=False,separators=(",",":"))}' for n,v in ml.items())+'\n },\n "planned":'+json.dumps(K.get('planned',[]),ensure_ascii=False)+'\n}\n'; assert json.loads(tx)==K|{'planned':K.get('planned',[])}; swap(W+'/design/kit.json',tx)
     if KITONLY: return # 部品の形だけ差し替える（世界は焼き直さない。続けて patch_copy.py）
     R=json.load(open(W+'/design/regions/shima.json')); near_=lambda x,z: (-30<x-CX<58 and -76<z-CZ<62) or (-46<x-CX<30 and 184<z-CZ<252); gone=0; first=not any(q['id']=='shima_mura' for q in R['sites'])   # 古い置き物を外すのは最初の一回だけ（後から入る本物の家や小物を消さない）
     inb=lambda x,z: X0<x-CX<X0+SX and Z0<z-CZ<Z0+SZ
@@ -268,6 +270,6 @@ def main(W):
     sx_,sz_=-4.,20.4; y0=float(at(H,sx_,sz_)); R['sites']=[q for q in R['sites'] if q['id']!='shima_mura']; V=dict(id='shima_mura',name='忘れ村の箱',kind='field',x=sx_+CX,z=sz_+CZ,r=60,level=1,build=[],foes=[],items=[],gates=[],lights=[]); R['sites'].append(V)
     V['build']=[dict(m=k,x=round(x-sx_,3),z=round(z-sz_,3),y=round(y-y0,3),a=round(a,4)) for k,x,y,z,a in PUT]+[dict(m='well',x=WELL[0]-sx_,z=WELL[1]-sz_,a=.5,s=.9)]
     import people; people.fill(V,sx_,sz_,y0,K,at)
-    R['paths']=[q for q in R.get('paths',[])]; json.dump(R,open(W+'/design/regions/shima.json','w'),ensure_ascii=False); save(); Hm.save(); shutil_=1; import shutil; os.makedirs(W+'/design/fine',exist_ok=True); [shutil.copy(ROOT+'/design/fine/'+f,W+'/design/fine/') for f in('shima_mura.npz','shima_hama.npz')]
+    R['paths']=[q for q in R.get('paths',[])]; swap(W+'/design/regions/shima.json',json.dumps(R,ensure_ascii=False,indent=1) if IND else json.dumps(R,ensure_ascii=False)); save(); Hm.save(); shutil_=1; import shutil; os.makedirs(W+'/design/fine',exist_ok=True); [shutil.copy(ROOT+'/design/fine/'+f,W+'/design/fine/') for f in('shima_mura.npz','shima_hama.npz') if os.path.realpath(W)!=os.path.realpath(ROOT)]
     print(len(MODS),'部品',sum(len(v) for m in MODS.values() for v in m.P.values()),'三角',len(b)//1024,'KB｜外した前の置き物',gone)
 if __name__=='__main__': main(sys.argv[1])
