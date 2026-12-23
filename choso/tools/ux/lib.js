@@ -9,7 +9,7 @@ exports.open = (w, h, { q = '?test=1&dpr=1', touch = true, safe, ready = true } 
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), p = await c.newPage(), er = [];
     p.on('pageerror', e => er.push(e.message)); p.on('console', m => m.type() === 'error' && er.push(m.text().slice(0, 200)));
     if (safe) { const cd = await c.newCDPSession(p); await cd.send('Emulation.setSafeAreaInsetsOverride', { insets: safe }).catch(e => console.log('safe area 不可:', e.message)); }
-    await p.goto(`http://localhost:${s.address().port}/${q}`); if (ready) await p.waitForFunction('window.__g&&__g.ready', { timeout: 60000 });
+    await p.goto(`http://localhost:${s.address().port}/${q}`); if (ready) await p.waitForFunction('window.__g&&__g.ready', undefined, { timeout: 60000 });
     done({ p, c, b, er, close: async () => { await b.close(); s.close(); } });
   });
 });
