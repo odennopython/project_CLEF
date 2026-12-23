@@ -113,6 +113,21 @@ for i,(k,b) in enumerate(HOUSES.items()):
         for j in range(13): m.box('timber_tar',(-1.7+.34*j,-1.62-.06*math.sin(j*2.3),rz_),(.08,.46,.02),.4*math.sin(j*2.1)) if j not in(4,) else None
         m.col.append(dict(x=.35,z=round(rz_,2),a=0,w=2.45,l=.12,h=.1,b=-3))
     if k not in KUMI: put('mura_ie_%02d'%i,m,b['x'],b['y'],b['z'],b['a'])   # 造形班の組（kit.json の mura_kumi）がある家は、箱を作らない
+# ---- 屋根の足場：登った者が立てる面。見える形は、棟の押さえ石だけ
+def roofs():
+    for i,(k,b) in enumerate(HOUSES.items()):
+        m=M(); n=0
+        for q in b['blocks']:
+            u0,v0,w,d,r,fl,f,ex=q; e,rg=heights(q); a=math.pi/2 if r==1 else r; c,s=math.cos(a),math.sin(a); L=lambda u,v:(u0+u*c+v*s,v0-u*s+v*c); ov=.3; P=lambda u,v,hw,hl,ang,y0,y1: m.plat.append(dict(x=round(L(u,v)[0],2),z=round(L(u,v)[1],2),a=round(ang,3),w=round(hw,2),l=round(hl,2),y0=round(y0,2),y1=round(y1,2)))
+            if f in('gable','hip'):
+                for sg in(-1,1): P(sg*(w/4+ov/2),0,d/2+ov,w/4+ov/2,a-sg*math.pi/2,e-ov,rg)      # 局所の +z が棟へ向く面
+                for t in np.arange(-d/2+.5,d/2-.2,1.1): x_,z_=L(.12*math.sin(t*5),t); m.box('stone',(x_,rg+.1,z_),(.17,.11,.15),t*2.1); n+=1
+            elif f in('shed','lean'):
+                lo,hi=(e,rg); ang=a-math.pi/2 if f=='shed' else a+math.pi/2; P(0,0,d/2+ov,w/2+ov,ang,lo-ov*(hi-lo)/w,hi+ov*(hi-lo)/w)   # 片流れは +u へ下る
+                for t in np.arange(-d/2+.6,d/2-.2,1.5): x_,z_=L((-w/2+.4) if f=='shed' else (w/2-.4),t); m.box('stone',(x_,hi-(.4)*(hi-lo)/w+.12,z_),(.19,.11,.16),t*1.7); n+=1
+            elif f=='tower': P(0,0,w/2,d/2,a,e,e); x_,z_=L(0,0); m.box('stone',(x_,e+.05,z_),(.3,.06,.3)); n+=1
+        if m.plat and n: put('mura_ya_%02d'%i,m,b['x'],b['y'],b['z'],b['a'])
+roofs()
 # ---- 石段：道の中心線に沿って、蹴上げ0.2mの段を置く
 def flights(k):
     q=along(LANES[k],.05); s_=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))]; y0=q[0,2]; out=[]; last=0

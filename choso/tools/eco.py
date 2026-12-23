@@ -1,7 +1,7 @@
-"""土地の量の地図：build/world.npz ＋ game/assets/world/index.json ＋ 部品の形 → game/assets/world/eco.bin（docs/28 §3）。約20秒。
+"""土地の量の地図：build/world.npz ＋ game/assets/world/index.json ＋ 部品の形 → game/assets/world/eco.bin・perch.bin（docs/28 §3）。約20秒。
 草木（game/js/flora.js）は、この量と種類ごとの住みかの条件だけで生える。置き場所の表は無い。
-  4m 格子 1281²：水・塩・土・人     8m 格子 641²：日・風（16段）     ほかは 32 段
-  上がり目：部品ごとの、土の溜まる段と、物が垂れる縁（部品の中の位置）
+  4m 格子 1281²、8bit：水・塩・土・人・日・風（日と風は 8m の目）
+  perch.bin 上がり目：部品ごとの、土の溜まる段と、物が垂れる縁（部品の中の位置）
 塩は「まだ誰も葬っていない時」の量。遊んでいる間に、葬った人ごとの輪がこれを下げる（flora.js）。
 使い方：python tools/eco.py [--out フォルダ] [--view 画の置き場]。地形・拠点・部品の形が変わったら回し直す"""
 import numpy as np,json,os,sys,zlib,ctypes,subprocess,time,tempfile
@@ -40,13 +40,13 @@ gz,gx=np.gradient(h,4.); sl=np.hypot(gx,gz); ny=1/np.sqrt(1+sl*sl); twi=np.log(A
 wet0=np.array([.30,.58,.36,.16,.60,.34])[rg]                                                # 地方の雨と霧
 W=wet0+.42*S(4.6,9.5,twi)-.10+.16*np.clip(conc/1.2,-1,1)+.16*S(.0,.5,fill-h)-.22*S(.25,.9,sl)+.22*np.exp(-hy/1.8)*S(-.4,.3,h-low); W+=.10*(noise(1/46,3)-.5); W=np.clip(gaussian_filter(W,.6),0,1)
 # ---- 塩：潮のかかる高さ・しぶき・世界を覆う塩・葬られていない人。湧き水と、誰も死ななかった窪みだけ薄い
-S1=np.exp(-np.maximum(0,h-high+.3)/2.1); base=np.array([.50,.34,.40,.44,.40,.34])[rg]*np.exp(-hy/420)+.10*(noise(1/120,5)-.5)+.08*(noise(1/34,6)-.5); salt=np.maximum(base,S1)+.34*sp*(1-S1)
+S1=1/(1+np.exp((h-high-1.5)/1.4)); base=np.array([.50,.34,.40,.44,.40,.34])[rg]*np.exp(-hy/420)+.10*(noise(1/120,5)-.5)+.08*(noise(1/34,6)-.5); salt=np.maximum(base,S1)+.34*sp*(1-S1)
 dead=np.zeros_like(h); homes=[]
 for s in I['sites']:
     for f in s.get('foes',[]): homes.append((s['x']+f.get('x',0),s['z']+f.get('z',0),1.6 if str(f.get('k','')).startswith('boss') else 1.))
 for x,z,k in homes:
     R=7*k; i,j=int((x+H)/4),int((z+H)/4); r=int(3*R/4)+1; a,b,c,d=max(0,j-r),min(N,j+r+1),max(0,i-r),min(N,i+r+1); dead[a:b,c:d]=np.maximum(dead[a:b,c:d],k*np.exp(-((X[a:b,c:d]-x)**2+(Zz[a:b,c:d]-z)**2)/(2*R*R)))
-salt+=.24*dead
+salt+=.17*dead
 land=h>high+.6; dd=distance_transform_edt(~(dead>.25))*4; q=S(.5,.95,W)*(ny>.86)*land*(dd>26)*(salt<.75)*(.6+.4*noise(1/80,9)); pick=[]; Q_=q.copy()    # 窪み：水が集まり、近くに誰も居ない所を、互いに離して選ぶ
 for _ in range(260):
     k=int(Q_.argmax()); 
@@ -69,7 +69,7 @@ for s in I['sites']:
     if s.get('kind') in('secret','nature'): continue
     R=min(70,s.get('r',40))*.75; i,j=int((s['x']+H)/4),int((s['z']+H)/4); r=int(R/4)+2; a,b,c,d=max(0,j-r),min(N,j+r+1),max(0,i-r),min(N,i+r+1); near[a:b,c:d]=np.maximum(near[a:b,c:d],S(1.1,.4,np.hypot(X[a:b,c:d]-s['x'],Zz[a:b,c:d]-s['z'])/R))
 hum=np.clip(np.maximum(hum,.34*near*(.6+.8*noise(1/14,13))),0,1); log('土・日・風・人')
-sea=h<low-2; Q6=lambda v:np.where(sea,0,np.round(np.clip(v,0,1)*31)).astype(np.uint8); ch=[Q6(W),np.where(sea,31,Q6(salt)).astype(np.uint8),Q6(D),Q6(hum)]; c8=[np.round(np.clip(v[::2,::2],0,1)*15).astype(np.uint8)*(~sea[::2,::2]) for v in(sun,wind)]
+sea=h<low-2; Q6=lambda v:np.where(sea,0,np.round(np.round(np.clip(v,0,1)*31)*255/31)).astype(np.uint8); ch=[Q6(W),np.where(sea,255,Q6(salt)).astype(np.uint8),Q6(D),Q6(hum)]; c8=[np.repeat(np.repeat(np.round(np.clip(v[::2,::2],0,1)*15)*17,2,0),2,1)[:N,:N].astype(np.uint8)*(~sea) for v in(sun,wind)]
 # ---- 部品の上がり目。上から見た高さの図で、土の溜まる平らな所（隣に高い壁があれば優先）と、落ちる縁を拾う
 import bake_gi; GE=bake_gi.geo(); used=[k for k in I['kinds']]; SKIP=('tree','branch','greyrock','cliff','face','coast','pine','willow','mangrove','roots','net','rope','grave','bones'); PC=[]; names=[]; R=np.random.default_rng(3)
 for k in used:
@@ -97,10 +97,9 @@ for k in used:
 log('上がり目のある部品',len(names),'点',sum(map(len,PC)))
 pk=b''
 for a in PC: s_=max(.001,float(np.abs(a[:,:3]).max())); r_=np.zeros(len(a),[('p','<i2',3),('t','u1'),('e','u1')]); r_['p']=np.round(a[:,:3]/s_*32767); r_['t']=a[:,3]; r_['e']=np.round((a[:,4]%(2*np.pi))/(2*np.pi)*255); pk+=np.float32(s_).tobytes()+r_.tobytes()
-# ---- 詰める：左と上からの予測との差
-def pred(v): d=v.astype(np.int16); e=d.copy(); e[:,1:]-=d[:,:-1]; e[1:]-=d[:-1]; e[1:,1:]+=d[:-1,:-1]; e=(e+128)%256-128; return (((e<<1)^(e>>15))&255).astype(np.uint8)
-head=json.dumps(dict(v=1,fresh=[[int(a),int(b)] for a,b,_ in pick],perch=[[k,len(a)] for k,a in zip(names,PC)]),separators=(',',':')).encode(); head+=b' '*(-len(head)%4)
-b=np.uint32(len(head)).tobytes()+head+b''.join(pred(v).tobytes() for v in ch+c8)+b'\0'*(-(4*N*N+2*641*641)%4)+pk; z=zlib.compressobj(9,zlib.DEFLATED,-15); d=z.compress(b)+z.flush(); open(OUT+'/.eco','wb').write(d); os.replace(OUT+'/.eco',OUT+'/eco.bin'); log('eco.bin',len(b),'→',len(d))
+# ---- 書き出す：eco.bin＝1281² を 水・塩・土・人・日・風 の順に6枚（各 0〜255＝0〜1、deflate-raw。32段に丸めて小さくする）。perch.bin＝部品の上がり目
+def put(n,b): z=zlib.compressobj(9,zlib.DEFLATED,-15); d=z.compress(b)+z.flush(); open(f'{OUT}/.{n}','wb').write(d); os.replace(f'{OUT}/.{n}',f'{OUT}/{n}'); log(n,len(b),'→',len(d))
+put('eco.bin',b''.join(v.tobytes() for v in ch+c8)); head=json.dumps(dict(v=1,perch=[[k,len(a)] for k,a in zip(names,PC)]),separators=(',',':')).encode(); head+=b' '*(-len(head)%4); put('perch.bin',np.uint32(len(head)).tobytes()+head+pk)
 on=(h>high+.3); log('陸の中央値','　'.join(f'{n} {np.median(v[on]):.2f}' for n,v in(('水',W),('塩',salt),('土',D),('日',sun),('風',wind),('人',hum))),'塩<.3 の割合 %.3f'%(salt[on]<.3).mean())
 if ARG('--view'):
     from PIL import Image,ImageDraw; f=np.clip((-gx*.7-gz*.7)*.6+.62,.25,1.); t=[]

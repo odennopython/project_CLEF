@@ -29,7 +29,7 @@ class M:
         P=np.array(P,'f4'); assert len(P)<65535,(s.n,len(P)); N_=np.round(np.array(N_)*127).astype('i1'); b=P.tobytes()+N_.tobytes()+np.array(I,'u2').tobytes(); b+=b'\0'*((-len(b))%4); lo,hi=P.min(0),P.max(0)
         c=[{**q,'x':round(q['x']-s.o[0],2),'z':round(q['z']-s.o[2],2),'a':round(q['a'],4),'h':round(q['h']-s.o[1],2),'b':round(q['b']-s.o[1],2),'w':round(q['w'],2),'l':round(q['l'],2)} for q in s.col]; p=[{**q,'x':round(q['x']-s.o[0],2),'z':round(q['z']-s.o[2],2),'a':round(q['a'],4),'y0':round(q['y0']-s.o[1],2),'y1':round(q['y1']-s.o[1],2),'w':round(q['w'],2),'l':round(q['l'],2)} for q in s.plat]
         return b,dict(f='kit/soko.bin',mat=g[0][0],v=len(P),i=len(I),o=o,r=round(float(np.linalg.norm(P,axis=1).max()),2),g=g),[round(float(v),2) for v in 2*np.maximum(abs(lo),abs(hi))],c,p
-MODS=[]; LIGHTS=[]; LIFE=[]; ROOF=[]   # ROOF: 眺めの計算用 (x,z,a,hw,hl,top)
+MODS=[]; LIGHTS=[]; AKARI=[]; LIFE=[]; ROOF=[]   # ROOF: 眺めの計算用 (x,z,a,hw,hl,top)
 def mod(n,x,y,z): m=M('soko_'+n,(x,y,z)); MODS.append(m); return m
 WOOD=['timber_grey','timber','timber_tar']
 def house(m,x,z,a,w,d,y0,h,roof='gable',wm='timber_grey',rm='slate',base=None,door=0.,win=2,ruin=False,ridge=None,axis='z',jut=0.,op=False,chim=False):
@@ -128,10 +128,10 @@ for k,P in L.SCAF.items():
     if '足場' in k:   # 折れ段を囲む柱と、外を覆う古い帆
         xs=[p[0] for p in P]; zs=[p[1] for p in P]; x0,x1=min(xs)-1.3,max(xs)+1.3; zf=min(zs)-1.2; zb=min(zs)+.6; zz=lambda y:np.interp(y,[P[0][2],P[-1][2]],[P[0][1],P[-1][1]])-1.5
         for i in range(5):
-            x=x0+(x1-x0)*i/4; g=max(HT(x,P[0][1]-1.5)-.4,P[0][2]-6); m.beam('timber_tar',(x,g,P[0][1]-1.5),(x,P[0][2]+2,P[0][1]-1.5),.13); m.beam('timber_tar',(x,P[0][2],P[0][1]-1.5),(x,P[-1][2]+3,P[-1][1]-1.5),.13)
-        for i,p in enumerate(P): y=p[2]; m.beam('timber_tar',(x0,y+2.6,zz(y+2.6)),(x1,y+2.6,zz(y+2.6)),.09)
-        for i in range(4):
-            y=P[i+1][2]+2.7; mt=['linen','burlap','linen','dyed'][(i+len(k)+int(x0))%4]; a_=x0+(x1-x0)*(.0 if i%2 else .04); sail(m,(a_,y,zz(y)-.1),(x1,y,zz(y)-.1),4.6,.55,mt,9,.18 if i!=2 else .5,4)
+            x=x0+(x1-x0)*i/4; g=max(HT(x,P[0][1]-1.5)-.4,P[0][2]-6); m.beam('timber_tar',(x,g,P[0][1]-1.5),(x,P[0][2]+2,P[0][1]-1.5),.13); m.beam('timber_tar',(x,P[0][2],P[0][1]-1.5),(x,P[-1][2]+(3 if '四' not in k else -.3),P[-1][1]-1.5),.13)
+        for i,p in enumerate(P[:-1] if '四' in k else P): y=p[2]; m.beam('timber_tar',(x0,y+2.6,zz(y+2.6)),(x1,y+2.6,zz(y+2.6)),.09)
+        for i in range(3 if '四' in k else 4):
+            y=P[i+1][2]+(2.7 if '四' not in k or i<2 else .6); mt=['linen','burlap','linen','dyed'][(i+len(k)+int(x0))%4]; a_=x0+(x1-x0)*(.0 if i%2 else .04); sail(m,(a_,y,zz(y)-.1),(x1,y,zz(y)-.1),4.6,.55,mt,9,.18 if i!=2 else .5,4)
 # ================= 2 五つの段：石垣を背に、隣と壁を分ける
 G=lambda n,x,z,y:mod(n,x,y,z)
 yaw=lambda dx,dz:math.atan2(dx,dz)
@@ -228,7 +228,7 @@ for y,n in((11.5,4),(15.6,5),(19.8,5)):
     b=sec(0,y/24.5)[0]+.3; m4.beam('timber_tar',SP(-.6*y/24.5*3-.3,-b,YK(0)+y-1.6),SP(-.6*y/24.5*3-.3,b,YK(0)+y-1.6),.22)
 # 二叉の腕（二の巻き）と、折れた帆柱、柱へ回した綱
 U0=59.; top=SP(U0+3,0,YK(U0)+38); [m4.beam('timber',SP(U0,v,YK(U0)+16.8),top,.3) for v in(-6,6)]; m4.beam('timber_tar',SP(U0+.6,-4.6,YK(U0)+22),SP(U0+.6,4.6,YK(U0)+22),.15); ST_=np.array([-1006.,31.5,-780.]); rope(m4,top,ST_,2.2,18,.07); kago=top+(ST_-top)*.55-np.array([0,2.2,0]); m4.beam('thatch',kago,kago-np.array([0,2.6,0]),.05); m4.box('timber_grey',kago-np.array([0,3.4,0]),(1.2,.8,.9),.3)
-m4.beam('timber',SP(29,0,YK(29)+1),SP(30,0,YK(29)+24),.55); m4.beam('timber',SP(30,0,YK(29)+23.4),SP(20,-9,YK(20)+18.6),.4); PIL=(-966.5,None,-815.); [rope(m4,SP(80,v,YK(80)+20),(PIL[0]-3,17+k,PIL[2]-4+k*3),1.4,12,.16) for k,v in enumerate((-2.4,0,2.4))]
+m4.beam('timber',SP(29,0,YK(29)+1),SP(30,0,YK(29)+24),.55); c_=SP(29.5,0,0); m4.col.append(dict(x=c_[0],z=c_[2],a=0,w=.55,l=.55,b=YK(29),h=YK(29)+24)); m4.beam('timber',SP(30,0,YK(29)+23.4),SP(20,-9,YK(20)+18.6),.4); PIL=(-966.5,None,-815.); [rope(m4,SP(80,v,YK(80)+20),(PIL[0]-3,17+k,PIL[2]-4+k*3),1.4,12,.16) for k,v in enumerate((-2.4,0,2.4))]
 sail(m4,SP(20,-9.5,YK(20)+23),SP(29.5,-1,YK(29)+23.4),7,1.2,'linen',7,.45,4,(-.4,-.9)); 
 for u in(6,34,52,68): LIGHTS.append((*SP(u,0,YK(u)+(9.2 if u>16 else 20.5)),11))
 for u in np.arange(-1,86,3): b=sec(min(max(u,0),SL_),.8)[0]; c=SP(u,0,0); ROOF.append((c[0],c[2],ay,b,1.7,YK(min(max(u,0),84))+float(RAILH(u))))
@@ -253,14 +253,14 @@ for k in range(61):
     while g<HT(x,z+6)-3 and z<-690: z+=.6; g=HT(x,z)
     if abs(x+1040)<3.6: continue
     mm=m if x<-1030 else m_; hh=1.25+.2*math.sin(k*2.3); mm.box('stone',(x,g+hh/2-.3,z),(.17,hh/2+.3,.17),k); mm.box('iron',(x,g+hh+.06,z),(.34,.07,.34),k*.7)
-    if n_<60: LIGHTS.append((x,g+hh+.42,z,5)); 
+    if n_<60: AKARI.append((x,g+hh+.42,z,5)); 
     n_+=1
 m=mod('hoshiba',-975,78,-692)
 for i in range(6):
     x=-1000+i*11.5; z=-690+3*math.sin(i*2.); g=HT(x,z); w=4.4
     if g<55: continue
     [m.beam('timber_tar',(x+sx*w,g-.5,z+sz*1.6),(x+sx*w,g+6.4,z),.13) for sx in(-1,1) for sz in(-1,1)]; m.beam('timber_tar',(x-w-.5,g+6.3,z),(x+w+.5,g+6.3,z),.13); [m.beam(['timber','timber_grey'][k%2],(x-w+.5+k*.8,g-.1,z+(1.3 if k%2 else -1.3)),(x-w+.5+k*.8,g+7.2+.8*math.sin(k*3+i),z+(.12 if k%2 else -.12)),.17,.05) for k in range(11)]; ROOF.append((x,z,0,w,1.2,g+6.5))
-MK=(-1127.,-724.6); g=HT(*MK); m=mod('mukaebi',MK[0],g,MK[1]); [m.beam('timber_tar',(MK[0]+x,g-.6,MK[1]+z),(MK[0],g+8,MK[1]),.15) for x in(-1.6,1.6) for z in(-1.4,1.4)]; m.box('iron',(MK[0],g+8.2,MK[1]),(.9,.25,.9),.4); [m.box('iron',(MK[0]+.85*math.cos(k),g+8.8,MK[1]+.85*math.sin(k)),(.05,.6,.05)) for k in np.arange(0,6.2,.78)]; LIGHTS.append((MK[0],g+9.2,MK[1],24)); BEACON=(MK[0],g+9,MK[1])
+MK=(-1127.,-724.6); g=HT(*MK); m=mod('mukaebi',MK[0],g,MK[1]); [m.beam('timber_tar',(MK[0]+x,g-.6,MK[1]+z),(MK[0],g+8,MK[1]),.15) for x in(-1.6,1.6) for z in(-1.4,1.4)]; m.box('iron',(MK[0],g+8.2,MK[1]),(.9,.25,.9),.4); [m.box('iron',(MK[0]+.85*math.cos(k),g+8.8,MK[1]+.85*math.sin(k)),(.05,.6,.05)) for k in np.arange(0,6.2,.78)]; LIGHTS.append((MK[0],g+9.2,MK[1],24)); LIFE+=[dict(k='fire',p=np.array([MK[0],g+8.5,MK[1]]),s=1.7),dict(k='smoke',p=np.array([MK[0],g+10.4,MK[1]]),s=2.6,h=46)]; BEACON=(MK[0],g+9,MK[1])
 # ================= 6 棚と底：揚げ坂・台船・大船・鐘・札場・橋
 m=mod('ageсaka'.replace('с','c'),-990.5,-16,-872); [m.beam('timber',(-995,float(np.interp(z,[-893,-872,-850],[-20,-15.6,-12.3]))+.08,z),(-986,float(np.interp(z,[-893,-872,-850],[-20,-15.6,-12.3]))+.08,z),.2) for z in np.arange(-892,-849,2.2)]
 def barge(m,x,z,a,y,load):
@@ -288,6 +288,11 @@ m=mod('barashi',-960,-12,-858); house(m,-962,-852.8,.02,12,5.6,HT(-962,-855),4,'
 m=mod('ido',-1123,3,-846); house(m,-1131.4,-839.4,-1.3,4.4,3.8,HT(-1131.4,-839.4),2.7,'shed','stone','slate',door=0,win=1)
 m=mod('mihari',-1174,25,-762); house(m,-1176,-761,1.4,5.6,4.6,HT(-1176,-761),5.6,'gable','stone','slate',door=0,win=1,chim=True); m.beam('timber',(-1171.4,24,-765),(-1171.4,36,-765),.14)
 for x,y,z,w in((-1058,3.8,-814.8,1),(-1032,3.8,-817.4,1),(-1046.5,13.4,-787.6,1),(-1059,8.8,-801.6,1),(-1072,-1.4,-827,1),(-1069,-6.4,-840.6,1),(-1006,3.8,-812,1),(-1082,-11.4,-861,1),(-1066,42.4,-744,1),(-1084,58.8,-735,1),(-1056,74.4,-731.4,1),(-1010,41.4,-731,1),(-1016,57.7,-726.4,1)): LIGHTS.append((x,y+2.1,z,9))
+# 息つきの踊り場の手鐘。登って来る人が、次の踊り場を目で拾う
+for i,(a_,b_,y_) in enumerate(L.LAND): m=mod(f'tegane_{i}',a_+1.7,y_,b_); g=HT(a_+1.7,b_+.6); m.beam('timber_tar',(a_+1.7,g-.4,b_+.6),(a_+1.7,g+2.3,b_+.6),.08); m.beam('timber_tar',(a_+1.7,g+2.2,b_+.6),(a_+.9,g+2.3,b_+.6),.06); m.box('bronze',(a_+1.0,g+1.85,b_+.6),(.17,.24,.17)); LIFE.append(dict(k='flag',p=np.array([a_+1.7,g+2.2,b_+.6]),w=.7,h=.45,c=[.62,.12,.08]))
+# 休み棚：先に登った者の残した杭と、赤い布。下から見て、次に休める所が分かる
+for i,(n_,x_,z_,y_) in enumerate(L.NICHES): m=mod(f'yasumi_{i}',x_,y_,z_); m.beam('timber_tar',(x_,y_-.3,z_),(x_+.12,y_+1.5,z_+.1),.07); m.box('burlap',(x_+.4,y_+.14,z_),(.3,.16,.22),i); LIFE.append(dict(k='flag',p=np.array([x_,y_+1.5,z_]),w=.9,h=.5,c=[.62,.12,.08]))
+rope(MODS[-1],(-1036.5,86,-736.5),(-1036.5,51.5,-735.6),.2,8,.05)
 def raster(G,OX,OZ,st=1.):
     """箱の頂の高さを格子に写す（眺めの計算用）"""
     T=G.copy()
@@ -298,10 +303,11 @@ def main(W):
     b=b''; J=json.load(open(W+'/game/assets/kit.json')); K=json.load(open(W+'/design/kit.json')); J={k:v for k,v in J.items() if not k.startswith('soko_')}; K['modules']={k:v for k,v in K['modules'].items() if not k.startswith('soko_')}; nt=0
     for m in MODS:
         if not m.P: continue
-        d,e,bb,c,p=m.pack(len(b)); b+=d; J[m.n]=e; nt+=e['i']//3; K['modules'][m.n]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=c,plat=p,built=True,file='kit/soko.bin',bbox=bb)
+        d,e,bb,c,p=m.pack(len(b)); b+=d; J[m.n]=e; nt+=e['i']//3; K['modules'][m.n]=dict(size=[min(bb[0],7),bb[1],min(bb[2],7)] if any(q in m.n for q in('akari','dan_','ishigaki','岩棚','足場','筋')) else bb,origin='',material=e['mat'],tris=e['i']//3,col=c,plat=p,built=True,file='kit/soko.bin',bbox=bb)
     open(W+'/game/assets/kit/soko.bin','wb').write(b); json.dump(J,open(W+'/game/assets/kit.json','w')); json.dump(K,open(W+'/design/kit.json','w'),ensure_ascii=False)
     s=json.load(open(W+'/design/regions/sake.json')); V=[a for a in s['sites'] if a['id']=='sake_kudari'][0]; sy=HT(V['x'],V['z'])
     V['build']=[dict(m=m.n,x=round(m.o[0]-V['x'],3),z=round(m.o[2]-V['z'],3),y=round(m.o[1]-sy,3),a=0) for m in MODS if m.P]; V['ground']=[]
-    fy=lambda x,z:HT(x,z); V['lights']=[dict(x=round(x-V['x'],2),z=round(z-V['z'],2),y=round(y-fy(x,z),2),c=[1,.55,.22],r=r) for x,y,z,r in LIGHTS]; V['life']=[dict(k=q['k'],x=round(float(q['p'][0]-V['x']),2),z=round(float(q['p'][2]-V['z']),2),y=round(float(q['p'][1])-fy(q['p'][0],q['p'][2]),2)) for q in LIFE]
+    fy=lambda x,z:HT(x,z); V['lights']=[dict(x=round(x-V['x'],2),z=round(z-V['z'],2),y=round(y-fy(x,z),2),c=[1,.55,.22],r=r) for x,y,z,r in LIGHTS]; V['life']=[dict({k_:v_ for k_,v_ in q.items() if k_ not in('p','k')},k=q['k'],x=round(float(q['p'][0]-V['x']),2),z=round(float(q['p'][2]-V['z']),2),y=round(float(q['p'][1])-fy(q['p'][0],q['p'][2]),2)) for q in LIFE]
+    import naka; naka.fill(V,sy)
     json.dump(s,open(W+'/design/regions/sake.json','w'),ensure_ascii=False,separators=(',',':')); print(len(MODS),'部品',nt,'三角',len(b)//1024,'KB 灯',len(LIGHTS))
 if __name__=='__main__': main(sys.argv[1])

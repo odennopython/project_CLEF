@@ -7,7 +7,7 @@ from face import split1, sculpt
 WHO=os.environ.get('CHOSO_WHO','chichi')
 ST=dict(pad=.012,roll=.0028,etch=[.008],lames=4,seed=77,big=.92,flute=0)
 f3=lambda *a:np.array(a,np.float32)
-P_=dict(haha=dict(slim=.22,sex='f',grip=(.0130,.0130),face=dict(gaunt=.55,age=.16,worry=.80,droop=.40,bag=.85,open=.0030,neck=.80,seed=9)),chichi=dict(grip=(.0165,.0100),pinch='L',slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
+P_=dict(ami=dict(slim=.30,sex='f',grip=(.0085,.0040),pinch='L',face=dict(gaunt=.85,age=.70,worry=.55,droop=.75,bag=.75,jowl=.45,nose=.35,open=.0020,neck=.85,seed=17,scale=dict(jaw=.03,cheek=.02))),haha=dict(slim=.22,sex='f',grip=(.0130,.0130),face=dict(gaunt=.55,age=.16,worry=.80,droop=.40,bag=.85,open=.0030,neck=.80,seed=9)),chichi=dict(grip=(.0165,.0100),pinch='L',slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
 import base as _base; _base.SEX[0]=P_.get('sex','m')
 CFG=dict(rust=.95,tarn=1.1,salt=.02,saltk=.85,wet=.7,water=.30,wool=f3(.040,.052,.066),woolf=f3(.120,.135,.140),linen=f3(.120,.108,.080),linenf=f3(.20,.185,.15),quilt=f3(.070,.060,.047),worry=1.,stubble=.8)
 def lbs(b,p,W):
@@ -21,9 +21,16 @@ def f2m(b):
     a,f=_base.male(0),_base.raw(0)[0]; k=a[:,1]>1.47; X=np.c_[f[k],np.ones(k.sum())]; Z=np.linalg.lstsq(X,a[k],rcond=None)[0]; return Z[:3].T,Z[3]
 def head(K,b,tris_=3900):
     """顔・首・胸元：下地の座標で彫ってから、体と同じ姿勢へ動かす"""
-    v,q,W=b['v0'],b['q'],b['W']; G=merge_w(W,b['names']); ar=G[:,[i for i,x in enumerate(BONES) if x[:3] in('arm','for','han')]].sum(1); k=(v[:,1]>1.27)&(np.abs(v[:,0])<.135)&(ar<.5); x,qq,i=sub(v,q,k); xm=_base.male(2)[i] if _base.SEX[0]!='f' else x+_base.f2v(x,_base.male(0)-_base.raw(0)[0]); x,qq,w,xm=split1(x,qq,W[i],xm); p=sculpt(x,qq,P_['face']) if _base.SEX[0]!='f' else x+(sculpt(xm,qq,P_['face'])-xm); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); x=lbs(b,p,w); G=merge_w(w,b['names']); x=_frail(x,G); x=x-normals(x,qq)*(.0055*ss(1.500,1.455,x[:,1])*ss(.045,.075,np.abs(x[:,0])-.35*np.maximum(x[:,1]-1.36,0)))[:,None]
+    v,q,W=b['v0'],b['q'],b['W']; G=merge_w(W,b['names']); ar=G[:,[i for i,x in enumerate(BONES) if x[:3] in('arm','for','han')]].sum(1); k=(v[:,1]>1.27)&(np.abs(v[:,0])<.135)&(ar<.5); x,qq,i=sub(v,q,k); xm=_base.male(2)[i] if _base.SEX[0]!='f' else x+_base.f2v(x,_base.male(0)-_base.raw(0)[0]); x,qq,w,xm=split1(x,qq,W[i],xm); p=sculpt(x,qq,P_['face']) if _base.SEX[0]!='f' else x+(sculpt(xm,qq,P_['face'])-xm); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); x=lbs(b,p,w); G=merge_w(w,b['names']); x=(b.get('warp') or _frail)(x,G); x=x-normals(x,qq)*(.0055*ss(1.500,1.455,x[:,1])*ss(.045,.075,np.abs(x[:,0])-.35*np.maximum(x[:,1]-1.36,0)))[:,None]
     organic(K,'face','flesh',x,qq,tris_,G,dens=2.1,angle=1.2); b['fv'],b['fq']=x,qq; M_,t=b['T']['head']; A_,o_=f2m(b); Ai=np.linalg.inv(A_); M_,t=M_@Ai,t-M_@Ai@o_; CFG['face']=(M_,t); H0=b['T']['head']; CFG['kn']=[b['K'][f+n][j] for n in 'LR' for f in FN+('thumb',) for j in(0,1,2)]+[b['K']['wrist'+n]*.0+b['J']['fore'+n]+V(0,-.02,-.03) for n in 'LR']; CFG['eyes']=[]; CFG['gaze']=nz(M_@V(0,-.05,1)); b['H']=lambda *a:M_@V(*a)+t; pf='f' if _base.SEX[0]=='f' else ''; b0=np.load(C+pf+'body0.npz')['v']; cx=(b0[:,0].min()+b0[:,0].max())/2
     for n in 'LR': e=np.load(C+f'{pf}eye{n}.npz'); ev=e['v'].astype(float); ev[:,0]-=cx; ev=ev@H0[0].T+H0[1]; c=(ev.min(0)+ev.max(0))/2; CFG['eyes'].append(c); organic(K,'eyeball'+n,'eyeball',ev,e['q'],190,np.eye(len(BONES))[[4]*len(ev)],dens=1.6,angle=1.4)
+TO=V(1.25,1.,0)
+def tool(K,name,f):
+    """武器にする道具。体から離れた所 TO に置いて同じ画像へ焼く。原点は握る所、json の tools に入れる。ふだんは隠れていて、body.tool(名) が独立した形を返す"""
+    n=len(K.p); v=getattr(K,'var',None); K.var=None; f(); K.var=v; [d.update(part=name) for d in K.p[n:]]; K.tools=dict(getattr(K,'tools',{}),**{name:[round(float(x),4) for x in TO]})
+def lathe(K,name,mat,c,r,y,nu,nv,w={'hips':1.},**k):
+    """縦軸まわりの器。r(v), y(v)"""
+    P=lambda u,v:c+np.stack([np.sin(u*2*np.pi)*r(v),y(v)+0*u,np.cos(u*2*np.pi)*r(v)],-1); return sheet(K,name,mat,P,nu,nv,w,closed=True,**k)
 def nail(K,name,a,d,w,L=.060,part=None,r=.0023):
     a=np.asarray(a,float); d=nz(d); tube(K,name,'steel',[a,a+d*.0022,a+d*.0030,a+d*L*.5,a+d*L],lambda s:np.where(s<.045,.0042,r*(1-.55*s)),w,nl=6,nc=4,hc=8,caps=True,dens=1.3); 
     if part: K.last()['part']=part

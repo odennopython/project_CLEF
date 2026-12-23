@@ -1,0 +1,49 @@
+// どこへでも登れる（オーナー決定 2026-12-23）。崖・壁・柱・屋根を、同じ一つの決まりで登る。
+// 体の前へ探りを伸ばし、固い所までの距離を高さごとに測る。地形の崖も、建物の箱も、丸い柱も区別しない。
+// 持ち分は息（スタミナ）だけ。緩い所に着けば立って休める。息が切れたら落ちる。
+import { THREE } from './engine.js';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), V3 = THREE.Vector3;
+export const C = { gap: .36, up: 1.02, side: .86, down: 1.35, cost: 5.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5 };   // 満タン100で約22m
+export class Climb {
+  constructor(W) { this.W = W; }
+  // その点は固いか
+  solid(x, y, z) {
+    const W = this.W; if (y < W.raw(x, z)) return 1; const hit = c => { if (c.off || c.thin || c.noclimb === 2 || y > c.top || y < c.bot || W.hid(c.tide)) return 0; const X = x - c.x, Z = z - c.z; return c.r ? X * X + Z * Z < c.r * c.r : Math.abs(X * c.c - Z * c.s) < c.w && Math.abs(X * c.s + Z * c.c) < c.l; };
+    const L = W.grid.at(x, z); if (L) { for (const c of L.c) if (hit(c)) return c.noclimb ? 3 : 2; for (const p of L.p) { if (p.off || W.hid(p.tide)) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (y < h && y > h - .22) return 2; } } for (const c of W.dyn) if (hit(c)) return c.noclimb ? 3 : 2; return 0;
+  }
+  // 向き a へ、固い所までの距離（max まで無ければ max）
+  dist(x, y, z, a, max = 1.1) { const s = Math.sin(a), c = Math.cos(a); let d = 0; for (; d < max; d += .09) if (this.solid(x + s * d, y, z + c * d)) { let lo = Math.max(0, d - .09), hi = d; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; this.solid(x + s * m, y, z + c * m) ? hi = m : lo = m; } return hi; } return max; }
+  // 壁の向き：左右の少し離れた所で距離を測り、面の向きへ合わせる
+  face(p, y, a) { const s = Math.sin(a), c = Math.cos(a), w = .22, l = this.dist(p.x + c * w, y, p.z - s * w, a, 1.3), r = this.dist(p.x - c * w, y, p.z + s * w, a, 1.3); return l < 1.3 && r < 1.3 ? wrap(a + clamp(Math.atan2(l - r, 2 * w), -.7, .7) * -1) : a; }
+  // 歩いて壁へ押し付けているか。登り始めるなら真
+  try(P, d, dt, foe) {
+    if (!d || d.m < .55 || P.stm < C.start) { P.clT = 0; return false; } const p = P.pos, a = d.a, h1 = this.dist(p.x, p.y + .75, p.z, a, P.r + .34), h2 = this.dist(p.x, p.y + 1.45, p.z, a, P.r + .75);
+    if (h1 >= P.r + .33 || h2 >= P.r + .74 || this.solid(p.x + Math.sin(a) * (h1 + .06), p.y + .75, p.z + Math.cos(a) * (h1 + .06)) === 3) { P.clT = 0; return false; } P.clT = (P.clT ?? 0) + dt; if (P.clT < (foe ? C.waitFoe : C.wait)) return false;
+    P.clT = 0; const f = this.face(p, p.y + 1.1, a); if (Math.abs(wrap(f - a)) > .95) return false; P.cl = { a: f, ph: 0, t: 0, dx: 0, dy: 0, m: null, leap: 0, y0: p.y }; P.face = f; P.sp = 0; P.yv = 0; return true;
+  }
+  // 登っている間の一コマ。返り値：'top' 登り切った ／ 'fall' 落ちた ／ 'land' 足が着いた ／ ''
+  step(P, IN, dt, ev = {}) {
+    const k = P.cl, p = P.pos, W = this.W; k.t += dt; const s = Math.sin(k.a), c = Math.cos(k.a);
+    if (k.m) { const m = k.m; m.t += dt; const u = clamp(m.t / C.mantle, 0, 1), e = u * u * (3 - 2 * u), v = clamp((u - .30) / .70, 0, 1); p.set(m.x0 + (m.x1 - m.x0) * v * v * (3 - 2 * v), m.y0 + (m.y1 - m.y0) * Math.min(1, e * 1.25), m.z0 + (m.z1 - m.z0) * v * v * (3 - 2 * v)); k.u = u; if (u >= 1) { P.cl = null; return 'top'; } return ''; }
+    let mx = IN.mx, my = IN.my; const g = Math.hypot(mx, my); if (g > 1) { mx /= g; my /= g; } if (g < .15) mx = my = 0;
+    if (ev.leap && k.leap <= 0 && P.stm > 4) { k.leap = C.leapT; k.lx = g > .3 ? mx : 0; k.ly = g > .3 ? my : 1; P.stm -= C.leapCost; k.leapN = (k.leapN ?? 0) + 1; }
+    let vy, vx; if (k.leap > 0) { const q = clamp(k.leap / C.leapT, 0, 1), v = C.leap / C.leapT * 1.5 * q; k.leap -= dt; vy = k.ly * v; vx = k.lx * v; } else { vy = my > 0 ? my * C.up : my * C.down; vx = mx * C.side; }
+    P.stm -= (g > .15 || k.leap > 0 ? C.cost * (.45 + .55 * Math.min(1, g)) : C.hang) * dt; if (P.stm <= 0) { P.cl = null; P.stm = -12; return 'fall'; }
+    // 横と上へ。体の中に物があれば進まない
+    const nx = p.x - c * vx * dt, nz = p.z + s * vx * dt; if (!vx || this.dist(p.x, p.y + 1.0, p.z, k.a - Math.sign(vx) * Math.PI / 2, P.r + .12) >= P.r + .11) { p.x = nx; p.z = nz; }
+    if (vy > 0 && this.solid(p.x, p.y + 1.92, p.z)) vy = 0; p.y += vy * dt; k.ph = (k.ph + Math.hypot(vx, vy) * dt * .92) % 1; k.dx += (clamp(vx, -1, 1) - k.dx) * damp(12, dt); k.dy += (clamp(vy, -1, 1) - k.dy) * damp(12, dt);
+    const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .02) { p.y = gy; if (vy < 0 || my < -.2) { P.cl = null; return 'land'; } }
+    // 面に沿わせる：胸の高さで測り、無ければ頭と腰で探す
+    k.a = wrap(k.a + wrap(this.face(p, p.y + 1.15, k.a) - k.a) * damp(9, dt)); P.face = k.a; const S = Math.sin(k.a), Q = Math.cos(k.a), d1 = this.dist(p.x, p.y + 1.15, p.z, k.a, 1.25), d0 = this.dist(p.x, p.y + .45, p.z, k.a, 1.25); let d = Math.min(d1, d0 + .25);
+    k.lean = (k.lean ?? 0) + (clamp(Math.atan2(d1 - d0, .7), -.35, .75) - (k.lean ?? 0)) * damp(8, dt);
+    // 上の縁：頭の先に壁が無く、その向こうに立てる面がある
+    const dh = this.dist(p.x, p.y + 1.62, p.z, k.a, 1.05); if (my > .1 || k.leap > 0) { for (const f of [.62, .85, 1.1]) { const X = p.x + S * f, Z = p.z + Q * f, G = W.ground(X, Z, p.y + 1.15), up = G - p.y; if (dh > f + .12 && up > -.1 && up < 1.75 && !this.solid(X, G + .5, Z) && !this.solid(X, G + 1.6, Z) && this._flat(X, Z, G)) { k.m = { t: 0, x0: p.x, y0: p.y, z0: p.z, x1: X, y1: G, z1: Z }; k.leap = 0; return ''; } } }
+    if (d >= 1.24) { k.lost = (k.lost ?? 0) + dt; if (k.lost > .15) { P.cl = null; return 'fall'; } return ''; } k.lost = 0; const e = d - C.gap, mv = clamp(e, -.25, .25) * damp(16, dt); p.x += S * mv; p.z += Q * mv; return '';
+  }
+  _flat(x, z, g) { const W = this.W, e = .3; let m = 0; for (const [i, j] of [[e, 0], [-e, 0], [0, e], [0, -e]]) m = Math.max(m, Math.abs(W.ground(x + i, z + j, g + .4) - g)); return m < .34 || m > .9; }   // 立てる傾き。狭い天端は、端が落ちていても立てる
+}
+// 登る姿（動きの班の本物が入るまでの仮）。t は体の姿勢の数
+export function pose(t, k, T, stm) {
+  const a = k.ph * Math.PI * 2, sn = Math.sin(a), up = k.dy, tr = stm < 25 ? Math.sin(T * 31) * .012 : 0; if (k.m) { const u = k.u ?? 0, q = u < .5 ? u * 2 : 2 - u * 2; t[7] = -.24; t[13] = .24; t[8] = .30 - .75 * u; t[14] = .30 - .75 * u; t[9] = t[15] = .34 - .1 * u; t[5] = .55 * q; t[18] = .55 * q; t[19] = .25 * q; t[22] = .15 * q; t[1] = -.08 * q; return; }
+  const r = .17 * Math.min(1, Math.abs(up) + Math.abs(k.dx)); t[7] = -.25 - k.dx * .05; t[8] = .34 + r * sn * 1.1 + tr; t[9] = .34; t[13] = .25 - k.dx * .05; t[14] = .34 - r * sn * 1.1 - tr; t[15] = .34; t[5] = .05 + (k.lean ?? 0) * .7; t[26] = -.32; t[18] = .30 - r * sn; t[19] = .20; t[22] = .30 + r * sn; t[23] = .20; t[20] = t[24] = .45; t[1] = -.07; t[0] = k.dx * -.05 + sn * .02;
+}

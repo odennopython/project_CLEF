@@ -215,6 +215,7 @@ def export(K,R,name,OUT,var=None,tex=None,pack=False):
         js=dict(verts=len(P),index=int(I.size),bones=BONES,joints={k:[round(float(x),5) for x in K.J[k]] for k in BONES}); 
         if lod or tex: js['tex']=tex or name
         if prt: js['parts']=prt
+        if getattr(K,'tools',None): js['tools']=K.tools
         if pack: js['fmt']=2; js['lo']=[round(float(x),6) for x in lo_]; js['sz']=[round(float(x),6) for x in sz_]
         json.dump(js,open(f'{OUT}/{name}{suf}.json','w')); info[lod]=(len(P),len(I),os.path.getsize(f'{OUT}/{name}{suf}.bin')); print(name+suf,'verts',len(P),'tris',len(I),info[lod][2])
     return info
