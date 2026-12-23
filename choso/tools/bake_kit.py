@@ -7594,6 +7594,26 @@ def atlas():
             S=Image.new('RGB',(1024,1024),(90,80,70) if sfx=='c' else (128,128,190))
             for i,p in enumerate(P_): S.paste(Image.open(p).convert('RGB').resize((512,512),Image.LANCZOS),(i%2*512,i//2*512))
             S.save(o,quality=88,method=6)
+def hosei(z,g,mats=('v_cut',),lim=.5):
+    """切石の面の法線を直す。角を丸めて間引いた後に残った点は、面と違う向きの法線を持つ事があり、石ごとに黒や白の板に見える。面と60度より大きくずれた角だけ点を分け、面の向きを入れる。明るさ(ao)は、近くの同じ向きの点から取る"""
+    P,N,I=z['P'],z['N'],z['I'].astype(np.int64); U=z['U'] if 'U' in z else None; S=[]
+    for m,a,c in g:
+        if m in mats: S.append(np.arange(a//3,(a+c)//3))
+    if not S or os.environ.get('KASA')=='0': return z
+    S=np.concatenate(S); T=I.reshape(-1,3).copy(); q=P[T[S]].astype(np.float64); fn=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); ar=np.linalg.norm(fn,axis=1); ok=ar>1e-9; fn/=np.maximum(ar,1e-12)[:,None]
+    vn=N[:,:3]/127.; vn=vn/np.maximum(np.linalg.norm(vn,axis=1,keepdims=True),1e-6); d=np.einsum('ij,ikj->ik',fn,vn[T[S]]); fi,ci=np.nonzero((d<lim)&ok[:,None])
+    if not len(fi): return z
+    own=T[S[fi],ci]; key=np.round(fn[fi]*1.6).astype(np.int64)+4; k=((own*16+key[:,0])*16+key[:,1])*16+key[:,2]; u,inv=np.unique(k,return_inverse=True); nn=np.zeros((len(u),3)); w=ar[fi]
+    for j in range(3): nn[:,j]=np.bincount(inv,fn[fi,j]*w,len(u))
+    nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-9); src=np.zeros(len(u),np.int64); src[inv]=own
+    from scipy.spatial import cKDTree
+    V=np.unique(T[S]); t=cKDTree(P[V]); dd,ii=t.query(P[src],k=min(24,len(V)),distance_upper_bound=.40); ao=N[src,3].astype(np.float64)
+    for r in range(len(u)):
+        e=ii[r][ii[r]<len(V)]; e=V[e]; e=e[vn[e]@nn[r]>.80]
+        if len(e): ao[r]=N[e,3].mean()
+    T[S[fi],ci]=len(P)+inv; o=dict(P=np.concatenate([P,P[src]]),N=np.concatenate([N,np.c_[np.round(nn*127),ao].astype(np.int8)]),I=T.ravel().astype(z['I'].dtype)); 
+    if U is not None: o['U']=np.concatenate([U,U[src]])
+    used=np.unique(o['I']); mp=np.full(len(o['P']),-1); mp[used]=np.arange(len(used)); r=dict(z); r.update({q_:o[q_][used] for q_ in o if q_!='I'},I=mp[o['I']].astype(z['I'].dtype)); return r
 def pack():
     """部品ごとに読めるように分ける。重い部品は単独、軽い部品は地方ごと、粗い形はまとめて far"""
     atlas(); files={}; idx={}
@@ -7601,7 +7621,7 @@ def pack():
         for q in(n,):
             p=f'{CACHE}/{q}.npz'
             if not os.path.exists(p): continue
-            z=np.load(p); g=[[ALIAS.get(k_,k_),a_,c_] for k_,a_,c_ in json.loads(str(z['g']))]; P_=z['P']; uv=None
+            z=np.load(p); g=[[ALIAS.get(k_,k_),a_,c_] for k_,a_,c_ in json.loads(str(z['g']))]; z=hosei({k_:z[k_] for k_ in z.files},g); P_=z['P']; uv=None
             if len(P_)>65535: print('失敗：頂点が多すぎて入れられない',q,len(P_)); continue
             if 'U' in z:
                 uv=z['U'].astype(np.float64)/65535*(1 if 'T' in z else 8); vm=np.zeros(len(P_),int)

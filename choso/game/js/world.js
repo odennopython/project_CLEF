@@ -1,5 +1,5 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
-import { THREE, shadowRT, heroHit, ROCK, SHELL, dropCopy, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, SUN, ringK } from './engine.js';
+import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT } from './terrain.js';
 import { Grid, Tiles, Field } from './stream.js';
 import { Cells, Rocks } from './props.js';
@@ -8,8 +8,8 @@ import { Flora } from './flora.js';
 import { Life } from './life.js';
 export const LOW = -.55, HIGH = 2.75, ARENA_Y = 22;
 const V3 = THREE.Vector3, REG = ['shio', 'ashi', 'oto', 'kuro', 'sake', 'shimo'], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const FALL = { mangrove: 'tree', willow: 'tree', pine_dead: 'tree', basalt: 'rock2', slag: 'rock1', coral_a: 'rock3', coral_b: 'rock3', ice_spire: 'rock2', salt_pillar: 'rock1', cityhouse_a: 'house', cityhouse_b: 'house', cityhouse_c: 'house', citywall: 'wall', citygate: 'gate', butt_tower: 'tower', column_fallen: 'stub', ice_wall: 'cliff' };
-const HNAT = /^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$/; // 自然物。遠景の合成形に入らない（tools/bake_hlod.py の NAT と同じ）
+const FALL = { mangrove: 'tree', willow: 'tree', pine_dead: 'tree', basalt: 'rock2', slag: 'rock1', coral_a: 'rock3', coral_b: 'rock3', ice_spire: 'rock2', salt_pillar: 'rock1', cityhouse_a: 'house', cityhouse_b: 'house', cityhouse_c: 'house', citywall: 'wall', citygate: 'gate', butt_tower: 'tower', column_fallen: 'stub', ice_wall: 'cliff' }; /* 姿の違う版は、元の名と同じ相手へ */ for (const [k, v] of Object.entries({ mangrove: 'b', willow: 'b', pine_dead: 'bc', salt_pillar: 'bc', coral_a: 'b', coral_b: 'b', ice_spire: 'b' })) for (const c of v) FALL[k + '_' + c] = FALL[k];
+const HNAT = /^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|mangrove_b|willow_b|pine_dead_[bc]|salt_pillar_[bc]|coral_[ab]_b|ice_spire_b|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$/; // 自然物。遠景の合成形に入らない（tools/bake_hlod.py の NAT と同じ）
 //        低い霧の濃さ（地方ごと）
 const LOWFOG = [.0032, .0085, .0012, .0022, .0095, .0016, .0030];
 
@@ -21,13 +21,14 @@ class Pool {
     if (this.ok) return this.p; const W = this.W, env = W.env, lz = env.lazy, k = env[this.kind] || lz?.has(this.kind) ? this.kind : FALL[this.kind]; if (!k) { this.ok = -1; return this.p = Promise.resolve(); } this.ok = 1; this.scans = []; this.key = k;
     return this.p = (async () => { if (!env[k]) await lz.need(k); const base = []; const e = this.e = env[k]; for (const m of e.mats ?? (e.kit ? [e.mat] : [])) { const d = W.idx.materials[m], c = d?.uvtex; if (c && !this.scans.includes(c)) this.scans.push(c); base.push(c ? d.detail : d?.tex ?? m); } await Promise.all([...this.scans, ...base.filter(b => b in LAYERS)].map(layerNeed)); if (this.small) { this.ok = 2; (this.one ? W.ones : W.cells).ready(this.k); W.mids.ready(this.k); return; } this.mat = W.matOf(e, k); const G = e.lod ?? [e.g, e.g, e.g, e.g]; this.G = [G[0], G[1], G[1], G[2], G[3], G[2]]; await new Promise(ok => W.born.push([this, ok])); })().catch(e => { console.warn('部品を後で読み直す', this.kind, e.message); setTimeout(() => this.ok = 0, 3000); });
   }
-  init() { for (let i = 0; i < 6; i++) { const m = this.mesh(i, Math.min(this.W.tiles.count[this.k] ?? 16, i < 2 ? 14 : 120)); m.visible = false; } this.ok = 2; }
+  init() { for (let i = 0; i < 6; i++) { const m = this.mesh(i, Math.min(this.W.tiles.count[this.k] ?? 16, i < 2 ? 14 : 120)); if (m) m.visible = false; } this.ok = 2; }
   mesh(i, n) {
+    if (!this.G?.[i]) { if (!this.bad) { this.bad = 1; console.warn('描く形が無い。飛ばす', this.kind, i, this.small ? '（束の種類なのに、束から漏れた置き方がある）' : ''); } return null; }
     let m = this.M[i]; if (m && m.instanceMatrix.count >= n) return m; const cap = Math.max(16, 2 ** Math.ceil(Math.log2(n * 1.3))), g = this.G[i]; if (m) { m.removeFromParent(); m.dispose(); }
     m = this.M[i] = new THREE.InstancedMesh(g, this.mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const dm = a => Array.isArray(a) ? a.find(x => x.userData.depth)?.userData.depth : a.userData.depth; if (i < 2 && dm(this.mat)) m.customDepthMaterial = dm(this.mat); if (i === 5) m.material = Array.isArray(this.mat) ? this.mat.map(x => x.userData.mid ?? this.W.mid.mat) : this.mat.userData.mid ?? this.W.mid.mat; m.frustumCulled = false; m.castShadow = m.receiveShadow = i < 2; if (i < 2 && this.G[3].index !== g.index) { const lo = this.G[3].index, hi = g.index; m.lo = lo; m.hi = hi; } if (i < 2) { m.onBeforeShadow = () => { if (m.lo) g.index = m.lo; m.count = m.all; }; m.onAfterShadow = () => { if (m.hi) g.index = m.hi; m.count = m.seen; }; } m.matrixAutoUpdate = false; this.sig[i] = -1; (i === 5 ? this.W.mid.scene : this.W.scene).add(m); return m;
   }
   flush(i, A) {
-    const seen = this.L[i], L = i < 2 && this.S[i].length ? seen.concat(this.S[i]) : seen, old = this.M[i]; if (!L.length) { if (old) old.visible = false; this.sig[i] = -1; return 0; } let n = 0, h = A.x * 7 + A.z; for (const b of L) { n += b.end - b.a; h = (h * 33 + b.a) % 1e9; } const m = this.mesh(i, n); m.visible = true; m.all = n; m.count = m.seen = L === seen ? n : seen.reduce((a, b) => a + b.end - b.a, 0); if (h === this.sig[i]) return n; this.sig[i] = h;
+    const seen = this.L[i], L = i < 2 && this.S[i].length ? seen.concat(this.S[i]) : seen, old = this.M[i]; if (!L.length) { if (old) old.visible = false; this.sig[i] = -1; return 0; } let n = 0, h = A.x * 7 + A.z; for (const b of L) { n += b.end - b.a; h = (h * 33 + b.a) % 1e9; } const m = this.mesh(i, n); if (!m) return 0; m.visible = true; m.all = n; m.count = m.seen = L === seen ? n : seen.reduce((a, b) => a + b.end - b.a, 0); if (h === this.sig[i]) return n; this.sig[i] = h;
     const d = m.instanceMatrix.array, src = this.W.tiles.mat; let o = 0; for (const b of L) { d.set(src.subarray(b.a * 16, b.end * 16), o); const dx = b.T.x - A.x, dz = b.T.z - A.z; for (let k = b.a; k < b.end; k++, o += 16) { d[o + 12] += dx; d[o + 14] += dz; } }
     m.matrix.makeTranslation(A.x, 0, A.z); m.matrixWorldNeedsUpdate = true; const at = m.instanceMatrix; at.clearUpdateRanges(); at.addUpdateRange(0, n * 16); at.needsUpdate = true; return n;
   }
@@ -35,7 +36,7 @@ class Pool {
 
 export class World {
   constructor(R, env) {
-    const D = env.world, I = this.idx = D.idx; this.R = R; R.view = (c, dt) => { const p = c.position, q = this.vp ??= new V3(1e9, 0, 0); this._farTick(p, dt, q.distanceTo(p) > 60); this._near16(p); q.copy(p); this.t.select(c, -58); this.occl(p); this.cull(c); this.cells.see(this.t.fr, p, dt); this.ones.see(this.t.fr, p, dt); this.mids.see(this.t.fr, p, dt); this.flora.see(this.t.fr, c); this.litter.see(this.t.fr); }; this.scene = R.scene; this.env = env; this.origin = { x: I.origin[0], z: I.origin[1] }; this.A = D.A; this.B = D.B; this.path = D.path; this.basins = I.basins; this.rk = null; loadLayers(R.r); this.born = [];
+    const D = env.world, I = this.idx = D.idx; this.R = R; R.view = (c, dt) => { const p = c.position, q = this.vp ??= new V3(1e9, 0, 0); this._farTick(p, dt, q.distanceTo(p) > 60); this._near16(p); q.copy(p); this.t.select(c, -58); this.occl(p); this._occ2(p); this.cull(c); this.cells.see(this.t.fr, p, dt); this.ones.see(this.t.fr, p, dt); this.mids.see(this.t.fr, p, dt); this.flora.see(this.t.fr, c); this.litter.see(this.t.fr); }; this.scene = R.scene; this.env = env; this.origin = { x: I.origin[0], z: I.origin[1] }; this.A = D.A; this.B = D.B; this.path = D.path; this.basins = I.basins; this.rk = null; loadLayers(R.r); this.born = [];
     this.tide = LOW; this.tideTo = LOW; this.rift = null; this.wet = { value: LOW }; this.grid = new Grid(); this.plat = []; this.kmats = {}; this.dyn = []; this.mechV = 1;
     this.mats = { masonry: triMat('masonry', .34, { bump: 1.15 }), rock: triMat('rock', .26, { tint: [.92, .9, .86], bump: 1.2 }), wood: triMat('wood', .55, { grain: 'z', bump: .9 }), treewood: triMat('bark', .8, { bump: 1.2, tint: [1, .96, .92] }), metal: triMat('iron', 1.1, { metal: .75, bump: .5 }) };
     this._inside(D); this._ponds(D); this.t = new Terrain(R, D, I.origin); this.H = D.H; this.part = k => env[k] ?? env[FALL[k]];
@@ -53,6 +54,7 @@ export class World {
     this.eco = Promise.resolve(D.eco).then(e => { if (!e) return null; const n = 1281 * 1281, a = new Uint8Array(e.eco); this.ecoA = [0, 1, 2, 3, 4, 5].map(i => a.subarray(i * n, (i + 1) * n)); G.uEco.value = mk(new Uint8Array(e.ecoT), 1281); e.ecoT = null; this.ecoSee = 1; return this.ecoA; });
   }
   // 葬った所。同じ id で呼び直すと上書き。r 半径(m)、k 抜けた割合 0〜1
+  get grass() { return [this.flora.root]; } // 検査の道具（check_stage・karte）が、草木を「やわらかい物」として除くのに使う
   bury(id, x, z, r, k = 1) { const o = this.graves.get(id); if (o && o[0] === x && o[1] === z && Math.abs(o[2] - r) < .02 && Math.abs(o[3] - k) < .004) return; const b = [x, z, r, clamp(k, 0, 1)]; this.graves.set(id, b); this.buN++; this.lbu = undefined; if (this.ecoA) this._ring(b, o?.[2]); }
   saltAt(x, z) { const A = this.ecoA?.[1]; let s = .4; if (A) { const u = clamp((x + 2560) * .25, 0, 1279.99), v = clamp((z + 2560) * .25, 0, 1279.99), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * 1281 + i; s = ((A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + 1281] * (1 - a) + A[k + 1282] * a) * b) / 255; } for (const b of this.graves.values()) { const R = b[2] * 1.13; if (Math.abs(x - b[0]) < R && Math.abs(z - b[1]) < R) s *= ringK(x, z, b); } return s; }
   // 遠くから見る輪は、4m 格子の画像へ描き込む（近い 16 個は、画素ごとに式で解く）
@@ -147,6 +149,17 @@ export class World {
     const T = this.tiles.tiles, n = this.vp2 && this.vp2.distanceTo(c) < 40 ? 12 : 400; (this.vp2 ??= new V3()).copy(c); for (let k = 0; k < n; k++) { const t = T[this.oi = ((this.oi ?? -1) + 1) % 400], dx = Math.max(t.x - c.x, 0, c.x - t.x - 256), dz = Math.max(t.z - c.z, 0, c.z - t.z - 256); if (Math.hypot(dx, dz) < 120 || !t.B.length) { t.occ = false; continue; } let see = false; const top = Math.max(t.y1, t.hy ?? -99) + 2;
       for (let j = 0; j < 3 && !see; j++) for (let i = 0; i < 3 && !see; i++) { const x = t.x + i * 128, z = t.z + j * 128, d = Math.hypot(x - c.x, z - c.z), m = Math.min(90, Math.ceil(d / 16)); let hit = false; for (let s = 1; s < m; s++) { const u = s / m; if (this.raw(c.x + (x - c.x) * u, c.z + (z - c.z) * u) > c.y + (top - c.y) * u + 1.5) { hit = true; break; } } see = !hit; } t.occ = !see; }
     for (const s of this.sup) if (s) s.occ = s.T.every(t => t.occ);
+  }
+  // 32m・128m の束と、大きい部品の塊が、手前の地面に隠れているか。1コマに 90 個ずつ見直す（27m より近い物は隠さない）。上の四隅と真ん中の5本の線が、どれも地面に当たる時だけ隠す
+  _ray5(c, x0, z0, x1, z1, y) {
+    for (const [x, z] of [[(x0 + x1) / 2, (z0 + z1) / 2], [x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const dx = x - c.x, dz = z - c.z, n = Math.min(48, Math.ceil(Math.hypot(dx, dz) / 5)); let hit = false; for (let s = 1; s < n; s++) { const u = s / n; if (this.raw(c.x + dx * u, c.z + dz * u) > c.y + (y - c.y) * u + .6) { hit = true; break; } } if (!hit) return false; } return true;
+  }
+  // 球が、今の目から見て地形に隠れているか（草木など、別の仕組みが使う口）。地形だけを見る。1回で最大240点を読むので、答えは覚えておいて何コマかに一度だけ聞く
+  hidden(x, y, z, r) { return !!this.vp && this._ray5(this.vp, x - r, z - r, x + r, z + r, y + r + .5); }
+  _occ2(c) {
+    const far = !this.oc0 || this.oc0.distanceTo(c) > 30; (this.oc0 ??= new V3()).copy(c); if (far) { for (const C of [this.cells, this.ones, this.mids]) for (const q of C.near) q.occ = false; for (const b of this.vb ?? []) b.occ = false; this.oq = []; }
+    if (!this.oq?.length) { this.oq = [...this.vb ?? []]; for (const C of [this.cells, this.ones, this.mids]) for (const q of C.near) if (q.mesh && q.d > 27) this.oq.push(q); }
+    for (let k = 0; k < 90 && this.oq.length; k++) { const q = this.oq.pop(); if (q.w) { const e = Math.min(q.r, 16); q.occ = this._ray5(c, q.x - e, q.z - e, q.x + q.w + e, q.z + q.w + e, q.y1 + .5); } else q.occ = this._ray5(c, q.x0 - q.r, q.z0 - q.r, q.x1 + q.r, q.z1 + q.r, q.y1 + q.r + .5); }
   }
   _farTick(c, dt, first) {
     if (this.okF !== this.okN) { this.okF = this.okN; for (const T of this.far) T.rdy = T.B.every(b => !b.hl || b.small || this.pools[b.k].ok === 2 || this.pools[b.k].ok < 0); }
@@ -255,10 +268,23 @@ ${THREE.ShaderChunk.fog_pars_fragment}
 
   // ---- 見える物だけを選ぶ
   cull(cam) {
-    const f = this.t.fr, c = cam.position, sp = this.sp ??= new THREE.Sphere(), A = this.anchor(c); for (const P of this.pools) { for (let i = 0; i < 5; i++) P.L[i].length = 0; P.S[0].length = P.S[1].length = 0; P.hero = 0; }
+    const f = this.t.fr, c = cam.position, sp = this.sp ??= new THREE.Sphere(), A = this.anchor(c), VB = this.vb = []; for (const P of this.pools) { for (let i = 0; i < 5; i++) P.L[i].length = 0; P.S[0].length = P.S[1].length = 0; P.hero = 0; }
     for (const T of this.tiles.tiles) { if (!T.B.length) continue; const dx = Math.max(T.x - c.x, 0, c.x - T.x - 256), dz = Math.max(T.z - c.z, 0, c.z - T.z - 256), D = Math.hypot(dx, dz); if (D > T.see || T.occ) continue; const near = D < 60, far = T.far?.k >= 1; if (!near) { sp.center.set(T.x + 128, (T.y0 + T.y1) / 2, T.z + 128); sp.radius = 182 + (T.y1 - T.y0) / 2; if (!f.intersectsSphere(sp)) continue; }
-      for (const b of T.B) { const d = Math.hypot(b.x - c.x, b.z - c.z) - b.R; if (d > b.see) continue; const P = this.pools[b.k]; if (b.small || P.ok !== 2 || b.tide && this.hid(b.tide) || far && b.hl) continue; const q = b.sc ??= clamp(b.sz / (this.idx.kit[P.kind]?.r ?? b.sz), .4, 4) * (SHELL.test(P.kind) ? .42 : ROCK.test(P.kind) ? .75 : 1); sp.center.set(b.x, b.y, b.z); sp.radius = b.R; if (d < 27) { (f.intersectsSphere(sp) ? P.L : P.S)[d < 15 * q ? 0 : 1].push(b); if (!P.hero && heroHit(c, b.x, b.y, b.z, b.R)) for (let i = b.a, m = this.tiles.mat, r = this.idx.kit[P.kind]?.r ?? 2; i < b.end; i++) { const o = i * 16; if (heroHit(c, b.T.x + m[o + 12], m[o + 13], b.T.z + m[o + 14], r * Math.hypot(m[o], m[o + 1], m[o + 2]))) { P.hero = 1; break; } } continue; } if (f.intersectsSphere(sp)) P.L[d < 48 * q ? 2 : d < 135 * q ? 3 : 4].push(b); } }
+      for (const b of T.B) { const d = Math.hypot(b.x - c.x, b.z - c.z) - b.R; if (d > b.see) continue; const P = this.pools[b.k]; if (b.small || P.ok !== 2 || b.tide && this.hid(b.tide) || far && b.hl) continue; const q = b.sc ??= clamp(b.sz / (this.idx.kit[P.kind]?.r ?? b.sz), .4, 4) * (SHELL.test(P.kind) ? .42 : ROCK.test(P.kind) ? .75 : 1); sp.center.set(b.x, b.y, b.z); sp.radius = b.R; if (d < 27) { (f.intersectsSphere(sp) ? P.L : P.S)[d < 15 * q ? 0 : 1].push(b); if (d < 9 && heroNear(c, b.x, b.y, b.z, b.R)) (this.hb ??= []).push(b); if (!P.hero && heroHit(c, b.x, b.y, b.z, b.R)) for (let i = b.a, m = this.tiles.mat, r = this.idx.kit[P.kind]?.r ?? 2; i < b.end; i++) { const o = i * 16; if (heroHit(c, b.T.x + m[o + 12], m[o + 13], b.T.z + m[o + 14], r * Math.hypot(m[o], m[o + 1], m[o + 2]))) { P.hero = 1; break; } } continue; } if (f.intersectsSphere(sp)) { VB.push(b); if (!b.occ) P.L[d < 48 * q ? 2 : d < 135 * q ? 3 : 4].push(b); } } }
+    this._hidden(c); if (!this.hw && this.kitH && this.R.rt) { const q = [...this.cells.near].find(q => q.mesh), P = this.pools.find(P => P.mat === this.kitM && P.M[0]); if (q && P) { this.hw = 1; const r = this.R.r, o = [new THREE.Mesh(q.mesh.geometry, this.cells.hero), new THREE.InstancedMesh(P.M[0].geometry, this.kitH, 1)]; r.setRenderTarget(this.R.rt); for (const m of o) { m.receiveShadow = true; r.compileAsync(m, cam, this.scene).catch(() => { }); } } } // 抜ける材質は、使う前に裏で用意しておく（初めて隠れた時に止まらないように）
     let n = 0; for (const P of this.pools) if (P.ok === 2) for (let i = 0; i < 5; i++) n += P.flush(i, A); for (const P of this.pools) if (P.mat === this.kitM) for (let i = 0; i < 2; i++) if (P.M[i]) P.M[i].material = P.hero ? this.kitH : this.kitM; this.shown = n;
+  }
+  // 主人公の体が画でどれだけ隠れているか。目から体の10点へ線を引き、手前の物の粗い三角に当たる割合を見る（0.1秒に一度。抜いた画ではなく形で調べるので、抜いたり戻したりを繰り返さない）
+  _hidden(c) {
+    const hb = this.hb ?? [], R = this.R, h = R.tube !== 0 && R.hero, now = performance.now(); this.hb = null; if (!h) { R.hid = 0; return; } if (now - (this.ht ?? 0) < 100) return; this.ht = now; G.uHero.value.set(h.x, h.y, h.z, R.heroK ?? 0);
+    const dx = h.x - c.x, dz = h.z - c.z, l = Math.hypot(dx, dz) || 1, ax = -dz / l * .17, az = dx / l * .17, S = []; for (const y of [-.8, -.4, 0, .3, .55]) for (const s of [-1, 1]) S.push([h.x + ax * s - c.x, h.y + y - c.y, h.z + az * s - c.z]); const hit = S.map(() => 0), L = Math.hypot(...S[4]) || 1, tm = Math.max(0, 1 - .45 / L), t0 = .16 / L, m = this.hm ??= new THREE.Matrix4(), T = this.tiles.mat, K = this.idx.kit;
+    const one = (e, X, Y, Z, o, r) => { // 一つの置き方：線を部品の座標へ移して、三角と交わるか
+      if (!e || !heroNear(c, X + T[o + 12], T[o + 13], Z + T[o + 14], r * Math.hypot(T[o], T[o + 1], T[o + 2]))) return; m.fromArray(T, o); m.elements[12] += X - c.x; m.elements[13] -= c.y; m.elements[14] += Z - c.z; const q = m.invert().elements, A = e.T, k = e.s, ox = q[12], oy = q[13], oz = q[14];
+      for (let i = 0; i < S.length; i++) { if (hit[i]) continue; const [x, y, z] = S[i], ux = q[0] * x + q[4] * y + q[8] * z, uy = q[1] * x + q[5] * y + q[9] * z, uz = q[2] * x + q[6] * y + q[10] * z;
+        for (let a = 0; a < A.length; a += 9) { const x0 = A[a] * k, y0 = A[a + 1] * k, z0 = A[a + 2] * k, e1 = A[a + 3] * k - x0, e2 = A[a + 4] * k - y0, e3 = A[a + 5] * k - z0, f1 = A[a + 6] * k - x0, f2 = A[a + 7] * k - y0, f3 = A[a + 8] * k - z0, px = uy * f3 - uz * f2, py = uz * f1 - ux * f3, pz = ux * f2 - uy * f1, D = e1 * px + e2 * py + e3 * pz; if (D > -1e-9 && D < 1e-9) continue; const w = 1 / D, tx = ox - x0, ty = oy - y0, tz = oz - z0, u = (tx * px + ty * py + tz * pz) * w; if (u < 0 || u > 1) continue; const vx = ty * e3 - tz * e2, vy = tz * e1 - tx * e3, vz = tx * e2 - ty * e1, v = (ux * vx + uy * vy + uz * vz) * w; if (v < 0 || u + v > 1) continue; const t = (f1 * vx + f2 * vy + f3 * vz) * w; if (t > t0 && t < tm) { hit[i] = 1; break; } } } };
+    const blk = b => { const P = this.pools[b.k], e = this.env[P.key]?.oc, r = K[P.kind]?.r ?? 2; if (e && P.ok === 2 && !this.hid(b.tide)) for (let i = b.a; i < b.end; i++) one(e, b.T.x, 0, b.T.z, i * 16, r); };
+    for (const b of hb) blk(b); for (const C of [this.cells, this.ones]) for (const q of C.near) if (q.d < 9 && q.mesh && heroNear(c, q.x + q.w / 2, (q.y0 + q.y1) / 2, q.z + q.w / 2, q.w * .72 + (q.y1 - q.y0) / 2)) for (const b of q.B) if (heroNear(c, b.x, b.y, b.z, b.R)) blk(b);
+    this.life?.hides(c, S, hit, tm); const n = hit.reduce((a, b) => a + b, 0) / S.length; this.hidN = n; R.hid = n > (R.hid ? .2 : .3) ? 1 : 0; // 3割より多く隠れたら抜き、2割以下に戻ったら閉じる
   }
   update(p, cam, dt, t) {
     if (cam.position.x === 9.5 && cam.position.z === 199) { cam.position.x += this.origin.x; cam.position.z += this.origin.z; } // 表題の視点が古い座標のとき。game.js を直したら消す
@@ -268,8 +294,8 @@ ${THREE.ShaderChunk.fog_pars_fragment}
     const snap = v => Math.round(v / 64) * 64; this.water.position.set(snap(c.x), this.tide + .04 * Math.sin(t * .5), snap(c.z)); this.riftWater.position.set(snap(c.x), ry + .02 * Math.sin(t * .4), snap(c.z)); this.riftWater.visible = c.z < 400 && c.z > -2200;
     this.pool.position.y += (Math.max(this.poolTo, (this.poolY ?? 0) - 1) - this.pool.position.y) * Math.min(1, dt * .5); this.pool.visible = this.poolY !== undefined && this.poolTo > -90 && this.pool.position.y > this.poolY - .3;
     const v = this.lp ??= new V3().copy(p), k = 1 / Math.max(dt, .004); this.tiles.tick(p.x, p.z, clamp((p.x - v.x) * k, -20, 20), clamp((p.z - v.z) * k, -20, 20)); v.copy(p);
-    this._supply(p); this.cells.tick(p, t); this.ones.tick(p, t); this.mids.tick(p, t); this.rocks.tick(p); texPump(); matTable(this.idx.materials); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0);
-    this._midDraw(p);
+    const T_ = (n, f) => this.R._try ? this.R._try(n, f) : f(); /* 一つの誤りで、歩きや画まで止めない */ T_('部品の取り寄せ', () => this._supply(p)); T_('束', () => { this.cells.tick(p, t); this.ones.tick(p, t); this.mids.tick(p, t); }); T_('岩の当たり', () => this.rocks.tick(p)); T_('質感の送り', () => { texPump(); matTable(this.idx.materials); }); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0);
+    T_('静止物の影', () => this._midDraw(p));
     { const w = G.uAir.value; w.x -= dt * .032; w.y -= dt * .020; } // 雲の影と靄は、草と同じ風で流れる（秒速およそ13m）
     this.life.tick(p, dt, t); this.litter.tick(p, this.tide, ry); this.flora.tick(p, dt, t); const rg = this.region(c.x, c.z), L = G.uLow.value, s = 1 - Math.exp(-dt * .7), first = !this.fogOn; this.fogOn = 1; const base = this.inRift(c.x, c.z) ? Math.max(ry, -46) : this.tide, fd = LOWFOG[rg]; L.x += (base - L.x) * (first ? 1 : s); L.y = .16; L.z += (fd - L.z) * (first ? 1 : s); this.mu.pc.value.copy(c); this.mu.wy.value = base; this.mu.am.value = Math.min(1.2, fd * 260);
     const mk = this.mk = glide(this.mk, 11);

@@ -41,7 +41,7 @@ if any(W.values()):
         g=lambda b,ok:[q['点'] for i,q in W[b]['採点'].items() if i.startswith(k) and not(ok and i in bad(b))]; f=lambda v:f1(sum(v)/len(v)) if v else '—'; r+=f'| {n} | '+' | '.join(f"{f(g(b,0))}"+(f'（{len(g(b,0))}点）' if g(b,0) else '')+(f"（行ける所だけ {f(g(b,1))}、{len(g(b,1))}点）" if str(b) in X else '') for b in B if W[b])+' |\n'
     c=[b for b in B if W[b]]; same=[i for i in W[c[0]]['採点'] if all(i in W[b]['採点'] for b in c)]; r+=f'| **全部の便で撮れた同じ{len(same)}点** | '+' | '.join(f"**{f1(sum(W[b]['採点'][i]['点'] for i in same)/len(same)) if same else '—'}**" for b in c)+' |\n\n便どうしを比べる時は、最後の行だけを見る（ほかの行は、撮れた点が便で違う）。'+('' if all(str(b) in X for b in c) else '出入りできる所かどうかは、まだ確かめていない。') +'\n'
     wl=[b for b in B if W[b]][-1]; o='# 世界の30地点\n\nでたらめに選んで固定した所。地方ごとに4点と、山から6点。C11 は「ここから20秒以内に、何をしに行くか言えるか」（1＝何も無い、3＝一つ、5＝三つ言えて迷う）。\n\n| 地点 | '+' | '.join(f'便{b} C11' for b in B if W[b])+' | 根拠（最新） |\n|---|'+'---|'*sum(1 for b in B if W[b])+'---|\n'
-    for v in V['世界']: i=v['id']; o+=f"| {i}{' ※出入りできない' if i in bad(wl) else ''} ({v['w'][0]:.0f}, {v['w'][1]:.0f}) | "+' | '.join(str(W[b]['採点'].get(i,{}).get('点','—')) for b in B if W[b])+f" | {W[wl]['採点'].get(i,{}).get('根拠','採点していない')} |\n"
+    for v in V['世界']: i=v['id']; o+=f"| {i}{' ※出入りできない' if i in bad(wl) else ''} ({v['w'][0]:.0f}, {v['w'][1]:.0f}) | "+' | '.join(str(W[b]['採点'].get(i,{}).get('点','—')) for b in B if W[b])+f" | {W[wl]['採点'].get(i,{}).get('根拠','採点していない')}{'　**行きたい物**：'+('／'.join(W[wl]['採点'][i]['行きたい物']) or '無し') if '行きたい物' in W[wl]['採点'].get(i,{}) else ''} |\n"
     o+='\n'
     for v in V['世界']:
         i=v['id']; q=[b for b in B if os.path.exists(f'{H}bin{b}/{i}.jpg')]

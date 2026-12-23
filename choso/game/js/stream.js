@@ -54,5 +54,5 @@ export class Tiles {
     if (!want.length) return 0; want.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, t] of want) { if (!this.wake(t, t0 + ms)) break; n++; if (performance.now() - t0 > ms) break; } return want.length - n;
   }
 }
-const NAT = /^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$/;
+const NAT = /^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|mangrove_b|willow_b|pine_dead_[bc]|salt_pillar_[bc]|coral_[ab]_b|ice_spire_b|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$/;
 export const see = (k, r) => NAT.test(k) ? Math.min(620, Math.max(48, r * 85)) : Math.min(6500, Math.max(55, r * 95));

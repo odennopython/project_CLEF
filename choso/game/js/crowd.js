@@ -6,11 +6,18 @@ import * as THREE from 'three';
 import { geoJob } from './engine.js';
 const M4 = THREE.Matrix4, V3 = THREE.Vector3, SH = 25, EVERY = 14;   // SH：影の地図の届く距離、EVERY：何コマごとに顔ぶれを見直すか
 const FAR = [9, 21, 44], ERR = [.012, .030, .065];                       // 体の形を替える距離（m）と、その形の誤差（m）
-const lods = new WeakMap(), out = o => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q.isScene) return true; } return false; };
-function bodyLod(g) {
-  let L = lods.get(g); if (L) return L; lods.set(g, L = [g]); const P = g.attributes.position?.array, n = g.attributes.normal, I = g.index?.array; if (!P?.length || !n || n.itemSize !== 4 || !I || I.length < 9000 || g.groups.length || P.length / 3 > 65535) return L;
-  geoJob({ P: P.slice(), N: n.array.slice(), I: Uint32Array.from(I), err: ERR }).then(d => { if (d.err || !d.out) return; for (const ix of d.out) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(ix, 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; L.push(q); } }); return L;
+const lods = new WeakMap(), cuts = new Map(), CUTS = 48, out = o => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q.isScene) return true; } return false; };
+const mkLod = (g, I, L) => { const P = g.attributes.position?.array, n = g.attributes.normal; if (!P?.length || !n || n.itemSize !== 4 || !I || I.length < 9000 || g.groups.length || P.length / 3 > 65535) return L;
+  geoJob({ P: P.slice(), N: n.array.slice(), I: Uint32Array.from(I), err: ERR }).then(d => { if (d.err || !d.out || L.dead) return; for (const ix of d.out) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(ix, 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; L.push(q); } }); return L; };
+function bodyLod(g) { let L = lods.get(g); if (!L) { lods.set(g, L = [g]); mkLod(g, g.index?.array, L); } return L; }
+// 殻や釘を外した体：索引が一体ずつ違うので、残っている部品の組み合わせごとに粗い形を作り、同じ組み合わせの体で分け合う。使っていない物から捨てる
+function cutLod(g, o, now) {
+  const x = g.index, c = g.drawRange.count, u = o.userData; if (u.cutV !== x.version || u.cutG !== g) { u.cutV = x.version; u.cutG = g; const a = x.array; let h = c; for (let i = 0; i < c; i += 61) h = (h * 31 + a[i]) % 4294967291; const p = g.attributes.position; u.cutK = (p.uuid ??= THREE.MathUtils.generateUUID()) + ':' + c + ':' + h; }
+  let L = cuts.get(u.cutK); if (!L) { cuts.set(u.cutK, L = [null]); mkLod(g, x.array.slice(0, c), L); for (const [k, q] of cuts) if (cuts.size > CUTS && now - (q.t ?? now) > 5000) { q.dead = 1; for (const e of q) if (e) { for (const a in e.attributes) e.deleteAttribute(a); e.dispose(); } cuts.delete(k); } } L.t = now; return L;
 }
+// 体の入る球（画面の外の体を描かないため）。骨の位置から毎コマ作る。肉や角のはみ出しは、骨の広がりの 0.35 倍＋0.4m
+const wv = new V3(), box = new THREE.Box3(), im = new M4();
+function bodySphere(o, n) { const K = o.skeleton; if (K.cn !== n) { K.cn = n; box.makeEmpty(); for (const b of K.bones) { const e = b.matrixWorld.elements; box.expandByPoint(wv.set(e[12], e[13], e[14])); } const s = K.cs ??= new THREE.Sphere(); box.getCenter(s.center); s.radius = box.getSize(wv).length() * .85 + .4; } const s = o.boundingSphere ??= new THREE.Sphere(); s.copy(K.cs).applyMatrix4(im.copy(o.matrixWorld).invert()); o.frustumCulled = s.radius > 0 && s.radius < 1e4; }
 export class Crowd {
   constructor(R) { this.R = R; this.n = 0; this.G = new Map(); this.P = new Set(); this.fr = new THREE.Frustum(); this.m = new M4(); this.sp = new THREE.Sphere(); this.v = new V3(); this.f = R.sun.target.position; this.sw = []; }
   scan() {
@@ -40,8 +47,8 @@ export class Crowd {
     // まとまらない小物（一つずつ違う武器など）の影は、影が見分けられる大きさの間だけ
     for (const o of this.S ?? []) { const e = o.matrixWorld.elements, b = o.geometry.boundingSphere; if (!b) { o.geometry.computeBoundingSphere(); continue; } const far = (b.radius * Math.hypot(e[0], e[1], e[2])) / Math.max(.5, Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z)) < .045 || Math.hypot(e[12] - f.x, e[14] - f.z) > SH + 4; if (far) { if (o.castShadow) { o.castShadow = false; o.userData.noSh = 1; } } else if (o.userData.noSh) { o.castShadow = true; delete o.userData.noSh; } }
     if (this.gl?.length && this.gm) { const g = this.gm.geometry, p = g.attributes.gp.array, q = g.attributes.gc.array; let n = 0; for (const o of this.gl) { if (!out(o)) continue; const e = o.matrixWorld.elements; if (Math.hypot(e[12] - c.x, e[14] - c.z) > 150) continue; p.set([e[12], e[13], e[14]], n * 3); const k = o.material.uniforms.c.value; q.set([k.r, k.g, k.b], n++ * 3); } g.instanceCount = n; this.gm.visible = n > 0; for (const n1 of ['gp', 'gc']) { const at = g.attributes[n1]; at.clearUpdateRanges(); at.addUpdateRange(0, n * 3); at.needsUpdate = true; } }
-    for (const o of this.P) { const e = o.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] + 1 - c.y, e[14] - c.z), df = Math.hypot(e[12] - f.x, e[14] - f.z), g0 = o.geometry; if (!out(o)) continue; const cut = g0.drawRange.count !== Infinity, L = cut ? [g0] : bodyLod(g0), // 殻や釘を切り替えた体（索引を書き換えてある）は、そのまま描く
-        h = o.userData.lv ?? 0; o.userData.lods = L; let k = d < FAR[0] ? 0 : d < FAR[1] ? 1 : d < FAR[2] ? 2 : 3; if (k < h && d > FAR[k] * .92) k = h; o.userData.lv = k; if (L.length > 1 && k) { o.geometry = L[Math.min(k, L.length - 1)]; this.sw.push(o, g0); }
+    const now = performance.now(); for (const o of this.P) { const e = o.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] + 1 - c.y, e[14] - c.z), df = Math.hypot(e[12] - f.x, e[14] - f.z), g0 = o.geometry; if (!out(o)) continue; const cut = g0.drawRange.count !== Infinity, L = cut ? cutLod(g0, o, now) : bodyLod(g0),
+        h = o.userData.lv ?? 0; o.userData.lods = L; bodySphere(o, this.n); let k = d < FAR[0] ? 0 : d < FAR[1] ? 1 : d < FAR[2] ? 2 : 3; if (k < h && d > FAR[k] * .92) k = h; o.userData.lv = k; if (L.length > 1 && k) { o.geometry = L[Math.min(k, L.length - 1)]; this.sw.push(o, g0); }
       if (!Object.hasOwn(o, 'onBeforeShadow')) { let keep; o.onBeforeShadow = () => { const g = o.geometry, L = o.userData.lods, l = L?.length > 1 ? L[Math.min(L.length - 1, o.userData.lv > 0 ? 3 : 2)] : null; if (l && l !== g) { keep = g.index; g.index = l.index; } }; o.onAfterShadow = () => { if (keep) { o.geometry.index = keep; keep = null; } }; }
       if (df > SH + 2) { if (o.castShadow) { o.castShadow = false; o.userData.noSh = 1; } } else if (o.userData.noSh) { o.castShadow = true; delete o.userData.noSh; } }
   }
