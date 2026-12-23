@@ -209,12 +209,13 @@ export const HOUND_MOVES = {
   snap: { act: 'snap', len: 1.05, hit: [.54, .68, 13, 12], mv: [.49, .64, .9], track: .38, voice: .05, rad: .14, rest: [.7, 1.5] },     // 近くで噛む
   hurt: { act: 'hurt', len: .45, mv: [0, .16, -.8] }, howl: { act: 'howl', len: 1.8 }, die: { act: 'die', len: 1.5, hold: 1 }
 };
+export const register = () => loadQuad('hound');
 export const HOUND = {
   load: () => loadQuad('hound'),
   /** def: {x,z,face,sc,pack} 返り値は敵の一体。body は QuadBody */
   make(ctx, def = {}) {
     const { Actor, R, rnd, ST } = ctx, sc = (def.sc ?? 1) * rnd(1.06, 1.18), f = new Actor({ x: def.x, z: def.z, sc, st: ST.soldier, face: def.a ?? def.face ?? rnd(-3, 3), ph0: rnd(0, 6), kind: 'hound', r: .42 * sc, h: .92 * sc });
-    f.body = new QuadBody('hound', R.scene, R, sc, rnd(.72, 1.08)); f.body.grip = new V3(); f.body.tip = new V3(); f.body.mid = new V3(); f.s = quadState(); f.max = f.hp = def.hp ?? 46; f.pz = f.poise = 14; f.echo = def.echo ?? 26; f.dmg = def.dmg ?? 1; f.cd = rnd(.6, 1.6); f.or = Math.random() < .5 ? 1 : -1; f.orT = 0; f.mode = 'idle'; f.v = 0; f.sleep = def.pose === 'sleep'; f.role = def.role;
+    f.body = new QuadBody('hound', R.scene, R, sc, rnd(.72, 1.08)); f.body.grip = new V3(); f.body.tip = new V3(); f.body.mid = new V3(); f.s = quadState(); const lv = ctx.level?.(def.site) ?? 1; f.max = f.hp = (def.hp ?? 46) * lv; f.pz = f.poise = 14; f.echo = Math.round((def.echo ?? 26) * lv); f.dmg = (def.dmg ?? 1) * lv; f.cd = rnd(.6, 1.6); f.or = Math.random() < .5 ? 1 : -1; f.orT = 0; f.mode = 'idle'; f.v = 0; f.sleep = def.pose === 'sleep'; f.role = def.role;
     f.play = n => { const m = typeof n === 'string' ? HOUND_MOVES[n.replace(/^s_/, '')] ?? HOUND_MOVES.hurt : n; f.c = m; f.cn = n; f.t = 0; f.fl = {}; f.hitSet.clear(); f.s.act = m.act; f.s.t = 0; f.s.side = Math.random() < .5 ? 1 : -1; f.pa = f.pb = null; };
     f.anim = dt => { const c = f.c, s = f.s; if (c) { f.t += dt; s.t = f.t; if (!c.hold && f.t >= c.len) { f.c = null; f.cn = ''; s.act = null; } } s.dt = dt; s.T = ctx.T; f.body.uf.value *= Math.exp(-14 * dt); f.body.apply(s, f.pos, f.face, f.gf ??= (x, z, y) => ctx.W.ground(x, z, y)); const b = f.body; b.at('head', tv.set(0, .80, .60), b.grip); b.at('head', tv.set(0, .745, .90), b.tip); b.mid.lerpVectors(b.grip, b.tip, .5); };
     return f;

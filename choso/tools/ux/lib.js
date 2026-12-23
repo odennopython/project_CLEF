@@ -10,6 +10,7 @@ exports.open = (w, h, { q = '?test=1&dpr=1', touch = true, safe, ready = true } 
     p.on('pageerror', e => er.push(e.message)); p.on('console', m => m.type() === 'error' && er.push(m.text().slice(0, 200)));
     if (safe) { const cd = await c.newCDPSession(p); await cd.send('Emulation.setSafeAreaInsetsOverride', { insets: safe }).catch(e => console.log('safe area 不可:', e.message)); }
     await p.goto(`http://localhost:${s.address().port}/${q}`); if (ready) await p.waitForFunction('window.__g&&__g.ready', undefined, { timeout: 60000 });
+    if (ready) await p.evaluate(() => { const o = __g.W.origin ?? { x: 0, z: 0 }; window.OX = o.x; window.OZ = o.z; }); // 最初の島の原点。場面はすべてここからの位置で書く
     done({ p, c, b, er, close: async () => { await b.close(); s.close(); } });
   });
 });
