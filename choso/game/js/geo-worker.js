@@ -1,17 +1,19 @@
 // 遠くで使う粗い形と、小物を 32m ごとに束ねた形を、主スレッドを止めずに作る。粗い形は頂点をそのまま使い、添字だけを減らす（meshoptimizer、MIT）
 // 段1＝誤差3.5cm、段2＝10cm、段3＝30cm（小さい部品は大きさに合わせてもっと細かく）。細い枝や蔓（thin）は、消えないように枚数の下限を決める
 import { MeshoptSimplifier as S } from '../vendor/meshopt_simplifier.js';
+import { boxes, STEP } from './rock.js';
+const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）
 // tools/pack_kit.py の詰めた部品をほどく
-async function unpack({ id, url, m, ids, thin, small, rock }) {
+async function unpack({ id, url, m, ids, thin, small, rock, keep }) {
   const r = await fetch(url); if (!r.ok) throw Error(url); const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), v = m.v, n = m.i, P = new Float32Array(v * 3), N = new Int8Array(v * 4), U = m.uv ? new Uint16Array(v * 2) : null, I = new Uint16Array(n), M = new Uint8Array(v); let o = 0;
   const w16 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) { const z = b[o + i] | b[o + c + i] << 8; a = a + ((z >>> 1) ^ -(z & 1)) & 65535; put(i, a); } o += c * 2; }, K = m.sc / 65535;
   for (let k = 0; k < 3; k++) { const l = m.lo[k]; w16(v, (i, a) => P[i * 3 + k] = l + a * K); } for (let k = 0; k < 4; k++) { let a = 0; for (let i = 0; i < v; i++) N[i * 4 + k] = a = a + b[o + i] << 24 >> 24; o += v; } if (U) for (let k = 0; k < 2; k++) w16(v, (i, a) => U[i * 2 + k] = a); w16(n, (i, a) => I[i] = a);
-  let q = 0; const g = m.g.map(([, c], j) => { for (let i = q; i < q + c; i++) M[I[i]] = ids[j]; const s = [q, c]; q += c; return s; }); const L = await lod({ P, N, U, M, I, thin, small, rock, big: small || n >= 900 }); postMessage({ id, P, N, U, M, I, g, out: L }, [P.buffer, N.buffer, U?.buffer, M.buffer, I.buffer, ...L.map(x => x.buffer)].filter(Boolean));
+  let q = 0; const g = m.g.map(([, c], j) => { for (let i = q; i < q + c; i++) M[I[i]] = ids[j]; const s = [q, c]; q += c; return s; }); const L = await lod({ P, N, U, M, I, thin, small, rock, big: small || n >= 900 }); if (keep) SOLID.set(keep, { P: P.slice(), I: (L[0] ?? I).slice() }); postMessage({ id, P, N, U, M, I, g, out: L }, [P.buffer, N.buffer, U?.buffer, M.buffer, I.buffer, ...L.map(x => x.buffer)].filter(Boolean));
 }
 const REG = new Map(), map = new Int32Array(65536), stamp = new Uint32Array(65536); let mark = 0;
-async function lod({ id, P, N, I, U, M, thin, small, big, rock }) {
+async function lod({ id, P, N, I, U, M, thin, small, big, rock, err }) {
   await S.ready; if (big === false) return []; const A = new Float32Array(P.length), J = new Uint32Array(I), out = []; for (let i = 0, n = P.length / 3; i < n; i++) for (let c = 0; c < 3; c++) A[i * 3 + c] = N[i * 4 + c] / 127;
-  let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); const E = small ? [Math.min(.012, R * .008), Math.min(.04, R * .024), Math.min(.15, R * .07)] : (q => [Math.min(.035, R * .016) * q, Math.min(.1, R * .026) * q, Math.min(.3, R * .05) * q])(rock ? 2.2 : 1), T = thin ? small ? [600, 200, 60] : [3000, 1100, 420] : [0, 0, 0]; let last = J;
+  let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); const E = err ?? (small ? [Math.min(.012, R * .008), Math.min(.04, R * .024), Math.min(.15, R * .07)] : (q => [Math.min(.035, R * .016) * q, Math.min(.1, R * .026) * q, Math.min(.3, R * .05) * q])(rock ? 2.2 : 1)), T = thin ? small ? [600, 200, 60] : [3000, 1100, 420] : [0, 0, 0]; let last = J;
   if (J.length > 300) for (let k = 0; k < 3; k++) { let [q] = S.simplifyWithAttributes(J, P, 3, A, 3, [E[k] * .5, E[k] * .5, E[k] * .5], null, Math.min(T[k] * 3, J.length), thin ? 1 : E[k], thin ? ['ErrorAbsolute', 'Permissive'] : ['ErrorAbsolute', 'Prune', 'Permissive']); if (q.length < 36) q = last; if (q.length > last.length * .85) q = last; last = q; out.push(new Uint16Array(q)); }
   else out.push(I.slice(), I.slice(), I.slice());
   if (small) REG.set(small, big === undefined ? { P, N, U, M, L: out.map(o => o.slice()), R } : { P: P.slice(), N: N.slice(), U: U?.slice(), M: M.slice(), L: out.map(o => o.slice()), R }); if (big !== undefined) return out; postMessage({ id, out }, out.map(o => o.buffer));
@@ -33,9 +35,10 @@ function skirts(foot, gr, y0, l) {
   return { P, N, L, M, I };
 }
 // list：[部品, 行列16（区画からの相対位置）]…。頂点28B：位置 u16×4（一辺 span の箱の中）、法線＋遮蔽 i8×4、向き i8×4、部品の中の位置＋材質 i16×4（±16m）、UV u16×2
-function cell({ id, kinds, mats, lod: l, span, y0, min, foot, gr }) {
+function cell({ id, kinds, mats, lod: l, span, y0, min, foot, gr, sh }) {
   const K9 = foot?.length ? skirts(foot, gr, y0, l) : null;
   let nv = 0, ni = 0; const n = kinds.length, use = []; for (let a = 0; a < n; a++) { const e = REG.get(kinds[a]); if (!e) continue; const s = Math.hypot(mats[a * 16], mats[a * 16 + 1], mats[a * 16 + 2]); if (e.R * s < min) continue; const I = e.L[l]; mark++; let c = 0; for (const i of I) if (stamp[i] !== mark) { stamp[i] = mark; c++; } use.push([a, e, I, s]); nv += c; ni += I.length; }
+  const n0 = ni; if (sh) for (const [, e] of use) ni += e.L[2].length; // 影用の粗い形：頂点は同じで、索引だけを後ろに足す
   use.sort((a, b) => b[1].R * b[3] - a[1].R * a[3]); let big = 0; for (const [, e, I, s] of use) if (e.R * s > .55) big += I.length; // 影は、大きい物（先頭の big 個の添字）だけが落とす
   const v9 = nv, i9 = ni; if (K9) { nv += K9.P.length / 3; ni += K9.I.length; }
   const P = new Uint16Array(nv * 4), N = new Int8Array(nv * 4), Q = new Int8Array(nv * 4), L = new Int16Array(nv * 4), U = new Uint16Array(nv * 2), J = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, k = 0, hi = 0; const K = 65535 / span;
@@ -45,12 +48,15 @@ function cell({ id, kinds, mats, lod: l, span, y0, min, foot, gr }) {
     const [q0, q1, q2, q3] = q.map(x => Math.round(x * 127)); mark++;
     for (const i of I) { if (stamp[i] !== mark) { stamp[i] = mark; map[i] = v; const x = e.P[i * 3], y = e.P[i * 3 + 1], z = e.P[i * 3 + 2], wy = m[1] * x + m[5] * y + m[9] * z + m[13] - y0; P[v * 4] = (m[0] * x + m[4] * y + m[8] * z + m[12]) * K; P[v * 4 + 1] = wy * K; P[v * 4 + 2] = (m[2] * x + m[6] * y + m[10] * z + m[14]) * K; if (wy > hi) hi = wy; N.set(e.N.subarray(i * 4, i * 4 + 4), v * 4); Q[v * 4] = q0; Q[v * 4 + 1] = q1; Q[v * 4 + 2] = q2; Q[v * 4 + 3] = q3; const f = 32767 / 16 * s; L[v * 4] = x * f; L[v * 4 + 1] = y * f; L[v * 4 + 2] = z * f; L[v * 4 + 3] = e.M[i]; if (e.U) { U[v * 2] = e.U[i * 2]; U[v * 2 + 1] = e.U[i * 2 + 1]; } v++; } J[k++] = map[i]; }
   }
+  if (sh) { let v1 = 0; for (const [, e, I] of use) { mark++; for (const i of I) if (stamp[i] !== mark) { stamp[i] = mark; map[i] = v1++; } for (const i of e.L[2]) J[k++] = stamp[i] === mark ? map[i] : 0; } }
   if (K9) { for (let i = 0; i < K9.P.length / 3; i++) { const q = v9 + i; P[q * 4] = Math.max(0, K9.P[i * 3]) * K; P[q * 4 + 1] = Math.max(0, K9.P[i * 3 + 1]) * K; P[q * 4 + 2] = Math.max(0, K9.P[i * 3 + 2]) * K; Q[q * 4 + 3] = 127; } N.set(K9.N, v9 * 4); L.set(K9.L, v9 * 4); for (let i = 0; i < K9.I.length; i++) J[i9 + i] = K9.I[i] + v9; }
-  postMessage({ id, P, N, Q, L, U, J, hi, big }, [P.buffer, N.buffer, Q.buffer, L.buffer, U.buffer, J.buffer]);
+  postMessage({ id, P, N, Q, L, U, J, hi, big, sh: sh ? n0 : 0 }, [P.buffer, N.buffer, Q.buffer, L.buffer, U.buffer, J.buffer]);
 }
+// 岩の当たり（rock.js）。parts：[種類, 行列]、h：0.5m の目の中心の地面の高さ
+function rock({ id, parts, mats, n, h }) { const L = []; for (let i = 0; i < parts.length; i++) { const e = SOLID.get(parts[i]); if (!e) throw Error('形がまだ ' + parts[i]); L.push({ ...e, m: mats.subarray(i * 16, i * 16 + 16) }); } const b = boxes(L, n, (i, j) => h[j * n + i]); postMessage({ id, b }, [b.buffer]); }
 // 遠景の合成形 16区画 → 1つ
 async function far({ id, hl, x, z }) {
   await S.ready; let n = 0, m = 0; for (const h of hl) { n += h.p.length / 4; m += h.i.length; } const F = new Float32Array(n * 3), A = new Float32Array(n * 3), C = new Uint8Array(n * 4), I = new Uint32Array(m); let v = 0, k = 0; for (const h of hl) { const c = h.p.length / 4; for (let i = 0; i < c; i++) { F[(v + i) * 3] = h.p[i * 4] / 65535 * 512 + h.x - x; F[(v + i) * 3 + 1] = h.p[i * 4 + 1] / 65535 * 640; F[(v + i) * 3 + 2] = h.p[i * 4 + 2] / 65535 * 512 + h.z - z; for (let q = 0; q < 3; q++) A[(v + i) * 3 + q] = h.c[i * 4 + q] / 255; } C.set(h.c, v * 4); for (const q of h.i) I[k++] = q + v; v += c; }
   let [J] = S.simplifyWithAttributes(I, F, 3, A, 3, [2, 2, 2], null, (m * .16 / 3 | 0) * 3, 2, ['ErrorAbsolute', 'Prune', 'Permissive']); const T = new Map(), o = J.length < 196608 ? new Uint32Array(J.length) : new Uint32Array(J.length); for (let i = 0; i < J.length; i++) { let q = T.get(J[i]); if (q === undefined) T.set(J[i], q = T.size); o[i] = q; } const P = new Uint16Array(T.size * 4), D = new Uint8Array(T.size * 4); for (const [a, b] of T) { P[b * 4] = Math.min(65535, F[a * 3] / 1280 * 65535); P[b * 4 + 1] = F[a * 3 + 1] / 640 * 65535; P[b * 4 + 2] = Math.min(65535, F[a * 3 + 2] / 1280 * 65535); D.set(C.subarray(a * 4, a * 4 + 4), b * 4); } const O = T.size < 65536 ? new Uint16Array(o) : o; postMessage({ id, P, C: D, I: O }, [P.buffer, D.buffer, O.buffer]);
 }
-let line = Promise.resolve(); onmessage = ({ data: d }) => { line = line.then(() => d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.kinds ? cell(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)).catch(e => postMessage({ id: d.id, err: String(e?.message ?? e) })); };
+let line = Promise.resolve(); onmessage = ({ data: d }) => { line = line.then(() => d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)).catch(e => postMessage({ id: d.id, err: String(e?.message ?? e) })); };

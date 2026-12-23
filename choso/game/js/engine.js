@@ -1,5 +1,6 @@
 // 描画の土台：空・霧・光・質感・仕上げ
 import * as THREE from 'three';
+import { Crowd } from './crowd.js';
 export { THREE };
 // 絵の展開を描画の外で済ませる。素の読み込みは、初めて画面に出た瞬間に展開が走り、敵が現れるたびに止まる（16枚で 0.3 秒）
 { const P = THREE.TextureLoader.prototype, old = P.load; if (typeof createImageBitmap === 'function') P.load = function (url, ok, pg, bad) {
@@ -15,7 +16,7 @@ vec4 ecoAt(vec2 p){ return texture(uEco,vec3(((p+2560.)*.25+.5)/1281.,0.)); }
 float ringK(vec2 p,vec4 b){ float R=b.z*(.80+.16*sin(p.x*.31+1.7*sin(p.y*.17)+b.x)+.16*sin(p.y*.37+p.x*.11+b.y)); return 1.-b.w*(1.-smoothstep(.45,1.,distance(p,b.xy)/max(R,.01))); }
 float saltAt(vec2 p){ float s=ecoAt(p).g, D=distance(p,cameraPosition.xz), n=smoothstep(110.,160.,D), k=1.; if(n<1.) for(int i=0;i<16;i++){ if(float(i)>=uBn) break; k*=ringK(p,uBu[i]); } if(n>0.) k=mix(k,1.-texture(uEco,vec3(((p+2560.)*.25+.5)/1281.,1.)).r,n); return s*k; }
 `;
-export const G = { uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uEco: { value: null }, uBu: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uBn: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, .47, 0) }, uNz: { value: null } };
+export const G = { uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uLA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uEco: { value: null }, uBu: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uBn: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, .47, 0) }, uNz: { value: null } };
 
 // 空と霧と水面が同じ式を使うので、境目がつながる。格子は256で折り返す（世界の端で乱数の小数が尽きるため）
 export const ATMOS = /* glsl */`
@@ -60,7 +61,7 @@ vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d
   return c*T+S*(1.-T); }`;
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vFogW; uniform vec3 fogColor; uniform float fogDensity; uniform vec4 uLow,uAir;\n${ATMOS}\n${FOG}
 #ifdef STANDARD
-uniform highp sampler2D uShade; uniform highp sampler2DArray uGI; uniform highp sampler2DShadow uMid; uniform mat4 uMidM; uniform vec4 uMidC; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec2 uWet;
+uniform highp sampler2D uShade; uniform highp sampler2DArray uGI; uniform highp sampler2DShadow uMid; uniform mat4 uMidM; uniform vec4 uMidC; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uLA[4]; uniform vec2 uWet;
 // 水際の高さ。堤の内側などの別の水面（uShade の a＝高さ+20、.5＝乾いた土地）が先
 float wetLine(float y){ float p=texelFetch(uShade,ivec2(clamp((vFogW.xz+2560.)*.25+.5,vec2(0.),vec2(1280.))),0).a; return p>.75?p-20.:p>.25?-99.:y<-4.5?uWet.y:uWet.x; }
 float sunVis0(vec3 w,vec3 n){
@@ -82,7 +83,7 @@ vec3 giLight(vec3 w,vec3 n,vec3 r){ vec2 u=((w.xz+2560.)*.25+.5)/1281.; float h=
 #endif
   return E; }
 vec3 aoMulti(float a,vec3 c){ vec3 A=2.0404*c-.3324,B=-4.7951*c+.6417,C=2.7552*c+.6903; return max(vec3(a),((a*A+B)*a+C)*a); }
-vec3 lampLight(vec3 w,vec3 n){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uLP[i].xyz-w; float q=dot(d,d), r=uLP[i].w; float f=max(0.,1.-q/(r*r)); c+=uLC[i]*f*f/(1.+q*.35)*max(0.,dot(n,d)/sqrt(q+.01)*.75+.25); } return c; }
+vec3 lampLight(vec3 w,vec3 n){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uLP[i].xyz-w; float q=dot(d,d), r=uLP[i].w; float f=max(0.,1.-q/(r*r))*smoothstep(-.06,.07,uLA[i].w-dot(uLA[i].xyz,d)); c+=uLC[i]*f*f/(1.+q*.35)*max(0.,dot(n,d)/sqrt(q+.01)*.75+.25); } return c; }
 #endif
 #endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG\n gl_FragColor.rgb=applyFog(min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.)),vFogW);\n#endif`;
@@ -202,7 +203,7 @@ export class Renderer {
     this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(SUN, 95);
     if (this.hold) { this._warm(c); if (this.hold < 0 && ++this.hold === 0) this.hold = 1; }
     c.updateMatrixWorld(); this.view?.(c, dt); // 映す物を選ぶのは、描く直前の視点で（視点だけを動かして撮っても欠けない）
-    r.setRenderTarget(this.rt); r.render(this.scene, c);
+    (this.crowd ??= new Crowd(this)).tick(c); this.scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.rt); r.render(this.scene, c); this.scene.matrixWorldAutoUpdate = true; this.crowd.done();
     let aoTex = this.white; { const n = c.near, f = c.far, t = Math.tan(c.fov * Math.PI / 360); this.aoU.P.value.set(-f * n / (f - n), f / (f - n), t * c.aspect, t); }
     if (this.tier > 1) { const u = this.aoU; u.z.value = this.rt.depthTexture; u.px.value.set(1 / this.aoT[0].width, 1 / this.aoT[0].height); u.sv.value.copy(SUN).transformDirection(c.matrixWorldInverse); this.pass(this.mAO, this.aoT[0]); this.mAB.uniforms.a.value = this.aoT[0].texture; this.pass(this.mAB, this.aoT[1]); aoTex = this.aoT[1].texture; }
     let src = this.rt; const D = this.mDown.uniforms, U = this.mUp.uniforms;
@@ -254,8 +255,8 @@ export function texPump(budget = 700e3) { if (!PUMP.length) return; const r = LS
   while (PUMP.length && budget > 0) { const p = PUMP[0], { kind, L } = p.res[p.i], w = 1024 >> p.m, d = L[p.m], h = p.rows ?? 0; r.state.bindTexture(gl.TEXTURE_2D_ARRAY, r.properties.get(LS.T[kind]).__webglTexture); let H = w; if (d.length > 400e3) H = w >> 2; const part = H === w ? d : d.subarray(d.length * h / w, d.length * (h + H) / w);
     LS.comp ? gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, p.m, 0, h, p.l, w, H, 1, LS.I[kind], part) : gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, p.m, 0, h, p.l, w, H, 1, kind === 'c' ? gl.RGBA : kind === 'n' ? gl.RG : gl.RED, gl.UNSIGNED_BYTE, part); budget -= part.length; if (h + H < w) { p.rows = h + H; continue; } p.rows = 0; if (++p.m >= L.length) { p.m = 0; if (++p.i >= p.res.length) { PUMP.shift(); p.ok(); } } } r.state.unbindTexture(); }
 export function layerNeed(k) {
-  if (LS.used.has(k)) { layerTouch(k); return LS.used.get(k).p; } let l = LAYERS[k]; if (l === undefined) { const busy = new Set([...LS.used.values()].map(u => u.l)); for (let i = Object.keys(LAYERS).length; i < LS.cap && l === undefined; i++) if (!busy.has(i)) l = i; if (l === undefined) { const D = n => LS.far.get(n) ?? 1e9, old = [...LS.used].filter(([n, u]) => !(n in LAYERS) && u.ok).sort((a, b) => D(b[0]) - D(a[0]) || a[1].t - b[1].t)[0]; if (!old || D(old[0]) < D(k) + 30) { LS.miss.add(k); return Promise.resolve(); } LS.used.delete(old[0]); LS.miss.add(old[0]); l = old[1].l; } } LS.miss.delete(k);
-  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const f = s => url(`assets/tex/${q}_${s}.webp`); try { const res = await texJob([{ kind: 'c', src: [f('c')] }, { kind: 'n', src: [f('n')], a: 0, b: 1 }, { kind: 'r', src: [f('n')], a: 2 }], LS.comp, 1024); if (!LS.booted && k in LAYERS) u.res = res; await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); layerOf(k).value = l; u.ok = 1; return; } catch (e) { console.warn('質感なし', q, e.message); } } })(); return u.p;
+  if (LS.used.has(k)) { layerTouch(k); return LS.used.get(k).p; } let l = LAYERS[k]; if (l === undefined) { const busy = new Set([...LS.used.values()].map(u => u.l)); for (let i = Object.keys(LAYERS).length; i < LS.cap && l === undefined; i++) if (!busy.has(i)) l = i; if (l === undefined) { const D = n => LS.far.get(n) ?? 1e9, old = [...LS.used].filter(([n, u]) => !(n in LAYERS) && u.ok).sort((a, b) => D(b[0]) - D(a[0]) || a[1].t - b[1].t)[0]; if (!old || D(old[0]) < D(k) + 30) { LS.miss.add(k); return Promise.resolve(); } LS.used.delete(old[0]); LS.miss.add(old[0]); layerOf(old[0]).value = LAYERS.rock; l = old[1].l; } } LS.miss.delete(k);
+  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const f = s => url(`assets/tex/${q}_${s}.webp`); try { const res = await texJob([{ kind: 'c', src: [f('c')] }, { kind: 'n', src: [f('n')], a: 0, b: 1 }, { kind: 'r', src: [f('n')], a: 2 }], LS.comp, 1024); if (!LS.booted && k in LAYERS) u.res = res; await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); layerOf(k).value = l; u.ok = q === k ? 1 : 2; return; } catch (e) { console.warn('質感なし', q, e.message); } } })(); return u.p;
 }
 // 1枚ずつの画像（人物など、配列に入れない物）を圧縮して読む。kind: c 色 / n 法線（xyだけ。three が z を起こす）/ orm → [遮蔽と粗さ, 金属]
 let RR = null;
@@ -305,7 +306,7 @@ const OLD = { ...Object.fromEntries(SOIL.flatMap(([tex, scale, tint], r) => [['_
 const MID = new Map(), NM = 96, T0 = [], T1 = [], T2 = []; for (let i = 0; i < NM; i++) { T0.push(new THREE.Vector4(0, .4, 1, 0)); T1.push(new THREE.Vector4(1, 1, 1, 0)); T2.push(new THREE.Vector4(2, 1, 1, 0)); }
 export function matId(n) { let i = MID.get(n); if (i === undefined) { i = MID.size; if (i >= NM) throw Error('部品の材質が96を超えた'); MID.set(n, i); } return i; }
 // 表を作り直す。走査の質感は、入る層が後から決まる・入れ替わるので毎コマ合わせる
-export function matTable(D) { for (const [n, i] of MID) { const d = D[n] ?? OLD[n] ?? { tex: n }; const lo = d.uvtex && LS.miss.has(d.uvtex) && !LS.used.get(d.uvtex)?.ok ? 2 : 1; T0[i].x = lo > 1 ? LAYERS[d.detail] ?? LAYERS.rock : d.uvtex ? layerOf(d.uvtex).value : LAYERS[d.tex ?? n] ?? LAYERS.rock; if (T0[i].done === lo) continue; T0[i].done = lo; if (lo > 1) { const c = d.tint ?? [1, 1, 1], f = d.ft ?? [1, 1, 1]; T0[i].y = d.detailScale ?? .7; T1[i].set(c[0] * f[0], c[1] * f[1], c[2] * f[2], 0); continue; } T0[i].y = d.scale ?? .4; T0[i].z = d.bump ?? 1; T0[i].w = d.metal ?? 0; const c = d.tint ?? [1, 1, 1]; T1[i].set(c[0], c[1], c[2], d.uvtex ? 2 : d.grain === 'z' ? 1 : 0); T2[i].set(LAYERS[d.detail] ?? LAYERS.rock, d.detailScale ?? .7, d.soil ?? (d.metal ? 0 : 1), /^(scan:(cliff|face)|_cliff)/.test(n) ? 1 : 0); } }
+export function matTable(D) { for (const [n, i] of MID) { const d = D[n] ?? OLD[n] ?? { tex: n }; const lo = d.uvtex && LS.used.get(d.uvtex)?.ok !== 1 ? 2 : 1; /* 自分の画像が確かに入っている時だけ、画像の座標で貼る。読み込み中・追い出された後・読めなかった時は、繰り返しの岩や木に色を掛けて代える（他の走査の画像を引くと、切れ端の迷路になる） */ T0[i].x = lo > 1 ? LAYERS[d.detail] ?? LAYERS.rock : d.uvtex ? layerOf(d.uvtex).value : LAYERS[d.tex ?? n] ?? LAYERS.rock; if (T0[i].done === lo) continue; T0[i].done = lo; if (lo > 1) { const c = d.tint ?? [1, 1, 1], f = d.ft ?? [1, 1, 1]; T0[i].y = d.detailScale ?? .7; T1[i].set(c[0] * f[0], c[1] * f[1], c[2] * f[2], 0); continue; } T0[i].y = d.scale ?? .4; T0[i].z = d.bump ?? 1; T0[i].w = d.metal ?? 0; const c = d.tint ?? [1, 1, 1]; T1[i].set(c[0], c[1], c[2], d.uvtex ? 2 : d.grain === 'z' ? 1 : 0); T2[i].set(LAYERS[d.detail] ?? LAYERS.rock, d.detailScale ?? .7, d.soil ?? (d.metal ? 0 : 1), /^(scan:(cliff|face)|_cliff)/.test(n) ? 1 : 0); } }
 // cell：小物を 32m ごとに束ねた形。位置は区画の中の割合、向きは四元数 cq、部品の中の位置は lp（w に材質の番号）。fade：入れ替わりを網点で溶かす
 const QR = 'vec3 qr(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }';
 export function kitMat({ cell = 0, fade = 0 } = {}) {
@@ -337,14 +338,15 @@ export function kitMat({ cell = 0, fade = 0 } = {}) {
 }
 // 部品の形。env（最初の島）と kit（造形班）を同じ辞書に入れ、粗い形の無い大きな部品にはその場で作る
 let GW = null; const gq = new Map(); let gid = 0;
-let SMALL = () => false; const setSmall = f => { SMALL = f; };
+let SMALL = () => false; export const setSmall = f => { SMALL = f; };
 export const ROCK = /^(cliff|face|coast|stack|basalt|slag|ice_wall|boulder|greyrock|mossrock)/; // 形が少し動いても気づかない自然の岩は、早めに粗くする
 const THIN = /^(mangrove|willow|pine_dead|tree(_[abc])?|roots_a|branch_\d|net_rack|roof_ruin|gantry)$/;
 // 粗い形を3段作って e.lod に付ける。頂点の配列は元の形と分け合い、添字だけが別
 let GX = null; const big = () => { GX ??= [0, 1].map(mkW); return GX[gid & 1]; };
 const worker = () => GW ??= mkW(); const mkW = () => Object.assign(new Worker(new URL('./geo-worker.js', import.meta.url), { type: 'module' }), { onmessage: ({ data: d }) => { gq.get(d.id)(d); gq.delete(d.id); }, onerror: x => { console.warn('形を作る裏方が動かない（vendor/meshopt_simplifier.js はあるか）', x.message); GDEAD = 1; for (const f of gq.values()) f({ err: 'worker' }); gq.clear(); } });
 // 小物は束ねる側と同じ worker へ、大きい部品は別の2本へ
-let GDEAD = 0; export const geoJob = (m, tr) => new Promise(ok => { if (GDEAD) return ok({ err: 'worker' }); const id = ++gid; gq.set(id, ok); (m.url && !m.small ? big() : worker()).postMessage({ ...m, id }, tr ?? []); });
+export const SHELL = /^(cliff|face)_[a-z]$/; // 見た目だけで置く、裏を足した走査の岩（tools/cliff.py と同じ）
+let GDEAD = 0; export const geoJob = (m, tr) => new Promise(ok => { if (GDEAD) return ok({ err: 'worker' }); const id = ++gid; gq.set(id, ok); (m.url && !m.small || m.parts ? big() : worker()).postMessage({ ...m, id }, tr ?? []); });
 function lods(e, k) {
   const g = e.g, small = SMALL(k); if (!small && g.index.count < 900) { e.lod = [g, g, g, g]; return Promise.resolve(e); }
   return geoJob({ P: g.attributes.position.array, N: g.attributes.nao.array, I: g.index.array, thin: THIN.test(k), rock: ROCK.test(k), small: small ? k : null, U: small ? g.attributes.uvs?.array : null, M: small ? g.attributes.mi.array : null }).then(d => { e.lod = share(g, d.out); return e; });
@@ -352,7 +354,7 @@ function lods(e, k) {
 const share = (g, out) => [g, ...(out?.length ? out : [0, 0, 0]).map(I => { if (!I) return g; const r = new THREE.BufferGeometry(); for (const n in g.attributes) r.setAttribute(n, g.attributes[n]); r.setIndex(new THREE.BufferAttribute(I, 1)); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r; })];
 // 詰めた部品：取得・展開・粗い形まで worker で済ませ、主スレッドは配列を受け取るだけ
 async function packed(k, e, m) {
-  const d = await geoJob({ url: url(`assets/world/k/${k}.bin`), m, ids: m.g.map(x => matId(x[0])), thin: THIN.test(k), rock: ROCK.test(k), small: SMALL(k) ? k : null }); if (d.err) throw Error(d.err); const g = new THREE.BufferGeometry(), at = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); at('position', d.P, 3); at('nao', d.N, 4, true); if (d.U) at('uvs', d.U, 2, true); at('mi', d.M, 1); g.setIndex(new THREE.BufferAttribute(d.I, 1)); d.g.forEach(([a, c], i) => m.g.length > 1 && g.addGroup(a, c, i)); const lo = new THREE.Vector3(...m.lo), hi = new THREE.Vector3(m.lo[0] + m.sc, m.lo[1] + m.sc, m.lo[2] + m.sc); g.boundingBox = new THREE.Box3(lo, hi); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), e.r);
+  const d = await geoJob({ url: url(`assets/world/k/${k}.bin`), m, ids: m.g.map(x => matId(x[0])), thin: THIN.test(k), rock: ROCK.test(k), small: SMALL(k) ? k : null, keep: SHELL.test(k) ? k : null }); if (d.err) throw Error(d.err); const g = new THREE.BufferGeometry(), at = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); at('position', d.P, 3); at('nao', d.N, 4, true); if (d.U) at('uvs', d.U, 2, true); at('mi', d.M, 1); g.setIndex(new THREE.BufferAttribute(d.I, 1)); d.g.forEach(([a, c], i) => m.g.length > 1 && g.addGroup(a, c, i)); const lo = new THREE.Vector3(...m.lo), hi = new THREE.Vector3(m.lo[0] + m.sc, m.lo[1] + m.sc, m.lo[2] + m.sc); g.boundingBox = new THREE.Box3(lo, hi); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), e.r);
   return { g, e, mat: e.mat, mats: m.g.map(x => x[0]), kit: true, uv: !!m.uv, lod: share(g, d.out) };
 }
 // 部品を必要になってから読む。束ねた kit.bin から、その部品の範囲だけを取り寄せる（"f" があれば別の束）。範囲に応じない配信元では全体を一度だけ読む

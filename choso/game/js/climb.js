@@ -17,14 +17,24 @@ export class Climb {
   face(p, y, a) { const s = Math.sin(a), c = Math.cos(a), w = .22, l = this.dist(p.x + c * w, y, p.z - s * w, a, 1.3), r = this.dist(p.x - c * w, y, p.z + s * w, a, 1.3); return l < 1.3 && r < 1.3 ? wrap(a + clamp(Math.atan2(l - r, 2 * w), -.7, .7) * -1) : a; }
   // 歩いて壁へ押し付けているか。登り始めるなら真
   try(P, d, dt, foe) {
-    if (!d || d.m < .55 || P.stm < C.start) { P.clT = 0; return false; } const p = P.pos, a = d.a, h1 = this.dist(p.x, p.y + .75, p.z, a, P.r + .34), h2 = this.dist(p.x, p.y + 1.45, p.z, a, P.r + .75);
+    if (!d || d.m < .55) { P.clT = 0; return false; } const fw = ((P.pos.x - (P.lx ?? 1e6)) * Math.sin(d.a) + (P.pos.z - (P.lz ?? 0)) * Math.cos(d.a)) / dt; P.lx = P.pos.x; P.lz = P.pos.z; const lw = Math.abs(fw) < .7 ? this.low(P, d.a) : null; if (lw) { P.clT = (P.clT ?? 0) + dt; if (P.clT < (foe ? C.waitFoe : (P.sp ?? 0) > 3.4 ? .02 : .10)) return false; P.clT = 0; P.stm -= 2 + 3 * lw.up; P.cl = { a: d.a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: P.pos.y }; P.face = d.a; P.sp = 0; P.yv = 0; return true; }
+    if (P.stm < C.start) { P.clT = 0; return false; } const p = P.pos, a = d.a, h1 = this.dist(p.x, p.y + .75, p.z, a, P.r + .34), h2 = Math.min(...[1.45, 1.85, 2.25].map(y => this.dist(p.x, p.y + y, p.z, a, P.r + .75)));
     if (h1 >= P.r + .33 || h2 >= P.r + .74 || this.solid(p.x + Math.sin(a) * (h1 + .06), p.y + .75, p.z + Math.cos(a) * (h1 + .06)) === 3) { P.clT = 0; return false; } P.clT = (P.clT ?? 0) + dt; if (P.clT < (foe ? C.waitFoe : (P.sp ?? 0) > 3.4 ? .02 : C.wait)) return false;
     P.clT = 0; const f = this.face(p, p.y + 1.1, a); if (Math.abs(wrap(f - a)) > .95) return false; P.cl = { a: f, ph: 0, t: 0, dx: 0, dy: 0, m: null, leap: 0, y0: p.y }; P.face = f; P.sp = 0; P.yv = 0; return true;
+  }
+  // 膝から胸の高さの段：足では上がれず、壁として掴むには低い。手を突いて乗る。薄い塀や尾根なら向こうへ越える。返り値：行き先
+  // 向こうが 1.5m より深く落ちている時は越えない（崖際の低い塀を、勝手に跳び越えて落ちないように）
+  low(P, a) {
+    if (P.stm <= 0) return null; const p = P.pos, S = Math.sin(a), Q = Math.cos(a), W = this.W; let b = 9; for (const y of [.3, .5, .8]) b = Math.min(b, this.dist(p.x, p.y + y, p.z, a, .7)); if (b > P.r + .22) return null;
+    const clear = (x, z, y) => !this.solid(x, y + .5, z) && !this.solid(x, y + 1, z) && !this.solid(x, y + 1.6, z), go = (X, Z, Y, up) => ({ t: 0, T: .26 + .26 * up, up, x0: p.x, y0: p.y, z0: p.z, x1: X, y1: Y, z1: Z, low: 1 });
+    for (const f of [b + .3, b + .5]) { const X = p.x + S * f, Z = p.z + Q * f, G = W.ground(X, Z, p.y + .6), made = !!W._p, up = G - p.y; if (up < .3 || up > 1.5 || !clear(X, Z, G) || !clear(p.x, p.z, G) || !(made || this._flat(X, Z, G))) continue; return go(X, Z, G, up); }
+    let h = .3; for (const f of [.06, .16, .26]) for (let y = 1.5; y > h; y -= .1) { const q = this.solid(p.x + S * (b + f), p.y + y, p.z + Q * (b + f)); if (q === 3) return null; if (q) { h = y + .1; break; } } if (h > 1.45 || !clear(p.x, p.z, p.y + h - .3)) return null;
+    for (const f of [b + .45, b + .65, b + .9]) { const X = p.x + S * f, Z = p.z + Q * f, G = W.ground(X, Z, p.y + h - .8) - p.y; if (G < -1.5 || G > h - .1 || !clear(X, Z, p.y + h - .3)) continue; return go(X, Z, p.y + h, h); } return null;
   }
   // 登っている間の一コマ。返り値：'top' 登り切った ／ 'fall' 落ちた ／ 'land' 足が着いた ／ ''
   step(P, IN, dt, ev = {}) {
     const k = P.cl, p = P.pos, W = this.W; k.t += dt; const s = Math.sin(k.a), c = Math.cos(k.a);
-    if (k.m) { const m = k.m; m.t += dt; const u = clamp(m.t / C.mantle, 0, 1), e = u * u * (3 - 2 * u), v = clamp((u - .30) / .70, 0, 1), w = v * v * ((m.go ??= IN.my > .3 ? 1 : 0) ? 2 - v : 3 - 2 * v); p.set(m.x0 + (m.x1 - m.x0) * w, m.y0 + (m.y1 - m.y0) * Math.min(1, e * 1.25), m.z0 + (m.z1 - m.z0) * w); k.u = u; if (u >= 1) { P.cl = null; return 'top'; } return ''; }
+    if (k.m) { const m = k.m; m.t += dt; const u = clamp(m.t / (m.T ?? C.mantle), 0, 1), e = u * u * (3 - 2 * u), v = clamp((u - .30) / .70, 0, 1), w = v * v * ((m.go ??= IN.my > .3 ? 1 : 0) ? 2 - v : 3 - 2 * v); p.set(m.x0 + (m.x1 - m.x0) * w, m.y0 + (m.y1 - m.y0) * Math.min(1, e * 1.25), m.z0 + (m.z1 - m.z0) * w); k.u = u; if (u >= 1) { P.cl = null; return 'top'; } return ''; }
     let mx = IN.mx, my = IN.my; const g = Math.hypot(mx, my); if (g > 1) { mx /= g; my /= g; } if (g < .15) mx = my = 0;
     if (ev.leap && k.leap <= 0 && P.stm > 4) { k.leap = C.leapT; k.lx = g > .3 ? mx : 0; k.ly = g > .3 ? my : 1; P.stm -= C.leapCost; k.leapN = (k.leapN ?? 0) + 1; }
     let vy, vx; if (k.leap > 0) { const q = clamp(k.leap / C.leapT, 0, 1), v = C.leapT - k.leap < .06 ? 0 : C.leap / C.leapT * 1.98 * q; k.leap -= dt; vy = k.ly * v; vx = k.lx * v; } else { vy = my > 0 ? my * C.up : my * C.down; vx = mx * C.side; }
@@ -36,11 +46,11 @@ export class Climb {
     p.y += vy * dt; k.ph = (k.ph + Math.hypot(vx / .70, vy / .90) * dt) % 1; k.dx += (clamp(vx, -1, 1) - k.dx) * damp(12, dt); k.dy += (clamp(vy, -1, 1) - k.dy) * damp(12, dt);
     const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .02 && vy <= 0) { p.y = gy; if (vy < 0 || my < -.2) { P.cl = null; return 'land'; } }
     // 面に沿わせる：胸の高さで測り、無ければ頭と腰で探す
-    k.a = wrap(k.a + wrap(this.face(p, p.y + 1.15, k.a) - k.a) * damp(9, dt)); P.face = k.a; const S = Math.sin(k.a), Q = Math.cos(k.a), d1 = this.dist(p.x, p.y + 1.15, p.z, k.a, 1.25), d0 = this.dist(p.x, p.y + .45, p.z, k.a, 1.25); let d = Math.min(d1, d0 + .25);
+    k.a = wrap(k.a + wrap(this.face(p, p.y + 1.15, k.a) - k.a) * damp(9, dt)); P.face = k.a; const S = Math.sin(k.a), Q = Math.cos(k.a), d1 = this.dist(p.x, p.y + 1.15, p.z, k.a, 1.25), d0 = this.dist(p.x, p.y + .45, p.z, k.a, 1.25); const dt1 = vy > 0 || k.leap > 0 || my > .1 ? Math.min(this.dist(p.x, p.y + 1.6, p.z, k.a, .8), this.dist(p.x, p.y + 1.95, p.z, k.a, .8)) : .8; let d = Math.min(d1, d0 + .25, (k.out ?? 0) < 1.3 && dt1 < .8 ? dt1 : 9); if (Math.min(d0, d1) < 1) k.out = 0;   // 頭の上の張り出しは、当たる前に体を外へ逃がして越える
     k.lean = (k.lean ?? 0) + (clamp(Math.atan2(d1 - d0, .7), -.35, .75) - (k.lean ?? 0)) * damp(8, dt);
     // 上の縁：頭の先に壁が無く、その向こうに立てる面がある
     const dh = this.dist(p.x, p.y + 1.62, p.z, k.a, 1.05); if (my > .1 || k.leap > 0) { for (const f of [.62, .85, 1.1]) { const X = p.x + S * f, Z = p.z + Q * f, G = W.ground(X, Z, p.y + 1.15), up = G - p.y; if (dh > f + .12 && up > -.1 && up < 1.75 && !this.solid(X, G + .5, Z) && !this.solid(X, G + 1.6, Z) && this._flat(X, Z, G)) { k.m = { t: 0, x0: p.x, y0: p.y, z0: p.z, x1: X, y1: G, z1: Z }; k.leap = 0; return ''; } } }
-    if (d >= 1.24) { k.lost = (k.lost ?? 0) + dt; if (k.lost > .15) { P.cl = null; return 'fall'; } return ''; } k.lost = 0; const e = d - C.gap, mv = clamp(e, -.25, .25) * damp(16, dt); p.x += S * mv; p.z += Q * mv; return '';
+    if (d >= 1.24) { k.lost = (k.lost ?? 0) + dt; if (k.lost > .15) { P.cl = null; return 'fall'; } return ''; } k.lost = 0; const e = d - C.gap; let mv = clamp(e, -.25, .25) * damp(16, dt); if (mv < 0 && this.solid(p.x - S * .3, p.y + 1, p.z - Q * .3)) mv = 0; if (mv < 0) k.out = (k.out ?? 0) - mv; p.x += S * mv; p.z += Q * mv; return '';
   }
   _flat(x, z, g) { const W = this.W, e = .3; W.ground(x, z, g + .4); const made = !!W._p; let m = 0; for (const [i, j] of [[e, 0], [-e, 0], [0, e], [0, -e]]) m = Math.max(m, Math.abs(W.ground(x + i, z + j, g + .4) - g)); return m < .34 || (made && m > .9); }   // 立てる傾き。塀や煙突の狭い天端は、端が落ちていても立てる。地形の急な面には乗らない
 }
