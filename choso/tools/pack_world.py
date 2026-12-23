@@ -113,7 +113,7 @@ if CL:
     foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
     for v in I[:nb]:
         c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
-    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N)&(CF.W<.05); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(RC.random((N,N),np.float32)<f*.5); o=RC.permutation(len(jj)); keep=[]   # 8m に1つ
+    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N)&~CF.zone(); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(RC.random((N,N),np.float32)<f*.5); o=RC.permutation(len(jj)); keep=[]   # 8m に1つ
     for t in o:
         if not cell[jj[t]//4,ii[t]//4]: cell[jj[t]//4,ii[t]//4]=1; keep.append(t)
     if old is not None: keep=[t for t in keep if BX(ii[t]*2.-H0,jj[t]*2.-H0)] or keep[:1]

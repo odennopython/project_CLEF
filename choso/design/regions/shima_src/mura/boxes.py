@@ -112,7 +112,7 @@ for i,(k,b) in enumerate(HOUSES.items()):
         for j in range(26): m.box('timber_grey',(-1.78+.17*j,-.62-.05*math.sin(j*1.9),rz_+.03*math.sin(j*2.7)),(.055,.32+.06*math.sin(j*3.1),.018),.5*math.sin(j*1.3)) if j not in(7,8,17) else None
         for j in range(13): m.box('timber_tar',(-1.7+.34*j,-1.62-.06*math.sin(j*2.3),rz_),(.08,.46,.02),.4*math.sin(j*2.1)) if j not in(4,) else None
         m.col.append(dict(x=.35,z=round(rz_,2),a=0,w=2.45,l=.12,h=.1,b=-3))
-    put('mura_ie_%02d'%i,m,b['x'],b['y'],b['z'],b['a'])
+    if k!='父の家': put('mura_ie_%02d'%i,m,b['x'],b['y'],b['z'],b['a'])   # 父の家は造形班の組（kit.json の mura_kumi）を置く
 # ---- 石段：道の中心線に沿って、蹴上げ0.2mの段を置く
 def flights(k):
     q=along(LANES[k],.05); s_=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))]; y0=q[0,2]; out=[]; last=0
@@ -211,6 +211,10 @@ def ship():
     for n_,m_ in(('mura_fune_a',A_),('mura_fune_b',B_),('mura_fune_c',C_)): put(n_,m_,sh['x'],0,sh['z'],sh['a'])
 ship()
 KITONLY="kit" in sys.argv[2:]
+def sao():
+    # 竿と二本の柱：魚を干す女（干し場）と、縫い物の老女（戸口）。竿の高さ1.66m
+    for n,x,y,z,a in people.SAO: m=M(); [m.box('timber_tar',(u,.9,0),(.05,.95,.05),0,rz=.03*u) for u in(-.45,1.75)]; m.box('timber_grey',(.65,1.68,0),(1.35,.028,.028),0,rz=.012); m.col+=[dict(x=u,z=0,r=.07,h=1.8,b=-1) for u in(-.45,1.75)]; put(n,m,x,float(at(H,x,z)) if y is None else y,z,a)
+import people; sao()
 def main(W):
     b=b''; J=json.load(open(W+'/game/assets/kit.json')); K=json.load(open(W+'/design/kit.json')); J={k:v for k,v in J.items() if not k.startswith('mura_')}; K['modules']={k:v for k,v in K['modules'].items() if not k.startswith('mura_')}
     for k,m in MODS.items(): d_,e,bb=m.pack(len(b)); b+=d_; J[k]=e; K['modules'][k]=dict(size=bb,origin='',material=e['mat'],tris=e['i']//3,col=m.col,plat=m.plat,built=True,file=KF,bbox=bb)
@@ -248,7 +252,7 @@ def main(W):
     be=next(q for q in R['sites'] if q['id']=='shima_beach'); bl=be['bell'][0] if isinstance(be.get('bell'),list) else be['bell']; bl.pop('y',None); bl.update(x=round(Hm.BELL[0]+CX-be['x'],2),z=round(Hm.BELL[1]+CZ-be['z'],2),a=round(math.atan2(-6.4,0.),3)); q_=Hm.SHIP; be['start']=dict(x=round(q_['x']-Hm.fx*10+CX-be['x'],2),z=round(q_['z']-Hm.fz*10+CZ-be['z'],2),a=round(q_['a'],3),tide=1.95)
     sx_,sz_=-4.,20.4; y0=float(at(H,sx_,sz_)); R['sites']=[q for q in R['sites'] if q['id']!='shima_mura']; V=dict(id='shima_mura',name='忘れ村の箱',kind='field',x=sx_+CX,z=sz_+CZ,r=60,level=1,build=[],foes=[],items=[],gates=[],lights=[]); R['sites'].append(V)
     V['build']=[dict(m=k,x=round(x-sx_,3),z=round(z-sz_,3),y=round(y-y0,3),a=round(a,4)) for k,x,y,z,a in PUT]+[dict(m='well',x=WELL[0]-sx_,z=WELL[1]-sz_,a=.5,s=.9)]
-    V['lights']=[dict(x=x-sx_,z=z-sz_,y=y,c=[1,.52,.2],r=9) for x,z,y in[(8.2,22.6,2.0),(7.9,26.3,.42),(-9,19.6,2.2),(5.2,43.2,1.6),(12.6,13,1.8),(-14,3,2),(10.6,35.6,1.8),(0,8.4,1.8)]]
+    import people; people.fill(V,sx_,sz_,y0,K,at)
     R['paths']=[q for q in R.get('paths',[])]; json.dump(R,open(W+'/design/regions/shima.json','w'),ensure_ascii=False); save(); Hm.save(); shutil_=1; import shutil; os.makedirs(W+'/design/fine',exist_ok=True); [shutil.copy(ROOT+'/design/fine/'+f,W+'/design/fine/') for f in('shima_mura.npz','shima_hama.npz')]
     print(len(MODS),'部品',sum(len(v) for m in MODS.values() for v in m.P.values()),'三角',len(b)//1024,'KB｜外した前の置き物',gone)
 if __name__=='__main__': main(sys.argv[1])

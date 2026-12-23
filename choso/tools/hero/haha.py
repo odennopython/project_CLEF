@@ -28,7 +28,7 @@ def robe(K,b,T,sl=(.60,.60)):
     drop=.020*ss(.18,.55,ta)*np.clip(-np.cos(fa),0,1)*onA # 濡れて下へ垂れた袖
     th=.0100+drop+.020*g(Y-1.150,.055)*(1-onA)+.0040*(1-np.abs(fbm(sv*V(1,.7,1),11,3,18)))+.0018*fbm(sv,28,3,3)+.0040*ss(-.002,.003,lap)*(Y<1.36)*(Z_>0)+.0055*g(sl[0]-.02-ta,.030)*onA+.0040*np.sin(np.where(onA,ta*70+2*noise(sv,12,2),Y*54+3*noise(sv,9,4)))*np.where(onA,.8,g(Y-1.14,.07)); x,qq,_,GG=cut_iso(sv+nr*th[:,None],qb,fc,G); x,qq,GG=hemmed(x,qq,GG); ca=ss(1.45,1.34,x[:,1])*ss(.27,.18,np.abs(x[:,0]))*.95
     for n in 'LR': m_=GG[:,B('arm'+n)]*ca; GG[:,B('chest')]+=m_; GG[:,B('arm'+n)]-=m_
-    organic(K,'jack','linen',x,qq,1800,GG,angle=1.25,dens=1.)
+    organic(K,'jack','linen',x,qq,1720,GG,angle=1.25,dens=1.)
     # 襟
     vf=lambda y:.003+.066*ss(1.340,1.50,y)**1.15; pt=[]; fg=np.linspace(0,np.pi,181)
     for a in np.linspace(-1,1,34):
@@ -37,8 +37,8 @@ def robe(K,b,T,sl=(.60,.60)):
         else: yy=1.500+.020*np.cos(w/.40*np.pi/2); q=T['tor'].P(np.full(181,ty(1.500)),fg*s,.0170); k0=np.abs(q[:91,0]-s*(vf(1.5)+.005)-.003).argmin(); pt.append(T['tor'].P(ty(yy),s*(fg[k0]+(np.pi-fg[k0])*(1-w/.40)),.0190))
     pt=smooth_path(np.array(pt),3); strap(K,'collar',pt,nz(pt-V(0,1.36,-.02)),.036,lambda P:mura._near(b,P),mat='quilt',t=.0045,nv=22,nu=2,edge=.0014)
     # 裾：足首まで。濡れて脚に貼りつき、前で重なる
-    w_=lambda P:skirt_w2_long(P); hem=lambda u:.012*np.sin(u*13+.4)+.010*np.sin(u*41+2)+.008*np.sin(u*97); S_,u,v=skirt_grid(T['tor'],1.030,.085,.0165,.050,-13,-17,112,64,hem,waves=7,amp=.009,seed=3); S_[:,-4:]+=nz(S_[:,-4:]*V(1,0,1))*.010; pin=np.zeros(S_.shape[:2]); pin[0]=1; pin[1]=.8
-    S_=drape(S_,[],pin,bend=1.0,gap=.0100,fin=(.75,6),tag='ha1') if 0 else drape(S_,cols(K,b,('_',),True,(0,2)),pin,bend=1.0,gap=.0130,tag='ha5'); sheet(K,'hem0','linen',None,27,15,w_,G=S_,rims=('u0','u1','v1'),roll=dict(u0=.0016,u1=.0016,v1=.0022),t=.0030,lip=.010,disp=cloth_disp(50))
+    w_=lambda P:skirt_w2_long(P); hem=lambda u:.012*np.sin(u*13+.4)+.010*np.sin(u*41+2)+.008*np.sin(u*97); S_,u,v=skirt_grid(T['tor'],1.030,.085,.0165,.050,-13,-17,112,64,hem,waves=7,amp=.009,seed=3); S_[:,-4:]+=nz(S_[:,-4:]*V(1,0,1))*.017; pin=np.zeros(S_.shape[:2]); pin[0]=1; pin[1]=.8
+    S_=drape(S_,[],pin,bend=1.0,gap=.0100,fin=(.75,6),tag='ha1') if 0 else drape(S_,cols(K,b,('_',),True,(0,2)),pin,bend=1.0,gap=.0130,tag='ha6'); sheet(K,'hem0','linen',None,27,15,w_,G=S_,rims=('u0','u1','v1'),roll=dict(u0=.0016,u1=.0016,v1=.0022),t=.0030,lip=.010,disp=cloth_disp(50))
     ring(K,'obi',T['tor'],ty(1.050),ty(1.118),lambda u,v,t,f:.0205+.0025*np.sin(v*9+2*np.sin(f))+.0016*np.sin(f*5),lambda P:np.tile(np.eye(len(BONES))[0]*.6+np.eye(len(BONES))[1]*.4,(len(P),1)),17,3,mat='quilt',rims=('v0','v1'),roll=dict(v0=.0018,v1=.0018),t=.003,lip=.010,disp=lambda u,v,S,T_,X:.0010*fbm(X*V(1,3,1),40,3,4))
 def skirt_w2_long(P): # 裾まで脚に付いて動く
     W=skirt_w(P,1.03,.90,(.56,.16,.80),.050); return W

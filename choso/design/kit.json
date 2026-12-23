@@ -78,34 +78,6 @@
      "y": 0.05,
      "z": 0,
      "a": 0
-    },
-    {
-     "m": "v_skirt_corner",
-     "x": 2,
-     "y": 0,
-     "z": 3,
-     "a": 0
-    },
-    {
-     "m": "v_skirt_corner",
-     "x": 2,
-     "y": 0,
-     "z": -3,
-     "a": 1.5708
-    },
-    {
-     "m": "v_skirt_corner",
-     "x": -2,
-     "y": 0,
-     "z": -3,
-     "a": 3.1416
-    },
-    {
-     "m": "v_skirt_corner",
-     "x": -2,
-     "y": 0,
-     "z": 3,
-     "a": -1.5708
     }
    ],
    "gates": [
@@ -138,6 +110,87 @@
      "open": "inside"
     }
    ]
+  },
+  "始まりの船": {
+   "o": [
+    -1165.5,
+    0,
+    2196.5
+   ],
+   "a": 1.6705,
+   "put": [
+    {
+     "m": "v_fune_hada",
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "a": 0
+    },
+    {
+     "m": "v_fune_hone",
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "a": 0
+    },
+    {
+     "m": "v_fune_ato",
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "a": 0
+    },
+    {
+     "m": "barrel_burst",
+     "x": -1.75,
+     "y": 1.25,
+     "z": -6.4,
+     "a": 0.6
+    },
+    {
+     "m": "oke_broken",
+     "x": 1.55,
+     "y": 1.35,
+     "z": -4.4,
+     "a": 1.0
+    },
+    {
+     "m": "crate_smashed",
+     "x": 1.75,
+     "y": 1.3,
+     "z": -8.2,
+     "a": 0.4
+    },
+    {
+     "m": "coffin_lid_broken",
+     "x": -1.7,
+     "y": 1.32,
+     "z": 1.2,
+     "a": 0.2
+    },
+    {
+     "m": "rope_tangle",
+     "x": 1.5,
+     "y": 1.4,
+     "z": 4.6,
+     "a": 0
+    },
+    {
+     "m": "crate_open",
+     "x": -1.85,
+     "y": 1.3,
+     "z": 5.2,
+     "a": -0.3
+    },
+    {
+     "m": "driftwood_a",
+     "x": 1.9,
+     "y": 1.5,
+     "z": 9.4,
+     "a": 1.4
+    }
+   ],
+   "gates": []
   }
  },
  "mura": [
@@ -497,6 +550,18 @@
    ],
    "note": "潮と日で白茶けた藁"
   },
+  "nail_new": {
+   "tex": "stone",
+   "scale": 1.6,
+   "metal": 0.9,
+   "bump": 0.06,
+   "tint": [
+    1.75,
+    1.85,
+    2.0
+   ],
+   "note": "打ったばかりの釘。錆びていない鉄"
+  },
   "v_cut": {
    "uvtex": "v_plaster",
    "bump": 1.1,
@@ -652,17 +717,6 @@
     1.7
    ],
    "note": "蝋"
-  },
-  "ash": {
-   "tex": "blacksand",
-   "scale": 0.8,
-   "bump": 0.8,
-   "tint": [
-    2.4,
-    2.35,
-    2.3
-   ],
-   "note": "灰"
   }
  },
  "modules":{
@@ -773,8 +827,8 @@
   "jar_tall":{"size":[0.75,0.85,0.65],"origin":"底面の中心。y=0 が地面","material":"clay","tris":1186,"desc":"胸の高さの甕。布で蓋をし、縄で縛ってある","col":[{"x":-0.05,"z":0,"r":0.27,"h":0.8,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["clay","linen","thatch","rock"],"bbox":[0.7,0.8,0.5],"ready":false},
   "jar_broken":{"size":[1.2,0.5,1.1],"origin":"底面の中心。y=0 が地面","material":"clay","tris":944,"desc":"肩から上が割れ落ちた甕。破片が転がった向きに散り、中の塩が固まっている","col":[{"x":-0.12,"z":0,"r":0.27,"h":0.4,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["clay","salt"],"bbox":[1.1,0.6,0.7],"ready":false},
   "jars_row":{"size":[1.35,0.62,0.6],"origin":"底面の中心。y=0 が地面","material":"clay","tris":1870,"desc":"背の違う三つの壺。油の垂れた跡、木の栓、伏せた椀の蓋","col":[{"x":0,"z":0,"w":0.55,"l":0.2,"h":0.5,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["clay","clay_dark","timber"],"bbox":[1.2,0.6,0.4],"ready":false},
-  "pot_bowls":{"size":[0.95,0.3,0.75],"origin":"底面の中心。y=0 が地面","material":"clay","tris":1934,"desc":"地べたの食事の跡。鍋、伏せた椀、割れた皿、匙、魚の骨","col":[{"x":-0.22,"z":0,"r":0.17,"h":0.22,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["clay","iron","ash","timber","bone"],"bbox":[1.0,0.3,0.6],"ready":false},
-  "hearth_pot":{"size":[1.0,0.95,0.95],"origin":"底面の中心。y=0 が地面","material":"rock","tris":2082,"desc":"三本の杖で吊った鍋と、下の石三つと灰。鍋は傾き、煤で黒い","col":[{"x":0,"z":0,"r":0.3,"h":0.6,"b":-3}],"plat":[],"light":[0,0.2,0],"built":true,"file":"kit/props.bin","materials":["rock","bark","thatch","iron","ash","timber_tar"],"bbox":[0.8,1.0,0.8],"ready":false},
+  "pot_bowls":{"size":[0.95,0.3,0.75],"origin":"底面の中心。y=0 が地面","material":"clay","tris":1934,"desc":"地べたの食事の跡。鍋、伏せた椀、割れた皿、匙、魚の骨","col":[{"x":-0.22,"z":0,"r":0.17,"h":0.22,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["clay","iron","salt","timber","bone"],"bbox":[1.0,0.3,0.6],"ready":false},
+  "hearth_pot":{"size":[1.0,0.95,0.95],"origin":"底面の中心。y=0 が地面","material":"rock","tris":2082,"desc":"三本の杖で吊った鍋と、下の石三つと灰。鍋は傾き、煤で黒い","col":[{"x":0,"z":0,"r":0.3,"h":0.6,"b":-3}],"plat":[],"light":[0,0.2,0],"built":true,"file":"kit/props.bin","materials":["rock","bark","thatch","iron","salt","timber_tar"],"bbox":[0.8,1.0,0.8],"ready":false},
   "net_half":{"size":[1.7,1.0,0.8],"origin":"底面の中心。y=0 が地面","material":"timber","tris":1748,"desc":"編みかけの網。枠に掛かった半分と、膝の高さから垂れた糸、編み針と糸玉、低い腰掛け","col":[{"x":0,"z":-0.1,"w":0.75,"l":0.1,"h":0.95,"b":-3},{"x":0.25,"z":0.42,"r":0.16,"h":0.3,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["timber","thatch"],"bbox":[1.6,1.0,1.0],"ready":false},
   "canvas_folded":{"size":[1.1,0.35,0.85],"origin":"底面の中心。y=0 が地面","material":"linen","tris":1488,"desc":"畳んだ帆布。縄で十字に縛り、鳩目の列が見える","col":[{"x":0,"z":0,"w":0.48,"l":0.34,"h":0.27,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["linen","thatch","bronze"],"bbox":[1.0,0.3,0.7],"ready":false},
   "canvas_heap":{"size":[1.9,0.5,1.6],"origin":"底面の中心。y=0 が地面","material":"linen","tris":1522,"desc":"下ろしたまま積もった帆。帆桁の折れ端が下に覗く","col":[{"x":0,"z":0,"r":0.6,"h":0.3,"b":-3}],"plat":[],"built":true,"file":"kit/props.bin","materials":["linen","timber_grey","thatch"],"bbox":[1.9,0.4,1.5],"ready":false},
@@ -852,7 +906,7 @@
   "grave_ringstone":{"size":[1.0,1.2,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":912,"desc":"輪を彫った低い墓石。傾き、下半分に潮の跡","col":[{"x":0,"z":0,"w":0.3,"l":0.12,"h":1.05,"b":-3}],"plat":[],"built":true,"file":"kit/props_4.bin","materials":["stone","weed","rock"],"bbox":[0.8,1.0,0.5],"ready":false},
   "grave_slab_broken":{"size":[1.3,0.35,2.2],"origin":"底面の中心。y=0 が地面","material":"stone","tris":384,"desc":"割れて沈んだ墓の蓋石。割れ目から草の根と骨の指","col":[],"plat":[],"built":true,"file":"kit/props_4.bin","materials":["stone","bone","weed"],"bbox":[1.0,0.2,2.0],"ready":false},
   "bier":{"size":[1.0,0.55,2.6],"origin":"底面の中心。y=0 が地面","material":"timber","tris":964,"desc":"担ぎ棺台。布が掛かり、上は空。持ち手の一本が折れている","col":[{"x":0,"z":0,"w":0.35,"l":0.95,"h":0.4,"b":-3}],"plat":[],"built":true,"file":"kit/props_4.bin","materials":["timber","linen"],"bbox":[1.1,0.4,2.5],"ready":false},
-  "urns_wall":{"size":[1.3,0.75,0.5],"origin":"底面の中心。y=0 が地面","material":"clay","tris":1546,"desc":"納骨の壺の棚。四つのうち一つは口が開き、灰がこぼれる","col":[{"x":0,"z":0,"w":0.6,"l":0.2,"h":0.6,"b":-3}],"plat":[],"built":true,"file":"kit/props_4.bin","materials":["clay","stone","clay_dark","linen","ash"],"bbox":[1.3,0.6,0.6],"ready":false},
+  "urns_wall":{"size":[1.3,0.75,0.5],"origin":"底面の中心。y=0 が地面","material":"clay","tris":1546,"desc":"納骨の壺の棚。四つのうち一つは口が開き、灰がこぼれる","col":[{"x":0,"z":0,"w":0.6,"l":0.2,"h":0.6,"b":-3}],"plat":[],"built":true,"file":"kit/props_4.bin","materials":["clay","stone","clay_dark","linen","salt"],"bbox":[1.3,0.6,0.6],"ready":false},
   "bell_hand":{"size":[0.35,0.35,0.3],"origin":"底面の中心。y=0 が地面","material":"bronze","tris":368,"desc":"置き忘れた手鐘。横倒しで舌が覗く","col":[],"plat":[],"built":true,"file":"kit/props_4.bin","materials":["bronze","timber","iron"],"bbox":[0.3,0.2,0.2],"ready":false},
   "bell_gate":{"size":[1.3,1.7,0.6],"origin":"底面の中心。y=0 が地面","material":"timber_tar","tris":956,"desc":"道の小さな鐘。門形の枠に、縄つき","col":[{"x":-0.5,"z":0,"r":0.09,"h":1.5,"b":-3},{"x":0.5,"z":0,"r":0.09,"h":1.5,"b":-3}],"plat":[],"built":true,"file":"kit/props_4.bin","materials":["timber_tar","timber_grey","iron","bronze","thatch"],"bbox":[1.3,1.7,0.6],"ready":false},
   "lantern_ground":{"size":[0.4,0.45,0.35],"origin":"底面の中心。y=0 が地面","material":"iron","tris":390,"desc":"地面に置かれた角灯。硝子が一枚割れている","col":[],"plat":[],"light":[0,0.2,0],"built":true,"file":"kit/props_4.bin","materials":["iron","wax"],"bbox":[0.2,0.4,0.2],"ready":false},
@@ -882,7 +936,7 @@
   "salt_cones":{"size":[3.4,0.75,1.3],"origin":"底面の中心。y=0 が地面","material":"salt","tris":1580,"desc":"掻き寄せた塩の山が三つ。一つは崩され、板で掬った跡","col":[{"x":-1.1,"z":0,"r":0.4,"h":0.5,"b":-3},{"x":0,"z":0.05,"r":0.42,"h":0.5,"b":-3}],"plat":[],"built":true,"file":"kit/shio_3.bin","materials":["salt","timber"],"bbox":[3.6,0.7,1.1],"ready":false},
   "salt_rakes":{"size":[1.6,1.75,0.6],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":880,"desc":"塩を掻く長い道具。三本が三脚に組んで立ててある","col":[{"x":0,"z":0,"r":0.25,"h":1.5,"b":-3}],"plat":[],"built":true,"file":"kit/shio_3.bin","materials":["timber_grey","timber","thatch"],"bbox":[0.8,1.8,0.6],"ready":false},
   "brine_yoke":{"size":[1.5,0.5,0.6],"origin":"底面の中心。y=0 が地面","material":"timber","tris":1274,"desc":"天秤棒と桶二つ。一つは倒れ、塩が扇形に乾いた","col":[{"x":-0.5,"z":0,"r":0.18,"h":0.3,"b":-3}],"plat":[],"built":true,"file":"kit/shio_3.bin","materials":["timber","iron","salt","thatch"],"bbox":[1.7,0.4,0.5],"ready":false},
-  "boil_oven":{"size":[4.2,1.5,2.6],"origin":"底面の中心。y=0 が地面","material":"masonry","tris":1592,"desc":"煮塩の竈。長い鉄の平鍋が三つの焚き口に載り、縁に塩の白い滴り","col":[{"x":0,"z":0,"w":1.9,"l":1.05,"h":1.0,"b":-3}],"plat":[],"light":[0,0.35,1.1],"built":true,"file":"kit/shio_3.bin","materials":["masonry","ash","iron","salt","timber"],"bbox":[4.2,1.5,2.4],"ready":false},
+  "boil_oven":{"size":[4.2,1.5,2.6],"origin":"底面の中心。y=0 が地面","material":"masonry","tris":1592,"desc":"煮塩の竈。長い鉄の平鍋が三つの焚き口に載り、縁に塩の白い滴り","col":[{"x":0,"z":0,"w":1.9,"l":1.05,"h":1.0,"b":-3}],"plat":[],"light":[0,0.35,1.1],"built":true,"file":"kit/shio_3.bin","materials":["masonry","salt","iron","salt","timber"],"bbox":[4.2,1.5,2.4],"ready":false},
   "salt_loaves":{"size":[1.7,0.85,0.9],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":1406,"desc":"棚に並ぶ円錐の塩型。三つ欠けている。印の焼き跡","col":[{"x":0,"z":0,"w":0.78,"l":0.3,"h":0.7,"b":-3}],"plat":[],"built":true,"file":"kit/shio_3.bin","materials":["timber_grey","salt"],"bbox":[1.6,0.9,0.8],"ready":false},
   "salt_blocks":{"size":[1.6,0.9,1.1],"origin":"底面の中心。y=0 が地面","material":"salt","tris":1056,"desc":"切り出した塩の塊。鋸の跡があり、縄を掛けたまま積まれている","col":[{"x":0,"z":0,"w":0.72,"l":0.45,"h":0.75,"b":-3}],"plat":[],"built":true,"file":"kit/shio_3.bin","materials":["salt","thatch"],"bbox":[1.6,0.7,1.1],"ready":false},
   "stall_a":{"size":[3.2,2.7,2.2],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":2448,"desc":"市の売り台。布の日除けが片側へ垂れ、台に秤と塩の椀","col":[{"x":0,"z":0.35,"w":1.3,"l":0.38,"h":0.85,"b":-3},{"x":-1.4,"z":-0.85,"r":0.07,"h":2.4,"b":-3},{"x":-1.4,"z":0.85,"r":0.07,"h":2.4,"b":-3},{"x":1.4,"z":-0.85,"r":0.07,"h":2.4,"b":-3},{"x":1.4,"z":0.85,"r":0.07,"h":2.4,"b":-3}],"plat":[],"built":true,"file":"kit/shio_3.bin","materials":["timber_grey","burlap","bronze","iron","clay","salt"],"bbox":[3.1,2.5,1.8],"ready":false},
@@ -895,7 +949,7 @@
   "tally_desk":{"size":[1.5,1.2,0.9],"origin":"底面の中心。y=0 が地面","material":"timber_tar","tris":1084,"desc":"帳面方の机。割り符の束、墨壺、塩で貼り付いた帳面","col":[{"x":0,"z":0,"w":0.65,"l":0.36,"h":0.85,"b":-3}],"plat":[],"built":true,"file":"kit/shio_4.bin","materials":["timber_tar","linen","leather","clay_dark","timber"],"bbox":[1.4,1.1,1.2],"ready":false},
   "beacon_mark":{"size":[1.0,4.6,1.0],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":2081,"desc":"澪標。高い杭に籠の目印、横木に縄の輪。先は海鳥の糞で白い","col":[{"x":0,"z":0,"r":0.14,"h":4.4,"b":-3}],"plat":[],"built":true,"file":"kit/shio_4.bin","materials":["timber_grey","thatch","bark","salt"],"bbox":[1.0,4.6,0.6],"ready":false},
   "beacon_fallen":{"size":[4.2,0.7,1.2],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":730,"desc":"倒れた澪標。籠が潰れ、折れた根元がまだ立つ","col":[{"x":-1.9,"z":0,"r":0.13,"h":0.6,"b":-3},{"x":0.2,"z":0.1,"w":1.7,"l":0.12,"h":0.3,"b":-3}],"plat":[],"built":true,"file":"kit/shio_4.bin","materials":["timber_grey","bark"],"bbox":[3.9,0.7,0.5],"ready":false},
-  "firepan":{"size":[1.4,1.9,1.4],"origin":"底面の中心。y=0 が地面","material":"iron","tris":1266,"desc":"三本脚の高い火籠。灰と燃えさしが固まっている","col":[{"x":0,"z":0,"r":0.4,"h":1.4,"b":-3}],"plat":[],"light":[0,1.75,0],"built":true,"file":"kit/shio_4.bin","materials":["iron","ash","timber_tar"],"bbox":[1.1,1.8,1.0],"ready":false},
+  "firepan":{"size":[1.4,1.9,1.4],"origin":"底面の中心。y=0 が地面","material":"iron","tris":1266,"desc":"三本脚の高い火籠。灰と燃えさしが固まっている","col":[{"x":0,"z":0,"r":0.4,"h":1.4,"b":-3}],"plat":[],"light":[0,1.75,0],"built":true,"file":"kit/shio_4.bin","materials":["iron","salt","timber_tar"],"bbox":[1.1,1.8,1.0],"ready":false},
   "hull_side":{"size":[9.0,5.2,2.6],"origin":"底面の中心。y=0 が地面","material":"timber_tar","tris":6588,"desc":"沈み船の船腹。外板が抜けて肋が並び、向こうが透ける。x方向に9m","col":[{"x":0,"z":-0.4,"w":4.3,"l":0.5,"h":3.2,"b":-3}],"plat":[],"built":true,"file":"kit/hull_side.bin","materials":["timber_tar","salt"],"bbox":[10.1,5.0,1.4],"ready":false},
   "mast_fallen":{"size":[8.4,1.7,2.6],"origin":"底面の中心。y=0 が地面","material":"timber_tar","tris":1436,"desc":"倒れた帆柱。帆桁が十字に折れ重なり、縄梯子が垂れる","col":[{"x":-1.0,"z":0,"w":3.1,"l":0.24,"h":0.75,"b":-3},{"x":2.8,"z":0,"w":1.3,"l":0.22,"h":1.2,"b":0.5}],"plat":[],"built":true,"file":"kit/shio_4.bin","materials":["timber_tar","iron","thatch","linen"],"bbox":[8.8,1.4,2.6],"ready":false},
   "capstan":{"size":[2.0,1.35,2.0],"origin":"底面の中心。y=0 が地面","material":"timber_tar","tris":1232,"desc":"巻き上げ機。棒が三本残り、太綱が半周だけ掛かる","col":[{"x":0,"z":0,"r":0.42,"h":1.2,"b":-3}],"plat":[],"built":true,"file":"kit/shio_4.bin","materials":["timber_tar","timber","iron","thatch"],"bbox":[1.5,1.1,2.0],"ready":false},
@@ -1087,6 +1141,9 @@
   "sakana_mure":{"size":[1.4,0.1,1.1],"origin":"底面の中心。y=0 が地面","material":"bone","tris":2941,"desc":"頭をそろえた小魚の骨の群れ","col":[],"plat":[],"built":true,"file":"kit/props_7.bin","bbox":[1.1,0.0,0.8],"ready":false},
   "wedge":{"size":[0.35,0.15,0.2],"origin":"底面の中心。y=0 が地面","material":"timber","tris":168,"desc":"木の楔三本。頭が潰れる","col":[],"plat":[],"built":true,"file":"kit/props_7.bin","bbox":[0.3,0.1,0.2],"ready":false},
   "kusabi":{"size":[0.3,0.12,0.2],"origin":"底面の中心。y=0 が地面","material":"iron","tris":922,"desc":"鉄の矢（石割り）四本。穴の間で並ぶ","col":[],"plat":[],"built":true,"file":"kit/props_7.bin","materials":["iron","stone"],"bbox":[0.3,0.1,0.2],"ready":false},
+  "v_fune_hada":{"size":[9.5,8.0,28.0],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":7418,"desc":"始まりの船腹・外板。+x（舳先を向いて左＝北）の舷が11度下がる。日の側（+x）の板が何枚も抜け、隙間から光が入る。舳先は折れて口が開く。原点は船の真ん中・海面の高さ0。v_fune_hone・v_fune_ato と同じ所に重ねて置く","col":[{"x":-0.5,"z":-12.05,"a":-0.427,"w":0.3,"l":1.33,"h":6.2,"b":-1},{"x":-1.43,"z":-9.69,"a":-0.317,"w":0.3,"l":1.28,"h":6.2,"b":-1},{"x":-2.05,"z":-7.32,"a":-0.198,"w":0.3,"l":1.24,"h":6.2,"b":-1},{"x":-2.39,"z":-4.96,"a":-0.088,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":-2.52,"z":-2.61,"a":-0.023,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":-2.55,"z":-0.27,"a":-0.001,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":-2.55,"z":2.06,"a":0.004,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":-2.52,"z":4.4,"a":0.02,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":-2.44,"z":6.74,"a":0.051,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":-2.26,"z":9.09,"a":0.097,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":-1.97,"z":11.43,"a":0.15,"w":0.3,"l":1.23,"h":6.2,"b":-1},{"x":1.41,"z":-12.07,"a":0.475,"w":0.3,"l":1.36,"h":6.2,"b":-1},{"x":2.51,"z":-9.71,"a":0.395,"w":0.3,"l":1.31,"h":6.2,"b":-1},{"x":3.29,"z":-7.34,"a":0.242,"w":0.3,"l":1.25,"h":6.2,"b":-1},{"x":3.72,"z":-4.97,"a":0.109,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":3.89,"z":-2.61,"a":0.041,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":3.94,"z":-0.27,"a":0.001,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":3.94,"z":2.06,"a":-0.005,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":3.91,"z":4.4,"a":-0.023,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":3.79,"z":6.75,"a":-0.076,"w":0.3,"l":1.22,"h":6.2,"b":-1},{"x":3.55,"z":9.1,"a":-0.127,"w":0.3,"l":1.23,"h":6.2,"b":-1},{"x":3.15,"z":11.45,"a":-0.211,"w":0.3,"l":1.24,"h":6.2,"b":-1},{"x":0.3,"z":-13.0,"w":0.9,"l":0.5,"h":6.5,"b":-3}],"plat":[],"built":true,"file":"kit/v_fune_hada.bin","materials":["timber_grey","timber_tar","iron","timber"],"bbox":[7.9,8.0,29.1],"ready":false},
+  "v_fune_hone":{"size":[9.5,8.0,28.0],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":10863,"desc":"始まりの船腹・骨。肋材、内の縦材、甲板の梁と曲がり材、半分残った甲板、落ちた梁、艫の詰め木。頭の上に梁が見える","col":[],"plat":[],"built":true,"file":"kit/v_fune_hone.bin","materials":["timber_grey","timber_tar","timber","bark"],"bbox":[7.5,9.1,25.9],"ready":false},
+  "v_fune_ato":{"size":[9.5,8.0,28.0],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":9208,"desc":"始まりの船腹・跡。潮の高さの塩と貝、肋と梁から垂れる海藻、切れた綱、消えた吊り灯、垂れた網、寝棚の列。人の居た跡","col":[],"plat":[],"built":true,"file":"kit/v_fune_ato.bin","materials":["timber_grey","weed","peat","salt","bark","thatch","timber","burlap","dyed","iron","wax"],"bbox":[6.8,5.5,25.7],"ready":false},
   "v_wall_05":{"size":[0.5,2.5,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":275,"desc":"壁 0.5m。寸法合わせ","col":[{"x":0,"z":0,"w":0.25,"l":0.27,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura.bin","materials":["v_rubble","v_plaster"],"bbox":[0.5,2.5,0.6],"ready":false},
   "v_wall_1":{"size":[1,2.5,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":1192,"desc":"壁 1m。何も無い","col":[{"x":0,"z":0,"w":0.5,"l":0.27,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura.bin","materials":["v_rubble","v_plaster"],"bbox":[1.0,2.5,0.6],"ready":false},
   "v_wall_2":{"size":[2,2.5,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":3908,"desc":"壁 2m。根もとの漆喰が落ち、荒石が出る","col":[{"x":0,"z":0,"w":1.0,"l":0.27,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura.bin","materials":["v_rubble","v_plaster"],"bbox":[2.0,2.5,0.6],"ready":false},
@@ -1167,7 +1224,7 @@
   "v_floor_5":{"size":[4.46,0.3,2.0],"origin":"底面の中心。y=0 が地面","material":"timber","tris":2068,"desc":"二階の床 幅5m・長さ2m。y=2.5 に置く（上面が y=0）。下から梁が見える","col":[],"plat":[{"x":0,"z":0,"a":0,"w":2.23,"l":1.0,"y0":0,"y1":0}],"built":true,"file":"kit/mura_7.bin","materials":["timber","timber_grey"],"bbox":[4.8,-0.0,2.0],"ready":false},
   "v_floor_4_hatch":{"size":[3.46,0.3,2.0],"origin":"底面の中心。y=0 が地面","material":"timber","tris":1388,"desc":"二階の床 幅4m・長さ2m。梯子の穴（0.8m角）つき。+x 側","col":[],"plat":[{"x":-0.45,"z":0,"a":0,"w":1.25,"l":1.0,"y0":0,"y1":0}],"built":true,"file":"kit/mura_7.bin","materials":["timber","timber_grey"],"bbox":[3.8,-0.0,2.0],"ready":false},
   "v_floor_4_broken":{"size":[3.46,2.6,2.0],"origin":"底面の中心。y=0 が地面","material":"timber","tris":744,"desc":"抜けた二階の床 幅4m・長さ2m。折れた梁が下へ垂れる","col":[],"plat":[{"x":-1.1,"z":0,"a":0,"w":0.6,"l":1.0,"y0":0,"y1":0}],"built":true,"file":"kit/mura_6.bin","materials":["timber","timber_grey"],"bbox":[3.8,-0.0,2.1],"ready":false},
-  "v_hearth":{"size":[1.8,2.5,1.0],"origin":"底面の中心。y=0 が地面","material":"stone","tris":2121,"desc":"炉。石の袖と木の楣、上に漆喰の煙受け。壁の内側に背（-z）を付ける。煤で黒い","col":[{"x":0,"z":0,"w":0.85,"l":0.42,"h":2.4,"b":-3}],"plat":[],"light":[0,0.25,0.05],"built":true,"file":"kit/mura_7.bin","materials":["timber_tar","blackstone","ash","timber_grey","iron","v_cut","v_plaster"],"bbox":[1.9,2.5,1.1],"ready":false},
+  "v_hearth":{"size":[1.8,2.5,1.0],"origin":"底面の中心。y=0 が地面","material":"stone","tris":2121,"desc":"炉。石の袖と木の楣、上に漆喰の煙受け。壁の内側に背（-z）を付ける。煤で黒い","col":[{"x":0,"z":0,"w":0.85,"l":0.42,"h":2.4,"b":-3}],"plat":[],"light":[0,0.25,0.05],"built":true,"file":"kit/mura_7.bin","materials":["timber_tar","blackstone","salt","timber_grey","iron","v_cut","v_plaster"],"bbox":[1.9,2.5,1.1],"ready":false},
   "v_chimney":{"size":[1.0,2.6,0.8],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":2855,"desc":"煙突。妻壁の頂や屋根から立つ。角は切石、口は煤で黒く、石の笠が欠ける。根もとに雨押さえの平石","col":[{"x":0,"z":0,"w":0.4,"l":0.32,"h":2.4,"b":-3}],"plat":[],"built":true,"file":"kit/mura_7.bin","materials":["v_rubble","timber_tar","v_plaster","v_cut"],"bbox":[1.3,2.3,0.9],"ready":false},
   "v_stair_out":{"size":[1.3,2.5,4.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":7131,"desc":"外階段。壁に沿って2.5m登る。下に物入れの穴。壁は +x 側。-z が高い","col":[{"x":0,"z":-1.75,"w":0.62,"l":0.55,"h":2.45,"b":-3},{"x":0,"z":-0.95,"w":0.62,"l":0.25,"h":1.69,"b":-3},{"x":0,"z":-0.45,"w":0.62,"l":0.25,"h":1.33,"b":-3},{"x":0,"z":0.05,"w":0.62,"l":0.25,"h":0.97,"b":-3},{"x":0,"z":0.55,"w":0.62,"l":0.25,"h":0.61,"b":-3},{"x":0,"z":1.05,"w":0.62,"l":0.25,"h":0.26,"b":-3}],"plat":[{"x":0,"z":0.55,"a":0,"w":0.55,"l":1.75,"y0":2.5,"y1":0.0},{"x":0,"z":-1.75,"a":0,"w":0.6,"l":0.55,"y0":2.5,"y1":2.5}],"built":true,"file":"kit/mura_8.bin","materials":["stone","timber_tar","v_rubble","v_plaster"],"bbox":[1.3,2.5,4.7],"ready":false},
   "v_door_leaf":{"size":[0.96,1.95,0.12],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":508,"desc":"板戸。蝶番の側（-x）が原点。戸口 v_door_2・3 に合う","col":[],"plat":[],"built":true,"file":"kit/mura_7.bin","materials":["timber_grey","iron"],"bbox":[1.0,2.0,0.1],"ready":false},
@@ -1181,57 +1238,56 @@
   "v_skirt_3_b":{"size":[3.0,0.35,0.7],"origin":"底面の中心。y=0 が地面","material":"peat","tris":2982,"desc":"壁の根もとの裾 3m。寄った土・落ちた石・剥げた漆喰・草。壁の外の面（芯から0.27m）に z=0 を合わせる","col":[],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["peat","linen","weed","thatch","scan:mossrock","scan:greyrock"],"bbox":[3.2,0.2,0.8],"ready":false},
   "v_skirt_5":{"size":[5.0,0.35,0.7],"origin":"底面の中心。y=0 が地面","material":"peat","tris":3974,"desc":"壁の根もとの裾 5m。寄った土・落ちた石・剥げた漆喰・草。壁の外の面（芯から0.27m）に z=0 を合わせる","col":[],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["peat","linen","weed","thatch","scan:mossrock","scan:greyrock"],"bbox":[5.2,0.2,1.0],"ready":false},
   "v_skirt_corner":{"size":[1.2,0.3,1.2],"origin":"底面の中心。y=0 が地面","material":"peat","tris":466,"desc":"家の角の裾。外の角が原点、+x +z へ広がる","col":[],"plat":[],"built":true,"file":"kit/mura_8.bin","materials":["peat","rock","thatch","weed"],"bbox":[1.1,0.3,1.1],"ready":false},
-  "v_father_front":{"size":[5.54,5.3,0.9],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":20751,"desc":"父の家の妻。5m。外から板と釘で閉ざした赤い戸、板で塞いだ小窓、屋根裏の荷上げ口と腕木、色の違う塗り直し、昔の大潮の塩の線","col":[{"x":0,"z":0,"w":2.5,"l":0.27,"h":2.5,"b":-3},{"x":0,"z":0,"w":1.5,"l":0.27,"h":4.2,"b":2.4}],"plat":[],"built":true,"file":"kit/v_father_front.bin","materials":["v_rubble","stone","timber_grey","timber_red","timber_tar","iron","timber","thatch","salt","peat","linen","weed","v_plaster","v_plaster2","scan:mossrock","scan:greyrock"],"bbox":[5.6,5.3,1.6],"ready":false},
   "v_chichi_w":{"size":[6,2.9,1.0],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":7128,"desc":"父の家・庭の側の長い壁 6m。戸口（0.96×1.96、x=-0.1）、板で塞いだ小窓、石で埋めた古い窓、赤土の塗り直し、割れを留める鉄、大潮の塩の線、軒の下の掛け物。戸と打ちつけた板は別（v_chichi_to・v_chichi_kugi）","col":[{"x":-1.79,"z":0,"w":1.21,"l":0.27,"h":2.9,"b":-3},{"x":1.69,"z":0,"w":1.31,"l":0.27,"h":2.9,"b":-3},{"x":-0.1,"z":0,"w":0.48,"l":0.27,"h":2.9,"b":1.96}],"plat":[],"built":true,"file":"kit/v_chichi_w.bin","materials":["v_rubble","timber_grey","peat","iron","timber","timber_tar","salt","burlap","weed","rock","linen","thatch","v_plaster","v_plaster2","v_cut"],"bbox":[6.1,2.9,1.6],"ready":false},
   "v_chichi_to":{"size":[1.92,1.96,0.1],"origin":"底面の中心。y=0 が地面","material":"timber_red","tris":1060,"desc":"父の家の戸。赤い板五枚と横木、足もとの塗りが剥げる。蝶番が原点で +x へ0.96m、+z が外。取っ手は先の方","col":[],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["timber_red","iron","timber_grey","timber_tar"],"bbox":[1.0,1.9,0.1],"ready":false},
+  "v_chichi_ura":{"size":[1.92,1.96,0.1],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":633,"desc":"父の家の裏の戸。灰色の板。内から打った釘の先が外へ抜けている。蝶番が原点で +x へ0.96m、+z が外","col":[],"plat":[],"built":true,"file":"kit/mura_8.bin","materials":["timber_grey","iron","timber_tar"],"bbox":[1.0,2.0,0.1],"ready":false},
+  "v_chichi_ura_ita":{"size":[1.6,1.7,0.2],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":204,"desc":"裏の戸を内から塞ぐ板三枚と、押さえに寄せた長椅子。戸口の芯が原点、+z が外。開くと消える（gates の bar）","col":[],"plat":[],"built":true,"file":"kit/mura_7.bin","materials":["timber_grey","iron","timber"],"bbox":[1.5,1.6,0.0],"ready":false},
   "v_chichi_kugi":{"size":[1.9,1.8,0.4],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":1851,"desc":"父が外から打ちつけた板。向きも幅も違う七枚、曲がった釘、打ち損じの跡、足もとの釘。戸口の芯が原点、z は戸の面。葬った後に外す（gates の bar）","col":[],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["timber_grey","iron","timber","timber_tar"],"bbox":[1.7,1.9,0.9],"ready":false},
   "v_chichi_e":{"size":[6,2.9,1.0],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":5267,"desc":"父の家・沢の側の長い壁 6m。戸口（x=+0.1。戸は v_chichi_ura）。湿気で漆喰がほとんど落ち、苔。細い明かり取り","col":[{"x":-1.69,"z":0,"w":1.31,"l":0.27,"h":2.9,"b":-3},{"x":1.79,"z":0,"w":1.21,"l":0.27,"h":2.9,"b":-3},{"x":0.1,"z":0,"w":0.48,"l":0.27,"h":2.9,"b":1.96}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","timber_tar","timber_grey","salt","weed","peat","rock","linen","thatch","v_plaster","v_plaster2","v_cut"],"bbox":[6.1,2.9,1.6],"ready":false},
-  "v_chichi_s":{"size":[4,4.9,0.9],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":4010,"desc":"父の家・南の妻壁。屋根裏の荷上げ口と腕木、右下に崩れて積み直した石、赤土の塗り直し","col":[{"x":0,"z":0,"w":2.0,"l":0.27,"h":3.3,"b":-3},{"x":0,"z":0,"w":1.0,"l":0.27,"h":4.2,"b":3.3}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","timber_grey","timber_tar","burlap","iron","salt","peat","rock","linen","weed","thatch","v_plaster","v_plaster2","v_cut"],"bbox":[4.0,4.9,1.5],"ready":false},
-  "v_chichi_n":{"size":[4,4.9,0.9],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":2807,"desc":"父の家・北の妻壁。煙突を抱いて真ん中がふくらむ。煤と雨の筋、窓は無い","col":[{"x":0,"z":0,"w":2.0,"l":0.27,"h":3.3,"b":-3},{"x":0,"z":0,"w":1.0,"l":0.27,"h":4.2,"b":3.3}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","iron","salt","peat","rock","linen","weed","thatch","v_plaster"],"bbox":[4.0,4.9,1.6],"ready":false},
-  "v_chichi_yane":{"size":[5,3.0,6.6],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":7827,"desc":"父の家の草屋根。一枚で6m。棟が真ん中で沈み、葺き足の段、ほつれた軒、揃わない押さえ縄と石。+x が山側で苔が厚く、-x が海側で白茶けて塩を噛む。壁の上（y+2.9）、家の真ん中に置く。中から垂木が見える","col":[],"plat":[],"built":true,"file":"kit/v_chichi_yane.bin","materials":["thatch","timber_grey","bark","thatch_sea","burlap","rock","weed","salt"],"bbox":[5.4,2.6,6.8],"ready":false},
-  "v_chichi_yuka":{"size":[2.92,0.2,4.92],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":1013,"desc":"父の家の床。敷石、炉の前だけ煤けて窪む","col":[],"plat":[{"x":0,"z":0,"a":0,"w":1.46,"l":2.46,"y0":0,"y1":0}],"built":true,"file":"kit/mura_8.bin","bbox":[2.9,0.0,4.9],"ready":false},
-  "v_chichi_ura":{"size":[1.92,1.96,0.1],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":633,"desc":"父の家の裏の戸。灰色の板。内から打った釘の先が外へ抜けている。蝶番が原点で +x へ0.96m、+z が外","col":[],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["timber_grey","iron","timber_tar"],"bbox":[1.0,2.0,0.1],"ready":false},
-  "v_chichi_ura_ita":{"size":[1.6,1.7,0.2],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":204,"desc":"裏の戸を内から塞ぐ板三枚と、押さえに寄せた長椅子。戸口の芯が原点、+z が外。開くと消える（gates の bar）","col":[],"plat":[],"built":true,"file":"kit/mura_7.bin","materials":["timber_grey","iron","timber"],"bbox":[1.5,1.6,0.0],"ready":false},
-  "v_chichi_kugiyama":{"size":[3.6,0.4,1.3],"origin":"底面の中心。y=0 が地面","material":"iron","tris":10466,"desc":"父の庭の釘の山。打ち損じて曲がった釘が、戸の足もとに帯になって積もる。南の脇がいちばん高い。戸口の芯が原点、z=0 が壁の外の面","col":[],"plat":[],"built":true,"file":"kit/v_chichi_kugiyama.bin","materials":["iron","bark"],"bbox":[4.3,0.5,1.9],"ready":false},
-  "v_chichi_naka":{"size":[2.92,2.4,4.92],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":6234,"desc":"父の家の中。南の壁に頭を並べた寝床が四つ、東へ行くほど小さい。いちばん小さい寝床だけ、掛け布が折り返してある。棚に椀が五つ、背を測った刻み、掛け釘、道具。床と同じ原点","col":[{"x":-1.02,"z":1.5,"w":0.42,"l":0.88,"h":0.36,"b":-3},{"x":-0.13,"z":1.62,"w":0.37,"l":0.76,"h":0.36,"b":-3},{"x":0.62,"z":1.78,"w":0.29,"l":0.6,"h":0.36,"b":-3},{"x":1.17,"z":1.95,"w":0.2,"l":0.42,"h":0.36,"b":-3}],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["timber_grey","timber","thatch","burlap","linen","dyed","timber_tar","iron","bark"],"bbox":[2.9,1.7,4.3],"ready":false},
+  "v_chichi_s":{"size":[4,4.9,0.9],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":4788,"desc":"父の家・南の妻壁。屋根裏の荷上げ口と腕木、右下に崩れて積み直した石、赤土の塗り直し","col":[{"x":0,"z":0,"w":2.0,"l":0.27,"h":3.3,"b":-3},{"x":0,"z":0,"w":1.0,"l":0.27,"h":4.2,"b":3.3}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","timber_grey","timber_tar","burlap","iron","salt","peat","rock","linen","weed","thatch","v_plaster","v_plaster2","v_cut"],"bbox":[5.1,4.9,1.5],"ready":false},
+  "v_chichi_n":{"size":[4,4.9,0.9],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":3592,"desc":"父の家・北の妻壁。煙突を抱いて真ん中がふくらむ。煤と雨の筋、窓は無い","col":[{"x":0,"z":0,"w":2.0,"l":0.27,"h":3.3,"b":-3},{"x":0,"z":0,"w":1.0,"l":0.27,"h":4.2,"b":3.3}],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["v_rubble","iron","salt","peat","rock","linen","weed","thatch","v_plaster"],"bbox":[5.1,4.9,1.6],"ready":false},
+  "v_chichi_yane":{"size":[5,3.0,6.6],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":7879,"desc":"父の家の草屋根。一枚で6m。棟が真ん中で沈み、葺き足の段、ほつれた軒、揃わない押さえ縄と石。+x が山側で苔が厚く、-x が海側で白茶けて塩を噛む。壁の上（y+2.9）、家の真ん中に置く。中から垂木が見える","col":[],"plat":[],"built":true,"file":"kit/v_chichi_yane.bin","materials":["thatch","timber_grey","bark","thatch_sea","burlap","rock","weed","salt"],"bbox":[5.4,2.6,6.8],"ready":false},
+  "v_chichi_yuka":{"size":[2.92,0.2,4.92],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":1013,"desc":"父の家の床。敷石、炉の前だけ煤けて窪む","col":[],"plat":[{"x":0,"z":0,"a":0,"w":1.46,"l":2.46,"y0":0,"y1":0}],"built":true,"file":"kit/mura_9.bin","bbox":[2.9,0.0,4.9],"ready":false},
+  "v_chichi_kugiyama":{"size":[3.6,0.4,1.3],"origin":"底面の中心。y=0 が地面","material":"iron","tris":3433,"desc":"父の庭の釘の山。打ち損じて曲がった釘が、戸の足もとに帯になって積もる。南の脇がいちばん高い。戸口の芯が原点、z=0 が壁の外の面","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["iron","nail_new"],"bbox":[3.9,0.5,1.1],"ready":false},
+  "v_chichi_naka":{"size":[2.92,2.4,4.92],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":6234,"desc":"父の家の中。南の壁に頭を並べた寝床が四つ、東へ行くほど小さい。いちばん小さい寝床だけ、掛け布が折り返してある。棚に椀が五つ、背を測った刻み、掛け釘、道具。床と同じ原点","col":[{"x":-1.02,"z":1.5,"w":0.42,"l":0.88,"h":0.36,"b":-3},{"x":-0.13,"z":1.62,"w":0.37,"l":0.76,"h":0.36,"b":-3},{"x":0.62,"z":1.78,"w":0.29,"l":0.6,"h":0.36,"b":-3},{"x":1.17,"z":1.95,"w":0.2,"l":0.42,"h":0.36,"b":-3}],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["timber_grey","timber","thatch","burlap","linen","dyed","wax","timber_tar","iron","bark"],"bbox":[2.9,1.7,4.3],"ready":false},
   "v_kata_ita_3":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3007,"desc":"片流れの板屋根 25度・幅3m・長さ2m。低い側が +x。高い側の壁は v_kata_back_3（1.65m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["timber_grey","bark","timber_tar","scan:greyrock","scan:mossrock"],"bbox":[4.4,1.9,2.0],"ready":false},
   "v_kata_ita_3_end":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3527,"desc":"片流れの板屋根 25度・幅3m・長さ2m（端）。+z が妻。低い側が +x。高い側の壁は v_kata_back_3（1.65m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["timber_grey","bark","timber_tar","scan:greyrock","scan:mossrock"],"bbox":[4.4,1.9,2.2],"ready":false},
-  "v_kata_ishiban_3":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3396,"desc":"片流れの石板屋根 25度・幅3m・長さ2m。低い側が +x。高い側の壁は v_kata_back_3（1.65m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["timber_grey","bark","slate_one","stone"],"bbox":[4.5,2.1,2.0],"ready":false},
-  "v_kata_ishiban_3_end":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3572,"desc":"片流れの石板屋根 25度・幅3m・長さ2m（端）。+z が妻。低い側が +x。高い側の壁は v_kata_back_3（1.65m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["timber_grey","bark","slate_one","stone"],"bbox":[4.5,2.1,2.2],"ready":false},
+  "v_kata_ishiban_3":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3396,"desc":"片流れの石板屋根 25度・幅3m・長さ2m。低い側が +x。高い側の壁は v_kata_back_3（1.65m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["timber_grey","bark","slate_one","stone"],"bbox":[4.5,2.1,2.0],"ready":false},
+  "v_kata_ishiban_3_end":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3572,"desc":"片流れの石板屋根 25度・幅3m・長さ2m（端）。+z が妻。低い側が +x。高い側の壁は v_kata_back_3（1.65m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["timber_grey","bark","slate_one","stone"],"bbox":[4.5,2.1,2.2],"ready":false},
   "v_kata_back_3":{"size":[2,1.65,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":362,"desc":"片流れの高い側に足す壁 長さ2m・高さ1.65m。一階の壁の上に置く","col":[{"x":0,"z":0,"w":1.0,"l":0.27,"h":1.65,"b":-3}],"plat":[],"built":true,"file":"kit/mura_6.bin","materials":["v_rubble","v_plaster"],"bbox":[2.0,1.6,0.6],"ready":false},
   "v_kata_gable_3r":{"size":[3.54,1.65,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":365,"desc":"片流れの妻の三角 幅3m。表から見て低いのが右","col":[{"x":-0.75,"z":0,"w":0.75,"l":0.27,"h":1.16,"b":-3}],"plat":[],"built":true,"file":"kit/mura_8.bin","materials":["v_rubble","v_plaster"],"bbox":[3.5,1.6,0.6],"ready":false},
-  "v_kata_gable_3l":{"size":[3.54,1.65,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":365,"desc":"片流れの妻の三角 幅3m。表から見て低いのが左","col":[{"x":0.75,"z":0,"w":0.75,"l":0.27,"h":1.16,"b":-3}],"plat":[],"built":true,"file":"kit/mura_8.bin","materials":["v_rubble","v_plaster"],"bbox":[3.5,1.6,0.6],"ready":false},
+  "v_kata_gable_3l":{"size":[3.54,1.65,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":365,"desc":"片流れの妻の三角 幅3m。表から見て低いのが左","col":[{"x":0.75,"z":0,"w":0.75,"l":0.27,"h":1.16,"b":-3}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","v_plaster"],"bbox":[3.5,1.6,0.6],"ready":false},
   "v_kata_ita_4":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3943,"desc":"片流れの板屋根 25度・幅4m・長さ2m。低い側が +x。高い側の壁は v_kata_back_4（2.12m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["timber_grey","bark","timber_tar","scan:greyrock","scan:mossrock"],"bbox":[5.4,2.4,2.0],"ready":false},
   "v_kata_ita_4_end":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3883,"desc":"片流れの板屋根 25度・幅4m・長さ2m（端）。+z が妻。低い側が +x。高い側の壁は v_kata_back_4（2.12m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["timber_grey","bark","timber_tar","scan:greyrock","scan:mossrock"],"bbox":[5.4,2.4,2.2],"ready":false},
   "v_kata_ishiban_4":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":4116,"desc":"片流れの石板屋根 25度・幅4m・長さ2m。低い側が +x。高い側の壁は v_kata_back_4（2.12m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["timber_grey","bark","slate_one","stone"],"bbox":[5.5,2.5,2.0],"ready":false},
-  "v_kata_ishiban_4_end":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":4424,"desc":"片流れの石板屋根 25度・幅4m・長さ2m（端）。+z が妻。低い側が +x。高い側の壁は v_kata_back_4（2.12m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["timber_grey","bark","slate_one","stone"],"bbox":[5.5,2.5,2.2],"ready":false},
-  "v_kata_back_4":{"size":[2,2.12,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":386,"desc":"片流れの高い側に足す壁 長さ2m・高さ2.12m。一階の壁の上に置く","col":[{"x":0,"z":0,"w":1.0,"l":0.27,"h":2.12,"b":-3}],"plat":[],"built":true,"file":"kit/mura_8.bin","materials":["v_rubble","v_plaster"],"bbox":[2.0,2.1,0.6],"ready":false},
+  "v_kata_ishiban_4_end":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":4424,"desc":"片流れの石板屋根 25度・幅4m・長さ2m（端）。+z が妻。低い側が +x。高い側の壁は v_kata_back_4（2.12m）を足す。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["timber_grey","bark","slate_one","stone"],"bbox":[5.5,2.5,2.2],"ready":false},
+  "v_kata_back_4":{"size":[2,2.12,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":386,"desc":"片流れの高い側に足す壁 長さ2m・高さ2.12m。一階の壁の上に置く","col":[{"x":0,"z":0,"w":1.0,"l":0.27,"h":2.12,"b":-3}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","v_plaster"],"bbox":[2.0,2.1,0.6],"ready":false},
   "v_kata_gable_4r":{"size":[4.54,2.12,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":464,"desc":"片流れの妻の三角 幅4m。表から見て低いのが右","col":[{"x":-1.0,"z":0,"w":1.0,"l":0.27,"h":1.48,"b":-3}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","v_plaster"],"bbox":[4.5,2.1,0.6],"ready":false},
-  "v_kata_gable_4l":{"size":[4.54,2.12,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":465,"desc":"片流れの妻の三角 幅4m。表から見て低いのが左","col":[{"x":1.0,"z":0,"w":1.0,"l":0.27,"h":1.48,"b":-3}],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["v_rubble","v_plaster"],"bbox":[4.5,2.1,0.6],"ready":false},
-  "v_yose_kaya_4":{"size":[5.5,2.8,3.5],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":4572,"desc":"草葺きの寄せ棟の端 幅4m。z=-1 で v_kaya_4 に続き、+z 側の壁の芯は z=1。妻壁は要らない","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["thatch","timber_grey","bark"],"bbox":[5.6,2.8,2.9],"ready":false},
+  "v_kata_gable_4l":{"size":[4.54,2.12,0.6],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":465,"desc":"片流れの妻の三角 幅4m。表から見て低いのが左","col":[{"x":1.0,"z":0,"w":1.0,"l":0.27,"h":1.48,"b":-3}],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["v_rubble","v_plaster"],"bbox":[4.5,2.1,0.6],"ready":false},
+  "v_yose_kaya_4":{"size":[5.5,2.8,3.5],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":4572,"desc":"草葺きの寄せ棟の端 幅4m。z=-1 で v_kaya_4 に続き、+z 側の壁の芯は z=1。妻壁は要らない","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["thatch","timber_grey","bark"],"bbox":[5.6,2.8,2.9],"ready":false},
   "v_yose_ishiban_4":{"size":[5.4,2.6,3.4],"origin":"底面の中心。y=0 が地面","material":"slate_one","tris":2486,"desc":"石板葺きの寄せ棟の端 幅4m。z=-1 で v_ishiban_4 に続き、+z 側の壁の芯は z=1","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["slate_one","timber_grey","stone"],"bbox":[5.4,2.5,2.9],"ready":false},
   "v_jut_4":{"size":[4.7,2.5,1.4],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":3850,"desc":"二階が路地へ張り出す壁 幅4m（0.75m出る）。y=2.5・妻の壁の芯に置く。持ち送りの梁四本、木組みに塗り壁。妻の三角と屋根は 0.75m 前へ（v_kaya_4_short）","col":[{"x":0,"z":0.75,"w":2.27,"l":0.12,"h":2.5,"b":-0.05}],"plat":[{"x":0,"z":0.35,"a":0,"w":2.1,"l":0.42,"y0":0.0,"y1":0.0}],"built":true,"file":"kit/mura_12.bin","materials":["timber_grey","v_plaster","v_plaster2"],"bbox":[4.6,2.5,1.7],"ready":false},
   "v_jut_box_2":{"size":[2.3,3.3,1.4],"origin":"底面の中心。y=0 が地面","material":"timber_grey","tris":4114,"desc":"壁から張り出した小部屋 幅2m（0.75m出る）。y=2.5・壁の芯に置く。片流れの石板の小屋根つき","col":[{"x":0,"z":0.75,"w":1.05,"l":0.12,"h":2.3,"b":-0.05}],"plat":[{"x":0,"z":0.35,"a":0,"w":0.9,"l":0.42,"y0":0.0,"y1":0.0}],"built":true,"file":"kit/mura_12.bin","materials":["timber_grey","slate_one","v_plaster","v_plaster2"],"bbox":[2.4,3.1,2.1],"ready":false},
   "v_kaya_4_short":{"size":[5.5,2.8,1.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":3190,"desc":"草葺きの屋根 幅4m・長さ1m（端）。張り出しの上に。+z が妻","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["thatch","timber_grey","bark","rock"],"bbox":[5.9,2.8,1.2],"ready":false},
-  "v_hari_3":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":714,"desc":"屋根が落ち、梁・束・棟木だけ残った小屋組み 幅3m・長さ2m。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["thatch","timber_grey","bark"],"bbox":[3.8,1.8,2.0],"ready":false},
+  "v_hari_3":{"size":[4.5,2.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":714,"desc":"屋根が落ち、梁・束・棟木だけ残った小屋組み 幅3m・長さ2m。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_9.bin","materials":["thatch","timber_grey","bark"],"bbox":[3.8,1.8,2.0],"ready":false},
   "v_hari_4":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":714,"desc":"屋根が落ち、梁・束・棟木だけ残った小屋組み 幅4m・長さ2m。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_10.bin","materials":["thatch","timber_grey","bark"],"bbox":[4.8,2.3,2.0],"ready":false},
   "v_hari_5":{"size":[6.5,3.3,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":714,"desc":"屋根が落ち、梁・束・棟木だけ残った小屋組み 幅5m・長さ2m。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["thatch","timber_grey","bark"],"bbox":[5.8,2.8,2.0],"ready":false},
   "v_hari_4_fall":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":754,"desc":"梁も一本折れて床へ落ちた小屋組み 幅4m・長さ2m。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["thatch","timber_grey","bark"],"bbox":[4.8,2.3,2.0],"ready":false},
   "v_hari_4_burn":{"size":[5.5,2.8,2.0],"origin":"底面の中心。y=0 が地面","material":"thatch","tris":714,"desc":"焼けた小屋組み 幅4m・長さ2m。棟は z 方向。壁の上（一階なら y=2.5）に置く。中から見上げても垂木が見える","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["thatch","timber_tar"],"bbox":[4.8,2.3,2.0],"ready":false},
-  "v_post_15":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":528,"desc":"壁の芯が15度曲がる所の角柱。-x の壁に続けて、+x の壁を a=+0.262 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_11.bin","bbox":[0.9,2.5,0.7],"ready":false},
-  "v_post_15_up":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":396,"desc":"壁の芯が15度曲がる所の角柱（二階）。-x の壁に続けて、+x の壁を a=+0.262 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_11.bin","bbox":[0.9,2.5,0.7],"ready":false},
-  "v_lane_2_bend15":{"size":[2.2,0.2,0.52],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":385,"desc":"路地が15度曲がる所の三角の敷石 幅2m。z=0 の辺に手前の路地が付き、-x の角を軸に、先の路地は a=+0.262","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["v_flag","stone"],"bbox":[2.1,0.1,0.5],"ready":false},
+  "v_post_15":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":528,"desc":"壁の芯が15度曲がる所の角柱。-x の壁に続けて、+x の壁を a=+0.262 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_9.bin","bbox":[0.9,2.5,0.7],"ready":false},
+  "v_post_15_up":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":396,"desc":"壁の芯が15度曲がる所の角柱（二階）。-x の壁に続けて、+x の壁を a=+0.262 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[0.9,2.5,0.7],"ready":false},
+  "v_lane_2_bend15":{"size":[2.2,0.2,0.52],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":385,"desc":"路地が15度曲がる所の三角の敷石 幅2m。z=0 の辺に手前の路地が付き、-x の角を軸に、先の路地は a=+0.262","col":[],"plat":[],"built":true,"file":"kit/mura_11.bin","materials":["v_flag","stone"],"bbox":[2.1,0.1,0.5],"ready":false},
   "v_lane_3_bend15":{"size":[3.2,0.2,0.78],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":712,"desc":"路地が15度曲がる所の三角の敷石 幅3m。z=0 の辺に手前の路地が付き、-x の角を軸に、先の路地は a=+0.262","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["v_flag","stone"],"bbox":[3.1,0.1,0.8],"ready":false},
   "v_ishi_1_bend15":{"size":[1.1,1.0,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":308,"desc":"石垣が15度外へ曲がる所の角石 高さ1.0m。-x の石垣に続け、+x の石垣を a=+0.262 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":1.0,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.1,1.0,0.7],"ready":false},
   "v_ishi_2_bend15":{"size":[1.1,2.0,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":396,"desc":"石垣が15度外へ曲がる所の角石 高さ2.0m。-x の石垣に続け、+x の石垣を a=+0.262 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":2.0,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.1,2.0,0.8],"ready":false},
   "v_ishi_35_bend15":{"size":[1.1,3.5,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":528,"desc":"石垣が15度外へ曲がる所の角石 高さ3.5m。-x の石垣に続け、+x の石垣を a=+0.262 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":3.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.1,3.5,0.9],"ready":false},
-  "v_post_30":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":528,"desc":"壁の芯が30度曲がる所の角柱。-x の壁に続けて、+x の壁を a=+0.524 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.0,2.5,0.8],"ready":false},
-  "v_post_30_up":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":396,"desc":"壁の芯が30度曲がる所の角柱（二階）。-x の壁に続けて、+x の壁を a=+0.524 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.0,2.5,0.8],"ready":false},
-  "v_lane_2_bend30":{"size":[2.2,0.2,1.0],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":647,"desc":"路地が30度曲がる所の三角の敷石 幅2m。z=0 の辺に手前の路地が付き、-x の角を軸に、先の路地は a=+0.524","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["v_flag","stone"],"bbox":[2.2,0.1,1.0],"ready":false},
-  "v_lane_3_bend30":{"size":[3.2,0.2,1.5],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":1301,"desc":"路地が30度曲がる所の三角の敷石 幅3m。z=0 の辺に手前の路地が付き、-x の角を軸に、先の路地は a=+0.524","col":[],"plat":[],"built":true,"file":"kit/mura_12.bin","materials":["v_flag","stone"],"bbox":[3.2,0.1,1.5],"ready":false},
-  "v_ishi_1_bend30":{"size":[1.1,1.0,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":264,"desc":"石垣が30度外へ曲がる所の角石 高さ1.0m。-x の石垣に続け、+x の石垣を a=+0.524 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":1.0,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.1,1.0,0.8],"ready":false},
-  "v_ishi_2_bend30":{"size":[1.1,2.0,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":396,"desc":"石垣が30度外へ曲がる所の角石 高さ2.0m。-x の石垣に続け、+x の石垣を a=+0.524 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":2.0,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.1,2.0,0.8],"ready":false},
-  "v_ishi_35_bend30":{"size":[1.1,3.5,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":616,"desc":"石垣が30度外へ曲がる所の角石 高さ3.5m。-x の石垣に続け、+x の石垣を a=+0.524 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":3.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_12.bin","bbox":[1.1,3.5,1.0],"ready":false},
+  "v_post_30":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":528,"desc":"壁の芯が30度曲がる所の角柱。-x の壁に続けて、+x の壁を a=+0.524 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_13.bin","bbox":[1.0,2.5,0.8],"ready":false},
+  "v_post_30_up":{"size":[0.95,2.5,0.75],"origin":"底面の中心。y=0 が地面","material":"stone","tris":396,"desc":"壁の芯が30度曲がる所の角柱（二階）。-x の壁に続けて、+x の壁を a=+0.524 回して置く","col":[{"x":0,"z":0,"w":0.32,"l":0.3,"h":2.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_13.bin","bbox":[1.0,2.5,0.8],"ready":false},
+  "v_lane_2_bend30":{"size":[2.2,0.2,1.0],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":647,"desc":"路地が30度曲がる所の三角の敷石 幅2m。z=0 の辺に手前の路地が付き、-x の角を軸に、先の路地は a=+0.524","col":[],"plat":[],"built":true,"file":"kit/mura_13.bin","materials":["v_flag","stone"],"bbox":[2.2,0.1,1.0],"ready":false},
+  "v_lane_3_bend30":{"size":[3.2,0.2,1.5],"origin":"底面の中心。y=0 が地面","material":"v_flag","tris":1301,"desc":"路地が30度曲がる所の三角の敷石 幅3m。z=0 の辺に手前の路地が付き、-x の角を軸に、先の路地は a=+0.524","col":[],"plat":[],"built":true,"file":"kit/mura_13.bin","materials":["v_flag","stone"],"bbox":[3.2,0.1,1.5],"ready":false},
+  "v_ishi_1_bend30":{"size":[1.1,1.0,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":264,"desc":"石垣が30度外へ曲がる所の角石 高さ1.0m。-x の石垣に続け、+x の石垣を a=+0.524 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":1.0,"b":-3}],"plat":[],"built":true,"file":"kit/mura_13.bin","bbox":[1.1,1.0,0.8],"ready":false},
+  "v_ishi_2_bend30":{"size":[1.1,2.0,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":396,"desc":"石垣が30度外へ曲がる所の角石 高さ2.0m。-x の石垣に続け、+x の石垣を a=+0.524 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":2.0,"b":-3}],"plat":[],"built":true,"file":"kit/mura_13.bin","bbox":[1.1,2.0,0.8],"ready":false},
+  "v_ishi_35_bend30":{"size":[1.1,3.5,0.6],"origin":"底面の中心。y=0 が地面","material":"stone","tris":616,"desc":"石垣が30度外へ曲がる所の角石 高さ3.5m。-x の石垣に続け、+x の石垣を a=+0.524 回して置く","col":[{"x":0,"z":-0.25,"w":0.4,"l":0.3,"h":3.5,"b":-3}],"plat":[],"built":true,"file":"kit/mura_13.bin","bbox":[1.1,3.5,1.0],"ready":false},
   "v_tower":{"size":[5.4,10.4,5.4],"origin":"底面の中心。y=0 が地面","material":"v_rubble","tris":50693,"desc":"石の塔屋 5m角・高さ10.4m。戸口は +z。中の石段を一周して屋上（床 y=8.4、胸壁つき）へ出る。海の側の胸壁が欠ける","col":[{"x":-2.1,"z":0,"w":0.42,"l":2.5,"h":9.6,"b":-3},{"x":2.1,"z":0,"w":0.42,"l":2.5,"h":9.6,"b":-3},{"x":0,"z":-2.1,"w":2.5,"l":0.42,"h":9.6,"b":-3},{"x":-1.5,"z":2.1,"w":1.0,"l":0.42,"h":9.6,"b":-3},{"x":1.5,"z":2.1,"w":1.0,"l":0.42,"h":9.6,"b":-3},{"x":0,"z":2.1,"w":0.5,"l":0.42,"h":9.6,"b":2.1}],"plat":[{"x":1.225,"z":-0.0,"a":0.0,"w":0.425,"l":0.7999999999999999,"y0":0.0,"y1":2.1},{"x":1.225,"z":-1.225,"a":0,"w":0.425,"l":0.425,"y0":2.1,"y1":2.1},{"x":0.0,"z":1.225,"a":-1.5708,"w":0.425,"l":0.7999999999999999,"y0":2.0997,"y1":4.2},{"x":1.225,"z":1.225,"a":0,"w":0.425,"l":0.425,"y0":4.2,"y1":4.2},{"x":-1.225,"z":0.0,"a":-3.1416,"w":0.425,"l":0.7999999999999999,"y0":4.1994,"y1":6.3},{"x":-1.225,"z":1.225,"a":0,"w":0.425,"l":0.425,"y0":6.3,"y1":6.3},{"x":-0.0,"z":-1.225,"a":-4.7124,"w":0.425,"l":0.7999999999999999,"y0":6.299099999999999,"y1":8.4},{"x":-1.225,"z":-1.225,"a":0,"w":0.425,"l":0.425,"y0":8.4,"y1":8.4},{"x":-0.42,"z":0.0,"a":0,"w":1.25,"l":1.7,"y0":8.4,"y1":8.4},{"x":1.25,"z":1.25,"a":0,"w":0.4,"l":0.42,"y0":8.4,"y1":8.4}],"light":[0,9.2,0],"built":true,"file":"kit/v_tower.bin","materials":["v_rubble","stone","timber_grey","v_plaster"],"bbox":[5.6,9.3,5.6],"ready":false},
   "v_tower_roof":{"size":[6.2,4.2,6.2],"origin":"底面の中心。y=0 が地面","material":"slate_one","tris":5580,"desc":"塔屋の石板の四角錐の屋根。塔の胸壁の上（y=9.6）に。片側が抜けて骨が見える","col":[],"plat":[],"built":true,"file":"kit/v_tower_roof.bin","materials":["slate_one","timber_grey","stone","iron"],"bbox":[6.0,4.2,6.0],"ready":false},
   "v_mast_tower":{"size":[11,22.5,11],"origin":"底面の中心。y=0 が地面","material":"timber_tar","tris":13036,"desc":"村のどこからも見える見張り櫓。沈んだ船の帆柱を立て、綱で四方に張る。高さ22.5m。中ほど（y=6）に木組みの台と小屋、上（y=16）に見張り籠。梯子は柱に打った桟","col":[{"x":0,"z":0,"r":0.42,"h":22,"b":-3},{"x":-1.7,"z":-1.7,"r":0.16,"h":6,"b":-3},{"x":-1.7,"z":1.7,"r":0.16,"h":6,"b":-3},{"x":1.7,"z":-1.7,"r":0.16,"h":6,"b":-3},{"x":1.7,"z":1.7,"r":0.16,"h":6,"b":-3},{"x":4.56,"z":2.49,"r":0.3,"h":0.8,"b":-3},{"x":-0.93,"z":5.12,"r":0.3,"h":0.8,"b":-3},{"x":-4.66,"z":-2.3,"r":0.3,"h":0.8,"b":-3},{"x":0.97,"z":-5.11,"r":0.3,"h":0.8,"b":-3}],"plat":[{"x":0,"z":0,"a":0,"w":1.95,"l":1.95,"y0":6.05,"y1":6.05}],"light":[0,17.1,0],"built":true,"file":"kit/v_mast_tower.bin","materials":["timber_tar","timber_grey","iron","thatch","linen","dyed","bronze","scan:greyrock","scan:mossrock"],"bbox":[10.4,22.4,11.3],"ready":false}

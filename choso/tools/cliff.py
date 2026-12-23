@@ -54,6 +54,10 @@ class Cliff:
         g=gaussian_filter(s.hq,2.5); s.gz,s.gx=np.gradient(g,2.); s.sl=np.hypot(s.gx,s.gz); s.W=np.zeros((N,N))
         for x0,z0,x1,z1,t in AREAS:
             j,i=np.s_[(z0+H0)//2:(z1+H0)//2],np.s_[(x0+H0)//2:(x1+H0)//2]; S=s.sl[j,i]; w=np.clip((gaussian_filter(np.clip((S-t*.75)/(t*.5),0,1),1.2)-.15)/.6,0,1); s.W[j,i]=w*w*(3-2*w)*np.clip((s.gd[j,i]-.8)/3,0,1)
+    def zone(s):
+        m=np.zeros((s.N,s.N),bool)
+        for x0,z0,x1,z1,_ in AREAS: m[(z0+H0)//2:(z1+H0)//2,(x0+H0)//2:(x1+H0)//2]=1
+        return m
     def disc(s,m,x,z,r):
         j0,j1,i0,i1=[int(np.clip((v+H0)/2,0,s.N-1)) for v in(z-r,z+r+2,x-r,x+r+2)]; J,I=np.mgrid[j0:j1+1,i0:i1+1]; m[j0:j1+1,i0:i1+1]|=np.hypot(I*2-H0-x,J*2-H0-z)<=r
     def at(s,A,x,z,o=1): return map_coordinates(A,[(z+H0)/2,(x+H0)/2],order=o,mode='nearest')

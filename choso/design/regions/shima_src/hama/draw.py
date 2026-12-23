@@ -16,7 +16,7 @@ for v in range(-40,38,10): a=P(v,Z0); D.text((a[0]-10,a[1]-24),str(v),font=F(14)
 for v in range(180,256,10): a=P(X0,v); D.text((a[0]-40,a[1]-8),str(v),font=F(14),fill=(0,0,0))
 D.text((M,8),'目覚めの場所　平面図（L座標、上が北、等高線1m）　赤い線＝歩く筋',font=F(20),fill=(0,0,0))
 x=W+2*M; y=M
-for t in['歩く長さ（計算）',f'　船の中 {ub:.0f}m',f'　砂の壁の間 {uc-ub:.0f}m',f'　合わせて {uc:.0f}m','　歩き(1.6m/s) %.0f秒'%(uc/1.6),'　小走り(4.25m/s) %.0f秒'%(uc/4.25),'','砂の壁：足もとから6〜8m','稜線：海面から11m','船：長さ27m 幅7.6m','　右へ11度かしぐ']: D.text((x,y),t,font=F(17),fill=(0,0,0)); y+=27
+for t in['歩く長さ（計算）',f'　船の中 {ub:.0f}m',f'　砂の壁の間 {uc-ub:.0f}m',f'　合わせて {uc:.0f}m','　歩き(1.6m/s) %.0f秒'%(uc/1.6),'　小走り(4.25m/s) %.0f秒'%(uc/4.25),'','砂の壁：足もとから6〜8m','稜線：海面から11m','船：長さ27m 幅7.6m','　左（北）へ11度かしぐ']: D.text((x,y),t,font=F(17),fill=(0,0,0)); y+=27
 im.save(OUT+'/plan.png')
 # 歩く筋の断面
 P2=9; L_=u[-1]; im=Image.new('RGB',(int(L_*P2)+120,420),(244,240,230)); D=ImageDraw.Draw(im); y0=lambda v:330-v*14; tt=np.arange(0,L_,.25); qi=[int(np.searchsorted(u,t_)) for t_ in tt]; L1=[];

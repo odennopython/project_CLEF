@@ -10,7 +10,7 @@ X0,Z0,SX,SZ,ST=-46.,172.,84.,84.,.25; nx,nz=int(SX/ST)+1,int(SZ/ST)+1; xs=X0+np.
 def noise(sc,seed): r=np.random.default_rng(seed).normal(size=(nz,nx)); g=gaussian_filter(r,sc/ST,mode='reflect'); return g/g.std()
 S=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
 E0=gaussian_filter(wh(X,Z).astype(float),.8/ST); H=E0.copy()
-# 船：全長27m・幅7.6m。艫が西南の海、折れた舳先が東の砂へ。右へ11度かしぐ
+# 船：全長27m・幅7.6m。艫が西南の海、折れた舳先が東の砂へ。左（北）へ11度かしぐ
 SHIP=dict(x=-15.5,z=236.5,a=math.atan2(1,-.10),L=27.,W=7.6,H=6.4,keel=.2)   # a は舳先の向き（ほぼ東）
 fx,fz=math.sin(SHIP['a']),math.cos(SHIP['a']); BOWX,BOWZ=SHIP['x']+fx*13.5,SHIP['z']+fz*13.5
 # 歩く筋（x,z,高さ,幅）
