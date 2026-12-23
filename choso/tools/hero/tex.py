@@ -181,8 +181,8 @@ def export(K,R,name,OUT,var=None,tex=None):
     o=0; F=R['uv']; info={}; off=[]
     for d in K.p: off.append(o); o+=len(d['lq'])
     for lod in(0,1,2):
-        P=[];U=[];N=[];S=[];Wt=[];I=[];base=0
-        for d,of in zip(K.p,off):
+        P=[];U=[];N=[];S=[];Wt=[];I=[];base=0; prt={}
+        for d,of in sorted(zip(K.p,off),key=lambda x:x[0].get('part') or ''): # 切り替える部品は後ろへまとめる
             if var and d.get('var') and var not in d['var']: continue
             uvf=F[of:of+len(d['lq'])]; q=d['lq']; v=d['lv']; nn=weld_normals(v,q); W=weights(d,v)
             if lod and d.get('drop',9)<=lod: continue
@@ -198,11 +198,13 @@ def export(K,R,name,OUT,var=None,tex=None):
                 use=np.unique(Q); re=np.full(len(vi),-1); re[use]=np.arange(len(use)); Q=re[Q]; vi=vi[use]; uu=uu[use]
             p=v[vi]; w=W[vi]; w=w/np.maximum(w.sum(1,keepdims=True),1e-9); j=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,j,1); ww/=ww.sum(1,keepdims=True); w8=np.round(ww*255).astype(int); w8[:,0]+=255-w8.sum(1); j[w8==0]=0
             tr=split(p,Q)[0]; x=p[tr]; tr=tr[np.linalg.norm(np.cross(x[:,1]-x[:,0],x[:,2]-x[:,0]),axis=1)>1e-10]
+            if d.get('part'): x_=prt.setdefault(d['part'],[sum(len(t) for t in I)*3,0]); x_[1]+=len(tr)*3
             P.append(p);U.append(uu);N.append(nn[vi]);S.append(j);Wt.append(w8);I.append(tr+base); base+=len(p)
         P,U,N,S,Wt,I=[np.concatenate(x) for x in(P,U,N,S,Wt,I)]; n8=np.zeros((len(P),4),np.int8); n8[:,:3]=np.round(N*127); suf='' if lod==0 else f'_l{lod}'
         open(f'{OUT}/{name}{suf}.bin','wb').write(b''.join([P.astype('<f4').tobytes(),U.astype('<f4').tobytes(),n8.tobytes(),S.astype(np.uint8).tobytes(),Wt.astype(np.uint8).tobytes(),I.astype('<u4').tobytes()]))
         js=dict(verts=len(P),index=int(I.size),bones=BONES,joints={k:[round(float(x),5) for x in K.J[k]] for k in BONES}); 
         if lod or tex: js['tex']=tex or name
+        if prt: js['parts']=prt
         json.dump(js,open(f'{OUT}/{name}{suf}.json','w')); info[lod]=(len(P),len(I),os.path.getsize(f'{OUT}/{name}{suf}.bin')); print(name+suf,'verts',len(P),'tris',len(I),info[lod][2])
     return info
 def org_lod(d,uvf,W,ratio):

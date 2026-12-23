@@ -41,6 +41,6 @@ def main():
     acc=None
     for j in range(AA): # ずらして焼いた組を一つずつ重ね、平均する（粗さは二乗で）
         if j: R=get(j)
-        x=list(compose(K,R,mod.CFG,T)); x[1][...,1]**=2; del R; acc=x if acc is None else [p+q for p,q in zip(acc,x)]; del x
+        x=list(compose(K,R,getattr(K,'cfg',None) or mod.CFG,T)); x[1][...,1]**=2; del R; acc=x if acc is None else [p+q for p,q in zip(acc,x)]; del x
     col,orm,nr=[x/AA for x in acc]; orm[...,1]=np.sqrt(orm[...,1]); by=save(col,orm,nr,f'{OUT}/{name}',min(T,2048)); print(name,'質感',by,'byte'); say('書き出し')
 if __name__=='__main__': main()

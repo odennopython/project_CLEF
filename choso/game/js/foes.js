@@ -206,7 +206,7 @@ function beam(f, c, ctx) {
 }
 // ---------- 共通の頭 ----------
 function pick(f, L, ctx) {
-  const { P, near, angTo, wrap, T } = ctx, g = near(f, P) - f.r - P.r, bh = Math.abs(wrap(angTo(f, P) - f.face)) > 2.0; let o = L.filter(o => g >= o.near && g <= o.far && (!o.p || f.phase === o.p) && (!o.ok || o.ok(f)) && (o.q === 'behind' ? bh : o.q === 'round' || o.q === 'hop' || !bh || f.boss) && (o.q !== 'hop' || T - (f.hopT ?? -9) > 5) && (o.q !== 'beam' || T - (f.beamT ?? -99) > 24 && !(P.mark > T)) && (o.q !== 'marked' || P.mark > T) && (o.q !== 'tide' || T - (f.tideT ?? -99) > 20)); if (!o.length) return null;
+  const { P, near, angTo, wrap, T } = ctx, g = near(f, P) - f.r - P.r, bh = Math.abs(wrap(angTo(f, P) - f.face)) > 2.0; let o = L.filter(o => g >= o.near && g <= o.far && (!o.p || f.phase === o.p) && (!o.ok || o.ok(f)) && (o.q === 'behind' ? bh : o.q === 'round' || o.q === 'hop' || !bh || f.bt > 3 || f.boss) && (o.q !== 'hop' || T - (f.hopT ?? -9) > 5) && (o.q !== 'beam' || T - (f.beamT ?? -99) > 24 && !(P.mark > T)) && (o.q !== 'marked' || P.mark > T) && (o.q !== 'tide' || T - (f.tideT ?? -99) > 20)); if (!o.length) return null;
   const nw = o.filter(x => x.c.join() !== f.last); if (nw.length && L.length > 2) o = nw; // 同じ技は続けない。ただし、それしか出せない時は続ける（背に居座られて黙らない）
   let r = Math.random() * o.reduce((s, x) => s + x.w, 0); for (const x of o) if ((r -= x.w) <= 0) { f.last = x.c.join(); f.rq = x.q; f.rfa = x.fa; if (x.q === 'hop') f.hopT = T; if (x.q === 'beam') f.beamT = T; return x.c; } return null;
 }
@@ -223,8 +223,9 @@ function calm(f, dt, ctx) { // 戻る・見回る
   const { T } = ctx, go = (x, z, sp) => { const hx = x - f.pos.x, hz = z - f.pos.z, l = Math.hypot(hx, hz); if (l < .8) return null; f.turn(Math.atan2(hx, hz), 3.5, dt); return [hx / l * sp, hz / l * sp]; };
   if (f.back) { const r = go(f.home.x, f.home.z, 1.9 * Math.sqrt(f.sc)); if (r) return r; f.back = 0; f.hp = f.max; } if (f.path?.length) { const p = f.path[f.pi ??= 0], r = go(p[0], p[1], 1.1 * Math.sqrt(f.sc)); if (r) return r; f.pi = (f.pi + 1) % f.path.length; } f.face += Math.sin(T * .35 + f.ph0) * .12 * dt; return [0, 0];
 }
+// 背に居座られたら（1.4秒）、足を踏み替えて速く振り向く
 function space(f, dt, ctx, o) { // 間合いの取り方。lo..hi に入ろうとし、入ったら回り込む
-  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P); f.turn(a, f.tr, dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : o.walk, si = d < o.hi + 3 ? o.side * f.or : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
+  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P); f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : o.walk, si = d < o.hi + 3 ? o.side * f.or : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
 }
 function finish(f, dt, ctx, vx, vz) {
   const { near, T } = ctx; for (const o of ctx.foes) if (o !== f && !o.dead && !o.under) { const q = near(f, o), m = f.r + o.r + .2; if (q < m && q > .01) { vx += (f.pos.x - o.pos.x) / q * 1.4; vz += (f.pos.z - o.pos.z) / q * 1.4; } }
@@ -235,7 +236,7 @@ function finish(f, dt, ctx, vx, vz) {
 }
 function brain(f, dt, ctx, o) {
   if (!gate(f, ctx)) return; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
-  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && busyFoes(f, ctx) < 2) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
+  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && busyFoes(f, ctx) < 2) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
   finish(f, dt, ctx, ...r);
 }
 const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.4 * f.sc), ctx.P.pos.clone().setY(ctx.P.pos.y + 1.2), .08) > .96;

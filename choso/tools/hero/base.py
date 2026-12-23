@@ -54,7 +54,7 @@ def wrap(m,Lk,Cn,rho,wind=1):
     for L in Lk:
         a=P[-1]; v=np.array(Cn)-a; D=np.linalg.norm(v); rr=min(rho,D*.999); al=np.arcsin(rr/D); b=np.arctan2(v[1],v[0])-al*wind; P.append(a+L*np.array([np.cos(b),np.sin(b)]))
     return P
-def pose_body(grip=(.018,.018),lv=2,thick=.0085,C2off=(.013,.0205),slim=0.):
+def pose_body(grip=(.018,.018),lv=2,thick=.0085,C2off=(.013,.0205),slim=0.,pinch=''):
     """→ v,q,uv,fs,W(頂点×骨),骨名,J。grip は (右,左) の柄の太さ（手袋の厚み込み）"""
     d=np.load(C+f'body{lv}.npz'); v=d['v'].astype(float); b0=np.load(C+'body0.npz')['v']; cx=(b0[:,0].min()+b0[:,0].max())/2; v[:,0]-=cx
     A=src(); J=rig(); W,names=np.load(C+f'bw{lv}.npy').astype(float),list(np.load(C+'bwn.npy')); T={}
@@ -73,12 +73,23 @@ def pose_body(grip=(.018,.018),lv=2,thick=.0085,C2off=(.013,.0205),slim=0.):
         for f in FN:
             q=[A[f'{f}{i}{n}'] for i in range(4)]; m=Mh@q[0]+th; Lk=[np.linalg.norm(q[i+1]-q[i])*S for i in range(3)]; zf=np.dot(m,Z); P2=wrap(px(m),Lk,(0,0),g+thick*(.92 if f=='little' else 1),1); sp={'index':.004,'middle':.001,'ring':-.002,'little':-.0075}[f]
             P3=[G+hd*u[0]+p*u[1]+Z*(zf-np.dot(G,Z)-sp*i*1.4) for i,u in enumerate(P2)]
+            if n in pinch:
+                a=0.; P3=[m]; bn={'index':(.50,.95,.42),'middle':(.78,1.05,.55),'ring':(.98,1.12,.60),'little':(1.10,1.05,.55)}[f]; fan={'index':.05,'middle':.0,'ring':-.05,'little':-.12}[f]
+                for i in range(3): a+=bn[i]; P3.append(P3[-1]+Lk[i]*nz(hd*np.cos(a)+p*np.sin(a)+Z*fan))
             for i in range(3): seg(f'{f}{i}{n}',q[i],q[i+1],sidA,P3[i],P3[i+1],Z)
             K[f+n]=P3
         # 親指：柄の手前側から人差し指・中指の上へ
         q=[A[f'thumb{i}{n}'] for i in range(4)]; c=Mh@q[0]+th; Lk=[np.linalg.norm(q[i+1]-q[i])*S for i in range(3)]; rt=g+.0105
         t1=G+Z*(.036)+p*(rt*.55)-hd*(rt*.95); t1=c+nz(t1-c)*Lk[0]; t2=G+Z*(.031)+p*(rt*1.32)+hd*(rt*.10); t2=t1+nz(t2-t1)*Lk[1]; t3=G+Z*.017+p*(rt*1.05+.007)+hd*(rt*1.25); t3=t2+nz(t3-t2)*Lk[2]; P3=[c,t1,t2,t3]; bend=np.cross(q[2]-q[1],q[3]-q[2]); bend=bend if np.linalg.norm(bend)>1e-6 else sidA
         nrA=nz(np.cross(q[3]-q[1],A['index0'+n]-q[0])); nrB=nz(np.cross(t3-t1,G+hd*rt-Z*.02-c))
+        if n in pinch: # 親指の先を人差し指の腹へ（関節列を両端から詰める）
+            it=K['index'+n]; dt=nz(it[3]-it[2]); pad=nz(np.cross(Z,dt)); pad=pad if np.dot(pad,w-it[3])>0 else -pad; tg=it[3]-dt*.007+pad*.0185-Z*.002; X_=[c,t1,t2,t3]
+            for _ in range(30):
+                X_[3]=tg
+                for i in(2,1): X_[i]=X_[i+1]+nz(X_[i]-X_[i+1])*Lk[i]
+                X_[0]=c
+                for i in(0,1,2): X_[i+1]=X_[i]+nz(X_[i+1]-X_[i])*Lk[i]
+            P3=X_; _,t1,t2,t3=X_; K['pinch'+n]=(it[3]-dt*.007+pad*.0092,dt,pad)
         for i in range(3): seg(f'thumb{i}{n}',q[i],q[i+1],nrA,P3[i],P3[i+1],nrB)
         K['thumb'+n]=P3; K['wrist'+n]=w; K['grip'+n]=G; K['hd'+n]=hd; K['palm'+n]=p
         e1A=A['shin'+n]-A['thigh'+n]; fA=A['toe'+n]-A['foot'+n]; fA=fA*V(1,0,1); fB=V(s*.03,0,1)

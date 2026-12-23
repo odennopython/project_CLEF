@@ -1,7 +1,7 @@
 // 漁師の父（docs/27-core.md §8）。最初の一人。
 // 事の芯：戸を三つ打つと、4.2秒後に内側から三つ返る。父は待ち切れず次の釘を拾うので、一度も聞いていない。返事はいつも本当に鳴っている。
 //   父が聞くのは「返事が鳴った時に、耳が戸へ向いている」時だけ。聞かせる筋書きは無い。釘が無くなれば待つしかなくなり、遊び手が戸を叩けば何の音かと止まる。どちらも結果として耳が間に合う。
-// 拠点の foes：{ k:'mura_chichi', x, z, a, who:{ id:'mura_chichi', see, who, name }, job:{ at:[釘の x, z, 戸へ向く向き], pile:[x, z]?, inside:戸口から膝をつく所までの m（既定1.5） } }
+// 拠点の foes：{ k:'mura_chichi', x, z, a, who:{ id:'mura_chichi', see, who, name }, job:{ at:[釘の x, z, 戸へ向く向き], pile:[x, z]?, inside:戸口から膝をつく所までの m（既定1.5）, yard:潮が満ちる庭の半分の幅 m（既定2.6。広すぎると、庭の外の低い所で水の板が宙に浮く） } }
 // 戸：拠点の gates に { id, x, z, a, w, open:'laid:mura_chichi' }。葬ると開く
 // game.js へ：触れる物は ctx.uses に { x, z, r, s, ok(), f() } で並ぶ（near1 から見る）
 import { THREE } from './engine.js';
@@ -53,6 +53,7 @@ export function install(E) {
     // 何の音か、と全身が止まる。振っている一撃は止まらない
     if (f.hark > T && !(c?.hit && f.t < c.hit[1]) && f.cn !== 'cj_hark') { f.comb = []; f.aggro = 0; f.sus = 0; f.play('cj_hark'); }
     if (f.cn === 'cj_hark') { gate(f, ctx, 130); f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 4, dt); if (f.t > 6.9 && near(f, P) < 9) f.aggro = 1; finish(f, dt, ctx, 0, 0); return true; }
+    if (f.back || f.aggro && near(f, P) > 17) { f.back = 0; f.aggro = 0; f.sus = 0; f.home_ = 1; J.step = null; J.calm = 1; }
     if (!f.aggro) { if (f.fin) { f.fin = 0; f.st = J.K.stand; } return false; } // 仕事と、気づくまでは住人と同じ
     f.fin = 1; const dp = Math.hypot(P.pos.x - D.x, P.pos.z - D.z); f.atDoor = f.lockDoor || (dp < 1.6 && Math.abs(wrap(Math.atan2(P.pos.x - D.x, P.pos.z - D.z) - (D.a + Math.PI))) < 1.5) ? 1 : 0;
     if (!f.ph2 && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('cj_crack'); }
@@ -68,7 +69,7 @@ export function install(E) {
   function forage(f, dt, ctx) {
     const q = D.pile, ex = q.n ? [q.x, q.z] : [f.J.home[0], f.J.home[1]], x = ex[0] - f.pos.x, z = ex[1] - f.pos.z, l = Math.hypot(x, z), near_ = q.n ? .62 : .35; if (!gate(f, ctx)) return true;
     if (l > near_ && (f.fg = (f.fg ?? 0) + dt) < 6) { f.turn(Math.atan2(x, z), 6, dt); finish(f, dt, ctx, x / l * 3.0, z / l * 3.0); return true; } f.fg = 0;
-    if (q.n) { f.play('cj_pick'); f.mouth = 3; f.took = 0; } else { f.mouth = 1; f.aggro = 0; f.sus = 0; f.numb = ctx.T + 14; f.lost0 = 0; f.J.step = null; f.home_ = 1; f.J.seek = 1; } // 襲うのをやめ、床を探し、戸の前で待つ
+    if (q.n) { f.play('cj_pick'); f.mouth = 3; f.took = 0; } else { f.mouth = 1; f.aggro = 0; f.sus = 0; f.numb = ctx.T + 16; f.J.calm = 1; f.lost0 = 0; f.J.step = null; f.home_ = 1; f.J.seek = 1; } // 襲うのをやめ、床を探し、戸の前で待つ
     finish(f, dt, ctx, 0, 0); return true;
   }
   // 聞いた後：もう誰も襲わない
@@ -80,7 +81,7 @@ export function install(E) {
     finish(f, dt, ctx, ...(r ?? [0, 0])); return true;
   }
   // 潮が庭まで来る。15秒以内。操作も視点も奪わない
-  function tide(dt, ctx) { const q = D.tide, W = ctx.W, f = D.f; q.t += dt; if (!q.on) { q.on = 1; W.setPool?.({ x: D.x - D.F.x * 1.5, z: D.z - D.F.z * 1.5, w: 9, l: 9, y: D.y }); W.poolTo = D.y + .16; play(ctx, 'amb/tide_rise', D.p.clone(), { dB: 2 }); } if (q.t > 5.5 && !f.dead) { f.laid = 1; f.dead = 1; f.dt = 0; f.hp = 0; play(ctx, 'water/wave', D.p.clone(), { dB: 0 }); if (ctx.lock === f) ctx.unlock?.(); } if (q.t > 10.5 && !q.off) { q.off = 1; W.poolTo = -99; play(ctx, 'amb/tide_fall', D.p.clone(), { dB: 0 }); } if (q.t > 14) D.tide = null; }
+  function tide(dt, ctx) { const q = D.tide, W = ctx.W, f = D.f; q.t += dt; if (!q.on) { q.on = 1; if (W.callSea) W.callSea(D.y + .32); else { W.setPool?.({ x: D.x - D.F.x * 1.2, z: D.z - D.F.z * 1.2, w: f.J.yard ?? 2.6, l: f.J.yard ?? 2.6, y: D.y }); W.poolTo = D.y + .16; } play(ctx, 'amb/tide_rise', D.p.clone(), { dB: 2 }); } if (q.t > 4.4 && !f.dead) { f.laid = 1; f.dead = 1; f.dt = 0; f.hp = 0; play(ctx, 'water/wave', D.p.clone(), { dB: 0 }); if (ctx.lock === f) ctx.unlock?.(); } if (q.t > 8.2 && !q.off) { q.off = 1; W.poolTo = -99; play(ctx, 'amb/tide_fall', D.p.clone(), { dB: 0 }); } if (q.t > 11) D.tide = null; }
 
   FOES[ID] = { ready: () => FOES.resident.ready(), load: () => FOES.resident.load(), state: 'candidate',
     make(ctx, d) {

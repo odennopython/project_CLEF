@@ -1,7 +1,7 @@
 """雑兵：溺れた徴募兵。実物の頭骨に貼り付いた肌、鍋兜、綿入れの胴衣、切れた舫い綱、藤壺と海藻。"""
 from armor import *
 from forms import *
-from player import cols, skirt_grid, skirt_w2 as skirt_w, cloth_disp, base_layer, sph, C0, head_r
+from player import cols, skirt_grid, skirt_w2 as skirt_w, with_skirt, cloth_disp, base_layer, sph, C0, head_r
 import player
 ST=dict(pad=.012,roll=.0028,etch=[.008],lames=4,seed=57,big=.92,flute=0)
 CFG=dict(rust=.86,tarn=1.,salt=.25,saltk=.45,wet=.9,water=.55,wool=np.array([.046,.055,.048],np.float32),woolf=np.array([.088,.092,.078],np.float32),linen=np.array([.105,.096,.070],np.float32),linenf=np.array([.165,.155,.125],np.float32),quilt=np.array([.085,.076,.056],np.float32))
@@ -103,7 +103,7 @@ def build():
     leg=G[:,[B(x+s) for x in('thigh','shin','foot','toe') for s in 'LR']].sum(1); th=np.full(len(sv),.0065)
     for n in 'LR':
         t,f=T['leg'+n].at(sv); s=(sv[:,0]>0)==(n=='L'); kn=T['leg'+n].at(J['shin'+n])[0][0]; band=((t*T['leg'+n].L/.046+f/(2*np.pi)*(1 if n=='L' else -1))%1); th=np.where(s&(t>kn+.05),.0052+.0055*(1-band)+.0008*fbm(sv,60,2,9),np.where(s,.0062+.0045*np.sin(sv[:,1]*62+3*np.cos(f)+2*noise(sv,11,2))*g(t-kn,.10)+.0022*fbm(sv,18,3,4),th))
-    k=(sv[:,1]<1.01)&(sv[:,1]>.078)&~((sv[:,2]>.035)&(sv[:,1]<.13))&(arm<.3)&(leg+G[:,B('hips')]>.5)&(G[:,[B('toeL'),B('toeR')]].sum(1)<.3); x,qq,i=sub(sv+nr*th[:,None],qb,k); organic(K,'hose','quilt',x,qq,1300,G[i],angle=1.25,dens=.95); K.last()['hm'][:]=np.where(x[qq].mean(1)[:,1]<.48,M['linen'],M['quilt'])
+    k=(sv[:,1]<1.01)&(sv[:,1]>.078)&~((sv[:,2]>.035)&(sv[:,1]<.13))&(arm<.3)&(leg+G[:,B('hips')]>.5)&(G[:,[B('toeL'),B('toeR')]].sum(1)<.3); x,qq,i=sub(sv+nr*th[:,None],qb,k); organic(K,'hose','quilt',x,qq,1300,with_skirt(x,G[i]),angle=1.25,dens=.95); K.last()['hm'][:]=np.where(x[qq].mean(1)[:,1]<.48,M['linen'],M['quilt'])
     return b,K,T
 def cloths(b,K,T):
     J=b['J']; K.var='ab'; ropes(b,K,T); K.var=None

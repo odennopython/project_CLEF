@@ -74,6 +74,9 @@ def hood_grid(b,off=.030,nu=112,nv=84,open_=(.074,.118),full=1.10,hem=1.415,seed
     for i in range(nu//2): G[-1,i]=G[-1,nu-1-i]=(G[-1,i]+G[-1,nu-1-i])/2
     return G,sew,v,u
 skirt_w2=lambda P:skirt_w(P,1.03,.90,(.40,.20,.30),.035)
+def with_skirt(x,G,f=None):
+    """腿の付け根では、下の脚衣を裾と同じ重みで動かす（脚を上げた時に布を突き抜けない）"""
+    a=ss(.62,.80,x[:,1])[:,None]*ss(1.04,1.0,x[:,1])[:,None]; return G*(1-a)+(f or skirt_w2)(x)*a
 def star(G,v0=.50,sg=.15,c=(0,1.690,-.012)):
     """頭巾の後ろ半分の折れ込みを消す：頭の中心からの距離を、方向の近い点どうしで均す。縫い目が終わる後頭の真ん中に強く、ほかは襞を残すため弱く（顔の縁と襟は触らない）"""
     nv,nu=G.shape[:2]; v=np.linspace(0,1,nv)[:,None]; c=np.array(c); w=ss(v0,v0+.10,v)*ss(.045,-.015,G[...,2])*(.18+.82*ss(.075,.030,np.abs(G[...,0]))*ss(1.76,1.72,G[...,1])); X=G-c

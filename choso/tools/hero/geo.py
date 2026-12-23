@@ -3,7 +3,7 @@ import numpy as np, hashlib, os
 from scipy.ndimage import map_coordinates, gaussian_filter1d, gaussian_filter
 from scipy.spatial import ConvexHull, cKDTree
 from base import *
-MATS=['steel','brass','leather','wool','linen','skin','bone','mail','barnacle','coral','rope','weed','dark','sole','brocade','teeth','quilt','boot','hair','wood','eye']
+MATS=['steel','brass','leather','wool','linen','skin','bone','mail','barnacle','coral','rope','weed','dark','sole','brocade','teeth','quilt','boot','hair','wood','eye','flesh','eyeball','crust']
 M={n:i for i,n in enumerate(MATS)}
 D2=np.pi/180
 RES=float(os.environ.get('CHOSO_RES','1'))  # 下書きのときは大きくして高密度側を粗くする
