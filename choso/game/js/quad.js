@@ -1,5 +1,5 @@
 // 四足：馬と猟犬。足は地面に置いた場所から動かさず、関節は逆運動学で求める。歩様は速さから連続に決まる
-import { THREE } from './engine.js';
+import { THREE, loadTex } from './engine.js';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, TAU = PI * 2, v = (x, y, z) => new V3(x, y, z), cl = (x, a, b) => x < a ? a : x > b ? b : x, fr = x => x - Math.floor(x), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dmp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const tab = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
 // 足の順：左後・左前・右後・右前（LH LF RH RF）。値は「着地の時刻（歩幅の中の割合）」。左手前
@@ -13,7 +13,7 @@ const tex = (u, c, rep) => new THREE.TextureLoader().loadAsync(`assets/chars/${u
 /** 体（一体ごとの絵）＋馬具・毛束・被毛（全頭で共有） */
 export async function loadQuad(n) {
   if (assets[n]) return; shared ??= Promise.all([tex('tack_color', 1, 1), tex('tack_orm', 0, 1), tex('tack_normal', 0, 1), tex('quad_hair', 1), tex('quad_coat', 0, 2)]);
-  const [j, b, S, c, r, nn] = await Promise.all([fetch(`assets/chars/${n}.json`).then(r => r.json()), fetch(`assets/chars/${n}.bin`).then(r => r.arrayBuffer()), shared, tex(n + '_color', 1), tex(n + '_orm'), tex(n + '_normal')]); const N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const at = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
+  const [j, b, S, c, r, nn] = await Promise.all([fetch(`assets/chars/${n}.json`).then(r => r.json()), fetch(`assets/chars/${n}.bin`).then(r => r.arrayBuffer()), shared, loadTex(`assets/chars/${n}_color.webp`, 'c'), loadTex(`assets/chars/${n}_orm.webp`, 'l'), loadTex(`assets/chars/${n}_normal.webp`, 'n')]); const N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const at = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
   at(Float32Array, 'position', 3); at(Float32Array, 'uv', 2); at(Int8Array, 'normal', 4, true); at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); at(Uint8Array, 'tk', 4, true); g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, o, j.index), 1)); let q = 0; j.groups.forEach((c, i) => { g.addGroup(q, c, i); q += c; });
   assets[n] = { j, g, c, r, nn, tack: S.slice(0, 3), hair: S[3], coat: S[4] };
 }

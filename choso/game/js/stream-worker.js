@@ -1,9 +1,10 @@
 // 世界の大きな数値を、画面を止めずに展開する。主スレッドへは配列を譲り渡す
+importScripts('./net.js');
 const N = 2561, get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); };
 let go; const gate = new Promise(r => go = r);
 onmessage = async ({ data: { base, go: g0 } }) => { if (g0) return go();
   try {
-    const far = gate.then(() => get(base + 'hlod.bin')).then(b => [b], () => []), gis = [0, 1, 2, 3, 4].map(async i => { const r = await fetch(`${base}gi${i}.webp`); if (!r.ok) throw Error('gi' + i); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }); const [hb, gb, rb, sb, ib, fb] = await Promise.all([...['height', 'ground', 'region', 'shade', 'inst'].map(n => get(base + n + '.bin')), get(base + 'fine.bin').catch(() => new Uint8Array(4))]); const n2 = N * N;
+    const far = gate.then(() => get(base + 'hlod.bin')).then(b => [b], () => []), gis = [0, 1, 2, 3, 4].map(async i => { const r = await fetch(`${base}gi${i}.webp`); if (!r.ok) throw Error('gi' + i); return r.blob(); }); const [hb, gb, rb, sb, ib, fb] = await Promise.all([...['height', 'ground', 'region', 'shade', 'inst'].map(n => get(base + n + '.bin')), get(base + 'fine.bin').catch(() => new Uint8Array(4))]); const n2 = N * N;
     // 高さ：平面予測を戻す
     const H = new Uint16Array(n2); for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { const z = hb[k] | hb[k + n2] << 8, d = (z >>> 1) ^ -(z & 1); H[k] = d + (i ? H[k - 1] : 0) + (j ? H[k - N] : 0) - (i && j ? H[k - N - 1] : 0); }
     // 四分木の最低と最高（葉64m）
@@ -24,7 +25,8 @@ onmessage = async ({ data: { base, go: g0 } }) => { if (g0) return go();
     const m2 = M * M, S = new Uint16Array(m2 * 4); for (let j = 0, k = 0; j < M; j++) { let v = 0; for (let i = 0; i < M; i++, k++) { v = v + (sb[k] | sb[k + m2] << 8) & 65535; const w = Math.min(65535, v + (sb[k + 2 * m2] | sb[k + 3 * m2] << 8)); S[k * 4] = half[v]; S[k * 4 + 1] = half[w]; S[k * 4 + 2] = half[H[j * 2 * N + i * 2]]; } }
     // 空の見え方と照り返し：行ごとの差を戻し、6層の RGBA へ
     const L = new Uint8Array(m2 * 24), W = 1296, O = [0, 1, 3, 4].flatMap(l => [0, 1, 2, 3].map(c => l * m2 * 4 + c)).concat([2, 5].flatMap(l => [0, 1].map(c => l * m2 * 4 + c)));
-    for (let i = 0; i < 5; i++) { const b = await gis[i], c = new OffscreenCanvas(W * 2, W * 2).getContext('2d', { willReadFrequently: true }); c.drawImage(b, 0, 0); b.close(); const d = c.getImageData(0, 0, W * 2, W * 2).data; for (let q = 0; q < 4; q++) { const o = O[i * 4 + q]; for (let j = 0, k = o; j < M; j++) for (let x = 0, s = (((q >> 1) * W + j) * W * 2 + (q & 1) * W) * 4 + 1; x < M; x++, k += 4, s += 4) L[k] = d[s]; } }
+    /* 絵は一枚ずつ開いて、帯ごとに読む（5枚を同時に開くと 400MB の山になり、iPhone が頁ごと落ちる） */ const BH = 162, cv = new OffscreenCanvas(W * 2, BH), c = cv.getContext('2d', { willReadFrequently: true });
+    for (let i = 0; i < 5; i++) { const b = await createImageBitmap(await gis[i], { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); gis[i] = null; for (let y0 = 0; y0 < W * 2; y0 += BH) { c.globalCompositeOperation = 'copy'; c.drawImage(b, 0, y0, W * 2, BH, 0, 0, W * 2, BH); const d = c.getImageData(0, 0, W * 2, BH).data; for (let y = 0; y < BH; y++) { const Y = y0 + y, h = Y >= W ? 1 : 0, j = Y - h * W; if (j >= M) continue; for (let v = 0; v < 2; v++) { const o = O[i * 4 + h * 2 + v]; for (let x = 0, k = o + j * M * 4, s = (y * W * 2 + v * W) * 4 + 1; x < M; x++, k += 4, s += 4) L[k] = d[s]; } } } b.close(); }
     const out = { H, Q, g, path, A, B, S, L, inst: ib.buffer, F }; // 土地の量（tools/eco.py）：水・塩・土・人・日・風の順に 1281² ずつ。GPU へは1枚目 水塩土人、2枚目 葬りで抜けた割合・日・風
     const eco = get(base + 'eco.bin').then(e => { const a = new Uint8Array(m2 * 8); for (let k = 0, o = 0; k < m2; k++, o += 4) { for (let c = 0; c < 4; c++) a[o + c] = e[c * m2 + k]; a[m2 * 4 + o + 1] = e[4 * m2 + k]; a[m2 * 4 + o + 2] = e[5 * m2 + k]; } postMessage({ eco: e.buffer, ecoT: a.buffer }, [e.buffer, a.buffer]); }, () => postMessage({ eco: null }));
     postMessage(out, [F.H.buffer, F.G.buffer, F.M.buffer, F.I.buffer, H.buffer, g.buffer, path.buffer, A.buffer, B.buffer, S.buffer, L.buffer, ib.buffer, ...Q.flatMap(q => [q.mn.buffer, q.mx.buffer])]);

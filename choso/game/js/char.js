@@ -1,5 +1,5 @@
 // 人物：骨・姿勢・逆運動学・布。姿勢は「手と足と刃の位置」で書き、関節は計算で求める
-import { THREE, SUN } from './engine.js';
+import { THREE, SUN, loadTex } from './engine.js';
 export const BAYER = 'const int BM[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float bayer(vec2 p){ ivec2 q=ivec2(p)&3; return (float(BM[q.y*4+q.x])+.5)/16.; }';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, v = () => new V3(), q = () => new Q();
 export const K = ['hx', 'hy', 'hz', 'yaw', 'tw', 'ln', 'sd', 'Rx', 'Ry', 'Rz', 'Bx', 'By', 'Bz', 'Lx', 'Ly', 'Lz', 'two', 'lx', 'ly', 'lz', 'lp', 'rx', 'ry', 'rz', 'rp', 'hh', 'hp', 'roll'];
@@ -30,7 +30,7 @@ export async function loadChar(n) {
     const q = new Uint16Array(b, 0, N * 4), p = new Float32Array(N * 3); o = N * 8; for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) p[i * 3 + c] = j.lo[c] + q[i * 4 + c] / 65535 * j.sz[c]; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); at(Uint16Array, 'uv', 2, true); at(Int8Array, 'normal', 4, true); g.setAttribute('aDet', g.attributes.normal); await (detTex.value ??= new THREE.TextureLoader().loadAsync('assets/chars/detail.webp').then(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.colorSpace = THREE.NoColorSpace; return detTex.value = x; }));
   } else { at(Float32Array, 'position', 3); at(Float32Array, 'uv', 2); at(Int8Array, 'normal', 4, true); }
   at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(new (j.fmt === 2 ? Uint16Array : Uint32Array)(b, o, j.index), 1));
-  const L = (k, c) => new THREE.TextureLoader().loadAsync(`assets/chars/${j.tex ?? n}_${k}.webp`).then(t => { t.flipY = true; t.anisotropy = 4; t.colorSpace = c ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }); const [c, r, nn] = await Promise.all([L('color', 1), L('orm'), L('normal')]); assets[n] = { j, g, c, r, nn };
+  const L = (k, t) => loadTex(`assets/chars/${j.tex ?? n}_${k}.webp`, t); const [c, r, nn] = await Promise.all([L('color', 'c'), L('orm', 'l'), L('normal', 'n')]); assets[n] = { j, g, c, r, nn };
 }
 export class Body {
   constructor(name, scene, R, scale = 1, tint = 1) {

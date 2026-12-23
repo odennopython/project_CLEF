@@ -41,7 +41,7 @@ export class World {
     this._inside(D); this._ponds(D); this.t = new Terrain(R, D, I.origin); this.H = D.H; this.part = k => env[k] ?? env[FALL[k]];
     this.tiles = new Tiles(D, this.grid); for (const T of this.tiles.tiles) { T.K = [...new Set(T.B.map(b => b.k))]; for (const b of T.B) { b.T = T; b.hl = !HNAT.test(I.kinds[b.k]) && !b.tide; } }
     this.cells = new Cells(this); this.ones = new Cells(this, 1); this.rocks = new Rocks(this); this._mid(); this.mid.scene.add(this.t.shadowMesh, this.cells.mid, this.ones.mid); this.pools = I.kinds.map((k, i) => Object.assign(new Pool(this, k), { k: i, small: this.cells.small[i] || this.ones.big[i], one: this.ones.big[i] }));
-    this._eco(D); this.far = []; this.sup = []; this.farGo = () => D.far().then(b => b && this._hlod(b)); this._water(); this.flora = new Flora(this); this.litter = new Litter(this); this._mist(); this._places(); this.life = new Life(this);
+    this._eco(D); D.L = D.g = D.S = D.inst = null; if (D.F) D.F.G = null; /* GPU へ送り終えた物は手放す（計 80MB あまり） */ this.far = []; this.sup = []; this.farGo = () => D.far?.().then(b => { D.far = null; return b && this._hlod(b); }); this._water(); this.flora = new Flora(this); this.litter = new Litter(this); this._mist(); this._places(); this.life = new Life(this);
   }
   kmat(k) { const d = this.idx.materials[k]; return this.kmats[k] ??= d?.uvtex ? uvMat(d) : d ? triMat(d.tex ?? k, d.scale ?? .4, { bump: d.bump, metal: d.metal, tint: d.tint }) : triMat(k, .4); }
   matOf(e, n) { if (!e.kit) return n === 'tree' ? this.mats.treewood : this.mats[e.mat] ?? this.mats.rock; return this.kitM ??= kitMat(); }
@@ -50,7 +50,7 @@ export class World {
   // ---- 土地の量と塩。W.eco は [水, 塩, 土, 人, 日, 風]（各 1281²、0〜255）が届く約束
   _eco(D) {
     this.graves = new Map(); this.buN = 0; const mk = (a, w) => { const t = new THREE.DataArrayTexture(a, w, w, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.onUpdate = () => { t.onUpdate = null; t.image = { width: w, height: w, depth: 2, data: null }; t.source.dataReady = false; if (w > 1) for (const b of this.graves.values()) this._ring(b); }; t.needsUpdate = true; return t; }; G.uEco.value = mk(new Uint8Array([102, 102, 128, 0, 0, 160, 128, 0]), 1);
-    this.eco = Promise.resolve(D.eco).then(e => { if (!e) return null; const n = 1281 * 1281, a = new Uint8Array(e.eco); this.ecoA = [0, 1, 2, 3, 4, 5].map(i => a.subarray(i * n, (i + 1) * n)); G.uEco.value = mk(new Uint8Array(e.ecoT), 1281); this.ecoSee = 1; return this.ecoA; });
+    this.eco = Promise.resolve(D.eco).then(e => { if (!e) return null; const n = 1281 * 1281, a = new Uint8Array(e.eco); this.ecoA = [0, 1, 2, 3, 4, 5].map(i => a.subarray(i * n, (i + 1) * n)); G.uEco.value = mk(new Uint8Array(e.ecoT), 1281); e.ecoT = null; this.ecoSee = 1; return this.ecoA; });
   }
   // 葬った所。同じ id で呼び直すと上書き。r 半径(m)、k 抜けた割合 0〜1
   bury(id, x, z, r, k = 1) { const o = this.graves.get(id); if (o && o[0] === x && o[1] === z && Math.abs(o[2] - r) < .02 && Math.abs(o[3] - k) < .004) return; const b = [x, z, r, clamp(k, 0, 1)]; this.graves.set(id, b); this.buN++; this.lbu = undefined; if (this.ecoA) this._ring(b, o?.[2]); }

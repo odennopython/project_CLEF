@@ -3,6 +3,7 @@
 # 使っていない武具庫（arsenal）は入れない。写した後に、足りないファイルが無いかを必ず確かめる
 set -e; cd "$(dirname "$0")/.."; O=${1:?出力先}; mkdir -p "$O"
 rsync -a --delete --exclude .git --exclude README.md --exclude assets/arsenal game/ "$O"/ 2>/dev/null || { find "$O" -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md -exec rm -rf {} +; tar cf - -C game --exclude=./assets/arsenal . | tar xf - -C "$O"; }
+(cd "$O" && find assets -name "*.webp" -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-16) > "$O/assets/tex.ver"   # 端末に残した圧縮済みの絵が、まだ使えるかを見分ける札
 touch "$O/.nojekyll"
 sed -i '0,/<html/s/<html/<html data-trial/' "$O/index.html"; grep -q 'data-trial' "$O/index.html" || { echo "体験版の印を付けられない" >&2; exit 1; }
 [ -f "$O/README.md" ] || cat > "$O/README.md" <<'R'

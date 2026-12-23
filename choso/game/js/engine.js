@@ -4,7 +4,7 @@ import { Crowd } from './crowd.js';
 export { THREE };
 // 絵の展開を描画の外で済ませる。素の読み込みは、初めて画面に出た瞬間に展開が走り、敵が現れるたびに止まる（16枚で 0.3 秒）
 { const P = THREE.TextureLoader.prototype, old = P.load; if (typeof createImageBitmap === 'function') P.load = function (url, ok, pg, bad) {
-  const t = new THREE.Texture(), M = this.manager, u = M.resolveURL((this.path || '') + url), put = im => { t.image = im; t.needsUpdate = true; ok?.(t); }; M.itemStart(u);
+  const t = new THREE.Texture(), M = this.manager, u = M.resolveURL((this.path || '') + url), put = im => { t.image = im; t.needsUpdate = true; if (im.close) t.onUpdate = () => { t.onUpdate = null; t.image = { width: im.width, height: im.height }; t.source.dataReady = false; im.close(); }; ok?.(t); }; M.itemStart(u);
   fetch(u).then(r => { if (!r.ok) throw Error(u + ' ' + r.status); return r.blob(); }).then(b => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(put, () => old.call(this, url, q => put(q.image), pg, bad)).finally(() => M.itemEnd(u)); return t; }; }
 export const SUN = new THREE.Vector3(.656, .375, -.656).normalize();
 const V = v => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
@@ -224,14 +224,16 @@ export function tex(url, srgb, aniso = 4) { if (cache[url]) return cache[url]; l
 export const LAYERS = Object.fromEntries(['mud', 'turf', 'rock', 'masonry', 'cobble', 'salt', 'peat', 'blacksand', 'basalt', 'snow', 'ice', 'slate', 'wood', 'bark', 'iron', 'bone', 'thatch', 'cloth', 'stone'].map((k, i) => [k, i]));
 const FALL = { salt: 'mud', peat: 'mud', blacksand: 'mud', basalt: 'rock', snow: 'turf', ice: 'rock', slate: 'masonry', bone: 'rock', thatch: 'wood', cloth: 'wood', stone: 'masonry' };
 export const TEX = { tC: { value: null }, tN: { value: null }, tR: { value: null } };
+// 前に読み込みの途中で落ちた端末は、軽い設定で始める（game.js の boot が印を付ける）
+export const LITE = (() => { try { return +(localStorage.getItem('choso.fell') ?? 0) > 0 || /[?&]lite/.test(location.search); } catch { return false; } })();
 const TW = { pool: [], wait: new Map(), q: [], id: 0 };
-function texJob(jobs, comp, size) { return new Promise((ok, ng) => { TW.q.push({ id: ++TW.id, jobs, comp, size, ok, ng }); while (TW.pool.length < Math.min(LS.booted && !LS.fast ? 1 : 4, Math.max(1, (navigator.hardwareConcurrency ?? 4) - 1))) { const w = new Worker(new URL('./tex-worker.js', import.meta.url)); w.free = true; w.onmessage = e => { const j = TW.wait.get(e.data.id); TW.wait.delete(e.data.id); w.free = true; texNext(); e.data.err ? j.ng(Error(e.data.err)) : j.ok(e.data.res); }; TW.pool.push(w); } texNext(); }); }
+function texJob(jobs, comp, size) { return new Promise((ok, ng) => { TW.q.push({ id: ++TW.id, jobs, comp, size, ok, ng }); while (TW.pool.length < Math.min(LS.booted && !LS.fast || LITE ? 1 : 2, Math.max(1, (navigator.hardwareConcurrency ?? 4) - 1))) { const w = new Worker(new URL('./tex-worker.js', import.meta.url)); w.free = true; w.onmessage = e => { const j = TW.wait.get(e.data.id); TW.wait.delete(e.data.id); w.free = true; texNext(); e.data.err ? j.ng(Error(e.data.err)) : j.ok(e.data.res); }; TW.pool.push(w); } texNext(); }); }
 function texNext() { for (const w of TW.pool) if (w.free && TW.q.length) { const j = TW.q.shift(); w.free = false; TW.wait.set(j.id, j); w.postMessage({ id: j.id, jobs: j.jobs, comp: j.comp, size: j.size }); } }
 export const texClose = () => { if (!TW.q.length && !TW.wait.size) { TW.pool.forEach(w => w.terminate()); TW.pool = []; } };
 const url = u => new URL(u, location.href).href;
 export const canComp = r => (r._cmp ??= { v: !!(r.extensions.has('WEBGL_compressed_texture_astc') && r.extensions.has('WEBGL_compressed_texture_etc')) }).v;
 // 土台の質感は最初に、走査した物の質感は必要になってから空きの層へ入れる。空きが無ければ、いちばん遠くで使う物から順に、土台の質感に平均の色を掛けた近い色へ落とす（形は消えない）
-const LS = { cap: 52, used: new Map(), lay: new Map(), T: null, busy: new Map(), far: new Map(), miss: new Set() };
+const LS = { cap: LITE ? 32 : 52, used: new Map(), lay: new Map(), T: null, busy: new Map(), far: new Map(), miss: new Set() };
 export const layerFar = m => { LS.far = m; };   // 走査の質感 → いちばん近い使い手までの距離。world.js が 0.3 秒ごとに渡す
 export const layerMiss = k => LS.miss.has(k);
 export const layerStat = () => ({ 枠: LS.cap, 使用: LS.used.size, 走査: [...LS.used.keys()].filter(k => !(k in LAYERS)).length, 近い色: [...LS.miss] });
@@ -261,7 +263,7 @@ export function layerNeed(k) {
 // 1枚ずつの画像（人物など、配列に入れない物）を圧縮して読む。kind: c 色 / n 法線（xyだけ。three が z を起こす）/ orm → [遮蔽と粗さ, 金属]
 let RR = null;
 export async function loadTex(u, kind = 'c') {
-  const comp = canComp(RR), src = [url(u)], J = kind === 'n' ? [{ kind: 'n', src, a: 0, b: 1 }] : kind === 'orm' ? [{ kind: 'n', src, a: 0, b: 1 }, { kind: 'c', src, gray: 2 }] : [{ kind: 'c', src }], R = await texJob(J, comp, 0);
+  const comp = canComp(RR), src = [url(u)], J = kind === 'l' ? [{ kind: 'c', src, lin: 1 }] : kind === 'n' ? [{ kind: 'n', src, a: 0, b: 1 }] : kind === 'orm' ? [{ kind: 'n', src, a: 0, b: 1 }, { kind: 'c', src, gray: 2 }] : [{ kind: 'c', src }], R = await texJob(J, comp, LITE ? 1024 : 0);
   const T = R.map(t0 => { const k = t0.kind; let w = t0.w, h = t0.h; const M = t0.L.map(d => { const m = { data: d, width: w, height: h }; w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); return m; }), t = comp ? new THREE.CompressedTexture(M, t0.w, t0.h, k === 'n' ? THREE.RG11_EAC_Format : THREE.RGBA_ASTC_4x4_Format) : new THREE.DataTexture(M[0].data, t0.w, t0.h, k === 'n' ? THREE.RGFormat : THREE.RGBAFormat); if (!comp) { t.mipmaps = M; t.unpackAlignment = 1; } t.colorSpace = kind === 'c' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4; t.flipY = false; t.needsUpdate = true; RR.initTexture(t); for (const m of t.mipmaps) m.data = null; t.source.dataReady = false; return t; }); return kind === 'orm' ? T : T[0];
 }
 export function triMat(name, scale, o = {}) {

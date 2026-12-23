@@ -1,5 +1,6 @@
 // 遠くで使う粗い形と、小物を 32m ごとに束ねた形を、主スレッドを止めずに作る。粗い形は頂点をそのまま使い、添字だけを減らす（meshoptimizer、MIT）
 // 段1＝誤差3.5cm、段2＝10cm、段3＝30cm（小さい部品は大きさに合わせてもっと細かく）。細い枝や蔓（thin）は、消えないように枚数の下限を決める
+import './net.js';
 import { MeshoptSimplifier as S } from '../vendor/meshopt_simplifier.js';
 import { boxes, STEP } from './rock.js';
 const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）
