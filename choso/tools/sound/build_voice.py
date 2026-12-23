@@ -10,9 +10,9 @@ def helm(x): y = eq(x, hp=280, lp=3800); return y + .7 * eq(x, hp=750, lp=1250) 
 def size(x, st):  # 体の大きさ。重ねて厚みを出す
     a, b = ps(x, st), ps(x, st - 5); return lay((norm(a), 0), (norm(eq(b, lp=1800)), -5, .012))
 Zb = lambda i: s('zombies-sound-pack', f'zombie-{i}'); MO = lambda i: s('monster-sound-pack-volume-1', f'[Mm]onster-{i}'); CR = lambda n: s('80-cc0-creature-sfx', n); C2 = lambda n: s('80-cc0-creture-sfx-2', n); SW = lambda i: s('swish-bamboo-stick-weapon-swhoshes', f'swosh-{i:02d}')
-scr = lambda i: clean(s(VEH, f'sword-thermos-scrape-0{i}'), .6); leg = lambda i: clean(s(VEH, f'sword-table-leg-scrape-0{i}'), .6); creak = CREAK; winch = lambda i: ss('chain-winch-sounds', '*#*')[i]
+scr = lambda i: clean(s(VEH, f'sword-thermos-scrape-0{i}'), .6); leg = lambda i: clean(s(VEH, f'sword-table-leg-scrape-0{i}'), .6); creak = CREAK; winch = lambda i: CHAIN()[i]
 seg = lambda x, a, d, i=.03, o=.08: fade(x[int(a * SR):int((a + d) * SR)], None, o, i)
-pan_ = lambda i: s('33-metal-clang-sounds-cast-iron-pans', f'*#{i}')
+pan_ = lambda i: PAN()[i]
 _j = np.random.default_rng(77)
 def tell(p, n, *L, t=-17, dur=1.1):  # 3通り。重ねる物それぞれの高さ・量・間を少しずつ変える（形は変えない＝聞き分けの手掛かりは守る）
     V = []
@@ -54,7 +54,7 @@ def diver():
     common('v_diver', 1, [MO(1), MO(3)], [MO(7), MO(8), MO(4)], [MO(2), C2('die_04')], [CR('burble_01'), CR('burble_02')], lambda x: wet(x, .8))
     bu = s('40-cc0-water-splash-slime-sfx', 'loop_bubbles_1')
     tell('v_diver', 'd_rise', (norm(seg(ps(bu, 1), .2, .9, .6, .05) ), 0), (norm(glide(wet(MO(13), .9), -5, 2)), -4, .15), t=-14)
-    tell('v_diver', 'd_rake', *[(norm(head(s('31-pings-and-metal-filing-sounds', '*#26')))[:int(.09 * SR)], -3, .11 * i) for i in range(3)], (norm(wet(MO(6), .7)), 0, .02), t=-16)
+    tell('v_diver', 'd_rake', *[(norm(head(PING()[2]))[:int(.09 * SR)], -3, .11 * i) for i in range(3)], (norm(wet(MO(6), .7)), 0, .02), t=-16)
     tell('v_diver', 'd_lunge', (norm(wet(glide(MO(14), 2, -6), .9)), 0), (norm(eq(CR('spit_02'), hp=700)), -5), t=-15)
     put('v_diver', 'under', [seg(ps(bu, st), a, 1.6, .3, .5) for a, st in ((0, -5), (1.2, -3), (2.2, -7))], -25, 1.6, .5, keep=True)
 def giant():
@@ -67,7 +67,7 @@ def giant():
     tell('v_giant', 'g_throw', (norm(ps(SCRAPE(.9), -5)), 0), (norm(fade(ps(head(s('75-cc0-breaking-falling-hit-sfx', '*rock_falling_03')), -4), .5)), -5), (norm(glide(G(CR('troll_02')), -2, 2)), -4, .15), t=-12, dur=1.4)
 def hound():
     D = 'dog-snarl-grunt-grumble'; sn, gr, gu = s(D, 'dog-snarl'), s(D, 'dog-growl'), s(D, 'dog-grumble'); wo = lambda x: wet(eq(ps(x, -3), hp=70), .35)
-    bk = [s('dog-sounds', n) for n in ('Dog Bark 1', 'Dog Bark 2')]
+    bk = [CR('barking_01'), ps(CR('barking_02'), -3)]
     common('v_hound', -4, [bk[0], bk[1]], [s('80-cc0-creature-sfx', 'barking_02'), bk[1]], [CR('howl'), CR('cute_03')], [gu, gr], wo)
     tell('v_hound', 'bite', (norm(wo(glide(sn, -2, 3))), 0), t=-15, dur=.8); tell('v_hound', 'snap', (norm(wo(glide(gr, -4, -8))), 0), (norm(head(np.load(f'{B.OUT}/step/scuff_2.npy'))), -5, .2), t=-15); tell('v_hound', 'howl', (norm(wo(bk[0])), 0), (norm(wo(bk[0])), -1, .3), (norm(wo(gu)), -5), t=-14)
 def oldrek():
