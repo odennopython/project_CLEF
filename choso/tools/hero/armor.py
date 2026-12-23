@@ -120,7 +120,7 @@ def cuirass(K,T,st):
     ob=lambda u,v,t,f:o0+.004+.010*g(yv(t)-1.085,.02)+.007*g(np.abs(f/D2-180)-38,22)*g(yv(t)-1.36,.09)-.004*g(f/D2-180,8)
     fb=lambda y:prof(y,[1.08,1.22,1.32,1.40,1.49],[93,92,102,116,126])
     def P3(u,v): y=1.088*(1-v)+(1.490-.012*np.sin(np.pi*u))*v; a=fb(y); f=(a+(360-2*a)*u)*D2; t=ty(y); return T.P(t,f,ob(u,v,t,f))
-    sheet(K,'back','steel',P3,17,9,ch,flip=T.sg<0,roll=dict(v1=rr,u0=rr*.8,u1=rr*.8,v0=rr*.7),disp=dents(seed+8,.0008,11,seedn=7))
+    sheet(K,'back','steel',P3,17,9,ch,flip=T.sg<0,roll=dict(v1=rr,u0=rr*.8,u1=rr*.8,v0=rr*.7),disp=dents(seed+8,.0008,11,seedn=7),dens=st.get('backd',.62))
     for s in(1,-1):
         for i,y in enumerate((1.145,1.235)):
             f=np.linspace(70,112,10)*s*D2; pts=T.P(np.full(10,ty(y)),f,0); of2=np.maximum(of(0,0,ty(y),f),ob(0,0,ty(y),f))+.0045; pts=T.P(np.full(10,ty(y)),f,of2); nr=nz((pts-V(0,y,0))*V(1,0,1)); strap(K,f'ss{s}{i}',pts,nr,.020,ch,nv=7); buckle(K,f'sb{s}{i}',pts[4]+nr[4]*.002,nr[4],pts[5]-pts[3],ch,(.027,.022),.002)
@@ -183,14 +183,14 @@ def boot(K,b,F,n,st,plates=True,seed=0,mat='boot',leg=None):
         c=0; z=X[...,2]
         for i,z0 in enumerate((.075,.088,.103)): c=c-.0016*g(z-z0-.012*noise(X,30,i),.0032)*ss(.03,.055,X[...,1])
         return .0009*fbm(X,60,3,seed)+c-.0012*g(z+.005,.0011)*(X[...,1]>.012)-.0010*g(X[...,1]-.022,.0012)
-    d=sheet(K,'boot'+n,mat,P,15,14,fw,closed=True,rims=(),disp=disp,flip=F.sg<0)
+    d=sheet(K,'boot'+n,mat,P,15,14,fw,closed=True,rims=(),disp=disp,flip=F.sg<0,dens=.6 if plates else 1.)
     if leg is not None: ring(K,'shaft'+n,leg,.80,1.0,lambda u,v,t,f:.0075+.002*np.sin(v*9+np.cos(f)*2),lambda P_:ankle_w(P_,n),15,5,mat=mat,rims=(),disp=lambda u,v,S,T_,X:.0016*fbm(X*V(1,2.2,1),38,3,seed+5))
     # 底：革を重ねた靴底と踵
     from_=F.outline(0.); h=ConvexHull(from_); po=from_[h.vertices]; c=po.mean(0); po=c+(po-c)*(1+.0040/np.linalg.norm(po-c,axis=1,keepdims=True)); L_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[po,po[:1]],axis=0),axis=1))]; pp=np.r_[po,po[:1]]; oc=lambda u:np.stack([np.interp(u*L_[-1],L_,pp[:,k]) for k in(0,1)],-1); sg=np.sign(np.sum(np.cross(np.c_[po-c,0*po[:,:1]],np.c_[np.roll(po,-1,0)-c,0*po[:,:1]])[:,2]))
     pr=[(.90,.0150),(1.,.0135),(1.0,.0078),(.985,.0006),(.02,.0004)]
     def S_(u,vv):
         uu=(1-u) if sg>0 else u; o=oc(uu%1.); k=vv*(len(pr)-1); i=np.minimum(k.astype(int),len(pr)-2); fr=(k-i)[...,None]; A=np.array(pr); x=A[i]*(1-fr)+A[i+1]*fr; z=c+(o-c)*x[...,:1]; return np.stack([z[...,0],x[...,1],z[...,1]],-1)
-    e=1e-2; h_=np.array(.2); nn=np.cross(S_(h_+e,h_)-S_(h_-e,h_),S_(h_,h_+e)-S_(h_,h_-e)); sheet(K,'sole'+n,'sole',S_,23,5,fw,closed=True,rims=(),flip=nn@np.r_[(S_(h_,h_)-np.r_[c[0],0,c[1]])]<0,disp=lambda u,vv,S,T_,X:.0007*fbm(X,90,2,3)-.0008*g(X[...,1]-.0085,.0007)*(X[...,1]>.004),dens=.8)
+    e=1e-2; h_=np.array(.2); nn=np.cross(S_(h_+e,h_)-S_(h_-e,h_),S_(h_,h_+e)-S_(h_,h_-e)); sheet(K,'sole'+n,'sole',S_,23,5,fw,closed=True,rims=(),flip=nn@np.r_[(S_(h_,h_)-np.r_[c[0],0,c[1]])]<0,disp=lambda u,vv,S,T_,X:.0007*fbm(X,90,2,3)-.0008*g(X[...,1]-.0085,.0007)*(X[...,1]>.004),dens=.40)
     if plates:
         w1={'foot'+n:1.}; w2={'toe'+n:1.}; tm=F.at(J['toe'+n])[0][0]; e=[.34,.44,.53,.615,.69]
         o0=.0085

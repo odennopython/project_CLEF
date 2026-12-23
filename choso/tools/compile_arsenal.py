@@ -64,6 +64,13 @@ def main():
     for _,c in rows('classes'): d=dict(zip(F,c)); d.update({k:num(d[k]) for k in('dmg','stam','poise','weight','crowd')}); cl[d['id']]=d
     for _,c in rows('push'):
         i,l,f,h,di,w,ct,ro,snd,pit,a,b,e=c; cl[i]['push']=dict(light=num(l),finish=num(f),charge=num(h),dir=di,hold=num(w),control=ct,role=ro); cl[i]['sound']=dict(set=snd,pitch=num(pit)); cl[i]['haptic']=dict(swing=a,hit=b,after=e)
+    def ev(t):
+        r=[]
+        for q in ([] if t=='-' else t.split()):
+            h,_,at=q[1:].partition('@'); v=[float(x) for x in h.split(',')]; r.append(dict(t=float(at or 0),i=v[0],s=v[1],**({} if q[0]=='p' else dict(d=v[2]/1000,a=(v[3] if len(v)>3 else 0)/1000,r=0))))
+        return r
+    for l in open(D+'src/haptics.tsv'):
+        if l[0]!='#' and l.strip(): i,a,b,e=l.strip().split('|'); cl[i]['haptic']['events']=dict(swing=ev(a),hit=ev(b),after=ev(e))
     old={x['id']:x for f in('weapons','skills','spells','charms','armor','spirits','classes') if os.path.exists(D+f+'.json') for x in json.load(open(D+f+'.json')).get('items',[]) if x.get('ready')}
     st=lambda i,ok: dict(ready=bool(old.get(i)),state='ready' if old.get(i) else 'candidate' if ok else 'design')
     tested=json.load(open(D+'tested.json')) if os.path.exists(D+'tested.json') else {}

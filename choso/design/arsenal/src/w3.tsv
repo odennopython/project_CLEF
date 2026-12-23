@@ -10,7 +10,7 @@ makiito|巻き糸の槍|3|技|ext:.12|sandanzuki|shio/機織り小屋|shaft:y0=-
 tomurai|弔い旗|4|技鐘|killecho:1|okuribi|oto/葬列の先頭|shaft:y0=-.85,y1=1.25,r.013 blade:pet,L.36,w.08,y1.22,m=gold,sec=ful guard:cres,w.08,y1.20,m=gold cloth:y1.14,l.5,w.12,n2|葬列の旗は、進むときでなく止まるときに揺れる。揺れた場所へ、次の墓を建てた。
 mizuchi|水の牙|5|技潮|chainwave:1|hitoha|sake/底の滝壺|shaft:y0=-.82,y1=1.12,r.015,m=coral,knots3 blade:ndl,L.60,w.07,y1.08,s2=.55,m=glass,sec=dia,t.012 guard:claw,w.09,y1.12,m=bone|海の底にも滝がある。冷たい水が暖かい水の下へ落ちる所で、滝壺の主はこの牙を一本ずつ落とす。
 #greatspear
-hogeta|帆桁の槍|1|力|even:1|hobashira|shima/難破船の帆|shaft:y0=-.70,y1=1.55,r.028,tp.3 blade:fang,L.32,w.11,y1.50,m=iron,t.014 bands:y1.48,r.03,h.03|折れた帆桁の先に、錨の爪を打ち込んだだけの物。船を失った水夫は、まず杖を、次に槍を作る。
+hogeta|帆桁の槍|1|力|even:1|hobashira|shima/難破船の帆|shaft:y0=-.70,y1=1.55,r.028,tp.3 blade:pet,L.34,w.105,y1.50,m=iron,t.012,sec=dia bands:y1.48,r.03,h.03|折れた帆桁の先に、錨の爪を打ち込んだだけの物。船を失った水夫は、まず杖を、次に槍を作る。
 shiobashira|塩の道標|2|力|salt:18|shirahashira|shio/道標の列の欠けた一本|shaft:y0=-.70,y1=1.50,r.030,m=salt,knots4 blade:tap,L.40,w.09,y1.48,m=salt,t.03,sec=sqr|道標は雨で痩せ、風で肥える。旅人は細った側を見て、雨の来る方角を知った。
 oosao|舟押し|2|力|push:1.8|oshishio|ashi/重い舟の艫|shaft:y0=-.8,y1=1.60,r.026,knots9 blade:tri,L.22,w.18,y1.58,m=iron,t.016,sec=rec|葬いの舟を岸から離す長い竿。押す役は後ろを見てはならず、見た者が次の舟に乗った。
 jouheki|城壁の杭|3|力|break:.5|kabekowashi|oto/城壁の返し|shaft:y0=-.70,y1=1.45,r.030,m=iron blade:ndl,L.50,w.07,y1.42,m=iron,t.03,sec=sqr spikes:y1.38,r.03,n4,l.12,w.03|城壁の上から下向きに生えていた返し杭。抜いた穴からは、いまも誰かの声が落ちてくる。
@@ -35,7 +35,7 @@ shiome|潮目の御旗|5|技潮鐘|flip:.2|sakasajio|sake/王の軍が沈んだ�
 shiogari|塩刈り|1|技|salt:12|shioburi|shio/一枚だけ赤い塩田|shaft:y0=-.70,y1=1.00,r.016,bend.06 blade:sab,L.62,w.07,y.98,a96,c.30,sec=wed,m=iron,chip.2|塩の花は夜明け前、風の無いうちに刈る。赤い塩田だけは、誰が刈るかを籤で決めた。
 ashinami|葦波|1|技|splash:.4|suzunagi|ashi/刈り場の小舟|shaft:y0=-.72,y1=1.05,r.015,knots5 blade:sab,L.74,w.055,y1.02,a100,c.42,sec=wed|膝まで水に入り、葦の根を残して刈る長い鎌。刈り手の列が進む跡には、波が一筋だけ立つ。
 amibiki|底曳きの鎌|2|技力|pull2:.7|kuchinawa|shima/乾いた網の山|shaft:y0=-.65,y1=.95,r.018 hook:y.92,r.24,th.022,m=iron,arc2.5,barb.9 bands:y.90,r.028,h.03|網を底へ沈める大鉤。網に掛かった重い物を、引き上げずに外す判断は、一番年寄りの役だった。
-hidokei|斜塔の影|3|技|crit:.45|kubikari|oto/日時計の庭|shaft:y0=-.72,y1=1.08,r.015,m=iron blade:tan,L.70,w.09,y1.05,a92,c.10,sec=wed,m=steel blade:fang,L.18,w.06,y1.05,a-88,m=steel,sec=dia|王都の日時計は、処刑の時刻だけを示した。影を落とす針が無くなっても、庭の草はその線で枯れている。
+hidokei|斜塔の影|3|技|dodge:1|kubikari|oto/日時計の庭|shaft:y0=-.72,y1=1.08,r.015,m=iron blade:tan,L.70,w.09,y1.05,a92,c.10,sec=wed,m=steel blade:fang,L.18,w.06,y1.05,a-88,m=steel,sec=dia|王都の日時計は、処刑の時刻だけを示した。影を落とす針が無くなっても、庭の草はその線で枯れている。
 hainokama|灰の鎌|3|力技|ember:11|okuribi|kuro/焼け野の畑|shaft:y0=-.68,y1=.98,r.018,m=basalt,knots3 blade:clv,L.62,w.10,y.96,a98,c.25,sec=wed,m=basalt,t.012,chip.3|火山の灰は三年目に、最も良い畑になる。二年目に諦めた者の鎌が、畑の端に並んでいる。
 abara|肋の鎌|3|技|leech:4|inochigari|sake/鯨の胸の中|shaft:y0=-.66,y1=1.00,r.019,m=bone,knots6 blade:ndl,L.86,w.05,y.98,a84,c.55,m=bone,t.016,sec=dia blade:ndl,L.50,w.035,y.84,a88,c.5,m=bone,t.012,sec=dia|鯨の胸に入って骨を取る者は、心臓のあった場所で必ず一礼した。広さは、六人が座れるほどだったという。
 shimotsuki|霜月|3|技|frost:12|hyoumu|shimo/月の映る氷面|shaft:y0=-.70,y1=1.06,r.015,m=iron blade:sab,L.72,w.11,y1.0,a88,c.62,sec=dia,m=ice,t.012 pom:ball,r.026,y-.70,m=glass|氷に映った月の縁に沿って切り出した刃。月が欠けた晩にも、刃の方は欠けなかった。
@@ -59,7 +59,7 @@ shiosukui|塩掬い|1|力|salt:12|shioburi|shio/煮詰め釜の縁|shaft:y0=-.45
 ookai|旗艦の大櫂|2|力|push:1.6|okurifune|shimo/旗艦の漕ぎ座|shaft:y0=-.55,y1=.90,r.021 blade:oar,L.84,w.15,y.76,m=wood,sec=dia,t.015,slot.4 bands:y=.9,r.034,h.03|旗艦の櫂は二百本。凍ってからも漕ぎ手は席を離れず、号令だけを待っている。
 isunabera|鋳砂篦|2|力|ember:10|yudama|kuro/型場の砂箱|shaft:y0=-.45,y1=.82,r.018,m=iron blade:spd,L.48,w.26,y.70,m=iron,sec=hex,t.010|型の砂を均す鉄篦。砂に触れた跡は鐘の肌に残るので、鋳工は爪を切らせてもらえなかった。
 mizukakibou|水掻き棒|3|力技|follow:1|isobe|ashi/大蛙の淵|shaft:y0=-.45,y1=.80,r.018,m=bone blade:tri,L.44,w.36,y.76,m=leather,sec=dia,t.008 blade:ndl,L.50,w.018,y.76,a22,m=bone,sec=sqr blade:ndl,L.50,w.018,y.76,a-22,m=bone,sec=sqr blade:ndl,L.52,w.018,y.76,m=bone,sec=sqr|淵の大蛙の後ろ足をそのまま使う。跳ぶ力だけが残っていて、振るたびに半歩よけいに進む。
-mizusaki|水先案内|3|力技|far:.3|fuminagare|sake/岩礁の間|shaft:y0=-.55,y1=1.05,r.015 blade:oar,L.52,w.12,y.98,m=brass,sec=dia,t.010 guard:cres,w.08,y1.0,m=brass|岩礁の間を抜ける舟は、櫂の先で岩の声を聞いた。声が高ければ右、低ければ左、無ければ祈る。
+mizusaki|水先案内|3|力技|dodge:1|fuminagare|sake/岩礁の間|shaft:y0=-.55,y1=1.05,r.015 blade:oar,L.52,w.12,y.98,m=brass,sec=dia,t.010 guard:cres,w.08,y1.0,m=brass|岩礁の間を抜ける舟は、櫂の先で岩の声を聞いた。声が高ければ右、低ければ左、無ければ祈る。
 suisha|水車板|3|力|quake:.4|uzushio|ashi/壊れた水車|shaft:y0=-.45,y1=.84,r.020 blade:sqr,L.60,w.28,y.66,m=wood,sec=rec,t.017,chip.3 bands:y.74,r.05,h.02 bands:y1.1,r.13,h.014,sq.22|水車の羽根板。夜に独りで回る水車があり、村は粉が多く取れるので、黙って使い続けた。
 otonagi|音凪の櫂|4|力鐘|hush:1|kagura|oto/王の舟遊びの池|shaft:y0=-.50,y1=.90,r.015,m=gold blade:pet,L.62,w.17,y.80,m=gold,sec=ful,t.012 rings:y.84,r.05,t.007,m=gold cloth:y.8,l.2,w.04,x.04|王の舟遊びでは、水音を立てた漕ぎ手から順に入れ替えられた。最後の漕ぎ手は、耳の聞こえない男だった。
 sakamata|鯱の鰭|4|力潮|wet:.4|umiwari|sake/赤い浅瀬|shaft:y0=-.45,y1=.78,r.019,m=bone blade:fin,L.70,w.19,y.66,m=leather,sec=wed,t.016 blade:fang,L.12,w.05,y.74,a-70,m=bone,sec=dia|鯱は海豹を殺してから、しばらく鼻先で運ぶ。遊びなのか弔いなのか、海女の間でも答えが割れた。

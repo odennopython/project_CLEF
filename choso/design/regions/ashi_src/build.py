@@ -50,7 +50,7 @@ def legacy(s):
     for x,z,i in((-84,-82,dict(id='ashi_miya_aita',kind='weapon',name='空いた名札の刃',text='名の無い札を束ねた短刀。名を知った相手にだけ、二度目の傷が開く。')),(-105,-50,dict(id='ashi_miya_kame',kind='lore',name='瓶の札',text='「この声は返した。この声も返した。この声は、わたしの」')),(-62,-46,dict(id='ashi_miya_fuda',kind='echo',value=360,name='流れ名札'))): u,v=X(x,z); s['items'].append(dict(i,x=u,z=v))
     for f in s['foes']:
         if f['k']=='boss_yaso': f['k']='boss_ashi_yaso'
-        elif f['k']=='elite': f['k']='boss_ashi_kuchi'; f['role']='鍵の扉を背にする中の主。三歩の内に入るまで動かない'
+        elif f['k']=='elite': f['k']='boss_ashi_kuchi'; f['role']='鍵の扉を背にする中の主。口の糸を切れば、倒さずに通れる'
         if f['role']=='侍者': f['named']='帳付けのヨセ'; f['k']='elite'
         if f['role']=='写経の番': f['k']='ashi_tsubo'
         if f['role']=='納骨の番': f['k']='reedhands'
@@ -152,11 +152,18 @@ def add(c):
     if 'E3 warn' in str(c) or 'warn' in str(c.get('E')): s['warn']=True
     if 'U' in c: v=nums(c['U'][0].split()); s['bell']=dict(id=sid,x=v[0],z=v[1] and 0,a=v[2],name=c['name'],warp=bool(v[3])); 
     s['ground_y']=R2(hget(x,z)); SITES.append(s)
-for fn in('c4.txt','c5.txt','c1.txt','c2.txt','c3.txt'):
+for fn in('c4.txt','c5.txt','c1.txt','c2.txt','c3.txt','c6.txt'):
     for c in recs(fn): add(c)
 for l in open('extra.txt'):
     k,_,v=l.strip().partition('|'); s=next(s for s in SITES if s['id']=='ashi_'+k)
     for b in parts(v,s['x'],s['z']): s['build'].append(b); q=light(b); q and s['lights'].append(q)
+if os.path.exists('offshore.json') and '--bare' not in sys.argv:
+    CS_=[s for s in SITES if s['kind'] in('vista','field','secret','camp','npc')]
+    for o in json.load(open('offshore.json')):
+        s=min(CS_,key=lambda s:math.hypot(s['x']-o['x'],s['z']-o['z'])); g=hget(o['x'],o['z']); b=dict(m=o['m'],x=R2(o['x']-s['x']),z=R2(o['z']-s['z']),a=o['a'],s=o['s'],rz=o['rz'])
+        if g<-3: b['y']=R2(-3-hget(s['x'],s['z']))
+        else: b['sink']=.3
+        s['build'].append(b)
 import post; post.fix(SITES,lib,hget)
 out=dict(id='ashi',name='葦の沈み森',thesis=SRC['thesis'],rules=['音で気づかれる床と、気づかれない床','潮で行き先を変える浮き島と筏','霧の中では、鳴った場所だけが確か'],paths=PATHS,sites=SITES)
 json.dump(out,open('ashi.json','w'),ensure_ascii=False,indent=1); np.save('h2.npy',lib.W['h'])

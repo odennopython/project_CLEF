@@ -117,7 +117,7 @@ OUTL={
  'str':(sm((0,1),(.86,.86),(.94,.6),(1,0)),)*2, 'tap':(tab((0,1),(.94,.26),(1,0)),)*2, 'leaf':(sm((0,.55),(.14,.5),(.62,1.12),(.86,.72),(1,0)),)*2,
  'wasp':(sm((0,1),(.4,.55),(.74,.95),(.9,.6),(1,0)),)*2, 'fang':(sm((0,1),(.5,.62),(1,0)),)*2, 'ndl':(tab((0,1),(.97,.4),(1,0)),)*2,
  'sab':(sm((0,.5),(.8,.42),(.93,.12),(1,-.5)),sm((0,.55),(.8,.6),(.93,.6),(1,.5))), 'fal':(sm((0,.45),(.7,.42),(.86,.1),(1,-.85)),sm((0,.55),(.45,.7),(.78,1.25),(.93,1.15),(1,.85))),
- 'clv':(tab((0,.5),(1,.5)),sm((0,.6),(.2,.72),(.85,1.5),(.96,1.45),(1,1.3))), 'sqr':(tab((0,.9),(1,.9)),)*2, 'oar':(sm((0,.24),(.5,.22),(.64,.92),(.93,1),(1,.72)),)*2,
+ 'clv':(tab((0,.5),(1,.5)),sm((0,.6),(.2,.72),(.85,1.5),(.96,1.45),(1,1.3))), 'sqr':(tab((0,.9),(1,.9)),)*2, 'oar':(sm((0,.10),(.13,.205),(.5,.22),(.64,.92),(.93,1),(1,.72)),)*2,
  'tan':(tab((0,.5),(1,.5)),tab((0,.5),(.84,.5),(1,-.5))), 'fin':(sm((0,.6),(.6,.2),(1,-1.35)),sm((0,.6),(.3,1.35),(.8,1.6),(1,1.35))), 'spd':(sm((0,.35),(.35,.3),(.42,1.),(.66,.95),(1,0)),)*2,
  'pet':(sm((0,.35),(.3,.95),(.6,1.05),(.85,.55),(1,0)),)*2, 'hal':(tab((0,1),(1,0)),tab((0,0.02),(1,0))), 'bel':(sm((0,.5),(1,.5)),sm((0,.4),(.35,1.3),(.7,1.35),(1,-.4))),
  'rib':(sm((0,.7),(.5,1),(.9,.8),(1,.1)),)*2, 'tri':(tab((0,.12),(1,1)),)*2, 'arw':(tab((0,.3),(.4,.3),(.41,1),(1,0)),)*2 }
@@ -138,7 +138,7 @@ def blade(M,out='str',L=.9,w=.055,t=.0062,c=0.,s2=0.,sec='hex',mat='steel',y=.09
     if saw: k=(np.arange(len(u))%2)*(u>.06)*(u<.93); B_=B_*(1-sd*(1-k)); A_=A_*(1-sd*(1-k)) if dbl else A_
     if mat in('salt','basalt','ice','stone','coral') and L>.12: chip=max(chip,.32)
     if chip and out not in('sqr',):   # 刃こぼれ：受けた所だけに出る小さな欠け。物打ち（先から三分の一）に多い
-        k=int(3+chip*22); cc=np.clip(r.beta(3.2,2.0,k),.10,.93); wd=r.uniform(.0016,.0042,k)/L; dp=r.uniform(.0010,.0034,k)*(1+(t>.012)*2.5); sd_=r.random(k)<(0 if sec in('wed','rec') else .4); u2=np.unique(np.concatenate([u]+[cc-wd,cc-wd*.15,cc+wd*.3,cc+wd])); A_,B_=np.interp(u2,u,A_),np.interp(u2,u,B_); u=u2
+        k=int(3+chip*22); cc=np.clip(r.beta(3.2,2.0,k),.10,.93); wd=r.uniform(.0016,.0042,k)/L; met=mat in('steel','iron','brass','gold'); dp=r.uniform(.0004,.0016,k)*(1+(t>.012)*.8) if met else r.uniform(.0010,.0034,k)*(1+(t>.012)*2.5); sd_=r.random(k)<(0 if sec in('wed','rec') else .4); u2=np.unique(np.concatenate([u]+[cc-wd,cc-wd*.15,cc+wd*.3,cc+wd])); A_,B_=np.interp(u2,u,A_),np.interp(u2,u,B_); u=u2
         for ci,w_,d_,q in zip(cc,wd,dp,sd_): z_=np.clip(1-np.abs(u-ci)/w_,0,1)*d_; A_,B_=(A_-z_,B_) if q else (A_,B_-z_)
         fl=0
     th=t*(1-.45*u)*np.clip((1-u)*14+.12,0,1)
@@ -236,7 +236,7 @@ def axe(M,r=.24,h=.22,y=.8,s=1,dn=.5,cv=.18,neck=.045,pw=2.2,mat='steel',t=.013,
     for sg in(1,-1):
         Q=G.copy(); Q[...,2]*=sg
         for i,j in((0,8),(8,12),(12,14)):
-            for a,b in((0,2),(1,len(v)-1),(len(v)-2,len(v))): q=Q[i:j,a:b]; e=E[i:j,a:b]+(.25 if a!=1 else 0); M.grid(q if sg>0 else q[::-1],mat,np.clip(e if sg>0 else e[::-1],0,1))
+            for a,b in((0,2),(1,len(v)-1),(len(v)-2,len(v))): q=Q[i:j,a:b]; e=E[i:j,a:b]+(.25 if a!=1 else 0); M.grid(q if sg>0 else q[::-1],mat,np.clip(e if sg>0 else e[::-1],0,1),pat=3 if i>=8 and mat in('steel','iron','brass','gold') else 0)
     H=G.copy(); H[...,2]*=-1
     for j,fl in((0,1),(-1,0)): q=np.stack([G[:,j],H[:,j]],1); M.grid(q[::-1] if fl else q,mat,np.stack([E[:,j]]*2,1)[::-1 if fl else 1])
     M.end(); hm=mat if mat!='steel' else 'iron'; lathe(M,[(.0165,-neck*.62),(.0235,-neck*.60),(.0262,-neck*.50),(.0262,neck*.50),(.0235,neck*.60),(.0165,neck*.62)],hm,18,(0,y,0),sq=.86,crease=25)

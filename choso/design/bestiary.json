@@ -1180,8 +1180,8 @@
    ],
    "common": false,
    "native": "shio",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "saltlick",
@@ -2571,8 +2571,8 @@
    ],
    "common": false,
    "native": "ashi",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "stilt",
@@ -5694,8 +5694,8 @@
    ],
    "common": false,
    "native": "sake",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "bonesnake",

@@ -144,8 +144,15 @@ def sweep(T):
     return S
 E=[np.clip(np.round((gaussian_filter(sweep(T),.7)[::2,::2]-YB)/YR*65535),0,65535).astype(np.uint16) for T in(h,top)]; d0=E[0].astype(np.int32); d1=np.minimum(E[1].astype(np.int32)-d0,65535).clip(0); dd=np.diff(d0,axis=1,prepend=0)&65535
 put('shade.bin',b''.join(v.astype(np.uint8).tobytes() for v in(dd&255,dd>>8,d1&255,d1>>8)))
-g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones') and not v[0].startswith(('greyrock','mossrock','branch','boulder'))],KIT.get('materials',{}),log); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log)); _=np.pad(g.astype(np.int16),((0,0),(1,0),(1,0),(0,0))); gd=((_[:,1:,1:]-_[:,1:,:-1]-_[:,:-1,1:]+_[:,:-1,:-1])&255).astype(np.uint8)   # 層, z, x, 成分
-put('gi.bin',np.moveaxis(gd,-1,1)[[0,1,3,4]].tobytes()+np.moveaxis(gd,-1,1)[[2,5],:2].tobytes())
+g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones') and not v[0].startswith(('greyrock','mossrock','branch','boulder'))],KIT.get('materials',{}),log); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log))
+# 照り返しはなめらかなので、成分を4枚ずつ並べた濃淡の画像にする（差は最大7/255、6.5MB→1.5MB）
+from PIL import Image; import io
+_=[(l,c) for l in(0,1,3,4) for c in range(4)]+[(l,c) for l in(2,5) for c in range(2)]
+for i in range(5):
+    A_=np.zeros((2592,2592),np.uint8)
+    for k in range(4): l,c=_[i*4+k]; A_[(k//2)*1296:(k//2+1)*1296,(k%2)*1296:(k%2+1)*1296]=np.pad(g[l,:,:,c],((0,15),(0,15)),'edge')
+    b=io.BytesIO(); Image.fromarray(A_).convert('RGB').save(b,'WEBP',quality=95,method=4); DONE[f'gi{i}.webp']=b.getvalue()
+log('gi*.webp',sum(len(DONE[f'gi{i}.webp']) for i in range(5)))
 land=h>W['tide']['low']; log('日陰の陸 %.0f%%'%(100*(land[::2,::2]&(E[0]/65535.*YR+YB>h[::2,::2]+.8)).sum()/land[::2,::2].sum()))
 # ---- 道と遮蔽
 _=np.maximum((gaussian_filter(h,2.5)-h)*.16+(gaussian_filter(h,7)-h)*.06,0); occ=(1-.62*_/(_+.85))[::2,::2]; put('ground.bin',(np.clip(path,0,1)*255).round().astype(np.uint8).tobytes()+(occ*255).round().astype(np.uint8).tobytes())

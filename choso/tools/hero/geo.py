@@ -152,7 +152,7 @@ def sheet(K,name,mat,P,nu,nv,w,hu=None,hv=None,closed=False,roll=None,t=.0018,li
     d=K.add(name,mat,lv,lq,luv,hv_,hq,w,dens=dens)
     if mask is not None: # (関数(u,v,S,T)→真偽, 素材)
         uu,vv=np.meshgrid((ang(hu)[1:]+ang(hu)[:-1])/2,(ang(hv)[1:]+ang(hv)[:-1])/2); uu=1-uu if flip else uu; m=mask[0](uu,vv).ravel(); d['hm'][:len(m)][m]=M[mask[1]]
-    d['lods']=[_lod(strips,k,closed) for k in(1,2)]; d['uvv']=uvv; d['P']=P0; d['sg']=-1 if flip else 1; return d
+    d['lods']=[_lod(strips,k,closed) for k in(1,2)]; d['uvv']=uvv; d['nm']=(nu-1)*(nv-1); d['P']=P0; d['sg']=-1 if flip else 1; return d
 def _spl(g):
     from scipy.interpolate import RectBivariateSpline as RB
     nv,nu=g.shape; s=RB(np.linspace(0,1,nv),np.linspace(0,1,nu),g,kx=min(3,nv-1),ky=min(3,nu-1)); return lambda v,u:s.ev(v,u)

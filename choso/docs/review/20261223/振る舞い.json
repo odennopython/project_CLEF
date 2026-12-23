@@ -16,16 +16,18 @@
   "前転した": false,
   "札": 0
  },
- "敵 spear（設計 98 体）": {
+ "敵 spear（設計 250 体）": {
   "拠点": "ashi_kuchi",
   "出た数": 1,
+  "その種類が居る": true,
   "種類": [
    "spear"
   ]
  },
- "敵 archer（設計 62 体）": {
+ "敵 archer（設計 125 体）": {
   "拠点": "ashi_miya",
-  "出た数": 12,
+  "出た数": 9,
+  "その種類が居る": false,
   "種類": [
    "spear",
    "axe",
@@ -34,9 +36,10 @@
    "elite"
   ]
  },
- "敵 axe（設計 157 体）": {
+ "敵 axe（設計 397 体）": {
   "拠点": "ashi_miya",
-  "出た数": 12,
+  "出た数": 9,
+  "その種類が居る": true,
   "種類": [
    "spear",
    "axe",
@@ -45,9 +48,10 @@
    "elite"
   ]
  },
- "敵 diver（設計 51 体）": {
+ "敵 diver（設計 84 体）": {
   "拠点": "ashi_miya",
-  "出た数": 12,
+  "出た数": 9,
+  "その種類が居る": true,
   "種類": [
    "spear",
    "axe",
@@ -56,9 +60,10 @@
    "elite"
   ]
  },
- "敵 monk（設計 25 体）": {
+ "敵 monk（設計 12 体）": {
   "拠点": "ashi_miya",
-  "出た数": 12,
+  "出た数": 9,
+  "その種類が居る": true,
   "種類": [
    "spear",
    "axe",
@@ -67,9 +72,10 @@
    "elite"
   ]
  },
- "敵 elite（設計 26 体）": {
+ "敵 elite（設計 57 体）": {
   "拠点": "ashi_miya",
-  "出た数": 12,
+  "出た数": 9,
+  "その種類が居る": true,
   "種類": [
    "spear",
    "axe",
@@ -78,9 +84,10 @@
    "elite"
   ]
  },
- "敵 knight（設計 51 体）": {
+ "敵 ashi_tsubo（設計 28 体）": {
   "拠点": "ashi_miya",
-  "出た数": 12,
+  "出た数": 9,
+  "その種類が居る": false,
   "種類": [
    "spear",
    "axe",
@@ -89,9 +96,10 @@
    "elite"
   ]
  },
- "敵 boss_yaso（設計 1 体）": {
+ "敵 boss_ashi_kuchi（設計 1 体）": {
   "拠点": "ashi_miya",
-  "出た数": 12,
+  "出た数": 9,
+  "その種類が居る": false,
   "種類": [
    "spear",
    "axe",
@@ -100,66 +108,1131 @@
    "elite"
   ]
  },
- "敵 giant（設計 8 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 hound（設計 91 体）": "出てこない ashi_inu,ashi_inu",
- "敵 boss_kagura（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_teshoku（設計 17 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 boss_oto_mizukagami（設計 1 体）": {
-  "拠点": "oto_naien",
-  "出た数": 5,
+ "敵 reedhands（設計 9 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 9,
+  "その種類が居る": false,
   "種類": [
-   "knight",
+   "spear",
+   "axe",
+   "diver",
    "monk",
-   "spear",
-   "giant"
+   "elite"
   ]
  },
- "敵 oto_niwashi（設計 8 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_okeinu（設計 17 体）": {
-  "拠点": "oto_r_q3",
-  "出た数": 3,
+ "敵 marshmare（設計 4 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 9,
+  "その種類が居る": false,
   "種類": [
    "spear",
-   "giant"
+   "axe",
+   "diver",
+   "monk",
+   "elite"
   ]
  },
- "敵 oto_shasei（設計 6 体）": {
-  "拠点": "oto_r_qb",
-  "出た数": 3,
+ "敵 boss_ashi_yaso（設計 1 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 9,
+  "その種類が居る": false,
   "種類": [
-   "knight",
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 boss_ashi_orusu（設計 1 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 eelbell（設計 25 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 hunter（設計 13 体）": {
+  "拠点": "ashi_miya",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "monk",
+   "elite"
+  ]
+ },
+ "敵 fogtoad（設計 12 体）": {
+  "拠点": "ashi_seki",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "archer",
+   "elite"
+  ]
+ },
+ "敵 rootman（設計 2 体）": {
+  "拠点": "ashi_sekisho",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 lurelight（設計 9 体）": "出てこない ashi_hi,ashi_hi",
+ "敵 ringer（設計 34 体）": {
+  "拠点": "ashi_souretsu",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 ashi_kawauso（設計 21 体）": {
+  "拠点": "ashi_yane",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 giant（設計 11 体）": {
+  "拠点": "ashi_kyojin",
+  "出た数": 2,
+  "その種類が居る": true,
+  "種類": [
+   "giant",
    "archer"
   ]
  },
- "敵 boss_oto_shitahime（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 hound（設計 139 体）": {
+  "拠点": "ashi_inu",
+  "出た数": 3,
+  "その種類が居る": true,
+  "種類": [
+   "hound"
+  ]
+ },
+ "敵 ashi_doro（設計 26 体）": {
+  "拠点": "ashi_fune",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 reedknight（設計 27 体）": {
+  "拠点": "ashi_yanagi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "archer"
+  ]
+ },
+ "敵 leechrope（設計 11 体）": {
+  "拠点": "ashi_koegura",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "monk",
+   "elite",
+   "archer"
+  ]
+ },
+ "敵 boss_ashi_manegoe（設計 1 体）": {
+  "拠点": "ashi_koegura",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "monk",
+   "elite",
+   "archer"
+  ]
+ },
+ "敵 netter（設計 24 体）": {
+  "拠点": "ashi_kaeru",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 waterrunner（設計 6 体）": {
+  "拠点": "ashi_kaeru",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_ashi_gama（設計 1 体）": {
+  "拠点": "ashi_kaeru",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 stilt（設計 8 体）": {
+  "拠点": "ashi_kanenuma",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "elite",
+   "diver",
+   "archer"
+  ]
+ },
+ "敵 bogmother（設計 3 体）": {
+  "拠点": "ashi_kanenuma",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "elite",
+   "diver",
+   "archer"
+  ]
+ },
+ "敵 crabhelm（設計 40 体）": {
+  "拠点": "ashi_kanenuma",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "elite",
+   "diver",
+   "archer"
+  ]
+ },
+ "敵 mosquito（設計 2 体）": {
+  "拠点": "ashi_kanenuma",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "elite",
+   "diver",
+   "archer"
+  ]
+ },
+ "敵 boss_ashi_kaneo（設計 1 体）": {
+  "拠点": "ashi_kanenuma",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "elite",
+   "diver",
+   "archer"
+  ]
+ },
+ "敵 boss_ashi_kiri（設計 1 体）": {
+  "拠点": "ashi_kiridana",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "hound"
+  ]
+ },
+ "敵 sporecap（設計 5 体）": {
+  "拠点": "ashi_dakigi",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_ashi_daki（設計 1 体）": {
+  "拠点": "ashi_dakigi",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_ashi_moe（設計 1 体）": {
+  "拠点": "ashi_yakiba",
+  "出た数": 10,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "hound",
+   "monk",
+   "diver",
+   "archer",
+   "elite"
+  ]
+ },
+ "敵 cormorant（設計 5 体）": {
+  "拠点": "ashi_moguri",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "diver",
+   "elite",
+   "monk",
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_ashi_moguri（設計 1 体）": {
+  "拠点": "ashi_moguri",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "diver",
+   "elite",
+   "monk",
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 heron（設計 8 体）": {
+  "拠点": "ashi_sagidou",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 boss_ashi_sagi（設計 1 体）": {
+  "拠点": "ashi_sagidou",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 bogboar（設計 2 体）": {
+  "拠点": "ashi_hakari",
+  "出た数": 8,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "giant",
+   "archer",
+   "elite",
+   "hound"
+  ]
+ },
+ "敵 boss_ashi_tenbin（設計 1 体）": {
+  "拠点": "ashi_hakari",
+  "出た数": 8,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "giant",
+   "archer",
+   "elite",
+   "hound"
+  ]
+ },
+ "敵 ashi_sao（設計 7 体）": {
+  "拠点": "ashi_tsunaba",
+  "出た数": 8,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "diver",
+   "elite",
+   "archer"
+  ]
+ },
+ "敵 boss_ashi_tsuna（設計 1 体）": {
+  "拠点": "ashi_tsunaba",
+  "出た数": 8,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "diver",
+   "elite",
+   "archer"
+  ]
+ },
+ "敵 boss_ashi_kakashi（設計 1 体）": {
+  "拠点": "ashi_b_kakashi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_ashi_unagi（設計 1 体）": {
+  "拠点": "ashi_b_unagi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_ashi_usu（設計 1 体）": {
+  "拠点": "ashi_b_usu",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_ashi_amembo（設計 1 体）": {
+  "拠点": "ashi_b_amembo",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 boss_ashi_tsunoshika（設計 1 体）": {
+  "拠点": "ashi_b_tsunoshika",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "hound"
+  ]
+ },
+ "敵 boss_ashi_ukihitsugi（設計 1 体）": {
+  "拠点": "ashi_b_ukihitsugi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 boss_ashi_kabashira（設計 1 体）": {
+  "拠点": "ashi_b_kabashira",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_ashi_kame（設計 1 体）": "出てこない ashi_b_kame",
+ "敵 boss_ashi_hiuchi（設計 1 体）": {
+  "拠点": "ashi_b_hiuchi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_ashi_kawa（設計 1 体）": "出てこない ashi_b_kawa",
+ "敵 boss_ashi_nakigo（設計 1 体）": "出てこない ashi_b_nakigo",
+ "敵 boss_ashi_futakubi（設計 1 体）": "出てこない ashi_b_futakubi",
+ "敵 bonegull（設計 31 体）": {
+  "拠点": "ashi_b_fue",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_ashi_mukade（設計 1 体）": {
+  "拠点": "ashi_b_mukade",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "hound"
+  ]
+ },
+ "敵 boss_ashi_shizumi（設計 1 体）": {
+  "拠点": "ashi_b_shizumi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 boss_ashi_futamimi（設計 1 体）": "出てこない ashi_b_futamimi",
+ "敵 boss_ashi_kama（設計 1 体）": "出てこない ashi_b_kama",
+ "敵 boss_ashi_doro（設計 1 体）": "出てこない ashi_b_doro",
+ "敵 boss_ashi_fukurou（設計 1 体）": {
+  "拠点": "ashi_b_fukurou",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "archer",
+   "hound"
+  ]
+ },
+ "敵 boss_ashi_fue（設計 1 体）": {
+  "拠点": "ashi_b_fue",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_ashi_nure（設計 1 体）": "出てこない ashi_b_nure",
+ "敵 dugout（設計 1 体）": {
+  "拠点": "ashi_fune_no_aizu",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 bellowsman（設計 8 体）": {
+  "拠点": "kuro_kuchi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 kuro_tako（設計 5 体）": "出てこない kuro_m_mino,kuro_m_takoito",
+ "敵 kuro_hinawa（設計 10 体）": {
+  "拠点": "kuro_m_warito",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 wheelrider（設計 4 体）": {
+  "拠点": "kuro_m_sakasu",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 kuro_hachi（設計 4 体）": {
+  "拠点": "kuro_m_sakasu",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 kuro_futamochi（設計 15 体）": {
+  "拠点": "kuro_m_nanae",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 kuro_warekane（設計 7 体）": {
+  "拠点": "kuro_m_nanae",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 kuro_katawaku（設計 9 体）": "出てこない kuro_m_otoshi,kuro_m_otoshi",
+ "敵 slagcrab（設計 17 体）": {
+  "拠点": "kuro_m_nabe",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "giant",
+   "axe"
+  ]
+ },
+ "敵 tiderider（設計 5 体）": "出てこない kuro_m_kaimen,kuro_m_michihi",
+ "敵 cinderfly（設計 10 体）": {
+  "拠点": "kuro_m_hoshiami",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 ashghoul（設計 21 体）": "出てこない kuro_m_kaze_ido,kuro_m_kaze_ido",
+ "敵 rigger（設計 10 体）": "出てこない kuro_m_kirihashi,kuro_m_furui",
+ "敵 glasswing（設計 9 体）": {
+  "拠点": "kuro_m_hikiri",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 hammerer（設計 23 体）": {
+  "拠点": "kuro_m_futae",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 sandfin（設計 8 体）": {
+  "拠点": "kuro_m_kushi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 smithpair（設計 5 体）": {
+  "拠点": "kuro_m_akaisuna",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 obsidian（設計 9 体）": {
+  "拠点": "kuro_m_kagesumi",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 kuro_rokkaku（設計 7 体）": {
+  "拠点": "kuro_m_rasen",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 founder（設計 13 体）": {
+  "拠点": "kuro_m_hashike",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 slagblob（設計 9 体）": {
+  "拠点": "kuro_m_tomeishi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "archer"
+  ]
+ },
+ "敵 emberbird（設計 14 体）": {
+  "拠点": "kuro_m_karakuri",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 ironbull（設計 3 体）": {
+  "拠点": "kuro_m_ushiburo",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 cindergoat（設計 11 体）": {
+  "拠点": "kuro_m_yukata",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 tubeworm（設計 9 体）": "出てこない kuro_m_yane,kuro_m_kitanoshita",
+ "敵 kilnwalker（設計 4 体）": {
+  "拠点": "kuro_m_hodohodo",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_kuro_hien（設計 1 体）": "出てこない kuro_b_hien",
+ "敵 boss_kuro_futakuchi（設計 1 体）": "出てこない kuro_b_futa",
+ "敵 boss_kuro_hachinosu（設計 1 体）": "出てこない kuro_b_hachi",
+ "敵 boss_kuro_dora（設計 1 体）": "出てこない kuro_b_dora",
+ "敵 boss_kuro_kyokaku（設計 1 体）": "出てこない kuro_b_kyo",
+ "敵 boss_kuro_hatanushi（設計 1 体）": {
+  "拠点": "kuro_b_tako",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_kuro_yamawari（設計 1 体）": "出てこない kuro_b_yama",
+ "敵 boss_kuro_omoto（設計 1 体）": {
+  "拠点": "kuro_b_ushi",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 boss_kuro_hinowa（設計 1 体）": "出てこない kuro_b_odori",
+ "敵 boss_kuro_yadori（設計 1 体）": "出てこない kuro_b_yado",
+ "敵 boss_kuro_shiranui（設計 1 体）": "出てこない kuro_b_shira",
+ "敵 boss_kuro_kataware（設計 1 体）": "出てこない kuro_b_kata",
+ "敵 boss_kuro_yashiro（設計 1 体）": {
+  "拠点": "kuro_b_yashi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "archer"
+  ]
+ },
+ "敵 boss_kuro_sakai（設計 1 体）": {
+  "拠点": "kuro_b_sakai",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "elite"
+  ]
+ },
+ "敵 boss_kuro_tsurara（設計 1 体）": {
+  "拠点": "kuro_b_tsura",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 boss_kuro_kanatoko（設計 1 体）": "出てこない kuro_b_kana",
+ "敵 smelterarms（設計 4 体）": {
+  "拠点": "kuro_hitomi",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "hound"
+  ]
+ },
+ "敵 boss_kuro_omohiki（設計 1 体）": {
+  "拠点": "kuro_sendai",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_kuro_haizakura（設計 1 体）": "出てこない kuro_haigura",
+ "敵 boss_kuro_nozoki（設計 1 体）": {
+  "拠点": "kuro_hitomi",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "hound"
+  ]
+ },
+ "敵 boss_kuro_saku（設計 1 体）": {
+  "拠点": "kuro_happa",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_kuro_susutobi（設計 1 体）": {
+  "拠点": "kuro_fuigo",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_kuro_homura（設計 1 体）": {
+  "拠点": "kuro_sumi",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "hound",
+   "axe"
+  ]
+ },
+ "敵 boss_kuro_sunabashiri（設計 1 体）": {
+  "拠点": "kuro_sunanobe",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_kuro_rokkaku（設計 1 体）": {
+  "拠点": "kuro_kanade",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 boss_kuro_yuge（設計 1 体）": {
+  "拠点": "kuro_yuke",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "hound"
+  ]
+ },
+ "敵 boss_kuro_okamado（設計 1 体）": {
+  "拠点": "kuro_okamado",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "hound"
+  ]
+ },
+ "敵 boss_kuro_tozuna（設計 1 体）": {
+  "拠点": "kuro_minato",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer",
+   "spear",
+   "elite"
+  ]
+ },
+ "敵 boss_kuro_kamegame（設計 1 体）": {
+  "拠点": "kuro_kama",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 boss_kuro_hakari（設計 1 体）": {
+  "拠点": "kuro_tatara",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer",
+   "hound",
+   "spear"
+  ]
+ },
+ "敵 boss_kuro_kagura（設計 1 体）": {
+  "拠点": "kuro_tatara",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer",
+   "hound",
+   "spear"
+  ]
+ },
+ "敵 mourner（設計 30 体）": {
+  "拠点": "oto_naien",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "giant"
+  ]
+ },
+ "敵 boss_oto_mizukagami（設計 1 体）": {
+  "拠点": "oto_naien",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "giant"
+  ]
+ },
+ "敵 knight（設計 39 体）": {
+  "拠点": "oto_r_q0",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "archer",
+   "spear"
+  ]
+ },
+ "敵 noble（設計 12 体）": {
+  "拠点": "oto_r_q1",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "archer",
+   "spear",
+   "hound"
+  ]
+ },
+ "敵 choirtriad（設計 7 体）": {
+  "拠点": "oto_r_q1",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "archer",
+   "spear",
+   "hound"
+  ]
+ },
+ "敵 royalivy（設計 6 体）": {
+  "拠点": "oto_r_q3",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "giant"
+  ]
+ },
+ "敵 lanternhound（設計 15 体）": {
+  "拠点": "oto_r_q3",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "giant"
+  ]
+ },
+ "敵 cagebird（設計 11 体）": {
+  "拠点": "oto_r_q3",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "giant"
+  ]
+ },
+ "敵 chandelier（設計 2 体）": "出てこない oto_jijo,oto_jijo",
+ "敵 pikewall（設計 6 体）": {
+  "拠点": "oto_kita",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "archer"
+  ]
+ },
+ "敵 inkpool（設計 5 体）": {
+  "拠点": "oto_r_qb",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "knight",
+   "hound"
+  ]
+ },
+ "敵 boss_oto_shitahime（設計 1 体）": "出てこない oto_boss_shita",
+ "敵 bellback（設計 7 体）": {
+  "拠点": "oto_toki",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "knight",
+   "hound"
+  ]
+ },
  "敵 boss_oto_kokumori（設計 1 体）": {
   "拠点": "oto_boss_koku",
   "出た数": 1,
+  "その種類が居る": false,
   "種類": [
    "knight"
   ]
  },
- "敵 oto_shumoku（設計 4 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_kagomori（設計 10 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_bunrei（設計 15 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 boss_oto_hakarite（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_katsugite（設計 9 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_tomori（設計 12 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 boss_oto_sakasa（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_somete（設計 15 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 boss_oto_kamaban（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 boss_oto_tsuchimori（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_suikatsugi（設計 9 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 boss_oto_mizukatsugi（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 oto_ishiku（設計 8 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
- "敵 boss_oto_igatamori（設計 1 体）": "出てこない oto_n_foundry",
- "敵 boss_oto_narisokone（設計 1 体）": "出てこない oto_n_foundry",
- "敵 boss_oto_ishikudaki（設計 1 体）": "出てこない oto_n_quarry",
- "敵 boss_oto_migakare（設計 1 体）": "出てこない oto_n_quarry",
- "敵 oto_tsuji（設計 3 体）": "出てこない oto_n_court,oto_n_court",
+ "敵 chainworm（設計 9 体）": {
+  "拠点": "oto_r_k6",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "knight",
+   "axe"
+  ]
+ },
+ "敵 beggar（設計 10 体）": {
+  "拠点": "oto_r_kl",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 gutterbeast（設計 9 体）": {
+  "拠点": "oto_r_kn",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 taxman（設計 15 体）": {
+  "拠点": "oto_ichi",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "hound"
+  ]
+ },
+ "敵 boss_oto_hakarite（設計 1 体）": {
+  "拠点": "oto_r_m2",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 ratflood（設計 7 体）": {
+  "拠点": "oto_r_m6",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "hound",
+   "spear"
+  ]
+ },
+ "敵 bearer（設計 15 体）": {
+  "拠点": "oto_kuyo",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "elite"
+  ]
+ },
+ "敵 boss_oto_sakasa（設計 1 体）": {
+  "拠点": "oto_sakasa",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 laundress（設計 16 体）": {
+  "拠点": "oto_r_w1",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 boss_oto_kamaban（設計 1 体）": "出てこない oto_some",
+ "敵 boss_oto_tsuchimori（設計 1 体）": {
+  "拠点": "oto_tsuchi",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "hound",
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 cranespider（設計 4 体）": {
+  "拠点": "oto_r_e2",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "knight",
+   "axe",
+   "hound",
+   "archer",
+   "spear"
+  ]
+ },
+ "敵 headsman（設計 2 体）": {
+  "拠点": "oto_r_e7",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_oto_mizukatsugi（設計 1 体）": {
+  "拠点": "oto_higashi",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 boss_oto_igatamori（設計 1 体）": {
+  "拠点": "oto_n_foundry",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_oto_narisokone（設計 1 体）": {
+  "拠点": "oto_n_foundry",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_oto_ishikudaki（設計 1 体）": {
+  "拠点": "oto_n_quarry",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_oto_migakare（設計 1 体）": {
+  "拠点": "oto_n_quarry",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
  "敵 boss_oto_hanjite（設計 1 体）": "出てこない oto_n_court",
  "敵 boss_oto_hikoku（設計 1 体）": "出てこない oto_n_court",
- "敵 oto_menya（設計 3 体）": "出てこない oto_n_theatre,oto_n_theatre",
  "敵 boss_oto_menzoroe（設計 1 体）": "出てこない oto_n_theatre",
  "敵 boss_oto_kuroko（設計 1 体）": "出てこない oto_n_theatre",
  "敵 boss_oto_dokumi（設計 1 体）": "出てこない oto_n_garden",
@@ -168,16 +1241,415 @@
  "敵 boss_oto_nayose（設計 1 体）": "出てこない oto_n_crypt",
  "敵 boss_oto_sokosarai（設計 1 体）": "出てこない oto_n_cistern",
  "敵 boss_oto_minamo（設計 1 体）": "出てこない oto_n_cistern",
- "敵 boss_oto_hyoro（設計 1 体）": "出てこない oto_n_granary",
- "敵 boss_oto_rouban（設計 1 体）": "出てこない oto_n_prison",
- "敵 boss_oto_shujin（設計 1 体）": "出てこない oto_n_prison",
- "敵 boss_oto_funadaiku（設計 1 体）": "出てこない oto_n_shipyard",
- "敵 boss_oto_senshu（設計 1 体）": "出てこない oto_n_shipyard",
+ "敵 boss_oto_hyoro（設計 1 体）": {
+  "拠点": "oto_n_granary",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_oto_rouban（設計 1 体）": {
+  "拠点": "oto_n_prison",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "knight"
+  ]
+ },
+ "敵 boss_oto_shujin（設計 1 体）": {
+  "拠点": "oto_n_prison",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "knight"
+  ]
+ },
+ "敵 funamushi（設計 14 体）": {
+  "拠点": "oto_n_shipyard",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_oto_funadaiku（設計 1 体）": {
+  "拠点": "oto_n_shipyard",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_oto_senshu（設計 1 体）": {
+  "拠点": "oto_n_shipyard",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
  "敵 boss_oto_shironuno（設計 1 体）": "出てこない oto_n_hospice",
  "敵 boss_oto_netsugyou（設計 1 体）": "出てこない oto_n_hospice",
+ "敵 cliffeater（設計 10 体）": {
+  "拠点": "sake_funaage",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "diver",
+   "spear"
+  ]
+ },
+ "敵 boss_sake_hige（設計 1 体）": {
+  "拠点": "sake_kujira",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 coralknight（設計 1 体）": {
+  "拠点": "sake_sango",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "monk",
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 boneflower（設計 1 体）": {
+  "拠点": "sake_sango",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "monk",
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 boss_sake_ikari（設計 1 体）": "出てこない sake_ikari",
+ "敵 echoray（設計 2 体）": {
+  "拠点": "sake_hoshi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "elite"
+  ]
+ },
+ "敵 boss_sake_surechigai（設計 1 体）": {
+  "拠点": "sake_senda",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "elite",
+   "archer"
+  ]
+ },
+ "敵 boss_sake_uro（設計 1 体）": {
+  "拠点": "sake_tei",
+  "出た数": 15,
+  "その種類が居る": false,
+  "種類": [
+   "diver",
+   "spear",
+   "axe",
+   "monk",
+   "archer",
+   "elite",
+   "knight",
+   "hound"
+  ]
+ },
+ "敵 boss_sake_sencho（設計 1 体）": {
+  "拠点": "sake_ryuu",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "diver",
+   "elite",
+   "archer",
+   "monk"
+  ]
+ },
+ "敵 boss_sake_katahou（設計 1 体）": {
+  "拠点": "sake_tsuri",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "knight",
+   "monk",
+   "archer"
+  ]
+ },
+ "敵 boss_sake_chochin（設計 1 体）": "出てこない sake_ankou",
+ "敵 boss_sake_sekimori（設計 1 体）": {
+  "拠点": "sake_seki",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "knight",
+   "axe"
+  ]
+ },
+ "敵 same（設計 8 体）": "出てこない sake_kare,sake_namazu",
+ "敵 boss_sake_namazu（設計 1 体）": "出てこない sake_namazu",
+ "敵 boss_sake_uke（設計 1 体）": {
+  "拠点": "sake_ukebako",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 nagare（設計 18 体）": {
+  "拠点": "sake_ukebako",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 ama（設計 19 体）": {
+  "拠点": "sake_ukebako",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 kusari（設計 10 体）": {
+  "拠点": "sake_ukebako",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 boss_sake_muna（設計 1 体）": "出てこない sake_soukotsu",
+ "敵 kani（設計 11 体）": {
+  "拠点": "sake_otoshimono",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 chamberknight（設計 11 体）": "出てこない sake_hiagari,sake_jikan",
+ "敵 sumi（設計 10 体）": {
+  "拠点": "sake_nunogura",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "knight"
+  ]
+ },
+ "敵 belljelly（設計 8 体）": {
+  "拠点": "sake_amanosu",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "diver",
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 boss_sake_umibotoke（設計 1 体）": "出てこない sake_umibotoke",
+ "敵 kneeler（設計 1 体）": "出てこない sake_umibotoke",
+ "敵 boss_sake_naori（設計 1 体）": {
+  "拠点": "sake_amanosu",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "diver",
+   "spear",
+   "axe"
+  ]
+ },
+ "敵 bonesnake（設計 2 体）": "出てこない sake_hebizuna,sake_oogaeshi",
+ "敵 boss_sake_tachio（設計 1 体）": "出てこない sake_ginuo",
+ "敵 drifter（設計 2 体）": {
+  "拠点": "sake_same2",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_sake_teru（設計 1 体）": {
+  "拠点": "sake_tomyo",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "monk"
+  ]
+ },
+ "敵 tsuribi（設計 3 体）": {
+  "拠点": "sake_tomyo",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "monk"
+  ]
+ },
+ "敵 gulper（設計 2 体）": {
+  "拠点": "sake_mokurin",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 boss_sake_mizuban（設計 1 体）": {
+  "拠点": "sake_mizuro",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "diver",
+   "knight",
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 boss_sake_kurageko（設計 1 体）": "出てこない sake_kurage",
+ "敵 boss_sake_horiko（設計 1 体）": {
+  "拠点": "sake_koyomi",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "diver",
+   "knight"
+  ]
+ },
+ "敵 anemone（設計 2 体）": {
+  "拠点": "sake_fukinuke",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "knight",
+   "monk",
+   "axe",
+   "hound"
+  ]
+ },
+ "敵 boss_sake_matagi（設計 1 体）": "出てこない sake_tokori",
+ "敵 boss_sake_usuhiki（設計 1 体）": {
+  "拠点": "sake_takitsubo",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "diver",
+   "knight"
+  ]
+ },
+ "敵 boss_sake_mokuzu（設計 1 体）": {
+  "拠点": "sake_mokurin",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 handcrawler（設計 1 体）": "出てこない sake_tsuna2",
+ "敵 boss_sake_agito（設計 1 体）": {
+  "拠点": "sake_same2",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_sake_kudaki（設計 1 体）": "出てこない sake_shako",
+ "敵 krill（設計 1 体）": {
+  "拠点": "sake_utsuwa",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 chestcrab（設計 1 体）": {
+  "拠点": "sake_kagami",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "knight"
+  ]
+ },
+ "敵 boss_sake_uzunomi（設計 1 体）": "出てこない sake_oogaeshi",
+ "敵 boss_sake_karaoi（設計 1 体）": {
+  "拠点": "sake_kanikara",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "knight"
+  ]
+ },
+ "敵 crabrider（設計 1 体）": {
+  "拠点": "sake_kanikara",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "knight"
+  ]
+ },
+ "敵 ropepair（設計 1 体）": {
+  "拠点": "sake_asagao",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 boss_sake_nagoriou（設計 1 体）": "出てこない sake_ounofune",
+ "敵 divingman（設計 1 体）": "出てこない sake_ounofune",
+ "敵 boss_sake_sentou（設計 1 体）": {
+  "拠点": "sake_hizumi",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "archer"
+  ]
+ },
+ "敵 boss_sake_machi（設計 1 体）": {
+  "拠点": "sake_zashou",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "diver",
+   "knight"
+  ]
+ },
+ "敵 boss_sake_kagetsuru（設計 1 体）": "出てこない sake_hizuki",
  "敵 boss_oldrek（設計 1 体）": {
   "拠点": "shima_cathedral",
   "出た数": 5,
+  "その種類が居る": true,
   "種類": [
    "spear",
    "axe",
@@ -185,7 +1657,956 @@
    "boss_oldrek"
   ]
  },
- "敵 boss_salt（設計 1 体）": "測れない page.evaluate: TypeError: Cannot read properties of undefined (reading 'j')\n    at new QuadBody (http://localhost:38269/js/quad.js:34:78)\n    at make (http://localhost:38269/js/quad.js:217:14)\n    at http://localhost:38269/js/game.js:102:394\n    at Array.forEach (<anonymous>)\n    at wake (http://loc",
+ "敵 holeseal（設計 13 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 frostwolf（設計 20 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 harpooner（設計 13 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 oarchain（設計 5 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 captain（設計 8 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 icewyrm（設計 5 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 shroud（設計 7 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 icehusk（設計 19 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 iciclebat（設計 11 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 owl（設計 7 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 boss_shimo_shigure（設計 1 体）": {
+  "拠点": "shimo_fleet",
+  "出た数": 9,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "elite",
+   "knight"
+  ]
+ },
+ "敵 boss_shimo_kagee（設計 1 体）": {
+  "拠点": "shimo_toride",
+  "出た数": 6,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer"
+  ]
+ },
+ "敵 lovers（設計 7 体）": {
+  "拠点": "shimo_himuro",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 rimeweaver（設計 5 体）": {
+  "拠点": "shimo_himuro",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 frostflea（設計 14 体）": {
+  "拠点": "shimo_himuro",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_shimo_nemurigi（設計 1 体）": {
+  "拠点": "shimo_himuro",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear"
+  ]
+ },
+ "敵 boss_shimo_zou（設計 1 体）": {
+  "拠点": "shimo_kagami",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "archer"
+  ]
+ },
+ "敵 boss_shimo_oshite（設計 1 体）": "出てこない shimo_shoukaku",
+ "敵 boss_shimo_hashiramori（設計 1 体）": "出てこない shimo_hobashira",
+ "敵 boss_shimo_kadomori（設計 1 体）": {
+  "拠点": "shimo_mon",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 snowdrift（設計 9 体）": {
+  "拠点": "shimo_hatake",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "diver",
+   "knight"
+  ]
+ },
+ "敵 boss_shimo_nokiba（設計 1 体）": {
+  "拠点": "shimo_tsurara",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "elite"
+  ]
+ },
+ "敵 boss_shimo_toketa（設計 1 体）": "出てこない shimo_numachi",
+ "敵 boss_shimo_kizuchi（設計 1 体）": {
+  "拠点": "shimo_zousen",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 drummer（設計 4 体）": {
+  "拠点": "shimo_zousen",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 tusker（設計 4 体）": "出てこない shimo_nogi,shimo_ookami",
+ "敵 boss_shimo_honui（設計 1 体）": {
+  "拠点": "shimo_hogura",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer",
+   "elite"
+  ]
+ },
+ "敵 boss_shimo_gakutai（設計 1 体）": "出てこない shimo_nagori2",
+ "敵 boss_shimo_udegi（設計 1 体）": "出てこない shimo_yumi2",
+ "敵 boss_shimo_hoshi（設計 1 体）": "出てこない shimo_tensoku",
+ "敵 boss_shimo_motozuna（設計 1 体）": {
+  "拠点": "shimo_rope",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer",
+   "elite"
+  ]
+ },
+ "敵 boss_shimo_fukuro（設計 1 体）": "出てこない shimo_tate",
+ "敵 boss_shimo_yukizumi（設計 1 体）": "出てこない shimo_tera",
+ "敵 boss_shimo_yomi（設計 1 体）": {
+  "拠点": "shimo_hoshimi",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 rimetree（設計 2 体）": {
+  "拠点": "shimo_hoshimi",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 boss_shimo_nukumori（設計 1 体）": {
+  "拠点": "shimo_yukiana",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "elite"
+  ]
+ },
+ "敵 boss_shimo_kyuninme（設計 1 体）": "出てこない shimo_ishiku",
+ "敵 boss_shimo_tomori（設計 1 体）": "出てこない shimo_hikaru",
+ "敵 boss_shimo_takiura（設計 1 体）": {
+  "拠点": "shimo_taki",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 boss_shimo_kibasagashi（設計 1 体）": "出てこない shimo_kaze2",
+ "敵 boss_shimo_ooana（設計 1 体）": {
+  "拠点": "shimo_ana2",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "elite"
+  ]
+ },
+ "敵 boss_shimo_nuite（設計 1 体）": "出てこない shimo_nishiki",
+ "敵 boss_shimo_okurizutsu（設計 1 体）": {
+  "拠点": "shimo_houretsu",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer",
+   "elite"
+  ]
+ },
+ "敵 boss_shimo_kurotama（設計 1 体）": "出てこない shimo_kurotama",
+ "敵 boss_shimo_kurobi（設計 1 体）": "出てこない shimo_kaisou",
+ "敵 boss_shimo_mukaibi（設計 1 体）": "出てこない shimo_hikishio",
+ "敵 rakeman（設計 8 体）": {
+  "拠点": "shio_pans",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 saltcrab（設計 10 体）": {
+  "拠点": "shio_pans",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 panfrog（設計 8 体）": {
+  "拠点": "shio_pans",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 boss_shio_raker（設計 1 体）": {
+  "拠点": "shio_pans",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 sledger（設計 5 体）": {
+  "拠点": "shio_market",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "diver",
+   "axe"
+  ]
+ },
+ "敵 pillarmonk（設計 2 体）": {
+  "拠点": "shio_monkring",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 backpullers（設計 4 体）": {
+  "拠点": "shio_blackgate",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 boss_shio_toller（設計 1 体）": {
+  "拠点": "shio_toll",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "hound",
+   "archer"
+  ]
+ },
+ "敵 ribwalker（設計 2 体）": {
+  "拠点": "shio_whale",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "hound",
+   "axe",
+   "diver",
+   "elite",
+   "archer",
+   "spear"
+  ]
+ },
+ "敵 potocto（設計 12 体）": {
+  "拠点": "shio_whale",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "hound",
+   "axe",
+   "diver",
+   "elite",
+   "archer",
+   "spear"
+  ]
+ },
+ "敵 boss_shio_ribwarden（設計 1 体）": {
+  "拠点": "shio_whale",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "hound",
+   "axe",
+   "diver",
+   "elite",
+   "archer",
+   "spear"
+  ]
+ },
+ "敵 widow（設計 4 体）": {
+  "拠点": "shio_whale",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "hound",
+   "axe",
+   "diver",
+   "elite",
+   "archer",
+   "spear"
+  ]
+ },
+ "敵 saltstatue（設計 16 体）": {
+  "拠点": "shio_pit",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "hound",
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 boss_shio_spoonman（設計 1 体）": {
+  "拠点": "shio_pit",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "hound",
+   "spear",
+   "archer"
+  ]
+ },
+ "敵 slug（設計 6 体）": {
+  "拠点": "shio_saltworks",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "hound",
+   "archer",
+   "elite"
+  ]
+ },
+ "敵 boss_shio_kilnmaster（設計 1 体）": {
+  "拠点": "shio_saltworks",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "hound",
+   "archer",
+   "elite"
+  ]
+ },
+ "敵 boss_shio_lancer（設計 1 体）": {
+  "拠点": "shio_viaduct",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "archer",
+   "axe",
+   "diver"
+  ]
+ },
+ "敵 boss_shio_captain（設計 1 体）": {
+  "拠点": "shio_hulks",
+  "出た数": 4,
+  "その種類が居る": false,
+  "種類": [
+   "archer",
+   "axe",
+   "elite"
+  ]
+ },
+ "敵 lamphermit（設計 3 体）": {
+  "拠点": "shio_moat",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "diver"
+  ]
+ },
+ "敵 boss_shio_gatekeeper（設計 1 体）": {
+  "拠点": "shio_moat",
+  "出た数": 5,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "axe",
+   "archer",
+   "diver"
+  ]
+ },
+ "敵 boss_shio_choir（設計 1 体）": {
+  "拠点": "shio_halls",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "diver"
+  ]
+ },
+ "敵 boss_shio_melt（設計 1 体）": {
+  "拠点": "shio_maze",
+  "出た数": 3,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "hound",
+   "spear"
+  ]
+ },
+ "敵 boss_shio_lampbearer（設計 1 体）": {
+  "拠点": "shio_beacon",
+  "出た数": 7,
+  "その種類が居る": false,
+  "種類": [
+   "spear",
+   "archer",
+   "axe",
+   "hound",
+   "elite"
+  ]
+ },
+ "敵 boss_shio_ferryman（設計 1 体）": "出てこない shio_b_ferryman",
+ "敵 boss_shio_twins（設計 1 体）": "出てこない shio_b_twins",
+ "敵 boss_shio_heron（設計 1 体）": "出てこない shio_b_heron",
+ "敵 boss_shio_houndmaster（設計 1 体）": "出てこない shio_b_houndmaster",
+ "敵 boss_shio_mirage（設計 1 体）": "出てこない shio_b_mirage",
+ "敵 boss_shio_anchorite（設計 1 体）": "出てこない shio_b_anchorite",
+ "敵 boss_shio_coffinlord（設計 1 体）": "出てこない shio_b_coffinlord",
+ "敵 boss_shio_netmother（設計 1 体）": {
+  "拠点": "shio_b_netmother",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "elite"
+  ]
+ },
+ "敵 boss_shio_salteater（設計 1 体）": {
+  "拠点": "shio_b_salteater",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "axe"
+  ]
+ },
+ "敵 boss_shio_gullking（設計 1 体）": "出てこない shio_b_gullking",
+ "敵 boss_shio_cragcrab（設計 1 体）": "出てこない shio_b_cragcrab",
+ "敵 boss_shio_bellgiant（設計 1 体）": "出てこない shio_b_bellgiant",
+ "敵 boss_shio_sandray（設計 1 体）": "出てこない shio_b_sandray",
+ "敵 boss_shio_scribe（設計 1 体）": "出てこない shio_b_scribe",
+ "敵 boss_shio_saltbull（設計 1 体）": {
+  "拠点": "shio_b_saltbull",
+  "出た数": 2,
+  "その種類が居る": false,
+  "種類": [
+   "diver"
+  ]
+ },
+ "敵 boss_shio_stiltpair（設計 1 体）": "出てこない shio_b_stiltpair",
+ "敵 boss_shio_whalecaller（設計 1 体）": "出てこない shio_b_whalecaller",
+ "敵 dryman（設計 3 体）": {
+  "拠点": "shio_lighthouse",
+  "出た数": 8,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer",
+   "diver",
+   "elite"
+  ]
+ },
+ "敵 boss_salt（設計 1 体）": {
+  "拠点": "shio_lighthouse",
+  "出た数": 8,
+  "その種類が居る": false,
+  "種類": [
+   "axe",
+   "spear",
+   "archer",
+   "diver",
+   "elite"
+  ]
+ },
+ "敵 vane（設計 2 体）": "出てこない shio_m_l_crows,shio_m_b_steeple",
+ "敵 salteater（設計 2 体）": "出てこない shio_m_d_cut,shio_m_f_backdoor",
+ "敵 saltworm（設計 5 体）": "出てこない shio_m_c_moult,shio_m_p_crabs",
+ "敵 flatray（設計 5 体）": {
+  "拠点": "shio_m_f_knee",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "spear"
+  ]
+ },
+ "敵 brinefly（設計 2 体）": "出てこない shio_m_g_mirage,shio_m_g_mirage",
+ "敵 saltlick（設計 3 体）": {
+  "拠点": "shio_m_c_foals",
+  "出た数": 1,
+  "その種類が居る": false,
+  "種類": [
+   "hound"
+  ]
+ },
+ "出せない敵": [
+  "ashi_tsubo＠ashi_miya：まだ作られていない敵",
+  "boss_ashi_kuchi＠ashi_miya：まだ作られていない敵",
+  "reedhands＠ashi_miya：まだ作られていない敵",
+  "marshmare＠ashi_miya：まだ作られていない敵",
+  "boss_ashi_yaso＠ashi_miya：まだ作られていない敵",
+  "boss_ashi_orusu＠ashi_miya：まだ作られていない敵",
+  "hunter＠ashi_miya：まだ作られていない敵",
+  "fogtoad＠ashi_seki：まだ作られていない敵",
+  "rootman＠ashi_sekisho：まだ作られていない敵",
+  "lurelight＠ashi_hi：まだ作られていない敵",
+  "boss_ashi_unagi＠ashi_b_unagi：まだ作られていない敵",
+  "ashi_kawauso＠ashi_b_unagi：まだ作られていない敵",
+  "ringer＠ashi_souretsu：まだ作られていない敵",
+  "boss_ashi_usu＠ashi_b_usu：まだ作られていない敵",
+  "ashi_doro＠ashi_b_usu：まだ作られていない敵",
+  "reedknight＠ashi_yanagi：まだ作られていない敵",
+  "leechrope＠ashi_koegura：まだ作られていない敵",
+  "boss_ashi_manegoe＠ashi_koegura：まだ作られていない敵",
+  "netter＠ashi_kaeru：まだ作られていない敵",
+  "boss_ashi_gama＠ashi_kaeru：まだ作られていない敵",
+  "bogmother＠ashi_kanenuma：まだ作られていない敵",
+  "crabhelm＠ashi_kanenuma：まだ作られていない敵",
+  "mosquito＠ashi_kanenuma：まだ作られていない敵",
+  "boss_ashi_kaneo＠ashi_kanenuma：まだ作られていない敵",
+  "boss_ashi_amembo＠ashi_b_amembo：まだ作られていない敵",
+  "waterrunner＠ashi_b_amembo：まだ作られていない敵",
+  "boss_ashi_kiri＠ashi_kiridana：まだ作られていない敵",
+  "sporecap＠ashi_dakigi：まだ作られていない敵",
+  "boss_ashi_daki＠ashi_dakigi：まだ作られていない敵",
+  "boss_ashi_moe＠ashi_yakiba：まだ作られていない敵",
+  "boss_ashi_kame＠ashi_b_kame：まだ作られていない敵",
+  "cormorant＠ashi_moguri：まだ作られていない敵",
+  "boss_ashi_moguri＠ashi_moguri：まだ作られていない敵",
+  "heron＠ashi_sagidou：まだ作られていない敵",
+  "boss_ashi_sagi＠ashi_sagidou：まだ作られていない敵",
+  "bogboar＠ashi_hakari：まだ作られていない敵",
+  "boss_ashi_tenbin＠ashi_hakari：まだ作られていない敵",
+  "ama＠sake_futanagare：まだ作られていない敵",
+  "ashi_sao＠ashi_tsunaba：まだ作られていない敵",
+  "boss_ashi_tsuna＠ashi_tsunaba：まだ作られていない敵",
+  "boss_ashi_shizumi＠ashi_b_shizumi：まだ作られていない敵",
+  "boss_ashi_kakashi＠ashi_b_kakashi：まだ作られていない敵",
+  "boss_ashi_tsunoshika＠ashi_b_tsunoshika：まだ作られていない敵",
+  "boss_ashi_ukihitsugi＠ashi_b_ukihitsugi：まだ作られていない敵",
+  "boss_ashi_kabashira＠ashi_b_kabashira：まだ作られていない敵",
+  "boss_ashi_hiuchi＠ashi_b_hiuchi：まだ作られていない敵",
+  "boss_ashi_kawa＠ashi_b_kawa：まだ作られていない敵",
+  "boss_ashi_nakigo＠ashi_b_nakigo：まだ作られていない敵",
+  "boss_ashi_futakubi＠ashi_b_futakubi：まだ作られていない敵",
+  "bonegull＠ashi_b_futakubi：まだ作られていない敵",
+  "boss_ashi_fue＠ashi_b_fue：まだ作られていない敵",
+  "boss_ashi_mukade＠ashi_b_mukade：まだ作られていない敵",
+  "boss_ashi_futamimi＠ashi_b_futamimi：まだ作られていない敵",
+  "boss_ashi_kama＠ashi_b_kama：まだ作られていない敵",
+  "boss_ashi_doro＠ashi_b_doro：まだ作られていない敵",
+  "boss_ashi_fukurou＠ashi_b_fukurou：まだ作られていない敵",
+  "boss_ashi_nure＠ashi_b_nure：まだ作られていない敵",
+  "dugout＠ashi_fune_no_aizu：まだ作られていない敵",
+  "bellowsman＠kuro_kuchi：まだ作られていない敵",
+  "kuro_tako＠kuro_m_takoito：まだ作られていない敵",
+  "wheelrider＠kuro_m_sakasu：まだ作られていない敵",
+  "kuro_futamochi＠kuro_m_nanae：まだ作られていない敵",
+  "kuro_katawaku＠kuro_m_otoshi：まだ作られていない敵",
+  "slagcrab＠kuro_m_nabe：まだ作られていない敵",
+  "tiderider＠kuro_m_michihi：まだ作られていない敵",
+  "boss_kuro_omohiki＠kuro_sendai：まだ作られていない敵",
+  "cinderfly＠kuro_m_hoshiami：まだ作られていない敵",
+  "ashghoul＠kuro_m_kaze_ido：まだ作られていない敵",
+  "boss_kuro_haizakura＠kuro_haigura：まだ作られていない敵",
+  "kilnwalker＠kuro_haigura：まだ作られていない敵",
+  "hammerer＠kuro_haigura：まだ作られていない敵",
+  "rigger＠kuro_m_furui：まだ作られていない敵",
+  "sandfin＠kuro_m_kushi：まだ作られていない敵",
+  "smithpair＠kuro_m_akaisuna：まだ作られていない敵",
+  "obsidian＠kuro_m_kubomi：まだ作られていない敵",
+  "boss_kuro_hakari＠kuro_tatara：まだ作られていない敵",
+  "boss_kuro_kagura＠kuro_tatara：まだ作られていない敵",
+  "kuro_hinawa＠kuro_tatara：まだ作られていない敵",
+  "smelterarms＠kuro_tatara：まだ作られていない敵",
+  "slagblob＠kuro_tatara：まだ作られていない敵",
+  "kuro_warekane＠kuro_tatara：まだ作られていない敵",
+  "glasswing＠kuro_tatara：まだ作られていない敵",
+  "founder＠kuro_m_yukarashi：まだ作られていない敵",
+  "kuro_rokkaku＠kuro_m_rasen：まだ作られていない敵",
+  "boss_kuro_sunabashiri＠kuro_sunanobe：まだ作られていない敵",
+  "boss_kuro_dora＠kuro_b_dora：まだ作られていない敵",
+  "ironbull＠kuro_m_ushiburo：まだ作られていない敵",
+  "boss_kuro_homura＠kuro_sumi：まだ作られていない敵",
+  "tubeworm＠kuro_m_yane：まだ作られていない敵",
+  "sumi＠sake_higata：まだ作られていない敵",
+  "boss_kuro_yashiro＠kuro_b_yashi：まだ作られていない敵",
+  "boss_kuro_hien＠kuro_b_hien：まだ作られていない敵",
+  "boss_kuro_futakuchi＠kuro_b_futa：まだ作られていない敵",
+  "boss_kuro_hachinosu＠kuro_b_hachi：まだ作られていない敵",
+  "boss_kuro_kyokaku＠kuro_b_kyo：まだ作られていない敵",
+  "boss_kuro_hatanushi＠kuro_b_tako：まだ作られていない敵",
+  "boss_kuro_yamawari＠kuro_b_yama：まだ作られていない敵",
+  "cindergoat＠kuro_b_yama：まだ作られていない敵",
+  "boss_kuro_kamegame＠kuro_kama：まだ作られていない敵",
+  "boss_kuro_omoto＠kuro_b_ushi：まだ作られていない敵",
+  "boss_kuro_hinowa＠kuro_b_odori：まだ作られていない敵",
+  "boss_kuro_yadori＠kuro_b_yado：まだ作られていない敵",
+  "boss_kuro_shiranui＠kuro_b_shira：まだ作られていない敵",
+  "boss_kuro_nozoki＠kuro_hitomi：まだ作られていない敵",
+  "boss_kuro_kataware＠kuro_b_kata：まだ作られていない敵",
+  "boss_kuro_sakai＠kuro_b_sakai：まだ作られていない敵",
+  "boss_kuro_tsurara＠kuro_b_tsura：まだ作られていない敵",
+  "boss_kuro_kanatoko＠kuro_b_kana：まだ作られていない敵",
+  "boss_kuro_saku＠kuro_happa：まだ作られていない敵",
+  "boss_kuro_susutobi＠kuro_fuigo：まだ作られていない敵",
+  "emberbird＠kuro_fuigo：まだ作られていない敵",
+  "boss_kuro_rokkaku＠kuro_kanade：まだ作られていない敵",
+  "boss_kuro_yuge＠kuro_yuke：まだ作られていない敵",
+  "chamberknight＠sake_isonami：まだ作られていない敵",
+  "kusari＠sake_isonami：まだ作られていない敵",
+  "boss_sake_machi＠sake_zashou：まだ作られていない敵",
+  "nagare＠sake_zashou：まだ作られていない敵",
+  "boss_kuro_okamado＠kuro_okamado：まだ作られていない敵",
+  "boss_kuro_tozuna＠kuro_minato：まだ作られていない敵",
+  "mourner＠oto_naien：まだ作られていない敵",
+  "noble＠oto_r_q1：まだ作られていない敵",
+  "inkpool＠oto_r_k1：まだ作られていない敵",
+  "chandelier＠oto_jijo：まだ作られていない敵",
+  "lanternhound＠oto_jijo：まだ作られていない敵",
+  "bellback＠oto_r_k9：まだ作られていない敵",
+  "pikewall＠oto_kita：まだ作られていない敵",
+  "boss_oto_kokumori＠oto_boss_koku：まだ作られていない敵",
+  "boss_oto_shitahime＠oto_boss_shita：まだ作られていない敵",
+  "bearer＠oto_sakasa：まだ作られていない敵",
+  "beggar＠oto_higashi：まだ作られていない敵",
+  "taxman＠oto_ichi：まだ作られていない敵",
+  "boss_oto_hakarite＠oto_r_m2：まだ作られていない敵",
+  "ratflood＠oto_r_m6：まだ作られていない敵",
+  "gutterbeast＠oto_r_m5：まだ作られていない敵",
+  "boss_oto_kamaban＠oto_some：まだ作られていない敵",
+  "laundress＠oto_r_w1：まだ作られていない敵",
+  "boss_oto_tsuchimori＠oto_tsuchi：まだ作られていない敵",
+  "chainworm＠oto_r_e9：まだ作られていない敵",
+  "boss_oto_igatamori＠oto_n_foundry：まだ作られていない敵",
+  "cranespider＠oto_n_quarry：まだ作られていない敵",
+  "boss_oto_ishikudaki＠oto_n_quarry：まだ作られていない敵",
+  "boss_sake_mizuban＠sake_mizuro：まだ作られていない敵",
+  "boss_oto_hanjite＠oto_n_court：まだ作られていない敵",
+  "boss_oto_menzoroe＠oto_n_theatre：まだ作られていない敵",
+  "royalivy＠oto_n_garden：まだ作られていない敵",
+  "boss_oto_dokumi＠oto_n_garden：まだ作られていない敵",
+  "choirtriad＠oto_n_crypt：まだ作られていない敵",
+  "boss_oto_honeban＠oto_n_crypt：まだ作られていない敵",
+  "boss_oto_sokosarai＠oto_n_cistern：まだ作られていない敵",
+  "boss_oto_hyoro＠oto_n_granary：まだ作られていない敵",
+  "boss_oto_rouban＠oto_n_prison：まだ作られていない敵",
+  "boss_oto_funadaiku＠oto_n_shipyard：まだ作られていない敵",
+  "boss_oto_shironuno＠oto_n_hospice：まだ作られていない敵",
+  "cliffeater＠sake_funaage：まだ作られていない敵",
+  "boss_sake_hige＠sake_kujira：まだ作られていない敵",
+  "coralknight＠sake_sango：まだ作られていない敵",
+  "boneflower＠sake_sango：まだ作られていない敵",
+  "boss_sake_surechigai＠sake_senda：まだ作られていない敵",
+  "boss_sake_tachio＠sake_ginuo：まだ作られていない敵",
+  "drifter＠sake_ginuo：まだ作られていない敵",
+  "boss_sake_teru＠sake_tomyo：まだ作られていない敵",
+  "tsuribi＠sake_tomyo：まだ作られていない敵",
+  "boss_sake_ikari＠sake_ikari：まだ作られていない敵",
+  "echoray＠sake_ikari：まだ作られていない敵",
+  "gulper＠sake_awairo：まだ作られていない敵",
+  "boss_sake_uro＠sake_tei：まだ作られていない敵",
+  "boss_sake_mokuzu＠sake_mokurin：まだ作られていない敵",
+  "same＠sake_mokurin：まだ作られていない敵",
+  "kani＠sake_mokurin：まだ作られていない敵",
+  "boss_sake_sencho＠sake_ryuu：まだ作られていない敵",
+  "boss_sake_naori＠sake_amanosu：まだ作られていない敵",
+  "belljelly＠sake_amanosu：まだ作られていない敵",
+  "boss_sake_katahou＠sake_tsuri：まだ作られていない敵",
+  "boss_sake_chochin＠sake_ankou：まだ作られていない敵",
+  "boss_sake_agito＠sake_same2：まだ作られていない敵",
+  "boss_sake_kudaki＠sake_shako：まだ作られていない敵",
+  "boss_sake_uzunomi＠sake_oogaeshi：まだ作られていない敵",
+  "bonesnake＠sake_oogaeshi：まだ作られていない敵",
+  "boss_sake_sekimori＠sake_seki：まだ作られていない敵",
+  "stilt＠ashi_mizukagami_hara：まだ作られていない敵",
+  "boss_sake_namazu＠sake_namazu：まだ作られていない敵",
+  "boss_sake_uke＠sake_ukebako：まだ作られていない敵",
+  "boss_sake_muna＠sake_soukotsu：まだ作られていない敵",
+  "oarchain＠shimo_kai：まだ作られていない敵",
+  "boss_sake_umibotoke＠sake_umibotoke：まだ作られていない敵",
+  "kneeler＠sake_umibotoke：まだ作られていない敵",
+  "boss_sake_karaoi＠sake_kanikara：まだ作られていない敵",
+  "crabrider＠sake_kanikara：まだ作られていない敵",
+  "boss_sake_usuhiki＠sake_takitsubo：まだ作られていない敵",
+  "boss_sake_kurageko＠sake_kurage：まだ作られていない敵",
+  "boss_sake_horiko＠sake_koyomi：まだ作られていない敵",
+  "snowdrift＠shimo_hatake：まだ作られていない敵",
+  "anemone＠sake_fukinuke：まだ作られていない敵",
+  "boss_sake_matagi＠sake_tokori：まだ作られていない敵",
+  "krill＠sake_utsuwa：まだ作られていない敵",
+  "chestcrab＠sake_kagami：まだ作られていない敵",
+  "boss_sake_nagoriou＠sake_ounofune：まだ作られていない敵",
+  "divingman＠sake_ounofune：まだ作られていない敵",
+  "ropepair＠sake_asagao：まだ作られていない敵",
+  "boss_sake_sentou＠sake_hizumi：まだ作られていない敵",
+  "boss_sake_kagetsuru＠sake_hizuki：まだ作られていない敵",
+  "holeseal＠shimo_fleet：まだ作られていない敵",
+  "harpooner＠shimo_fleet：まだ作られていない敵",
+  "captain＠shimo_fleet：まだ作られていない敵",
+  "icewyrm＠shimo_fleet：まだ作られていない敵",
+  "icehusk＠shimo_fleet：まだ作られていない敵",
+  "iciclebat＠shimo_fleet：まだ作られていない敵",
+  "boss_shimo_shigure＠shimo_fleet：まだ作られていない敵",
+  "frostwolf＠shimo_toride：まだ作られていない敵",
+  "shroud＠shimo_toride：まだ作られていない敵",
+  "boss_shimo_kagee＠shimo_toride：まだ作られていない敵",
+  "lovers＠shimo_himuro：まだ作られていない敵",
+  "boss_shimo_nemurigi＠shimo_himuro：まだ作られていない敵",
+  "boss_shimo_oshite＠shimo_shoukaku：まだ作られていない敵",
+  "boss_shimo_hashiramori＠shimo_hobashira：まだ作られていない敵",
+  "boss_shimo_kadomori＠shimo_mon：まだ作られていない敵",
+  "boss_shimo_nokiba＠shimo_tsurara：まだ作られていない敵",
+  "boss_shimo_toketa＠shimo_numachi：まだ作られていない敵",
+  "frostflea＠shimo_numachi：まだ作られていない敵",
+  "boss_shimo_kizuchi＠shimo_zousen：まだ作られていない敵",
+  "drummer＠shimo_zousen：まだ作られていない敵",
+  "tusker＠shimo_nogi：まだ作られていない敵",
+  "boss_shimo_honui＠shimo_hogura：まだ作られていない敵",
+  "rimeweaver＠shimo_hogura：まだ作られていない敵",
+  "boss_shimo_gakutai＠shimo_nagori2：まだ作られていない敵",
+  "boss_shimo_udegi＠shimo_yumi2：まだ作られていない敵",
+  "boss_shimo_hoshi＠shimo_tensoku：まだ作られていない敵",
+  "boss_shimo_motozuna＠shimo_rope：まだ作られていない敵",
+  "boss_shimo_fukuro＠shimo_tate：まだ作られていない敵",
+  "owl＠shimo_tate：まだ作られていない敵",
+  "boss_shimo_yukizumi＠shimo_tera：まだ作られていない敵",
+  "boss_shimo_yomi＠shimo_hoshimi：まだ作られていない敵",
+  "rimetree＠shimo_hoshimi：まだ作られていない敵",
+  "boss_shimo_nukumori＠shimo_yukiana：まだ作られていない敵",
+  "boss_shimo_kyuninme＠shimo_ishiku：まだ作られていない敵",
+  "boss_shimo_tomori＠shimo_hikaru：まだ作られていない敵",
+  "boss_shimo_takiura＠shimo_taki：まだ作られていない敵",
+  "boss_shimo_kibasagashi＠shimo_kaze2：まだ作られていない敵",
+  "boss_shimo_ooana＠shimo_ana2：まだ作られていない敵",
+  "boss_shimo_okurizutsu＠shimo_houretsu：まだ作られていない敵",
+  "boss_shimo_kurotama＠shimo_kurotama：まだ作られていない敵",
+  "boss_shimo_kurobi＠shimo_kaisou：まだ作られていない敵",
+  "boss_shimo_mukaibi＠shimo_hikishio：まだ作られていない敵",
+  "rakeman＠shio_pans：まだ作られていない敵",
+  "saltcrab＠shio_pans：まだ作られていない敵",
+  "panfrog＠shio_pans：まだ作られていない敵",
+  "boss_shio_raker＠shio_pans：まだ作られていない敵",
+  "boss_shio_gullking＠shio_b_gullking：まだ作られていない敵",
+  "backpullers＠shio_blackgate：まだ作られていない敵",
+  "sledger＠shio_toll：まだ作られていない敵",
+  "boss_shio_toller＠shio_toll：まだ作られていない敵",
+  "ribwalker＠shio_whale：まだ作られていない敵",
+  "boss_shio_ribwarden＠shio_whale：まだ作られていない敵",
+  "widow＠shio_whale：まだ作られていない敵",
+  "saltstatue＠shio_pit：まだ作られていない敵",
+  "funamushi＠shio_pit：まだ作られていない敵",
+  "boss_shio_spoonman＠shio_pit：まだ作られていない敵",
+  "slug＠shio_saltworks：まだ作られていない敵",
+  "boss_shio_kilnmaster＠shio_saltworks：まだ作られていない敵",
+  "boss_shio_salteater＠shio_b_salteater：まだ作られていない敵",
+  "boss_shio_lancer＠shio_viaduct：まだ作られていない敵",
+  "potocto＠shio_hulks：まだ作られていない敵",
+  "boss_shio_captain＠shio_hulks：まだ作られていない敵",
+  "lamphermit＠shio_moat：まだ作られていない敵",
+  "boss_shio_gatekeeper＠shio_moat：まだ作られていない敵",
+  "boss_shio_choir＠shio_halls：まだ作られていない敵",
+  "boss_shio_coffinlord＠shio_b_coffinlord：まだ作られていない敵",
+  "boss_shio_melt＠shio_maze：まだ作られていない敵",
+  "boss_shio_lampbearer＠shio_beacon：まだ作られていない敵",
+  "boss_shio_ferryman＠shio_b_ferryman：まだ作られていない敵",
+  "boss_shio_twins＠shio_b_twins：まだ作られていない敵",
+  "boss_shio_heron＠shio_b_heron：まだ作られていない敵",
+  "boss_shio_houndmaster＠shio_b_houndmaster：まだ作られていない敵",
+  "boss_shio_mirage＠shio_b_mirage：まだ作られていない敵",
+  "boss_shio_anchorite＠shio_b_anchorite：まだ作られていない敵",
+  "boss_shio_netmother＠shio_b_netmother：まだ作られていない敵",
+  "boss_shio_cragcrab＠shio_b_cragcrab：まだ作られていない敵",
+  "boss_shio_bellgiant＠shio_b_bellgiant：まだ作られていない敵",
+  "boss_shio_sandray＠shio_b_sandray：まだ作られていない敵",
+  "boss_shio_scribe＠shio_b_scribe：まだ作られていない敵",
+  "boss_shio_saltbull＠shio_b_saltbull：まだ作られていない敵",
+  "boss_shio_stiltpair＠shio_b_stiltpair：まだ作られていない敵",
+  "boss_shio_whalecaller＠shio_b_whalecaller：まだ作られていない敵",
+  "dryman＠shio_lighthouse：まだ作られていない敵",
+  "vane＠shio_m_l_crows：まだ作られていない敵",
+  "salteater＠shio_m_d_cut：まだ作られていない敵",
+  "saltworm＠shio_m_c_moult：まだ作られていない敵",
+  "flatray＠shio_m_p_seven：まだ作られていない敵",
+  "brinefly＠shio_m_g_mirage：まだ作られていない敵",
+  "saltlick＠shio_m_c_foals：まだ作られていない敵"
+ ],
  "斬った相手以外は動き続けるか": {
   "普段": [
    false,

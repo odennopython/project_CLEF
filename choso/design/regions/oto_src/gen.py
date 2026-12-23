@@ -64,7 +64,7 @@ def finalize2():
             if math.hypot(P[-1][0]+1044,P[-1][1]-254)<3: q_=R4[np.hypot(R4[:,0]+1044,R4[:,1]-254).argmin()]; P.append([float(q_[0]),float(q_[1])])
             for e_ in(0,-1):  # 拠点のそばで終わる端は、拠点の真ん中まで
                 o_=min(OUT,key=lambda o_:math.hypot(P[e_][0]-o_['x'],P[e_][1]-o_['z']))
-                if 2<math.hypot(P[e_][0]-o_['x'],P[e_][1]-o_['z'])<22: P[e_]=[float(o_['x']),float(o_['z'])]
+                if 2<math.hypot(P[e_][0]-o_['x'],P[e_][1]-o_['z'])<22 and math.hypot(P[-1-e_][0]-o_['x'],P[-1-e_][1]-o_['z'])>30: P[e_]=[float(o_['x']),float(o_['z'])]
         if i.startswith('oto_a') or i in('oto_p3','oto_p4'):
             A=np.vstack(pts)
             for e_ in(0,-1):
@@ -78,9 +78,17 @@ def finalize2():
                 u=np.subtract(P[j],P[j-1]); v=np.subtract(P[j+1],P[j])
                 if np.dot(u,v)<-.2*np.hypot(*u)*np.hypot(*v): P.pop(j); j=max(1,j-1)
                 else: j+=1
+        if i.startswith('oto_a') and sum(math.dist(a_,b_) for a_,b_ in zip(P,P[1:]))>45:  # 踏み跡らしい曲がり：角を丸め、ゆるく振る
+            c_=np.array(P,float)
+            for _ in range(3): c_=np.vstack([c_[:1]]+[[.75*a_+.25*b_,.25*a_+.75*b_] for a_,b_ in zip(c_[:-1],c_[1:])]+[c_[-1:]])
+            l_=np.r_[0,np.cumsum(np.hypot(*np.diff(c_,axis=0).T))]; m_=max(4,int(round(l_[-1]/11))); u_=np.linspace(0,l_[-1],m_+1); c_=np.c_[np.interp(u_,l_,c_[:,0]),np.interp(u_,l_,c_[:,1])]
+            n_=np.gradient(c_,axis=0); n_/=np.hypot(*n_.T)[:,None]; f_=sum(map(ord,i))*.7; e_=np.clip(np.minimum(u_,u_[-1]-u_)/25,0,1)
+            c_+=np.c_[-n_[:,1],n_[:,0]]*(e_*(2.6*np.sin(u_/17+f_)+1.4*np.sin(u_/7.3+2*f_)))[:,None]; P=c_.tolist()
+        if math.dist(P[0],P[-1])<3 and len(P)<4: print('  短すぎる道',i); continue
         Q,_=unwob(P); Q=np.round(Q,1); QF[i]=Q; ACT[i]=wob(Q); pts.append(ACT[i])
 finalize2()
-for i,w,P in PATHS[-len(AUTO):]:
+PATHS[:]=[q for q in PATHS if q[0] in QF]; PO=[q for q in PO if q[0] in QF]
+for i,w,P in [q for q in PATHS if q[0].startswith('oto_a')]:
     P=ACT[i]
     for a,b in zip(P[:-1],P[1:]): d=b-a; m=(a+b)/2; occ('path',corners(m[0],m[1],math.atan2(*d),w/2+1.6,np.hypot(*d)/2))
 def add(m,x,z,a=0,s=1,room=None,D=None,**k):
@@ -286,17 +294,3 @@ for o_ in OUT:
         if y is None:
             q=np.hypot(xs[None]-(o_['x']+x),zs[:,None]-(o_['z']+z))<=r_; y=float(np.median(t.h[q]))
         y=round(y,2); o_['g'].append(dict(x=x,z=z,r=r_,y=y,e=max(8,r_*.6))); t.pad(o_['x']+x,o_['z']+z,r_,y,max(8,r_*.6))
-if __name__=='__main__':
-    from collections import Counter
-    print(len(PC),Counter(p['m'] for p in PC).most_common()); print('外',sum(len(parse(o_['pr'])) for o_ in OUT)); print('整地',len(G)); np.save('t2.npy',t.h); np.save('t2p.npy',t.path)
-    def ovr(D,P,sc):
-        for i,w,Q in PATHS+STREETS: D.line([P(*q) for q in Q],fill=(230,190,120),width=2)
-        for e in E: D.line([P(*q) for q in e['P']],fill=(120,120,130),width=1)
-        for L in LIFTS: D.polygon([P(*q) for q in quad(L[4],L[5],L[6],L[7],L[8])],fill=(80,255,255))
-        CC=dict(stairs=(255,255,120),bridge=(255,200,0),citygate=(255,120,60),citywall=(255,150,90),gate=(255,60,200),belfry=(255,230,150))
-        for p in PC:
-            s=p['s']; w,l=foot(p['m'],s) if p['m'] not in DIM else [v/2*s for v in DIM[p['m']]]; w,l=max(w,.7),max(l,.7); D.polygon([P(*q) for q in quad(p['x'],p['z'],p['a'],w,l)],fill=CC.get(p['m'],(235,225,205) if p['room']=='house' else (150,220,160)),outline=(20,20,20))
-        for q in GO: X,Z=P(q['x'],q['z']); D.ellipse([X-5,Z-5,X+5,Z+5],outline=(255,0,200),width=2)
-        for r in ROOM.values(): D.polygon([P(*q) for q in quad(r['x'],r['z'],r['a'],r['hw'],r['hl'])],outline=COL[r['D']],width=2); D.text(P(r['x']-6,r['z']-5),r['id'],fill=(255,255,0))
-        for o_ in OUT: X,Z=P(o_['x'],o_['z']); D.ellipse([X-o_['r']*sc/2,Z-o_['r']*sc/2,X+o_['r']*sc/2,Z+o_['r']*sc/2],outline=(255,255,255),width=2); D.text((X-30,Z-6),o_['name'][:0]+o_['id'][6:],fill=(255,255,255))
-    dem(t,'plan_all.png',(-780,800,-600,820),1.25,ovr); dem(t,'plan_s.png',(-400,260,380,740),2.6,ovr); dem(t,'plan_w.png',(-680,-240,-20,460),2.8,ovr); dem(t,'plan_c.png',(-340,260,-130,400),2.8,ovr); dem(t,'plan_e.png',(180,780,-20,280),2.6,ovr)

@@ -31,20 +31,16 @@ def helm(K,b,st):
     def Pc(u,v): a=(u*2-1)*np.pi; el=(26+10*g(np.sin(a/2),.3))*D2+(v-.5)*.21; r=R(a,el)+.0135+.009*g(a/D2,20); return sph(a,el,r)
     sheet(K,'circlet','brass',Pc,25,3,hd,closed=True,roll=dict(v0=rr*.75,v1=rr*.75),rims=('v0','v1'),t=.003,rope=st['rope'],disp=lambda u,v,S,T_,X:.0016*np.cos(u*2*np.pi*22)*g(v-.5,.25)+.0005*fbm(X,60,3,9)); return R
 def crown(K,R):
-    rg=np.random.default_rng(12); n=24; ro=[];di=[];at=[]
-    for i in range(n):
-        a=(i+.5)/n*2*np.pi+rg.normal(0,.10); e=(33+rg.uniform(-3,9))*D2; p=sph(np.array(a),np.array(e),R(np.array(a),np.array(e))+.010); o=nz(p-C0); ro.append(p-o*.012); di.append(nz(o*.8+V(0,.8,0)))
-    for _ in range(5200):
-        a=rg.uniform(0,2*np.pi); y=rg.uniform(1.80,2.20); k=(y-1.80)/.33; top=1.925+.215*np.abs(np.cos(a*1.0))**1.7+.030*np.sin(a*7+1)
-        if y>top+.03: continue
-        r=(.118+.080*k**.8)*(1-.16*k*np.abs(np.cos(a)))+rg.normal(0,.020); at.append(V(np.sin(a)*r*.98,y,np.cos(a)*r*1.08-.015-.03*k))
-    P,par=grow(ro,at,step=.0080,di=.042,dk=.0150,up=.10,maxit=80,seed=3,dirs=di); r,ch=pipe(P,par,tip=.0036,cap=.0118); print('珊瑚の節',len(P))
+    rg=np.random.default_rng(12); ro=[];di=[];ln=[]
+    for i in range(17): # 前後が高く脇が低い＝司教冠の輪郭
+        a=(i+.5)/17*2*np.pi+rg.normal(0,.07); e=(34+rg.uniform(-4,10))*D2; p=sph(np.array(a),np.array(e),R(np.array(a),np.array(e))+.010); o=nz(p-C0); ro.append(p-o*.010); hi=abs(np.cos(a))**1.5; di.append(nz(o*V(1,.3,1)*(.85-.35*hi)+V(0,.85+.35*hi,0))); ln.append((.105+.150*hi)*rg.uniform(.82,1.12))
+    P,par,r=acropora(ro,di,ln,seed=7); print('珊瑚の節',len(P))
     def ex(X): # 兜にかぶさる被覆部
         q=X-C0; l=np.linalg.norm(q,axis=-1); az=np.arctan2(q[...,0],q[...,2]); el=np.arcsin(np.clip(q[...,1]/np.maximum(l,1e-6),-1,1)); rr=R(az,el); m=.55*np.sin(az*3+1)+.4*np.sin(az*7+2); w=ss(.18,.04,np.abs(el-.62-.09*m)); return np.where(w>.0,np.abs(l-rr-.0045)-.0085*w,.05).astype(np.float32)
     f=C+f'crown_{len(P)}_{int(abs(P).sum()*1e6)%10**8}.npz'
     if os.path.exists(f): z=np.load(f); v,q=z['v'],z['q']
     else: v,q=coral_mesh(P,par,r,seed=5,extra=ex); np.savez(f,v=v,q=q)
-    print('珊瑚',len(v)); organic(K,'crown','coral',v,q,9800,{'head':1.},angle=1.35,dens=.72)
+    print('珊瑚',len(v)); organic(K,'crown','coral',v,q,9800,{'head':1.},angle=1.35,dens=.80)
 def chain(K,path,w,L=.046,wd=.030,r=.0052,mat='steel',name='chain'):
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; n=int(s[-1]/(L-2.3*r)); nr=nz(path*V(1,0,1)); at=lambda x,a:np.array([np.interp(x,s,a[:,k]) for k in range(3)])
     for i in range(n):
@@ -77,10 +73,13 @@ def amice(b,K,T):
     from player import hood_w
     nu,nv=112,46; a=np.linspace(0,2*np.pi,nu); v=np.linspace(0,1,nv); G=np.zeros((nv,nu,3)); hm=.020*np.sin(a*5+1)+.014*np.sin(a*13)+.045*np.cos(a)**2
     for j,t in enumerate(v):
-        r=.112+(.215-.112)*ss(.18,.95,t)+.03*t+.010*np.sin(a*9+2*t)*ss(.25,.9,t)+hm*ss(.5,1,t); y=1.592-.075*min(t/.30,1)-.050*max(t-.30,0)+.004*np.sin(t*40+2*np.cos(a))*(t<.4); G[j]=np.stack([np.sin(a)*r*1.12,np.full(nu,y) if np.isscalar(y) else y,np.cos(a)*r-.006],-1)
+        r=.112+(.160-.112)*ss(.18,.95,t)+.012*t+.010*np.sin(a*9+2*t)*ss(.25,.9,t)+.6*hm*ss(.5,1,t); y=1.590-.075*min(t/.30,1)-.050*max(t-.30,0)+.004*np.sin(t*40+2*np.cos(a))*(t<.4); G[j]=np.stack([np.sin(a)*r*1.12,np.full(nu,y) if np.isscalar(y) else y,np.cos(a)*r-.006],-1)
     G[:,-1]=G[:,0]; pin=np.zeros((nv,nu)); pin[0]=1; pin[1:9]=.35
-    S_=drape(G,cols(K,b,('cop','lam','breast','back','gor'),True,(1.2,1.9)),pin,closed=True,bend=1.4,gap=.0085,tag='am')
-    def w(P): W=hood_w(P); i=BONES.index; W[:,i('chest')]+=W[:,i('head')]*.4; W[:,i('neck')]+=W[:,i('head')]*.6; W[:,i('head')]=0; return W
+    S_=drape(G,cols(K,b,('cop','lam','breast','back','gor'),True,(1.2,1.9)),pin,closed=True,bend=1.4,gap=.0085,tag='am2')
+    def w(P):
+        W=hood_w(P); i=BONES.index; W[:,i('chest')]+=W[:,i('head')]*.4; W[:,i('neck')]+=W[:,i('head')]*.6; W[:,i('head')]=0
+        for s in 'LR': W[:,i('chest')]+=W[:,i('arm'+s)]; W[:,i('arm'+s)]=0
+        return W
     sheet(K,'amice','wool',None,40,17,w,G=S_,closed=True,rims=('v0','v1'),roll=dict(v0=.003,v1=.0022),t=.003,lip=.014,disp=cloth_disp(77),flip=False,dens=1.1)
 def cloths(b,K,T):
     amice(b,K,T); tt=T['tor']; co=cols(K,b,('cuis','pol','pl','grv','fau3','kw'),True,(.1,1.05))

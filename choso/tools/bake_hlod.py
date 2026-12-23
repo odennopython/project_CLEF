@@ -9,7 +9,7 @@ def simplify(P,I,C,N,cell):
     ax=np.abs(N).argmax(1); f=ax*2+(N[np.arange(len(N)),ax]<0); lo=P.min(0); g=((P-lo)/cell).astype(np.int64); key=(((g[:,0]*4096+g[:,1])*4096+g[:,2])*8)+f; u,inv,cnt=np.unique(key,return_inverse=True,return_counts=True); inv=inv.ravel()
     av=lambda a:np.stack([np.bincount(inv,a[:,k],len(u)) for k in range(3)],-1)/cnt[:,None]
     J=inv[I]; ok=(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2]); J=J[ok]; s=np.sort(J,1); _,k=np.unique(s[:,0]*(1<<42)+s[:,1]*(1<<21)+s[:,2],return_index=True); n=av(N); return av(P),J[k],av(C),n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-6)
-def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=8000):
+def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=6000):
     t0=time.time(); G=B.geo(); al={k:B.tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark']); src={}
     def mesh(m):
         if m in src: return src[m]
@@ -35,6 +35,8 @@ def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=8000):
         sk=g[:,:4]*(1-op)+np.array([.5,0,.75,0])*op; lum=np.maximum(g[:,5:6],1e-4); d=np.clip(g[:,7:10]/lum,-2,2); E=np.pi*(B.LK*np.maximum(0,sk[:,:1]+.667*(sk[:,1:]*N).sum(1,keepdims=True))+g[:,4:7]*1.2*(1-op*.6)*np.maximum(0,1+.667*(d*N).sum(1,keepdims=True)))
         nl=np.clip(N@B.SUN,0,1)[:,None]; vis=np.clip((P[:,1]-shade[j,i]+1.2)/2.8,0,1)[:,None]; L_=C/np.pi*(E*.8+B.ES*nl*vis); sn=(P[:,2]<-1300)&(N[:,1]>.6); L_[sn]=np.array([.52,.56,.61])/np.pi*(E+B.ES*nl*vis)[sn]
         x0=(t%20)*256-2560-128; z0=(t//20)*256-2560-128; V=np.zeros(len(P),dtype=[('p','<u2',4),('c','u1',4)]); V['p'][:,0]=np.clip((P[:,0]-x0)/512*65535,0,65535); V['p'][:,1]=np.clip((P[:,1]-yb)/yr*65535,0,65535); V['p'][:,2]=np.clip((P[:,2]-z0)/512*65535,0,65535); V['c'][:,:3]=np.clip(np.sqrt(np.clip(L_,0,3)/3)*255,0,255); V['c'][:,3]=255
+        # 6cm・6bit に丸める（440m より遠くでしか使わない。配布量が約半分になる）
+        V['p'][:,:3]=np.minimum((V['p'][:,:3].astype(np.int64)+4)//8*8,65528); V['c'][:,:3]=np.minimum((V['c'][:,:3].astype(np.int64)+2)//4*4,252)
         # 並べ替えて差を小さくする：三角形を頂点の初出順に、頂点もその順に
         J=J[np.lexsort((J.max(1),J.min(1)))]; _,first=np.unique(J.ravel(),return_index=True); seq=J.ravel()[np.sort(first)]; inv=np.zeros(len(V),np.int64); inv[seq]=np.arange(len(seq)); V=V[seq]; J=inv[J]
         out.append((V,J.ravel())); off.append((pos,len(V),len(J)*3)); pos+=len(V)*12+len(J)*12; nt+=len(J)

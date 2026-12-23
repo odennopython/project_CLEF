@@ -2255,7 +2255,7 @@
   {
    "id": "boss_kuro_hien",
    "name": "灰流しの早馬 イサナ",
-   "site": "kuro_hien",
+   "site": "kuro_b_hien",
    "unique": true,
    "body": "rider",
    "archetype": "mounted",

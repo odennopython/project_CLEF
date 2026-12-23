@@ -1,0 +1,31 @@
+== close2 horse
+ready 1618
+close2.jpg
+done 7285
+== gh horse
+ready 1803
+gate_horse.jpg
+done 10389
+== gd hound
+ready 2217
+gate_hound.jpg
+done 8417
+== g1 horse
+ready 1817
+["walk",{"slipMax":0.001,"slipAvg":0.001,"over":0,"drop":0,"g":0}]
+["trot",{"slipMax":0.001,"slipAvg":0.001,"over":0,"drop":0,"g":1}]
+["canter",{"slipMax":0.001,"slipAvg":0.001,"over":0,"drop":0.02,"g":2}]
+["gallop",{"slipMax":0.002,"slipAvg":0.001,"over":0,"drop":0.008,"g":3}]
+gaits.jpg
+done 11056
+== m1 horse
+ready 1722
+["toggle",true]
+ride.jpg
+done 14837
+== m2 horse
+ready 1957
+rider.jpg
+["ln",0.39756959676742554]
+done 11957
+END

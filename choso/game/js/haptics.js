@@ -31,10 +31,11 @@ export const PATTERNS = {
 };
 // Android などの navigator.vibrate：[振動, 休み, …] ms。強さは出せないので長さに置き換える
 const seq = p => { const o = []; let t = 0; for (const e of p) { const a = e.t * 1000, len = Math.max(6, Math.round((e.d ? e.d * 1000 * e.i : 26 * e.i))); if (a > t && o.length) { o.push(Math.round(a - t)); t = a; } else if (!o.length) t = a; if (o.length % 2) o[o.length - 1] = Math.max(o[o.length - 1], len); else o.push(len); t += len; if (t > 1200) break; } return o; };
-let last = 0, lv = 0, on = true; export const setHaptics = v => { on = v; };
+const fam = n => /hit3?$|heavy$/.test(n) ? 'hit' : /swing$/.test(n) ? 'swing' : /hurt|down/.test(n) ? 'hurt' : n;
+let lf = '', last = 0, lv = 0, on = true; export const setHaptics = v => { on = v; };
 const RANK = { gallop: 0, nearmiss: 1, dodge: 1, pickup: 1, bell_hold: 1, heart: 1, charged: 1 };
 export function hap(name, k = 1) {
-  if (!on) return false; const p = PATTERNS[name]; if (!p) return false; const now = performance.now(), r = RANK[name] ?? 3; if (r < lv && now - last < 90) return false; last = now; lv = r; // 強い出来事の直後に弱い物で上書きしない
+  if (!on) return false; const p = PATTERNS[name]; if (!p) return false; const now = performance.now(), r = /_swing$/.test(name) ? 1 : RANK[name] ?? 3; if (now - last < 90 && r < lv || now - last < 45 && fam(name) === lf) return false; last = now; lv = r; lf = fam(name); // 強い出来事の直後に弱い物で上書きしない。音と game.js の両方から同じ瞬間に呼ばれても一度だけ
   const h = globalThis.webkit?.messageHandlers?.haptic; if (h) { h.postMessage({ name, k, events: p }); return true; }
   if (r === 0 || !navigator.vibrate) return false; try { return navigator.vibrate(seq(p.map(e => ({ ...e, i: e.i * k })))); } catch { return false; }
 }

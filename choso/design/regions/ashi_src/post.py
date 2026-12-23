@@ -33,3 +33,6 @@ def fix(S,lib,h):
     G('oka')['landmark']=dict(h=12,**{'from':440})
     for k,v in dict(kyuu_shi_dai=(8,270),mihari=None).items():
         if v: G(k)['landmark']=dict(h=v[0],**{'from':v[1]})
+    # 街道の根門：開口を道の中心と向きに合わせる
+    q=G('sekisho'); b=min((b for b in q['build'] if b['m']=='root_arch'),key=lambda b:math.hypot(b['x'],b['z'])); d,i=T.query([q['x']+b['x'],q['z']+b['z']]); t=P[min(i+3,len(P)-1)]-P[max(i-3,0)]; b['x']=round(float(P[i][0]-q['x']),2); b['z']=round(float(P[i][1]-q['z']),2); b['a']=round(math.atan2(t[0],t[1])%(2*math.pi),3)
+    q=G('seki'); n=len(q['build']); q['build']=[b for b in q['build'] if not(b['m'] in('wall','wallb','stub') and T.query([q['x']+b['x'],q['z']+b['z']])[0]<3.4)]; print('堰の道から外した壁',n-len(q['build']))

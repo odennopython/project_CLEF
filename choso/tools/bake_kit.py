@@ -31,7 +31,7 @@ def ring(R,r,n,h,gaps=(),b=-3,x=0,z=0):
 MATS={
  'masonry':dict(tex='masonry',scale=.34,bump=1.15),'rock':dict(tex='rock',scale=.26,bump=1.2,tint=[.92,.9,.86]),'wood':dict(tex='wood',scale=.55,bump=.9,grain='z',note='今の world.js の wood と同じ。上面の目は x、側面(±x)の目は z：床板・船体'),'plank':dict(tex='wood',scale=.55,bump=.9,note='目が縦：扉・箱・樽・柱（grain なし）'),'bark':dict(tex='bark',scale=.8,bump=1.2),
  'iron':dict(tex='iron',scale=1.1,metal=.75,bump=.5),'cobble':dict(tex='cobble',scale=.4,bump=1.1),
- 'stone':dict(tex='stone',scale=.45,bump=1.,note='目地の無い切石：窓枠・蛇腹・柱・笠石'),'slate':dict(tex='slate',scale=.2,bump=1.2,note='屋根の石板'),'basalt':dict(tex='basalt',scale=.3,bump=1.1,note='玄武岩・鉱滓。黒い岩場にも'),'ice':dict(tex='ice',scale=.22,bump=.8,tint=[.92,.98,1.14],note='青い氷'),
+ 'stone':dict(tex='stone',scale=.45,bump=1.,note='目地の無い切石：窓枠・蛇腹・柱・笠石'),'blackstone':dict(tex='masonry',scale=.34,bump=1.15,tint=[.40,.38,.39],note='黒砂の炉浜の石積み（煤けた玄武岩）'),'blackcut':dict(tex='stone',scale=.45,bump=1.,tint=[.40,.38,.39],note='その切石'),'slate':dict(tex='slate',scale=.2,bump=1.2,note='屋根の石板'),'basalt':dict(tex='basalt',scale=.3,bump=1.1,note='玄武岩・鉱滓。黒い岩場にも'),'ice':dict(tex='ice',scale=.22,bump=.8,tint=[.92,.98,1.14],note='青い氷'),
  'snow':dict(tex='snow',scale=.3,bump=.7,note='地面用'),'salt':dict(tex='salt',scale=.35,bump=1.,note='塩の皮。白塩の原の地面にも'),'bone':dict(tex='bone',scale=.5,bump=.9,note='骨・珊瑚'),
  'blacksand':dict(tex='blacksand',scale=.3,bump=1.,note='地面用'),'peat':dict(tex='peat',scale=.35,bump=1.,note='落ち葉と泥炭。地面用'),'thatch':dict(tex='thatch',scale=.5,bump=1.1,note='葦葺き・縄・網'),'cloth':dict(tex='cloth',scale=.8,bump=.7,tint=[.33,.285,.22],note='帆布・旗')}
 # 実物スキャンの質感（docs/13「部品の材質」2 の形）。detail は近くで重ねてほしい継ぎ目の無い質感。小物は4つで1枚を分け合う
@@ -85,7 +85,7 @@ D('coral_a',(4.4,4,4.4),'bone','枝珊瑚の大株。骨のように白く枯れ
 D('coral_b',(4.6,2.4,4.2),'bone','卓状と筒状の珊瑚の塊。低い遮蔽に',col=[C(0,0,1.4,1.7)],tris=1600)
 D('sunken_hall',(18,14,26),'masonry','沈んだ広間。床は y=0.6、歩ける 13×23m。±z の戸口（幅4.4m）を通り抜けられる。列柱と落ちた屋根。戦いの場にできる','底面の中心。土台は y=-3 まで',[B(-7.4,0,.7,12.2,9),B(7.4,0,.7,12.2,9)]+[B(sx*4.75,sz*12,2.55,.6,11) for sx in(-1,1) for sz in(-1,1)]+[C(sx*4.4,z,.6,7) for sx in(-1,1) for z in(-7.5,-2.5,2.5,7.5) if not(sx==1 and z==2.5)]+[B(0,0,8,12.4,.4),C(3.6,3.4,.95,1.6),C(1.4,5.6,.95,1.6)]+[B(sx*8.65,z,.55,.46,8 if not(sx>0 and z==2.5) else 5) for sx in(-1,1) for z in(-12,-7.4,-2.5,2.5,7.4,12)],[P(0,0,6.65,12.4,.6),P(0,13.4,2.3,1,.6,0),P(0,-13.4,2.3,1,0,.6)],tris=9000)
 D('giant_anchor',(9.5,12,4),'iron','巨船の錨。片腕が地に埋まり傾く',col=[C(0,0,.8,9),C(-2.4,0,1.2,2),C(2.4,0,1.2,3)],tris=1700)
-D('ship_broken',(10,16,22),'wood','真ん中で折れた大船の前半分。舳先が +z で持ち上がる。折れ口（-z）から船底に入れる（幅4m）。中は傾いた床','底面の中心。折れ口が -z',[B(-3.4,-3,.5,7,7),B(3.4,-3,.5,7,7),B(-2,6.4,.9,2.4,9,1),B(2,6.4,.9,2.4,9,1),B(0,8.6,1.6,1,10,1),C(0,6.4,1.9,2.6),C(2.6,3.6,1.1,1.6),C(-2.5,8.6,1.2,1.8)],[P(0,-3.92,2.5,5.38,.68,2.53)],tris=8200)
+D('ship_broken',(10,16,22),'wood','真ん中で折れた大船の前半分。舳先が +z で持ち上がる。折れ口（-z）から船底に入れる（幅4m）。中は傾いた床','底面の中心。折れ口が -z',[B(s*2.6,-5.4,.8,3.95,7) for s in(-1,1)]+[B(s*2.15,-.1,.95,1.4,8) for s in(-1,1)]+[B(s*2.4,2.6,1.1,1.4,9,.9) for s in(-1,1)]+[B(-2,6.4,.9,2.4,9,1),B(2,6.4,.9,2.4,9,1),B(0,8.6,1.6,1,10,1),C(0,6.4,1.9,2.6),C(2.6,3.6,1.1,1.6),C(-2.5,8.6,1.2,1.8)],[P(0,-5.4,1.6,3.9,.68,2.02),P(0,-.15,1.1,1.35,2.02,2.49)],tris=8200)
 D('ledge_stairs',(5,7,13),'rock','崖に刻まれた石段。手前(-z)の y=0 から奥(+z)の y=6 へ、長さ12m・歩ける幅3m。+x 側は崖の壁、-x 側は落ちる','全体の中心。y=0 は下の地面。+x 側を崖に埋める',ramp(0,0,1.5,6,0,6,6)+[B(2,-3,.5,3,4.6),B(2,3,.5,3,7.6)],[P(0,0,1.5,6,0,6)],tris=2400)
 # 霜鳴きの嶺
 D('ice_spire',(5.5,13,5.5),'ice','氷の尖塔。押し上げられた海氷の割れ柱',col=[C(0,0,1.9,9)],tris=1500)
@@ -110,7 +110,7 @@ D('well',(2.8,3.4,2.5),'masonry','石積みの井戸。屋根と釣瓶つき',co
 D('column_fallen',(2.6,2.4,9.5),'masonry','倒れて三つに割れた大柱。z方向に横たわる',col=[B(0,-2.8,.85,1.7,1.7),B(.15,.7,.85,1.4,1.7),B(-.3,3.6,.85,.95,1.6)],tris=1300)
 N_='スキャン。'
 def DN(n,size,desc,col,rep=None,tris=4000,**k): D(n,size,'rock',N_+desc,col=col,tris=tris,**k); K[n]['rep']=rep
-DN('boulder_a',(2.6,1.9,2.6),'丸みのある立ち石。s 0.5〜3',[C(0,0,1.1,1.6)],'rock2'); DN('boulder_b',(2.5,1.5,3.1),'角ばった四角い岩。上に乗れる',[B(0,0,1.0,1.25,1.25)],'rock1',plat=[P(0,0,.85,1.1,1.3)]); DN('boulder_c',(1.9,1.4,2.7),'割れ目の多い尖り岩',[C(0,0,.8,1.1)],'rock1'); DN('boulder_d',(2.6,.95,1.3),'割れた石の寄り集まり',[B(0,0,1.1,.5,.7)],'rock3'); DN('boulder_e',(1.1,1.05,1.7),'傾いた塊',[C(0,0,.6,.85)],'rock1'); DN('slab_a',(1.9,.75,1),'平たい岩',[B(0,0,.75,.35,.5)],'rock3')
+DN('boulder_a',(2.6,1.9,2.6),'丸みのある立ち石。s 0.5〜3',[C(0,0,1.1,1.6)],'rock2'); DN('boulder_b',(2.5,1.5,3.1),'角ばった四角い岩。上に乗れる',[B(0,0,1.0,1.25,1.25)],'rock1',plat=[P(-.1,-.05,.6,.7,1.2,1.33)]); DN('boulder_c',(1.9,1.4,2.7),'割れ目の多い尖り岩',[C(0,0,.8,1.1)],'rock1'); DN('boulder_d',(2.6,.95,1.3),'割れた石の寄り集まり',[B(0,0,1.1,.5,.7)],'rock3'); DN('boulder_e',(1.1,1.05,1.7),'傾いた塊',[C(0,0,.6,.85)],'rock1'); DN('slab_a',(1.9,.75,1),'平たい岩',[B(0,0,.75,.35,.5)],'rock3')
 for i,z in enumerate(((1.5,1.05,1.5),(1.5,1.1,1.4),(1.9,.95,1.6),(1.1,1.3,1.0),(1.9,1.2,1.7),(1.5,1.0,1.4))): DN(f'mossrock_{i+1}',z,'苔の付いた岩。葦の沈み森と王都の裾に',[C(0,0,min(z[0],z[2])*.42,z[1]*.8)],'rock3',tris=900)
 for i,z in enumerate(((1.6,.9,1.3),)*7): DN(f'greyrock_{i+1}',z,'灰色の岩。どの地方でも',[C(0,0,.5,.6)],'rock3',tris=800)
 DN('cliff_a',(12,7.4,6.6),'丸い岩の重なる崖。背は開いているので斜面に埋める。+z が表',[B(0,-.6,5,1.6,5.5)],'cliff',tris=6000); DN('cliff_b',(20.5,8,7),'板状に割れた崖。背は開いている。+z が表',[B(0,-.4,9,1.6,6)],'cliff',tris=8000); DN('face_a',(9,8.6,6),'層の見える切り立った岩肌。背は開いている。+z が表',[B(0,-.6,3.8,1.4,7)],'cliff',tris=5000); DN('face_b',(7,9,6),'縦に長い岩肌。背は開いている。+z が表',[B(0,-.6,3,1.4,7.5)],'cliff',tris=5000)
@@ -129,10 +129,11 @@ def write_meta(real=None,bb=None):
             r=real[n]; q['tris']=r['i']//3; q['built']=True; q['file']=r['f']
             if e['desc'].startswith(N_): b=bb[n]; q['size']=[round(b[3]-b[0],1),round(b[4],1),round(b[5]-b[2],1)]
             if 'g' in r: q['materials']=[g[0] for g in r['g']]
+            q['bbox']=[round(b[3]-b[0],1),round(b[4],1),round(b[5]-b[2],1)] if (b:=bb[n]) else None
             if n+'@far' in real: q['farTris']=real[n+'@far']['i']//3
         q['ready']=e.get('ready',False)   # 審査役が関門(docs/17)を通すまで false
         m[n]=q
-    head=dict(note=['寸法 m。size=[幅x,高さy,奥行z]。+z が正面、y=0 が基準面（origin を参照）。col・plat は局所座標で、World.put と同じ回し方','col: 円柱 {x,z,r,h,b} か箱 {x,z,w,l,h,b}（w,l は半分の幅）。h は上端、b は下端。人は足が h より上か、頭が b より下なら通れる','plat: 歩ける面 {x,z,a,w,l,y0,y1}。w,l は半分の幅。局所の z が -l で y0、+l で y1。a は部品の中での回転','far: true の部品は「名前@far」の粗い形が kit.bin にある。約150mより遠くで使う','light: 灯や火を置く位置','配信：assets/kit.json の f が部品の入ったファイル（assets/ からの相対）。o はそのファイルの中の位置。重い部品は単独、軽い部品は地方ごと（kit/shio.bin など）、粗い形は全部 kit/far.bin。uv:1 と uvtex の約束は docs/13 のとおり。r は原点からの半径','材 wood は grain:"z" が要る（板の目の向き）。plank は同じ画像で grain なし','replaces: 旧い部品（env）の代わり。同じ形が視界に並ばないよう、同じ replaces の部品を混ぜて使う','ready は審査役が docs/17 の関門を通した時だけ true。built は形があること','s で拡大すると col・plat も同じ倍率。階段と橋は s=1 のまま使うこと'],materials=MATS)
+    head=dict(note=['寸法 m。size=[幅x,高さy,奥行z]。+z が正面、y=0 が基準面（origin を参照）。col・plat は局所座標で、World.put と同じ回し方','col: 円柱 {x,z,r,h,b} か箱 {x,z,w,l,h,b}（w,l は半分の幅）。h は上端、b は下端。人は足が h より上か、頭が b より下なら通れる','plat: 歩ける面 {x,z,a,w,l,y0,y1}。w,l は半分の幅。局所の z が -l で y0、+l で y1。a は部品の中での回転','far: true の部品は「名前@far」の粗い形が kit.bin にある。約150mより遠くで使う','light: 灯や火を置く位置','size は約束の寸法（柱・壁の芯）。bbox は控え壁や張り出し、枝先まで含む実際の大きさ','配信：assets/kit.json の f が部品の入ったファイル（assets/ からの相対）。o はそのファイルの中の位置。重い部品は単独、軽い部品は地方ごと（kit/shio.bin など）、粗い形は全部 kit/far.bin。uv:1 と uvtex の約束は docs/13 のとおり。r は原点からの半径','材 wood は grain:"z" が要る（板の目の向き）。plank は同じ画像で grain なし','replaces: 旧い部品（env）の代わり。同じ形が視界に並ばないよう、同じ replaces の部品を混ぜて使う','ready は審査役が docs/17 の関門を通した時だけ true。built は形があること','s で拡大すると col・plat も同じ倍率。階段と橋は s=1 のまま使うこと'],materials=MATS)
     s=json.dumps(head,ensure_ascii=False,indent=1)[:-2]+',\n "modules":{\n'+',\n'.join(f'  {json.dumps(n)}:{json.dumps(q,ensure_ascii=False,separators=(",",":"))}' for n,q in m.items())+'\n }\n}\n'
     json.loads(s); p=os.path.join(ROOT,'design/kit.json'); open(p+'.tmp','w').write(s); os.replace(p+'.tmp',p); print('design/kit.json',len(m))
 if __name__=='__main__' and '--meta' in sys.argv: write_meta(); sys.exit()
@@ -272,7 +273,7 @@ class Mesh:
     def tube(s,P_,R,n=6,mat=None,flat=1,rough=0,closed=False,cap=True,seed=0,twist=0,up=None):
         P_=A(P_,float); k=len(P_); R=np.broadcast_to(A(R,float),(k,)) if np.ndim(R)<2 else A(R)
         n=max(3,n//2) if LO else n+FINE if np.max(R)>.02 else n+FINE//2
-        if LO and k>5: ii=np.unique(np.round(np.linspace(0,k-1,max(4,k//3))).astype(int)); P_=P_[ii]; R=R[ii]; k=len(P_)
+        if LO and k>5: ii=np.unique(np.round(np.linspace(0,k-1,max(5,k//2))).astype(int)); P_=P_[ii]; R=R[ii]; k=len(P_)
         T=np.gradient(P_,axis=0) if not closed else np.roll(P_,-1,0)-np.roll(P_,1,0); T/=np.maximum(np.linalg.norm(T,axis=1),1e-9)[:,None]
         u=A(up,float) if up is not None else A([0,0,1.]) if abs(T[0][2])<.8 else A([1.,0,0]); v=[]; r=np.random.default_rng(seed)
         for i in range(k):
@@ -568,7 +569,7 @@ def m_lighthouse(m):
     m.tube([(math.sin(a)*2.5,36.1+.12*math.sin(a*5),math.cos(a)*2.5) for a in np.linspace(pi*.75,pi*1.7,12)],.07,4,'iron')
     for i in range(3 if LO else 16):   # 崩れ落ちた石
         a=pi*.25+r.uniform(-.9,.9); R=r.uniform(5.2,6.6); s=r.uniform(.25,.8); m.rubble((math.sin(a)*R*.95,s*.2,math.cos(a)*R*.95),s,10,seed=i)
-    return m,dict(aod=3,far=560)
+    return m,dict(aod=3,far=1200)
 def deck(m,L_,W,y,r,step=.29,mat='wood',miss=.06,th=.07,skew=.03):
     """横板を並べた床"""
     z=-L_/2+step/2
@@ -799,7 +800,7 @@ def m_reedhut(m):
 def m_boardwalk(m):
     r=rng(14); z=-4+.13
     while z<4:
-        w=r.uniform(.115,.135); m.box((r.uniform(-.1,.1),.665+r.uniform(-.025,.015),z),(1.08+r.uniform(-.12,.12),.035,w),ry=r.uniform(-.07,.07),rz=r.uniform(-.03,.03),rx=r.uniform(-.05,.05),j=.014)
+        w=r.uniform(.129,.137); m.box((r.uniform(-.1,.1),.665+r.uniform(-.025,.015),z),(1.08+r.uniform(-.12,.12),.035,w),ry=r.uniform(-.07,.07),rz=r.uniform(-.03,.03),rx=r.uniform(-.05,.05),j=.014)
         z+=.275
     for x in(-.72,.74): m.beam((x,.56,-4),(x+r.uniform(-.05,.05),.55,4),.13,.14,'bark',j=.02)
     for z0 in(-3.6,-1.2,1.2,3.6):
@@ -905,7 +906,7 @@ def m_cityhouse_a(m):
     stack(m,3.2,-zf+.5,12.5,18.7)
     if not LO:   # 吊り看板
         m.tube([(-4.4,4.0,zf),(-4.4,4.05,zf+1.5)],.035,4,'iron'); m.tube([(-4.4,3.3,zf),(-4.4,4.0,zf+1.0)],.025,4,'iron'); m.box((-4.4,3.5,zf+1.0),(.04,.36,.42),'plank',rx=.08)
-    m.warp(.05,.35); return m,dict(aod=2.4,far=1200)
+    m.warp(.05,.35); return m,dict(aod=2.4,far=2600)
 def m_cityhouse_b(m):
     r=rng(9); hx,hz=6.0,4.5; T=.6
     def front(m,back):
@@ -957,7 +958,7 @@ def m_cityhouse_b(m):
             for i in range(n): 
                 with m.push(Ry(2*pi*i/n)): m.box((0,11.5,1.82),(.13,.24,.17))
     tower_roof(m,c,1.8,12.0,17.9,n)
-    m.warp(.05,.33); return m,dict(aod=2.4,far=1300)
+    m.warp(.05,.33); return m,dict(aod=2.4,far=2800)
 def m_cityhouse_c(m):
     r=rng(12); zf=4.5; T=.62
     jt=lambda x0,x1,f: jag(x0,x1,f,r,.6,.45)
@@ -990,7 +991,7 @@ def m_cityhouse_c(m):
     # 瓦礫と落ちた梁
     for i in range(6 if LO else 30): x=r.uniform(-2.8,4.2); z=3.4+r.normal(0,1.0); s=r.uniform(.16,.52)*(1.3 if abs(z-3.8)<.9 else .8); m.rubble((x,s*.3,z),s,11,seed=i,sq=(1,.7,.9))
     m.beam((3.2,.2,2.6),(4.3,3.9,-.4),.2,.26,'wood',j=.03)
-    m.warp(.05,.35); return m,dict(aod=2.4,far=1200)
+    m.warp(.05,.35); return m,dict(aod=2.4,far=2600)
 def m_stairs(m):
     r=rng(2); n=24; L_=9.0; H=4.0
     if LO: n=6
@@ -1043,7 +1044,7 @@ def m_bridge(m):
             y0,y1=road(z0),road(z1); a=math.atan((y1-y0)/4)
             with m.push(Tr(s*2.65,(y0+y1)/2,(z0+z1)/2),Rx(-a),Ry(pi/2)): m.ext(rect(-2.02,-.15,2.02,.92),[lan(x,.12,.42,.24,3) for x in(-1.4,-.47,.47,1.4)] if not LO else [],-.15,.15,bev=.02); m.box((0,.99,0),(2.02,.09,.24),ch=.04,j=.01)
         for z in(-10,-2,6,10): y=road(z); m.box((s*2.65,y+.5,z*.985),(.3,.75,.3),ch=.04); pinn(m,(s*2.65,y+1.2,z*.985),.4,.75 if z!=-2 else .6,brk=.5 if (s,z)==(-1,6) else 0)
-    m.warp(.03,.4); return m,dict(aod=2.2,ground=-10,far=900)
+    m.warp(.03,.4); return m,dict(aod=2.2,ground=-10,far=1600)
 def crenel(m,x0,x1,y,z0,z1,h,w,g,r,miss=(),mat=None):
     x=x0;i=0
     while x+w<=x1+.05:
@@ -1069,7 +1070,7 @@ def m_citywall(m):
 def m_citywall_ruin(m):
     r=rng(18)
     def h(x): a=abs(x+.15); return 12.4 if a>4.1 else 3.1+(a/4.1)**1.7*8.2+.5*math.sin(x*3)
-    top=[(6,12.4)]+jag(-4.1,4.1,h,r,.62,.40)+[(-6,12.4)]
+    top=[(6,12.4),(4.15,12.4)]+jag(-4.1,4.1,h,r,.62,.40)+[(-4.15,12.4),(-6,12.4)]
     m.ext(A([(-6,-3),(6,-3)]+top),(),-1.75,1.72,bev=.05,grid=0 if LO else 1.9,zseg=1 if LO else 3)
     with m.push(Ry(-pi/2)):   # 裾の広がり
         m.ext(A([(1.6,-3),(2.6,-3),(1.8,2.2),(1.6,2.4)]),(),-6,6,grid=0 if LO else 2.6,zseg=1 if LO else 5)
@@ -1079,16 +1080,16 @@ def m_citywall_ruin(m):
         m.box((s*5.2,12.45,-1.66),(.8,.10,.10),'stone',ch=.025)
         for x in(4.9,5.6):
             with m.push(Tr(s*x,0,1.7),Ry(-pi/2)): m.ext(A([(-.1,10.7),(.06,10.75),(.2,11.05),(.36,11.6),(-.1,11.6)]),(),-.14,.14,'stone')
-    if LO: return m,dict(aod=2.2,far=700)
+    if LO: return m,dict(aod=2.2,far=1500)
     # 割れ口に残る芯の石と、内外へ流れた瓦礫
-    for i in range(46):
+    for i in range(30):
         x=r.uniform(-4,4); y=h(x); m.rubble((x,y+r.uniform(-.15,.12),r.uniform(-1.5,1.5)),r.uniform(.18,.42),12,seed=i)
     for s in(-1,1):
         with m.push(Tr(.2,-.5,s*2.6)): m.scan('stump_b' if s>0 else 'stump_a',(8.4,2.4,5.6),near='m',mat='rock')
-        for i in range(44):
+        for i in range(30):
             x=r.normal(0,1.9); d=abs(r.normal(0,1.15)); z=s*(1.9+d); m.rubble((x,max(.05,1.5-.42*d-.09*x*x)+r.uniform(-.1,.12),z),r.uniform(.18,.62),12,seed=i+90)
         for i in range(7): x=r.uniform(-3.2,3.2); z=s*r.uniform(2.4,4.4); m.box((x,.3+r.uniform(0,.35),z),(r.uniform(.3,.55),r.uniform(.15,.22),r.uniform(.2,.34)),ch=.03,j=.03,rx=r.uniform(-.4,.4),rz=r.uniform(-.4,.4),ry=r.uniform(0,3),seed=i)
-    m.warp(.03,.3); return m,dict(aod=2.2,far=700)
+    m.warp(.03,.3); return m,dict(aod=2.2,far=1500)
 def drumtower(m,x,z,R,H,r,n=16,top=1):
     with m.push(Tr(x,0,z)):
         m.lathe([(R+.75,-3),(R+.35,1.4),(R+.02,3.2),(R,H-3.2),(R+.55,H-2.2)],n,wob=.006,seed=int(x)+9)
@@ -1142,7 +1143,7 @@ def m_citygate(m):
         m.ext(rect(s*3.4 if s>0 else -6.85,-3,6.85 if s>0 else -3.4,12.4 if s<0 else 11.2),(),-3.3,0,bev=.05,grid=2.6)
         with m.push(Tr(s*5.6,0,-3.3),Ry(pi)): butt(m,10,1.0,1.0,3,.4,base=-3)
     for i in range(0 if LO else 16): a=r.uniform(-1,1.8); R=r.uniform(3.7,5.0); s=r.uniform(.2,.6); m.rubble((5.4+math.sin(a)*R,s*.25,1+math.cos(a)*R),s,12,seed=i)
-    m.warp(.05,.3); return m,dict(aod=3,far=1400)
+    m.warp(.05,.3); return m,dict(aod=3,far=3000)
 def m_butt_tower(m):
     r=rng(13); h=3.4
     def f(m,i,w,d):
@@ -1165,7 +1166,7 @@ def m_butt_tower(m):
     for sx,sz,k in((-1,1,0),(-1,-1,.35),(1,1,.5)): pinn(m,(sx*3.1,24.6 if k<.5 else 23.6,sz*3.1),1.15,4.6 if k==0 else 3.6,brk=k)
     m.box((0,9.9,0),(2.7,.2,2.7)); m.box((0,16.5,0),(2.7,.2,2.7))
     for i in range(0 if LO else 9): a=r.uniform(.2,1.6); s=r.uniform(.25,.6); m.rubble((math.sin(a)*5.2,s*.25,-math.cos(a)*5.0),s,12,seed=i)
-    m.warp(.06,.28); return m,dict(aod=3,far=1100)
+    m.warp(.06,.28); return m,dict(aod=3,far=2400)
 def m_belfry(m):
     global ARC; r=rng(77)
     # 一段目：四方の大アーチ
@@ -1355,7 +1356,7 @@ def m_chimney(m):
             for y0,y1 in((6,17.5),(21,33)): m.tube([(s+dx(y),y,-R_(y)-.2) for y in np.linspace(y0,y1,5)],.035,5,'iron')
         for y in list(np.arange(6.4,17.5,.4))+list(np.arange(21.3,33,.4)): m.beam((-.24+dx(y),y,-R_(y)-.2),(.24+dx(y),y,-R_(y)-.2),.035,.035,'iron')
         for i in range(20): a=r.uniform(-.2,1.6); s=r.uniform(.25,.65); m.rubble((math.sin(a)*4.9,s*.25,math.cos(a)*4.8),s,20,seed=i)
-    return m,dict(aod=2.4,far=700)
+    return m,dict(aod=2.4,far=1500)
 def m_chain_post(m):
     m.lathe([(.98,-.5),(.98,.22),(.78,.36),(.7,.42)],18,'basalt',wob=.02); m.lathe([(.56,.3),(.5,.7),(.44,2.4),(.42,3.1),(.62,3.35),(.68,3.6),(.6,3.85),(.3,4.02),(0,4.06)],22,wob=.012)
     for y in(.8,2.7): m.lathe([(.47,y-.12),(.55,y-.1),(.55,y+.1),(.46,y+.12)],22)
@@ -1383,7 +1384,7 @@ def m_gantry(m):
     if not LO:   # 台車の軌条と釘、切れた綱
         for s in(-.55,.55): m.beam((s,5.03,-6),(s,5.03,6),.06,.07,'iron'); [m.box((s+q,5.015,z),(.03,.012,.03),'iron') for z in np.arange(-5.7,6,1.16) for q in(-.055,.055)]
         m.beam((1.38,6.08,1.95),(1.55,5.1,3.8),.09,.12); m.tube([(1.75,4.45,-1.),(1.78,3.4,-1.),(1.76,2.6,-1.)],.02,5,'thatch')
-    return m,dict(aod=1.8,ground=-1.5,far=700)
+    return m,dict(aod=1.8,ground=-1.5,far=1500)
 def m_foundry(m):
     r=rng(31); hx,hz=11.9,7.9; T=1.0
     def side(m,front):
@@ -1444,7 +1445,7 @@ def m_foundry(m):
         for i in range(34): x=r.uniform(3.6,10.8); z=r.uniform(1.0,7.4); s=r.uniform(.2,.7); m.rubble((x,s*.25,z),s,18,seed=i)
         for i in range(10): m.box((r.uniform(4,10),.15+r.uniform(0,.2),r.uniform(1.5,6)),(r.uniform(.4,.9),.04,r.uniform(.3,.7)),'slate',ry=r.uniform(0,3),rx=r.uniform(-.3,.3),rz=r.uniform(-.3,.3))
         for k in range(3): m.beam((-9.8,.12+.24*k,-5.2+.3*k),(-6.6,.12+.24*k,-5.3+.3*k),.24,.22,'iron',j=.02,ch=.03)
-    m.warp(.06,.28); return m,dict(aod=3.2,far=1400)
+    m.warp(.06,.28); return m,dict(aod=3.2,far=3000)
 # 大裂け目
 def m_sunken_hall(m):
     r=rng(52); hx,hz=8.1,12.6; T=1.35
@@ -1499,7 +1500,7 @@ def m_sunken_hall(m):
         with m.push(Tr(3.6-i*2.2,1.05,z),Ry(1.0+.5*i),Rx(pi/2),Rz(.4)): m.lathe([(0,-1.2),(.5,-1.15),(.5,1.1),(0,1.2)],16,'stone',wob=.03)
     if not LO:
         for i in range(34): x=r.uniform(1.0,6.4) if i%3 else r.uniform(-6.4,6.4); z=r.uniform(1,10.5) if i%3 else r.uniform(-11,11); s=r.uniform(.15,.55); m.rubble((x,.6+s*.22,z),s,18,'stone',seed=i)
-    m.warp(.06,.25); return m,dict(aod=3.,far=1400,ground=-1.5)
+    m.warp(.06,.25); return m,dict(aod=3.,far=3000,ground=-1.5)
 def m_giant_anchor(m):
     with m.push(Tr(0,1.1,0),Rz(.30),Rx(-.10)):
         m.tube([(0,-2.6,0),(0,0,0),(0,2,0),(0,4,0),(0,6,0),(0,8.0,0),(0,9.0,0)],[.72,.62,.56,.52,.48,.44,.46],14,flat=.72,rough=.02,up=(1,0,0)); R=4.3
@@ -1516,7 +1517,7 @@ def m_giant_anchor(m):
     else: chain(m,bez(w,24),.30,.095,n=8,sg=12)
     r=rng(5)
     for i in range(0 if LO else 12): a=r.uniform(0,6.28); m.rubble((math.cos(a)*1.6-.5,.02,math.sin(a)*1.2),r.uniform(.25,.6),24,'rock',seed=i)
-    return m,dict(aod=2.,far=700,ang=50)
+    return m,dict(aod=2.,far=1500,ang=50)
 def shiphull(m,f,nu,nk,s,ribs,keep=None,u0=0.,u1=1.,th=.1,lap=.05,inn=.3):
     strakes(m,f,nu,nk,s,th,lap,keep,'wood',u0,u1)
     for u in ribs: m.tube([f(u,v,s,-inn*.55) for v in((0,.09,.18,.29,.4,.52,.65,.75,.85,1.0) if not LO else (0,.4,1.))],.15,6 if not LO else 4,'plank',rough=.04,seed=int(u*99))
@@ -1535,7 +1536,7 @@ def m_ship_broken(m):
         N=30 if not LO else 5
         for i in range(N):   # 船底の床板
             u=.512+.40*(i+.5)/N; w=max(.35,f(u,.13,1)[0]-.2); y=1.02+max(0,u-.8)*4
-            if r.random()>.05: m.box((r.uniform(-.06,.06),y+r.uniform(-.015,.015),(u-.5)*L_),(min(w,3.0),.05,.24*(30/N)),'wood',j=.012,ch=.012)
+            m.box((r.uniform(-.06,.06),y+r.uniform(-.015,.015),(u-.5)*L_),(min(w,3.0),.05,.24*(30/N)),'wood',j=.012,ch=.012)
         for i,u in enumerate((.56,.62,.68,.74,.80,.86,.92)):   # 梁。一本は折れて下がる
             w=f(u,.70,1)[0]; y=f(u,.70,1)[1]; z=(u-.5)*L_; m.beam((-w,y,z),(w,y,z) if i!=1 else (w*.2,y-1.5,z+.3),.24,.28,'wood',j=.02,ch=.025)
         N=32 if not LO else 4
@@ -1546,7 +1547,7 @@ def m_ship_broken(m):
     for x,y,z,sz in((0,-.6,6.4,(4.6,4.0,4.2)),(2.3,-.5,2.6,(2.7,2.7,2.9)),(-2.3,-.5,8.6,(3.0,3.3,2.8)),(-1.9,-.5,1.8,(2.4,2.2,2.6))):   # 持ち上がった舳先を受ける岩
         with m.push(Tr(x,y,z),Ry(x+z)): m.scan('boulder_a' if x>-1 else 'boulder_c',sz,near='m')
     for i in range(0 if LO else 18): m.box((r.uniform(-4.2,4.2),.08+r.uniform(0,.12),-9.2+r.uniform(-1.4,1.2)),(r.uniform(.5,1.4),.045,.15),'wood',ry=r.uniform(0,3),rz=r.uniform(-.12,.12),j=.02,ch=.01)
-    return m,dict(aod=2.4,far=1400,ang=42)
+    return m,dict(aod=2.4,far=3000,ang=42)
 # 霜鳴きの嶺
 def shard(m,p,d,L_,R,r,n=6,mat='ice'):
     """押し上げられた氷の塊。石のスキャンを引き伸ばして使う"""
@@ -1571,7 +1572,7 @@ def m_frozen_ship(m):
     def f(u,v,s=1,o=0): return f0(u,v,s,o)+A([0,-1.05,0])
     for s in(-1,1):
         kp=lambda u,v: not(s>0 and .42<u<.545 and v>.80) and not(s<0 and .30<u<.36 and .5<v<.68)
-        strakes(m,f,34,16,s,.11,.055,kp,'wood',.012,.988)
+        strakes(m,f,30,15,s,.11,.055,kp,'wood',.012,.988)
         for v,q in((1.004,.18),(.80,.13),(.62,.11)):
             for a,b in((.02,.42),(.545,.985)) if s>0 and v>.79 else ((.02,.985),): m.tube([f(u,v,s,.05) for u in np.linspace(a,b,14 if b-a>.5 else 8)],q,8,'wood',rough=.03)
         for u in np.linspace(.06,.95,21):
@@ -1596,7 +1597,7 @@ def m_frozen_ship(m):
     for z,y,w,a in((3.4,14.5,5.4,.10),(3.2,20.8,3.8,-.12),(11.75,13.5,3.5,.16)):
         with m.push(Tr(0,y,z+.42),Rz(a),Ry(.22)):
             m.tube([(-w,0,0),(-w*.5,.03,0),(0,.05,0),(w*.5,.03,0),(w,0,0)],[.10,.16,.20,.16,.10],10,'bark',rough=.04); ice_on((-w,0,0),(w,0,0),18,1.1)
-            m.sheet(lambda u,v: A([-w*.86+1.72*w*u,-.12-(2.6 if y>18 else 3.6)*v*(1-.35*math.sin(u*pi)),-.10+.55*math.sin(v*pi)*(.5+.5*math.sin(u*pi))+.12*math.sin(u*13+v*3)*v+.05*math.sin(u*31)*v]),22,12,'cloth',.03,lambda u,v: v<.42+.55*abs(math.sin(u*5.1+y)) and not(L(u-.55,v-.35)<.12))
+            m.sheet(lambda u,v: A([-w*.86+1.72*w*u,-.12-(2.6 if y>18 else 3.6)*v*(1-.35*math.sin(u*pi)),-.10+.55*math.sin(v*pi)*(.5+.5*math.sin(u*pi))+.12*math.sin(u*13+v*3)*v+.05*math.sin(u*31)*v]),17,9,'cloth',.03,lambda u,v: v<.42+.55*abs(math.sin(u*5.1+y)) and not(L(u-.55,v-.35)<.12))
     b=f(.985,1.,1)*yz; m.tube([b+A([0,.2,-.6]),b+A([0,3.1,6.6])],[.3,.14],12,'bark',rough=.03)
     if not LO:
         with m.push(Tr(-.02,0,3.35)): m.lathe([(.8,17.6),(1.05,17.8),(1.2,18.7),(1.08,18.7),(.95,17.9),(0,17.85)],14,'plank')
@@ -1606,13 +1607,13 @@ def m_frozen_ship(m):
             for z in(10.4,12.2): m.tube([(s*2.9,7.6,z),(s*.25,15.4,11.9)],.03,4,'thatch',cap=False)
         for a,c in(((-.08,25.5,3.1),(0,18.2,12.1)),((0,18.3,12.1),tuple(b+A([0,3.0,6.3]))),((0,20.5,3.3),(.1,16.7,-6.4)),((.1,16.6,-6.4),(0,11.2,-15.2))): m.tube(rope(a,c,.35,9),.032,4,'thatch',cap=False); ice_on(a,c,14,.6)
         for s in(-1,1):
-            for i,u in enumerate(np.linspace(.08,.94,46)):
+            for i,u in enumerate(np.linspace(.08,.94,38)):
                 if s>0 and .40<u<.56: continue
                 p=f(u,1.,s,.1); q=r.uniform(.35,1.6); m.tube([p,p+A([s*.02,-q*.5,0]),p+A([s*.02,-q,0])],[.10,.055,.004],6,'ice',cap=False,rough=.1,seed=i)
         for i in range(16): t=i/15; p=b+A([0,.2+2.9*t,-.6+7.2*t]); q=r.uniform(.5,1.7)*(1.2-.5*t); m.tube([p+A([0,-.1,0]),p+A([0,-q*.5,0]),p+A([0,-q,0])],[.10,.05,.004],6,'ice',cap=False,rough=.1,seed=i)
         m.box((0,6.35,-.4),(1.1,.35,1.4),'plank',ch=.04); m.box((0,6.73,-.4),(1.2,.05,1.5),'plank',j=.02,ch=.02)
     # 船を噛む氷と、甲板へ登れる雪の斜面
-    N=44 if not LO else 12
+    N=32 if not LO else 12
     for i in range(N):
         a=2*pi*i/N+r.uniform(-.06,.06); x=math.sin(a)*4.6; z=math.cos(a)*17.0
         if x>0 and -4.6<z<2.4: continue
@@ -1620,10 +1621,10 @@ def m_frozen_ship(m):
     def drift(p):
         x,y,z=p; ax=np.abs(x); w=3.2*np.clip(1-(np.abs(z)/17.5)**3,0,1); d=y-.2-1.5*np.exp(-np.maximum(ax-w,0)/1.1)*(np.abs(z)<18)+3.6*np.maximum(L(np.maximum(ax-w,0)/4.6,np.maximum(np.abs(z)-14,0)/4.)-.82,0)
         t=np.clip((11.3-x)/8.4,0,1.0); rm=np.maximum(np.maximum(y-6.0*t,(np.abs(z+1.3)-2.25-.42*(6*t-np.clip(y,-1,7)))*.75),2.9-x); return smin(d,rm,.35)*.75+.09*fbm(p,.45,3)*np.clip(np.abs(z+1.3)-1.4,0,1)+.03*fbm(p,1.1,2)
-    m.sdf(drift,(-8.2,-.35,-18.4),(11.9,6.6,18.4),.17,3200,'snow')
-    for x,z,s,a in((8.6,1.6,(5.6,2.0,3.0),.2),(6.0,2.3,(4.6,3.9,2.6),1.),(9.2,-4.4,(5.2,1.7,3.0),2.),(6.3,-4.9,(4.8,3.6,2.8),3.),(4.6,3.0,(3.6,4.6,2.4),4.),(4.7,-5.7,(3.6,4.4,2.4),5.),(-5.2,6,(5,1.6,7),1.),(-5.4,-6,(5,1.5,8),2.)):   # 吹きだまり
+    m.sdf(drift,(-8.2,-.35,-18.4),(11.9,6.6,18.4),.17,2400,'snow')
+    for x,z,s,a in((8.6,2.3,(5.6,2.0,3.0),.0),(6.0,2.8,(4.6,3.9,2.6),.1),(9.2,-5.0,(5.2,1.7,3.0),3.1),(6.3,-5.5,(4.8,3.6,2.8),3.2),(4.6,3.0,(3.6,4.6,2.4),4.),(4.7,-5.7,(3.6,4.4,2.4),5.),(-5.2,6,(5,1.6,7),1.),(-5.4,-6,(5,1.5,8),2.)):   # 吹きだまり
         with m.push(Tr(x,-.4,z),Ry(a if s[2]<5 else 0)): m.scan('stump_b' if a%2<1 else 'stump_a',s,near=1 if s[2]>5 else 'm',mat='snow')
-    return m,dict(aod=3.,far=1800,ang=42,rays=28)
+    return m,dict(aod=3.,far=4500,ang=42,rays=28)
 # ───────── 実物スキャンの自然物 ─────────
 def single(name,k=1.,sel=None,a=0,sink=0,aod=1.4,near=0):
     """スキャン一つをそのまま部品にする。k は倍率"""
@@ -1687,7 +1688,7 @@ def m_basalt(m):
     for i in range(0 if LO else 7):
         a=r.uniform(-.6,2.6)
         with m.push(Tr(math.cos(a)*3.6,.26,math.sin(a)*3.4),Ry(r.uniform(0,6)),Rx(pi/2+r.uniform(-.15,.15))): hexcol(m,0,0,.4,-.8,r.uniform(.2,.9),r)
-    return m,dict(aod=1.8,far=700,ang=30,rays=28)
+    return m,dict(aod=1.8,far=1500,ang=30,rays=28)
 def m_pine_dead(m):
     with m.push(Ry(.7)): m.scan('tree_c',(5.6,14,5.8),sink=.02)
     with m.push(Tr(.1,-.15,0)): m.scan('stump_a',(2.6,.75,2.6))
@@ -1833,7 +1834,7 @@ def m_coral_b(m):
 # ───────── 焼く・まとめる ─────────
 def bake(n):
     global LO,ARC,FINE; ARC=9; bpy.ops.wm.read_factory_settings(use_empty=True); t=time.time(); r=''
-    for far in((False,True) if K[n]['far'] else (False,)):
+    for far in((True,) if '--far' in sys.argv else (False,True)) if K[n]['far'] else ((False,) if '--far' not in sys.argv else ()):
         LO=far; ARC=9; FINE=0 if far else FINES.get(n,0); e=globals()['m_'+n](Mesh(K[n]['mat'])); m,o=e if isinstance(e,tuple) else (e,{}); o=dict(o); o['tris']=o.pop('far',420) if far else o.pop('max',None); o.pop('far',None); o.pop('max',None)
         if far: o['rays']=20
         d=finish(m,**o); np.savez(f"{CACHE}/{n}{'@far' if far else ''}.npz",**d); lo,hi=d['P'].min(0),d['P'].max(0); r+=f"{n}{'@far' if far else ''}: {len(d['I'])//3} tris {len(d['P'])} v  size {np.round(hi-lo,1)} lo {np.round(lo,1)}  {json.loads(d['g'])}\n"
@@ -1913,7 +1914,7 @@ def pack():
     if os.path.exists(OUT+'/kit.bin'): os.remove(OUT+'/kit.bin')
     write_meta(idx,bb); print('kit',len(files),'files',sum(map(len,files.values())),'bytes, far',len(files.get('kit/far.bin',b'')),'largest',sorted(((len(b),f) for f,b in files.items()),reverse=True)[:3],len(idx),'entries')
 if __name__=='__main__':
-    a=[x for x in sys.argv[1:] if not x.startswith('-')]; todo=a or [n for n in K if 'm_'+n in globals() and not os.path.exists(f'{CACHE}/{n}.npz')]
+    a=[x for x in sys.argv[1:] if not x.startswith('-')]; todo=a or [n for n in K if K[n]['far'] and 'm_'+n in globals()] if '--far' in sys.argv else a or [n for n in K if 'm_'+n in globals() and not os.path.exists(f'{CACHE}/{n}.npz')]
     if '--pack' not in sys.argv:
         for n in todo: print(safe(n),flush=True)
     pack()

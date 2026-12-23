@@ -124,3 +124,22 @@ def coral_mesh(P,par,r,h=.0017,k=.006,seed=0,extra=None,pad=.03):
         if used[i]: continue
         used[T.query_ball_point(v[i],.0050*rg.uniform(.85,1.35))]=True; keep.append(i)
     D,_=cKDTree(v[keep]).query(v); v=v+n*(.00135*g_(D-.0014,.0007)-.0009*g_(D,.0008))[:,None]; return v,q
+
+def acropora(roots,dirs,lens,seed=0,r0=.0105,step=.0065,clear=.0095,env=None):
+    """枝珊瑚（ミドリイシ型）：太い枝が弧を描き、約22mmごとに黄金角でずれた脇枝を出し、脇枝は指のような小枝を出す"""
+    rg=np.random.default_rng(seed); P=[];par=[];R=[]; Q=[(np.array(p,float),nz(d),l,r0*rg.uniform(.85,1.12),0,-1) for p,d,l in zip(roots,dirs,lens)]; ga=2.39996
+    while Q:
+        p,d,l,r,o,pa=Q.pop(0); n=max(3,int(l/step)); re=r*(.50 if o==0 else .62); last=pa; ph=rg.uniform(0,6.28); nx=rg.integers(2,4); bend=rg.normal(0,.10,3); a=nz(np.cross(d,rg.normal(size=3))); grown=0
+        for i in range(n):
+            t=i/(n-1); q=p if i==0 else p+d*step
+            if i>1 and len(P)>30:
+                X=np.array(P); D=np.linalg.norm(X-q,axis=1); D[max(0,len(P)-6):]=9
+                if last>=0: D[last]=9
+                if D.min()<clear*(1.2 if o==0 else .95): break
+            if env is not None and i>2 and not env(q): break
+            P.append(q); par.append(last if (i>0 or pa>=0) else -1); R.append(r+(re-r)*t**1.2); last=len(P)-1; grown+=1; p=q; d=nz(d+bend*.12+rg.normal(0,.055,3)+V(0,.07 if o==0 else .10,0))
+            if o<2 and i==nx and i<n-1:
+                ph+=ga+rg.normal(0,.3); b=np.cross(d,a); ax=nz(np.cos(ph)*a+np.sin(ph)*b); an=rg.uniform(.75,1.05); dd=nz(d*np.cos(an)+ax*np.sin(an)); ll=(l*(1-t)*.62+.018)*rg.uniform(.6,1.1) if o==0 else rg.uniform(.013,.030); Q.append((q,dd,ll,max(R[-1]*(.70 if o==0 else .78),.0034),o+1,last)); nx+=rg.integers(3,5) if o==0 else rg.integers(3,5)
+        if grown and o==0: # 先は二、三本に割れる
+            for k in range(rg.integers(2,4)): ax=nz(rg.normal(size=3)); Q.append((p,nz(d+ax*.75),rg.uniform(.018,.040),R[last]*.92,1,last))
+    return np.array(P),np.array(par),np.array(R)

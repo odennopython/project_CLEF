@@ -4,7 +4,7 @@ shiozutsumi|塩堤の大弓|2|力技|salt:18|shirahashira|shio/堤の見張り�
 karamushi|水鳥落とし|2|技力|multi:5|amigata|ashi/水鳥の渡る空の下|bow:L1.0,b.32,r.019,m=wood,tip=bone,ay.15,re.2|一度に五本を番える。葦の村では、群れの先頭と最後尾の鳥は射てはならない。
 raijou|攻城の弓|3|力|punch:1|kabekowashi|oto/矢倉の上|bow:L.98,b.29,r.026,m=iron,tip=iron,re.3 ham:k=box,l.05,r.045,y0,m=iron bands:y=.4,r.028,h.02,m=brass bands:y=-.4,r.028,h.02,m=brass|門を射抜くための弓。王都は自分の門の厚さを確かめるのに、これを一度だけ使った。
 kakouyumi|火口の大弓|3|力技|ember:15|yudama|kuro/火口の見張り|bow:L1.02,b.24,r.028,m=basalt,tip=ember,re.15 lump:rock,y.0,x.03,r.05,m=basalt,tris120|火口の煙に矢を射て、噴火の日を占った。矢が焼けずに落ちてきた年に、町は逃げるべきだった。
-geiko|鯨骨の大弓|3|力技|big:.35|kujirabone|sake/肋骨の橋|bow:L1.16,b.36,r.025,m=bone,tip=bone,w.8|鯨の肋骨二本を、背骨の一節で繋いだ。弦は同じ鯨の腱で、一頭から一張りしか取れない。
+geiko|鯨骨の大弓|3|力技|pierce:1|kujirabone|sake/肋骨の橋|bow:L1.16,b.36,r.025,m=bone,tip=bone,w.8|鯨の肋骨二本を、背骨の一節で繋いだ。弦は同じ鯨の腱で、一頭から一張りしか取れない。
 hyouga_yumi|氷柱射ち|3|力技|frost:16|hoshiyomi|shimo/氷壁の弩座|bow:L1.06,b.22,r.026,m=ice,tip=iron,re.35 guard:claw,w.08,y.11,m=ice|矢ではなく氷柱を番える弓。敵の体の中で溶けるので、傷だけが残り、誰の仕業か分からない。
 kaneiru|鐘射ち|4|力鐘|toll:20|kanetsuki|oto/鐘楼の向かいの塔|bow:L1.08,b.24,r.023,m=brass,tip=brass,re.4 ham:k=bel,r.05,y.78,x-.0,m=brass|撞き手の絶えた鐘を、隣の塔から矢で鳴らした。日に三度、一度も外さなかった者の名が弦に編み込まれている。
 kumoito|千尋の弓|4|技力|pull2:1.2|hikishio|sake/糸の垂れる断崖|bow:L1.0,b.38,r.020,m=bone,tip=glass,re.7 rings:y-.16,r.055,t.007,m=brass rings:y.16,r.055,t.007,m=brass|矢に千尋の糸を結び、海の深さを測った弓。糸は底に着かず、ある日、下から引かれた。
@@ -35,10 +35,10 @@ shizukuou|海を呼ぶ手|5|潮鐘|heart:1|umiwari|sake/王の舟の櫂座|shaft
 murakane|村鐘|1|鐘|even:1|kanetsuki|shima/村の辻堂|shaft:y0=-.10,y1=.15,r.015 ham:k=bel,r.085,y.30,m=iron,inv1 @len=.36|辻堂に吊られ、子を呼ぶにも死者を送るにも同じ鐘を使った。鳴らし方は、村の者にしか聞き分けられない。
 shiokane|塩鳴子|1|鐘|salt:8|nakigara|shio/鳥除けの綱|shaft:y0=-.10,y1=.20,r.013 ham:k=box,l.07,r.05,y.24,m=wood studs:y0=.19,y1=.29,n6,r.06,l.026,m=salt|塩に寄る鳥を脅す鳴子。鳥が来なくなってからも鳴るので、村は、何を脅しているのか考えるのをやめた。
 suzuran|水鈴|2|鐘技|multi:2|yaburegasa|ashi/船寄せの柱|shaft:y0=-.10,y1=.26,r.011,bend.03 ham:k=bel,r.045,y.30,x0,m=brass ham:k=bel,r.036,y.20,m=brass rings:y.35,r.02,t.004,m=brass|霧の日に舟を寄せる二連の鈴。一つ目は岸を、二つ目は、岸に似た別の物を指した。
-kyoukai|戒めの鐘|2|鐘力|stag:.4|warekane|oto/懺悔の回廊|shaft:y0=-.12,y1=.16,r.014,m=iron ham:k=bel,r.075,y.30,m=brass,inv1 spikes:y.31,r.075,n6,l.10,w.022,m=iron @len=.44|信徒の頭の上で鳴らし、眠った者は棘で起こした。教えの中身を覚えている者はいない。
+kyoukai|戒めの鐘|2|鐘力|chainwave:1|warekane|oto/懺悔の回廊|shaft:y0=-.12,y1=.16,r.014,m=iron ham:k=bel,r.075,y.30,m=brass,inv1 spikes:y.31,r.075,n6,l.10,w.022,m=iron @len=.44|信徒の頭の上で鳴らし、眠った者は棘で起こした。教えの中身を覚えている者はいない。
 rokane|試し鐘|3|鐘|ember:7|okibi|kuro/鋳上がったばかり|shaft:y0=-.10,y1=.15,r.015,m=iron ham:k=bel,r.066,y.27,m=basalt,inv1 lump:rock,y.335,r.052,m=ember,tris90,sy1.4 @len=.40|大鐘を鋳る前に、同じ湯で小さな鐘を一つ吹く。試し鐘が割れた日は、親方の家で葬いがあった。
 kaigane|巻貝の鐘|3|鐘潮|tideH:.28|hamon|sake/吹き手のいない貝|shaft:y0=-.10,y1=.12,r.014,m=bone blade:pet,L.30,w.17,y.10,s2=.35,m=bone,sec=dia,t.05 rings:y.10,r.03,t.007,m=brass|貝の中では、海が自分の声の練習をしている。耳に当てると、いつも少し間違えている。
 korigane|凍て鈴|3|鐘|frost:7|hyoumu|shimo/橇を引く獣の首|shaft:y0=-.10,y1=.15,r.013,m=wood rings:y.24,r.10,t.010,m=leather ham:k=egg,l.022,r.024,y.34,m=ice ham:k=egg,l.022,r.024,y.29,x.085,m=ice ham:k=egg,l.022,r.024,y.29,x-.085,m=ice ham:k=egg,l.022,r.024,y.17,x.06,m=ice ham:k=egg,l.022,r.024,y.17,x-.06,m=ice|橇の獣の鈴は、凍ると鳴らない。鳴らなくなった順に、獣は橇から外された。
 fukuin|銘無し|4|鐘|bellring:.4|kasanegane|oto/鋳型だけ残る部屋|shaft:y0=-.12,y1=.16,r.013,m=gold ham:k=bel,r.10,y.34,m=gold,inv1 rings:y.12,r.026,t.006,m=gold cloth:y-.08,l.16,w.03,x0 @len=.46|王の名を彫る前に王がいなくなり、銘の場所が磨かれたまま残った。覗き込んだ者の顔が、そこに収まる。
 nodobue|喉笛|4|鐘|leech:3|kodama|sake/声を失った海女|shaft:y0=-.10,y1=.12,r.013,m=bone vert:y0=.14,n5,dy.05,r.034,m=bone,fx0 ham:k=bel,r.052,y.455,m=bone,inv1|声の良い海女の喉骨を継いだ鐘。持ち主が黙っている時だけ、歌の続きが聞こえる。
-saigonokane|終わりの鐘|5|鐘潮|toll:14|kagura|oto/大鐘楼の床下|shaft:y0=-.12,y1=.18,r.013,m=gold ham:k=bel,r.095,y.35,m=basalt,inv1 rings:y.36,r.125,t.007,m=gold,ax1 guard:wing,w.05,y.165,m=gold pom:skull,y-.12 @len=.48|大鐘楼の床下に、鳴らしてはならない鐘が一つ置かれていた。下げ札には理由が書いてあったが、鳴らした者が最初に破り捨てた。
+saigonokane|終わりの鐘|5|鐘潮|toll:14|kagura|oto/大鐘楼の床下|shaft:y0=-.12,y1=.18,r.013,m=gold ham:k=bel,r.095,y.35,m=basalt,inv1 rings:y.452,r.110,t.007,m=gold,ax1 guard:wing,w.05,y.165,m=gold pom:skull,y-.12 @len=.48|大鐘楼の床下に、鳴らしてはならない鐘が一つ置かれていた。下げ札には理由が書いてあったが、鳴らした者が最初に破り捨てた。

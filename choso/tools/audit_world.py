@@ -180,12 +180,14 @@ for s in S:
 for (rid,sid,m),n in unknown.items():
     near=sorted(known,key=lambda k:-jac(k+k[:1],m+m[:1]))[:3]; find('止める',None,'知らない部品',rid,sid,f'{m}×{n}','kit.json か env.json の名前',f"近い名前：{'・'.join(near)}。無ければ docs/regions/{rid}.md の「欲しい部品」へ")
 foejs=''.join(open(f,encoding='utf-8').read() for f in glob.glob(ROOT+'/game/js/*.js')); bossless=set()
+try: FOES=FOES|{f['id'] for f in json.load(open(ROOT+'/design/bestiary.json')).get('foes',[])}   # 種類の正は図鑑
+except Exception as e: find('高',None,'読めない',None,'design/bestiary.json',str(e)[:80],'JSON','直す')
 for s in S:
     for f in s['foes']:
         k=str(f.get('k'))
         if k.startswith('boss_'):
             if foejs and k not in foejs and k not in bossless: bossless.add(k); find('低',None,'未実装のボス',s['rid'],s['id'],k,'game/js に登録','敵と戦闘の班に作りを頼む（置き方の誤りではない）')
-        elif k not in FOES: find('止める',None,'知らない敵',s['rid'],s['id'],k,'・'.join(sorted(FOES))+'・boss_*','決めた種類に直す')
+        elif k not in FOES: find('止める',None,'知らない敵',s['rid'],s['id'],k,'design/bestiary.json の id・boss_*','決めた種類に直す')
         if f.get('tide') not in(None,'low','high'): find('止める',None,'形の誤り',s['rid'],s['id'],f"foes.tide={f.get('tide')}",'low か high','書かなければ両方の潮で居る')
 # ---------- 道
 def dens(P,ds=2.):

@@ -7,7 +7,7 @@ def base_layer(K,b,mats,cut,tris=(2000,1300),pad=(.0045,.006),waist=1.0):
     arm=G[:,[B('armL'),B('foreL'),B('armR'),B('foreR')]].sum(1); hand=G[:,[B('handL'),B('handR')]].sum(1); leg=G[:,[B(x+s) for x in('thigh','shin','foot','toe') for s in 'LR']].sum(1)
     up=(v[:,1]>waist-.03)&(v[:,1]<1.56)&(hand<.3)|(arm>.5)&(hand<.3); 
     for nam,k,mat,pd,tr in(('shirt',up&cut[0](v,G),mats[0],pad[0],tris[0]),('hose',(v[:,1]<waist+.05)&(v[:,1]>.16)&(arm<.3)&(hand<.1)&cut[1](v,G),mats[1],pad[1],tris[1])):
-        x,f,i=sub(sv+nr*pd,q,k); organic(K,nam,mat,x,f,tr,G[i],angle=1.3)
+        x,f,i=sub(sv+nr*pd,q,k); organic(K,nam,mat,x,f,tr,G[i],angle=1.3,dens=.7)
 C0=V(0,1.695,.012)
 def head_r(b,pad,sm=3.):
     from mathutils.bvhtree import BVHTree
@@ -74,9 +74,9 @@ def hood_grid(b,off=.030,nu=112,nv=84,open_=(.074,.118),full=1.10,hem=1.415,seed
     for i in range(nu//2): G[-1,i]=G[-1,nu-1-i]=(G[-1,i]+G[-1,nu-1-i])/2
     return G,sew,v,u
 def hood_w(P):
-    W=np.zeros((len(P),len(BONES)),np.float32); B=BONES.index; h=ss(1.525,1.64,P[:,1]); x=P[:,0]; o=ss(.145,.235,np.abs(x))*(1-h)*ss(1.40,1.455,P[:,1]); W[:,B('head')]=h*.9; W[:,B('neck')]=h*.1+(1-h)*ss(1.47,1.54,P[:,1])*.5; r=1-W.sum(1)
-    W[:,B('chest')]=r*(1-o*.55)
-    for n,s in(('L',1),('R',-1)): k=(s*x>0); W[k,B('arm'+n)]=(r*o*.42)[k]; W[k,B('clav'+n)]=(r*o*.13)[k]
+    W=np.zeros((len(P),len(BONES)),np.float32); B=BONES.index; h=ss(1.525,1.64,P[:,1]); x=P[:,0]; o=ss(.150,.228,np.abs(x))*(1-h)*ss(1.40,1.455,P[:,1]); W[:,B('head')]=h*.9; W[:,B('neck')]=h*.1+(1-h)*ss(1.47,1.54,P[:,1])*.5; r=1-W.sum(1)
+    W[:,B('chest')]=r*(1-o*.88)
+    for n,s in(('L',1),('R',-1)): k=(s*x>0); W[k,B('arm'+n)]=(r*o*.78)[k]; W[k,B('clav'+n)]=(r*o*.10)[k]
     return W
 def cols(K,b,names,body=True,yr=(0,2)):
     r=[]; v=[];q=[];o=0
@@ -122,7 +122,7 @@ def cloths(K,b,T):
     d=sheet(K,'hood','wool',None,45,33,hood_w,G=G,roll=dict(u0=.0022,u1=.0022),rims=('v0','u0','u1'),t=.0026,lip=.02,disp=cloth_disp(5),V=np.r_[np.linspace(0,1,33)],dens=1.2)
     # 鎖の裾
     G,u,v=skirt_grid(T['tor'],1.05,.80,.0095,.036,0,0,97,28,lambda u:.03*np.sin(u*17),waves=8,amp=.007,seed=1); G[:,-1]=G[:,0]
-    sheet(K,'mskirt','mail',None,33,6,lambda P:skirt_w(P,1.03,.85),G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),flip=False,dens=.55)
+    sheet(K,'mskirt','mail',None,33,6,lambda P:skirt_w(P),G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),flip=False,dens=.55)
     # 腰から下の布（前は開く、背と脇に裂け目）
     co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))
     hem=lambda u:.05*np.sin(u*9+1)+.07*np.sin(u*23)*.5+.05*np.sin(u*57+2)*.6-.10*np.exp(-(np.minimum(u,1-u)/.05)**2)

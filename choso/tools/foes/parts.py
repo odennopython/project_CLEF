@@ -93,7 +93,7 @@ def wmat(d,P):
     return O
 def save(K,name):
     import pickle
-    L=[{**{k:d[k] for k in('name','mat','lq','luv','hq','hm','dens')},'lv':d['lv'].astype(np.float32),'hv':d['hv'].astype(np.float32),'lw':wmat(d,d['lv']),'w':None,'hw':None} for d in K.p]; pickle.dump((K.J,L),open(f'{WORK}/{name}.pkl','wb'),4)
+    L=[{**{k:d[k] for k in('name','mat','lq','luv','hq','hm','dens')},'lv':d['lv'].astype(np.float32),'hv':d['hv'].astype(np.float32),'lw':wmat(d,d['lv']),'w':None,'hw':None,**{k:d[k] for k in('lods','org','drop') if k in d}} for d in K.p]; pickle.dump((K.J,L),open(f'{WORK}/{name}.pkl','wb'),4)
 def load(*names):
     import pickle
     K=None

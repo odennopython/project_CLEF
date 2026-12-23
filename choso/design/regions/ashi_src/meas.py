@@ -1,0 +1,6 @@
+import json,re
+d=json.load(open('ashi.json')); S=d['sites']; a=json.load(open('root/build/audit.json')); M={(m['metric'],m['scope']):m for m in a['metrics']}
+row=[l for l in open('root/build/audit.md') if l.startswith('| 葦の沈み森 | **')][0].split('|'); c=[x.replace('*','').replace('○','').replace('×','').strip() for x in row]
+g=lambda k:M.get((k,'ashi'),{}).get('value'); F=[f for s in S for f in s['foes'] if not f['k'].startswith('boss')]; t=sum(1 for s in S if s.get('tide'))/len(S)
+R=[('拠点',f'{len(S)}（{c[4]}／km²）','40以上／km²'),('最寄りの意味のある物まで 中央／95%／最大',c[5]+' m（引き潮・満ち潮の悪い方）','55／110／180 m'),('敵',f'{len(F)}体（{c[6]}／km²）','90以上'),('敵の種類',f"{len(set(f['k'] for f in F))}種（葦だけの種は図鑑の native で数えて {len(set(f['k'] for f in F)&NAT)}種）" if (NAT:={f['id'] for f in json.load(open('/home/user/project_CLEF/choso/design/bestiary.json'))['foes'] if f.get('native')=='ashi'}) else '','18種・固有10種'),('主',c[9]+'体','28体以上'),('名のある強敵',f"{sum(1 for f in F if f.get('named'))}体（{c[10]}／km²）",'3以上／km²'),('見える物の無い方角の最大',c[11],'30度未満'),('数合わせと判定された拠点',c[12],'0'),('潮で役目が変わる拠点',f'{t*100:.0f}%','60%以上'),('置いた部品',str(sum(len(s['build']) for s in S)),'—')]
+json.dump(dict(rows=[list(r) for r in R]),open('measure.json','w'),ensure_ascii=False); [print(*r,sep=' | ') for r in R]

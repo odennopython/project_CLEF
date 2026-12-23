@@ -1,0 +1,16 @@
+ 10.4s 項目
+ 10.4s 止める 62・高 1・中 13・低 46・測定不能 6 → build/audit.md
+('止める', '密度の関門：紙だけの敵と主') 1 | :314/547体・59種（ashi_doro・ashi_kawauso・ashi_sao・ashi_tsubo・bogboar・bogmot
+('止める', '密度の関門：見える物の無い方角') 1 | :180度[-2400, 864]
+('止める', '拾えない道具') 1 | seki:ashi_seki_i1[-1878, 616]
+('止める', '密度の関門：主の総数') 1 | :33体
+('止める', '密度の関門：固有の設計の主') 1 | :33種
+('高', '開けられない扉') 1 | miya:ashi_miya_g2（inside）[-1911, 799]
+('中', '回り込める扉') 4 | dakigi:ashi_dakigi_g1 は閉じていても裏へ歩ける[-2186, 206] ; hakari:ashi_hakari_g1 は閉じていても裏へ歩ける[-1495, -1004] ; koegura:ashi_koegura_g1 は閉じていても裏へ歩ける[-1304, -148] ; koegura:ashi_koegura_g2 は閉じていても裏へ歩ける[-1321, -77]
+('中', '同じ種類の連続') 3 | doukutsu_no_niwa:ashi_p_oka 沿いで field が3つ目 ; hamon_kaidan:ashi_a2b 沿いで field が3つ目 ; souretsu:ashi_a25 沿いで field が3つ目
+('中', '空白の道') 1 | :ashi_a20 で 49秒（208m）何も無い[-1219, 818]
+('中', '寄り道で強くなりすぎ') 1 | :段階2で 8.02倍
+('低', '未実装のボス') 32 | b_amembo:boss_ashi_amembo ; b_doro:boss_ashi_doro ; b_fue:boss_ashi_fue ; b_fukurou:boss_ashi_fukurou ; b_futakubi:boss_ashi_futakubi ; b_futamimi:boss_ashi_futamimi ; b_hiuchi:boss_ashi_hiuchi ; b_kabashira:boss_ashi_kabashira ; b_kakashi:boss_ashi_kakashi ; b_kama:boss_ashi_kama ; b_kame:boss_ashi_kame ; b_kawa:boss_ashi_kawa ; b_mukade:boss_ashi_mukade ; b_nakigo:boss_ashi_nakigo
+('低', '回り込める扉') 14 | hakari:ashi_hakari_g2 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：rock3）[-1493, -978] ; kaeru:ashi_kaeru_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：rock3・stub）[-2073, 1129] ; kanenuma:ashi_kanenuma_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：bell・stub）[-1246, -391] ; kata:ashi_kata_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：rock3・stub）[-1971, 210] ; kiridana:ashi_kiridana_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：rock2・stub）[-2112, -434] ; miya:ashi_miya_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：stub）[-1930, 831] ; miya:ashi_miya_g3 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：stub）[-2054, 915] ; miya:ashi_g_mimi は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：rock1）[-2032, 856] ; miya:ashi_miya_g5 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：pier・stub）[-2050, 830] ; moguri:ashi_moguri_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：pier）[-2043, 729] ; sagidou:ashi_sagidou_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：rock3・stub）[-1351, 750] ; seki:ashi_seki_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：rock1・rock3）[-1883, 664] ; tsunaba:ashi_tsunaba_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：pier・stub）[-1922, -994] ; yakiba:ashi_yakiba_g1 は閉じていても裏へ歩ける（当たりの大きさが分からない部品が近くにある：stub）[-1872, 1501]
+| 葦の沈み森 | **未完成** | 3.37 | 65.5 ○ | 45/76/119 ○ | 152 ○ | 34 ○ | 34 ○ | 33 ○ | 6.8 ○ | **180度（6%の地点） ×** | 0 ○ | **314/547体（59種） ×** |
+

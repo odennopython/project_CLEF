@@ -16,11 +16,11 @@ def build(b):
     J=b['J']; K=Kit(J); T=tubes(b); w=nearw(b); H0=J['head']
     skin_parts(K,b,lambda v,G:~((v[:,1]>.80)&(v[:,1]<1.0)&(np.abs(v[:,0])<.12)),4600); r=np.random.default_rng(7)
     # 顔を塞ぐ壺の群れ：中央の大きな一つは口の上に開く
-    c=H0+V(.004,-.012,.092); barnacles(K,'maw',[(c,V(.05,-.10,1))],{'head':1.},seed=3,R=(.047,.048),dens=1.7)
-    face=surfpts(b,lambda v,n:(v[:,1]>H0[1]-.055)&(n[:,2]>.05)&(np.linalg.norm(v-c,axis=1)>.030),46,5,.0135); barnacles(K,'face',face,{'head':1.},seed=8,R=(.008,.019),dens=1.35)
-    crown=surfpts(b,lambda v,n:(v[:,1]>H0[1]+.02)&(n[:,2]<.2),26,6,.017); barnacles(K,'crown',crown,{'head':1.},seed=9,R=(.007,.015))
+    c=H0+V(.004,-.004,.104); barnacles(K,'maw',[(c,V(.05,-.10,1))],{'head':1.},seed=3,R=(.056,.057),dens=1.8)
+    face=surfpts(b,lambda v,n:(v[:,1]>H0[1]-.055)&(n[:,2]>.05)&(np.linalg.norm(v-c,axis=1)>.050),105,5,.0098); barnacles(K,'face',face,{'head':1.},seed=8,R=(.007,.020),dens=1.35)
+    crown=surfpts(b,lambda v,n:(v[:,1]>H0[1]+.02)&(n[:,2]<.2),48,6,.014); barnacles(K,'crown',crown,{'head':1.},seed=9,R=(.007,.015))
     for s,n in((1,'L'),(-1,'R')):
-        q=surfpts(b,lambda v,nr:(v[:,0]*s>.13)&(v[:,1]>1.05)&(v[:,1]<1.52)&(nr[:,1]>-.1)&(nr[:,2]<.4),26,20+s,.019); barnacles(K,'shoulder'+n,q,w,seed=30+s,R=(.007,.017)); q=surfpts(b,lambda v,nr:(v[:,0]*s>.42)&(v[:,0]*s<.62)&(nr[:,1]>.0),12,24+s,.017); barnacles(K,'arm_b'+n,q,w,seed=33+s,R=(.006,.013))
+        q=surfpts(b,lambda v,nr:(v[:,0]*s>.13)&(v[:,1]>1.05)&(v[:,1]<1.52)&(nr[:,1]>-.1)&(nr[:,2]<.4),54,20+s,.014); barnacles(K,'shoulder'+n,q,w,seed=30+s,R=(.007,.017)); q=surfpts(b,lambda v,nr:(v[:,0]*s>.42)&(v[:,0]*s<.62)&(nr[:,1]>.0),22,24+s,.014); barnacles(K,'arm_b'+n,q,w,seed=33+s,R=(.006,.013))
     i=0
     for (p,n) in surfpts(b,lambda v,nr:(v[:,1]>1.36)&(v[:,1]<1.55)&(np.abs(v[:,0])<.26)&(nr[:,2]<.1),22,41,.045)+surfpts(b,lambda v,nr:(v[:,1]>H0[1]+.05)&(nr[:,2]<-.1),7,42,.040): kelp(K,f'kb{i}',p,n*V(1,.3,1),r.uniform(.42,.78),r.uniform(.026,.046),w,seed=60+i,nv=9); i+=1
     for (p,n) in surfpts(b,lambda v,nr:(np.abs(v[:,0])>.28)&(v[:,1]>.90)&(nr[:,1]>-.2),12,43,.055): kelp(K,f'ka{i}',p,n,r.uniform(.16,.34),r.uniform(.014,.026),w,seed=60+i,nv=6); i+=1

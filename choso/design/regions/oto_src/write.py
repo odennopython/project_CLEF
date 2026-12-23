@@ -272,8 +272,8 @@ for s_ in sites:
     for b in s_['build']:
         if b['m'] in NG or offroad(s_,b,b['x'],b['z'],1.3): continue
         nb=[cwl(s_,o,o['x'],o['z']) for o in s_['build'] if o is not b and o['m'] not in('arch','archb','gantry') and math.hypot(o['x']-b['x'],o['z']-b['z'])<40]
-        d0_=min(2.3,dlink(s_,b,b['x'],b['z'])+(.0 if b['m']!='butt_tower' else 2.3)); own_=[c for c in nb if sat(cwl(s_,b,b['x'],b['z']),c)]; h0_=hh(s_['x']+b['x'],s_['z']+b['z']); done_=False
-        for k_ in range(1,30):
+        d0_=1.9; own_=[c for c in nb if sat(cwl(s_,b,b['x'],b['z']),c)]; h0_=hh(s_['x']+b['x'],s_['z']+b['z']); done_=False
+        for k_ in range(1,52):
             for j_ in range(16):
                 x=b['x']+k_*.5*math.cos(j_*PI/8); z=b['z']+k_*.5*math.sin(j_*PI/8); h1=hh(s_['x']+x,s_['z']+z)
                 if abs(h1-h0_)>1.2 or not offroad(s_,b,x,z,1.6) or dlink(s_,b,x,z)<d0_: continue

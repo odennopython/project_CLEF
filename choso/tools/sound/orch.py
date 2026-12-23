@@ -145,9 +145,11 @@ def lufs(x):  # ITU-R BS.1770-4（48kHz）
     a = [[1.53512485958697, -2.69169618940638, 1.19839281085285, 1, -1.69065929318241, .73248077421585], [1, -2, 1, 1, -1.99004745483398, .99007225036621]]; y = sosfilt(np.array(a), x, axis=0); b = int(.4 * SR); h = int(.1 * SR); c = np.concatenate([[0], np.cumsum((y ** 2).sum(1))]); i = np.arange(0, max(1, len(y) - b), h); z = (c[np.minimum(i + b, len(y))] - c[i]) / b; l = -.691 + 10 * np.log10(z + 1e-12); z1 = z[l > -70]
     if not len(z1): return -99.
     g = -.691 + 10 * np.log10(z1.mean()) - 10; z2 = z[(l > -70) & (l > g)]; return float(-.691 + 10 * np.log10(z2.mean()))
-def master(x, target=-18., ceil=-1.5, comp=.35, low=30, air=0.):
+def master(x, target=-18., ceil=-1.5, comp=.35, low=30, air=0., pres=0., mud=0.):
     """低域の掃除 → 遅い圧縮 → 音量合わせ → 先読みの頭止め。輪の曲でも継ぎ目が変わらないように、前後を足して掛ける"""
     P = SR * 2; y = np.concatenate([x[-P:], x, x[:P]]).astype(np.float64); y = sosfilt(butter(2, low, 'high', fs=SR, output='sos'), y, axis=0)
+    if mud: y = y - mud * sosfilt(butter(1, [90, 260], 'band', fs=SR, output='sos'), y, axis=0)  # 低い弦の溜まりを削る
+    if pres: y = y + pres * sosfilt(butter(1, 2200, 'high', fs=SR, output='sos'), y, axis=0)  # 弓と息の当たり
     if air: y = y + air * sosfilt(butter(1, 6500, 'high', fs=SR, output='sos'), y, axis=0)
     e = np.sqrt(uniform_filter1d((y ** 2).mean(1), int(.35 * SR))) + 1e-7; th = np.percentile(e, 70); g = np.minimum(1, (e / th) ** -comp); y *= uniform_filter1d(g, int(.12 * SR))[:, None]; c = 10 ** (ceil / 20)
     for _ in range(3):

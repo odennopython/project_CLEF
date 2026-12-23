@@ -15,7 +15,7 @@ class Pool {
   // 形と質感がそろうまでは描かない（その間、遠くは合成形が受け持つ）。同時に何度呼んでもよい
   start() {
     if (this.ok) return this.p; const W = this.W, env = W.env, lz = env.lazy, k = env[this.kind] || lz?.has(this.kind) ? this.kind : FALL[this.kind]; if (!k) { this.ok = -1; return this.p = Promise.resolve(); } this.ok = 1; this.scans = [];
-    return this.p = (async () => { if (!env[k]) await lz.need(k); const e = this.e = env[k], f = this.far = env[k + '@far']; for (const q of [e, f]) for (const m of q?.mats ?? (q?.kit ? [q.mat] : [])) { const c = W.idx.materials[m]?.scan; if (c && !this.scans.includes(c)) this.scans.push(c); } await Promise.all(this.scans.map(layerNeed)); this.mat = W.matOf(e, k); this.farMat = f ? W.matOf(f, k) : this.mat; await new Promise(ok => W.born.push([this, ok])); })().catch(e => { console.warn('部品を後で読み直す', this.kind, e.message); setTimeout(() => this.ok = 0, 3000); });
+    return this.p = (async () => { if (!env[k]) await lz.need(k); const e = this.e = env[k], f = this.far = env[k + '@far']; for (const q of [e, f]) for (const m of q?.mats ?? (q?.kit ? [q.mat] : [])) { const q0 = W.idx.materials[m], c = q0?.uvtex ?? q0?.scan; if (c && !this.scans.includes(c)) this.scans.push(c); } await Promise.all(this.scans.map(layerNeed)); this.mat = W.matOf(e, k); this.farMat = f ? W.matOf(f, k) : this.mat; await new Promise(ok => W.born.push([this, ok])); })().catch(e => { console.warn('部品を後で読み直す', this.kind, e.message); setTimeout(() => this.ok = 0, 3000); });
   }
   init() { for (let i = 0; i < 4; i++) { const m = this.mesh(i, Math.min(this.W.tiles.count[this.k] ?? 16, 160)); m.visible = false; } this.ok = 2; }
   mesh(i, n) {
@@ -39,7 +39,7 @@ export class World {
     this._mid(); this.pools = I.kinds.map((k, i) => Object.assign(new Pool(this, k), { k: i })); onEvict(n => { for (const P of this.pools) if (P.scans?.includes(n)) { P.ok = 0; for (const m of P.M) if (m) m.visible = false; } });
     this._hlod(D.hlod); this._water(); this._grass(); this._mist(); this._places();
   }
-  kmat(k) { const d = this.idx.materials[k]; return this.kmats[k] ??= d?.scan ? uvMat(d) : d ? triMat(d.tex ?? k, d.scale ?? .4, { bump: d.bump, metal: d.metal, tint: d.tint }) : triMat(k, .4); }
+  kmat(k) { const d = this.idx.materials[k]; return this.kmats[k] ??= d?.uvtex ?? d?.scan ? uvMat(d) : d ? triMat(d.tex ?? k, d.scale ?? .4, { bump: d.bump, metal: d.metal, tint: d.tint }) : triMat(k, .4); }
   matOf(e, n) { if (!e.kit) return n === 'tree' ? this.mats.treewood : this.mats[e.mat] ?? this.mats.rock; return e.mats ? e.mats.map(k => this.kmat(k)) : this.kmat(e.mat); }
 
   // 近づく前に部品と質感を取り寄せる。1コマに作る形は1つまで

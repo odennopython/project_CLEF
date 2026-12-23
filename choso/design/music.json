@@ -1,0 +1,886 @@
+{
+ "note": "state は candidate（書き出した。人は未試聴）か planned（未作成。sec は予定）。ready は審査役だけが付ける",
+ "motif": {
+  "low": "5 b6 2 1",
+  "high": "1 7 4 5"
+ },
+ "tracks": [
+  {
+   "id": "title",
+   "name": "潮葬",
+   "region": null,
+   "use": "題",
+   "sec": 203.0769,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "rest",
+   "name": "鐘のもと",
+   "region": null,
+   "use": "休む",
+   "sec": 96,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "death",
+   "name": "溺没",
+   "region": null,
+   "use": "死",
+   "sec": 17,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "victory",
+   "name": "鎮魂",
+   "region": null,
+   "use": "主を倒した",
+   "sec": 30,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shima_field",
+   "name": "漂着の島",
+   "region": "shima",
+   "use": "探索",
+   "sec": 172,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shima_high",
+   "name": "漂着の島・満ち潮",
+   "region": "shima",
+   "use": "満ち潮の探索",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shima_deep",
+   "name": "漂着の島・深み",
+   "region": "shima",
+   "use": "迷宮",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shio_field",
+   "name": "白塩の原",
+   "region": "shio",
+   "use": "探索",
+   "sec": 177.1429,
+   "layers": [
+    "a",
+    "b"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "shio_high",
+   "name": "白塩の原・満ち潮",
+   "region": "shio",
+   "use": "満ち潮の探索",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shio_deep",
+   "name": "白塩の原・深み",
+   "region": "shio",
+   "use": "迷宮",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_field",
+   "name": "葦の沈み森",
+   "region": "ashi",
+   "use": "探索",
+   "sec": 172,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_high",
+   "name": "葦の沈み森・満ち潮",
+   "region": "ashi",
+   "use": "満ち潮の探索",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_deep",
+   "name": "葦の沈み森・深み",
+   "region": "ashi",
+   "use": "迷宮",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_field",
+   "name": "段々の王都",
+   "region": "oto",
+   "use": "探索",
+   "sec": 172,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_high",
+   "name": "段々の王都・満ち潮",
+   "region": "oto",
+   "use": "満ち潮の探索",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_deep",
+   "name": "段々の王都・深み",
+   "region": "oto",
+   "use": "迷宮",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_field",
+   "name": "黒砂の炉浜",
+   "region": "kuro",
+   "use": "探索",
+   "sec": 172,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_high",
+   "name": "黒砂の炉浜・満ち潮",
+   "region": "kuro",
+   "use": "満ち潮の探索",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_deep",
+   "name": "黒砂の炉浜・深み",
+   "region": "kuro",
+   "use": "迷宮",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_field",
+   "name": "大裂け目",
+   "region": "sake",
+   "use": "探索",
+   "sec": 172,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_high",
+   "name": "大裂け目・満ち潮",
+   "region": "sake",
+   "use": "満ち潮の探索",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_deep",
+   "name": "大裂け目・深み",
+   "region": "sake",
+   "use": "迷宮",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_field",
+   "name": "霜鳴きの嶺",
+   "region": "shimo",
+   "use": "探索",
+   "sec": 172,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_high",
+   "name": "霜鳴きの嶺・満ち潮",
+   "region": "shimo",
+   "use": "満ち潮の探索",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_deep",
+   "name": "霜鳴きの嶺・深み",
+   "region": "shimo",
+   "use": "迷宮",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_oldrek_p1",
+   "name": "錨の司教",
+   "region": "shima",
+   "use": "主・前半",
+   "sec": 130.9091,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_oldrek_p2",
+   "name": "錨の司教・満ちる",
+   "region": "shima",
+   "use": "主・後半",
+   "sec": 118,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_salt_p1",
+   "name": "白塩の灯守",
+   "region": "shio",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_salt_p2",
+   "name": "白塩の灯守・満ちる",
+   "region": "shio",
+   "use": "主・後半",
+   "sec": 118,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_kagura_p1",
+   "name": "大鋳所の主",
+   "region": "kuro",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_kagura_p2",
+   "name": "大鋳所の主・満ちる",
+   "region": "kuro",
+   "use": "主・後半",
+   "sec": 118,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_yaso_p1",
+   "name": "聴き殿の主",
+   "region": "ashi",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_yaso_p2",
+   "name": "聴き殿の主・満ちる",
+   "region": "ashi",
+   "use": "主・後半",
+   "sec": 118,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_kokumori_p1",
+   "name": "壺負いの刻守り",
+   "region": "oto",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_kokumori_p2",
+   "name": "壺負いの刻守り・満ちる",
+   "region": "oto",
+   "use": "主・後半",
+   "sec": 118,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_sake_p1",
+   "name": "大裂け目の主",
+   "region": "sake",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_sake_p2",
+   "name": "大裂け目の主・満ちる",
+   "region": "sake",
+   "use": "主・後半",
+   "sec": 118,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_shimo_p1",
+   "name": "嶺の主",
+   "region": "shimo",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "boss_shimo_p2",
+   "name": "嶺の主・満ちる",
+   "region": "shimo",
+   "use": "主・後半",
+   "sec": 118,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shio_legacy",
+   "name": "白塩の原・大迷宮",
+   "region": "shio",
+   "use": "大迷宮",
+   "sec": 210,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shio_night",
+   "name": "白塩の原・夜",
+   "region": "shio",
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shio_fboss_p1",
+   "name": "白塩の原・野の主",
+   "region": "shio",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shio_fboss_p2",
+   "name": "白塩の原・野の主・満ちる",
+   "region": "shio",
+   "use": "主・後半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shio_npc",
+   "name": "白塩の原・人",
+   "region": "shio",
+   "use": "人物",
+   "sec": 120,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_legacy",
+   "name": "葦の沈み森・大迷宮",
+   "region": "ashi",
+   "use": "大迷宮",
+   "sec": 210,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_night",
+   "name": "葦の沈み森・夜",
+   "region": "ashi",
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_fboss_p1",
+   "name": "葦の沈み森・野の主",
+   "region": "ashi",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_fboss_p2",
+   "name": "葦の沈み森・野の主・満ちる",
+   "region": "ashi",
+   "use": "主・後半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "ashi_npc",
+   "name": "葦の沈み森・人",
+   "region": "ashi",
+   "use": "人物",
+   "sec": 120,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_legacy",
+   "name": "段々の王都・大迷宮",
+   "region": "oto",
+   "use": "大迷宮",
+   "sec": 210,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_night",
+   "name": "段々の王都・夜",
+   "region": "oto",
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_fboss_p1",
+   "name": "段々の王都・野の主",
+   "region": "oto",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_fboss_p2",
+   "name": "段々の王都・野の主・満ちる",
+   "region": "oto",
+   "use": "主・後半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "oto_npc",
+   "name": "段々の王都・人",
+   "region": "oto",
+   "use": "人物",
+   "sec": 120,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_legacy",
+   "name": "黒砂の炉浜・大迷宮",
+   "region": "kuro",
+   "use": "大迷宮",
+   "sec": 210,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_night",
+   "name": "黒砂の炉浜・夜",
+   "region": "kuro",
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_fboss_p1",
+   "name": "黒砂の炉浜・野の主",
+   "region": "kuro",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_fboss_p2",
+   "name": "黒砂の炉浜・野の主・満ちる",
+   "region": "kuro",
+   "use": "主・後半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "kuro_npc",
+   "name": "黒砂の炉浜・人",
+   "region": "kuro",
+   "use": "人物",
+   "sec": 120,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_legacy",
+   "name": "大裂け目・大迷宮",
+   "region": "sake",
+   "use": "大迷宮",
+   "sec": 210,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_night",
+   "name": "大裂け目・夜",
+   "region": "sake",
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_fboss_p1",
+   "name": "大裂け目・野の主",
+   "region": "sake",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_fboss_p2",
+   "name": "大裂け目・野の主・満ちる",
+   "region": "sake",
+   "use": "主・後半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "sake_npc",
+   "name": "大裂け目・人",
+   "region": "sake",
+   "use": "人物",
+   "sec": 120,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_legacy",
+   "name": "霜鳴きの嶺・大迷宮",
+   "region": "shimo",
+   "use": "大迷宮",
+   "sec": 210,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_night",
+   "name": "霜鳴きの嶺・夜",
+   "region": "shimo",
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_fboss_p1",
+   "name": "霜鳴きの嶺・野の主",
+   "region": "shimo",
+   "use": "主・前半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_fboss_p2",
+   "name": "霜鳴きの嶺・野の主・満ちる",
+   "region": "shimo",
+   "use": "主・後半",
+   "sec": 130,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "shimo_npc",
+   "name": "霜鳴きの嶺・人",
+   "region": "shimo",
+   "use": "人物",
+   "sec": 120,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_0",
+   "name": "序",
+   "region": null,
+   "use": "物語",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_1",
+   "name": "鍛える者",
+   "region": null,
+   "use": "人物",
+   "sec": 120,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_2",
+   "name": "船",
+   "region": null,
+   "use": "移動",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_3",
+   "name": "大鐘楼",
+   "region": null,
+   "use": "大迷宮",
+   "sec": 240,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_4",
+   "name": "最後の主・一",
+   "region": null,
+   "use": "主・前半",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_5",
+   "name": "最後の主・二",
+   "region": null,
+   "use": "主・後半",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_6",
+   "name": "最後の主・三",
+   "region": null,
+   "use": "主・後半",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_7",
+   "name": "結び・引く",
+   "region": null,
+   "use": "結末",
+   "sec": 240,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_8",
+   "name": "結び・満ちる",
+   "region": null,
+   "use": "結末",
+   "sec": 240,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_9",
+   "name": "名を送る",
+   "region": null,
+   "use": "物語",
+   "sec": 90,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_10",
+   "name": "幕",
+   "region": null,
+   "use": "結末",
+   "sec": 420,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_11",
+   "name": "漂着の島・夜",
+   "region": null,
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_12",
+   "name": "漂着の島・大聖堂",
+   "region": null,
+   "use": "大迷宮",
+   "sec": 210,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_13",
+   "name": "騎乗",
+   "region": null,
+   "use": "移動",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_14",
+   "name": "鐘の街道",
+   "region": null,
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_15",
+   "name": "沈んだ礼拝",
+   "region": null,
+   "use": "眺め",
+   "sec": 150,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_16",
+   "name": "名のない海",
+   "region": null,
+   "use": "眺め",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "g_17",
+   "name": "嵐",
+   "region": null,
+   "use": "探索",
+   "sec": 180,
+   "layers": [],
+   "state": "planned",
+   "ready": false
+  }
+ ]
+}

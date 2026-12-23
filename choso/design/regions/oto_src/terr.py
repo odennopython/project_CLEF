@@ -1,3 +1,4 @@
+from scipy.spatial import cKDTree
 """build_world.py の道・整地を王都の窓だけで再現する（同じ式）"""
 import numpy as np, json
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
@@ -35,15 +36,29 @@ def wobv(n):
     t=np.arange(n)/max(1,n-1); an=np.clip(np.sin(np.pi*t)*6,0,1); k=np.arange(n)
     return np.c_[an*(16*np.sin(k*.071)+9*np.sin(k*.19+1)),an*(16*np.cos(k*.063+.5)+9*np.sin(k*.17))]
 def wob(P): p=spline(P); return p+wobv(len(p))
+def _uw(P,L,step,es):
+    T_=L[-1]; e=max(.09*T_,14); u=[0.]
+    while u[-1]<T_-1e-6:   # 端は横揺れが急に立ち上がるので細かく刻む
+        nx=u[-1]+(es if (u[-1]<e or u[-1]>T_-e-step) else step)
+        for c in L[1:]:
+            if u[-1]+.5<c<nx+es*.4: nx=c; break
+        u.append(min(nx,T_) if T_-nx>es*.4 else T_)
+    u=np.array(u); D=np.c_[np.interp(u,L,P[:,0]),np.interp(u,L,P[:,1])]; Q=D.copy(); best=(9e9,Q)
+    dl=np.linspace(0,T_,max(20,int(T_/1.5))); Z=np.c_[np.interp(dl,L,P[:,0]),np.interp(dl,L,P[:,1])]
+    for k in range(40):
+        idx=np.r_[0,np.cumsum([max(2,int(np.hypot(*(b-a))/4.)) for a,b in zip(Q[:-1],Q[1:])])]
+        Q=(.5*Q+.5*(D-wobv(idx[-1]+1)[idx])) if k<20 else D-wobv(idx[-1]+1)[idx]
+        if k in(19,23,27,31,35,39):
+            q=wob(np.round(Q,1)); m=max(cKDTree(Z).query(q)[0].max(),0); v=np.diff(q,axis=0); l=np.hypot(*v.T); bk=l.sum()/T_-1
+            j_=max(1,int(4/max(np.median(l),.1)+.5)); A=q[j_:-j_]-q[:-2*j_]; B_=q[2*j_:]-q[j_:-j_]; c_=((A*B_).sum(1)/(np.hypot(*A.T)*np.hypot(*B_.T)+1e-9)).min() if len(A) else 1; sc=m+30*max(bk-.05,0)+6*max(0,.3-c_)
+            if sc<best[0]: best=(sc,Q.copy())
+    return best[0],best[1],D
 def unwob(P,step=11):
-    """build_world の横揺れを打ち消す制御点を返す"""
-    P=np.array(P,float); D=[P[0]]
-    for a,b in zip(P[:-1],P[1:]):
-        m=max(1,int(round(np.hypot(*(b-a))/step)))
-        D+= [a+(b-a)*i/m for i in range(1,m+1)]
-    D=np.array(D); Q=D.copy()
-    for _ in range(30):
-        idx=[0]
-        for a,b in zip(Q[:-1],Q[1:]): idx.append(idx[-1]+max(2,int(np.hypot(*(b-a))/4.)))
-        w=wobv(idx[-1]+1)[idx]; Q=.5*Q+.5*(D-w)
-    return Q,D
+    """build_world の横揺れを打ち消す制御点を返す（刻みをいくつか試し、いちばん元の線に近いもの）"""
+    P=np.array(P,float); L=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]; r=None
+    for es in((3.6,3,2.5,4.4,2.1,1.8,1.5,1.2) if L[-1]>150 else (2.5,1.8,1.5,1.2,.9,.75,.6)):
+        for st in((step,8,es) if L[-1]>150 else (es,)):
+            o=_uw(P,L,st,es)
+            if r is None or o[0]<r[0]: r=o
+            if r[0]<.8: return r[1],r[2]
+    return r[1],r[2]

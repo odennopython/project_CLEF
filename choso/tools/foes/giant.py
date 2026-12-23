@@ -27,7 +27,7 @@ def build(b):
     J=b['J']; K=Kit(J); T=tubes(b); w=nearw(b); H0=J['head']; B=BONES.index; tt=T['tor']
     skin_parts(K,b,lambda v,G:~((v[:,1]>.78)&(v[:,1]<.98)&(np.abs(v[:,0])<.14))&(G[:,B('head')]<.55),5000); c,ax,up=beam(K,b)
     # 縄で背負う：胸を斜めに渡る二本と、胴の一巻き
-    from mathutils.bvhtree import BVHTree; bv=BVHTree.FromPolygons([tuple(x) for x in b['v']],[tuple(x) if x[2]!=x[3] else tuple(x[:3]) for x in b['q'].tolist()])
+    from mathutils.bvhtree import BVHTree; G0=merge_w(b['W'],b['names']); noarm=G0[:,[B(x+s) for x in('arm','fore','hand') for s in 'LR']].sum(1)<.45; bv=BVHTree.FromPolygons([tuple(x) for x in b['v']],[tuple(x) if x[2]!=x[3] else tuple(x[:3]) for x in b['q'][noarm[b['q']].all(1)].tolist()])
     def around(p0,nrm,off,n=56):
         """平面で切った胴回りへ縄を沿わせる。背は船材の外を回す"""
         nrm=nz(V(*nrm)); x=nz(np.cross(nrm,V(0,0,1))); yv=np.cross(nrm,x); r=[]
@@ -38,7 +38,7 @@ def build(b):
         r=gaussian_filter1d(np.array(r),1.6,mode='wrap'); a=np.linspace(0,2*np.pi,n,endpoint=False); return p0+(np.cos(a)[:,None]*x+np.sin(a)[:,None]*yv)*(r+off)[:,None]
     for i,(p0,nr) in enumerate(((V(0,1.42,0),(.60,.80,.10)),(V(0,1.40,0),(-.62,.78,.08)),(V(0,1.26,0),(.06,1,.05)),(V(0,1.225,0),(-.03,1,.05)))): tube(K,f'lash{i}','rope',around(p0,nr,.014),.0165,{'chest':1.} if i<2 else {'chest':.6,'spine':.4},nl=43,nc=7,closed=True,hl=900,hc=18,disp=lambda s,f,u:.0036*np.sin(s/.024*2*np.pi+f*3)+.0008*np.sin(s*900+f*5))
     # 帆布の包み
-    v,q,W,nm=b['v'],b['q'],b['W'],b['names']; G=merge_w(W,nm); k=(G[:,B('head')]+G[:,B('neck')]>.45)&(v[:,1]>1.50); n=nz(smooth(normals(v,q),q,10)); sv=smooth(v,q,46); x,qq,i=sub(sv+n*(.018+.010*np.abs(np.sin(sv[:,1]*70+3*noise(sv,9)))+.008*fbm(sv,16,3))[:,None],q,k); organic(K,'sack','linen',x,qq,900,G[i],angle=1.3,dens=1.5)
+    v,q,W,nm=b['v'],b['q'],b['W'],b['names']; G=merge_w(W,nm); k=(G[:,B('head')]+G[:,B('neck')]>.45)&(v[:,1]>1.50); n=nz(smooth(normals(v,q),q,10)); sv=smooth(v,q,46); x,qq,i=sub(sv+n*(.016+.0055*np.abs(np.sin(sv[:,1]*62+sv[:,0]*24+2.2*noise(sv,8)))**.7+.0045*np.abs(np.sin(sv[:,1]*21-sv[:,0]*60+3*noise(sv,6)))+.0035*fbm(sv,30,3))[:,None],q,k); organic(K,'sack','linen',x,qq,900,G[i],angle=1.3,dens=1.5)
     hv,hq=x,qq; bh=BVHTree.FromPolygons([tuple(a) for a in hv],[tuple(a) for a in hq.tolist()]); hc=H0+V(0,.075,.02)
     for j,(dy,tl) in enumerate(((-.035,.18),(.018,-.22),(.062,.10))):
         P_=[]; 

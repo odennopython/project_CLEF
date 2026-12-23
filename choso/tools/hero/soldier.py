@@ -10,12 +10,11 @@ def skull_xf(p,b):
     q=np.stack([p[:,0]*.93,1.5737+(p[:,1]-.342)*np.where(p[:,1]>.342,1.0,.93),.95*(p[:,2]-.0455)+.049],1); M_,t=b['T']['head']; return q@M_.T+t
 def husk_head(b,h=.00095,flesh=.37,seed=3):
     """頭骨と生身の頭の距離場を混ぜ、頬・こめかみ・眼窩を落とし、唇を引き、耳と鼻を縮める"""
-    f=C+f'husk3_{h}_{flesh}_{seed}.npz'
+    f=C+f'husk4_{h}_{flesh}_{seed}.npz'
     if os.path.exists(f): z=np.load(f); return z['v'],z['q']
-    sk=np.load(C+'skull2.npz'); sv=sk['v'].astype(float); sv[:,0]-=(sv[:,0].min()+sv[:,0].max())/2; sv=skull_xf(sv,b); bv,bq=b['v'],b['q']; k=(bv[:,1]>1.40)&(np.abs(bv[:,0])<.125); hv,hq,_=sub(bv,bq,k)
+    sk=np.load(C+'skull2.npz'); sv=sk['v'].astype(float); sv[:,0]-=(sv[:,0].min()+sv[:,0].max())/2; sv=skull_xf(sv,b); bv,bq=b['v'],b['q']; k=(bv[:,1]>1.36)&(np.abs(bv[:,0])<.17); hv,hq,_=sub(bv,bq,k)
     F=Field((-.118,1.452,-.135),(.118,1.835,.165),h); P=F.grid(); ds=F.solid(sv,sk['q'],2)
     # 首は切り口を平らに塞ぐ
-    hq=hq; c=hv[hv[:,1]<1.445]; ds_=ds; m=hv.copy(); lo=1.440; dh=None
     h2=max(h,.0017); E_=Field(F.lo-np.array([0,.03,0]),F.lo+F.n*F.h+h2,h2); i=np.round((qsample(hv,hq,h2*.6)-E_.lo)/h2).astype(int); k=((i>=0)&(i<E_.n)).all(1); sh=np.zeros(E_.n,bool); sh[tuple(i[k].T)]=1; sh=binary_dilation(sh,iterations=1); sh[:,0]=1; l,_=label(~sh); out=l==l[0,-1,0]; dd=gaussian_filter(E_.dist(binary_erosion(~out,iterations=1)),.7); dh=map_coordinates(dd,((P-E_.lo)/h2).reshape(-1,3).T,order=1,mode='nearest').reshape(P.shape[:3])
     X,Y,Z=P[...,0],P[...,1],P[...,2]
     # 皮膜：頭骨を膨らませてから戻す（くぼみに皮が張る）
@@ -114,7 +113,7 @@ def cloths(b,K,T):
     # 肩掛け：破れた外套の残り
     nu,nv=84,40; u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); a=(28+(342-28)*u)*D2; G=np.zeros((nv,nu,3)); hm=.10+.05*np.sin(u*13)+.035*np.sin(u*41+1)+.10*np.exp(-((u-.52)/.16)**2)
     for j,t in enumerate(v):
-        r=.094+(.300-.094)*ss(0,.62,t)+.06*t; y=1.555-.055*t-.26*np.clip(t-.42,0,1)**1.1*(1+hm*3); r=r+.012*np.sin(a*7+1)*ss(.2,.8,t); G[j]=np.stack([np.sin(a)*r*1.08,y+.012*np.cos(a)*0,np.cos(a)*r*.86-.012],-1)
+        r=.094+(.262-.094)*ss(0,.62,t)+.05*t; y=1.555-.055*t-.26*np.clip(t-.42,0,1)**1.1*(1+hm*3); r=r+.012*np.sin(a*7+1)*ss(.2,.8,t); G[j]=np.stack([np.sin(a)*r*1.08,y+.012*np.cos(a)*0,np.cos(a)*r*.86-.012],-1)
     pin=np.zeros((nv,nu)); pin[0]=1; pin[1]=.6; S2=drape(G,cols(K,b,('jack','copR','lamR','armskinL','rope0','rope1'),False),pin,bend=1.5,gap=.0055,tag='sm'); 
     def mw(P):
         from player import hood_w; W=hood_w(P); W[:,B('chest')]+=W[:,B('head')]*.7; W[:,B('neck')]+=W[:,B('head')]*.3; W[:,B('head')]=0; return W

@@ -19,7 +19,7 @@ kazaana|風穴|24|uR|field r2.2 dur3 tick.25 d.16 lift1 at=aim look=ember|熱い
 shimobashira|霜柱|20|stab|pillar n9 cone1 gap.04 step1.1 r.7 d.4 st=frost:14 look=frost|扇形に霜の柱を立てる。嶺の船員は甲板に水を撒き、忍び込む者を転ばせた。
 kooriwatari|氷渡り|16|dash|dash d5 t.4 inv0 trail1 st=frost:16 look=frost|滑った跡を凍らせる。氷に閉じた船団では、伝令がこうして船から船へ走った。
 hibiware|罅割れ|18|ov|burst r1.8 at=aim d.7 shatter1 look=frost|凍った相手を砕き、破片で周りも裂く。凍傷の足を落とす船医の手順に似ている。
-kujirabone|鯨骨立て|26|stab|pillar n6 circle3 gap.05 r.8 d.6 ps1.5 look=bone|周りに肋骨を立てて囲いを作る。大裂け目の村は、鯨の肋を柱にして屋根を張った。
+kujirabone|鯨骨立て|26|stab|pillar n6 circle2.2 gap.05 r1.1 d.6 ps1.5 look=bone|周りに肋骨を立てて囲いを作る。大裂け目の村は、鯨の肋を柱にして屋根を張った。
 shinju|真珠放ち|18|hL|orbit n4 dur10 d.45 r1.6 v3 look=pearl|四つの真珠がめぐり、触れた敵を打つ。海女は息を止めた数だけ真珠を首に足した。
 kurozumi|墨流し|14|back|field r3.4 dur5 blind1 look=ink;buff k=veil v1 dur4|墨を吐いて退き、敵の目を奪う。裂け目の蛸は、死んだ海女の髪に棲む。
 rengeki|連れ引き|16|dR,dL,dR,dL|cutx k1.0|左右に四度、息を継がずに斬る。綱引き歌の四拍で足を運ぶ。
