@@ -9,11 +9,12 @@ import { THREE } from './engine.js';
 import { MF } from './moves_foes.js';
 import { HOLD } from './moves_life.js';
 import { Rope, along } from './haha.js';
+import { keep } from './mure.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), UP = v(0, 1, 0);
 export const PEOPLE = {
-  mura_ami: { mesh: 'ami', job: 'net', id: 'mura_gyofu', see: '網を結ぶもの', who: '漁師の妻', hp: 170, pz: 40, echo: 210, shell: [3, 2], face: [1], hold: 'none', ph: { lo: .8, hi: 2.6, side: .7 } },
-  mura_kan: { mesh: 'kan', job: 'saw', id: 'mura_hitsugi', see: '鋸を当てるもの', who: '棺屋', hp: 230, pz: 56, echo: 260, shell: [3, 4, 2], face: [1], hold: 'long', tough: 1, mass: 1.3, ph: { lo: .8, hi: 1.9, side: .35 } },
-  mura_kagi: { mesh: 'kagi', job: 'keys', id: 'mura_kagi', see: '灯を持つもの', who: '鍵を預かる男', hp: 190, pz: 46, echo: 240, shell: [4, 3, 2], face: [1], hold: 'hang', ph: { lo: .7, hi: 2.2, side: .8 } } };
+  mura_ami: { mesh: 'ami', job: 'net', id: 'mura_gyofu', see: '網を結ぶもの', who: '漁師の妻', hp: 380, pz: 64, echo: 210, shell: [3, 2], face: [1], hold: 'none', ph: { lo: .8, hi: 2.6, side: .7 } },
+  mura_kan: { mesh: 'kan', job: 'saw', id: 'mura_hitsugi', see: '鋸を当てるもの', who: '棺屋', hp: 520, pz: 90, echo: 260, shell: [3, 4, 2], face: [1], hold: 'long', tough: 1, mass: 1.3, ph: { lo: .8, hi: 1.9, side: .35 } },
+  mura_kagi: { mesh: 'kagi', job: 'keys', id: 'mura_kagi', see: '灯を持つもの', who: '鍵を預かる男', hp: 430, pz: 74, echo: 240, shell: [4, 3, 2], face: [1], hold: 'hang', ph: { lo: .7, hi: 2.2, side: .8 } } };
 
 export function install(E) {
   const { FOES, drop, gy, brain, finish, FACE, mesh } = E, all = new Set(), play = (ctx, n, p, o) => ctx.A.play?.(n, { p, ...o });
@@ -48,7 +49,7 @@ export function install(E) {
     if (f.cn === 'am_net' && f.hitSet.has(P) && !f.fl.ct) { f.fl.ct = 1; P.stm = Math.min(P.stm ?? 0, 10); f.comb = f.comb.filter(n => n !== 'am_empty'); f.comb.unshift('am_needle'); }
     // 鍵の男：戸の傍で手が空くと、必ず錠を試す
     if (C.mesh === 'kagi') { if (f.cn === 'kg_try') { f.turn(f.dr.a, 7, dt); if (f.t > .55 && !f.fl.l) { f.fl.l = 1; ctx.A.work?.('keys', { f, p: f.body.wp('handL', v()), v: 1 }); } if (f.t > 1.35 && !f.fl.n) { f.fl.n = 1; play(ctx, 'world/deny', f.body.wp('handL', v()), { dB: -8, r: 1.2 }); } }
-      else if (!c && !P.cl && T > (f.dt8 ?? 0)) { const d = f.dr = doorsOf(f).map(d => ({ ...d, l: Math.hypot(d.x - f.pos.x, d.z - f.pos.z) })).filter(d => d.l < 3.4).sort((a, b) => a.l - b.l)[0]; if (d) { const x = d.x - Math.sin(d.a) * .55 - f.pos.x, z = d.z - Math.cos(d.a) * .55 - f.pos.z, l = Math.hypot(x, z); if (l < .35 || (f.dgo = (f.dgo ?? 0) + dt) > 2.4) { f.dgo = 0; f.dt8 = T + 9; if (l < .8) { f.play('kg_try'); finish(f, dt, ctx, 0, 0); return; } } else { f.turn(Math.atan2(x, z), 6, dt); finish(f, dt, ctx, x / l * 2.6, z / l * 2.6); return; } } } }
+      else if (!c && !P.cl && T > (f.dt8 ?? 0)) { const d = f.dr = doorsOf(f).map(d => ({ ...d, l: Math.hypot(d.x - f.pos.x, d.z - f.pos.z) })).filter(d => d.l < 3.4).sort((a, b) => a.l - b.l)[0]; if (!d && f.bare && T - (f.tr8 ??= T) > 11) { f.tr8 = T; f.dr = { a: f.face }; f.play('kg_try'); finish(f, dt, ctx, 0, 0); return; } /* 戸の無い所では、手の中の鍵を一本ずつ確かめる */ if (d) { f.tr8 = T; const x = d.x - Math.sin(d.a) * .55 - f.pos.x, z = d.z - Math.cos(d.a) * .55 - f.pos.z, l = Math.hypot(x, z); if (l < .35 || (f.dgo = (f.dgo ?? 0) + dt) > 2.4) { f.dgo = 0; f.dt8 = T + 9; if (l < .8) { f.play('kg_try'); finish(f, dt, ctx, 0, 0); return; } } else { f.turn(Math.atan2(x, z), 6, dt); finish(f, dt, ctx, x / l * 2.6, z / l * 2.6); return; } } } }
     brain(f, dt, ctx, { walk: f.ph2 ? 2.2 : 1.9, run: f.ph2 ? 3.9 : 3.4, face: .7, cd: f.ph2 ? [.4, .9] : [.7, 1.5], ...C.ph });
   }
   for (const [K, C] of Object.entries(PEOPLE)) FOES[K] = { ready: () => FOES.resident.ready() && E.HAVE.has(C.mesh), load: () => Promise.all([FOES.resident.load(), E.HAVE.has(C.mesh) ? 0 : E.loadChar(C.mesh).then(() => E.HAVE.add(C.mesh))]), state: 'candidate',
@@ -56,7 +57,7 @@ export function install(E) {
       const f = FOES.resident.make(ctx, { ...d, mesh: C.mesh, job: d.job && { ...d.job, k: d.job.k ?? C.job } }); f.kind = K; f.cfg = C; f.who = d.who ?? { id: C.id, see: C.see, who: C.who, name: '〔仮〕' }; const lv = f.max / 72; f.hp = f.max = Math.round(C.hp * lv); f.pz = f.poise = C.pz; f.echo = Math.round(f.echo / 38 * C.echo); f.tough = C.tough; f.mass = C.mass ?? 1; f.shell = new Set([...C.shell, ...C.face]); f.bits8 = []; f.ph2 = 0;
       if (ctx.WHO?.st(f.who.id) === 1) for (const n of C.face) { f.body.part?.('crust_' + n, false); f.shell.delete(n); } // 会い直すと、顔の殻だけが無い
       if (C.mesh === 'ami') net(f, ctx); if (C.mesh === 'kagi') chain(f, ctx); if (C.mesh === 'kan') { const t = f.body.tool?.('noko'); if (t) { f.body.weapon?.removeFromParent(); f.body.arm(t.geo, t.mat, 1, .92); } }
-      const af = f.after; f.after = () => { af?.(); f.step8?.(f.hdt ?? .016, ctx); }; const h0 = f.onHit; f.onHit = h => { const r = h0(h), k = (f.hp - (r?.dm ?? h.dm)) / f.max, L = C.shell.filter(n => f.shell.has(n)), i = C.shell.length - L.length; if (k > 0 && L.length && k < [.86, .75, .64][i]) crack(f, ctx, L[0]); return r; };
+      const af = f.after; f.after = () => { af?.(); f.step8?.(f.hdt ?? .016, ctx); }; const h0 = f.onHit; f.onHit = h => { const r = keep(f, h0(h)), k = (f.hp - (r?.dm ?? h.dm)) / f.max, L = C.shell.filter(n => f.shell.has(n)), i = C.shell.length - L.length; if (k > 0 && L.length && k < [.86, .75, .64][i]) crack(f, ctx, L[0]); return r; };
       const pl = f.play; f.play = (c, b) => { if (c === f.clips.die || c === 's_die' || c === 'b_die') { pl(c, b); if (f.net) f.net.visible = false; if (f.laid) return pl('pp_lay', b); return; } return pl(c, b); };
       const ds = f.dispose; f.dispose = () => { ds?.(); f.free8?.(); f.bits8.forEach(m => m.removeFromParent()); all.delete(f); }; all.add(f); return f;
     }, ai };
