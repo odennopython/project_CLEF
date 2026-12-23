@@ -11,7 +11,9 @@ HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=HERE+'/..'; ARG=lambda n,d
 def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
 S=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
 WIND=np.array([.8,.5]); WIND/=np.hypot(*WIND); SUN=np.array([.656,.375,-.656]); SUN/=np.linalg.norm(SUN)
-Z=np.load(ROOT+'/build/world.npz'); h2=Z['h'].astype(np.float32); path=Z['path'].astype(np.float32); reg=Z['reg'][::2,::2].astype(np.float32); low=zoom(Z['low'],2,order=0)[:1281,:1281]; high=zoom(Z['high'],2,order=0)[:1281,:1281]
+Z=np.load(ROOT+'/build/world.npz'); 
+b_=np.frombuffer(zlib.decompress(open(ROOT+'/game/assets/world/height.bin','rb').read(),-15),np.uint8); n2_=2561*2561; z_=b_[:n2_].astype(np.int64)|(b_[n2_:2*n2_].astype(np.int64)<<8); d_=((z_>>1)^-(z_&1)).reshape(2561,2561); h2=((np.cumsum(np.cumsum(d_,0),1)&65535)/65535*640-64).astype(np.float32)   # 配っている高さ（村の段や石垣も入っている）
+path=Z['path'].astype(np.float32); reg=Z['reg'][::2,::2].astype(np.float32); low=zoom(Z['low'],2,order=0)[:1281,:1281]; high=zoom(Z['high'],2,order=0)[:1281,:1281]
 low=np.pad(low,((0,1281-low.shape[0]),(0,1281-low.shape[1])),'edge'); high=np.pad(high,((0,1281-high.shape[0]),(0,1281-high.shape[1])),'edge')
 I=json.load(open(ROOT+'/game/assets/world/index.json')); N=1281; H=2560
 h=gaussian_filter(h2,.8)[::2,::2]; X,Zz=np.meshgrid(np.arange(N)*4.-H,np.arange(N)*4.-H); rg=reg.argmax(-1)
@@ -37,7 +39,8 @@ void wind(float*h,float*sp,float*ex,int W,float wx,float wz,float sea){for(int y
 '''
 d_=tempfile.mkdtemp(); open(d_+'/e.c','w').write(C); subprocess.run(['gcc','-O2','-shared','-fPIC','-o',d_+'/e.so',d_+'/e.c','-lm'],check=True); L=ctypes.CDLL(d_+'/e.so'); P=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float)); F=ctypes.c_float
 hc=np.ascontiguousarray(h,np.float32); fill=np.zeros_like(hc); A=np.zeros_like(hc); L.flow(P(hc),P(fill),P(A),N,F(-.6)); sp=np.zeros_like(hc); ex=np.zeros_like(hc); L.wind(P(hc),P(sp),P(ex),N,F(WIND[0]),F(WIND[1]),F(.2)); log('流れと風')
-gz,gx=np.gradient(h,4.); sl=np.hypot(gx,gz); ny=1/np.sqrt(1+sl*sl); twi=np.log(A*4/(sl+.03)); conc=(gaussian_filter(h,2.)-h)+(gaussian_filter(h,6.)-h)*.35; hy=np.maximum(0,h-high)
+gz,gx=np.gradient(h,4.); sl=np.hypot(gx,gz); s2=np.hypot(*np.gradient(h2,2.)); s2=minimum_filter(s2,3)[::2,::2]; sl=np.where(s2<.12,np.minimum(sl,s2*1.6+.05),sl)   # 段々の踏み面は平ら：隣の石垣の傾きを、土と水に持ち込まない
+ny=1/np.sqrt(1+sl*sl); twi=np.log(A*4/(sl+.03)); conc=(gaussian_filter(h,2.)-h)+(gaussian_filter(h,6.)-h)*.35; hy=np.maximum(0,h-high)
 wet0=np.array([.30,.58,.36,.16,.60,.34])[rg]                                                # 地方の雨と霧
 W=wet0+.42*S(4.6,9.5,twi)-.10+.16*np.clip(conc/1.2,-1,1)+.16*S(.0,.5,fill-h)-.22*S(.25,.9,sl)+.22*np.exp(-hy/1.8)*S(-.4,.3,h-low); W+=.10*(noise(1/46,3)-.5); W=np.clip(gaussian_filter(W,.6),0,1)
 # ---- 塩：潮のかかる高さ・しぶき・世界を覆う塩・葬られていない人。湧き水と、誰も死ななかった窪みだけ薄い
@@ -56,19 +59,21 @@ for _ in range(260):
 fresh=np.zeros_like(h); G=np.random.default_rng(4)
 for x,z,_ in pick:
     R=G.uniform(7,17); i,j=int((x+H)/4),int((z+H)/4); r=int(3*R/4)+1; a,b,c,d=max(0,j-r),min(N,j+r+1),max(0,i-r),min(N,i+r+1); fresh[a:b,c:d]=np.maximum(fresh[a:b,c:d],np.exp(-((X[a:b,c:d]-x)**2+(Zz[a:b,c:d]-z)**2)/(2*R*R)))
+near=np.zeros_like(h)
+for s in I['sites']:
+    if s.get('kind') in('secret','nature'): continue
+    R=min(70,s.get('r',40))*.75; i,j=int((s['x']+H)/4),int((s['z']+H)/4); r=int(R/4)+2; a,b,c,d=max(0,j-r),min(N,j+r+1),max(0,i-r),min(N,i+r+1); near[a:b,c:d]=np.maximum(near[a:b,c:d],S(1.1,.4,np.hypot(X[a:b,c:d]-s['x'],Zz[a:b,c:d]-s['z'])/R))
+W=np.clip(W+.12*near*(sl<.3),0,1)   # 屋根の雨だれ・溝・井戸
 salt=np.clip(salt*(1-.85*fresh)-.10*S(.75,.98,W)*(h>high+2),0,1); W=np.clip(W+.25*fresh,0,1); log('窪み',len(pick),'人',len(homes))
 # ---- 土：緩い所と窪みに溜まり、尾根と急な所で剥げる。砂と溶岩は薄い
-D=np.array([.50,.88,.70,.34,.55,.50])[rg]*S(.95,.28,sl)+.25*np.clip(conc/1.0,-1,.8)-.25*S(.5,2.2,-conc); D=np.clip(D+.12*(noise(1/28,11)-.5),0,1)
+D=np.array([.50,.88,.70,.34,.55,.50])[rg]*S(.95,.28,sl)+.25*np.clip(conc/1.0,-1,.8)-.25*S(.5,2.2,-conc); D=np.clip(D+.12*(noise(1/28,11)-.5)+.18*near*(sl<.3),0,1)
 # ---- 日：日の当たる向き。焼いた影（この格子で掃く）の中は暗い
 dr=4*np.sqrt(2)*SUN[1]/np.hypot(SUN[0],SUN[2]); sh=np.full((N,N),-60.,np.float32)
 for j in range(1,N): sh[j,:-1]=np.maximum(np.maximum(h[j-1,1:],sh[j-1,1:])-dr,-60)
 face=np.clip((-gx*SUN[0]+SUN[1]-gz*SUN[2])*ny/.62,0,1); sun=np.clip(face*S(3.,-1.,sh-h)*.8+.2-.25*np.clip(gaussian_filter(h,3)-h,0,2)/2,0,1)
 wind=np.clip(.25+.55*S(.22,-.08,ex)+.25*S(-.2,1.4,-conc)+.15*S(20,160,h),0,1)
 # ---- 人：道のまん中 1、きわは半分。拠点は、毎日歩いた分だけ
-p4=np.maximum(path[::2,::2],gaussian_filter(path,1.)[::2,::2]); hum=np.clip(p4*1.15,0,1); near=np.zeros_like(h)
-for s in I['sites']:
-    if s.get('kind') in('secret','nature'): continue
-    R=min(70,s.get('r',40))*.75; i,j=int((s['x']+H)/4),int((s['z']+H)/4); r=int(R/4)+2; a,b,c,d=max(0,j-r),min(N,j+r+1),max(0,i-r),min(N,i+r+1); near[a:b,c:d]=np.maximum(near[a:b,c:d],S(1.1,.4,np.hypot(X[a:b,c:d]-s['x'],Zz[a:b,c:d]-s['z'])/R))
+p4=np.maximum(path[::2,::2],gaussian_filter(path,1.)[::2,::2]); hum=np.clip(p4*1.15,0,1)
 hum=np.clip(np.maximum(hum,.34*near*(.6+.8*noise(1/14,13))),0,1); log('土・日・風・人')
 sea=h<low-2; Q6=lambda v:np.where(sea,0,np.round(np.round(np.clip(v,0,1)*31)*255/31)).astype(np.uint8); ch=[Q6(W),np.where(sea,255,Q6(salt)).astype(np.uint8),Q6(D),Q6(hum)]; c8=[np.repeat(np.repeat(np.round(np.clip(v[::2,::2],0,1)*15)*17,2,0),2,1)[:N,:N].astype(np.uint8)*(~sea) for v in(sun,wind)]
 # ---- 部品の上がり目。上から見た高さの図で、土の溜まる平らな所（隣に高い壁があれば優先）と、落ちる縁を拾う
@@ -78,7 +83,7 @@ for k in used:
     V,J,_=GE[k]; J=np.asarray(J).reshape(-1,3); T=V[J].astype(np.float64); ar=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1)
     lo,hi=V.min(0),V.max(0)
     if hi[1]<.7 or max(hi[0]-lo[0],hi[2]-lo[2])<.9 or max(hi[0]-lo[0],hi[2]-lo[2])>90: continue
-    c=.16 if max(hi[0]-lo[0],hi[2]-lo[2])<14 else .3; n=int(min(160000,max(20000,ar.sum()/c/c*14))); t=R.choice(len(T),n,p=ar/ar.sum()); u,v=R.random((2,n)); w=u+v>1; u[w],v[w]=1-u[w],1-v[w]; q=T[t,0]*(1-u-v)[:,None]+T[t,1]*u[:,None]+T[t,2]*v[:,None]
+    c=.16 if max(hi[0]-lo[0],hi[2]-lo[2])<14 else .3; n=int(min(220000,max(30000,ar.sum()/c/c*14,ar.sum()*320 if k in GROW else 0))); t=R.choice(len(T),n,p=ar/ar.sum()); u,v=R.random((2,n)); w=u+v>1; u[w],v[w]=1-u[w],1-v[w]; q=T[t,0]*(1-u-v)[:,None]+T[t,1]*u[:,None]+T[t,2]*v[:,None]
     g=((q[:,[0,2]]-lo[[0,2]])/c).astype(int)+2; sh_=tuple(g.max(0)+3); M=np.full(sh_,-1e3); np.maximum.at(M,(g[:,0],g[:,1]),q[:,1]); ok=M>-900
     mx5=maximum_filter(M,5); near_=sum((np.abs(np.roll(M,(a,b),(0,1))-M)<c*1.5).astype(int) for a in(-1,0,1) for b in(-1,0,1)); flat=ok&(near_>=6)&(M>max(.35,lo[1]+.35))
     big=uniform_filter(flat.astype(float),5)>.5; cre=flat&(mx5-M>.35); edge=ok&(M-minimum_filter(M,3)>.9)&(M>1.3)&(uniform_filter(flat.astype(float),3)>.3)
@@ -99,18 +104,24 @@ for k in used:
         for g_ in GROW[k]:
             ty={'foot':3,'crack':1,'ledge':1,'roof':0,'eave':2}.get(g_[7],0); ty=4 if g_[7]=='crack' and abs(g_[4])<.6 else ty; out.append((*g_[:3],ty,*g_[3:6]))
     else: take(cre,int(min(26,4+cre.sum()*c*c*3)),1); take(flat&big&~cre,int(min(30,area*1.2)),0); take(edge,int(min(22,edge.sum()*c*.9)),2)
-    # 壁の面：根と蔦が下から登る所。外を向いた、立った面だけ
-    if hi[1]>1.5:
-        nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9; nq=nn[t]; cx=(lo+hi)/2; ow=((q[:,0]-cx[0])*nq[:,0]+(q[:,2]-cx[2])*nq[:,2])>0
-        if k.startswith(('cliff','face')): ow=nq[:,2]>.25
-        i_=np.nonzero(ow&(np.abs(nq[:,1])<.55)&(q[:,1]>.15)&(q[:,1]<14))[0]; cell=set(); m_=0; hm=.62 if not cliffy else 1.0; kd=cKDTree(q)
+    # 壁の面：根と蔦が貼り付く所。約50cm 四方の全部が、本当に面から離れていない所だけ。家や塀は、造形班の点（割れ目・足もと・棚）から 1.7m まで。崖の走査は、目が粗いので 5cm まで許す
+    if hi[1]>1.5 and (k in GROW or cliffy):
+        nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9; nq=nn[t]; kd=cKDTree(q); tol=.05 if cliffy else .03; rad=.12 if not cliffy else .22; hm=.44 if not cliffy else .9; gp=np.array([g_[:3] for g_ in GROW.get(k,[]) if g_[7]!='roof']); near_g=cKDTree(gp) if len(gp) else None
+        ok_=(np.abs(nq[:,1])<.5)&(q[:,1]>.12)&(q[:,1]<14)
+        if cliffy: ok_&=nq[:,2]>.2
+        elif near_g is None: ok_&=False
+        else: ok_&=near_g.query(q)[0]<1.7
+        i_=np.nonzero(ok_)[0]; cell=set(); m_=0; gu,gv=np.meshgrid(np.linspace(-.24,.24,4),np.linspace(-.24,.24,4)); gu=gu.ravel(); gv=gv.ravel(); tries=0
         for i in i_:
-            u_=(int(np.floor(q[i,0]/hm)),int(np.floor(q[i,1]/hm)),int(np.floor(q[i,2]/hm)))
+            u_=tuple(np.floor(q[i]/hm).astype(int))
             if u_ in cell: continue
-            n_=nq[i]; tv=np.array([-n_[2],0,n_[0]])/(np.hypot(n_[0],n_[2])+1e-9); up_=np.cross(n_,tv); P5=q[i]+np.array([tv*.42,-tv*.42,up_*.34,-up_*.34])
-            if kd.query(P5)[0].max()>.17: continue   # 柱や縄のような細い物には、幅のある蔦の面を貼らない
-            cell.add(u_); out.append((*q[i],5,*nq[i])); m_+=1
-            if m_>=150: break
+            tries+=1
+            if tries>4000: break
+            n_=nq[i]; tv=np.array([-n_[2],0,n_[0]])/(np.hypot(n_[0],n_[2])+1e-9); up_=np.cross(n_,tv); G_=q[i]+gu[:,None]*tv+gv[:,None]*up_; d_2,j_=kd.query(G_)
+            if d_2.max()>rad or np.abs((q[j_]-q[i])@n_).max()>tol or (nq[j_]@n_>.6).mean()<.85: continue
+            if not cliffy and kd.query(q[i]+n_*np.arange(.8,6,.12)[:,None])[0].min()<.10: continue   # 向かいに壁がある＝家の中
+            cell.add(u_); out.append((*(q[i]+n_*max(0,((q[j_]-q[i])@n_).max())),5,*n_)); m_+=1
+            if m_>=(260 if not cliffy else 120): break
     if len(out)>2: names.append(k); PC.append(np.array(out,float))
 log('上がり目のある部品',len(names),'点',sum(map(len,PC)))
 pk=b''
