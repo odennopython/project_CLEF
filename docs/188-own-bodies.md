@@ -74,4 +74,4 @@ X="&body=new" VDIR=assets/body node tools/hull_bake.js 1,2,3,4,5,6,7  # 線の�
 
 ## 7. 回帰検査
 
-（`BODY_NEW` を真にした木で、26 項目 × 2 つの殻）
+2026-12-23、f4ab865 の `BODY_NEW` を真にした木で、26 項目 × 2 つの殻：**52 合格・0 不合格**。アプリの検査（copy-web・check-config・iap・cloud・cloud-merge）は、既定が前の体のままの木で合格。
