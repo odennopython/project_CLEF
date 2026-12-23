@@ -48,11 +48,19 @@
 4. 触覚は音の側から鳴る。game.js の `hap` を残すなら `Audio.haptics = false`。
 5. 武器を替えたら `A.arm = '武器種'`。主に入る時は `A.bossK = '主の id'`。
 
-## 耳の地図（始まりの島と白潟の入口）
-決まり：**道の30mごとに、耳で気づく物が一つ。** どの音も、行けば見つかる物に結びつける。35m以内の隣どうしは同じ素材を使わない。風で鳴る物は突風の時だけ、人夫の手仕事はその人が仕事を続けている間だけ鳴る。
-- 鳴る物は `game/assets/audio/places.json` の `spots`（26か所）。`audio.js` の `_spots` が鳴らす。
-- 物がまだ無い所は鳴らさない。何を置けば何が鳴るかの案は `design/sound.json` の `places.want`（30か所）。
-- 測り方：`python3 tools/sound/places_check.py`。島の道は38%、潮の道（r0）は100%、白潟の入口（r1）は74%の地点で、30m以内に鳴る物が無い。どれも**不合格**。原因は、道のわきに置かれた物そのものが無いこと（島の道は x,z=(-1160,1992) より北）。
+## 耳の地図（始まりの島・忘れ村・白潟の入口）
+決まり：**道の30mごとに、耳で気づく物が一つ。** どの音も、行けば見つかる物に結びつける。35m以内の隣どうしは同じ素材を使わない。
+- 元は `design/sound.json` の `places.spots`（どの場面のどの部品が鳴るか）。`tools/sound/places_build.py` が今の設計から座標を引いて `game/assets/audio/places.json` を作る。物が動いたら作り直すだけでよい。物が消えたら鳴らさず、一覧へ出す。
+- 風で鳴る物は突風の時だけ。海鳥は人が10mに入ると黙り、離れると戻る。
+- 測り方：`python3 tools/sound/places_check.py`。
+- 物がまだ無い所の案は `places.want`。物が置かれるまで鳴らさない。
+
+## 住人の手仕事と、村の心臓（docs/25）
+- **拍は動きの側が持つ。** 道具が当たるコマで `ctx.A.work?.(名, { f: 敵, p: 当たった点, v: 0〜1, k: 種類 })` を一度呼ぶ。音の側は時計を持たないので、絵と音がずれない。名と拍の一覧は `design/sound.json` の `work.jobs`。
+- `f` は必ず渡す。その敵が死んだ事を見て、止んだ後の静けさを作る。
+- 忘れ村の心臓は `nail`（父の槌）。150m先まで届く。直の道・屋根越しの道の三本の線で開き具合を見て、角を曲がるほどこもらせる。10m以内で戸板のたわみと息が足される。
+- 倒すと環境音が約7秒引く。そのあと、槌に隠れていた床下の波と、押し返す戸の軋みだけが残る（`after`）。
+- いま動きの側からの呼び出しは無い。**つながるまで、槌の音は本番では鳴らない。**
 
 ## 作り直し
 `tools/heavy.sh tools/sound/build_all.sh A`（B、C も）と `tools/heavy.sh python tools/sound/tracks.py 曲名…`。素材は作業場（`SND_WORK`）に置く。
@@ -67,7 +75,7 @@
 | S2 | 洞に鳴る波の実録（ピコ島） | 計算の波を計算の響きへ通した物 | 大裂け目の土地の音が、ほぼ全部計算になった |
 | S3 | 夜の森と海辺の森の実録 | 裏庭の虫の実録＋計算の蛙 | 生き物の種類が少なく、遠近が作り物 |
 | S4 | 焚き火の実録 | 計算の爆ぜ＋短い効果音 | 薪の崩れや息づかいが無い |
-| S5 | 鴎 | **無い** | 浜に鳥の声が一つも無い。docs/19 §4 の「潮を鳥の声で知らせる」ができない |
+| S5 | 鴎 | 浜には無い。忘れ村の崖の干し場だけ、計算で作った声（`work/gull`） | 本物の録音ではない。生き物に聞こえるかは人の耳の審査待ち。docs/19 §4 の「潮を鳥の声で知らせる」はまだできない |
 | S6 | 荒い息の実録 | 1秒未満の息の録音2本から響きを測り、雑音で作った息 | 最優先の「自分の体」の芯。吸う息と吐く息の実物が足りない |
 | S7 | 心音 | 計算 | 胸の中の響きが無い |
 | S8 | 石の足音の専用の実録 | 靴の実録＋汎用の足音 | 石の種類（濡れ石・敷石・瓦礫）を分けられない |
@@ -101,8 +109,6 @@
 | [30 CC0 SFX loops](https://opengameart.org/content/30-cc0-sfx-loops) | rubberduck | CC0 | I created 30 different SFX loops | 2026-12-23T01:08Z |
 | [4 dry snow steps](https://opengameart.org/content/4-dry-snow-steps) | qubodup | CC0 | Recorded by Iwan "qubodup" Gabovitch some lousy winter 2008/2009 in Berlin, Germany. | 2026-12-23T01:08Z |
 | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | CC0 | I created some water, splash and slime sounds | 2026-12-23T01:08Z |
-| [41 snow shoe steps](https://opengameart.org/content/41-snow-shoe-steps) | qubodup | CC0 | Permission was given to extract the sounds and release them under cc0 | 2026-12-23T01:08Z |
-| [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) | qubodup | CC0 | Permission was given to extract the sounds and release them under cc0 | 2026-12-23T01:08Z |
 | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney | CC0 | 同梱 RPGsounds_Kenney/license.txt「RPG sounds by Kenney Vleugels … License (CC0)」 | 2026-12-23T01:08Z |
 | [68 Workshop Sounds](https://opengameart.org/content/68-workshop-sounds) | bart | CC0 | Recorded in my garage with various tools. | 2026-12-23T01:08Z |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | i made 75 breaking, falling and hit sounds | 2026-12-23T01:08Z |
@@ -119,7 +125,7 @@
 | [Horse Trotting](https://opengameart.org/content/horse-trotting) | EZduzziteh | CC0 | made using a jacket on top of a water bottle and my hands. | 2026-12-23T01:08Z |
 | [Liquid Bottle Drink Set](https://opengameart.org/content/liquid-bottle-drink-set) | qubodup | CC0 | Me + a bottle of Arizona Iced Tea. | 2026-12-23T01:08Z |
 | [Low Rumbling](https://opengameart.org/content/low-rumbling) | Musheran | CC0 | so I made it myself. | 2026-12-23T01:08Z |
-| [Monster Sound Pack, Volume 1](https://opengameart.org/content/monster-sound-pack-volume-1) | Ogrebane | CC0 | Monster growls, grunts, and death sounds in the .wav format, created for the FOSS RPG Summoning Wars. | 2026-12-23T01:08Z |
+| [Monster Sound Pack, Volume 1](https://opengameart.org/content/monster-sound-pack-volume-1) | Ogrebane | CC0 | Monster growls, grunts, and death sounds in the .wav format, created for the FOSS RPG Summoning Wars.<br>注：同上。頁に作り手の主語は無い（監督の判断 2026-12-23） | 2026-12-23T01:08Z |
 | [Random Sounds Samples](https://opengameart.org/content/random-sounds-samples) | HaelDB | OGA-BY 3.0・CC0 | I uploaded some sounds that I recorded | 2026-12-23T01:08Z |
 | [Sea and river wave sounds](https://opengameart.org/content/sea-and-river-wave-sounds) | RandomMind | CC0 | Sound of waves I recorded on the Vistula river. | 2026-12-23T01:08Z |
 | [Skippy Fish Water Sound Collection](https://opengameart.org/content/skippy-fish-water-sound-collection) | jcpmcdonald | CC0 | I made these with a glass of water, a straw, some popsicle sticks, and my own voice. | 2026-12-23T01:08Z |
@@ -129,7 +135,7 @@
 | [Water Splash and sand footsteps](https://opengameart.org/content/water-splash-and-sand-footsteps) | Peludo | CC0 | Made by a Trust webcam, bucket of water, and a tapioca bag | 2026-12-23T01:08Z |
 | [Waterflow Sound](https://opengameart.org/content/waterflow-sound) | TyberiusGames | CC0 | Waterflow sound, self sampled | 2026-12-23T01:08Z |
 | [wind1](https://opengameart.org/content/wind1) | Luke.RUSTLTD | CC0 | five 1 minute long synthesized wind sounds created using PureData | 2026-12-23T01:08Z |
-| [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | artisticdude | CC0 | 24 zombie sounds in the .wav format, created for the FOSS RPG Summoning Wars | 2026-12-23T01:08Z |
+| [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | artisticdude | CC0 | 24 zombie sounds in the .wav format, created for the FOSS RPG Summoning Wars<br>注：頁に作り手の主語は無い（created for … とだけある）。投稿者本人の CC0 表示から本人の制作と読んで残す（監督の判断 2026-12-23） | 2026-12-23T01:08Z |
 
 ### 使う：楽器の録音
 
@@ -148,6 +154,8 @@
 | [33-metal-clang-sounds-cast-iron-pans](https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans) | 投稿者が自分で録った・作ったとの明言が頁に無い |
 | [35-wooden-crackshitsdestructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | 中身は independent.nu の音源集の載せ直し。元の許諾を開けない |
 | [37-hitspunches](https://opengameart.org/content/37-hitspunches) | 同上（independent.nu） |
+| [41-snow-shoe-steps](https://opengameart.org/content/41-snow-shoe-steps) | 投稿者以外（Corsica_S）の録音。許可を得たと投稿者は書くが、許可の原文と元の頁を確かめられない（2026-12-23 に外した） |
+| [42-snow-and-gravel-footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) | 同上（Corsica_S の録音） |
 | [5-break-crunch-impacts](https://opengameart.org/content/5-break-crunch-impacts) | 同上（independent.nu） |
 | [6-short-water-splashes](https://opengameart.org/content/6-short-water-splashes) | pdsounds の載せ直し。「許諾なし＝公有」とだけある |
 | [8-wet-squish-slurp-impacts](https://opengameart.org/content/8-wet-squish-slurp-impacts) | 同上（independent.nu） |
