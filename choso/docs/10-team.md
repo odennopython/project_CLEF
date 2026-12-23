@@ -1,6 +1,6 @@
 # 制作チームの約束
 
-オーナーの目標：**エルデンリングを超える**。広さは本編の歩ける面積（最も丁寧な実測で約15km²）と同規模。写実的で、iPhone で速く動くこと。
+オーナーの目標：**エルデンリングを超える**。映像・動き・音・触覚・言葉・量のどの項目からも逃げない。目標を下げるのはオーナーだけ（`docs/14-parity.md`）。広さは本編の歩ける面積（最も丁寧な実測で約15km²）と同規模。写実的で、iPhone で速く動くこと。
 
 ## 分担（他の班のファイルは直接直さず、ディレクターに伝える）
 | 班 | 持ち場 |
@@ -10,6 +10,8 @@
 | 造形 | `tools/bake_kit.py` `design/kit.json` `game/assets/kit.*` `tools/bake_photo.py` `game/assets/tex/` |
 | 敵と戦闘 | `js/foes.js` `js/moves_foes.js` `tools/bake_foes.py` `game/assets/chars/`（新しい名前のみ） |
 | 騎乗と獣 | `js/quad.js` `js/mount.js` `tools/bake_quad.py` |
+| 武具と術 | `design/arsenal/` `tools/bake_arms.py` `game/assets/arsenal/` `js/arms.js` `js/moves_arms.js` |
+| 音と触覚 | `tools/sound/` `game/assets/audio/` `js/audio.js` `js/haptics.js` `design/music.json` |
 | 地方 | `design/regions/<id>.json` と `docs/regions/<id>.md` |
 | 検査 | `tools/audit_world.py` `design/ontology.json` |
 
