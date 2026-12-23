@@ -5,6 +5,7 @@
 塩は「まだ誰も葬っていない時」の量。遊んでいる間に、葬った人ごとの輪がこれを下げる（flora.js）。
 使い方：python tools/eco.py [--out フォルダ] [--view 画の置き場]。地形・拠点・部品の形が変わったら回し直す"""
 import numpy as np,json,os,sys,zlib,ctypes,subprocess,time,tempfile
+from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter,distance_transform_edt,zoom,maximum_filter,minimum_filter,map_coordinates,uniform_filter,binary_erosion
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=HERE+'/..'; ARG=lambda n,d=None:next((b for a,b in zip(sys.argv,sys.argv[1:]) if a==n),d); OUT=ARG('--out',ROOT+'/game/assets/world'); T0=time.time(); sys.path.insert(0,HERE)
 def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
@@ -40,7 +41,7 @@ gz,gx=np.gradient(h,4.); sl=np.hypot(gx,gz); ny=1/np.sqrt(1+sl*sl); twi=np.log(A
 wet0=np.array([.30,.58,.36,.16,.60,.34])[rg]                                                # 地方の雨と霧
 W=wet0+.42*S(4.6,9.5,twi)-.10+.16*np.clip(conc/1.2,-1,1)+.16*S(.0,.5,fill-h)-.22*S(.25,.9,sl)+.22*np.exp(-hy/1.8)*S(-.4,.3,h-low); W+=.10*(noise(1/46,3)-.5); W=np.clip(gaussian_filter(W,.6),0,1)
 # ---- 塩：潮のかかる高さ・しぶき・世界を覆う塩・葬られていない人。湧き水と、誰も死ななかった窪みだけ薄い
-S1=1/(1+np.exp((h-high-1.5)/1.4)); base=np.array([.50,.34,.40,.44,.40,.34])[rg]*np.exp(-hy/420)+.10*(noise(1/120,5)-.5)+.08*(noise(1/34,6)-.5); salt=np.maximum(base,S1)+.34*sp*(1-S1)
+S1=1/(1+np.exp(np.clip((h-high-1.5)/1.4,-40,40))); base=np.array([.50,.34,.40,.44,.40,.34])[rg]*np.exp(-hy/420)+.10*(noise(1/120,5)-.5)+.08*(noise(1/34,6)-.5); salt=np.maximum(base,S1)+.34*sp*(1-S1)
 dead=np.zeros_like(h); homes=[]
 for s in I['sites']:
     for f in s.get('foes',[]): homes.append((s['x']+f.get('x',0),s['z']+f.get('z',0),1.6 if str(f.get('k','')).startswith('boss') else 1.))
@@ -102,10 +103,12 @@ for k in used:
     if hi[1]>1.5:
         nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9; nq=nn[t]; cx=(lo+hi)/2; ow=((q[:,0]-cx[0])*nq[:,0]+(q[:,2]-cx[2])*nq[:,2])>0
         if k.startswith(('cliff','face')): ow=nq[:,2]>.25
-        i_=np.nonzero(ow&(np.abs(nq[:,1])<.55)&(q[:,1]>.15)&(q[:,1]<14))[0]; cell=set(); m_=0; hm=.62 if not cliffy else 1.0
+        i_=np.nonzero(ow&(np.abs(nq[:,1])<.55)&(q[:,1]>.15)&(q[:,1]<14))[0]; cell=set(); m_=0; hm=.62 if not cliffy else 1.0; kd=cKDTree(q)
         for i in i_:
             u_=(int(np.floor(q[i,0]/hm)),int(np.floor(q[i,1]/hm)),int(np.floor(q[i,2]/hm)))
             if u_ in cell: continue
+            n_=nq[i]; tv=np.array([-n_[2],0,n_[0]])/(np.hypot(n_[0],n_[2])+1e-9); up_=np.cross(n_,tv); P5=q[i]+np.array([tv*.42,-tv*.42,up_*.34,-up_*.34])
+            if kd.query(P5)[0].max()>.17: continue   # 柱や縄のような細い物には、幅のある蔦の面を貼らない
             cell.add(u_); out.append((*q[i],5,*nq[i])); m_+=1
             if m_>=150: break
     if len(out)>2: names.append(k); PC.append(np.array(out,float))
