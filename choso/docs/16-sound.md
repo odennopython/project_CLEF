@@ -48,6 +48,12 @@
 4. 触覚は音の側から鳴る。game.js の `hap` を残すなら `Audio.haptics = false`。
 5. 武器を替えたら `A.arm = '武器種'`。主に入る時は `A.bossK = '主の id'`。
 
+## 耳の地図（始まりの島と白潟の入口）
+決まり：**道の30mごとに、耳で気づく物が一つ。** どの音も、行けば見つかる物に結びつける。35m以内の隣どうしは同じ素材を使わない。風で鳴る物は突風の時だけ、人夫の手仕事はその人が仕事を続けている間だけ鳴る。
+- 鳴る物は `game/assets/audio/places.json` の `spots`（26か所）。`audio.js` の `_spots` が鳴らす。
+- 物がまだ無い所は鳴らさない。何を置けば何が鳴るかの案は `design/sound.json` の `places.want`（30か所）。
+- 測り方：`python3 tools/sound/places_check.py`。島の道は38%、潮の道（r0）は100%、白潟の入口（r1）は74%の地点で、30m以内に鳴る物が無い。どれも**不合格**。原因は、道のわきに置かれた物そのものが無いこと（島の道は x,z=(-1160,1992) より北）。
+
 ## 作り直し
 `tools/heavy.sh tools/sound/build_all.sh A`（B、C も）と `tools/heavy.sh python tools/sound/tracks.py 曲名…`。素材は作業場（`SND_WORK`）に置く。
 
@@ -66,11 +72,11 @@
 | S7 | 心音 | 計算 | 胸の中の響きが無い |
 | S8 | 石の足音の専用の実録 | 靴の実録＋汎用の足音 | 石の種類（濡れ石・敷石・瓦礫）を分けられない |
 | S9 | 砂の足音 | 一人が安い機材で録った約10歩 | 高い音が荒く、変化が少ない |
-| S10 | 肉を打つ・裂く実録 | 泥とスライムの実録を低くした物＋打撃 | 斬った手応えの湿りが別物 |
+| S10 | 肉・石・木を打つ実録（Impact。元の録音者を確かめられず 2026-12-23 に外した） | 肉は工房の鈍い槌＋鈍い当たり＋泥。石は1本の実録＋計算の固有振動。木は工房の打ち合わせ | 斬った手応えの芯が別物の寄せ集め。石は実録が1本しか無く、高さを変えて使い回している |
 | S11 | 木の軋み（帆柱・大樹・氷） | 扉の短い軋みを引き伸ばした物 | 引き伸ばしの濁りが出る恐れ。主の予告音にも使っている |
 | S12 | 石扉・大岩・鉄扉の実録 | 煉瓦の擦り1本を伸ばした物、工房と楽器の金物 | 大扉の重さが1本の録音に頼る |
 | S13 | 氷の割れ | 硝子の割れを低くした物 | 氷と硝子は割れ方が違う |
-| S14 | 犬の吠え声の種類 | 2種類 | 猟犬の声の変化が足りない |
+| S14 | 犬の唸り・歯ぎしりの実録（出典を確かめられず 2026-12-23 に外した） | いびきの震えと、人が作った獣の声を重ねた物。吠え声は2種類 | 猟犬に聞こえない恐れが大きい。予告音（噛みつき・飛びつき）の芯なので優先度が高い |
 | S15 | 音楽の合唱 | 計算の声 | CC0 の合唱の録音が見つかっていない。言葉（子音）が無い |
 | S16 | （失ったのではなく、まだ無い）図鑑の約120種の専用の声 | 9種の声を、体の大きさで高さを変えて借りている | 図鑑の「音」の欄（`design/bestiary.json`）と合わない。目を閉じて種類を聞き分けられない |
 | S17 | iPhone での確認 | Chromium だけで確かめる | Safari の復号の頭のずれ、継ぎ目、記憶量、遅れを一度も測っていない |
@@ -105,21 +111,18 @@
 | [9 wet snow steps](https://opengameart.org/content/9-wet-snow-steps) | qubodup | CC0 | Recorded by Iwan "qubodup" Gabovitch some lousy winter 2008/2009 in Berlin, Germany. | 2026-12-23T01:08Z |
 | [Cave In](https://opengameart.org/content/cave-in) | StarNinjas | CC0 | This is a simple cave in sound effect I made by pouring lentils into a cooking pot | 2026-12-23T01:08Z |
 | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 | CC0 | I made this sound to be used for a giant sandworm or another monster. | 2026-12-23T01:08Z |
-| [cicada sounds](https://opengameart.org/content/cicada-sounds) | syncopika | CC0 | I collected some cicada sounds | 2026-12-23T01:08Z |
 | [cricket sounds](https://opengameart.org/content/cricket-sounds) | syncopika | CC0 | captured fresh from my backyard! recorded straight to Audacity | 2026-12-23T01:08Z |
-| [Dog Snarl Grunt Grumble](https://opengameart.org/content/dog-snarl-grunt-grumble) | qubodup | CC0 | Playing with the dog. Source file seen here: http://www.freesound.org/people/qubodup/sounds/122183/ | 2026-12-23T01:08Z |
 | [Door open, door close](https://opengameart.org/content/door-open-door-close) | qubodup | CC0 | I recorded opening and closing of my room's door. | 2026-12-23T01:08Z |
 | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle | CC0 | 同梱 weapons-apparel/readme.txt「Distributed under Creative Commons Zero」 | 2026-12-23T01:08Z |
 | [Footsteps](https://opengameart.org/content/footsteps-0) | GboxMikeFozzy | CC0 | decided to record myself going through a subway | 2026-12-23T01:08Z |
 | [Horse Trotting](https://opengameart.org/content/horse-trotting) | EZduzziteh | CC0 | made using a jacket on top of a water bottle and my hands. | 2026-12-23T01:08Z |
-| [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | Impact sounds made for http://lipsofsuna.org/wiki/audio-tasks based on http://freesound.org/people/qubodup/sounds/54849/ | 2026-12-23T01:08Z |
 | [Liquid Bottle Drink Set](https://opengameart.org/content/liquid-bottle-drink-set) | qubodup | CC0 | Me + a bottle of Arizona Iced Tea. | 2026-12-23T01:08Z |
 | [Low Rumbling](https://opengameart.org/content/low-rumbling) | Musheran | CC0 | so I made it myself. | 2026-12-23T01:08Z |
 | [Monster Sound Pack, Volume 1](https://opengameart.org/content/monster-sound-pack-volume-1) | Ogrebane | CC0 | Monster growls, grunts, and death sounds in the .wav format, created for the FOSS RPG Summoning Wars. | 2026-12-23T01:08Z |
 | [Random Sounds Samples](https://opengameart.org/content/random-sounds-samples) | HaelDB | OGA-BY 3.0・CC0 | I uploaded some sounds that I recorded | 2026-12-23T01:08Z |
 | [Sea and river wave sounds](https://opengameart.org/content/sea-and-river-wave-sounds) | RandomMind | CC0 | Sound of waves I recorded on the Vistula river. | 2026-12-23T01:08Z |
 | [Skippy Fish Water Sound Collection](https://opengameart.org/content/skippy-fish-water-sound-collection) | jcpmcdonald | CC0 | I made these with a glass of water, a straw, some popsicle sticks, and my own voice. | 2026-12-23T01:08Z |
-| [Storm Arwen 2022](https://opengameart.org/content/storm-arwen-2022) | Tsorthan Grove | CC0 | I painstakingly cut the original recordings up and then using my DAW managed to piece them together as a complete looping scene. | 2026-12-23T01:08Z |
+| [Storm Arwen 2022](https://opengameart.org/content/storm-arwen-2022) | Tsorthan Grove | CC0 | I saw it as an opportunity to grab some SFX despite at times the risk of loosing my window and recording device. I painstakingly cut the original recordings up<br>注：「録音した」と直接は書いていない。自分の窓と録音機を失う危険を冒して音を取った、という一人称と、本人の CC0 表示から、本人の録音と読む（監督の判断 2026-12-23） | 2026-12-23T01:08Z |
 | [Swamp Environment Audio](https://opengameart.org/content/swamp-environment-audio) | LokiF | CC0 | All sounds, with the exception of the bubbling, is purely digital. | 2026-12-23T01:08Z |
 | [Swish - bamboo stick weapon swhoshes](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes) | qubodup | CC0 | I waved my bamboo stick in front of the mic. | 2026-12-23T01:08Z |
 | [Water Splash and sand footsteps](https://opengameart.org/content/water-splash-and-sand-footsteps) | Peludo | CC0 | Made by a Trust webcam, bucket of water, and a tapioca bag | 2026-12-23T01:08Z |
@@ -153,8 +156,10 @@
 | [breathing-tired](https://opengameart.org/content/breathing-tired) | 「誰かの息」とだけあり、録音者が分からない |
 | [cc0-nature-rain-water-ambiences-11-long-field-recordings-%C2%B7-52-min](https://opengameart.org/content/cc0-nature-rain-water-ambiences-11-long-field-recordings-%C2%B7-52-min) | 他人の野外録音の編集盤。盤そのものの「CC0」表示は根拠にしない。元の頁を確かめた 03〜07 の5本だけを上の表の扱いで使い、残りは使わない |
 | [chain-winch-sounds](https://opengameart.org/content/chain-winch-sounds) | 投稿者が自分で録った・作ったとの明言が頁に無い |
+| [cicada-sounds](https://opengameart.org/content/cicada-sounds) | 「集めた」とだけあり、録ったとの明言が無い。使っていない |
 | [deep-bone-crackbreak-sfx](https://opengameart.org/content/deep-bone-crackbreak-sfx) | 投稿者が自分で録った・作ったとの明言が頁に無い |
 | [different-steps-on-wood-stone-leaves-gravel-and-mud](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) | 録音者の記載が無い |
+| [dog-snarl-grunt-grumble](https://opengameart.org/content/dog-snarl-grunt-grumble) | 「犬と遊んでいる」とだけあり、録ったとの明言が無い。元の freesound 122183 の頁も開けない（2026-12-23 に外した） |
 | [dog-sounds](https://opengameart.org/content/dog-sounds) | 「一部は録音機で録った」とだけあり、誰が録ったかの明言が無い |
 | [equipment-clicks-ii](https://opengameart.org/content/equipment-clicks-ii) | 本人の制作と読めるが、確かめ切れていない |
 | [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | freesound の Fantozzi の載せ直し。元の頁を開けない |
@@ -163,6 +168,7 @@
 | [footsteps-leather-cloth-armor](https://opengameart.org/content/footsteps-leather-cloth-armor) | 投稿者が自分で録った・作ったとの明言が頁に無い |
 | [heartbeat-single-sound](https://opengameart.org/content/heartbeat-single-sound) | 録音者の記載が無く、載せ直しの疑い |
 | [ice-breakingshattering](https://opengameart.org/content/ice-breakingshattering) | 録音者の記載が無い |
+| [impact](https://opengameart.org/content/impact) | 元にした freesound 54849・127449 の頁を開けず、大元の録音者と許諾を確かめられない（2026-12-23 に外した） |
 | [iron-door](https://opengameart.org/content/iron-door) | freesound 319324（forseti1121）の加工。元の頁を開けない |
 | [moving-boulder](https://opengameart.org/content/moving-boulder) | freesound 513236・522099 の加工。元の頁を開けない |
 | [object-dropping-into-water-0](https://opengameart.org/content/object-dropping-into-water-0) | 録音者の記載が無い |

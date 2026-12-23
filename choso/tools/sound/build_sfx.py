@@ -39,6 +39,12 @@ def single(y):  # 次の一打が始まる手前で切る（弾きの音に二�
 def hits(name, k=6, dur=.8): x = s(SH, 'workshop - ' + name); return [single(y) for y in strikes(x, gap=.2, dur=dur, k=2.)[:k]]  # 工房の実録から一打ずつ
 def WOOD(): return [decay(x, .5, .05) for x in hits('wood on wood thuds', 6) + hits('wood hammering', 8) + hits('wood on concrete', 3) + ss(SH, '*wood cl*') + quiet(ss(BFH, '*wood_breaking*') + ss(BFH, '*wood_falling*') + ss('80-cc0-rpg-sfx', 'wood_0*'))]
 def WHIT(): return ss(BFH, '*wood_hit*') + ss('80-cc0-rpg-sfx', 'item_wood*') + [orc('logd', i) for i in range(3)]
+def CLAP(): return hits('wood clap', 2) + hits('wood clap 2', 2) + ss('100-cc0-sfx', 'wooden_0*')  # 乾いた木の当たり
+def MEAT():  # 肉：工房の鈍い槌（芯）＋鈍い当たり＋泥の潰れ。前の実録は元の出典を確かめられず外した
+    lo = hits('low hammering', 6); d = [s('75-cc0-breaking-falling-hit-sfx', f'bfh1_hit_{i:02d}') for i in (7, 6, 8, 2)]; m = ss('25-cc0-mud-sfx', 'mud_0[345]*') + ss('80-cc0-creture-sfx-2', 'slime_07')
+    return [lay((norm(ps(head(lo[i], .3), i % 3 - 1)), 0), (norm(head(d[i], .3)), -3), (norm(eq(ps(head(pick(m, i), .3), -3), lp=4200)), -4, .004)) for i in range(4)]
+def STONE(i=0):  # 石：実録の一打＋石の短い固有振動（計算）
+    return lay((norm(head(s('75-cc0-breaking-falling-hit-sfx', 'bfh1_rock_hit_01'), .3)), 0), (norm(modal(910 * 1.06 ** i, [(1, 1, .05), (1.71, .8, .04), (2.93, .7, .03), (4.4, .5, .02), (6.1, .3, .015)], .12)), -7), (norm(head(pick(ss('80-cc0-rpg-sfx', 'stones_0*'), i), .3)), -6, .003))
 _pan = None
 def PAN():  # 鉄の当たり：VSCO の金物打音・制動輪・金床、rubberduck の金属、Kenney の鍋
     global _pan
@@ -76,7 +82,7 @@ def step():
     B = lambda i, st=0: head(ps(pick(boots, i), st)); K = lambda i, st=0: head(ps(pick(ken, i), st)); snow = sorted(ss('41-snow-shoe-steps', '*Snow_Shoes*'), key=lambda x: -np.abs(x).max())[:14]; dry = [clean(x, .6) for x in ss('4-dry-snow-steps')]; gr0 = sorted(ss('42-snow-and-gravel-footsteps', '*gravel_and*'), key=lambda x: -np.abs(x).max())[:12]; gl = GLASS(); wt = ss('9-wet-snow-steps')
     grit = lambda i, h: eq(clean(head(pick(sev, i)), .6), hp=h)
     put('step', 'stone', [lay((norm(K(i, 1)), 0), (norm(B(i, 1)), -3), (norm(grit(i, 2200)), -13, .003), (norm(eq(head(pick(gr0, i)), hp=2600)), -17, .02)) for i in range(10)], -20, .36)
-    put('step', 'sand', [lay((norm(eq(clean(head(pick(sev, i)), .7), shelf=(5000, -4))), 0), (norm(eq(head(pick(gr0, i + 5)), hp=600, lp=5500)), -9, .015), (norm(B(i, -2)), -9)) for i in range(10)], -22, .42)
+    put('step', 'sand', [lay((norm(eq(clean(head(pick(sev, i)), .7), shelf=(5000, -4))), 0), (norm(eq(head(pick(gr0, i + 5)), hp=600, lp=5500)), -9, .015), (norm(B(i, -2)), -9)) for i in range(10)], -22, .34, .1)
     put('step', 'salt', [lay((norm(eq(ps(head(pick(snow, i)), 5), hp=350)), -1), (norm(ps(head(pick(gr0, i)), 4 + i % 3)), -5, .008), (norm(clean(head(pick(wt, i), .25), .9)), -5), (norm(eq(ps(head(pick(gl, i)), -2 + i % 3), hp=2500, lp=11000)[:int(.09 * SR)]), -20, .03 + .01 * (i % 4)), (norm(B(i, -1)), -8)) for i in range(8)], -21, .46)
     mud = [head(x) for n in (3, 4, 5, 8, 12, 14, 17, 24) for x in ss('25-cc0-mud-sfx', f'mud_{n:02d}')]
     put('step', 'mud', [lay((eq(ps(pick(mud, i), -2), lp=7000), -3), (B(i, -3), -2), (eq(ps(pick(mud, i + 3), 1), hp=700, lp=9000), -11, .11)) for i in range(8)], -21, .5)
@@ -133,8 +139,8 @@ def swing():
         put('swing', w, L, -19 - (st > 4) * 2 + (st < -5) * 3, ln * 1.9, ln * .5)
 
 def impact():
-    meat = ss('impact', '*Meat*.flac'.replace('.flac', '')); hp_ = ss('75-cc0-breaking-falling-hit-sfx', '*bfh1_hit*'); spl = ss('40-cc0-water-splash-slime-sfx', 'slime_*'); rv = [ps(x, -4) for n in (3, 4, 5, 12, 14, 17, 18, 24) for x in ss('25-cc0-mud-sfx', f'mud_{n:02d}')] + [ps(x, -3) for x in ss('80-cc0-rpg-sfx', 'creature_slime*')]; bone = BONE()
-    clash = sorted(ss(VEH, 'sword-knife-clash-*'), key=len); pan = PAN(); im = lambda m: ss('impact', f'*{m}*'); rock = ss('75-cc0-breaking-falling-hit-sfx', '*rock_hit*') + ss('75-cc0-breaking-falling-hit-sfx', '*rock_breaking*') + ss('80-cc0-rpg-sfx', 'stones_0*'); wood = WOOD(); wh = ss('75-cc0-breaking-falling-hit-sfx', '*wood_hit*') + im('Wood') + ss('80-cc0-rpg-sfx', 'item_wood*'); fall = ss('75-cc0-breaking-falling-hit-sfx', '*rock_falling*'); anv = [orc('anv', i) for i in range(9)]; brk = [orc('brakeh', i) for i in range(8)]
+    meat = MEAT(); hp_ = ss('75-cc0-breaking-falling-hit-sfx', '*bfh1_hit*'); spl = ss('40-cc0-water-splash-slime-sfx', 'slime_*'); rv = [ps(x, -4) for n in (3, 4, 5, 12, 14, 17, 18, 24) for x in ss('25-cc0-mud-sfx', f'mud_{n:02d}')] + [ps(x, -3) for x in ss('80-cc0-rpg-sfx', 'creature_slime*')]; bone = BONE()
+    clash = sorted(ss(VEH, 'sword-knife-clash-*'), key=len); pan = PAN(); rock = ss('75-cc0-breaking-falling-hit-sfx', '*rock_hit*') + ss('75-cc0-breaking-falling-hit-sfx', '*rock_breaking*') + ss('80-cc0-rpg-sfx', 'stones_0*'); wood = WOOD(); wh = ss('75-cc0-breaking-falling-hit-sfx', '*wood_hit*') + CLAP() + ss('80-cc0-rpg-sfx', 'item_wood*'); fall = ss('75-cc0-breaking-falling-hit-sfx', '*rock_falling*'); anv = [orc('anv', i) for i in range(9)]; brk = [orc('brakeh', i) for i in range(8)]
     print('rip', len(rv), 'clash', len(clash), 'wood', len(wood))
     for w, (st, ln, sharp) in W10.items():
         h = np.clip((6 - st) / 16, 0, 1)  # 0軽い..1重い
@@ -142,7 +148,7 @@ def impact():
         # 肉：最初に刃の当たり（鋭さ）、すぐ下に体の重さ、遅れて濡れた音。続く布と骨
         put('impact', 'flesh_' + w, [lay((norm(ps(head(pick(meat, i)), down * .5)), 0), (norm(ps(head(pick(hp_, i * 5 + int(10 * h))), down)), -3 + 2 * h), body(i), (norm(ps(head(pick(rv, i * 3 + int(4 * h))), -1)), -9 + 3 * sharp, .008), (norm(eq(ps(head(pick(spl, i)), down * .4), hp=250)), -12, .028), (norm(head(pick(bone, i + int(6 * h)))), -15 + 8 * h, .012)) for i in range(4)], -10 + 2 * h, .45 + .4 * h, .15)
         put('impact', 'metal_' + w, [lay((norm(ps(head(pick(clash, i * 4 + 3)), -5 * h)), -1), (norm(decay(ps(head(pick(pan, i * 5 + int(9 * h))), -8 * h), .5 + .8 * h)), -5 + 4 * h), (norm(decay(ps(head(pick(anv if h < .6 else brk, i + 3)), -4 * h), .7)), -14 + 6 * h), body(i)) for i in range(4)], -11 + 2 * h, .8 + .6 * h, .3)
-        put('impact', 'stone_' + w, [lay((norm(ps(head(im('Stone')[0]), down * .6 + i - 1)), 0), (norm(ps(head(pick(rock, i)), down * .5)), -4), (norm(decay(eq(ps(head(pick(clash, i * 3)), -2), hp=1500), .25)), -9 - (10 if not sharp else 0)), body(i), (norm(eq(pick(fall, i), hp=300)), -20 + 7 * h, .09)) for i in range(4)], -12 + 2 * h, .6 + .6 * h, .25)
+        put('impact', 'stone_' + w, [lay((norm(ps(head(STONE(i)), down * .6 + i - 1)), 0), (norm(ps(head(pick(rock, i)), down * .5)), -4), (norm(decay(eq(ps(head(pick(clash, i * 3)), -2), hp=1500), .25)), -9 - (10 if not sharp else 0)), body(i), (norm(eq(pick(fall, i), hp=300)), -20 + 7 * h, .09)) for i in range(4)], -12 + 2 * h, .6 + .6 * h, .25)
         put('impact', 'wood_' + w, [lay((norm(ps(head(pick(wh, i)), down * .5)), 0), (norm(ps(head(pick(wood, i * 7 + int(8 * h))), down * .5)), -5 + 3 * h, .004), body(i)) for i in range(4)], -12 + 2 * h, .6 + .4 * h, .2)
     put('impact', 'crit', [lay((norm(head(meat[1])), 0), (thump(R, 90, 32, .7, .55), -2), (norm(ps(head(pick(rv, 5)), -4)), -3, .01), (norm(ps(head(bone[2]), -4)), -4, .03), (norm(eq(ps(spl[2], -4), hp=120)), -5, .09), (norm(ps(blade_(), -3)), -12, .02))], -8, 1.5, .4)
     put('impact', 'crit_out', [lay((norm(ps(pick(rv, 9 + i), -2)), 0), (norm(eq(ps(spl[4 + i], -3), hp=150)), -3, .05), (norm(blade_()), -11)) for i in range(2)], -12, 1.0, .4)
@@ -152,7 +158,7 @@ def impact():
 def blade_(): return clean(s(VEH, 'knife-unsheathe-03'), .5)
 
 def guard():
-    clash = sorted(ss(VEH, 'sword-knife-clash-*'), key=len); lg = clash[-9:]; pan = dict(zip((10, 32, 11, 33, 21, 26, 23, 27, 8, 2), PAN())); wood = WOOD(); wh = ss('impact', '*Wood*')
+    clash = sorted(ss(VEH, 'sword-knife-clash-*'), key=len); lg = clash[-9:]; pan = dict(zip((10, 32, 11, 33, 21, 26, 23, 27, 8, 2), PAN())); wood = WOOD(); wh = CLAP()
     # 弾き：一番短く、一番澄んだ音。刃の当たり＋小さな鐘。鐘の部分音は「鐘の動機」の D と A
     chime = lambda f: modal(f, [(1, .9, 1.5), (2, .6, 1.1), (2.4, .35, .9), (3.0, .4, .8), (4.17, .3, .5), (5.43, .22, .35), (6.8, .14, .25)], 1.7)
     put('guard', 'parry', [lay((norm(single(ps(head(lg[i]), .5 * i))), 0), (norm(head(pan[(26, 27, 32, 26)[i]])), -4), (chime((1174.7, 1174.7, 1760, 1174.7)[i]), -13, .001), (chime(587.3), -19, .001), (thump(R, 170, 60, .25, .16), -7)) for i in range(4)], -7, 1.9, .9)
@@ -178,7 +184,7 @@ def world():
     put('world', 'chain', [ps(clean(x, .4), -3) for x in winch[:5]], -20, 1.9, .5, keep=True)
     put('world', 'creak', [eq(ps(CREAK(a, 2.6), st), hp=60) for a, st in ((.2, -5), (2.6, -7), (3.6, -3), (.8, -10))], -26, 2.8, .9, keep=True)
     put('world', 'rockfall', [ps(x, -3) for x in fall[:5]], -20, 1.6, .5)
-    bs = ss(VEH, 'arrow-*quiver*'); fe = ss(VEH, 'arrow-feathers*'); le = ss(VEH, 'sheath-squeeze*'); im = ss('impact', '*Wood*'); sw = [s('swish-bamboo-stick-weapon-swhoshes', f'swosh-{i:02d}') for i in (11, 12, 15, 17)]
+    bs = ss(VEH, 'arrow-*quiver*'); fe = ss(VEH, 'arrow-feathers*'); le = ss(VEH, 'sheath-squeeze*'); im = [CLAP()[3]]; sw = [s('swish-bamboo-stick-weapon-swhoshes', f'swosh-{i:02d}') for i in (11, 12, 15, 17)]
     put('world', 'bow_draw', [lay((norm(eq(ps(le[i], -6)[:int(.75 * SR)], hp=120, lp=6000)) * np.linspace(.3, 1, len(ps(le[i], -6)[:int(.75 * SR)])), 0), (norm(ps(wd[1 + i], -2)), -12, .3)) for i in range(4)], -23, .85, .15, keep=True)
     put('world', 'bow_loose', [lay((modal(118 + 8 * i, [(1, 1, .16), (2.02, .5, .1), (3.1, .3, .06), (5.2, .15, .04)], .3), 0), (norm(ps(head(sw[i]), 5)), -4, .004), (norm(head(fe[i % 3])), -12)) for i in range(4)], -15, .45, .1)
     put('world', 'arrow_by', [lay((norm(eq(ps(sw[i], 9), hp=900)), 0), (norm(eq(ps(fe[i % 3], 2), hp=2500)), -8, .02)) for i in range(4)], -20, .3, .1, keep=True)

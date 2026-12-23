@@ -24,7 +24,7 @@ def soldier():
     common('v_soldier', -2, [Zb(23), Zb(19), Zb(1)], [Zb(24), Zb(13), Zb(3), Zb(7)], [Zb(15), Zb(2), Zb(22)], [Zb(18), Zb(17), Zb(20)], lambda x: wet(x, .5))
     tell('v_soldier', 's_chop', (norm(wet(glide(Zb(6), -4, 3), .3)), 0), (norm(eq(ps(creak(.3, .5), 2), hp=200)), -10, .02), t=-16)           # 上がる声＋柄のきしみ
     tell('v_soldier', 's_wide', (norm(wet(glide(Zb(20), -3, -7), .6)), -2), (norm(eq(ps(drag(1.0, .8), -1), hp=200)), -3, .0), t=-16)  # 低く下がる声＋刃を引きずる
-    tell('v_soldier', 's_thrust', (norm(eq(MO(12), hp=900)), 0), (norm(ps(head(s('impact', '*Wood*')), 3)) [:int(.2 * SR)], -6, .16), (norm(ps(head(s('impact', '*Wood*')), 5))[:int(.2 * SR)], -8, .02), t=-17)  # 息を吐く＋柄を二度握る
+    tell('v_soldier', 's_thrust', (norm(eq(MO(12), hp=900)), 0), (norm(ps(head(CLAP()[3]), 3)) [:int(.2 * SR)], -6, .16), (norm(ps(head(CLAP()[3]), 5))[:int(.2 * SR)], -8, .02), t=-17)  # 息を吐く＋柄を二度握る
 def knight():
     hv = [s('15-vocal-male-strainhurtpainjump-sounds', f'slightscream-{i:02d}') for i in (1, 3, 8, 11, 14, 6, 12)]; f = lambda x: helm(x)
     common('v_knight', -5, [hv[4], hv[1]], [hv[0], hv[2], hv[3]], [hv[5], hv[1]], [CR('breath'), CR('snore')], f)
@@ -66,7 +66,8 @@ def giant():
     tell('v_giant', 'g_back', (norm(glide(G(CR('grunt_01')), 3, -7)), 0), (norm(ps(creak(3.4, .9), -8)), -3), t=-12, dur=1.4)
     tell('v_giant', 'g_throw', (norm(ps(SCRAPE(.9), -5)), 0), (norm(fade(ps(head(s('75-cc0-breaking-falling-hit-sfx', '*rock_falling_03')), -4), .5)), -5), (norm(glide(G(CR('troll_02')), -2, 2)), -4, .15), t=-12, dur=1.4)
 def hound():
-    D = 'dog-snarl-grunt-grumble'; sn, gr, gu = s(D, 'dog-snarl'), s(D, 'dog-growl'), s(D, 'dog-grumble'); wo = lambda x: wet(eq(ps(x, -3), hp=70), .35)
+    # 犬の実録は出典を確かめられず外した。いびきの細かい震え（約30Hz）と唸り声から組む
+    sr = CR('snore'); sn = lay((norm(stretch(sr, 1.7)), 0), (norm(ps(C2('misc_21'), -2)), -4, .12), (norm(ps(C2('roar_04'), 7)), -6)); gr = lay((norm(ps(C2('roar_06'), 5)), 0), (norm(stretch(ps(sr, -5), 1.6)), -3)); gu = lay((norm(ps(C2('roar_04'), 3)), 0), (norm(stretch(ps(C2('snore_02'), 4), 1.2)), -4)); wo = lambda x: wet(eq(ps(x, -3), hp=70), .35)
     bk = [CR('barking_01'), ps(CR('barking_02'), -3)]
     common('v_hound', -4, [bk[0], bk[1]], [s('80-cc0-creature-sfx', 'barking_02'), bk[1]], [CR('howl'), CR('cute_03')], [gu, gr], wo)
     tell('v_hound', 'bite', (norm(wo(glide(sn, -2, 3))), 0), t=-15, dur=.8); tell('v_hound', 'snap', (norm(wo(glide(gr, -4, -8))), 0), (norm(head(np.load(f'{B.OUT}/step/scuff_2.npy'))), -5, .2), t=-15); tell('v_hound', 'howl', (norm(wo(bk[0])), 0), (norm(wo(bk[0])), -1, .3), (norm(wo(gu)), -5), t=-14)
