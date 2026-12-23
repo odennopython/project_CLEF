@@ -39,10 +39,20 @@ def single(y):  # 次の一打が始まる手前で切る（弾きの音に二�
 def hits(name, k=6, dur=.8): x = s(SH, 'workshop - ' + name); return [single(y) for y in strikes(x, gap=.2, dur=dur, k=2.)[:k]]  # 工房の実録から一打ずつ
 def WOOD(): return [decay(x, .5, .05) for x in hits('wood on wood thuds', 6) + hits('wood hammering', 8) + hits('wood on concrete', 3) + ss(SH, '*wood cl*') + quiet(ss(BFH, '*wood_breaking*') + ss(BFH, '*wood_falling*') + ss('80-cc0-rpg-sfx', 'wood_0*'))]
 def WHIT(): return ss(BFH, '*wood_hit*') + ss('80-cc0-rpg-sfx', 'item_wood*') + [orc('logd', i) for i in range(3)]
+def GRAINS(seed, sec=.26, n=90, lo=1200, hi=7000, d=.006, press=.45):  # 粒の足音（計算）：踏み込みと、体重が抜ける時の二つの山に、短い割れを散らす
+    g = np.random.default_rng(900 + seed); y = np.zeros(int((sec + .05) * SR), np.float32)
+    for k in range(n):
+        t0 = abs(g.normal(0, sec * .16)) if g.random() > press else sec * .5 + g.normal(0, sec * .13); i = int(np.clip(t0, 0, sec) * SR); f = np.exp(g.uniform(np.log(lo), np.log(hi))); m = int(d * 6 * SR); t = np.arange(m) / SR
+        c = np.sin(2 * np.pi * f * t + g.uniform(0, 6)) * .5 + g.standard_normal(m) * .5; j = min(m, len(y) - i); y[i:i + j] += (c * np.exp(-t / (d * g.uniform(.3, 1.3))) * g.lognormal(0, .8))[:j]
+    return eq(y, hp=lo * .5, lp=min(hi * 1.5, 16000))
+def GRAVEL(n=12):  # 砂利：小石の実録（自作の明言あり）＋粒の計算。他人の録音だった雪と砂利の足音は外した
+    st = ss('80-cc0-rpg-sfx', 'stones_0*'); rf = ss('75-cc0-breaking-falling-hit-sfx', '*rock_falling*')
+    return [lay((norm(GRAINS(i, .24, 60, 900, 5200, .005)), 0), (norm(fade(head(pick(st, i), .3), .22, .1)), -4), (norm(fade(eq(ps(head(pick(rf, i), .3), 3), hp=500), .24, .12)), -8, .02)) for i in range(n)]
+def SNOW(n=14): return [lay((norm(GRAINS(50 + i, .3, 260, 700, 4200, .0035, .6)), 0), (norm(eq(GRAINS(80 + i, .3, 120, 250, 900, .012, .6), lp=1400)), -5)) for i in range(n)]
 def CLAP(): return hits('wood clap', 2) + hits('wood clap 2', 2) + ss('100-cc0-sfx', 'wooden_0*')  # 乾いた木の当たり
 def MEAT():  # 肉：工房の鈍い槌（芯）＋鈍い当たり＋泥の潰れ。前の実録は元の出典を確かめられず外した
     lo = hits('low hammering', 6); d = [s('75-cc0-breaking-falling-hit-sfx', f'bfh1_hit_{i:02d}') for i in (7, 6, 8, 2)]; m = ss('25-cc0-mud-sfx', 'mud_0[345]*') + ss('80-cc0-creture-sfx-2', 'slime_07')
-    return [lay((norm(ps(head(lo[i], .3), i % 3 - 1)), 0), (norm(head(d[i], .3)), -3), (norm(eq(ps(head(pick(m, i), .3), -3), lp=4200)), -4, .004)) for i in range(4)]
+    return [lay((norm(ps(head(lo[i], .3), i % 3 - 1)), 0), (norm(single(head(d[i], .3))), -3), (norm(eq(ps(head(pick(m, i), .3), -3), lp=4200)), -4, .004)) for i in range(4)]
 def STONE(i=0):  # 石：実録の一打＋石の短い固有振動（計算）
     return lay((norm(head(s('75-cc0-breaking-falling-hit-sfx', 'bfh1_rock_hit_01'), .3)), 0), (norm(modal(910 * 1.06 ** i, [(1, 1, .05), (1.71, .8, .04), (2.93, .7, .03), (4.4, .5, .02), (6.1, .3, .015)], .12)), -7), (norm(head(pick(ss('80-cc0-rpg-sfx', 'stones_0*'), i), .3)), -6, .003))
 _pan = None
@@ -79,7 +89,7 @@ def FIRE(sec, seed=0):
 
 def step():
     boots = [one(clean(x, .6)) for p in ('step-*', 'jump-0[13]') for x in ss(VEH, 'boots-leather-' + p)]; ken = ss('50-rpg-sound-effects', 'footstep0*'); sand = eq(s('water-splash-and-sand-footsteps', 'sand_footsteps*'), hp=140); sev = strikes(sand, gap=.3, dur=.42, k=2.5); print('sand', len(sev))
-    B = lambda i, st=0: head(ps(pick(boots, i), st)); K = lambda i, st=0: head(ps(pick(ken, i), st)); snow = sorted(ss('41-snow-shoe-steps', '*Snow_Shoes*'), key=lambda x: -np.abs(x).max())[:14]; dry = [clean(x, .6) for x in ss('4-dry-snow-steps')]; gr0 = sorted(ss('42-snow-and-gravel-footsteps', '*gravel_and*'), key=lambda x: -np.abs(x).max())[:12]; gl = GLASS(); wt = ss('9-wet-snow-steps')
+    B = lambda i, st=0: head(ps(pick(boots, i), st)); K = lambda i, st=0: head(ps(pick(ken, i), st)); snow = SNOW(); dry = [clean(x, .6) for x in ss('4-dry-snow-steps')]; gr0 = GRAVEL(); gl = GLASS(); wt = ss('9-wet-snow-steps')
     grit = lambda i, h: eq(clean(head(pick(sev, i)), .6), hp=h)
     put('step', 'stone', [lay((norm(K(i, 1)), 0), (norm(B(i, 1)), -3), (norm(grit(i, 2200)), -13, .003), (norm(eq(head(pick(gr0, i)), hp=2600)), -17, .02)) for i in range(10)], -20, .36)
     put('step', 'sand', [lay((norm(eq(clean(head(pick(sev, i)), .7), shelf=(5000, -4))), 0), (norm(eq(head(pick(gr0, i + 5)), hp=600, lp=5500)), -9, .015), (norm(B(i, -2)), -9)) for i in range(10)], -22, .34, .1)
@@ -90,7 +100,7 @@ def step():
     put('step', 'gravel', [lay((eq(clean(head(pick(gr, i), .3), .8), shelf=(2500, 5)), 0), (B(i, -1), -7)) for i in range(8)], -20, .46)
     wd = ss('75-cc0-breaking-falling-hit-sfx', '*wood_hit*'); wk = WHIT(); ck = ss('50-rpg-sound-effects', 'creak*')
     put('step', 'wood', [lay((eq(ps(head(pick(wd, i)), [0, 2, -2, 1][i % 4]), lp=5000), 2), (B(i), -4), (eq(ps(head(pick(wk, i)), -4), hp=120, lp=3000), -9), *([(eq(ps(pick(ck, i), -4), lp=3500), -27, .05)] if i % 4 == 3 else [])) for i in range(8)], -20, .5)
-    put('step', 'snow', [lay((norm(eq(clean(head(pick(snow, i), .3), .5), shelf=(2500, 7))), 0), (norm(head(pick(dry, i), .3)), -5), (norm(clean(head(pick(wt, i), .25), .9)), -9), (B(i, -4), -4)) for i in range(8)], -22, .62)
+    put('step', 'snow', [lay((norm(head(pick(dry, i), .3)), 0), (norm(ps(clean(head(pick(wt, i), .25), .9), (i % 3 - 1) * 1.5)), -3), (norm(pick(snow, i)), -7, .004), (B(i, -4), -4)) for i in range(8)], -22, .62)
     ru = RUSTLE()
     put('step', 'grass', [lay((norm(fade(eq(ps(head(pick(ru, i)), -4), lp=7500), .3, .15)), 0), (norm(fade(eq(ps(head(pick(ru, i + 7)), -7), lp=5000), .3, .15)), -4, .03), (norm(B(i, -2)), -4)) for i in range(8)], -24, .42)
     pan = PAN(); met = [decay(ps(x, -7), .12) for x in pan[1:9:2]]
@@ -146,10 +156,10 @@ def impact():
         h = np.clip((6 - st) / 16, 0, 1)  # 0軽い..1重い
         body = lambda i: (thump(R, 150 - 80 * h, 58 - 24 * h, .22 + .35 * h, .14 + .3 * h), -13 + 9 * h); down = -2 - 5 * h
         # 肉：最初に刃の当たり（鋭さ）、すぐ下に体の重さ、遅れて濡れた音。続く布と骨
-        put('impact', 'flesh_' + w, [lay((norm(ps(head(pick(meat, i)), down * .5)), 0), (norm(ps(head(pick(hp_, i * 5 + int(10 * h))), down)), -3 + 2 * h), body(i), (norm(ps(head(pick(rv, i * 3 + int(4 * h))), -1)), -9 + 3 * sharp, .008), (norm(eq(ps(head(pick(spl, i)), down * .4), hp=250)), -12, .028), (norm(head(pick(bone, i + int(6 * h)))), -15 + 8 * h, .012)) for i in range(4)], -10 + 2 * h, .45 + .4 * h, .15)
+        put('impact', 'flesh_' + w, [lay((norm(ps(head(pick(meat, i)), down * .5)), 0), (norm(single(ps(head(pick(hp_, i * 5 + int(10 * h))), down))), -3 + 2 * h), body(i), (norm(single(ps(head(pick(rv, i * 3 + int(4 * h))), -1))), -9 + 3 * sharp, .008), (norm(eq(single(ps(head(pick(spl, i)), down * .4)), hp=250)), -12, .028), (norm(single(head(pick(bone, i + int(6 * h))))), -15 + 8 * h, .012)) for i in range(4)], -10 + 2 * h, .45 + .4 * h, .15)
         put('impact', 'metal_' + w, [lay((norm(ps(head(pick(clash, i * 4 + 3)), -5 * h)), -1), (norm(decay(ps(head(pick(pan, i * 5 + int(9 * h))), -8 * h), .5 + .8 * h)), -5 + 4 * h), (norm(decay(ps(head(pick(anv if h < .6 else brk, i + 3)), -4 * h), .7)), -14 + 6 * h), body(i)) for i in range(4)], -11 + 2 * h, .8 + .6 * h, .3)
         put('impact', 'stone_' + w, [lay((norm(ps(head(STONE(i)), down * .6 + i - 1)), 0), (norm(ps(head(pick(rock, i)), down * .5)), -4), (norm(decay(eq(ps(head(pick(clash, i * 3)), -2), hp=1500), .25)), -9 - (10 if not sharp else 0)), body(i), (norm(eq(pick(fall, i), hp=300)), -20 + 7 * h, .09)) for i in range(4)], -12 + 2 * h, .6 + .6 * h, .25)
-        put('impact', 'wood_' + w, [lay((norm(ps(head(pick(wh, i)), down * .5)), 0), (norm(ps(head(pick(wood, i * 7 + int(8 * h))), down * .5)), -5 + 3 * h, .004), body(i)) for i in range(4)], -12 + 2 * h, .6 + .4 * h, .2)
+        put('impact', 'wood_' + w, [lay((norm(single(ps(head(pick(wh, i)), down * .5))), 0), (norm(single(ps(head(pick(wood, i * 7 + int(8 * h))), down * .5))), -5 + 3 * h, .004), body(i)) for i in range(4)], -12 + 2 * h, .6 + .4 * h, .2)
     put('impact', 'crit', [lay((norm(head(meat[1])), 0), (thump(R, 90, 32, .7, .55), -2), (norm(ps(head(pick(rv, 5)), -4)), -3, .01), (norm(ps(head(bone[2]), -4)), -4, .03), (norm(eq(ps(spl[2], -4), hp=120)), -5, .09), (norm(ps(blade_(), -3)), -12, .02))], -8, 1.5, .4)
     put('impact', 'crit_out', [lay((norm(ps(pick(rv, 9 + i), -2)), 0), (norm(eq(ps(spl[4 + i], -3), hp=150)), -3, .05), (norm(blade_()), -11)) for i in range(2)], -12, 1.0, .4)
     put('impact', 'stagger', [lay((norm(ps(head(pick(pan, 9)), -9)), 0), (thump(R, 80, 30, .9, .7), -1), (norm(ps(head(wood[4]), -5)), -6, .02), (norm(ps(head(fall[1]), -4)), -10, .16))], -9, 1.6, .5)
@@ -198,6 +208,36 @@ def world():
     put('world', 'salt_spike', [lay((norm(ps(head(x), -3)), 0), (norm(DROP(2)), -3), (thump(R, 90, 40, .4, .3), -5)) for x in GLASS()[:3]], -12, 1.4, .4)
     put('world', 'steam', [HISS(R, 2.6 + .3 * i, 1900 + 500 * i) for i in range(4)], -22, 3., .8, keep=True)
 def bub_(i=0): return ss('40-cc0-water-splash-slime-sfx', 'bubble_0[12]')[i]
+def GULL(seed, calls=3, base=880):  # 海鳥（計算）。喉の鳴り：高さが跳ね上がって落ちる一声を、間を詰めながら重ねる。録音ではない（docs/16 S5）
+    g = np.random.default_rng(700 + seed); y = np.zeros(int(3.4 * SR), np.float32); t0 = 0
+    for k in range(calls):
+        pk, wd, up, rs = g.uniform(.16, .42), g.uniform(.12, .28), g.uniform(.35, .8), g.uniform(.25, .9); d = g.uniform(.2, .55) * (1.5 if k == 0 else 1); n = int(d * SR); u = np.linspace(0, 1, n); f = base * g.uniform(.94, 1.06) * (1 + up * np.exp(-((u - pk) / wd) ** 2) - g.uniform(.15, .4) * u) * (1 + rs * .03 * np.sin(2 * np.pi * g.uniform(28, 55) * u * d + 1) * u + np.interp(u, np.linspace(0, 1, 9), g.normal(0, .015, 9))); ph = 2 * np.pi * np.cumsum(f) / SR; c = np.zeros(n)
+        for h in range(1, 12): fr = f * h; c += np.sin(ph * h + .4 * np.sin(ph)) * (np.exp(-((fr - 2300) / 900) ** 2) + .55 * np.exp(-((fr - 3900) / 1100) ** 2) + .16 / h) * (fr < 15000)
+        c += eq(g.standard_normal(n).astype(np.float32), hp=1800, lp=6000) * (.15 + .4 * rs * u); c *= 1 - rs * .5 * (np.sin(2 * np.pi * g.uniform(45, 80) * u * d) > .2) * u; e = np.minimum(1, u / .06) * (1 - u) ** .55; i = int(t0 * SR); y[i:i + n] += (c * e * (1 - .16 * k))[:len(y) - i]; t0 += d + g.uniform(.05, .22)
+    return eq(y[:int((t0 + .1) * SR)], hp=500)
+def HUM(seed, sec=5.2, f0=196):  # 張った網と綱の風鳴り（計算）：細い綱ごとの渦の音。風の強弱で高さも量も揺れる
+    g = np.random.default_rng(800 + seed); n = int(sec * SR); t = np.arange(n) / SR; w = .6 + .4 * np.sin(2 * np.pi * t / sec - 1.4) + .15 * np.sin(2 * np.pi * t * .9 + seed); y = np.zeros(n)
+    for r in (1, 1.34, 1.52, 2.07, 2.9): dr = np.interp(t, np.linspace(0, sec, 24), g.normal(0, .02, 24)); y += np.sin(2 * np.pi * np.cumsum(f0 * r * (.86 + .2 * w + dr)) / SR + g.uniform(0, 6)) * np.clip(w + np.interp(t, np.linspace(0, sec, 30), g.normal(0, .3, 30)), 0, 2) ** 2.4 / r
+    return (y / 5 + eq(g.standard_normal(n).astype(np.float32), hp=250, lp=1400) * w ** 2 * .14).astype(np.float32)
+def work():  # 住人の手仕事と、村の息。拍は動きの側が持つ：一打ごとに A.work(名, …) が鳴らす
+    wh = hits('wood hammering', 8); mh = hits('metal hammering', 6) + hits('metal hammering 3', 4) + hits('metal tapping', 4); lo = hits('low hammering', 6); nails = clean(s(SH, 'workshop - rummaging through nails'), .5)
+    door = lambda i: modal(118 + 5 * (i % 3), [(1, 1, .20), (1.62, .7, .13), (2.41, .45, .10), (3.7, .25, .06)], .4)  # 内側が空の戸板
+    put('work', 'nail', [lay((norm(ps(head(pick(mh, i), .3), -2 + i % 3)), -3), (norm(head(pick(wh, i), .3)), -1), (norm(door(i)), -2, .001), (norm(ps(head(pick(lo, i), .3), -1)), -5)) for i in range(7)], -13, .75, .3)
+    put('work', 'nail_miss', [lay((norm(ps(head(pick(wh, i + 3), .3), -4)), 0), (norm(door(i + 1)), -1), (norm(fade(eq(ps(head(nails[int((1 + i) * SR):int((1.35 + i) * SR)]), 4), hp=1800), None, .15)), -9, .09)) for i in range(3)], -16, .8, .3)
+    put('work', 'plank_give', [eq(ps(CREAK(a, .5), st), hp=90) for a, st in ((.3, -2), (1.1, 0), (2.7, -4), (3.7, 1))], -27, .5, .2, keep=True)
+    put('work', 'nail_pick', [fade(eq(nails[int(a * SR):int((a + .5) * SR)], hp=900), None, .2, .03) for a in (.4, 1.7, 3.0)], -30, .5, .2, keep=True)
+    saw = clean(s('30-cc0-sfx-loops', '*saw*'), .4); put('work', 'saw', [fade(head(saw[int(a * SR):int((a + .8) * SR)], .3)[:int(.62 * SR)], None, .16, .03) for a in np.linspace(.1, max(.2, len(saw) / SR - .8), 4)], -22, .62, .16, keep=True)
+    put('work', 'whet', [fade(eq(head(clean(s(SH, f'workshop - scrape{k}'), .5), .25)[:int(.55 * SR)], hp=700), None, .25, .02) for k in (1, 2, 4, 5)], -27, .7, .2, keep=True)
+    put('work', 'chisel', [lay((norm(ps(head(pick(mh, 10 + i), .3), 5)), 0), (norm(STONE(i)), -4, .002), (norm(GRAINS(200 + i, .22, 26, 1500, 6000, .004)), -14, .05)) for i in range(4)], -18, .45, .2)
+    mud = ss('25-cc0-mud-sfx', 'mud_*'); put('work', 'dig', [lay((norm(GRAINS(220 + i, .34, 130, 500, 3800, .006)), 0), (norm(ps(head(pick(mud, 5 * i), .3), -4)), -4, .05), (norm(ps(head(pick(lo, i), .3), -5)), -7)) for i in range(4)], -20, .7, .3)
+    ru = RUSTLE(); put('work', 'sweep', [fade(eq(ps(pick(ru, i), -2), hp=500), .6, .25, .12) for i in range(4)], -28, .6, .25, keep=True)
+    put('work', 'stone_set', [lay((norm(ps(STONE(i), -5)), 0), (norm(ps(head(pick(lo, i + 2), .3), -3)), -3), (norm(GRAINS(240 + i, .2, 24, 900, 4000, .005)), -13, .04)) for i in range(4)], -17, .55, .25)
+    w = CHAIN(); put('work', 'pulley', [fade(eq(ps(CREAK(a, .9), st), hp=300), None, .2, .05) for a, st in ((.3, 5), (1.4, 7), (.6, 3), (.9, 6))], -25, .9, .2, keep=True)
+    big = [head(s('water-splash-and-sand-footsteps', 'splash1_0')), head(s('water-splash-and-sand-footsteps', 'splash2_0'))]; put('work', 'bucket', [lay((norm(ps(head(pick(CLAP(), i), .3), -5)), 0), (norm(eq(ps(pick(big, i), -2), hp=150, lp=5000)), -5, .10)) for i in range(3)], -20, 1.1, .4)
+    fl = s('waterflow-sound', '*'); put('work', 'ditch', [lay((norm(fade(eq(fl[int(a * SR):int((a + 4.4) * SR)], hp=200, lp=5200, shelf=(2500, -7)), None, 1., 1.)), 0), *[(norm(eq(ps(bub_(k % 2), -3 + 2 * k), lp=3500)), -11, .5 + .62 * k + .2 * a) for k in range(5)]) for a in np.linspace(.2, max(.3, len(fl) / SR - 4.8), 4)], -27, 4.4, 1., keep=True)
+    put('work', 'net_hum', [HUM(i, 5.2, f) for i, f in enumerate((196, 174.6, 220))], -30, 5.2, 1.4, keep=True)
+    wv = WAVES(); put('work', 'under_wave', [lay((norm(eq(ps(pick(wv, i), -5), lp=520)), 0), (norm(modal(62 + 6 * i, [(1, 1, .9), (1.9, .4, .5)], 1.6)), -9, .35)) for i in range(4)], -22, 3.4, 1.2, keep=True)
+    put('work', 'gull', [GULL(i, c, b) for i, (c, b) in enumerate(((1, 900), (3, 860), (4, 940), (2, 820), (5, 900)))], -24, None, .08, keep=True)
 if __name__ == '__main__':
-    G = dict(step=step, foley=foley, swing=swing, impact=impact, guard=guard, water=water, world=world)
+    G = dict(work=work, step=step, foley=foley, swing=swing, impact=impact, guard=guard, water=water, world=world)
     for g in sys.argv[1:] or G: SRC.clear(); G[g](); json.dump(sorted(SRC), open(f'{OUT}/{g}/src.json', 'w')); print(g, REG.get(g))

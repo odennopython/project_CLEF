@@ -6,7 +6,7 @@ S = os.environ.get('SND_WORK', '/tmp/claude-0/s/678062605581/scratchpad/sound');
 def enc(x, out, kbps, ch):
     x = np.asarray(x, np.float32); r = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', '-reservoir', '0', '-write_xing', '0', '-id3v2_version', '0', '-compression_level', '2', '-f', 'mp3', out], input=x.tobytes()); assert r.returncode == 0
     n = os.path.getsize(out); assert n % (kbps * 3) == 0, (out, n); return n
-PACKS = dict(body=['step', 'foley', 'breath'], arms=['swing', 'impact', 'guard'], world=['world', 'water', 'amb'])
+PACKS = dict(body=['step', 'foley', 'breath'], arms=['swing', 'impact', 'guard'], world=['world', 'water', 'amb'], place=['work'])
 def main(only=None):
     os.makedirs(G, exist_ok=True); J = json.load(open(G + '/index.json')) if os.path.exists(G + '/index.json') else dict(packs={}, clips={})
     P = {**PACKS, **{'v_' + d.split('/v_')[1]: ['v_' + d.split('/v_')[1]] for d in glob.glob(S + '/sfx/v_*')}}

@@ -138,7 +138,42 @@ def P_load(K):
     # 荷縄
     for i,(y,w,d,zc) in enumerate(((1.06,.30,.185,-.355),(1.20,.26,.185,-.355),(1.40,.300,.200,-.345),(1.58,.305,.205,-.345),(1.80,.235,.17,-.335),(1.93,.225,.19,-.33))): a=np.linspace(0,2*np.pi,41)[:-1]; rr=1/((np.abs(np.sin(a)/w)**4+np.abs(np.cos(a)/d)**4)**.25); tube(K,f'r{i}','rope',np.stack([np.sin(a)*rr,y+.012*np.sin(a*2+i),zc+np.cos(a)*rr],1)-o,.0075,ONE,nl=25,nc=5,closed=True,hl=420,hc=10,disp=lambda s_,f,u:.0014*np.sin(s_/.011*2*np.pi+f*3))
     for s in(1,-1): bell(K,f'b{s}',at(s*.295,1.30,-.33),.075,ONE,seed=s); tube(K,f'br{s}','rope',np.stack([at(s*.285,1.42,-.33),at(s*.297,1.36,-.33),at(s*.295,1.306,-.33)]),.0028,ONE,nl=3,nc=4,hc=8)
-PROPS=dict(board=P_board,wedgeknife=P_wedgeknife,bow=P_bow,arrow=P_arrow,staff=P_staff,hook=P_hook,log=P_log,mast=P_mast,handbell=P_handbell,pot=P_pot,potb=lambda K:P_pot(K,True),shroud=P_shroud,rock=P_rock,iceblock=P_iceblock,icechest=P_icechest,icearm=P_icearm,load=P_load)
+# ---- 仕事の道具（jobs.js）。握りが原点、先は +Y。提げる物は持ち手が原点で、物は下へ垂れる ----
+def P_hammer(K):
+    """釘を打つ金槌：柄は手の脂で黒く、頭は片口が潰れている"""
+    tubeY(K,'e','wood',[-.075,-.05,.02,.12,.22,.275],[.0135,.0160,.0150,.0125,.0118,.0105],nl=9,nc=8,asp=.78,disp=lambda s_,f,u:.0006*np.sin(f*4+s_*60))
+    sq=lambda a:1/((np.abs(np.cos(a))**6+np.abs(np.sin(a))**6)**(1/6)); lathe(K,'h','steel',[(.0005,.070),(.0150,.070),(.0185,.066),(.0180,.050),(.0150,.034),(.0170,.014),(.0170,-.014),(.0130,-.034),(.0095,-.058),(.0040,-.072),(.0005,-.073)],V(0,.262,0),ONE,nu=17,nv=15,ax=(0,0,1),fr=(0,1,0),mod=lambda a,v,r_,y:r_*(1+(sq(a)-1)*.55),disp=dents(61,.0006,22,seedn=5,etch=[]),rims=())
+def P_nail(K): tubeY(K,'n','steel',[0,.004,.0045,.055,.075],[.0062,.0062,.0024,.0022,.0004],nl=6,nc=4,hc=8)
+def P_spade(K):
+    """墓掘りの踏み鋤：木の刃に鉄の縁"""
+    tubeY(K,'e','wood',[-.62,-.30,.10,.46],[.0165,.0155,.0160,.0190],nl=9,nc=7,disp=lambda s_,f,u:.0008*np.sin(f*3+s_*22)); tube(K,'t','wood',np.array([[-.075,-.625,0],[0,-.632,0],[.075,-.625,0]]),lambda u:.0150+.002*np.cos(u*6.28),ONE,nl=5,nc=7,hc=14)
+    def P(u,v): x=u*2-1; w=np.interp(v,[0,.12,.30,.85,1],[.020,.066,.088,.080,.066]); y=.43+.33*v-.018*x*x*ss(.8,1,v); return np.stack([x*w,y,.020*(x*x)-.012*np.sin(v*np.pi)+.010*(1-v)],-1)
+    sheet(K,'b','wood',P,11,13,ONE,rims=ALL,t=.016,lip=.02,roll={},disp=lambda u,v,S,T_,X:.0010*np.sin(X[...,0]*260)+.0008*fbm(X,40,3,3))
+    def Q(u,v): x=u*2-1; w=np.interp(v,[0,.6,1],[.084,.082,.066]); y=.655+.115*v-.018*x*x*ss(.4,1,v)+.030*x*x*(1-v); return np.stack([x*w*1.03,y,.020*x*x+.011*(1-v**3)-.006],-1)
+    sheet(K,'fe','steel',Q,11,5,ONE,rims=ALL,t=.022,lip=.02,roll={},disp=dents(63,.0008,20,seedn=6,etch=[]))
+def P_bucket(K):
+    """手桶（持ち手の真ん中が原点、桶は下）"""
+    y0=-.46; lathe(K,'o','wood',[(.0005,y0),(.115,y0),(.122,y0+.004),(.146,y0+.225),(.140,y0+.232),(.128,y0+.224),(.108,y0+.018),(.0005,y0+.016)],V(0,0,0),ONE,nu=29,nv=13,mod=lambda a,v,r_,y:r_*(1+.010*np.abs(np.sin(a*8))-.006),disp=lambda u,v,S,T_,X:-.0030*g(((u*16)%1.)-.5,.035)+.0007*np.sin(X[...,1]*20+np.sin(u*50)*6)+.0006*fbm(X,60,2,5),rims=())
+    for i,(y,rr_) in enumerate(((y0+.045,.128),(y0+.175,.143))): a=np.linspace(0,2*np.pi,33)[:-1]; tube(K,f'h{i}','rope',np.stack([np.sin(a)*rr_,y+0*a,np.cos(a)*rr_],1),.0075,ONE,nl=23,nc=5,closed=True,hl=360,hc=10,disp=lambda s_,f,u:.0014*np.sin(s_/.010*2*np.pi+f*3))
+    for s in(1,-1): tube(K,f'm{s}','wood',np.array([[s*.142,y0+.17,0],[s*.147,y0+.26,0],[s*.147,y0+.345,0]]),.017,ONE,nl=5,nc=6,hc=12,asp=.55)
+    tube(K,'tsuru','rope',np.array([[-.147,y0+.325,0],[-.110,-.045,0],[-.045,-.004,0],[0,0,0],[.045,-.004,0],[.110,-.045,0],[.147,y0+.325,0]]),.0085,ONE,nl=17,nc=6,hc=12,disp=lambda s_,f,u:.0016*np.sin(s_/.012*2*np.pi+f*3)); lathe(K,'gr','wood',[(.0005,-.055),(.0135,-.053),(.0155,0),(.0135,.053),(.0005,.055)],V(0,0,0),ONE,nu=11,nv=7,ax=(1,0,0),fr=(0,1,0),rims=())
+def P_lantern(K):
+    """提げ灯（輪が原点、灯は下）：鉄の枠、割れた角の硝子、煤けた笠"""
+    y0=-.33; a=np.linspace(0,2*np.pi,17)[:-1]; tube(K,'wa','steel',np.stack([np.sin(a)*.030,-.030+np.cos(a)*.030,0*a],1),.0040,ONE,nl=15,nc=5,closed=True,hl=120,hc=8,ref=(0,0,1))
+    oc=lambda n_:(lambda a_,v,r_,y:r_/np.cos(((a_+np.pi/n_)%(2*np.pi/n_))-np.pi/n_)); lathe(K,'ka','steel',[(.098,-.140),(.101,-.134),(.066,-.098),(.030,-.078),(.012,-.066),(.0005,-.062)],V(0,0,0),ONE,nu=17,nv=8,mod=oc(6),rims=('v0',),t=.0022,lip=.02,roll=dict(v0=.0022),disp=dents(65,.0010,24,seedn=5,etch=[]))
+    lathe(K,'so','steel',[(.0005,y0),(.074,y0),(.080,y0+.010),(.076,y0+.022),(.050,y0+.026),(.0005,y0+.026)],V(0,0,0),ONE,nu=17,nv=8,mod=oc(6),rims=(),disp=dents(66,.0008,24,seedn=5,etch=[])); lathe(K,'ro','bone',[(.0005,y0+.026),(.019,y0+.026),(.020,y0+.060),(.013,y0+.068),(.0005,y0+.066)],V(0,0,0),ONE,nu=11,nv=7,rims=(),disp=lambda u,v,S,T_,X:.0016*fbm(X,60,2,4))
+    for i in range(6): t=i*np.pi/3; p=V(np.sin(t)*.080,0,np.cos(t)*.080); tube(K,f'p{i}','steel',np.stack([p*.93+V(0,y0+.02,0),p+V(0,y0+.10,0),p*1.05+V(0,-.138,0)]),.0042,ONE,nl=3,nc=4,hc=8,caps=False)
+    for y in(y0+.075,y0+.135): t=np.linspace(0,2*np.pi,7)[:-1]; tube(K,f'r{y:.2f}','steel',np.stack([np.sin(t)*.082,y+0*t,np.cos(t)*.082],1),.0028,ONE,nl=13,nc=4,closed=True,hl=120,hc=8)
+def P_gutknife(K):
+    tubeY(K,'e','wood',[-.060,-.03,.03,.058],[.0125,.0145,.0135,.0115],nl=6,nc=7,asp=.7)
+    def P(u,v): x=u*2-1; w=np.interp(v,[0,.5,.85,1],[.0125,.0145,.0095,.0008]); return np.stack([.0014*(1-np.abs(x))*np.sign(.5)*0+0*x,.055+.165*v,x*w+.004*v*v],-1)
+    sheet(K,'b','steel',P,5,11,ONE,rims=ALL,t=.0026,lip=.004,roll={},disp=lambda u,v,S,T_,X:.0002*fbm(X,90,2,3))
+def P_fish(K):
+    """銀の削げた魚一尾（頭が +Y、腹の真ん中が原点）"""
+    lathe(K,'b','bone',[(.0005,-.150),(.007,-.140),(.012,-.110),(.024,-.060),(.034,0),(.036,.045),(.031,.085),(.020,.120),(.009,.142),(.0005,.146)],V(0,0,0),ONE,nu=17,nv=17,ov=1.,mod=lambda a,v,r_,y:r_*(1-.45*np.abs(np.sin(a))**1.0),disp=lambda u,v,S,T_,X:.0009*np.abs(np.sin(X[...,1]*330+np.cos(u*12.566)*2)*np.sin(u*2*np.pi*14))*(X[...,1]<.075)-.0030*g(X[...,1]-.082,.0035)-.0045*g(np.hypot(X[...,1]-.112,X[...,2]-.006),.0055),rims=())
+    def P(u,v): x=u*2-1; w=.010+.040*v; return np.stack([.002*np.sin(v*9+x*3),-.140-.055*v-.020*np.abs(x)*v,x*w],-1)
+    sheet(K,'t','bone',P,7,4,ONE,rims=ALL,t=.0016,lip=.003,roll={},disp=lambda u,v,S,T_,X:.0008*np.sin((u*2-1)*42))
+PROPS=dict(board=P_board,wedgeknife=P_wedgeknife,bow=P_bow,arrow=P_arrow,staff=P_staff,hook=P_hook,log=P_log,mast=P_mast,handbell=P_handbell,pot=P_pot,potb=lambda K:P_pot(K,True),shroud=P_shroud,rock=P_rock,iceblock=P_iceblock,icechest=P_icechest,icearm=P_icearm,load=P_load,hammer=P_hammer,nail=P_nail,spade=P_spade,bucket=P_bucket,lantern=P_lantern,gutknife=P_gutknife,fish=P_fish)
 CFG=dict(rust=.72,tarn=.8,water=-9.,wet=.4,salt=.05,saltk=.4)
 def load_all():
     K=Kit(base.rig()); 

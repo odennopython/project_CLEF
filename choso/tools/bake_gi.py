@@ -11,6 +11,8 @@ def lin(c): c=np.asarray(c)/255.; return np.where(c<.04045,c/12.92,((c+.055)/1.0
 def tex(n):
     p=f'{ROOT}/game/assets/tex/{n}_c.webp'
     return lin(np.asarray(Image.open(p).convert('RGB').resize((32,32)))).mean((0,1)) if os.path.exists(p) else np.array([.18,.17,.15])
+def zoom_box(b):
+    from scipy.ndimage import binary_dilation; return binary_dilation(b,iterations=4)
 def geo():
     out={}
     for f in('env','kit'):
@@ -26,10 +28,14 @@ def geo():
             if e['o']+e['v']*sz+e['i']*2>len(b): continue
             P=np.frombuffer(b,'<f4',e['v']*3,e['o']).reshape(-1,3); I=np.frombuffer(b,'<u2',e['i'],e['o']+e['v']*sz).reshape(-1,3); out[k]=(P,I,e)
     return out
-def run(h,shade,reg,builds,mats,log=print):
+def run(h,shade,reg,builds,mats,log=print,rect=None):
+    """rect=(x0,z0,x1,z1) なら、前回の結果 build/gi_last.npy のうち、その四角（＋24m）だけを焼き直す"""
+    last=f'{ROOT}/build/gi_last.npy'; prev=np.load(last).astype(np.float32) if rect and os.path.exists(last) else None
+    if rect and prev is None: log('前回の照り返しが無いので、全部を焼く'); rect=None
     G=geo(); ta={}; t0=time.time(); al={k:tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark'])
     src=open(HERE+'/gi.c','rb').read(); key=hashlib.md5(src+open(__file__,'rb').read()+h[::3,::3].round(2).tobytes()+repr([(v[0],*np.round(v[1:8],2)) for v in builds]).encode()+repr(sorted((k,len(v[1])) for k,v in G.items())).encode()).hexdigest()[:12]; cache=f'{ROOT}/build/gi_{key}.npz'
-    if os.path.exists(cache): log('照り返し（保存済み）'); return np.load(cache)['g']
+    if os.path.exists(cache):
+        log('照り返し（保存済み）'); g=np.load(cache)['g']; np.save(last,g.astype(np.float16)); return g
     so=f'{ROOT}/build/gi_{hashlib.md5(src).hexdigest()[:8]}.so'
     if not os.path.exists(so): subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',so,HERE+'/gi.c','-lpthread','-lm'])
     SL={}
@@ -42,7 +48,7 @@ def run(h,shade,reg,builds,mats,log=print):
         SL[m]=(P,I,e,c); return SL[m]
     T=[];C=[]; near=np.zeros((M,M),bool)
     for m,x,y,z,a,s,rx,rz in [v[:8] for v in builds]:
-        if m not in G: continue
+        if m not in G or (rect and not(rect[0]-280<x<rect[2]+280 and rect[1]-280<z<rect[3]+280)): continue
         P,I,e,c0=slim(m); r=np.linalg.norm(P,axis=1).max()*s
         if r<1.5: continue
         W=(Rotation.from_euler('YXZ',[a,rx,rz]).as_matrix().astype(np.float32)@(P.T*s)).T+np.array([x,y,z],np.float32); T.append(W[I].reshape(-1,9)); C.append(c0); k=int(r/4)+4; i,j=int(round((x+H0)/4)),int(round((z+H0)/4)); near[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
@@ -52,16 +58,20 @@ def run(h,shade,reg,builds,mats,log=print):
     hc=np.ascontiguousarray(h,np.float32); sc=np.ascontiguousarray(shade,np.float32); lib=ctypes.CDLL(so); fp=lambda a:a.ctypes.data_as(ctypes.c_void_p)
     def shoot(P,rays):
         P=np.ascontiguousarray(P,np.float32); O=np.zeros((len(P),11),np.float32); lib.gi(fp(hc),fp(sc),fp(al8),fp(T),fp(C),len(T),fp(SUN),fp(ES),fp(LK),fp(P),len(P),rays,2,fp(O)); return O
-    h4=h[::2,::2]; land=h4>-5.; low=h4<-30; res=np.zeros((2,M,M,10),np.float32); jj,ii=np.mgrid[:M,:M]
+    h4=h[::2,::2]; land=h4>-5.; low=h4<-30; res=np.zeros((2,M,M,10),np.float32); jj,ii=np.mgrid[:M,:M]; box=np.ones((M,M),bool)
+    if rect: box=(ii*4-H0>rect[0]-24)&(ii*4-H0<rect[2]+24)&(jj*4-H0>rect[1]-24)&(jj*4-H0<rect[3]+24); near&=box
     for L,dy in enumerate((1.2,9.)):
         f=np.zeros((M,M,11),np.float32); f[...,0]=.5; f[...,2]=.75
-        c=np.zeros((M,M),bool); c[::2,::2]=1; c&=(land|low); j,i=np.nonzero(c); f[j,i]=shoot(np.stack([i*4.-H0,h4[j,i]+dy,j*4.-H0],-1),64); q=f[::2,::2]; f=np.stack([zoom(q[...,k],(M/q.shape[0],M/q.shape[1]),order=1,grid_mode=False) for k in range(11)],-1)
+        c=np.zeros((M,M),bool); c[::2,::2]=1; c&=(land|low)&(box if not rect else zoom_box(box)); j,i=np.nonzero(c); f[j,i]=shoot(np.stack([i*4.-H0,h4[j,i]+dy,j*4.-H0],-1),64); q=f[::2,::2]; f=np.stack([zoom(q[...,k],(M/q.shape[0],M/q.shape[1]),order=1,grid_mode=False) for k in range(11)],-1)
         nr=near&(land|low); j,i=np.nonzero(nr); f[j,i]=shoot(np.stack([i*4.-H0,h4[j,i]+dy,j*4.-H0],-1),96); log('段',L,'点',int(c.sum())+len(j),'%.1fs'%(time.time()-t0))
         bad=nr&(f[...,10]>.18)
         if bad.any(): _,(a,b)=distance_transform_edt(bad,return_indices=True); f[bad]=f[a,b][bad]
         for k in range(10): b=gaussian_filter(f[...,k],.6); b2=gaussian_filter(f[...,k],1.3); f[...,k]=np.where(near,b,b2)
         res[L]=f[...,:10]
-    np.savez_compressed(cache,g=res.astype(np.float16)); log('照り返し %.0fs'%(time.time()-t0)); return res
+        if rect: w=np.clip(gaussian_filter(box.astype(np.float32),1.5)*1.0,0,1)[...,None]*box[...,None]; res[L]=prev[L]*(1-w)+res[L]*w
+    np.save(last,res.astype(np.float16))
+    if not rect: np.savez_compressed(cache,g=res.astype(np.float16))
+    log('照り返し %.0fs'%(time.time()-t0)); return res
 def pack(g):
     """6枚の RGBA8（段ごとに3枚）：A=空の見え方(平均,向きx,向きy,向きz) B=照り返しの平均RGB＋上下 C=照り返しの向きx,z"""
     g=g.astype(np.float32); out=[]; u8=lambda x:np.clip(np.round(x*255),0,255).astype(np.uint8)

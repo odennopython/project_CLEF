@@ -96,10 +96,10 @@ def spline(P,ds=4.):
         a,b,c,d=Q[i-1:i+3]; n=max(2,int(np.hypot(*(c-b))/ds)); t=np.linspace(0,1,n,endpoint=False)[:,None]; out.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
     return np.vstack(out+[P[-1:]])
 def at(f,p): return map_coordinates(f,[(p[:,1]+H)/ST,(p[:,0]+H)/ST],order=1,mode='nearest')
-def carve(P,w,floor=False,maxs=.17,tidal=None):
+def carve(P,w,floor=False,maxs=.17,tidal=None,sway=1.):
     global h,path
     p=spline(P); n=len(p); t=np.arange(n)/max(1,n-1)
-    an=np.clip(np.sin(np.pi*t)*6,0,1); p[:,0]+=an*(16*np.sin(np.arange(n)*.071)+9*np.sin(np.arange(n)*.19+1)); p[:,1]+=an*(16*np.cos(np.arange(n)*.063+.5)+9*np.sin(np.arange(n)*.17))
+    an=sway*np.clip(np.sin(np.pi*t)*6,0,1); p[:,0]+=an*(16*np.sin(np.arange(n)*.071)+9*np.sin(np.arange(n)*.19+1)); p[:,1]+=an*(16*np.cos(np.arange(n)*.063+.5)+9*np.sin(np.arange(n)*.17))
     y=gaussian_filter(at(gaussian_filter(h,3),p),6,mode='nearest'); 
     if tidal is not None: y=np.full(n,float(tidal))
     elif not floor: y=np.maximum(y,3.4)
@@ -124,7 +124,7 @@ sites=[]; import glob
 for f in sorted(glob.glob(ROOT+'/design/regions/*.json')):
     g=json.load(open(f))
     for r in g.get('paths',[]): 
-        p,y=carve(r['p'],r.get('w',2.2),r.get('floor',False),r.get('slope',.22)); prof_out[r['id']]=np.c_[p,y].round(1)[::4].tolist()
+        p,y=carve(r['p'],r.get('w',2.2),r.get('floor',False),r.get('slope',.22),sway=float(r.get('sway',1))); prof_out[r['id']]=np.c_[p,y].round(1)[::4].tolist()
     for s in g.get('sites',[]):
         for q in s.get('ground',[]): pad(s['x']+q.get('x',0),s['z']+q.get('z',0),q.get('r',12),None if q.get('y') is None else (q['y'] if q.get('abs') else float(at(h,np.array([[s['x'],s['z']]]))[0])+q['y']),q.get('e'),q.get('rect'),q.get('a',0.))
         sites.append((s['x'],s['z'],s.get('kind',''),g['id']))

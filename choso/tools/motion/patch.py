@@ -9,6 +9,8 @@ new = "const run = d && IN.run && P.stm > 0; if (run) { P.stm -= 11 * dt; P.stW 
 s = s[:i] + new + s[j:]
 # 受けた時に相手の方へ瞬時に向き直らない（向きは体の反応で見せる）
 sub("P.kb = Math.atan2(d.x, d.z);", "P.kb = Math.atan2(d.x, d.z); P.hurtPs = ps;"); sub("P.face = P.kb + Math.PI; P.play(ps >= 60 ? 'down' : 'hurt');", "if (ps >= 60) P.face = P.kb + Math.PI; P.play(ps >= 60 ? 'down' : 'hurt');")
+# 直前の技の踏み込みの倍率が残り、近い敵を斬った後の前転が3.9mから0.2mに縮んでいた
+sub("if (d) { P.face = d.a; P.play('roll');", "P.mk = 1; if (d) { P.face = d.a; P.play('roll');")
 # 走りからの一撃と、前転からの突き上げ
 sub("const n = P.c?.next && P.t < P.c.len ? P.c.next : 'l1';", "const n = P.c === M.roll || P.c === M.back ? 'rl' : !P.c && (P.sp ?? 0) > 5 ? 'ra' : P.c?.next && P.t < P.c.len ? P.c.next : 'l1';")
 sub("P.onStep = steps(1); P.stW = 0; }", "P.onStep = steps(1); P.stW = 0; P.mo = motion(P, { ground: (x, z, y) => W.ground(x, z, y), water: wetAt, lock: () => lock, hp: () => P.hp / maxHp() }); }")

@@ -55,7 +55,7 @@ def canine(s, k=1., L_=.155, brow=1., wd=1., ear=(.085, .036), jawopen=.0, thin=
     for sd in (1, -1): F_((sd * .036 * wd, -.006, .060), (.026, .034, .044), .02); F_((sd * .024, .044 * brow, .072), (.017, .012, .024), .012)
     m0, m1 = H + A(0, .006, .085) * k, H + A(0, -.010, .10 + L_) * k; hg.add(p, lambda q: smin(rcone(q, m0, m1, .036 * k * (1 - thin * .3), .0215 * k, .84, (0, 1, 0)), rcone(q, m0 + A(0, .012, .0) * k, m1 + A(0, .008, -.01) * k, .017 * k, .0125 * k), .014 * k), *bb(m0, m1, r=.06 * k), k=.026 * k); ns = hg.part('nose', NOSE, ['head']); hg.add(ns, lambda q: ell(q, m1 + A(0, .0075, .008) * k, A(.0165, .0125, .013) * k), *bb(m1, r=.05), k=.004); [hg.cut(lambda q: ell(q, m1 + A(sd * .0075, .0065, .020) * k, A(.0042, .0036, .008) * k), *bb(m1, r=.05)) for sd in (1, -1)]
     # 眼：窪みに濁った玉
-    for sd in (1, -1): e = H + A(sd * .0375 * wd, .026, .083) * k; hg.cut(lambda q: ell(q, e + A(sd * .004, 0, .004) * k, A(.013, .0095, .013) * k), *bb(e, r=.03)); ey = hg.part('eye', EYEM, ['head']); hg.add(ey, lambda q: L(q[0] - e[0] + sd * .005 * k, q[1] - e[1], q[2] - e[2] + .002) - .0092 * k, *bb(e, r=.03))
+    for sd in (1, -1): e = H + A(sd * .0375 * wd, .026, .083) * k; hg.cut(lambda q: ell(q, e + A(sd * .004, 0, .004) * k, A(.013, .0095, .013) * k), *bb(e, r=.03)); ey = hg.part('eye', EYEM, ['head']); hg.add(ey, lambda q: L(q[0] - e[0] + sd * .005 * k, q[1] - e[1], q[2] - e[2] + .002) - .0108 * k, *bb(e, r=.03))
     # 上の歯と、下顎
     tt = hg.part('teeth', TOOTH, ['head']); y0 = -.026
     for sd in (1, -1):

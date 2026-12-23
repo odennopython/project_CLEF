@@ -19,7 +19,7 @@ inbox=lambda x,z: np.ones(len(np.atleast_1d(x)),bool) if BOX is None else (np.at
 GATE={'road8_empty':('道：8m以内が空の割合',.15,-1),'road20_med':('道：20m以内の物 中央',12,1),'road20_empty':('道：20m以内が空の割合',.02,-1),'road40_kinds':('道：40m以内の種類 中央',12,1),'gap_med':('道：次の出来事まで 中央m',30,-1),'gap_max':('道：次の出来事まで 最大m',80,-1),
  'field20_empty':('★野：20m以内が空の割合',.02,-1),'field40_kinds':('★野：40m以内の種類 中央',12,1),'floor8_empty':('★上の階：8m以内が空の割合',.15,-1),'room_empty':('★屋内：4m以内が3つ未満の割合',.15,-1),
  'site_parts_p10':('拠点の部品 少ない方から10%',30,1),'site_parts_med':('拠点の部品 中央',60,1),'site_kinds_med':('拠点の中の種類 中央',14,1),'kinds':('地方の部品の種類',160,1),'own_kinds':('地方の固有の種類',40,1),'dup':('同じ置き方の使い回し',.02,-1),'mono':('一望で同じ物が並びすぎる地点',.05,-1),
- 'vig_bad':('★数えられない場面の割合',.02,-1),'vig_copy':('★焼き直しの場面（文か置き方）',0,-1),'tone':('★隣り合う場面が同じ調子の割合',.05,-1),'loose':('★場面に属さない部品の割合',.02,-1)}
+ 'vig_bad':('★数えられない場面の割合',.02,-1),'vig_copy':('★焼き直しの場面（文か置き方）',0,-1),'vig_unseen':('★文の物が置かれていない場面の割合',.02,-1),'tone':('★隣り合う場面が同じ調子の割合',.05,-1),'loose':('★場面に属さない部品の割合',.02,-1)}
 WHOLE={'kinds','own_kinds'}; OPT={'floor8_empty','room_empty'}   # 地方全体でしか意味の無い項目／上の階や屋内が無い区画では測らない項目
 ROW=re.compile(r'^(wall|citywall|ice_wall|fence|rail|barricade|pier|pew|torch|grave|column|pillar|plank|chain_post|lantern_post|stub|rope_post|post|stake|pole|boardwalk|jetty|stairs|bridge|curb|hedge|net_rack)')
 fam=lambda m: re.sub(r'(@far|_ruin)$','',re.sub(r'(_?[0-9]+|_[a-d])$','',{'walla':'wall','wallb':'wall','wallc':'wall','archb':'arch'}.get(m,m)))
@@ -79,6 +79,10 @@ fi,fc=np.unique(P['f'],return_inverse=True); rr=np.where(P['row'].astype(bool),n
 k_=fc[pr[:,0]]==fc[pr[:,1]]; pr=pr[k_]; d_=np.hypot(P['x'][pr[:,0]]-P['x'][pr[:,1]],P['z'][pr[:,0]]-P['z'][pr[:,1]]); pr=pr[(d_<=rr[pr[:,0]]+rr[pr[:,1]])&(np.abs(P['y'][pr[:,0]]-P['y'][pr[:,1]])<3)]
 mi,mc=np.unique(P['m'],return_inverse=True); tid=sparse.csgraph.connected_components(sparse.coo_matrix((np.ones(len(pr)),(pr[:,0],pr[:,1])),(n,n)),directed=False)[1]
 # ---------- 場面の検め
+# 文に出る物が、その場面に本当に置いてあるか。左の語が文にあれば、右の部品が場面に要る（部品がまだ世界に無い語は、作るまで満たせない）
+NEED=[(r'棺|柩',r'coffin'),(r'墓|塚',r'grave|cairn|coffin'),(r'骨|髑髏',r'bones|whale|skull'),(r'舟|船|筏',r'boat|hulk|wreck|ship|raft'),(r'櫂|艪|竿',r'oar|paddle|pole|rod'),(r'帆',r'sail|banner|tent|ship'),(r'錨',r'anchor'),(r'鎖',r'chain'),(r'鐘',r'bell|belfry'),(r'旗|幟',r'banner|flag'),(r'網',r'net'),(r'椅子|腰掛け|長椅子|寝床|寝台',r'pew|bed|chair|stool|bench|tent|log|slab|stump'),(r'荷車|車輪|片輪|駕籠|輿',r'cart|wheel|litter|palanquin'),(r'箱|樽|桶|壺|甕|籠',r'crate|barrel|pot|jar|basket|bucket|bin'),(r'灯|燭|蝋|松明|篝',r'torch|lantern|candle|campfire|lamp|brazier'),(r'焚き火|竈|炉|灰',r'campfire|crucible|foundry|stove|kiln|ash'),(r'梯子|石段|階段',r'ladder|stairs|ledge'),(r'井戸',r'well'),(r'扉|戸口|戸板|門',r'door|gate|arch'),(r'像|地蔵',r'statue|figure'),(r'柱|杭|支柱',r'pier|column|stub|post|pillar|pole|stake|log|stump'),(r'鍬|鋤|鑿|槌|鎌|鋸|斧|刃物|道具',r'tool|axe|hammer|chisel|saw|spade|anvil|shovel|sickle'),(r'剣|槍|矢|弓|盾|鎧|兜',r'sword|spear|arrow|bow|shield|armor|helm|axe'),(r'靴|草履|草鞋|手袋|釦|服|衣|着物|帯|袖|布',r'cloth|shoe|glove|rag|banner|garment|laundry|sail|tent'),(r'椀|皿|匙|鍋|釜|杯|茶碗',r'bowl|plate|spoon|cup|kettle|dish|cookpot'),(r'手紙|帳面|紙|札|書物',r'letter|book|paper|tag|ledger|sign|plaque|fuda'),(r'楽器|笛|太鼓|琴|弦',r'instrument|flute|drum|harp'),(r'足跡|手形|足形|手の跡|歯形|擦り?れ?た?跡|轍',r'footprint|print|track|decal|rut|scuff'),(r'縄|綱|紐|結び目',r'rope|cord|net|chain_post|bell_rope'),(r'玩具|人形|独楽',r'toy|doll'),(r'髪の毛|結い髪|血の|血痕',r'hair|blood|stain'),(r'貝|珊瑚|海藻|藻',r'coral|shell|kelp|weed'),(r'花束|供え花|苗',r'flower|plant|sprout|herb'),(r'瓦|屋根',r'roof|house|hut|tile'),(r'瓶|硝子',r'bottle|glass')]
+def unseen(v):
+    t=v['line']; k=' '.join(sorted({P['m'][i] for i in v['P']})); w=[(re.search(a,t).group(0),bool(re.search(b,k))) for a,b in NEED if re.search(a,t)]; no=[x for x,o in w if not o]; return no if w and len(no)*2>=len(w) else []
 norm=lambda t: re.sub(r'[\s、。・「」『』（）()0-9０-９一二三四五六七八九十]','',t); grams=lambda t,k: {t[i:i+k] for i in range(len(t)-k+1)}
 def sim_pairs(S,th,mn):   # 集合どうしの似かた（重なり÷和）が th 以上の組。疎行列で全部の組を調べる
     vo={}; I=[];J=[]
@@ -199,7 +203,7 @@ for r in ONLY:
         if BOX is None: o.update(kinds=len(k_),own_kinds=len(k_-oth))
     o['loose']=float((P['v'][mk].astype(int)<0).mean()) if mk.any() else 1.; o['parts']=int(mk.sum()); o['counted']=int((mk&cnt).sum()); o['vigs']=len(mv)
     if mv:
-        o['vig_bad']=float(np.mean([bool(V[i]['bad']) for i in mv])); o['vig_copy']=float(sum(i in COPY for i in mv)); g=[i for i in mv if V[i]['ok']]; t2=[]
+        o['vig_bad']=float(np.mean([bool(V[i]['bad']) for i in mv])); o['vig_copy']=float(sum(i in COPY for i in mv)); us=[(V[i]['s']+'/'+V[i]['id'],unseen(V[i])) for i in mv]; o['vig_unseen']=float(np.mean([bool(u) for _,u in us])); o['unseen']=[[a,'・'.join(u)] for a,u in us if u]; o['unseen_words']=collections.Counter(x for _,u in us for x in u).most_common(24); g=[i for i in mv if V[i]['ok']]; t2=[]
         for i,j in (cKDTree([(V[i]['x'],V[i]['z']) for i in g]).query_pairs(25) if len(g)>1 else []):
             a_,b_=[collections.Counter(P['f'][q] for q in V[g[k]]['ok']) for k in(i,j)]; cs=sum(a_[f]*b_[f] for f in a_)/math.sqrt(sum(v*v for v in a_.values())*sum(v*v for v in b_.values())); hh=[max(P['top'][q]-P['y'][q] for q in V[g[k]]['ok']) for k in(i,j)]; ta=[max(V[g[k]]['ok'],key=lambda q:P['top'][q]-P['y'][q]) for k in(i,j)]; t2.append(cs>.7 or P['f'][ta[0]]==P['f'][ta[1]] and abs(hh[0]-hh[1])<.2*max(hh))
         o['tone']=float(np.mean(t2)) if t2 else 0.
@@ -239,8 +243,10 @@ for r in ONLY:
     o=res[r]; out+=[f"- **{nmr[r]}**　道でいちばん薄い地点：{o.get('worst','道が無い（paths を書く）')}　野でいちばん広い空き（x, z, 物までm）：{o.get('hole','なし')}　部品の少ない拠点：{'・'.join(o.get('thin',[])) or '拠点なし'}"]
 B_=[(v,i) for i,v in enumerate(V) if v['bad'] and v['r'] in ONLY and inbox(v['x'],v['z'])[0]]
 if B_: out+=['','## 数えられない場面','','| 地方 | 拠点/場面 | 理由 |','|---|---|---|']+[f"| {nmr[v['r']]} | {v['s']}/{v['id']} | {'、'.join(v['bad'])} |" for v,_ in B_[:80]]+([f'ほか {len(B_)-80} 件'] if len(B_)>80 else [])
+for r in ONLY:
+    if res[r].get('unseen'): out+=['',f"## 文にあって、置かれていない物（{nmr[r]}　{len(res[r]['unseen'])}場面）",'','多い順：'+'、'.join(f'{a} {b}' for a,b in res[r]['unseen_words']),'','| 場面 | 無い物 |','|---|---|']+[f'| {a} | {b} |' for a,b in res[r]['unseen'][:60]]
 name='build/walk_density'+('_'+(bk['id'] if bk else 'box') if BOX else ''); os.makedirs('build',exist_ok=True); open(name+'.md','w').write('\n'.join(out)+'\n'); print('\n'.join(out[:60]))
-rows=[dict(m=str(P['m'][i]),f=str(P['f'][i]),x=round(float(P['x'][i]),2),z=round(float(P['z'][i]),2),y=round(float(P['y'][i]),2),top=round(float(P['top'][i]),2),w=round(float(P['w'][i]),2),tide=int(P['tide'][i]),ok=bool(cnt[i]),s=str(P['s'][i])) for i in np.where(inbox(P['x'],P['z']) if BOX else np.isin(P['r'],ONLY))[0]]
+rows=[dict(m=str(P['m'][i]),f=str(P['f'][i]),x=round(float(P['x'][i]),2),z=round(float(P['z'][i]),2),y=round(float(P['y'][i]),2),top=round(float(P['top'][i]),2),w=round(float(P['w'][i]),2),g=round(float(at(H,P['x'][i],P['z'][i])[0]),2),tide=int(P['tide'][i]),ok=bool(cnt[i]),s=str(P['s'][i])) for i in np.where(inbox(P['x'],P['z']) if BOX else np.isin(P['r'],ONLY))[0]]
 json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M'),box=BOX,res=res,fails=fails,gate={k:v[1] for k,v in GATE.items()},parts=rows if BOX else []),open(name+'.json','w'),ensure_ascii=False)
 if '--log' in A:
     p='design/density_log.json'; h=ld(p,[]); h.append(dict(at=time.strftime('%Y-%m-%dT%H:%M'),box=BOX,block=bk['id'] if bk else None,rule=2,**{r:{k:v for k,v in o.items() if k in GATE} for r,o in res.items()})); json.dump(h,open(p,'w'),ensure_ascii=False,indent=0)

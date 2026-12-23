@@ -18,7 +18,7 @@ def cap(src, keys, mv=(), face=(0, .3), yaw0=0, floor=1, dist=None, post=None, b
     if center: h[:, [0, 2]] -= np.linspace(0, 1, n)[:, None] * (h[-1, [0, 2]] - h[0, [0, 2]]) * 0
     if shift: h[:, 2] += -h[-1, 2] + curve(shift, t)[:, 0]
     if hz is not None: h[:, 2] = curve(hz, t)[:, 0]
-    if floor: lw = gf(lowest(r, h), 1.6, mode='nearest'); h[:, 1] -= lw * (floor if np.isscalar(floor) else curve(floor, t)[:, 0]) - lift
+    if floor: lw = gf(lowest(r, h), 1.6, mode='nearest'); h[:, 1] -= lw * (floor if np.isscalar(floor) else curve(floor, t)[:, 0]) - (lift if np.isscalar(lift) else -curve(lift, t)[:, 0])
     if blade:  # 刃の向き：胸から見た向き [(秒,(x,y,z))]。手首は前腕に沿わせる
         B = dirs(blade, t); P = fk(r, h); k = BI['handR']
         for i in range(n): lo = P[i, k] - P[i, BI['foreR']]; r[i, k] = basis(r[i, 2] @ B[i], lo / np.linalg.norm(lo)) @ RH['R']
@@ -29,13 +29,18 @@ def cap(src, keys, mv=(), face=(0, .3), yaw0=0, floor=1, dist=None, post=None, b
         for b in range(21): qa = R.from_matrix(La[:, b]); La[:, b] = (qa * R.from_rotvec((qa.inv() * R.from_matrix(Lg[b])).as_rotvec() * u[:, None])).as_matrix()
         r = world(La); h = h * (1 - u[:, None]) + (g['hip'][0] + np.array([0, 0, path[-1]])) * u[:, None]
     wh = h.copy(); h = h.copy(); h[:, 2] -= path; return {'rot': r, 'hip': h, 'whip': wh, 'C': np.zeros((n, 2), bool), 'fps': FPS, 't': t, 'path': path}
+def mix(a, b, t0, t1, lift):  # a から b へ移し、床に合わせ直す
+    n = len(b['t']); t = b['t']; m = min(n, len(a['t'])); u = np.clip((t - t0) / (t1 - t0), 0, 1); u = u * u * (3 - 2 * u); La, Lb = local(b['rot']), local(a['rot'][np.minimum(np.arange(n), m - 1)]); wa = a['whip'][np.minimum(np.arange(n), m - 1)]
+    for k in range(21): qa = R.from_matrix(Lb[:, k]); La[:, k] = (qa * R.from_rotvec((qa.inv() * R.from_matrix(La[:, k])).as_rotvec() * u[:, None])).as_matrix()
+    r = world(La); h = wa * (1 - u[:, None]) + b['whip'] * u[:, None]; h[:, 1] += curve(lift, t)[:, 0] - gf(lowest(r, h), 1.6, mode='nearest'); wh = h.copy(); h = h.copy(); h[:, 2] -= b['path']; return {**b, 'rot': r, 'hip': h, 'whip': wh}
 TUCK = [(0, (-.25, -.10, 1)), (.10, (-.55, -.55, .55)), (.42, (-.55, -.60, .45)), (.66, (-.15, .10, 1))]
 CAPS = {}
 CAPS['rollR'] = lambda: CAPS['roll'](True)
 CAPS['roll'] = lambda m=False: cap('128_11', [(0, .46), (.10, .72), (.22, .95), (.34, 1.18), (.46, 1.42), (.56, 1.66), (.66, 1.86)], mv=[(0, .50, 3.9)], face=(.4, 1.0), dist=3.75, floor=1, tail=(.50, .66), mirror_=m)
 OUTB = (-.80, -.30, .50)
 # 吹き飛び：背から落ち、勢いのまま後ろへ肩で返って膝立ちから起きる（前転を逆に回した物。人の後ろ受け身は前転の時間を返した動きに近い）
-CAPS['down'] = lambda: cap('128_11', [(0, 1.62), (.12, 1.52), (.30, 1.32), (.42, 1.16), (.58, .98), (.74, .78), (.90, .60), (1.05, .46), (1.55, .30)], tail=(1.0, 1.5), mv=[(0, .40, -2.6)], face=(.4, 1.0), hz=[(0, 0), (.12, -.45), (.30, -1.65), (.42, -2.22), (.58, -2.62), (.74, -2.86), (.90, -2.84), (1.08, -2.66), (1.55, -2.6)], floor=[(0, 1), (.10, .55), (.22, .55), (.34, 1), (1.55, 1)])
+HZ = [(0, 0), (.12, -.45), (.30, -1.65), (.42, -2.22), (.58, -2.62), (.74, -2.86), (.90, -2.84), (1.08, -2.66), (1.55, -2.6)]
+CAPS['down'] = lambda: mix(cap('90_18', [(0, .58), (.10, .74), (.30, 1.00), (.55, 1.20)], face=(1.3, .6), yaw0=np.pi, hz=HZ), cap('128_11', [(0, 1.62), (.12, 1.52), (.30, 1.32), (.42, 1.16), (.58, .98), (.74, .78), (.90, .60), (1.05, .46), (1.55, .30)], tail=(1.0, 1.5), mv=[(0, .40, -2.6)], face=(.4, 1.0), hz=[(0, 0), (.12, -.45), (.30, -1.65), (.42, -2.22), (.58, -2.62), (.74, -2.86), (.90, -2.84), (1.08, -2.66), (1.55, -2.6)], lift=[(0, 0), (.13, .20), (.24, .20), (.37, 0), (1.55, 0)]), .27, .43, [(0, 0), (.13, .26), (.24, .22), (.38, 0), (1.55, 0)])
 # 死に方：前へ崩れる（うつ伏せから起きる動作の逆）、後ろへ倒れる、膝から座り込んで倒れる
 CAPS['dieF'] = lambda: cap('140_01', [(0, 4.35), (.22, 4.05), (.55, 3.45), (.95, 2.75), (1.35, 2.05), (1.70, 1.45), (2.05, .60)], face=(4.0, 1.6))
 CAPS['dieB'] = lambda: cap('90_18', [(0, .50), (.14, .66), (.34, .84), (.55, 1.02), (.78, 1.22), (1.05, 1.50), (1.6, 2.2)], face=(1.3, .6), yaw0=np.pi)

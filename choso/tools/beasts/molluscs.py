@@ -54,13 +54,13 @@ def sumi():
     return s.out(paint, 24000, 1536, dict(use=[0, 7, 1, 6], stance=.55), dict(head='hoodb'))
 def chamberknight():
     """鎧鸚鵡。背丈ほどの巻き殻（縞・欠けた縁・フジツボ）を背負い、頭巾の下に針穴の大きな眼。腕は十二本、殻の口から垂れる"""
-    s = M_((-.50, .10, -1.05), (.50, 2.02, .55), .0098); g = s.g; J, T, par = s.J, s.T, s.par; J['body'] = (0, .70, .06); T['body'] = (0, 1.1, -.2); J['shell'] = (0, .82, .0); T['shell'] = (0, 1.7, -.3); par['shell'] = 'body'; C = A(0, 1.26, -.26); sp = g.part('shellp', 'nacre', ['shell']); GR = .1765; R0 = .66
+    s = M_((-.50, .10, -1.05), (.50, 2.02, .55), .0098); g = s.g; J, T, par = s.J, s.T, s.par; J['body'] = (0, .70, .06); T['body'] = (0, 1.1, -.2); J['shell'] = (0, .82, .0); T['shell'] = (0, 1.7, -.3); par['shell'] = 'body'; C = A(0, 1.34, -.34); sp = g.part('shellp', 'nacre', ['shell']); GR = .1765; R0 = .80
     def spiral(q): # 対数らせん：口は前下、巻きは後ろへ
         y, z = q[1] - C[1], q[2] - C[2]; r = np.hypot(y, z); th = np.arctan2(z, -y); d = np.full_like(r, 9.)
         for k in range(-1, 3):
             ph = th + 2 * pi * k; ro = R0 * np.exp(GR * (ph - .30)); ri = ro * np.exp(-GR * 2 * pi) * .985; cen = (ro + ri) / 2; hw = np.maximum((ro - ri) / 2, .004); ok = (ph < .82) & (ph > -10.2); w = hw * 1.18; e = (np.sqrt(((r - cen) / hw) ** 2 + (q[0] / w) ** 2) - 1) * np.minimum(hw, w); rib = .0035 * np.sin(ph * 46) * ss(.02, .1, hw); d = np.minimum(d, np.where(ok, e - rib, 9.))
         return d * .85
-    g.add(sp, spiral, (-.48, .45, -1.03), (.48, 2.0, .52))
+    g.add(sp, spiral, (-.49, .45, -1.04), (.49, 2.01, .52))
     hg = g.sub((0, .68, .22), r=.42, h=.0078); hg.dens = 1.3; me = hg.part('mantle', MEAT, ['body']); hg.add(me, lambda q: ell(q, (0, .70, .10), (.235, .24, .32)) - .010 * noise(q, 7), (-.32, .38, -.30), (.32, 1.02, .50)); hg.add(hg.part('hood', 'hoodm', ['body', 'shell']), lambda q: np.maximum(ell(q, (0, .90, .14), (.262, .235, .330)) - .012 * np.sin(np.abs(q[0]) * 34 + q[2] * 12) - .010 * noise(q, 9), .78 - q[1]), (-.36, .60, -.28), (.36, 1.18, .52), k=.02); s.eyes = [(A(sd * .212, .640, .205), nrm(A(sd * 1, .10, .42)), .070) for sd in (1, -1)]
     for c, d, r in s.eyes: M = axes((0, 1, 0), -d); hg.add(me, lambda q: L(*[q[i] - (c - d * r * .5)[i] for i in range(3)]) - r * 1.12, *bb(c, r=r * 2), k=.03); hg.add(hg.part('eyeb', EYEB, ['body']), lambda q: L(*[q[i] - (c - d * r * .28)[i] for i in range(3)]) - r * 1.02, *bb(c, r=r * 1.8)); hg.cut(lambda q: (lambda z: np.minimum(ell(z, (0, 0, r * .8), (r * .16, r * .16, r)), box(z, (0, -r * .5, r * .8), (r * .035, r * .5, r), .004)))(loc(q, c, M)), *bb(c, r=r * 1.8))
     fn = hg.part('funnel', MEAT, ['body']); P = bez(A(0, .52, .22), A(0, .44, .34), A(0, .40, .46), 6); hg.add(fn, lambda q: path(q, P, np.linspace(.075, .045, 6), .01), *bb(*P, r=.1), k=.03)

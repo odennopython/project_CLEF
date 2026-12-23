@@ -13,11 +13,19 @@ z_=np.load(ROOT+'/build/world.npz'); h=z_['h'].astype(np.float32); path=z_['path
 isl=W['start_island']; _=np.fromfile(ROOT+'/game/assets/terrain.bin',np.uint8)[513*513*2:513*513*3].reshape(513,513)[::2,::2]/255.   # 最初の島の道は build_world が消すので、ここで戻す
 j0,i0=(isl['z']-256+H0)//2,(isl['x']-256+H0)//2; path[j0:j0+257,i0:i0+257]=np.maximum(path[j0:j0+257,i0:i0+257],_)
 q=np.clip(np.round((h-YB)/YR*65535),1,65535).astype(np.uint16); hq=q.astype(np.float32)/65535*YR+YB   # 実行時と同じ、丸めた後の高さで置く
+# 区画だけの焼き直し：--site 拠点id[,id…] か --rect x0,z0,x1,z1。照り返しと遠景（全体の8割の時間）をその周りだけ計算する
+RECT=None
+for a_,v_ in zip(sys.argv,sys.argv[1:]):
+    if a_=='--rect': RECT=[float(q) for q in v_.split(',')]
+    if a_=='--site':
+        S_=[(s['x'],s['z'],s.get('r',40)) for f_ in glob.glob(ROOT+'/design/regions/*.json') for s in load(f_,{}).get('sites',[]) if s['id'] in v_.split(',')]; assert S_,('その拠点が無い',v_); RECT=[min(x-r for x,z,r in S_)-15,min(z-r for x,z,r in S_)-15,max(x+r for x,z,r in S_)+15,max(z+r for x,z,r in S_)+15]
 DONE={}   # 全部そろってから一度に差し替える（途中の組み合わせを遊びに読ませない）
 def put(name,b): z=zlib.compressobj(7 if len(b)>2e7 else 9,zlib.DEFLATED,-15); d=z.compress(b)+z.flush(); DONE[name]=d; log(name,len(b),'→',len(d)); return len(d)
-def raw(x,z):
+def raw0(x,z):
     x=np.clip((np.asarray(x,np.float64)+H0)*.5,0,N-1.001); z=np.clip((np.asarray(z,np.float64)+H0)*.5,0,N-1.001); i=x.astype(int); j=z.astype(int); a=x-i; b=z-j; A=hq[j,i]; B=hq[j,i+1]; C=hq[j+1,i]; D=hq[j+1,i+1]
     return np.where(a+b<1,A+(B-A)*a+(C-A)*b,D+(C-D)*(1-a)+(B-D)*(1-b))
+# 人の住む区画の細かい地面（design/fine/*.npz）。2m の格子点にも写すので、下の影・照り返し・遠景も同じ形を見る
+import fine; FN=fine.Fine(ROOT,raw0,log); raw=lambda x,z:FN.raw(x,z,raw0(x,z)); hq=FN.nodes(hq); h=FN.nodes(h) if FN.t else h; q=np.clip(np.round((hq-YB)/YR*65535),1,65535).astype(np.uint16); put('fine.bin',FN.blob())
 # 高さ：平面予測の差 → zigzag → 下位と上位を分ける
 P=q.astype(np.int32); d=P.copy(); d[:,1:]-=P[:,:-1]; d[1:]-=P[:-1]; d[1:,1:]+=P[:-1,:-1]; d=((d+32768)&65535)-32768; zz=(((d<<1)^(d>>31))&65535).astype(np.uint16); put('height.bin',(zz&255).astype(np.uint8).tobytes()+(zz>>8).astype(np.uint8).tobytes())
 # ---- 部品の当たり（env は手で書いた表、kit は design/kit.json）
@@ -50,7 +58,8 @@ for g in files:
             if m not in MOD: warn[m]=warn.get(m,0)+1; continue
             if b.get('float'): c=b.get('s',1); e['mech'].append(dict(type='floatship',m=m,x=b['x'],z=b['z'],a=b.get('a',0),s=c,w=round(1.95*c,2),l=round(6.17*c,2),y=b.get('y',.55),deck=round(.17*c,2),draft=-.1)); continue
             x,zz_=loc(s,b); y=y0+b['y'] if b.get('y') is not None else float(raw(x,zz_))-b.get('sink',0); sc=b.get('s',1); add(m,x,y,zz_,b.get('a',0),sc,b.get('rx',0),b.get('rz',0),{'low':4,'high':8}.get(b.get('tide'),0))
-            L=MOD[m].get('light')
+            L=MOD[m].get('light'); FI={'campfire':.6,'torch':.24,'crucible':.5}.get(m)
+            if FI and L and not b.get('dark'): c,si=np.cos(b.get('a',0)),np.sin(b.get('a',0)); e.setdefault('life',[]).append(dict(k='fire',x=round(x-s['x']+(L[0]*c+L[2]*si)*sc,2),z=round(zz_-s['z']+(-L[0]*si+L[2]*c)*sc,2),y=round(y+L[1]*sc-float(raw(x,zz_))-FI*sc*.35,2),s=round(FI*sc,2)))
             if L and not b.get('dark'):
                 c,si=np.cos(b.get('a',0)),np.sin(b.get('a',0)); lights.append([round(v,2) for v in(x+(L[0]*c+L[2]*si)*sc,y+L[1]*sc,zz_+(-L[0]*si+L[2]*c)*sc,*WARM,{'belfry':60,'lighthouse':40,'chimney':50,'crucible':16,'foundry':22}.get(m,11))])
         for L in s.get('lights',[]): x,zz_=loc(s,L); lights.append([round(v,2) for v in(x,float(raw(x,zz_))+L.get('y',2),zz_,*L.get('c',WARM),L.get('r',9))])
@@ -68,7 +77,7 @@ nb=len(I); log('拠点',len(sites),'鐘',len(bells),'門',len(gates),'灯',len(l
 gz,gx=np.gradient(hq,2.); ny=1/np.sqrt(1+gx*gx+gz*gz); rg=reg.argmax(-1); busy=np.zeros((N,N),bool)
 for s in sites+[dict(x=p['x'],z=p['z'],r=p['r']) for p in W['pads']]:
     r=s.get('r',40)*.8; j0,j1,i0,i1=[int(np.clip((v+H0)/2,0,N-1)) for v in(s['z']-r,s['z']+r,s['x']-r,s['x']+r)]; jj,ii=np.mgrid[j0:j1+1,i0:i1+1]; busy[j0:j1+1,i0:i1+1]|=np.hypot(ii*2-H0-s['x'],jj*2-H0-s['z'])<r
-jj,ii=np.mgrid[0:N,0:N]; busy|=np.hypot(ii*2-H0-isl['x'],jj*2-H0-isl['z']-20)<232; del jj,ii
+jj,ii=np.mgrid[0:N,0:N]; busy|=np.hypot(ii*2-H0-isl['x'],jj*2-H0-isl['z']-20)<232; del jj,ii; busy|=FN.mask(N)
 R=np.random.default_rng(77)
 def noise(f,seed):
     g=np.random.default_rng(seed).random((64,64)).astype(np.float32); u=(np.arange(N)*2*f)%63; k=u.astype(int); t=u-k; t=t*t*(3-2*t); a=g[:,k]*(1-t)+g[:,k+1]*t; return a[k]*(1-t[:,None])+a[k+1]*t[:,None]
@@ -102,7 +111,7 @@ if CL:
     foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
     for v in I[:nb]:
         c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
-    st=(ny<.66)&(hq>-50)&(path<.02)&~foot; f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//5+1,N//5+1),bool); jj,ii=np.nonzero(R.random((N,N),np.float32)<f*.22); o=R.permutation(len(jj)); keep=[]
+    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//5+1,N//5+1),bool); jj,ii=np.nonzero(R.random((N,N),np.float32)<f*.22); o=R.permutation(len(jj)); keep=[]
     for t in o:
         if not cell[jj[t]//5,ii[t]//5]: cell[jj[t]//5,ii[t]//5]=1; keep.append(t)
     from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); best=np.full(n_,-1e9); sel=[None]*n_; res=np.zeros((n_,7))
@@ -144,7 +153,7 @@ def sweep(T):
     return S
 E=[np.clip(np.round((gaussian_filter(sweep(T),.7)[::2,::2]-YB)/YR*65535),0,65535).astype(np.uint16) for T in(h,top)]; d0=E[0].astype(np.int32); d1=np.minimum(E[1].astype(np.int32)-d0,65535).clip(0); dd=np.diff(d0,axis=1,prepend=0)&65535
 put('shade.bin',b''.join(v.astype(np.uint8).tobytes() for v in(dd&255,dd>>8,d1&255,d1>>8)))
-g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones') and not v[0].startswith(('greyrock','mossrock','branch','boulder'))],KIT.get('materials',{}),log); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log))
+g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones') and not v[0].startswith(('greyrock','mossrock','branch','boulder'))],KIT.get('materials',{}),log,RECT); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log,rect=RECT,root=ROOT))
 # 照り返しはなめらかなので、成分を4枚ずつ並べた濃淡の画像にする（差は最大7/255、6.5MB→1.5MB）
 from PIL import Image; import io
 _=[(l,c) for l in(0,1,3,4) for c in range(4)]+[(l,c) for l in(2,5) for c in range(2)]
