@@ -1,0 +1,11 @@
+{
+ "made": "tools/body_cc0.py → vrm_slim.py・vrm_tex.py（body）・vrm_tex.mjs・hull_bake.js（docs/188）",
+ "license": "CC0-1.0（元の VRM の meta.licenseName が CC0）",
+ "from": "github.com/madjin/vrm-samples の写し commit e16eb187100149a315ad92c3c9968f1d5baa6c7d の vroid/beta/",
+ "sources": {
+  "HairSample_Female.vrm": "adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979",
+  "Sendagaya_Shibu.vrm": "b7bcad5e5890abc4d7c65f9afc31da2445db03197d44f1ec10447f9db5abeaff",
+  "HairSample_Male.vrm": "7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f",
+  "Sakurada_Fumiriya.vrm": "d8fb05f33e377df028cb6b9d58c441ce68326c41fa23f6c735d40c65ae3dc710"
+ }
+}

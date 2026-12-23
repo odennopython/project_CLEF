@@ -7,7 +7,7 @@ const STAGES = (process.argv[2] || '1,2,3,4,5').split(','), QS = (process.argv[3
 (async () => {
   const b = await launch(), all = {};
   for (const st of STAGES) for (const q of QS) {
-    const { p, errs } = await open(b, 390, 844, 1, `stage=${st}&autostart&seed=1&fresh&q=${q}&nohullbake`, { init: 'window.__hullRec = true;' });
+    const { p, errs } = await open(b, 390, 844, 1, `stage=${st}&autostart&seed=1&fresh&q=${q}&nohullbake${process.env.X || ''}`, { init: 'window.__hullRec = true;' });
     const got = await p.evaluate(async () => { const L = window.__slice, H = (await import('/slice2/js/lod.js')).HULL, nF = (L.R.combat.FIGHTS || []).length || 40;
       for (let n = 0; n < nF; n++) { try { await L.prepare(n); } catch (e) { break; } }
       const b64 = (ta) => { const u8 = new Uint8Array(ta.buffer, ta.byteOffset, ta.byteLength); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -18,7 +18,7 @@ const STAGES = (process.argv[2] || '1,2,3,4,5').split(','), QS = (process.argv[3
     await p.close();
   }
   await b.close();
-  const dir = path.join(SLICE2, 'assets/vrm/hull'); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(SLICE2, process.env.VDIR || 'assets/vrm', 'hull'); fs.mkdirSync(dir, { recursive: true });
   for (const [key, M] of Object.entries(all)) { if (key === '?') continue;
     const J = [], parts = []; let off = 0; const put = (s) => { if (s == null) return null; const bf = Buffer.from(s, 'base64'); const o = off; parts.push(bf); off += bf.length; const pad = (4 - (off % 4)) % 4; if (pad) { parts.push(Buffer.alloc(pad)); off += pad; } return o; };
     for (const r of M.values()) J.push({ k: r.k, m: r.m, n: r.n, big: r.big, body: r.body, st: r.st, o: { src: put(r.src), pos: put(r.pos), nor: put(r.nor), col: put(r.col), uv: put(r.uv), idx: put(r.idx) } });

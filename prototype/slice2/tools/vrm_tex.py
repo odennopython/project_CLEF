@@ -11,7 +11,7 @@ V = J['extensions']['VRM']
 def img(i):
     v = J['bufferViews'][J['images'][i]['bufferView']]; s = v.get('byteOffset', 0); im = Image.open(io.BytesIO(BIN[s:s + v['byteLength']])); im.load(); return im
 src = lambda t: J['textures'][t]['source']
-hero = KEY == 'B'
+hero = KEY == 'B'; BODY = len(sys.argv) > 4 and sys.argv[4] == 'body'   # body：assets/body の 3 体（docs/188）
 def cap(name, role):
     n = name.lower()
     if role == 'matcap': return 128
@@ -20,6 +20,8 @@ def cap(name, role):
     if 'eyewhite' in n or 'eyehighlight' in n or 'eyeextra' in n or 'mouth' in n: return 512
     if 'hair' in n: return 1024 if hero else 512
     if 'shoes' in n: return 512
+    if BODY and ('tops' in n or 'bottoms' in n): return 128   # 装い（wear.js）を着るので描かれない（?wear=0 の時だけ）
+    if BODY and 'body_00' in n: return 512   # 見えるのは手と首だけ
     return 1024
 want = {}   # image 番号 → (role, 長い辺)
 mats = {}

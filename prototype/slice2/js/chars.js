@@ -19,15 +19,16 @@ import { OLD_LOOK, buildNative } from './native.js';   // 素の見た目（docs
 import { step as budgetStep } from './budget.js';
 import { combineSkeletonsAsync } from './vrm_combine.js';
 import { skipTexPlugin, SKIPTEX } from './vrm_skiptex.js';
+import { BODY_DIR, BODY_NEW, bodyUrl } from './bodysrc.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま（既定にする案はオーナーの判定で取り下げ、docs/95 §12）
 export const ORIG = typeof location !== 'undefined' && /[?&]orig=1(&|$)/.test(location.search);
 const ORIG_VER = 12;   // nagi.vrm を作り直したら上げる（作り替えの置き場 cache.js の鍵）
 export const VRM_URLS = {
-  B: ORIG ? 'assets/vrm_orig/nagi.vrm' : 'assets/vrm/AvatarSample_B.vrm',   // 自前配信（docs/78 §47。元は madjin/vrm-samples の写し、tools/vendor.js）
-  A: 'assets/vrm/AvatarSample_A.vrm',
-  C: 'assets/vrm/AvatarSample_C.vrm',
+  B: ORIG ? 'assets/vrm_orig/nagi.vrm' : bodyUrl('B'),   // 自前配信（docs/78 §47。元は madjin/vrm-samples の写し、tools/vendor.js）
+  A: bodyUrl('A'),
+  C: bodyUrl('C'),
 };
 // 役 → 見本（rivals.js の vrm）。combat.js の敵の種類（grunt／ranger／boss）→ 役
 export const ROLE_OF = { grunt: 'teisoku', ranger: 'neko', boss: 'mufu', odachi: 'odachi', iai: 'iai', yumi: 'yumi', yari: 'yari', naginata: 'naginata', nito: 'nito', kodachi: 'kodachi', kusari: 'kusari', jitte: 'jitte', tessen: 'tessen', kunai: 'kunai', sao: 'sao', kai: 'kai', tobiguchi: 'tobiguchi', kakeya: 'kakeya' };   // 得物の種類（docs/78 §62）は役の名＝combat.js の KIND_OF
@@ -307,7 +308,7 @@ export async function makeChar(o) {
       say({ who, p: 0, state: ui ? 'mirror' : tr ? 'retry' : 'fetch', url: urls[ui] });
       try {
         const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p)); if (o.role !== 'hero') loader.register(imgReuse);   // 相手の埋めた絵を人物ごとに解き直さない（docs/127 §8.18）。主人公は 1 度しか作らないので持たない（記憶を増やさない）
-        if (SKIPTEX.on && !OLD_LOOK && !(o.role === 'hero' && ORIG)) { const rk = o.role === 'hero' ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'); let man = null; try { man = await (await fetch('assets/vrm/tex/' + VRM_OF(rk) + '/tex.json')).json(); } catch (e) { man = null; }
+        if (SKIPTEX.on && !OLD_LOOK && !(o.role === 'hero' && ORIG)) { const rk = o.role === 'hero' ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'); let man = null; try { man = await (await fetch(BODY_DIR + 'tex/' + VRM_OF(rk) + '/tex.json')).json(); } catch (e) { man = null; }
           loader.register(skipTexPlugin(man, WEAR_ON ? /Tops|Bottoms/i : null)); }   // docs/127：後で KTX2 に差し替える元の絵は読まない（vrm_skiptex.js）
         const gltf = await Promise.race([loader.loadAsync(urls[ui], (e) => { if (e && e.total) say({ who, p: e.loaded / e.total, state: 'fetch', url: urls[ui] }); }), new Promise((_, rej) => setTimeout(() => rej(new Error('70 秒で読み込めなかった')), 70000))]);
         if (!gltf.userData.vrm) throw new Error('VRM ではない');
@@ -498,7 +499,7 @@ async function makeVRMChar(o, gltf) {
   const Q = window.RIDE && window.RIDE.query, bo = hero ? (ORIG ? { repaint: false, wrinkles: false, gear: false, muffler: true, shape: false, hairLine: true } : { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true }) : Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: false }, RV.opt);
   const NAT = !OLD_LOOK && !(hero && ORIG); let built, meshes, nat = null;
   if (NAT) { nat = await buildNative(vrm, rr, rig, { key: VRM_OF(role), role, own, cm, RV, hero, slice: SLICE, low: atlas < 2048, lean: !(Q && Q.get('lean') === '0') }); built = { info: nat.info, thMap: null, thRect: [0, 0, 1, 1] }; meshes = nat.meshes; }   // 素の見た目：得物だけを作り、体は見本のメッシュのまま
-  else { built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: hero && ORIG ? 'orig' + ORIG_VER : VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) }); meshes = built.make(cm); }
+  else { built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: hero && ORIG ? 'orig' + ORIG_VER : (BODY_NEW ? 'n' : '') + VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) }); meshes = built.make(cm); }
   own.uThMap.value = built.thMap;
   // 本体の簡略版（docs/78 §42）：カメラから遠い（画面で小さい）時は、本体の三角形の約 4 割の形に替える。同じ骨・材質・UV＝見た目は同じで、近い寄りの画（弾き成功・とどめ）では元の形。切り替えは距離に幅を持たせる（行き来でちらつかない）
   const lo = meshes.lo || null, LODQ = (window.RIDE && window.RIDE.query && window.RIDE.query.get('bodylod')) || ''; let lodOn = false, mirrored = false;

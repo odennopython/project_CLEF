@@ -52,6 +52,8 @@ window.KZ_EN = {
   'アプリ': 'App', 'アプリの土台': 'App framework',
   'App 内課金': 'In-App Purchase', 'MIT License。配布元は j3k0/cordova-plugin-purchase です。': 'MIT License. Distributed by j3k0/cordova-plugin-purchase.',
   '人物のモデル': 'Character models', 'VRoid AvatarSample A・B・C': 'VRoid AvatarSample A, B, C',
+  'VRoid HairSample・千駄ヶ谷渋・桜田史利矢': 'VRoid HairSample, Sendagaya Shibu, Sakurada Fumiriya',
+  'VRoid Project が CC0 1.0 で公開したモデルをもとに、髪・瞳・服を作り替えています。': 'Based on models released by VRoid Project under CC0 1.0. Hair, eyes and clothing are our own.',
   '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。': '© pixiv Inc. Used under the VRoid sample model terms (https://vroid.pixiv.help/hc/ja/articles/4402394424089). Shapes and colors are modified in code.',
   '曲と効果音': 'Music & Sound', '曲と効果音は録音素材を使わず、すべてプログラムで鳴らしています。': 'All music and sound is generated in code, without recordings.', '曲は、長さと音量を加工して使っています。': 'Music is edited for length and volume.',
 

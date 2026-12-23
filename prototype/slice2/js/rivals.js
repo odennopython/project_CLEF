@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { addFoeArms } from './foe_arms.js';   // 型の得物（槍・薙刀・二刀・小太刀。docs/140、担当 EB）
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const URL0 = 'assets/vrm/AvatarSample_';   // 自前配信（docs/78 §47）
+import { bodyUrl } from './bodysrc.js';
+const URL0 = bodyUrl('').slice(0, -4);   // 自前配信（docs/78 §47）
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lumOf = (D, i) => (D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15) / 255;
 const tri = (p, i, f) => { for (let k = 0; k < 3; k++) { const v = p.idx[i + k]; if (!f(p.mpos[v * 3], p.mpos[v * 3 + 1], p.mpos[v * 3 + 2])) return false; } return true; };

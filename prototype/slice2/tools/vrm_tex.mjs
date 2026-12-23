@@ -7,7 +7,7 @@ const SC = process.env.SC || '/tmp/claude-0/-home-user-project-clef/ddc361ce-c7b
 const { encodeToKTX2 } = await import(process.env.KTX2_ENC || SC + '/enc/node_modules/ktx2-encoder/dist/node/index.js');
 const W = process.argv[2], keys = (process.argv[3] || 'A,B,C').split(',');
 for (const k of keys) {
-  const L = JSON.parse(fs.readFileSync(path.join(W, k, 'list.json'), 'utf8')), out = path.join(SLICE, 'assets/vrm/tex', k); fs.mkdirSync(out, { recursive: true });
+  const L = JSON.parse(fs.readFileSync(path.join(W, k, 'list.json'), 'utf8')), out = path.join(SLICE, process.env.VDIR || 'assets/vrm', 'tex', k); fs.mkdirSync(out, { recursive: true });
   const man = { v: 1, images: {}, materials: L.materials }; let tot = 0;
   for (const [i, im] of Object.entries(L.images)) {
     const raw = fs.readFileSync(path.join(W, k, i + '.rgba')), fine = /Face_00|Eye|Brow|lash|Mouth/i.test(im.name);

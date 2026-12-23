@@ -24,7 +24,7 @@ const WWW = path.join(APP, 'www');
 const rel = (root, f) => path.relative(root, f).split(path.sep).join('/');
 
 // 写さない物（slice2 の中の道。前方一致）
-const SKIP = ['tools/', 'shots/', 'sw.js', 'assets/design/', 'assets/vrm_orig/'];
+const SKIP = ['tools/', 'shots/', 'sw.js', 'assets/design/', 'assets/vrm_orig/', 'assets/body/'];   // assets/body：まだ既定でない新しい体（docs/188。既定にする時は外し、代わりに assets/vrm/ を入れる）
 const SKIP_EXT = /\.(md|py|mjs|map|psd|blend|txt)$/i;
 // ただし許諾の全文は写す（OFL 1.1 の条件 2「各写しに著作権の表示とこの許諾を含める」。クレジットの画面がここへ繋ぐ。docs/114 §9）
 const KEEP = [/^assets\/fonts\/OFL-[^/]+\.txt$/];

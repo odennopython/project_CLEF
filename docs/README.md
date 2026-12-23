@@ -98,6 +98,7 @@
 | [186-a11y.md](186-a11y.md) | アクセシビリティの最低限と申告の下書き（P2、2026-12-22、docs/172 A6）：13 画面×2 言語×3 大きさで 11px 未満の字 0・44px 未満の当たり 0、端末の「視差効果を減らす」が効いていなかったのを直す、Accessibility Nutrition Labels 9 項目のうち正直に書ける 2 つ |
 | [185-store-listing.md](185-store-listing.md) | App Store Connect に貼る束（名前・説明・年齢・プライバシー・審査のメモ） |
 | [187-release-ready.md](187-release-ready.md) | 出すまでの一枚：オーナーの手でしかできない事を、順番どおりに |
+| [188-own-bodies.md](188-own-bodies.md) | 代わりの体：CC0 の VRoid の体から組んだ 3 体（`?body=new`）、許諾の証拠、作り方 |
 | [44-attention-design.md](44-attention-design.md) | 注意が続く設計：飽きる仕組み七つと裏返し、「刀の記憶」（雪山以外の土地・集める・目的・強い相手を一つに）、流儀、物語のひねり（風を放つ）、雲上の回廊（エンドレス）、全体構成（提案・判断待ち） |
 | [43-monotony-and-structure.md](43-monotony-and-structure.md) | 単調さの分解（敵の動き・戦い・構成・物語）、勢力ごとの動きの癖、合目ごとの並び、文字を使わない二つの筋（先を行く者・白狐の影）、十合目（東風・野分・颪）、固有名詞、20倍の長さの構成案（判断待ち）（試作 4.9） |
 | [42-world-and-characters.md](42-world-and-characters.md) | 世界と登場人物：設定の上位方針（見た目は法則の手がかり、言葉で語らない）、白峰と風の伝説、山の掟と面の色、七つの勢力、見た目の文法、名のある者（試作 4.8） |

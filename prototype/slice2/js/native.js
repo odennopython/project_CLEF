@@ -13,6 +13,7 @@ import { loft } from './nagi.js';
 import { lineHull, loadHullBake } from './lod.js';
 import { WEAR_ON, wearPrep, paintSuit, wearSpec } from './wear.js';   // 装い（docs/116）：下の服（体の肌を上衣の材質で描く）と合羽
 import { step as budgetStep } from './budget.js';
+import { BODY_DIR } from './bodysrc.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -254,7 +255,7 @@ function applyTex(vrm, man, tex) {
   for (const t of out) t.dispose(); return out.length;
 }
 async function loadTex(key, vrm, opt) {
-  const base = 'assets/vrm/tex/' + key + '/', t0 = performance.now();
+  const base = BODY_DIR + 'tex/' + key + '/', t0 = performance.now();
   let man; try { man = await (await fetch(base + 'tex.json')).json(); } catch (e) { console.warn('[native] 絵の一覧を読めない（見本の絵のまま）', e && e.message); return opt.keep ? { all: [], bytes: 0, man: { materials: {} }, texById: {}, ms: 0 } : { tex: [], bytes: 0 }; }
   const kl = await ktx2(RENDERER);   // 読み手は街の絵と共有（js/ktx2.js、docs/121 A-15。前は人物ごとに作り、変換器を別に読んでいた）
   const tex = {}, need = new Set(); for (const [mn, e] of Object.entries(man.materials)) { if (opt.skip && opt.skip.test(mn)) continue; for (const i of Object.values(e)) need.add(String(i)); }   // 装い：見本の上衣・下衣の絵は読まない
@@ -351,7 +352,7 @@ async function buildGear(vrm, root, rig, opt, cm, brk = () => null) {   // brk�
 // ───────── 組み立て（chars.js の makeVRMChar から）─────────
 export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
-  await loadHullBake(key);   // 焼いた線の殻（docs/121 A-17。無ければ起動の中で作る）
+  await loadHullBake(key, BODY_DIR + 'hull/');   // 焼いた線の殻（docs/121 A-17。無ければ起動の中で作る）
   const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
   const brk = () => (o.slice ? budgetStep() : null);   // docs/127 P1：先に作る相手は、大きな手順の間でコマへ戻す
   await brk(); const gear = await buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1, grime: 1, slice: !!o.slice } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR, slice: !!o.slice }), cm, brk);
