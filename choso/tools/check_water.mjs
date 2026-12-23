@@ -10,6 +10,6 @@ for (const k of Object.keys(F.FOES)) { if (MISSING.includes(k)) { bad.push(`${k}
   // 1.6m、どこも同じ深さ
   terrain(() => 0); W.tide = 1.6; f = mk(k, 0, 0); f.arena = { x: 0, z: 0, w: 60, l: 60, y: 0 }; let d = 0; run(f, 6, tt => { d = tt; }); row.沈む秒 = f.dead ? d.toFixed(2) : '沈まない'; if (!diver && (!f.dead || Math.abs(d - 3.3) > .1)) bad.push(`${k}: 1.6mで沈むのが ${row.沈む秒}`); if (diver && f.dead) bad.push('潜りが溺れた'); f.body.dispose(); f.dispose?.();
   // 押し
-  W.tide = -99; P.pos.set(0, 0, 45); f = mk(k, 0, 0); f.arena = null; f.aggro = 0; f.view = 0; run(f, .1); const x0 = f.pos.x; const w = F.push(f, Math.PI / 2, 1); run(f, .8); row['1m押して動く'] = (f.pos.x - x0).toFixed(2); if (Math.abs(f.pos.x - x0 - w) > .06) bad.push(`${k}: 押しの距離が合わない ${(f.pos.x - x0).toFixed(2)} / ${w.toFixed(2)}`); f.body.dispose(); f.dispose?.(); rows.push(row);
+  W.tide = -99; P.pos.set(0, 0, 45); f = mk(k, 0, 0); f.arena = null; f.aggro = 0; f.view = 0; if (f.J) f.J.step = { w: 99, t: 0 }; /* 仕事で歩く分を混ぜない */ run(f, .1); const x0 = f.pos.x; const w = F.push(f, Math.PI / 2, 1); run(f, .8); row['1m押して動く'] = (f.pos.x - x0).toFixed(2); if (Math.abs(f.pos.x - x0 - w) > .06) bad.push(`${k}: 押しの距離が合わない ${(f.pos.x - x0).toFixed(2)} / ${w.toFixed(2)}`); f.body.dispose(); f.dispose?.(); rows.push(row);
 }
 console.table(rows); for (const b of bad) console.log('違反', b); console.log(bad.length ? `違反 ${bad.length} 件` : `合格 ${rows.length} 種`); process.exit(bad.length ? 1 : 0);
