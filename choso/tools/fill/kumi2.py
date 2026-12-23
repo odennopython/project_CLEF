@@ -7,6 +7,7 @@
  ・寄る道：14m先の輪に、組から見えない所が二つ以上ある（隠れて寄れる）所を先に選ぶ
  ・空の線の上に立つ組は、三つに一つまで
  ・相手が足りない時は、75m以内の一人仕事の者を呼ぶ（五分の一まで。空いた仕事場は片づける）
+ ・合格して固定した場面（kotei.py）には触らない。どの場面も、敵を0にしない
  ・よそから移すのは、どの点からも読めない敵だけ。土地ごとに、その四分の一まで（隠れていて現れる敵を残す）。一つの場面から一人まで。場面を空にしない"""
 import sys,os,json,math,glob,collections; import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[os.path.dirname(HERE),HERE]
@@ -31,6 +32,7 @@ def main(root,regs,npt,dry=0):
     def ok_at(x,z):
         if max(abs(x),abs(z))>2480 or fill.SHIMA(x,z): return False
         j,i=W.ij(x,z); return math.hypot(W.H(x+1.5,z)-W.H(x-1.5,z),W.H(x,z+1.5)-W.H(x,z-1.5))/3<.5 and float(W.high[j,i])<W.H(x,z)-.1 and not any(math.hypot(PA[k][0]-x,PA[k][1]-z)<PA[k][2]+.6 for k in kA.query_ball_point((x,z),12))
+    KOID=lambda q: q['id'].rsplit('_',1)[-1][:1]=='k' and q['id'].rsplit('_',1)[-1][1:].isdigit(); KO=cKDTree(np.array([(q['x'],q['z']) for _,q in ALL if KOID(q)] or [(9e5,9e5)]))      # 合格して固定した場面（kotei.py）は、敵も形も触らない
     for r in regs:
         dark=r=='kuro'; X,Z=mieru.points(W,r,16000,4111); rng=np.random.default_rng(97); kP=cKDTree(np.c_[X,Z]); FV=collections.defaultdict(list); rd=collections.Counter()
         # 見る形：高さ4m以上の部品を、45m に一つ（高い物から）。それぞれを、20〜58m 離れた道・野の点 npt 個から見る
@@ -91,11 +93,13 @@ def main(root,regs,npt,dry=0):
                     if best is None or sc>best[0]: best=(sc,x,z,x2,z2,ns,a,s_,hi)
             if not best or best[0]<2: why['読める立ち所が無い']+=1; continue
             sc,x,z,x2,z2,ns,a,s_,hi=best; d_,si=SX.query((x,z)); q=ALL[int(si)][1]
+            if KO.query((x,z))[0]<34: why['合格した場面のそば']+=1; continue
             if d_>40: why['書き込む場面が遠い']+=1; continue
             pick=[]
-            cand=sorted((math.hypot(f[2]-x,f[3]-z),n_) for n_,f in enumerate(F) if len(f)>4 and n_ not in tk and math.hypot(f[2]-x,f[3]-z)<170 and f[1]['k']!='giant' and kumi.free(f[1],f[0]) and (math.hypot(f[2]-cx,f[3]-cz)<14+rad or not f[4]['read']))
+            cand=sorted((math.hypot(f[2]-x,f[3]-z),n_) for n_,f in enumerate(F) if len(f)>4 and n_ not in tk and math.hypot(f[2]-x,f[3]-z)<170 and f[1]['k']!='giant' and not KOID(f[0]) and kumi.free(f[1],f[0]) and (math.hypot(f[2]-cx,f[3]-cz)<14+rad or not f[4]['read']))
             for d,n_ in cand:
                 f=F[n_]; own=math.hypot(f[2]-cx,f[3]-cz)<14+rad
+                if f[0] is not q and len(f[0]['foes'])-sum(F[p][0] is f[0] for p in pick)<2: continue      # 場面を空にしない
                 if not own and (took>=cap or id(f[0]) in usedsite or len(f[0]['foes'])<2 or len(f[0]['foes'])-sum(F[p][0] is f[0] for p in pick)<2): continue
                 i0,i1=ring(f[2],f[3]),ring(x,z); cp[i0]-=1; over=np.maximum(cp[i1]+1-8,0).sum()-np.maximum(cp[i1]-8,0).sum(); cp[i0]+=1; un=np.maximum(cp[i0]-8,0).sum()-np.maximum(cp[i0]-1-8,0).sum()
                 if over>un: continue

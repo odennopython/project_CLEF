@@ -27,7 +27,8 @@ const ATK = { len: .72, hit: [.21, .39], free: .52 };
 
 export class Mount {
   static load() { return loadQuad('horse'); }
-  load() { return loadQuad('horse'); }
+  /** 馬の体と絵。題名の後に裏で読む。読めなければ、呼んだ時にもう一度読む */
+  load() { return this.lp ??= loadQuad('horse').then(() => { this.has = 1; }, e => { this.lp = null; throw e; }); }
   /** 戦いの最中か（近くに気づいている敵がいる） */
   fighting() { const c = this.c; return !!c.arena || (c.foes ?? []).some(f => f.aggro && !f.dead && !f.hid && Math.hypot(f.pos.x - c.P.pos.x, f.pos.z - c.P.pos.z) < 22); }
   constructor(ctx, o = {}) {
@@ -45,6 +46,7 @@ export class Mount {
     const c = this.c, P = c.P; this.say = ''; if (this.riding) { if (this.air || this.state !== 'ride') return false; this._off(); return true; } if (this.busy) return false; if (P.dead) return false;
     const why = this.blocked(); if (why) { this.say = why; return false; } if (this.cd > 0) { this.say = this.fallen ? NO_MOUNT.fallen : ''; return false; }
     if (this.state === 'idle' && Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < 3.4) { this._on(); return true; }
+    if (!this.has) { this.load().then(() => { if (!P.dead && this.state === 'none' && !this.blocked()) this._call(); }).catch(() => { }); return true; } // まだ届いていない間は、届き次第現れる
     return this._call();
   }
   _call() {

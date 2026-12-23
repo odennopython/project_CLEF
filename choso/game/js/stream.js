@@ -50,8 +50,8 @@ export class Tiles {
   loaded(x, z) { const t = this.id(x, z); return t < 0 || !!this.live.get(t)?.ok; }
   // 近い順に起こし、離れたら畳む。1フレームの時間を超えたら次へ回す
   tick(x, z, vx = 0, vz = 0, ms = 1.2, R = 190) {
-    const t0 = performance.now(), want = []; for (const T of this.tiles) { const dx = Math.max(T.x - x, 0, x - T.x - TILE), dz = Math.max(T.z - z, 0, z - T.z - TILE), d = Math.hypot(dx, dz); if (this.live.has(T.t)) { if (d > R + 110) { const L = this.live.get(T.t); this.live.delete(T.t); this.grid.drop(L.keys, T.t); break; } if (this.live.get(T.t).ok) continue; } if (d < R) want.push([d - ((T.x + 128 - x) * vx + (T.z + 128 - z) * vz) * .01, T.t]); }
-    if (!want.length) return 0; want.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, t] of want) { if (!this.wake(t, t0 + ms)) break; n++; if (performance.now() - t0 > ms) break; } return want.length - n;
+    let cut = 0; /* 遠い区画を一つ畳むと、そこで見回りを切り上げる。まだ見ていない所があるので「残り 0」とは言わない（前は、渡った先の当たりが無いまま着いていた） */ const t0 = performance.now(), want = []; for (const T of this.tiles) { const dx = Math.max(T.x - x, 0, x - T.x - TILE), dz = Math.max(T.z - z, 0, z - T.z - TILE), d = Math.hypot(dx, dz); if (this.live.has(T.t)) { if (d > R + 110) { const L = this.live.get(T.t); this.live.delete(T.t); this.grid.drop(L.keys, T.t); cut = 1; break; } if (this.live.get(T.t).ok) continue; } if (d < R) want.push([d - ((T.x + 128 - x) * vx + (T.z + 128 - z) * vz) * .01, T.t]); }
+    if (!want.length) return cut; want.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, t] of want) { if (!this.wake(t, t0 + ms)) break; n++; if (performance.now() - t0 > ms) break; } return want.length - n + cut;
   }
 }
 const NAT = /^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|mangrove_b|willow_b|pine_dead_[bc]|salt_pillar_[bc]|coral_[ab]_b|ice_spire_b|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$/;

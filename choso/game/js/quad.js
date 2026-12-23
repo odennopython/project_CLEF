@@ -141,7 +141,7 @@ export class QuadBody {
   dispose() { this.scene.remove(this.root); for (const m of this.mats) m.dispose(); this.kelp?.dispose(); }
 }
 // 人物と同じ「消え・閃き・縁の光」
-function skin(s, uf, dis) { s.uniforms.uFlash = uf; s.uniforms.uDis = dis; if (!s.vertexShader.includes('vRP=position')) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRP=position;'), s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlash,uDis;').replace('#include <map_fragment>', `#include <map_fragment>\n float dz=0.; if(uDis>0.){ float n=vn(vRP.xy*9.+vRP.z*5.)*.6+vn(vRP.zy*23.)*.4; if(n<uDis*1.15-.08) discard; dz=smoothstep(.12,0.,n-uDis*1.15+.08); }`).replace('#include <aomap_fragment>', `#include <aomap_fragment>\n { vec3 vd=normalize(vViewPosition); float nv=dot(normal,vd); float rm=pow(1.-max(nv,0.),3.5)*smoothstep(.0,.16,nv); vec3 sv=normalize((viewMatrix*vec4(SUN,0.)).xyz); reflectedLight.directSpecular+=vec3(1.,.66,.4)*rm*max(0.,-dot(sv,vd)*.5+.5)*.38*step(.05,1.-uDis); }`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.55,.3)*uFlash*.5+vec3(.7,.85,.9)*dz*.9;'); }
+function skin(s, uf, dis) { s.uniforms.uFlash = uf; s.uniforms.uDis = dis; if (!s.vertexShader.includes('vRP=position')) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRP=position;'), s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlash,uDis;').replace('#include <map_fragment>', `#include <map_fragment>\n float dz=0.; if(uDis>0.){ float n=vn(vRP.xy*9.+vRP.z*5.)*.6+vn(vRP.zy*23.)*.4; if(n<uDis*1.15-.08) discard; dz=smoothstep(.12,0.,n-uDis*1.15+.08); }`).replace('#include <aomap_fragment>', `#include <aomap_fragment>\n { vec3 vd=normalize(vViewPosition); float nv=dot(normal,vd); float rm=pow(1.-clamp(nv,0.,1.),3.5)*smoothstep(.0,.16,nv); vec3 sv=normalize((viewMatrix*vec4(SUN,0.)).xyz); reflectedLight.directSpecular+=vec3(1.,.66,.4)*rm*max(0.,-dot(sv,vd)*.5+.5)*.38*step(.05,1.-uDis); }`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.55,.3)*uFlash*.5+vec3(.7,.85,.9)*dz*.9;'); }
 // 被毛：毛の流れに沿って、向きの違う六角のますを混ぜて貼る。伸びも繰り返しも出ない。近くだけ計算する
 function hide(s, amt) {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tk; varying vec3 vRP,vFl,vBN,vFv;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRP=position; vFl=tk.xyz*2.-1.; vBN=normal;').replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n vec3 fq=tk.xyz*2.-1.;\n#ifdef USE_SKINNING\n fq=(skinMatrix*vec4(fq,0.)).xyz;\n#endif\n vFv=normalMatrix*fq;');
@@ -209,9 +209,9 @@ export const HOUND_MOVES = {
   snap: { act: 'snap', len: 1.05, hit: [.54, .68, 13, 12], mv: [.49, .64, .9], track: .38, voice: .05, rad: .14, rest: [.7, 1.5] },     // 近くで噛む
   hurt: { act: 'hurt', len: .45, mv: [0, .16, -.8] }, howl: { act: 'howl', len: 1.8 }, die: { act: 'die', len: 1.5, hold: 1 }
 };
-export const register = () => loadQuad('hound');
+export const register = () => { }; // 猟犬の体と絵は、居る所の手前で読む（game.js の place が ready/load を見る）
 export const HOUND = {
-  load: () => loadQuad('hound'),
+  ready: () => !!assets.hound, load: () => loadQuad('hound'),
   /** def: {x,z,face,sc,pack} 返り値は敵の一体。body は QuadBody */
   make(ctx, def = {}) {
     const { Actor, R, rnd, ST } = ctx, sc = (def.sc ?? 1) * rnd(1.06, 1.18), f = new Actor({ x: def.x, z: def.z, sc, st: ST.soldier, face: def.a ?? def.face ?? rnd(-3, 3), ph0: rnd(0, 6), kind: 'hound', r: .42 * sc, h: .92 * sc });
