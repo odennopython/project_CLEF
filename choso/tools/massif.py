@@ -48,10 +48,10 @@ def raise_land(h,reg,W,G,fbm,x,z,ST,H,log=print,seed=700):
     lim=np.ascontiguousarray((ST*(2.2+3.4*hard*S(3,12,up))).astype(F)); L.slump(P(o),P(lim),N,24)
     keep=S(vw*.75,vw*.25,d)*(1-S(2,6,up)); o=o*(1-keep)+h*keep; log('崩れ'); return o,up
 def isle(t,i):
-    """始まりの島：試作の高さを、海から切り立つ島へ引き上げる（1m 格子、513²）。低い浜と干潟は保ち、村は棚、聖堂は断崖の上"""
-    u=np.interp(t,[-12,0,3.2,6,9,13,17,20,22.5,26,36],[-12,0,3.2,8,17,30,44,56,62,70,96]).astype(F); n=t.shape[0]; g=np.random.default_rng(5).random((66,66)).astype(F); w=lambda f,s:map_coordinates(g,[((np.arange(n)[:,None]*f+s)%64).repeat(n,1),((np.arange(n)[None]*f+s*1.7)%64).repeat(n,0)],order=2,mode='nearest')*2-1
-    a=.6*w(.030,3)+.4*w(.082,11); q=u/7.5+.5*a; f=q-np.floor(q); step=(np.floor(q)+S(.12,.40,f)*.88+f*.12-.5*a)*7.5; k=S(9,18,u)*(1-S(59,61,u)*S(66,63,u))*.85; u=u*(1-k)+step*k
-    o=np.ascontiguousarray(u.astype(F)); k2=np.ascontiguousarray((S(8,16,o)*(1-S(59,61,o)*S(65,63,o))*.8).astype(F)); lib().erode(P(o),P(k2),n,fl(1.),160000,7); return o
+    """始まりの島：試作の高さを、海から切り立つ島へ引き上げる（1m 格子、513²）。低い浜と干潟は保ち、村は棚、聖堂は高さ約104mの断崖の上"""
+    u=np.interp(t,[-12,0,3.2,6,9,13,16,19,21,22.5,26,36],[-12,0,3.2,8,17,30,52,84,99,104,114,150]).astype(F); n=t.shape[0]; g=np.random.default_rng(5).random((66,66)).astype(F); w=lambda f,s:map_coordinates(g,[((np.arange(n)[:,None]*f+s)%64).repeat(n,1),((np.arange(n)[None]*f+s*1.7)%64).repeat(n,0)],order=2,mode='nearest')*2-1
+    a=.6*w(.030,3)+.4*w(.082,11); q=u/7.5+.5*a; f=q-np.floor(q); step=(np.floor(q)+S(.12,.40,f)*.88+f*.12-.5*a)*7.5; k=S(9,18,u)*(1-S(101,103,u)*S(108,105,u))*.85; u=u*(1-k)+step*k
+    o=np.ascontiguousarray(u.astype(F)); k2=np.ascontiguousarray((S(8,16,o)*(1-S(101,103,o)*S(107,105,o))*.8).astype(F)); lib().erode(P(o),P(k2),n,fl(1.),160000,7); return o
 def shade(h,ST):
     gz,gx=np.gradient(h,ST); n=1/np.sqrt(gx*gx+gz*gz+1); L=np.array([.656,.375,-.656]); s=np.clip((-gx*L[0]+L[1]-gz*L[2])*n,0,1); return s,n
 def shots(h,V,path,ST,H,col=(.62,.58,.50),sea=-.55,wh=(900,420)):
