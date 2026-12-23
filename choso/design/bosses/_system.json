@@ -1,0 +1,55 @@
+{
+ "version": 1,
+ "note": "主の作り方の約束。地方班は design/bosses/<地方>.json に主を書く。検査は tools/check_bestiary.py、直しの指示は _review.json",
+ "target": {"total": 166, "unique": 113, "per_region": 28, "unique_per_region": 19},
+ "schema": {
+  "region": "shio|ashi|oto|kuro|sake|shimo",
+  "bosses": [{
+   "id": "boss_<名>", "name": "名", "site": "拠点id", "unique": true, "variant_of": "変種のときだけ、元の主のid",
+   "body": "下の bodies のどれか一つ", "size": 3.2, "silhouette": "影の形を一言",
+   "asks": "この主だけの問いを一文。答えが行動で言えること",
+   "signature": {"name": "技の名", "verb": "下の verbs のどれか", "desc": "この主でしか見ない一手", "answer": "破り方"},
+   "attacks": [{"name": "", "type": "strike|sweep|thrust|grab|shot|area|ring|bite|call", "wind": 1.0, "aim": 0.25, "act": 0.18, "rec": 1.4, "dmg": 30, "tell": "", "answer": "", "chain": false}],
+   "phase2": "後半で変わる規則を一つ", "arena": "戦う場所の形と、使える物", "tide": "潮で何が変わるか。遊び手が動かせるか",
+   "window": "大きな隙の作り方", "prelude": "道中で先に見せる技と、それを持つ敵のid", "story": "なぜここにいるか", "drops": []
+  }],
+  "native_foes": [{"id": "", "name": "", "body": "", "size": 1.8, "silhouette": "", "role": "", "asks": "", "attacks": [], "idle": "", "relations": [], "tide": "", "sound": "", "weak": "", "drops": []}]
+ },
+ "bodies": {
+  "humanoid": {"rig": "char.js Body", "min": 1.5, "max": 3.0, "can": "武器、礼、投げ、跪き", "cannot": "三人以上に見える数の手"},
+  "giant": {"rig": "rigs/limbs.js（人の比率を太らせる）", "min": 3.2, "max": 12.0, "can": "踏む、掌、背に乗られる、地形を壊す", "cannot": "小さな振り。0.95秒未満の初手"},
+  "quadruped": {"rig": "quad.js", "min": 0.9, "max": 6.0, "can": "走り込み、跳び越し、噛み", "cannot": "武器を持つ"},
+  "arthropod": {"rig": "rigs/limbs.js（6〜14脚、足場を選ぶ）", "min": 0.5, "max": 8.0, "can": "横走り、壁、脚ごとの部位破壊、殻", "cannot": "その場での素早い振り向き"},
+  "serpent": {"rig": "rigs/chain.js（背骨の連なり）", "min": 1.4, "max": 24.0, "can": "巻く、潜る、輪で囲む、体を道にする", "cannot": "直立したままの長い戦い"},
+  "winged": {"rig": "rigs/wings.js", "min": 0.7, "max": 7.0, "can": "影で知らせる落下、風、止まり木", "cannot": "刃の届かない高さに7秒より長く居る"},
+  "manyarm": {"rig": "rigs/limbs.js（腕2〜12）", "min": 1.2, "max": 7.0, "can": "腕ごとに別の道具、腕で歩く、腕を断てる", "cannot": "同時に二つより多い判定"},
+  "blob": {"rig": "rigs/soft.js", "min": 0.7, "max": 6.0, "can": "伸びる、分かれる、呑む、床になる", "cannot": "関節のある構え"},
+  "swarm": {"rig": "rigs/flock.js", "min": 0.1, "max": 5.0, "can": "形を変える、隊列、数で体力を見せる", "cannot": "一撃で35を超える痛み"},
+  "rooted": {"rig": "rigs/tree.js", "min": 1.0, "max": 14.0, "can": "場を作る、根の線、枝の届く輪", "cannot": "歩く（潮で緩む時だけ別）"},
+  "twin": {"rig": "rigs/limbs.js（二つの胴）", "min": 1.6, "max": 4.5, "can": "交互の拍、背中が無い、片方を倒すと変わる", "cannot": "二人が同時に別の初手"},
+  "rider": {"rig": "quad.js＋char.js", "min": 2.2, "max": 5.0, "can": "直線の往復、降ろされて別の戦いになる", "cannot": "狭い間（短辺30m未満）"}
+ },
+ "verbs": {
+  "chase": "追って来る線を読む", "trade": "こちらの手を返す・写す", "hide": "場に紛れて消える", "bind": "動ける所を奪う", "build": "場を足していく", "break": "場を壊していく",
+  "tide": "潮を動かす・使う", "count": "数えると先が分かる", "sound": "聴くと先が分かる", "carry": "運ぶ・運ばれる", "split": "分かれる・合わさる", "climb": "登る・登られる", "feed": "何かを取って強くなる", "mirror": "二つの場所で同時に起きる", "light": "光と影で場所が決まる", "rhythm": "拍で決まる", "weight": "重さを移す・落とす", "mercy": "斬らないことが答えになる"
+ },
+ "same_fight": {
+  "rule": "体・問い・決め技の動詞の三つが同じ二つの主は、着替えただけの同じ戦い。どちらかを作り直す",
+  "warn": "体と動詞が同じなら、問いの答えの『動き』（横へ／奥へ／離れる／待つ／場へ誘う／物を壊す／数える／斬らない）が違うことを書く",
+  "variant": "変種は、元の主の規則を一つ『逆にする』か『失わせる』こと。体力や色や場所の違いだけは変種と数えない"
+ },
+ "timing": {
+  "opener_wind_min": 0.80, "opener_wind_max": 1.70, "aim_min": 0.20, "act_max": 0.30, "chain_gap_min": 0.90, "chain_max": 3, "freeze_max": 0.40,
+  "rec_after_chain_min": 1.40, "rec_big_min": 2.10, "rec_big_note": "威力36以上の技の後。25秒に1回以上",
+  "second_cue": "判定の0.35秒前に、全部の技で同じ間の二つ目の合図（光か音か踏み込み）", "attacks_phase1": [4, 5], "attacks_phase2_extra_max": 2, "win_seconds": [90, 150], "hits_to_die_min": 3
+ },
+ "per_region_mix": {
+  "note": "28体の内訳の下限。同じ体は一地方に6体まで。人型は8体まで",
+  "min_bodies": 9, "max_same_body": 6, "max_humanoid": 8, "min_non_combat_answer": 2, "min_tide_rule": 6
+ },
+ "production": {
+  "steps": ["tools/bake_creatures.py に体を彫る（骨・部位の札・材の札）", "game/js/moves_creatures.js に、その主だけの動きを書く", "game/js/creatures.js に make と ai を足す", "tools/check_bestiary.py", "関門の距離で撮って直す", "審査役が ready を付ける"],
+  "shared": "共有してよいのは骨組みの解き方・材の写真・効果だけ。輪郭・動き・問いは共有しない",
+  "honest": "この版で、主のほとんどは紙の上にしか無い。実際の数は check_bestiary.py が出す"
+ }
+}

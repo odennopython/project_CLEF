@@ -1,0 +1,29 @@
+/* 空の見え方と一回の照り返しを焼く。地形（2m格子）と建物の三角形に光線を飛ばす。pack_world.py が自動でコンパイルして呼ぶ
+   gcc -O3 -march=native -ffast-math -shared -fPIC -o gi.so gi.c -lpthread -lm */
+#include <stdlib.h>
+#include <math.h>
+#include <string.h>
+#include <pthread.h>
+#define N 2561
+typedef struct{float x,y,z;} V; typedef struct{float lo[3],hi[3];int a,n;} Node; /* n>0 葉: a=先頭 / n==0: 子は a, a+1 */
+static const float*H,*T,*SC,*TA; static const unsigned char*A; static int nt; static int*ix; static Node*nd; static int nn; static float*ce;
+static V sun; static float Es[3],Lk[3];
+static inline V v(float x,float y,float z){V r={x,y,z};return r;} static inline V sub(V a,V b){return v(a.x-b.x,a.y-b.y,a.z-b.z);} static inline V crs(V a,V b){return v(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);} static inline float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+static inline float hat(float x,float z){float u=(x+2560)*.5f,w=(z+2560)*.5f;if(u<0)u=0;if(w<0)w=0;if(u>2559.9f)u=2559.9f;if(w>2559.9f)w=2559.9f;int i=u,j=w;float a=u-i,b=w-j;const float*h=H+j*N+i;return (h[0]*(1-a)+h[1]*a)*(1-b)+(h[N]*(1-a)+h[N+1]*a)*b;}
+static inline float scat(float x,float z){int i=(x+2560)*.25f+.5f,j=(z+2560)*.25f+.5f;if(i<0)i=0;if(j<0)j=0;if(i>1280)i=1280;if(j>1280)j=1280;return SC[j*1281+i];}
+static void box(int k,int a,int b){Node*n=nd+k;for(int c=0;c<3;c++){n->lo[c]=1e9;n->hi[c]=-1e9;}for(int i=a;i<b;i++){const float*t=T+ix[i]*9;for(int q=0;q<9;q++){int c=q%3;if(t[q]<n->lo[c])n->lo[c]=t[q];if(t[q]>n->hi[c])n->hi[c]=t[q];}}}
+static void build(int k,int a,int b){box(k,a,b);Node*n=nd+k;if(b-a<=4){n->a=a;n->n=b-a;return;}float l[3]={1e9,1e9,1e9},h[3]={-1e9,-1e9,-1e9};for(int i=a;i<b;i++)for(int c=0;c<3;c++){float q=ce[ix[i]*3+c];if(q<l[c])l[c]=q;if(q>h[c])h[c]=q;}int c=0;if(h[1]-l[1]>h[c]-l[c])c=1;if(h[2]-l[2]>h[c]-l[c])c=2;float m=(l[c]+h[c])*.5f;int i=a,j=b-1;while(i<=j){if(ce[ix[i]*3+c]<m)i++;else{int t=ix[i];ix[i]=ix[j];ix[j--]=t;}}if(i==a||i==b)i=(a+b)/2;int f=nn;nn+=2;n->a=f;n->n=0;build(f,a,i);build(f+1,i,b);}
+static int tri(V o,V d,float*tm,int any){if(!nt)return -1;int st[96],sp=0,best=-1;st[sp++]=0;V id=v(1/(fabsf(d.x)<1e-7f?1e-7f:d.x),1/(fabsf(d.y)<1e-7f?1e-7f:d.y),1/(fabsf(d.z)<1e-7f?1e-7f:d.z));while(sp){Node*n=nd+st[--sp];float a=(n->lo[0]-o.x)*id.x,b=(n->hi[0]-o.x)*id.x,t0=fminf(a,b),t1=fmaxf(a,b);a=(n->lo[1]-o.y)*id.y;b=(n->hi[1]-o.y)*id.y;t0=fmaxf(t0,fminf(a,b));t1=fminf(t1,fmaxf(a,b));a=(n->lo[2]-o.z)*id.z;b=(n->hi[2]-o.z)*id.z;t0=fmaxf(t0,fminf(a,b));t1=fminf(t1,fmaxf(a,b));if(t1<fmaxf(t0,0)||t0>*tm)continue;if(!n->n){if(sp<94){st[sp++]=n->a;st[sp++]=n->a+1;}continue;}
+ for(int i=n->a;i<n->a+n->n;i++){const float*t=T+ix[i]*9;V p=v(t[0],t[1],t[2]),e1=v(t[3]-p.x,t[4]-p.y,t[5]-p.z),e2=v(t[6]-p.x,t[7]-p.y,t[8]-p.z),q=crs(d,e2);float D=dot(e1,q);if(fabsf(D)<1e-9f)continue;D=1/D;V s=sub(o,p);float u=dot(s,q)*D;if(u<0||u>1)continue;V r=crs(s,e1);float w=dot(d,r)*D;if(w<0||u+w>1)continue;float k=dot(e2,r)*D;if(k>1e-3f&&k<*tm){*tm=k;best=ix[i];if(any)return best;}}}return best;}
+static float ter(V o,V d,float mx){float t=.6f,pt=0;for(int i=0;i<64&&t<mx;i++){float y=o.y+d.y*t;if(y>545)return 1e9;if(y<hat(o.x+d.x*t,o.z+d.z*t)){float a=pt,b=t;for(int k=0;k<4;k++){float m=(a+b)*.5f;if(o.y+d.y*m<hat(o.x+d.x*m,o.z+d.z*m))b=m;else a=m;}return b;}pt=t;t+=fmaxf(1.2f,t*.22f);}return 1e9;}
+typedef struct{int m,i0;const float*P;float*O;int rays;pthread_mutex_t*mu;int*next;}Job;
+static void one(const float*p,float*o,int R,unsigned sd){V c=v(p[0],p[1],p[2]);float s[4]={0},b[3]={0},bd[3]={0};int back=0;float ro=(sd*2654435761u>>8)/16777216.f*6.2831853f;
+ for(int i=0;i<R;i++){float y=1-2*(i+.5f)/R,r=sqrtf(1-y*y),a=i*2.3999632f+ro;V d=v(cosf(a)*r,y,sinf(a)*r);float tg=ter(c,d,2600),tm=fminf(tg,260);int h=tri(c,d,&tm,0);if(h<0&&tg>1e8f){if(d.y>-.02f){s[0]+=1;s[1]+=d.x;s[2]+=d.y;s[3]+=d.z;}else{b[0]+=.03f;b[1]+=.04f;b[2]+=.045f;}continue;}
+  V n,q;float al[3];if(h>=0){const float*t=T+h*9;n=crs(v(t[3]-t[0],t[4]-t[1],t[5]-t[2]),v(t[6]-t[0],t[7]-t[1],t[8]-t[2]));float l=1/sqrtf(dot(n,n)+1e-20f);n=v(n.x*l,n.y*l,n.z*l);if(dot(n,d)>0){if(tm<3)back++;n=v(-n.x,-n.y,-n.z);}q=v(c.x+d.x*tm+n.x*.05f,c.y+d.y*tm+n.y*.05f,c.z+d.z*tm+n.z*.05f);for(int k=0;k<3;k++)al[k]=TA[h*3+k];}
+  else{q=v(c.x+d.x*tg,c.y+d.y*tg+.15f,c.z+d.z*tg);n=v(hat(q.x-2,q.z)-hat(q.x+2,q.z),4,hat(q.x,q.z-2)-hat(q.x,q.z+2));float l=1/sqrtf(dot(n,n));n=v(n.x*l,n.y*l,n.z*l);int I=(q.x+2560)/8,J=(q.z+2560)/8;if(I<0)I=0;if(J<0)J=0;if(I>640)I=640;if(J>640)J=640;const unsigned char*u=A+(J*641+I)*3;for(int k=0;k<3;k++)al[k]=u[k]/255.f;}
+  float nl=dot(n,sun),vis=0;if(nl>0&&q.y>scat(q.x,q.z)-.3f){float t2=320;vis=tri(q,sun,&t2,1)<0?1:0;}float up=.35f+.3f*n.y;for(int k=0;k<3;k++){float L=al[k]*(.3183f*Es[k]*fmaxf(nl,0)*vis+Lk[k]*up);b[k]+=L;if(k==1){bd[0]+=L*d.x;bd[1]+=L*d.y;bd[2]+=L*d.z;}}}
+ float k=1.f/R;for(int i=0;i<4;i++)o[i]=s[i]*k*(i?3:1);for(int i=0;i<3;i++){o[4+i]=b[i]*k;o[7+i]=bd[i]*k*3;}o[10]=back*k;}
+static void*work(void*q){Job*j=q;for(;;){pthread_mutex_lock(j->mu);int a=*j->next;*j->next+=512;pthread_mutex_unlock(j->mu);if(a>=j->m)return 0;int b=a+512<j->m?a+512:j->m;for(int i=a;i<b;i++)one(j->P+i*3,j->O+i*11,j->rays,i*7+3);}}
+void gi(const float*h,const float*sc,const unsigned char*alb,const float*tris,const float*ta,int ntri,const float*sn,const float*es,const float*lk,const float*P,int m,int rays,int th,float*O){
+ H=h;SC=sc;A=alb;T=tris;TA=ta;nt=ntri;sun=v(sn[0],sn[1],sn[2]);memcpy(Es,es,12);memcpy(Lk,lk,12);ix=malloc(4*(nt+1));ce=malloc(12*(size_t)(nt+1));nd=malloc(sizeof(Node)*(2*(size_t)nt+8));for(int i=0;i<nt;i++){ix[i]=i;for(int c=0;c<3;c++)ce[i*3+c]=(T[i*9+c]+T[i*9+3+c]+T[i*9+6+c])/3;}nn=1;if(nt)build(0,0,nt);
+ pthread_mutex_t mu=PTHREAD_MUTEX_INITIALIZER;int next=0;Job j={m,0,P,O,rays,&mu,&next};pthread_t t[8];for(int i=0;i<th;i++)pthread_create(t+i,0,work,&j);for(int i=0;i<th;i++)pthread_join(t[i],0);free(ix);free(ce);free(nd);}

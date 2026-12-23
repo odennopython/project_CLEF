@@ -213,10 +213,10 @@
   },
   {
    "id": "PR-CUT",
-   "name": "減らして濃く",
+   "name": "水増しで満たさない",
    "is_a": "C-PRINCIPLE",
    "kind": "principle",
-   "description": "埋まらない土地は、埋めずに海にする・縮める"
+   "description": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "id": "PR-TIDE",
@@ -703,6 +703,18 @@
   },
   {
    "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-49",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-49",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
    "from": "AP-07",
    "to": "AP-20",
    "note": "中身が足りない広さは、そのまま空白の道になる"
@@ -778,6 +790,24 @@
    "from": "AP-12",
    "to": "AP-35",
    "note": "印だけで行けるので、理由を書かなくなる"
+  },
+  {
+   "type": "causes",
+   "from": "AP-07",
+   "to": "AP-49",
+   "note": "足りない数を、中身の無い物で埋める"
+  },
+  {
+   "type": "causes",
+   "from": "AP-49",
+   "to": "AP-17",
+   "note": "中身の無い場所には、薄い褒美しか無い"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-49",
+   "to": "AP-10",
+   "note": "数を増やすほど、一つずつの中身が薄くなりやすい"
   },
   {
    "type": "worsens",
@@ -975,7 +1005,7 @@
    "type": "conflicts_with",
    "from": "AP-02",
    "to": "AP-08",
-   "note": "再登場を禁じると、ボスの数が減る。後半に固有の相手を残す配分が要る"
+   "note": "再登場を禁じるので、対抗表の数だけ固有の相手を作る。後半に回る分を先に作る"
   },
   {
    "type": "conflicts_with",
@@ -1005,7 +1035,19 @@
    "type": "conflicts_with",
    "from": "AP-31",
    "to": "AP-13",
-   "note": "最初の30分だけは、一本道を許す"
+   "note": "最初の自由は5分以内。導入の間も、次の行き先は二つ見せる"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-49",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-49",
+   "to": "PR-CUT",
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1017,7 +1059,7 @@
    "type": "mitigated_by",
    "from": "AP-02",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1035,7 +1077,7 @@
    "type": "mitigated_by",
    "from": "AP-04",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1059,7 +1101,7 @@
    "type": "mitigated_by",
    "from": "AP-07",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1071,7 +1113,7 @@
    "type": "mitigated_by",
    "from": "AP-08",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1083,13 +1125,13 @@
    "type": "mitigated_by",
    "from": "AP-09",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
    "from": "AP-10",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1143,13 +1185,13 @@
    "type": "mitigated_by",
    "from": "AP-18",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
    "from": "AP-19",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1179,7 +1221,7 @@
    "type": "mitigated_by",
    "from": "AP-22",
    "to": "PR-CUT",
-   "note": "埋まらない土地は、埋めずに海にする・縮める"
+   "note": "数の目標は下げない。質の足りない物で数を満たすこともしない。足りない分は未達の数としてそのまま出す"
   },
   {
    "type": "mitigated_by",
@@ -1406,8 +1448,8 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "部品の使い回し自体は悪ではない。解析者は同作の再利用を手本として評価している（https://pcgamer.com/souls-dataminer-shows-why-elden-rings-asset-re-use-is-actually-awesome）。同じ形式の繰り返しは、上達を測る物差しにもなる",
-   "counter": "小迷宮は一つにつき仕掛けを一つ、作品中で一度だけ使う（潮が満ちるまで息を持たせる墓、天井が海面になる井戸、など）。仕掛けの札が埋まらない迷宮は作らない。石材や柱の使い回しは許す",
+   "dissent": "解析者の一人は同作の再利用を手本として評価している（https://pcgamer.com/souls-dataminer-shows-why-elden-rings-asset-re-use-is-actually-awesome）。同じ形式の繰り返しは、上達を測る物差しにもなる",
+   "counter": "小迷宮は一つにつき仕掛けを一つ、作品中で一度だけ使う（潮が満ちるまで息を持たせる墓、天井が海面になる井戸、など）。仕掛けの札が埋まるまで、その迷宮は未完成として数える",
    "check": {
     "type": "auto",
     "metric": "dungeon_idea_unique",
@@ -1421,7 +1463,7 @@
      "sites.kind",
      "sites.idea"
     ],
-    "rationale": "害は部品の共有ではなく『中身が読める』こと。仕掛けの重複だけを禁じる。0.5は自作の目安で、言い換えただけの重複は人が見る"
+    "rationale": "『中身が読める』ことを防ぐ。0.5は自作の目安で、言い換えただけの重複は人が見る"
    },
    "applies_to": [
     "site",
@@ -1459,7 +1501,7 @@
     }
    ],
    "dissent": "この規模なら全戦を固有にするのは無理だという擁護がある（https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/）。成長を実感させる意図的な再戦（かつて勝てなかった相手が雑兵になる）は有効",
-   "counter": "ボスの総数を先に減らす。大ボスの体は再登場させない。小ボスの体を二度使うのは、潮の規則が変わって戦い方が変わる場合だけにし、全体の1割以下に抑える",
+   "counter": "主は全域166体以上・固有の設計113以上・一地方28体以上。大ボスの体は再登場させない。小ボスの体を二度使うのは、潮の規則が変わって戦い方が変わる場合だけにし、全体の1割以下にする",
    "check": {
     "type": "auto",
     "metric": "boss_unique_ratio",
@@ -1474,6 +1516,53 @@
     ],
     "rationale": "エルデンリングの個人集計（約105/150＝0.70、未検証）を上回る目標として置いた自作の値。docs/12 の『主の再登場は1割以下』と両立する"
    },
+   "also": [
+    {
+     "type": "auto",
+     "metric": "boss_per_region",
+     "threshold": {
+      "op": ">=",
+      "value": 28,
+      "unit": "体"
+     },
+     "formula": "地方ごとの foes.k が boss_ で始まる配置の数",
+     "inputs": [
+      "sites.foes.k"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "主の数"
+    },
+    {
+     "type": "auto",
+     "metric": "boss_total",
+     "threshold": {
+      "op": ">=",
+      "value": 166,
+      "unit": "体"
+     },
+     "formula": "全域の同じ数",
+     "inputs": [
+      "sites.foes.k"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "主の総数"
+    },
+    {
+     "type": "auto",
+     "metric": "boss_designs",
+     "threshold": {
+      "op": ">=",
+      "value": 113,
+      "unit": "種"
+     },
+     "formula": "全域の boss_ の種類数",
+     "inputs": [
+      "sites.foes.k"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "固有の設計の主"
+    }
+   ],
    "applies_to": [
     "world",
     "combat"
@@ -1508,23 +1597,55 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "共通の敵は、上達の物差しと世界の連続性になる。全部を固有にすると覚える負担が重くなりすぎる",
-   "counter": "地域ごとに『その土地の顔』になる敵を1種ずつ決め、そこに集める（葦の森は泥から出る者、裂け目は潮の術者、など）。共通の敵は、組み合わせ・足場・潮で別の相手にする。骨格は共有してよい",
+   "dissent": "共通の敵は、上達の物差しと世界の連続性になる、という考え方がある",
+   "counter": "地方ごとに18種以上、うち10種以上はそこにしか居ない敵にする。名のある強敵を1km²に3体以上置く。形・予備動作・音・解き方が四つとも違う。共通の敵も、組み合わせ・足場・潮で別の相手にする",
    "check": {
     "type": "auto",
-    "metric": "region_signature_foe",
+    "metric": "native_foe_kinds",
     "threshold": {
      "op": ">=",
-     "value": 1,
+     "value": 10,
      "unit": "種"
     },
-    "formula": "地域ごとに、全配置の6割以上がその地域に集まっている foes.k（ボスを除く）の数。全地域の最小値",
+    "formula": "地方ごとの、他の地方に一体も居ない foes.k（ボスを除く）の種類数",
     "inputs": [
-     "sites.foes.k",
-     "regions"
+     "sites.foes.k"
     ],
-    "rationale": "通常の敵は今9種の予定で、6地域それぞれに専属を持たせるのは無理。『その土地の顔』を1種ずつ作ることを最低線にした自作の値"
+    "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+    "label": "固有の敵"
    },
+   "also": [
+    {
+     "type": "auto",
+     "metric": "foe_kinds",
+     "threshold": {
+      "op": ">=",
+      "value": 18,
+      "unit": "種"
+     },
+     "formula": "地方ごとの foes.k（ボスを除く）の種類数",
+     "inputs": [
+      "sites.foes.k"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "敵の種類"
+    },
+    {
+     "type": "auto",
+     "metric": "named_elite_density",
+     "threshold": {
+      "op": ">=",
+      "value": 3,
+      "unit": "体/km²"
+     },
+     "formula": "named が真の敵（ボスを除く）の数 ÷ 引き潮時に歩いて着ける面積",
+     "inputs": [
+      "sites.foes.named"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "名のある強敵"
+    }
+   ],
    "applies_to": [
     "region",
     "combat"
@@ -1609,7 +1730,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "同じ型をわざと三度見せ、四度目で裏切るのは有効な仕込み。その場合は idea に裏切りを書き、例外として扱う",
+   "dissent": "同じ型をわざと三度見せ、四度目で裏切る仕込みがある",
    "counter": "道に沿って並べた時、戦い・眺め・人・謎・拾い物の種類が必ず入れ替わるように置く",
    "check": {
     "type": "auto",
@@ -1655,7 +1776,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "戦闘の深さが主役の作品では、風景は余白でよいという考え方もある",
+   "dissent": "戦闘の深さが主役の作品では、風景は余白だという考え方がある",
    "counter": "地域ごとに固有の理屈を二つ以上持たせる。白塩＝潮が一気に来て足場が消える、葦＝音と霧、王都＝縦、炉浜＝風と熱、裂け目＝引き潮の間だけ底に居られる、霜嶺＝氷が割れる",
    "check": {
     "type": "auto",
@@ -1708,29 +1829,115 @@
     },
     {
      "game": "Ghost of Yōtei",
-     "note": "後半の湖と草地は見た目は良いが中身が足りず重荷になり、川と峡谷で区切って削ったら良くなった",
+     "note": "後半の湖と草地は見た目は良いが中身が足りず重荷になり、川と峡谷で区切って作り直した",
      "source": "https://www.4gamer.net/games/840/G084044/20260310041/",
      "confidence": "page"
     }
    ],
-   "dissent": "『ワンダと巨像』の空の土地は、孤独を作る意図的な選択（https://en.wikipedia.org/wiki/Shadow_of_the_Colossus）。空けるなら、空いていることが主題でなければならない",
-   "counter": "歩ける土地は、埋められる数から逆算する。埋まらない土地は海に沈める（潮の世界なので理屈が通る）。広さは視界で作り、中身は道沿いに寄せる",
+   "dissent": "『ワンダと巨像』の空の土地は、孤独を作る意図的な選択（https://en.wikipedia.org/wiki/Shadow_of_the_Colossus）",
+   "counter": "広さの目標も、密度の目標も下げない。1km²に40箇所以上（霜の嶺60）、どこからでも180m以内に意味のある物がある。足りない数は地方ごとに毎回出し、固有の仕掛けを持つ物で埋める。土地を削って密度だけ合わせることはしない",
    "check": {
     "type": "auto",
     "metric": "region_site_density",
     "threshold": {
      "op": ">=",
-     "value": 12,
-     "unit": "箇所/km²"
+     "value": 40,
+     "unit": "箇所/km²",
+     "overrides": {
+      "shimo": 60
+     }
     },
-    "formula": "地域ごとの拠点数 ÷ 引き潮時に歩ける面積（傾き1.25以下・水深0.35m以下）。全地域の最小値",
+    "formula": "地方ごとの拠点数（数合わせに当たる拠点を除く）÷ 引き潮時に歩いて着ける面積",
     "inputs": [
      "sites",
      "heightmap",
      "regions"
     ],
-    "rationale": "12は『少人数で手作りできる下限』として置いた自作の値（全土で約190箇所）。面のどこでも40秒ごとに何かを置くなら約35/km²（170m格子、全土で約540箇所）要る。下限と理想の差は、道沿いに寄せて埋める"
+    "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+    "label": "拠点の密度"
    },
+   "also": [
+    {
+     "type": "auto",
+     "metric": "nearest_thing_median",
+     "threshold": {
+      "op": "<=",
+      "value": 55,
+      "unit": "m"
+     },
+     "formula": "歩ける所の各点（4m格子）から、数合わせでない拠点とその敵・道具・扉までの直線距離の中央値。引き潮と満ち潮の悪い方",
+     "inputs": [
+      "sites",
+      "heightmap"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "最寄りまで（中央）"
+    },
+    {
+     "type": "auto",
+     "metric": "nearest_thing_p95",
+     "threshold": {
+      "op": "<=",
+      "value": 110,
+      "unit": "m"
+     },
+     "formula": "同じ距離の95パーセンタイル",
+     "inputs": [
+      "sites",
+      "heightmap"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "最寄りまで（95%）"
+    },
+    {
+     "type": "auto",
+     "metric": "nearest_thing_max",
+     "threshold": {
+      "op": "<=",
+      "value": 180,
+      "unit": "m"
+     },
+     "formula": "同じ距離の最大",
+     "inputs": [
+      "sites",
+      "heightmap"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "最寄りまで（最大）"
+    },
+    {
+     "type": "auto",
+     "metric": "foe_density",
+     "threshold": {
+      "op": ">=",
+      "value": 90,
+      "unit": "体/km²"
+     },
+     "formula": "ボスを除く敵の数 ÷ 引き潮時に歩いて着ける面積",
+     "inputs": [
+      "sites.foes"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "敵の密度"
+    },
+    {
+     "type": "auto",
+     "metric": "horizon_gap_max",
+     "threshold": {
+      "op": "<",
+      "value": 30,
+      "unit": "度"
+     },
+     "formula": "歩ける所の各点（64m格子）で目の高さ1.6mから見回し、岩・残骸・建物・草のどれも見えない方角の連続の最大。見かけ1度未満と、地形に隠れた物は数えない",
+     "inputs": [
+      "world/inst.bin",
+      "sites.build",
+      "heightmap"
+     ],
+     "rationale": "docs/17 の密度の関門（オーナーの合否基準）",
+     "label": "見える物の無い方角"
+    }
+   ],
    "applies_to": [
     "region"
    ]
@@ -1771,8 +1978,8 @@
      "confidence": "page"
     }
    ],
-   "dissent": "終末の静けさとしての空白は成立しうる（山嶺の擁護もその論旨）。ただし面積を小さくして、短く味わわせる",
-   "counter": "最後の地を最初に作り込む。霜鳴きの嶺は歩ける広さを削り、固有の仕掛けと敵を最も濃くする。終盤ほど一つ一つを短く強くする",
+   "dissent": "終末の地なのだから空で良い、という擁護がある（山嶺についての投稿）",
+   "counter": "最後の地を最初に作り込む。霜鳴きの嶺に、固有の仕掛けと敵を最も濃く入れる。終盤ほど一つ一つを短く強くする",
    "check": {
     "type": "auto",
     "metric": "late_density_ratio",
@@ -1882,7 +2089,7 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "短い遊びの多いスマホでは、多少濃い方が一回の満足は得やすい",
+   "dissent": "短い遊びでは、濃い方が一回の満足を得やすいという見方がある",
    "counter": "大きな場所の前後には、何も置かない区間をわざと作る。最初の地域に全体の四分の一より多くを置かない",
    "check": {
     "type": "auto",
@@ -1941,7 +2148,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "塔は身代わりにされただけで、塔と作品の質に相関は無いという反論がある（https://jboger.substack.com/p/towers）。塔に登る過程が面白いなら塔は悪くない",
+   "dissent": "塔は身代わりにされただけで、塔と作品の質に相関は無いという反論がある（https://jboger.substack.com/p/towers）",
    "counter": "高い所に登って得るのは印ではなく眺め。地図は地形の絵だけで、自分で印を付ける。残り個数・達成率は出さない",
    "check": {
     "type": "auto",
@@ -2044,7 +2251,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "序盤の30分は一本でよい。操作を覚えている間に選ばせると負担になる",
+   "dissent": "操作を覚えている間に選ばせると負担になる、という見方がある",
    "counter": "休み場・峠・岬に立ったら、違う方角に違う種類の行き先が二つ以上見えるようにする。大・中・小で引く強さを変える",
    "check": {
     "type": "auto",
@@ -2090,7 +2297,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "迷うこと自体が恐怖や発見になる土地はある（葦の森）。その場合は、狭く区切り、音など別の手掛かりを足す",
+   "dissent": "迷うこと自体が恐怖や発見になる土地はある（葦の森）",
    "counter": "大鐘楼を世界の背骨にし、各地域に影絵で見分けられる大きな目印を一つずつ置く。見え隠れは地形で作る",
    "check": {
     "type": "auto",
@@ -2144,7 +2351,7 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "見逃しがあるから、人と話したくなり二周目が生まれる。見逃しをゼロにすると、発見の値打ちも消える",
+   "dissent": "見逃しがあるから、人と話したくなり二周目が生まれる、という見方がある",
    "counter": "強さの芯（回復・武器の鍛え）は必要数より三割多く置き、見落としても足りるようにする。隠すのは『別の遊び方』と物語。取り返せない変化の前には必ず世界の中で予告する",
    "check": {
     "type": "auto",
@@ -2188,7 +2395,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "重なりの分からなさが驚きになる場面はある。それは初回だけに留める",
+   "dissent": "重なりの分からなさが驚きになる、という見方がある",
    "counter": "地図は潮の高低で二枚。重なる場所は層を切り替えられる。いま居る層だけ濃く描く",
    "check": {
     "type": "auto",
@@ -2247,13 +2454,13 @@
     }
    ],
    "dissent": "素材も、確実に使うなら褒美になる。DLC で鍛石をまとめて渡すようにした変更は歓迎された（https://gamesradar.com/games/action-rpg/elden-ring-shadow-of-the-erdtree-makes-one-change-to-weapon-upgrading-thats-so-good-i-want-fromsoftware-to-patch-it-into-the-base-game-immediately）",
-   "counter": "中以上の場所の褒美は、必ず『できることが増える』ものにする（武器・技・潮で開く近道・人・土地の秘密）。素材と金は道中の小物に落とす",
+   "counter": "大・中の場所の褒美は、必ず『できることが増える』ものにする（武器・技・潮で開く近道・人・土地の秘密）。残響と素材は、それに添える形でだけ置く",
    "check": {
     "type": "auto",
     "metric": "meaningful_reward_share",
     "threshold": {
-     "op": ">=",
-     "value": 0.7,
+     "op": "==",
+     "value": 1.0,
      "unit": "割合"
     },
     "formula": "大・中の拠点のうち、items に weapon/flask/charm/key/lore が一つ以上あるか、gates（近道）か bell を持つものの割合。echo だけなら不可。大＝legacy/boss、中＝dungeon/field/bell、小＝camp/vista/npc/secret",
@@ -2263,7 +2470,7 @@
      "sites.gates",
      "sites.bell"
     ],
-    "rationale": "全部を特別にすると特別が無くなるので、3割は控えめでよいとした自作の値"
+    "rationale": "大・中の場所へ行った人が、残響だけを持って帰ることを一度も許さない"
    },
    "applies_to": [
     "site",
@@ -2292,7 +2499,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "一本を選んで育てる愛着は失われる。愛着は、武器ごとの技の開放で補う",
+   "dissent": "一本を選んで育てる愛着が生まれる、という見方がある",
    "counter": "鍛えは武器でなく『手』に付ける。どの武器に持ち替えても、鍛えた段階がそのまま乗る",
    "check": {
     "type": "review",
@@ -2337,7 +2544,7 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "コログのように、どこを探しても見つかる小さな当たりは、好奇心への即答として優れている。害は個数でなく、集めきる圧力にある",
+   "dissent": "コログのように、どこを探しても見つかる小さな当たりは、好奇心への即答として優れている",
    "counter": "素材は十二種まで。草は拾わせず、休むと補充される。集め物は一組24個までで、全部集めた褒美は物語だけにし、強さを渡さない",
    "check": {
     "type": "auto",
@@ -2440,7 +2647,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "『移動が退屈なのは作品が退屈だから』とする立場（https://kotaku.com/dragons-dogma-2-hideaki-itsuno-fast-travel-boring-1851188719）と、遊ぶ時間の短い人への配慮は両立しにくい。スマホでは飛べない作りは現実的でない",
+   "dissent": "『移動が退屈なのは作品が退屈だから』とする立場（https://kotaku.com/dragons-dogma-2-hideaki-itsuno-fast-travel-boring-1851188719）と、遊ぶ時間の短い人への配慮がぶつかる",
    "counter": "飛べるのは選ばれた鐘だけ（一地域に三つまで）。最初は必ず自分の足で着く。休むだけの鐘は別に置く。近道と潮で、二度目の道を短くする",
    "check": {
     "type": "auto",
@@ -2551,7 +2758,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "強くなって戻る喜びは、変わらない場所だからこそ測れる。これは任意の再訪に任せる",
+   "dissent": "強くなって戻る喜びは、変わらない場所だからこそ測れる",
    "counter": "必須の再訪は、潮か、倒した相手の跡で必ず姿が変わっている時だけ。報告のための往復は作らない",
    "check": {
     "type": "auto",
@@ -2603,7 +2810,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "道のりの緊張と、頭を冷やす時間には価値がある（同じ評者も認めている）。緊張は一度目の到達だけに残す",
+   "dissent": "道のりの緊張と、頭を冷やす時間には価値がある（同じ評者も認めている）",
    "counter": "鐘から主まで15秒以内、必ず戦う敵は0。初回だけ道中を通し、倒す前に近道が開く。落とした残響は主の間の入口に置く",
    "check": {
     "type": "auto",
@@ -2649,7 +2856,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "時計で満ち引きする潮の方が自然で、世界が生きて見える。だが短い遊びとは噛み合わない",
+   "dissent": "時計で満ち引きする潮の方が自然で、世界が生きて見える",
    "counter": "潮は時計で動かず、鐘を打った時だけ動く。変化は約5秒で終わり、その間も動ける。潮の要る場所の近くに必ず鐘がある。鐘は画面を開かずに叩ける",
    "check": {
     "type": "auto",
@@ -2701,7 +2908,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "一部だけを緩く合わせる方式は、寄り道しすぎた人への手当てとして現代の作品で使われている。釣り合いを取る手間は、固定方式の方がかえって重い",
+   "dissent": "一部だけを緩く合わせる方式を、寄り道しすぎた人への手当てとして推す意見がある",
    "counter": "敵の強さは土地に固定する。遊び手には合わせない。かわりに、強い土地は入る前に見て分かるようにする",
    "check": {
     "type": "auto",
@@ -2750,7 +2957,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "身の丈に合わない土地へ迷い込み、命からがら逃げる体験は、この種の作品の宝でもある。だから壁を無くすのでなく、読めるようにする",
+   "dissent": "身の丈に合わない土地へ迷い込み、命からがら逃げる体験は、この種の作品の宝でもある、という見方がある",
    "counter": "危険度が二段上がる境目には、必ず見て分かる警告を置く（積み上がった先人の武具、鐘の音色、逃げてくる敵）。逃げれば助かる距離から見せる",
    "check": {
     "type": "auto",
@@ -2806,7 +3013,7 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "強くなりすぎる自由は、難しさを自分で調節する安全弁でもある。難度選択を置かない作品では特に",
+   "dissent": "強くなりすぎる自由は、難しさを自分で調節する安全弁でもある、という見方がある",
    "counter": "寄り道の褒美は、数字より手数（技・道・人）を増やす。攻撃力と体力に効く褒美は合計に上限を設ける",
    "check": {
     "type": "auto",
@@ -3052,7 +3259,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "分からなさが人を集め、語り合いを生んだのも事実。初回で全部が分かる必要は無い。『手掛かりはあった』と後で言えることが線引き",
+   "dissent": "分からなさが人を集め、語り合いを生んだのも事実",
    "counter": "人物は去る前に、次の土地の『見えるもの』を必ず口にする。聞いた言葉は休み場の帳面にそのまま残る。印は付けない",
    "check": {
     "type": "auto",
@@ -3158,7 +3365,7 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "理由の無い美しい場所が一つ二つあると、世界は作り物に見えなくなる。小さな場所は対象外にした",
+   "dissent": "理由の無い美しい場所が一つ二つあると、世界は作り物に見えなくなる、という見方がある",
    "counter": "置く場所には必ず一行を書く。『誰が・何を守ろうとして・どう沈んだか』。その一行が、敵の並びと拾い物と地形に出ているか確かめる",
    "check": {
     "type": "auto",
@@ -3210,7 +3417,7 @@
     }
    ],
    "dissent": "同じ地図の再利用は怠慢でなく、住人が歴史と向き合う物語に役立ったという擁護がある（https://digitaltrends.com/gaming/the-legend-of-zelda-tears-of-the-kingdom-review）",
-   "counter": "潮で変えるのは水位でなく役割。引き潮の墓場は満ち潮の港になる。拠点の六割以上で、敵・道・報酬・眺めのうち二つ以上を入れ替える。造形は共用し、変わらない場所は変わらないと決める",
+   "counter": "潮で変えるのは水位でなく役割。引き潮の墓場は満ち潮の港になる。拠点の六割以上で、敵・道・報酬・眺めのうち二つ以上を入れ替える。変わらない残りも、眺めと音は必ず変える",
    "check": {
     "type": "auto",
     "metric": "tide_change_share",
@@ -3260,7 +3467,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "見上げる恐ろしさは、脛しか映らないからこそ出る。登場の一瞬だけに使う",
+   "dissent": "見上げる恐ろしさは、脛しか映らないからこそ出る、という見方がある",
    "counter": "巨体は地面で戦わせない。潮を上げて胸の高さで戦う、鐘楼の段から打つ、のように『同じ高さ』で向き合わせる。予備動作は必ず画面に入る部位で出す",
    "check": {
     "type": "auto",
@@ -3358,7 +3565,7 @@
      "confidence": "opinion"
     }
    ],
-   "dissent": "多勢に無勢の絶望は、この種の作品の味でもある。逃げる・流すという答えがある時だけ使う",
+   "dissent": "多勢に無勢の絶望は、この種の作品の味でもある",
    "counter": "同時に気づくのは2〜4体、同時に襲うのは二体まで。残りは構えて待つ。多勢は、潮で流す・狭い橋に誘うなど地形で捌ける場所だけに置く",
    "check": {
     "type": "auto",
@@ -3418,7 +3625,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "露骨な印にも理がある。無いと遊べなくなる人がいる（https://en.wikipedia.org/wiki/Yellow_paint_debate、https://gamesradar.com/ignore-the-yellow-paint-detractors-visual-cues-are-great-for-games）。強調表示を設定に置く",
+   "dissent": "露骨な印にも理がある。無いと遊べなくなる人がいる（https://en.wikipedia.org/wiki/Yellow_paint_debate、https://gamesradar.com/ignore-the-yellow-paint-detractors-visual-cues-are-great-for-games）",
    "counter": "見せ分けは塗料でなく、光・動き・世界の理屈で行う。登れる所には必ず藤壺が付き、触れる物には金の継ぎ目がある、と世界全体で一つの約束にする",
    "check": {
     "type": "review",
@@ -3458,7 +3665,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "滑り落ちるか試す遊びが好きな人もいる。禁じるのは道の近くだけ",
+   "dissent": "滑り落ちるか試す遊びが好きな人もいる",
    "counter": "登れる限界（約51度）の前後の、どちらつかずの角度を道の近くから減らす。登れる縁は形と素材で決める",
    "check": {
     "type": "auto",
@@ -3502,7 +3709,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "複雑さそのものを愛する人もいる。複雑な潮の謎は、任意の一箇所に閉じ込める",
+   "dissent": "複雑さそのものを愛する人もいる",
    "counter": "どこに居ても、壁の藤壺の線と海の音で今の潮が分かる。鐘を打つ場所からは、変わる場所が必ず一つ以上目の前に見える。地図は二枚で、変わる所だけ色が違う",
    "check": {
     "type": "auto",
@@ -3554,7 +3761,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "この作品を買う人は、短く遊ぶ層とは違う可能性が高い。だから長く続けた時の得も必ず残す",
+   "dissent": "この作品を買う人は、短く遊ぶ層とは違う可能性が高い",
    "counter": "5分ごとに残る進みを一つ（鐘・近道・力）、8分以内に鐘。12〜15分で一章が閉じる。続けたい人は、休まず進むほど回復が増えて得をするので、長くも遊べる",
    "check": {
     "type": "auto",
@@ -3605,7 +3812,7 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "いつでも止まると、戦いの緊張は弱まる。一人用の作品なので、緊張より公平を取る",
+   "dissent": "いつでも止まると、戦いの緊張は弱まる、という見方がある",
    "counter": "離れた瞬間に止まり、全部を書き残す。戻ると、止まった絵から三つ数えて再開する。戦いの途中でも同じ",
    "check": {
     "type": "review",
@@ -3656,7 +3863,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "コントローラーで遊ぶ人もいる。両方に合わせると半端になるので、まず指に合わせる",
+   "dissent": "コントローラーで遊ぶ人もいる",
    "counter": "操作は五つまで。棒は触れた所に出て、離すと消える。敵の予備動作は胸より上で始まる。注視した敵は画面の上半分に来るように視点を置く",
    "check": {
     "type": "review",
@@ -3701,7 +3908,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "短く遊ぶ人には、冷えた本体で最高の画を見せる方が得。画質優先を選べるようにする",
+   "dissent": "短く遊ぶ人には、冷えた本体で最高の画を見せる方が得だという見方がある",
    "counter": "最高の画質でなく、30分続く画質を基準にする。重い眺めと重い戦いを同じ場所に置かない。熱くなる前に、遠景・草・影の順で静かに落とし、戦いの速さは最後まで守る",
    "check": {
     "type": "review",
@@ -3741,7 +3948,7 @@
      "confidence": "page"
     }
    ],
-   "dissent": "文字や目印を大きくしすぎると、静かな画が壊れる。大きさを設定で変えられるようにする",
+   "dissent": "文字や目印を大きくしすぎると、静かな画が壊れる、という見方がある",
    "counter": "目印は影絵で分かる形と大きさにする。文字は本文17pt、最小でも13pt。敵は輪郭の光で背景から浮かせる",
    "check": {
     "type": "auto",
@@ -3784,7 +3991,7 @@
      "confidence": "search-summary"
     }
    ],
-   "dissent": "毎日少しずつ遊ぶ人には、あらすじは邪魔になる。間があいた時だけ出す",
+   "dissent": "毎日少しずつ遊ぶ人には、あらすじは邪魔になる",
    "counter": "三日あけて開くと、最後の休み場で目を覚まし、帳面の一頁だけが開く（最後にしたこと・聞いた言葉・見えていた物）。休み場の脇には素振りのできる的がある",
    "check": {
     "type": "review",
@@ -3798,6 +4005,61 @@
    },
    "applies_to": [
     "ui"
+   ]
+  },
+  {
+   "id": "AP-49",
+   "key": "padding",
+   "name": "数合わせ",
+   "class": "C-MASS-DENS",
+   "definition": "数の目標を満たすためだけに置いた、中身の無い拠点が混じること",
+   "mechanism": "一つ空振りすると、次の目印を見ても『どうせ同じ』と思う。中身の無い物は、無いよりも悪い。近くの良い場所まで素通りされる",
+   "symptoms": [
+    "入った場所を思い出せない",
+    "名前だけ違う同じ場所に何度も着く"
+   ],
+   "causes": [
+    "RC-COUNT",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "ウィッチャー3",
+     "note": "締切前に地図を埋めるため終盤に印を足した、と担当者が認めた",
+     "source": "https://80.lv/articles/the-witcher-3-quest-designer-smuggler-s-caches-around-skellige-are-terrible",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "Fallout 4",
+     "note": "型に場所を流し込んだ依頼が、定型の台詞とともに笑い話になった",
+     "source": "https://gamepressure.com/editorials/12-most-hated-video-games-characters/preston-garvey-fallout-4/zc3e4",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "小さな息抜きの場所にまで中身を求めると疲れる、という見方がある",
+   "counter": "どの拠点も、部品の量・判断・固有の仕掛け・固有の間取りの四つを満たす。満たさない拠点は、置いてあっても一つも数えない",
+   "check": {
+    "type": "auto",
+    "metric": "padding_sites",
+    "threshold": {
+     "op": "==",
+     "value": 0,
+     "unit": "箇所"
+    },
+    "formula": "次のどれかに当たる拠点の数：部品が種類ごとの最低数（legacy120・dungeon40・boss25・field15・camp12・bell8・npc6・secret6・vista5）に満たない／判断（戦い・扉・仕掛け・潮・人・残響でない報酬・鐘・眺め）が大・中で2種類、小で1種類に満たない／idea が短い・他と三文字組で42%以上同じ・名詞を抜いた文の型が62%以上同じ／部品の組と距離の分布が他と75%以上同じ（回転・反転に影響されない）／型×敵の組×部品×潮が同じ",
+    "inputs": [
+     "sites.build",
+     "sites.foes",
+     "sites.idea",
+     "sites.patterns"
+    ],
+    "rationale": "0は docs/17 の密度の関門（オーナーの合否基準）。最低数と類似度の線は審査役が置いた値で、通り抜けた数合わせを見つけるたびに厳しくする",
+    "label": "数合わせ"
+   },
+   "applies_to": [
+    "site",
+    "region",
+    "world"
    ]
   }
  ]

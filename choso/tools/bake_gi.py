@@ -1,0 +1,59 @@
+"""空の見え方（L1）と一回の照り返し（L1）を 4m 間隔・2段の高さ（地面+1.2m、+9m）で焼く。pack_world.py から呼ぶ。計算は gi.c。
+結果は build/ に置き、地形と建物が変わったときだけ計算し直す。"""
+import numpy as np, json, os, ctypes, hashlib, subprocess, time
+from PIL import Image
+from scipy.ndimage import gaussian_filter, zoom, distance_transform_edt, map_coordinates
+from scipy.spatial.transform import Rotation
+HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=HERE+'/..'; H0=2560; N=2561; M=1281
+SUN=np.array([.656,.375,-.656],np.float32); SUN/=np.linalg.norm(SUN); ES=np.array([4.7,2.81,1.50],np.float32)   # engine.js の太陽（強さ×色）と同じ
+LK=np.array([.50,.58,.68],np.float32)                                                              # 空の平均の明るさ。engine.js の SKYL と同じ
+def lin(c): c=np.asarray(c)/255.; return np.where(c<.04045,c/12.92,((c+.055)/1.055)**2.4)
+def tex(n):
+    p=f'{ROOT}/game/assets/tex/{n}_c.webp'
+    return lin(np.asarray(Image.open(p).convert('RGB').resize((32,32)))).mean((0,1)) if os.path.exists(p) else np.array([.18,.17,.15])
+def geo():
+    out={}
+    for f in('env','kit'):
+        try: j=json.load(open(f'{ROOT}/game/assets/{f}.json')); b=open(f'{ROOT}/game/assets/{f}.bin','rb').read()
+        except Exception: continue
+        for k,e in j.items():
+            sz=16+(4 if e.get('uv') else 0)
+            if e['o']+e['v']*sz+e['i']*2>len(b): continue
+            P=np.frombuffer(b,'<f4',e['v']*3,e['o']).reshape(-1,3); I=np.frombuffer(b,'<u2',e['i'],e['o']+e['v']*sz).reshape(-1,3); out[k]=(P,I,e)
+    return out
+def run(h,shade,reg,builds,mats,log=print):
+    G=geo(); ta={}; t0=time.time(); al={k:tex((mats.get(k) or {}).get('tex',k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark'])
+    src=open(HERE+'/gi.c','rb').read(); key=hashlib.md5(src+open(__file__,'rb').read()+h[::3,::3].round(2).tobytes()+repr([(v[0],*np.round(v[1:8],2)) for v in builds]).encode()+repr(sorted((k,len(v[1])) for k,v in G.items())).encode()).hexdigest()[:12]; cache=f'{ROOT}/build/gi_{key}.npz'
+    if os.path.exists(cache): log('照り返し（保存済み）'); return np.load(cache)['g']
+    so=f'{ROOT}/build/gi_{hashlib.md5(src).hexdigest()[:8]}.so'
+    if not os.path.exists(so): subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',so,HERE+'/gi.c','-lpthread','-lm'])
+    T=[];C=[]; near=np.zeros((M,M),bool)
+    for m,x,y,z,a,s,rx,rz in [v[:8] for v in builds]:
+        if m not in G: continue
+        P,I,e=G[m]; r=np.linalg.norm(P,axis=1).max()*s
+        if r<1.5: continue
+        W=(Rotation.from_euler('YXZ',[a,rx,rz]).as_matrix().astype(np.float32)@(P.T*s)).T+np.array([x,y,z],np.float32); T.append(W[I].reshape(-1,9)); c=np.broadcast_to(al.get(e['mat'],al['rock']),(len(I),3)).astype(np.float32).copy()
+        for mt,o,n in e.get('g',[]): c[o//3:(o+n)//3]=al.get(mt,al['rock'])
+        C.append(c); k=int(r/4)+4; i,j=int(round((x+H0)/4)),int(round((z+H0)/4)); near[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
+    T=np.concatenate(T).astype(np.float32) if T else np.zeros((0,9),np.float32); C=np.concatenate(C).astype(np.float32) if C else np.zeros((0,3),np.float32); log('光を遮る三角形',len(T),'細かく焼く所',int(near.sum()))
+    # 地面の色（8m）
+    n8=641; h8=h[::4,::4]; rg=reg[::4,::4].astype(np.float32); base=np.array([tex('salt')*.55+tex('mud')*.45,tex('peat')*.6+tex('turf')*.4,tex('turf')*.7+tex('cobble')*.3,tex('blacksand'),tex('mud')*.8,tex('snow')*.92]); al8=(rg/np.maximum(rg.sum(-1,keepdims=True),1e-6))@base; wet=(h8<2.0)&(rg.argmax(-1)!=0); al8[wet]*=.6; al8=(np.clip(al8,0,1)*255).astype(np.uint8).copy()
+    hc=np.ascontiguousarray(h,np.float32); sc=np.ascontiguousarray(shade,np.float32); lib=ctypes.CDLL(so); fp=lambda a:a.ctypes.data_as(ctypes.c_void_p)
+    def shoot(P,rays):
+        P=np.ascontiguousarray(P,np.float32); O=np.zeros((len(P),11),np.float32); lib.gi(fp(hc),fp(sc),fp(al8),fp(T),fp(C),len(T),fp(SUN),fp(ES),fp(LK),fp(P),len(P),rays,2,fp(O)); return O
+    h4=h[::2,::2]; land=h4>-5.; low=h4<-30; res=np.zeros((2,M,M,10),np.float32); jj,ii=np.mgrid[:M,:M]
+    for L,dy in enumerate((1.2,9.)):
+        f=np.zeros((M,M,11),np.float32); f[...,0]=.5; f[...,2]=.75
+        c=np.zeros((M,M),bool); c[::2,::2]=1; c&=(land|low); j,i=np.nonzero(c); f[j,i]=shoot(np.stack([i*4.-H0,h4[j,i]+dy,j*4.-H0],-1),64); q=f[::2,::2]; f=np.stack([zoom(q[...,k],(M/q.shape[0],M/q.shape[1]),order=1,grid_mode=False) for k in range(11)],-1)
+        nr=near&(land|low); j,i=np.nonzero(nr); f[j,i]=shoot(np.stack([i*4.-H0,h4[j,i]+dy,j*4.-H0],-1),96); log('段',L,'点',int(c.sum())+len(j),'%.1fs'%(time.time()-t0))
+        bad=nr&(f[...,10]>.18)
+        if bad.any(): _,(a,b)=distance_transform_edt(bad,return_indices=True); f[bad]=f[a,b][bad]
+        for k in range(10): b=gaussian_filter(f[...,k],.6); b2=gaussian_filter(f[...,k],1.3); f[...,k]=np.where(near,b,b2)
+        res[L]=f[...,:10]
+    np.savez_compressed(cache,g=res.astype(np.float16)); log('照り返し %.0fs'%(time.time()-t0)); return res
+def pack(g):
+    """6枚の RGBA8（段ごとに3枚）：A=空の見え方(平均,向きx,向きy,向きz) B=照り返しの平均RGB＋上下 C=照り返しの向きx,z"""
+    g=g.astype(np.float32); out=[]; u8=lambda x:np.clip(np.round(x*255),0,255).astype(np.uint8)
+    for L in range(2):
+        v=g[L]; lum=np.maximum(v[...,5:6],1e-4); d=np.clip(v[...,7:10]/lum,-2,2); out+=[u8(np.concatenate([v[...,:1]*1.6,v[...,1:4]*.5+.5],-1)),u8(np.concatenate([np.sqrt(np.clip(v[...,4:7],0,1.2)/1.2),d[...,1:2]*.25+.5],-1)),u8(np.stack([d[...,0]*.25+.5,d[...,2]*.25+.5,d[...,0]*0,d[...,0]*0],-1))]
+    return np.stack(out)

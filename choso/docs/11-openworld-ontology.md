@@ -1,6 +1,6 @@
 # 11 オープンワールドの不良型：全体像と、私たちの手当て（2026-12-23）
 
-広い世界がつまらなくなる型を48個に整理し、一つずつ「なぜ冷めるのか」「代わりに何をするか」「どう確かめるか」を決めた。機械が読む正本は `design/ontology.json`。この文書は同じ中身を人が読む形にしたもの。
+広い世界がつまらなくなる型を49個に整理し、一つずつ「なぜ冷めるのか」「代わりに何をするか」「どう確かめるか」を決めた。機械が読む正本は `design/ontology.json`。この文書は同じ中身を人が読む形にしたもの。
 
 **証拠の印**（表の「先例」欄）
 - **本**：ページを開いて読んだ（読み取りは一部、自動抽出による）
@@ -61,16 +61,16 @@ flowchart LR
 
 このうち潮と端末の二本は、既存の大作の失敗例ではなく**この作品が自分で持ち込む危険**。先例が少ないぶん、ここの検査がいちばん重要になる。
 
-### 両立しない手当て（どちらかを選ぶしかない所）
-| 引っ張り合い | 私たちの落とし所 |
+### 引っ張り合う手当て（両方を満たす作り方）
+| 引っ張り合い | 両方を満たすためにすること |
 |---|---|
 | 薄い（AP-07）⇔ 詰めすぎ（AP-10） | 道では40秒以内に何かがある。ただし道の2割以上は静かに空ける |
 | 瞬間移動（AP-21）⇔ 短い遊び（AP-43） | 休む鐘は多く、飛べる鐘は少なく分ける |
 | 印を消す（AP-12）⇔ 筋が分からない（AP-33） | 印の代わりに手掛かりを二種類。それでも迷う人向けの案内を設定に置く |
 | 固定の強さ（AP-26）⇔ 難度の壁（AP-27） | 強さは合わせない。境目に見て分かる警告を置く |
 | 寄り道の自由 ⇔ 骨抜き（AP-28） | 褒美は数字でなく手数を増やす。数字の伸びに上限 |
-| 使い回し禁止（AP-02）⇔ 広さ | ボスの**数**を減らす。ここで量はエルデンリングに負ける |
-| 潮で大きく変える（AP-36）⇔ 覚えきれない（AP-42） | 変わる所を絞らず、変わったことを必ずその場で見せる |
+| 使い回し禁止（AP-02）⇔ 広さ | 数の目標（ボス166、固有113）は下げない。固有の相手を作る量を増やし、足りない数は `docs/14-parity.md` に毎回そのまま出す |
+| 潮で大きく変える（AP-36）⇔ 覚えきれない（AP-42） | 変わる所は六割以上を保ち、変わったことを必ずその場で見せる |
 | 休む鐘を増やす ⇔ 近道の値打ち（docs/12） | 5〜8分の区切りは、鐘だけでなく扉と力でも作る |
 
 ---
@@ -83,16 +83,17 @@ flowchart LR
 
 | 番号と型 | なぜ冷めるか | 先例 | 私たちはこうする | 確かめ方 |
 |---|---|---|---|---|
-| **AP-01 写し迷宮** | 入口を見た時点で中身が予想できると、入る理由が「知りたい」から「片付ける」に変わる。予想が三度当たると、次の入口は見ても素通りされる | エルデンリング：地下墓は同じ仕掛けの敵違い、という遊び手の不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/3183486955461681051/)〕<br>Starfield：科学施設や採掘施設などの立ち寄り先が、少数の型の写しだという批判〔[評](https://thenerdstash.com/how-starfields-procedural-generation-misses-the-mark)〕<br>Starfield：元開発者は「千の惑星を作るなら中身は繰り返しになる」と述べた〔[要](https://videogameschronicle.com/news/i-dont-think-this-is-a-good-idea-veteran-bethesda-world-artist-says-starfield-having-1000-planets-was-the-wrong-move)〕 | 小迷宮は一つにつき仕掛けを一つ、作品中で一度だけ使う（潮が満ちるまで息を持たせる墓、天井が海面になる井戸、など）。仕掛けの札が埋まらない迷宮は作らない。石材や柱の使い回しは許す | `dungeon_idea_unique` ＝ 1 |
-| **AP-02 ボスの使い回し** | ボスの価値の半分は初見の未知にある。二度目が出ると、二度目が軽いだけでなく、最初の一度の特別さまで後から減る | エルデンリング：小迷宮のボスの繰り返しが、同作の目立つ弱点として挙げられている〔[評](https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/)〕<br>エルデンリング：戦闘およそ150回のうち、何らかの意味で固有なのは約105とする個人の数え（未検証）〔[評](https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034)〕 | ボスの総数を先に減らす。大ボスの体は再登場させない。小ボスの体を二度使うのは、潮の規則が変わって戦い方が変わる場合だけにし、全体の1割以下に抑える | `boss_unique_ratio` ≧ 0.85 |
-| **AP-03 全土共通の雑兵** | 敵は土地の説明でもある。同じ敵がどこにでもいると、土地を移っても覚え直すことが無く、景色だけが変わる | Biomutant：敵は毛皮を替えただけの同じ原型だという評〔[評](https://www.pcgamer.com/uk/biomutant-review/)〕<br>エルデンリング：樹霊や番犬などの繰り返しが、後半では驚きにならないという不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034)〕 | 地域ごとに『その土地の顔』になる敵を1種ずつ決め、そこに集める（葦の森は泥から出る者、裂け目は潮の術者、など）。共通の敵は、組み合わせ・足場・潮で別の相手にする。骨格は共有してよい | `region_signature_foe` ≧ 1種 |
+| **AP-01 写し迷宮** | 入口を見た時点で中身が予想できると、入る理由が「知りたい」から「片付ける」に変わる。予想が三度当たると、次の入口は見ても素通りされる | エルデンリング：地下墓は同じ仕掛けの敵違い、という遊び手の不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/3183486955461681051/)〕<br>Starfield：科学施設や採掘施設などの立ち寄り先が、少数の型の写しだという批判〔[評](https://thenerdstash.com/how-starfields-procedural-generation-misses-the-mark)〕<br>Starfield：元開発者は「千の惑星を作るなら中身は繰り返しになる」と述べた〔[要](https://videogameschronicle.com/news/i-dont-think-this-is-a-good-idea-veteran-bethesda-world-artist-says-starfield-having-1000-planets-was-the-wrong-move)〕 | 小迷宮は一つにつき仕掛けを一つ、作品中で一度だけ使う（潮が満ちるまで息を持たせる墓、天井が海面になる井戸、など）。仕掛けの札が埋まるまで、その迷宮は未完成として数える | `dungeon_idea_unique` ＝ 1 |
+| **AP-02 ボスの使い回し** | ボスの価値の半分は初見の未知にある。二度目が出ると、二度目が軽いだけでなく、最初の一度の特別さまで後から減る | エルデンリング：小迷宮のボスの繰り返しが、同作の目立つ弱点として挙げられている〔[評](https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/)〕<br>エルデンリング：戦闘およそ150回のうち、何らかの意味で固有なのは約105とする個人の数え（未検証）〔[評](https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034)〕 | 主は全域166体以上・固有の設計113以上・一地方28体以上。大ボスの体は再登場させない。小ボスの体を二度使うのは、潮の規則が変わって戦い方が変わる場合だけにし、全体の1割以下にする | `boss_unique_ratio` ≧ 0.85<br>`boss_per_region` ≧ 28体<br>`boss_total` ≧ 166体<br>`boss_designs` ≧ 113種 |
+| **AP-03 全土共通の雑兵** | 敵は土地の説明でもある。同じ敵がどこにでもいると、土地を移っても覚え直すことが無く、景色だけが変わる | Biomutant：敵は毛皮を替えただけの同じ原型だという評〔[評](https://www.pcgamer.com/uk/biomutant-review/)〕<br>エルデンリング：樹霊や番犬などの繰り返しが、後半では驚きにならないという不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034)〕 | 地方ごとに18種以上、うち10種以上はそこにしか居ない敵にする。名のある強敵を1km²に3体以上置く。形・予備動作・音・解き方が四つとも違う。共通の敵も、組み合わせ・足場・潮で別の相手にする | `native_foe_kinds` ≧ 10種<br>`foe_kinds` ≧ 18種<br>`named_elite_density` ≧ 3体/km² |
 | **AP-04 終わらない頼まれ事** | 同じ型だと気づいた瞬間、依頼主の言葉が全部、型の埋め草に見える。人物への信用が、その一件だけでなく世界全体で落ちる | Fallout 4：プレストンの依頼は大半が自動生成で、反復がひどく、無効化する改造がすぐ出たとされる〔[要](https://gamepressure.com/editorials/12-most-hated-video-games-characters/preston-garvey-fallout-4/zc3e4)〕<br>ドラゴンエイジ：インクイジション：後に開発者自身が依頼の設計を「少し空虚」と振り返った〔[本](https://en.wikipedia.org/wiki/Dragon_Age:_Inquisition)〕 | 生成した依頼は一つも置かない。頼まれ事は数を絞り、必ず終わりと跡がある | `repeatable_quest_count` ＝ 0件 ＊ |
 | **AP-05 同種の連打** | 一つずつは悪くなくても、野営地の次が野営地だと三つ目で予想が立つ。並びの単調さは、個々の出来では救えない | Biomutant：砦を取り返す手順が反復的だという評〔[評](https://twinfinite.net/2021/05/biomutant-review/)〕<br>Mafia III：物語と人物は褒められ、遊びの反復が批判されたとまとめられている〔[本](https://en.wikipedia.org/wiki/Mafia_III)〕 | 道に沿って並べた時、戦い・眺め・人・謎・拾い物の種類が必ず入れ替わるように置く | `same_kind_run` ≦ 2連続 |
 | **AP-06 色違いの風土** | 新しい土地への期待は『新しい理屈』への期待でもある。理屈が同じだと、最初の一望で消費が終わる | Far Cry Primal：前作の山地を先史時代に塗り替えただけに近い、という評〔[評](https://gamesradar.com/far-cry-primal-shows-how-the-smallest-loose-ends-can-unravel-the-most-expansive-open-worlds)〕 | 地域ごとに固有の理屈を二つ以上持たせる。白塩＝潮が一気に来て足場が消える、葦＝音と霧、王都＝縦、炉浜＝風と熱、裂け目＝引き潮の間だけ底に居られる、霜嶺＝氷が割れる | `region_rule_unique` ≧ 2個 ＊ |
-| **AP-07 面積先行** | 広さは最初の一時間だけ感動になり、その後は移動時間になる。薄さを感じた遊び手は『この先も無い』と学び、濃い場所まで見に行かなくなる | エルデンリング：大きすぎ、規模で薄まっているという評〔[評](https://www.pcgamer.com/elden-ring-is-too-big)〕<br>Starfield：惑星が空で反復的だという評をまとめている〔[本](https://en.wikipedia.org/wiki/Starfield_%28video_game%29)〕<br>Ghost of Yōtei：後半の湖と草地は見た目は良いが中身が足りず重荷になり、川と峡谷で区切って削ったら良くなった〔[本](https://www.4gamer.net/games/840/G084044/20260310041/)〕 | 歩ける土地は、埋められる数から逆算する。埋まらない土地は海に沈める（潮の世界なので理屈が通る）。広さは視界で作り、中身は道沿いに寄せる | `region_site_density` ≧ 12箇所/km² |
-| **AP-08 終盤の密度崩れ** | 遊び手は最初の土地で『この作品の濃さ』を約束として受け取る。後半が薄いと、期待との差で実際以上に空虚に感じ、最後の記憶が作品全体の評価になる | エルデンリング：巨人たちの山嶺は地図上で11km²超あるが、探索できるのは15%未満という計測〔[本](https://note.com/neverawakeman/n/n155ef12b66ed)〕<br>エルデンリング：山嶺は中身が少ないという不満と、終末の地なので空で良いという反論の両方がある〔[評](https://steamcommunity.com/app/1245620/discussions/0/5706632550005649271)〕<br>風のタクト：制作の遅れた迷宮二つを削り、代わりに海での探し物を置いた。終盤の航海が最も批判された〔[本](https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker)〕 | 最後の地を最初に作り込む。霜鳴きの嶺は歩ける広さを削り、固有の仕掛けと敵を最も濃くする。終盤ほど一つ一つを短く強くする | `late_density_ratio` ≧ 1倍 |
+| **AP-07 面積先行** | 広さは最初の一時間だけ感動になり、その後は移動時間になる。薄さを感じた遊び手は『この先も無い』と学び、濃い場所まで見に行かなくなる | エルデンリング：大きすぎ、規模で薄まっているという評〔[評](https://www.pcgamer.com/elden-ring-is-too-big)〕<br>Starfield：惑星が空で反復的だという評をまとめている〔[本](https://en.wikipedia.org/wiki/Starfield_%28video_game%29)〕<br>Ghost of Yōtei：後半の湖と草地は見た目は良いが中身が足りず重荷になり、川と峡谷で区切って作り直した〔[本](https://www.4gamer.net/games/840/G084044/20260310041/)〕 | 広さの目標も、密度の目標も下げない。1km²に40箇所以上（霜の嶺60）、どこからでも180m以内に意味のある物がある。足りない数は地方ごとに毎回出し、固有の仕掛けを持つ物で埋める。土地を削って密度だけ合わせることはしない | `region_site_density` ≧ 40箇所/km²（shimo 60）<br>`nearest_thing_median` ≦ 55m<br>`nearest_thing_p95` ≦ 110m<br>`nearest_thing_max` ≦ 180m<br>`foe_density` ≧ 90体/km²<br>`horizon_gap_max` ＜ 30度 |
+| **AP-08 終盤の密度崩れ** | 遊び手は最初の土地で『この作品の濃さ』を約束として受け取る。後半が薄いと、期待との差で実際以上に空虚に感じ、最後の記憶が作品全体の評価になる | エルデンリング：巨人たちの山嶺は地図上で11km²超あるが、探索できるのは15%未満という計測〔[本](https://note.com/neverawakeman/n/n155ef12b66ed)〕<br>エルデンリング：山嶺は中身が少ないという不満と、終末の地なので空で良いという反論の両方がある〔[評](https://steamcommunity.com/app/1245620/discussions/0/5706632550005649271)〕<br>風のタクト：制作の遅れた迷宮二つを削り、代わりに海での探し物を置いた。終盤の航海が最も批判された〔[本](https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker)〕 | 最後の地を最初に作り込む。霜鳴きの嶺に、固有の仕掛けと敵を最も濃く入れる。終盤ほど一つ一つを短く強くする | `late_density_ratio` ≧ 1倍 |
 | **AP-10 点の敷き詰め** | 強弱が無いと全部が背景になる。見つけた喜びは、見つからない時間があって初めて生まれる。選ぶ物が多すぎると、選ぶこと自体が仕事になる | ウィッチャー3：スケリッジの海の『？』は、締切前に地図を埋めるため終盤に入れたものだと担当者が認めた〔[要](https://80.lv/articles/the-witcher-3-quest-designer-smuggler-s-caches-around-skellige-are-terrible)〕<br>ドラゴンエイジ：インクイジション：最初の土地を早く出るよう勧める記事が書かれ、開発者も、全部やる人の間延びを後に認めた〔[本](https://en.wikipedia.org/wiki/Dragon_Age:_Inquisition)〕<br>GTA系の元設計者の講演：選択肢が多いと何を選ぶか分からなくなるので、可能性の幅を扱える量に保てと助言〔[要](https://pcgamer.com/games/action/players-dont-explore-former-grand-theft-auto-6-and-red-dead-online-designer-lays-out-the-perils-of-open-world-fatigue)〕 | 大きな場所の前後には、何も置かない区間をわざと作る。最初の地域に全体の四分の一より多くを置かない | `quiet_road_share` ≧ 0.2 |
-| **AP-36 二枚目が一枚目の写し** | 二枚目への期待は『知っている場所が知らない場所になる』こと。写しだと分かると、一枚目の記憶まで使い古しに見える | ゼルダの伝説 TotK：地上が前作とほぼ同じ地図で、探索の意欲が湧かなかったという編集者の意見〔[評](https://www.zeldadungeon.net/?p=209600)〕<br>エルデンリング：進行で世界地図の一部が変わる仕組みが途中で外された可能性を、解析者が指摘（公式の確認は無い）〔[要](https://www.pcgamer.com/games/rpg/elden-ring-dataminer-uncovers-unused-alternate-underground-zones-tied-to-cut-cataclysm-system-that-would-have-altered-the-world-map-as-you-progressed)〕 | 潮で変えるのは水位でなく役割。引き潮の墓場は満ち潮の港になる。拠点の六割以上で、敵・道・報酬・眺めのうち二つ以上を入れ替える。造形は共用し、変わらない場所は変わらないと決める | `tide_change_share` ≧ 0.6 |
+| **AP-36 二枚目が一枚目の写し** | 二枚目への期待は『知っている場所が知らない場所になる』こと。写しだと分かると、一枚目の記憶まで使い古しに見える | ゼルダの伝説 TotK：地上が前作とほぼ同じ地図で、探索の意欲が湧かなかったという編集者の意見〔[評](https://www.zeldadungeon.net/?p=209600)〕<br>エルデンリング：進行で世界地図の一部が変わる仕組みが途中で外された可能性を、解析者が指摘（公式の確認は無い）〔[要](https://www.pcgamer.com/games/rpg/elden-ring-dataminer-uncovers-unused-alternate-underground-zones-tied-to-cut-cataclysm-system-that-would-have-altered-the-world-map-as-you-progressed)〕 | 潮で変えるのは水位でなく役割。引き潮の墓場は満ち潮の港になる。拠点の六割以上で、敵・道・報酬・眺めのうち二つ以上を入れ替える。変わらない残りも、眺めと音は必ず変える | `tide_change_share` ≧ 0.6 |
+| **AP-49 数合わせ** | 一つ空振りすると、次の目印を見ても『どうせ同じ』と思う。中身の無い物は、無いよりも悪い。近くの良い場所まで素通りされる | ウィッチャー3：締切前に地図を埋めるため終盤に印を足した、と担当者が認めた〔[要](https://80.lv/articles/the-witcher-3-quest-designer-smuggler-s-caches-around-skellige-are-terrible)〕<br>Fallout 4：型に場所を流し込んだ依頼が、定型の台詞とともに笑い話になった〔[要](https://gamepressure.com/editorials/12-most-hated-video-games-characters/preston-garvey-fallout-4/zc3e4)〕 | どの拠点も、部品の量・判断・固有の仕掛け・固有の間取りの四つを満たす。満たさない拠点は、置いてあっても一つも数えない | `padding_sites` ＝ 0箇所 |
 
 ### 導線
 
@@ -108,7 +109,7 @@ flowchart LR
 
 | 番号と型 | なぜ冷めるか | 先例 | 私たちはこうする | 確かめ方 |
 |---|---|---|---|---|
-| **AP-17 行った甲斐のない褒美** | 褒美は次の寄り道への約束でもある。二度外れると、遊び手は道中の面白さまで割り引いて考え、次の入口を通り過ぎる | エルデンリング DLC：苦労した迷宮の報酬が鍛石だけで、次の迷宮へ行く気が削がれたという評〔[評](https://exputer.com/features/shadow-of-the-erdtree-world-exaggerated/)〕<br>エルデンリング：念入りに隠された物がほとんど鍛石だったという不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/4406290986180101056/)〕<br>ゼルダの伝説 BotW：武器は敵か宝箱に限り、金を簡単に出さず、行く価値を守った〔[本](https://www.famitsu.com/news/201708/31140870.html)〕 | 中以上の場所の褒美は、必ず『できることが増える』ものにする（武器・技・潮で開く近道・人・土地の秘密）。素材と金は道中の小物に落とす | `meaningful_reward_share` ≧ 0.7 |
+| **AP-17 行った甲斐のない褒美** | 褒美は次の寄り道への約束でもある。二度外れると、遊び手は道中の面白さまで割り引いて考え、次の入口を通り過ぎる | エルデンリング DLC：苦労した迷宮の報酬が鍛石だけで、次の迷宮へ行く気が削がれたという評〔[評](https://exputer.com/features/shadow-of-the-erdtree-world-exaggerated/)〕<br>エルデンリング：念入りに隠された物がほとんど鍛石だったという不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/4406290986180101056/)〕<br>ゼルダの伝説 BotW：武器は敵か宝箱に限り、金を簡単に出さず、行く価値を守った〔[本](https://www.famitsu.com/news/201708/31140870.html)〕 | 大・中の場所の褒美は、必ず『できることが増える』ものにする（武器・技・潮で開く近道・人・土地の秘密）。残響と素材は、それに添える形でだけ置く | `meaningful_reward_share` ＝ 1 |
 | **AP-18 乗り換えの罰** | 拾った瞬間が喜びの頂点なのに、試すと弱い。すると以後の武器は全部『使わない物』になり、褒美の種類が一つ消える | エルデンリング：鍛えなくても使える武器を集めた記事があり、鍛石を節約したい需要がうかがえる（需要の読みはこちらの解釈）〔[評](https://gamerant.com/elden-ring-good-weapons-not-worth-upgrading/)〕 | 鍛えは武器でなく『手』に付ける。どの武器に持ち替えても、鍛えた段階がそのまま乗る | 人が確認：新しく拾った武器を、その場で今の武器と同じ鍛えの段階で振れる。遊び手5人中4人が、拾って3分以内に振る |
 | **AP-19 集め物と素材の水増し** | 拾う動作に判断が無いのに、拾わないと損をした気になる。面白さではなく不安で動かされ、目録が仕事になる | 大作全般：作る遊びがほぼ一覧画面の中だけで終わっている、という論考〔[評](https://gamesradar.com/crafting-systems-in-triple-a-video-games-are-in-need-of-a-serious-upgrade)〕<br>ゼルダの伝説 BotW：コログ900個は全部集めさせるためでなく、最後の褒美も冗談にして無理に集めさせないようにした（藤林氏の説明とされる）〔[要](https://www.gamesradar.com/zelda-breath-of-the-wild-has-a-ridiculous-amount-of-korok-seeds-because-you-were-never-meant-to-find-them-all)〕 | 素材は十二種まで。草は拾わせず、休むと補充される。集め物は一組24個までで、全部集めた褒美は物語だけにし、強さを渡さない | `collectible_set_max` ≦ 24個 |
 
@@ -172,80 +173,81 @@ flowchart LR
 | **AP-47 小さな画面で読めない** | 見えない物は無いのと同じ。遠くの塔で誘う作りは、塔が数点の染みになった時点で働かない | Apple の指針：iOS の文字は標準17pt、最小11pt〔[本](https://developer.apple.com/design/human-interface-guidelines/designing-for-games)〕 | 目印は影絵で分かる形と大きさにする。文字は本文17pt、最小でも13pt。敵は輪郭の光で背景から浮かせる | `landmark_min_angle` ≧ 1.5度 |
 | **AP-48 久しぶりに戻ると分からない** | 大きな作品ほど、離れる回数が多い。戻った最初の一分で迷うと、その作品は積まれたままになる | 設計の論考：間をあけた遊び手は、操作・仕組み・筋の三つを忘れると整理している〔[要](https://gamedeveloper.com/design/catch-up-systems-and-what-the-heck-are-those-)〕 | 三日あけて開くと、最後の休み場で目を覚まし、帳面の一頁だけが開く（最後にしたこと・聞いた言葉・見えていた物）。休み場の脇には素振りのできる的がある | 人が確認：7日あけた遊び手が、説明なしに60秒以内に次の行き先を言える |
 
-### 不良型が、正しい選択になる場合
-全部を機械的に避けると、味の無い世界になる。型ごとの反対意見を残しておく。
+### 反対意見の記録
+それぞれの型には「悪くない」という意見もある。知った上で判断するために残す。**検査や審査を通す理由には使えない。**
 
-| 番号 | 弁護 |
+| 番号 | 反対意見 |
 |---|---|
-| AP-01 写し迷宮 | 部品の使い回し自体は悪ではない。解析者は同作の再利用を手本として評価している（[出典](https://pcgamer.com/souls-dataminer-shows-why-elden-rings-asset-re-use-is-actually-awesome)）。同じ形式の繰り返しは、上達を測る物差しにもなる |
+| AP-01 写し迷宮 | 解析者の一人は同作の再利用を手本として評価している（[出典](https://pcgamer.com/souls-dataminer-shows-why-elden-rings-asset-re-use-is-actually-awesome)）。同じ形式の繰り返しは、上達を測る物差しにもなる |
 | AP-02 ボスの使い回し | この規模なら全戦を固有にするのは無理だという擁護がある（[出典](https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/)）。成長を実感させる意図的な再戦（かつて勝てなかった相手が雑兵になる）は有効 |
-| AP-03 全土共通の雑兵 | 共通の敵は、上達の物差しと世界の連続性になる。全部を固有にすると覚える負担が重くなりすぎる |
+| AP-03 全土共通の雑兵 | 共通の敵は、上達の物差しと世界の連続性になる、という考え方がある |
 | AP-04 終わらない頼まれ事 | 無視すればよいだけだ、という擁護もある（[出典](https://www.inverse.com/article/14519-an-ode-to-preston-garvey-the-minuteman-of-fallout-4-who-deserves-a-defender)） |
-| AP-05 同種の連打 | 同じ型をわざと三度見せ、四度目で裏切るのは有効な仕込み。その場合は idea に裏切りを書き、例外として扱う |
-| AP-06 色違いの風土 | 戦闘の深さが主役の作品では、風景は余白でよいという考え方もある |
-| AP-07 面積先行 | 『ワンダと巨像』の空の土地は、孤独を作る意図的な選択（[出典](https://en.wikipedia.org/wiki/Shadow_of_the_Colossus)）。空けるなら、空いていることが主題でなければならない |
-| AP-08 終盤の密度崩れ | 終末の静けさとしての空白は成立しうる（山嶺の擁護もその論旨）。ただし面積を小さくして、短く味わわせる |
+| AP-05 同種の連打 | 同じ型をわざと三度見せ、四度目で裏切る仕込みがある |
+| AP-06 色違いの風土 | 戦闘の深さが主役の作品では、風景は余白だという考え方がある |
+| AP-07 面積先行 | 『ワンダと巨像』の空の土地は、孤独を作る意図的な選択（[出典](https://en.wikipedia.org/wiki/Shadow_of_the_Colossus)） |
+| AP-08 終盤の密度崩れ | 終末の地なのだから空で良い、という擁護がある（山嶺についての投稿） |
 | AP-09 水増しで長い本筋 | ヴァルハラは長さを批判されながら大きく売れた。長さを価値と感じる客は実在する（[出典](https://en.wikipedia.org/wiki/Assassin%27s_Creed_Valhalla)） |
-| AP-10 点の敷き詰め | 短い遊びの多いスマホでは、多少濃い方が一回の満足は得やすい |
-| AP-11 塔と消し込み地図 | 塔は身代わりにされただけで、塔と作品の質に相関は無いという反論がある（[出典](https://jboger.substack.com/p/towers)）。塔に登る過程が面白いなら塔は悪くない |
+| AP-10 点の敷き詰め | 短い遊びでは、濃い方が一回の満足を得やすいという見方がある |
+| AP-11 塔と消し込み地図 | 塔は身代わりにされただけで、塔と作品の質に相関は無いという反論がある（[出典](https://jboger.substack.com/p/towers)） |
 | AP-12 印が世界の代わり | 時間の無い人・地図が苦手な人には印が要る。『迷いやすい人向けの案内』を設定に置き、最初は切っておく |
-| AP-13 一本の線になる誘導 | 序盤の30分は一本でよい。操作を覚えている間に選ばせると負担になる |
-| AP-14 目印が見えない | 迷うこと自体が恐怖や発見になる土地はある（葦の森）。その場合は、狭く区切り、音など別の手掛かりを足す |
-| AP-15 見逃しが致命的 | 見逃しがあるから、人と話したくなり二周目が生まれる。見逃しをゼロにすると、発見の値打ちも消える |
-| AP-16 層の描けない地図 | 重なりの分からなさが驚きになる場面はある。それは初回だけに留める |
+| AP-13 一本の線になる誘導 | 操作を覚えている間に選ばせると負担になる、という見方がある |
+| AP-14 目印が見えない | 迷うこと自体が恐怖や発見になる土地はある（葦の森） |
+| AP-15 見逃しが致命的 | 見逃しがあるから、人と話したくなり二周目が生まれる、という見方がある |
+| AP-16 層の描けない地図 | 重なりの分からなさが驚きになる、という見方がある |
 | AP-17 行った甲斐のない褒美 | 素材も、確実に使うなら褒美になる。DLC で鍛石をまとめて渡すようにした変更は歓迎された（[出典](https://gamesradar.com/games/action-rpg/elden-ring-shadow-of-the-erdtree-makes-one-change-to-weapon-upgrading-thats-so-good-i-want-fromsoftware-to-patch-it-into-the-base-game-immediately)） |
-| AP-18 乗り換えの罰 | 一本を選んで育てる愛着は失われる。愛着は、武器ごとの技の開放で補う |
-| AP-19 集め物と素材の水増し | コログのように、どこを探しても見つかる小さな当たりは、好奇心への即答として優れている。害は個数でなく、集めきる圧力にある |
+| AP-18 乗り換えの罰 | 一本を選んで育てる愛着が生まれる、という見方がある |
+| AP-19 集め物と素材の水増し | コログのように、どこを探しても見つかる小さな当たりは、好奇心への即答として優れている |
 | AP-20 空白の移動 | 長い騎行が余韻と緊張を作る作品もある（[出典](https://www.nme.com/features/shadow-of-the-colossus-true-masterstroke-is-alienation-not-immersion-3067962)）。遅さが物語を支えるという擁護もある（[出典](https://windowscentral.com/defense-red-dead-redemption-2s-realism)） |
-| AP-21 瞬間移動が地理を消す | 『移動が退屈なのは作品が退屈だから』とする立場（[出典](https://kotaku.com/dragons-dogma-2-hideaki-itsuno-fast-travel-boring-1851188719)）と、遊ぶ時間の短い人への配慮は両立しにくい。スマホでは飛べない作りは現実的でない |
+| AP-21 瞬間移動が地理を消す | 『移動が退屈なのは作品が退屈だから』とする立場（[出典](https://kotaku.com/dragons-dogma-2-hideaki-itsuno-fast-travel-boring-1851188719)）と、遊ぶ時間の短い人への配慮がぶつかる |
 | AP-22 乗り物が遭遇を無にする | 馬は、野の戦いの流れを良くしたとも評される（[出典](https://www.pcgamer.com/uk/elden-rings-horse-yay-or-neigh)）。広い土地で速く走る気持ちよさは、それ自体が売り物になる |
-| AP-23 変わらない再訪 | 強くなって戻る喜びは、変わらない場所だからこそ測れる。これは任意の再訪に任せる |
-| AP-24 再挑戦までの長い道 | 道のりの緊張と、頭を冷やす時間には価値がある（同じ評者も認めている）。緊張は一度目の到達だけに残す |
-| AP-25 待たされる仕掛け | 時計で満ち引きする潮の方が自然で、世界が生きて見える。だが短い遊びとは噛み合わない |
-| AP-26 すべてが付いてくる | 一部だけを緩く合わせる方式は、寄り道しすぎた人への手当てとして現代の作品で使われている。釣り合いを取る手間は、固定方式の方がかえって重い |
-| AP-27 自由順路の難度の壁 | 身の丈に合わない土地へ迷い込み、命からがら逃げる体験は、この種の作品の宝でもある。だから壁を無くすのでなく、読めるようにする |
-| AP-28 寄り道で骨抜き | 強くなりすぎる自由は、難しさを自分で調節する安全弁でもある。難度選択を置かない作品では特に |
+| AP-23 変わらない再訪 | 強くなって戻る喜びは、変わらない場所だからこそ測れる |
+| AP-24 再挑戦までの長い道 | 道のりの緊張と、頭を冷やす時間には価値がある（同じ評者も認めている） |
+| AP-25 待たされる仕掛け | 時計で満ち引きする潮の方が自然で、世界が生きて見える |
+| AP-26 すべてが付いてくる | 一部だけを緩く合わせる方式を、寄り道しすぎた人への手当てとして推す意見がある |
+| AP-27 自由順路の難度の壁 | 身の丈に合わない土地へ迷い込み、命からがら逃げる体験は、この種の作品の宝でもある、という見方がある |
+| AP-28 寄り道で骨抜き | 強くなりすぎる自由は、難しさを自分で調節する安全弁でもある、という見方がある |
 | AP-29 終盤の数値膨張 | 体力を上げるのも自分の選択であり、数字の重さは装備と育成に意味を与える |
 | AP-30 偽の選択 | 結果が同じでも、選んだ人の気持ちは本物だという反論がある（[出典](https://www.gameskinny.com/culture/player-choice-in-games-is-better-than-you-think/)） |
 | AP-31 導入の渋滞 | 濃い導入が後の自由を引き立てることもある。狭い所から広い所へ出る瞬間は、狭さがあって成り立つ |
 | AP-32 急げという話と寄り道 | ずれを逆手に取って、遊び手自身の矛盾を突く語り方もある（[出典](https://en.wikipedia.org/wiki/Ludonarrative_dissonance)） |
-| AP-33 不透明な頼まれ事 | 分からなさが人を集め、語り合いを生んだのも事実。初回で全部が分かる必要は無い。『手掛かりはあった』と後で言えることが線引き |
+| AP-33 不透明な頼まれ事 | 分からなさが人を集め、語り合いを生んだのも事実 |
 | AP-34 反応しない世界 | 敵が戻る関所は、終わらない戦いの虚しさを表しているという読みもある（[出典](https://bit-tech.net/features/gaming/pc/10-years-on-far-cry-2/1/)） |
-| AP-35 寄る理由の無い場所 | 理由の無い美しい場所が一つ二つあると、世界は作り物に見えなくなる。小さな場所は対象外にした |
+| AP-35 寄る理由の無い場所 | 理由の無い美しい場所が一つ二つあると、世界は作り物に見えなくなる、という見方がある |
 | AP-36 二枚目が一枚目の写し | 同じ地図の再利用は怠慢でなく、住人が歴史と向き合う物語に役立ったという擁護がある（[出典](https://digitaltrends.com/gaming/the-legend-of-zelda-tears-of-the-kingdom-review)） |
-| AP-37 巨体とカメラ | 見上げる恐ろしさは、脛しか映らないからこそ出る。登場の一瞬だけに使う |
+| AP-37 巨体とカメラ | 見上げる恐ろしさは、脛しか映らないからこそ出る、という見方がある |
 | AP-38 終わりの見えない連撃 | 読めない攻撃があるから、勝った時の喜びが大きいという立場もある。難しさは宮崎氏も意図したもの |
-| AP-39 指に余る多勢 | 多勢に無勢の絶望は、この種の作品の味でもある。逃げる・流すという答えがある時だけ使う |
-| AP-40 写実が手掛かりを埋める | 露骨な印にも理がある。無いと遊べなくなる人がいる（[出典](https://en.wikipedia.org/wiki/Yellow_paint_debate)、[出典](https://gamesradar.com/ignore-the-yellow-paint-detractors-visual-cues-are-great-for-games)）。強調表示を設定に置く |
-| AP-41 登れそうで登れない | 滑り落ちるか試す遊びが好きな人もいる。禁じるのは道の近くだけ |
-| AP-42 潮の状態が分からない | 複雑さそのものを愛する人もいる。複雑な潮の謎は、任意の一箇所に閉じ込める |
-| AP-43 区切りの遠さ | この作品を買う人は、短く遊ぶ層とは違う可能性が高い。だから長く続けた時の得も必ず残す |
-| AP-44 中断で失う | いつでも止まると、戦いの緊張は弱まる。一人用の作品なので、緊張より公平を取る |
-| AP-45 親指が画面を隠す | コントローラーで遊ぶ人もいる。両方に合わせると半端になるので、まず指に合わせる |
-| AP-46 熱で後半が崩れる | 短く遊ぶ人には、冷えた本体で最高の画を見せる方が得。画質優先を選べるようにする |
-| AP-47 小さな画面で読めない | 文字や目印を大きくしすぎると、静かな画が壊れる。大きさを設定で変えられるようにする |
-| AP-48 久しぶりに戻ると分からない | 毎日少しずつ遊ぶ人には、あらすじは邪魔になる。間があいた時だけ出す |
+| AP-39 指に余る多勢 | 多勢に無勢の絶望は、この種の作品の味でもある |
+| AP-40 写実が手掛かりを埋める | 露骨な印にも理がある。無いと遊べなくなる人がいる（[出典](https://en.wikipedia.org/wiki/Yellow_paint_debate)、[出典](https://gamesradar.com/ignore-the-yellow-paint-detractors-visual-cues-are-great-for-games)） |
+| AP-41 登れそうで登れない | 滑り落ちるか試す遊びが好きな人もいる |
+| AP-42 潮の状態が分からない | 複雑さそのものを愛する人もいる |
+| AP-43 区切りの遠さ | この作品を買う人は、短く遊ぶ層とは違う可能性が高い |
+| AP-44 中断で失う | いつでも止まると、戦いの緊張は弱まる、という見方がある |
+| AP-45 親指が画面を隠す | コントローラーで遊ぶ人もいる |
+| AP-46 熱で後半が崩れる | 短く遊ぶ人には、冷えた本体で最高の画を見せる方が得だという見方がある |
+| AP-47 小さな画面で読めない | 文字や目印を大きくしすぎると、静かな画が壊れる、という見方がある |
+| AP-48 久しぶりに戻ると分からない | 毎日少しずつ遊ぶ人には、あらすじは邪魔になる |
+| AP-49 数合わせ | 小さな息抜きの場所にまで中身を求めると疲れる、という見方がある |
 
 ---
 
-## 3. エルデンリングの弱点と、現実の落とし所
+## 3. エルデンリングの弱点と、並ぶ・超えるための仕事
 
-正直に言うと、**量・装備の幅・作り込んだ大迷宮の数では勝てない**。勝てるのは、薄い所を持たないこと、同じ場所が二度おいしいこと、手の中で遊べること。勝負はそこに絞る。
+映像・動き・音・触覚・言葉・量のどの項目からも逃げない（オーナーの指示）。相手の数と私たちの現在の数は `docs/14-parity.md` に毎回そのまま出す。この表は、相手の弱点を指摘して安心するためのものではなく、**同じ土俵で並び、その上で弱点を残さない**ための仕事の一覧。どの行も、まだ達成していない。
 
-| 弱点 | どこまで確かか | 受け入れること | 超えること |
-|---|---|---|---|
-| **終盤が薄い** | 巨人たちの山嶺は地図上で11km²超、うち探索できるのは15%未満という計測がある〔[本](https://note.com/neverawakeman/n/n155ef12b66ed)〕。中身が乏しいというのは遊び手の声で、終末らしくてよいという反論もある〔[評](https://steamcommunity.com/app/1245620/discussions/0/5706632550005649271)〕 | 最後の地の広さでは競わない | 終盤の密度を序盤以上にする（AP-08）。最後の地から先に作る |
-| **ボスの使い回し** | 不満は多い〔[評](https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/)〕。数は「約150戦のうち固有が約105」という個人の集計〔[評](https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034)〕だけで、総数も[165](https://tech4gamers.com/fromsoftware-biggest-problem-shadow-of-the-erdtree)〜[238](https://eldenring.wiki.gg/wiki/Bosses)と資料で食い違う〔要〕 | ボスの総数は大きく負ける | 戦いの85%以上を固有の相手にする（AP-02） |
-| **小迷宮の写し** | 掲示板の不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/3183486955461681051/)〕。部品の再利用そのものは手本だという評価もある〔[評](https://pcgamer.com/souls-dataminer-shows-why-elden-rings-asset-re-use-is-actually-awesome)〕 | 石材や柱は使い回す。迷宮の数は少ない | 仕掛けの重複ゼロ（AP-01） |
-| **苦労と褒美が合わない** | 「迷宮の褒美が鍛石だけ」という評〔[評](https://exputer.com/features/shadow-of-the-erdtree-world-exaggerated/)〕。拡張版で鍛石をまとめて渡すようにした点は好評〔[評](https://gamesradar.com/games/action-rpg/elden-ring-shadow-of-the-erdtree-makes-one-change-to-weapon-upgrading-thats-so-good-i-want-fromsoftware-to-patch-it-into-the-base-game-immediately)〕 | 武器の種類の多さでは負ける | 中以上の場所の7割で「できること」が増える。武器を替えても鍛え直さない（AP-17・AP-18） |
-| **馬で全部を素通りできる** | 評者の指摘〔[評](https://gamesradar.com/elden-ring-review)、[評](https://pcgamer.com/elden-ring-review)〕。宮崎氏は、霊馬は移動の快適さを重視して作ったと説明〔[本](https://www.famitsu.com/news/202202/25252631.html)〕 | 快適さは手放さない。私たちも騎乗を使う | 野の敵は、道・宝・人を塞ぐ所にだけ置く（AP-22） |
-| **順番の自由で難度が壊れる** | ケイリッドの段差は攻略・批評で繰り返し挙がる〔[評](https://screenrant.com/elden-ring-lands-between-region-ranked-hardest-easiest)〕。寄り道で後半が楽になりすぎたという声もある〔[評](https://www.backloggd.com/reviews/everyone/year/recent:asc/elden-ring/)〕 | 段差は残す。迷い込んで逃げる体験は宝 | 段差の前に必ず警告（AP-27）。寄り道の伸びに上限（AP-28） |
-| **後半は二撃で死ぬ** | 体力を十分上げても二撃だったという記事〔[評](https://www.gamegrin.com/articles/why-i-nearly-quit-elden-ring/?os=24)〕 | ボスは重くてよい | 雑兵の一撃は体力の35%まで（AP-29） |
-| **人物の筋が追えない** | 発売後に地図の印が足されたが、応急処置だという論考〔[評](https://www.pcgamer.com/elden-rings-npc-quest-markers-are-just-a-band-aid)〕。途切れていた筋の追加もあった〔[要](https://www.gamesradar.com/elden-ring-update-fixes-nepheli-louxs-busted-sidequest)〕 | 初回で全部は分からなくてよい | 次の場所の手掛かりが無い段をゼロにする（AP-33） |
-| **巨体でカメラが破綻する** | 遊び手の声が多い〔[評](https://steamcommunity.com/app/1245620/discussions/0/4343240316590718994)、[評](https://exputer.com/exputer/shadow-of-the-erdtree-frustrating-elden-ring-boss/)〕。小画面ではもっと悪くなると見る（私たちの推測） | 巨大なボスの数は減る | 潮と段で同じ高さに立って戦う（AP-37） |
-| **縦に重なると地図が読めない**（拡張版） | 批評〔[評](https://exputer.com/features/shadow-of-the-erdtree-verticality-better-map-system/)〕 | 野の重なりは二枚まで | 層と潮で切り替わる地図（AP-16） |
-| **連撃が長く、番が来ない** | 評〔[評](https://kotaku.com/elden-ring-shadow-of-erdtree-dlc-boss-difficulty-combos-1851560177)〕、溜めずらしへの不満〔[要](https://automaton-media.com/en/news/20220316-10577/)〕 | 反射の限界に挑む層には物足りない | 連携は三手まで、1.4秒以上の番を返す（AP-38） |
-| **そもそも大きすぎる** | 大きさで薄まったという評〔[評](https://www.pcgamer.com/elden-ring-is-too-big)〕 | 広さを売り文句の中心にしない | 潮で二枚にして、歩いた場所を別の場所にする（AP-36） |
+| 弱点 | どこまで確かか | 並ぶために要ること | 弱点を残さないためにすること | 確かめ方 |
+|---|---|---|---|---|
+| **終盤が薄い** | 巨人たちの山嶺は地図上で11km²超、うち探索できるのは15%未満という計測がある〔[本](https://note.com/neverawakeman/n/n155ef12b66ed)〕。中身が乏しいというのは遊び手の声で、終末らしいという反論もある〔[評](https://steamcommunity.com/app/1245620/discussions/0/5706632550005649271)〕 | 全土で歩ける15km²以上 | 終盤の拠点と迷宮の密度を序盤以上にする。最後の地から先に作る | AP-08 |
+| **ボスの使い回し** | 不満は多い〔[評](https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/)〕。「約150戦のうち固有が約105」という個人の集計〔[評](https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034)〕だけで、総数も[165](https://tech4gamers.com/fromsoftware-biggest-problem-shadow-of-the-erdtree)〜[238](https://eldenring.wiki.gg/wiki/Bosses)と資料で食い違う〔要〕 | 名のあるボス166、固有の設計113 | ボス戦の85%以上を固有の相手にする | AP-02 |
+| **小迷宮の写し** | 掲示板の不満〔[評](https://steamcommunity.com/app/1245620/discussions/0/3183486955461681051/)〕。部品の再利用を手本とする評価もある〔[評](https://pcgamer.com/souls-dataminer-shows-why-elden-rings-asset-re-use-is-actually-awesome)〕 | 迷宮70（大迷宮7を含む） | 仕掛けの重複ゼロ。70すべてに固有の考え | AP-01 |
+| **苦労と褒美が合わない** | 「迷宮の褒美が鍛石だけ」という評〔[評](https://exputer.com/features/shadow-of-the-erdtree-world-exaggerated/)〕。拡張版で鍛石をまとめて渡すようにした点は好評〔[評](https://gamesradar.com/games/action-rpg/elden-ring-shadow-of-the-erdtree-makes-one-change-to-weapon-upgrading-thats-so-good-i-want-fromsoftware-to-patch-it-into-the-base-game-immediately)〕 | 武器310、防具192、術172、戦技92、護符116 | 大・中の場所のすべてで「できること」が増える。武器を替えても鍛え直さない | AP-17 AP-18 |
+| **馬で全部を素通りできる** | 評者の指摘〔[評](https://gamesradar.com/elden-ring-review)、[評](https://pcgamer.com/elden-ring-review)〕。宮崎氏は、霊馬は移動の快適さを重視して作ったと説明〔[本](https://www.famitsu.com/news/202202/25252631.html)〕 | 同じ水準の乗り心地と操作 | 乗った相手に応える敵を全地方に置く。野の敵は道・宝・人を塞ぐ所に置く | AP-22 |
+| **順番の自由で難度が壊れる** | ケイリッドの段差は攻略・批評で繰り返し挙がる〔[評](https://screenrant.com/elden-ring-lands-between-region-ranked-hardest-easiest)〕。寄り道で後半が楽になりすぎたという声もある〔[評](https://www.backloggd.com/reviews/everyone/year/recent:asc/elden-ring/)〕 | どの地方へも複数の道から入れる自由 | 段差の前に必ず警告。寄り道の伸びに上限 | AP-27 AP-28 |
+| **後半は二撃で死ぬ** | 体力を十分上げても二撃だったという記事〔[評](https://www.gamegrin.com/articles/why-i-nearly-quit-elden-ring/?os=24)〕 | 同じ緊張感と手応え | 雑兵の一撃は体力の35%まで。難しさは組み合わせと足場で作る | AP-29 |
+| **人物の筋が追えない** | 発売後に地図の印が足されたが、応急処置だという論考〔[評](https://www.pcgamer.com/elden-rings-npc-quest-markers-are-just-a-band-aid)〕。途切れていた筋の追加もあった〔[要](https://www.gamesradar.com/elden-ring-update-fixes-nepheli-louxs-busted-sidequest)〕 | 物語を持つ人物40以上 | 次の場所の手掛かりが無い段をゼロにする | AP-33 |
+| **巨体でカメラが破綻する** | 遊び手の声が多い〔[評](https://steamcommunity.com/app/1245620/discussions/0/4343240316590718994)、[評](https://exputer.com/exputer/shadow-of-the-erdtree-frustrating-elden-ring-boss/)〕。小画面ではもっと悪くなると見る（私たちの推測） | 同じ大きさと迫力の巨体 | どの技の予備動作も、必ず画面に入る。潮と段で同じ高さに立つ | AP-37 |
+| **縦に重なると地図が読めない**（拡張版） | 批評〔[評](https://exputer.com/features/shadow-of-the-erdtree-verticality-better-map-system/)〕 | 同じ深さの縦の探索 | 層と潮で切り替わる地図 | AP-16 |
+| **連撃が長く、番が来ない** | 評〔[評](https://kotaku.com/elden-ring-shadow-of-erdtree-dlc-boss-difficulty-combos-1851560177)〕、溜めずらしへの不満〔[要](https://automaton-media.com/en/news/20220316-10577/)〕 | 武器種と敵ごとに固有の動き | 連携の後に必ず1.4秒以上の番を返す。溜めの長さで騙さない | AP-38 |
+| **そもそも大きすぎる** | 大きさで薄まったという評〔[評](https://www.pcgamer.com/elden-ring-is-too-big)〕 | 同じ広さ | 面のどこでも40秒以内に次がある密度。潮で、歩いた場所を別の場所にする | AP-07 AP-36 |
 
 ### 広さの数字について
 - 「約15km²」は、海を除き歩ける所だけをなぞった個人の計測（本編13.48km²、測りきれない分を足して約15km²）〔[要](https://www.pcgamer.com/games/rpg/elden-ring-geographer-tests-rigorous-calculation-against-weed-fueled-horse-math-to-determine-the-exact-size-of-the-lands-between/)〕。
@@ -258,20 +260,20 @@ flowchart LR
 
 最初の計測（2026-12-22 23:52 の地形）で四つの問題が見つかり、二つはすぐ直した。下は直した後（23:59 の地形、拠点はほぼ未配置）の値。歩ける所は「傾き1.25以下・水深0.35m以下」で数え、崖の上など実際には行けない所も含む。
 
-| 地方 | 段階 | 歩ける広さ（引き潮） | 満ち潮で残る割合 | 必要な拠点（下限12/km²） | 理想（35/km²） |
-|---|---|---|---|---|---|
-| 白塩の原 | 1 | 3.33km² | 23% | 40 | 117 |
-| 葦の沈み森 | 2 | 3.39km² | 71% | 41 | 119 |
-| 黒砂の炉浜 | 2 | 2.89km² | 92% | 35 | 101 |
-| 段々の王都 | 3 | 2.27km² | 93% | 28 | 80 |
-| 大裂け目 | 3 | 1.60km² | 67% | 20 | 56 |
-| 霜鳴きの嶺 | 4 | 2.04km²（直す前は4.10） | 97% | 25 | 72 |
-| 合計 | | 15.5km² | 71% | 約190 | 約540 |
+| 地方 | 段階 | 歩ける広さ（引き潮） | 満ち潮で残る割合 | 必要な拠点（40/km²、霜嶺60） |
+|---|---|---|---|---|
+| 白塩の原 | 1 | 3.33km² | 23% | 134 |
+| 葦の沈み森 | 2 | 3.39km² | 71% | 136 |
+| 黒砂の炉浜 | 2 | 2.89km² | 92% | 116 |
+| 段々の王都 | 3 | 2.27km² | 93% | 91 |
+| 大裂け目 | 3 | 1.60km² | 67% | 64 |
+| 霜鳴きの嶺 | 4 | 2.04km²（直す前は4.10） | 97% | 123 |
+| 合計 | | 15.5km² | 71% | 約660 |
 
-1. **直した：最後の地がいちばん広かった。** 「狭く濃く作る」はずの霜嶺が最大だった。半分に縮めた。
+1. **形は直した：最後の地がいちばん広かった。** 霜嶺を4.10km²から2.04km²にした。終盤の密度そのものは、拠点を置いて測るまで未達。
 2. **半分直した：予告なしの段差。** 段階を4つに詰めて減ったが、白塩→王都（1→3）、葦の森→霜嶺（2→4）、炉浜→霜嶺（2→4）が残る。境目に警告が要る（AP-27）。
 3. **残っている：潮が効いているのは半分だけ。** 王都・炉浜・霜嶺は、満ち潮でも9割以上がそのまま歩ける（AP-36）。水路・地下・凍った入り江などで効かせる必要がある。
-4. **広さは目標に届いている。** これ以上広げる理由は無い。足すべきは中身。
+4. **未達：拠点の数。** 広さは15.5km²で目標の15に届いたが、縮めた霜嶺を含む値。約660の拠点に対して、置けた数は `build/audit.md` に毎回出る。
 
 最新の結果は `python tools/audit_world.py` が `build/audit.md` に書く。
 
@@ -279,9 +281,11 @@ flowchart LR
 
 ## 5. 機械の検査と、足した欄
 
-`tools/audit_world.py` が機械で測る40個をすべて計算する。残り8個は人が見る。測れない項目は「測定不能」と出し、合格には数えない。
+`tools/audit_world.py` が機械で測る51項目をすべて計算する。残り8個は人が見る。測れない項目は「測定不能」と出し、合格には数えない。
 
-地方ファイルに足す欄は六つに絞った（型は docs/10 の「追加の欄」）：`required`・`clues`・`after`・`warn`・`rules`・`bell.warp`。ほかに `design/foes.json`（敵の一撃と背丈）と `design/quests.json`（人物の筋）が要る。
+密度の関門（docs/17）は、結果の一番上に地方ごとの合否表で出る。一つでも外れた地方は未完成。
+
+地方ファイルに足す欄（型は docs/10 の「追加の欄」）：`foes[].named` と `name`・`required`・`clues`・`after`・`warn`・`rules`・`bell.warp`。ほかに `design/foes.json`（敵の一撃と背丈）と `design/quests.json`（人物の筋）が要る。
 
 拠点の大きさは kind で読み替える：大＝legacy・boss、中＝dungeon・field・bell、小＝camp・vista・npc・secret。
 
@@ -290,10 +294,10 @@ flowchart LR
 ## 6. 正直な限界
 
 - **検査に全部合格しても、面白い保証は無い。** 測れるのは「退屈の条件が無いこと」まで。面白さは人が遊んで確かめるしかない。
-- **広さと人手は釣り合っていない。** 面のどこでも40秒ごとに何かがある世界には約540の拠点が要る。下限の約190でも、一つずつ違う仕掛けを持たせるのは重い。埋まらなければ、使い回すのではなく**土地を海に沈める**。約束を守れる広さが、正しい広さ。
-- **通常の敵は今9種の予定。** 六地方それぞれに専用の敵を何種も用意することはできないので、検査は「土地の顔を1種」まで下げた。敵の幅ではエルデンリングに大きく負ける。
-- **潮で変わる世界は、手間が二倍以上かかる。** フロム自身が、進行で地図の一部が変わる仕組みを途中で外した可能性があると、解析者が指摘している（公式の確認は無い）〔[要](https://www.pcgamer.com/games/rpg/elden-ring-dataminer-uncovers-unused-alternate-underground-zones-tied-to-cut-cataclysm-system-that-would-have-altered-the-world-map-as-you-progressed)〕。
-- **先例の多くは人の感想。** 93件のうち、ページを開いて確かめたのは38件、要約だけが21件、個人や一媒体の評価が34件。不満を言う人の割合や、どの型がどれだけ人を離れさせるかを測った資料は見つからなかった。
+- **拠点の数は大きく足りない。** 必要は約660。現在の数と差は `build/audit.md` と `docs/14-parity.md` に出す。
+- **敵の種類は、一地方18種（固有10種）の関門に遠い。** いまの数は `build/audit.md` の一番上の表（AP-03）。
+- **潮で二枚になる世界は、作る量が増える。** フロム自身が、進行で地図の一部が変わる仕組みを途中で外した可能性があると、解析者が指摘している（公式の確認は無い）〔[要](https://www.pcgamer.com/games/rpg/elden-ring-dataminer-uncovers-unused-alternate-underground-zones-tied-to-cut-cataclysm-system-that-would-have-altered-the-world-map-as-you-progressed)〕。
+- **先例の多くは人の感想。** 95件のうち、ページを開いて確かめたのは38件、要約だけが23件、個人や一媒体の評価が34件。不満を言う人の割合や、どの型がどれだけ人を離れさせるかを測った資料は見つからなかった。
 - **因果は仮説。** 「なぜ冷めるか」の欄は、先例と設計の論考から組み立てた私たちの説明で、実験で確かめたものではない。印と好奇心の関係を直接調べた研究も見つからなかった。
 - **スマホの数字は借り物。** 一回5〜6分という中央値は全ジャンルの業界集計で、買い切りの大作を買う人に絞ったものではない。触る操作が不利だという比較実験は2010年の一作品だけ〔[要](https://www.csit.carleton.ca/~rteather/pdfs/fp2010.pdf)〕。熱・指・文字の合格線は、実機で一度も測っていない。
 - **作り手の話も成功談に偏る。** 失敗を詳しく語る講演は少なく、ここに載っていない型はまだあるはず。新しく見つけたら、番号を足して残す。

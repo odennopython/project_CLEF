@@ -1,0 +1,48 @@
+// 世界のデータの受け取りと、近くだけを「生きた」状態にする区画（256m）。
+// 実測で全域の置き物が約0.4MBしかないため、通信で流すのではなく最初に全部受け取り、当たり判定だけを近くで組み立てる
+import { THREE } from './engine.js';
+export const TILE = 256, HALF = 2560, NT = 20, CELL = 8;
+export async function loadWorld(base = 'assets/world/') {
+  const w = new Worker(new URL('./stream-worker.js', import.meta.url)); const abs = new URL(base, location.href).href;
+  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { w.onmessage = e => { w.terminate(); e.data.err ? ng(Error(e.data.err)) : ok(e.data); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs }); })]);
+  return Object.assign(d, { idx });
+}
+// 当たりと歩ける面を 8m の格子に入れる。区画ごとにまとめて消せる
+export class Grid {
+  constructor() { this.m = new Map(); }
+  at(x, z) { return this.m.get(Math.floor((z + 4096) / CELL) * 1024 + Math.floor((x + 4096) / CELL)); }
+  add(kind, o, r, tag) { const g = 1.25, x0 = Math.floor((o.x - r - g + 4096) / CELL), x1 = Math.floor((o.x + r + g + 4096) / CELL), z0 = Math.floor((o.z - r - g + 4096) / CELL), z1 = Math.floor((o.z + r + g + 4096) / CELL); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const k = j * 1024 + i; let c = this.m.get(k); if (!c) this.m.set(k, c = { c: [], p: [] }); c[kind].push(o); tag?.push(k); } return o; }
+  drop(keys, own) { for (const k of new Set(keys)) { const c = this.m.get(k); if (!c) continue; c.c = c.c.filter(o => o.own !== own); c.p = c.p.filter(o => o.own !== own); if (!c.c.length && !c.p.length) this.m.delete(k); } }
+}
+export class Tiles {
+  constructor(data, env, grid) {
+    const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds;
+    const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); this.rec = new Array(n); this.tiles = [];
+    for (let t = 0; t < NT * NT; t++) {
+      const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;
+      for (let i = off[t]; i < off[t + 1]; i++) {
+        const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb, sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.rec[i] = { x: T.x + x, y, z: T.z + z, s: sc, k, fl, m: m.elements.slice(0, 12) };
+        const e = env(this.kinds[k]); if (!e) continue; const c = e.g.boundingSphere, r = c.radius * sc, off2 = c.center.length() * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
+        if (!b || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
+      }
+      for (const b of T.B) { b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; b.z = (b.z0 + b.z1) / 2; b.R = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2 + b.r; b.see = see(this.kinds[b.k], b.sz); T.see = Math.max(T.see, b.see); T.y0 = Math.min(T.y0, b.y0 - b.r); T.y1 = Math.max(T.y1, b.y1 + b.r); }
+    }
+  }
+  // 当たりを組み立てる
+  // 1つの区画を途中で区切れるようにして、1コマの時間を守る。終わるまで loaded は false
+  wake(t, until) { let L = this.live.get(t); if (!L) this.live.set(t, L = { t, keys: [], i: this.off[t], ok: false }); const end = this.off[t + 1]; while (L.i < end) { for (let n = 0; n < 12 && L.i < end; n++) { const r = this.rec[L.i++]; if (!(r.fl & 2)) this.solid(this.kinds[r.k], r, t, L.keys); } if (performance.now() > until) break; } return L.ok = L.i >= end; }
+  solid(name, r, own, keys) {
+    const d = this.kit[name]; if (!d) return; const m = r.m, S = r.s, C = m[0] / S, D = m[8] / S, l = Math.hypot(C, D) || 1, c = C / l, s = D / l, tide = r.fl & 12;
+    for (const q of d.col) { if (q.min && S < q.min) continue; const cx = (q.x ?? 0) * S, cz = (q.z ?? 0) * S, o = { x: r.x + cx * c + cz * s, z: r.z - cx * s + cz * c, top: r.y + (q.h ?? 9) * S, bot: r.y + (q.b ?? -3) * S, thin: q.thin, tide, own }; let R; if (q.r) R = o.r = q.r * S; else { const a = q.a ?? 0, ca = Math.cos(a), sa = Math.sin(a); o.w = q.w * S; o.l = q.l * S; o.c = c * ca - s * sa; o.s = s * ca + c * sa; R = Math.hypot(o.w, o.l); o.R2 = (R + 2) ** 2; } this.grid.add('c', o, R, keys); }
+    for (const q of d.plat ?? []) { const cx = (q.x ?? 0) * S, cz = (q.z ?? 0) * S, a = q.a ?? 0, ca = Math.cos(a), sa = Math.sin(a), o = { x: r.x + cx * c + cz * s, z: r.z - cx * s + cz * c, w: q.w * S, l: q.l * S, c: c * ca - s * sa, s: s * ca + c * sa, y0: r.y + q.y0 * S, y1: r.y + (q.y1 ?? q.y0) * S, tide, own }; this.grid.add('p', o, Math.hypot(o.w, o.l), keys); }
+  }
+  id(x, z) { const i = Math.floor((x + HALF) / TILE), j = Math.floor((z + HALF) / TILE); return i < 0 || j < 0 || i >= NT || j >= NT ? -1 : j * NT + i; }
+  loaded(x, z) { const t = this.id(x, z); return t < 0 || !!this.live.get(t)?.ok; }
+  // 近い順に起こし、離れたら畳む。1フレームの時間を超えたら次へ回す
+  tick(x, z, vx = 0, vz = 0, ms = 1.2, R = 190) {
+    const t0 = performance.now(), want = []; for (const T of this.tiles) { const dx = Math.max(T.x - x, 0, x - T.x - TILE), dz = Math.max(T.z - z, 0, z - T.z - TILE), d = Math.hypot(dx, dz); if (this.live.has(T.t)) { if (d > R + 110) { const L = this.live.get(T.t); this.live.delete(T.t); this.grid.drop(L.keys, T.t); break; } if (this.live.get(T.t).ok) continue; } if (d < R) want.push([d - ((T.x + 128 - x) * vx + (T.z + 128 - z) * vz) * .01, T.t]); }
+    if (!want.length) return 0; want.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, t] of want) { if (!this.wake(t, t0 + ms)) break; n++; if (performance.now() - t0 > ms) break; } return want.length - n;
+  }
+}
+const NAT = new Set(['mangrove', 'willow', 'tree', 'pine_dead', 'rock1', 'rock2', 'rock3', 'salt_pillar', 'basalt', 'slag', 'coral_a', 'coral_b', 'ice_spire', 'grave', 'bones']);
+export const see = (k, r) => NAT.has(k) ? Math.min(620, Math.max(48, r * 85)) : Math.min(6500, Math.max(55, r * 95));

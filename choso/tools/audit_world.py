@@ -1,7 +1,7 @@
 """世界の検査：design/ontology.json の auto 項目と、壊れた置き方（到達・水没・扉・部品）を調べる。
 使い方： python tools/audit_world.py [--root 別の作業場] [--only shio,oto]
-出力： build/audit.json と build/audit.md。止める不合格が一つでもあれば終了コード 1。
-測れない項目は「測定不能」と書き、合格には数えない。地方が揃うまで、全体の値は（暫定）になる。"""
+出力： build/audit.json・build/audit.md（いちばん上が密度の関門の合否表）・build/density.png（空白地帯の地図）。止める不合格が一つでもあれば終了コード 1。
+測れない項目は「測定不能」と書き、合格には数えない。作りかけ・未提出は不合格と同じに扱う。"""
 import numpy as np, json, os, sys, time, glob, re, math, collections
 from scipy import sparse, ndimage
 from scipy.sparse import csgraph
@@ -12,7 +12,7 @@ def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
 JOG=4.25; SLOPE=1.25; WADE=1.30; SHALLOW=.35; EYE=1.6
 BIG={'legacy','boss'}; MID={'dungeon','field','bell'}; KINDS=BIG|MID|{'vista','npc','secret','camp'}; EST=dict(legacy=8,boss=4,dungeon=8,field=3,bell=1,camp=2,vista=1,npc=1,secret=1)
 FOES={'axe','spear','elite','knight','archer','monk','diver','giant','hound'}
-SITE_KEYS=set('id name kind x z r level hook idea patterns avoids tide landmark ground build foes items bell gates lights story arena required clues after warn est_min note notes ground_y size spaces layer'.split()); ITEM_KINDS={'echo','flask','weapon','charm','key','lore'}
+SITE_KEYS=set('id name kind x z r level hook idea patterns avoids tide landmark ground build foes items bell gates lights story arena required clues after warn est_min note notes ground_y size spaces layer mech beats scatter links'.split()); ITEM_KINDS={'echo','flask','weapon','charm','key','lore'}
 SEV=['止める','高','中','低']; FIND=[]; MET=[]; NM=[]
 def find(sev,ap,check,region,site,value,limit,fix,at=None): FIND.append(dict(severity=sev,ap=ap,check=check,region=region,site=site,value=value,threshold=limit,fix=fix,**({'at':[round(float(v)) for v in at]} if at is not None else {})))
 def load(p,need=True):
@@ -24,10 +24,14 @@ def load(p,need=True):
     except Exception as e: find('止める',None,'読めないファイル',None,p,str(e)[:120],'正しい JSON','カンマ・引用符・コメントの混入を直す'); return None
 num=lambda v: isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v)
 txt=lambda v: isinstance(v,str) and v.strip()!=''
-W=load('design/world.json') or {}; ONT=load('design/ontology.json') or {'antipatterns':[]}; KIT=(load('design/kit.json') or {}).get('modules',{}); ENV=load('game/assets/env.json',False) or {}; RB=(load('build/roads.json') or {}).get('roads',{}); QU=load('design/quests.json',False); FS=load('design/foes.json',False)
-AP={a['check']['metric']:a for a in ONT['antipatterns'] if a['check']['type']=='auto'}; APID={a['id'] for a in ONT['antipatterns']}
+W=load('design/world.json') or {}; ONT=load('design/ontology.json') or {'antipatterns':[]}; KIT=(load('design/kit.json') or {}).get('modules',{}); ENV=load('game/assets/env.json',False) or {}; RB=(load('build/roads.json') or {}).get('roads',{}); QU=load('design/quests.json',False); FS=load('design/foes.json',False); FOES|={k for k in ((FS or {}).get('foes',FS) or {}) if not k.startswith('boss')}
+AP={}
+for a in ONT['antipatterns']:
+    for c_ in [a['check']]+a.get('also',[]):
+        if c_['type']=='auto': AP[c_['metric']]=dict(id=a['id'],name=a['name'],check=c_)
+MAIN=set(AP); APID={a['id'] for a in ONT['antipatterns']}
 LEVEL={r['id']:r['level'] for r in W.get('regions',[])}; RID=[r['id'] for r in W.get('regions',[])]; RNAME={r['id']:r['name'] for r in W.get('regions',[])}; RNAME['shima']='始まりの島'; LEVEL['shima']=1
-CHECKED=set(); OPS={'>=':lambda v,t:v>=t-1e-9,'<=':lambda v,t:v<=t+1e-9,'==':lambda v,t:abs(v-t)<1e-9}
+CHECKED=set(); OPS={'<':lambda v,t:v<t,'>=':lambda v,t:v>=t-1e-9,'<=':lambda v,t:v<=t+1e-9,'==':lambda v,t:abs(v-t)<1e-9}
 def limit(metric,scope=None):
     t=AP[metric]['check']['threshold']; return t['op'],t.get('overrides',{}).get(scope,t['value']),t['unit']
 def metric(m,value,scope='全体',note='',prov=False):
@@ -39,7 +43,7 @@ def nm(m,missing,why):
 apid=lambda m: AP[m]['id'] if m in AP else None
 def lim(m,scope=None):
     if m not in AP: return '—'
-    op,t,u=limit(m,scope); return {'>=':'≧','<=':'≦','==':'＝'}[op]+f'{t:g}'+('' if u=='割合' else u)
+    op,t,u=limit(m,scope); return {'>=':'≧','<=':'≦','==':'＝','<':'＜'}[op]+f'{t:g}'+('' if u=='割合' else u)
 def gram(s): s=re.sub(r'[\s、。・「」『』（）()]','',s or ''); return {s[i:i+2] for i in range(len(s)-1)} or {s}
 def jac(a,b): a,b=gram(a),gram(b); return len(a&b)/max(1,len(a|b))
 # ---------- 読み込みと整形
@@ -90,6 +94,60 @@ BELL=[dict(s=s,x=world(s,s['bell'])[0],z=world(s,s['bell'])[1],warp=s['bell'].ge
 for s in S:
     if s['kind']=='bell' and not isinstance(s.get('bell'),dict): find('止める',None,'鐘の無い鐘の拠点',s['rid'],s['id'],'bell が無い','bell:{x,z,a,name}','bell を書くか kind を変える')
 log('読み込み',len(REG),'地方',len(S),'拠点',len(PATHS),'脇道')
+# ---------- 数合わせ（数だけ満たした拠点）。ここで落ちた拠点は、密度のどの数にも入れない
+PIECES=dict(legacy=120,dungeon=40,boss=25,field=15,camp=12,bell=8,npc=6,secret=6,vista=5); PAD=collections.defaultdict(list)
+def trig(t,n=3): t=re.sub(r'[\s、。・「」『』（）()]','',t or ''); return {t[i:i+n] for i in range(len(t)-n+1)}
+def similar(sets,th,mn=6):
+    ix={}; R_=[];C_=[]; ok=[len(q)>=mn for q in sets]
+    for i,q in enumerate(sets):
+        if ok[i]:
+            for g_ in q: R_.append(i); C_.append(ix.setdefault(g_,len(ix)))
+    if not R_: return []
+    M=sparse.csr_matrix((np.ones(len(R_),'f4'),(R_,C_)),shape=(len(sets),len(ix))); I=sparse.triu(M@M.T,1).tocoo(); n_=np.array([len(q) for q in sets]); j=I.data/(n_[I.row]+n_[I.col]-I.data); k=j>=th; return list(zip(I.row[k],I.col[k],j[k]))
+def layout(s):
+    # 部品どうしの組と距離の分布。回しても、裏返しても、ずらしても変わらない
+    B_=[(str(b.get('m')).replace('@far',''),b.get('x') or 0,b.get('z') or 0) for b in s['build'] if num(b.get('x',0)) and num(b.get('z',0))]
+    if len(B_)<5: return None
+    if len(B_)>90: c_=np.mean([b[1:] for b in B_],0); B_=sorted(B_,key=lambda b:(b[0],math.hypot(b[1]-c_[0],b[2]-c_[1])))[::max(1,len(B_)//90)][:90]
+    X=np.array([[b[1],b[2]] for b in B_]); D=np.hypot(*(X[:,None]-X[None]).transpose(2,0,1)); v=collections.Counter(); nm_=[b[0] for b in B_]
+    for i in range(len(B_)):
+        for j in range(i): d=D[i,j]/1.5; k=int(d); key='|'.join(sorted((nm_[i],nm_[j]))); v[f'{key}:{k}']+=1-(d-k); v[f'{key}:{k+1}']+=d-k
+    return v
+def near_layout(th=.75):
+    V=[layout(s) for s in S]; ix={}; R_=[];C_=[];D_=[]
+    for i,v in enumerate(V):
+        for k,x in (v or {}).items(): R_.append(i); C_.append(ix.setdefault(k,len(ix))); D_.append(math.sqrt(x))
+    if not R_: return []
+    M=sparse.csr_matrix((D_,(R_,C_)),shape=(len(V),len(ix)),dtype='f4'); n_=np.sqrt(np.asarray(M.multiply(M).sum(1)).ravel()); n_[n_==0]=1; M=sparse.diags(1/n_)@M; I=sparse.triu(M@M.T,1).tocoo(); k=I.data>=th; return list(zip(I.row[k],I.col[k],I.data[k]))
+def decisions(s):
+    o=[]; k=s['kind']
+    if s['foes']: o.append('戦い')
+    if s['gates']: o.append('扉')
+    if lst(s,'mech',s['rid'],s['id']): o.append('仕掛け')
+    if any(i.get('kind') in ITEM_KINDS-{'echo'} for i in s['items']): o.append('報酬')
+    if isinstance(s.get('bell'),dict): o.append('鐘')
+    if k=='npc': o.append('人')
+    if k=='vista' and s.get('landmark'): o.append('眺め')
+    if any(q.get('tide') in('low','high') for q in s['foes']+s['build']+s['items']+lst(s,'ground',s['rid'],s['id'])): o.append('潮')
+    return o
+pad=lambda s,why,fix,lim_: (PAD[s['id']].append(why),find('止める','AP-49' if 'AP-49' in APID else None,'数合わせ',s['rid'],s['id'],why,lim_,fix))
+for s in S:
+    if s['rid']=='shima': pass
+    n_=len(s['build']); mn=PIECES.get(s['kind'],10); d=decisions(s); need=2 if s['kind'] in BIG|{'dungeon','field'} else 1
+    if n_<mn: pad(s,f'置いた部品が {n_} 個',f"{s['kind']} に見合う場所を作る。あと {mn-n_} 個以上、出来事の跡が読める置き方で",f'{mn}個以上')
+    if len(d)<need: pad(s,f"判断が無い（あるのは：{'・'.join(d) or 'なし'}）",'戦い・扉・仕掛け・潮の入れ替わり・人・残響でない報酬のうち、足りない分を作る',f'{need}種類以上')
+    if len(trig(s.get('idea')))<8: pad(s,'仕掛けの文が無いか短すぎる','idea に、ここだけで起きる事を書き、置き方で実現する','10字以上の固有の文')
+for i,j,v in similar([trig(s.get('idea')) for s in S],.42): pad(S[j],f"{S[i]['id']} と仕掛けの文が {v*100:.0f}% 同じ",'言い換えでなく、別の仕掛けにする','42%未満')
+for i,j,v in similar([trig(re.sub(r'[^ぁ-ん、。]','',s.get('idea') or ''),4) for s in S],.62,9): pad(S[j],f"{S[i]['id']} と文の型が同じ（名詞だけ差し替え、{v*100:.0f}%）",'型に流し込んだ文をやめ、この場所の出来事から書く','62%未満')
+for i,j,v in near_layout(): pad(S[j],f"{S[i]['id']} と間取りが {v*100:.0f}% 同じ（回転・反転を含む）",'部品の配置を作り直す。通り道・高さ・見え方まで変える','75%未満')
+sigs=collections.defaultdict(list)
+for s in S:
+    if s['foes'] and s.get('patterns'): sigs[(tuple(sorted(map(str,s['patterns']))),tuple(sorted(collections.Counter(str(f.get('k')) for f in s['foes']).items())),tuple(sorted(collections.Counter(str(b.get('m')) for b in s['build'][:400]))) [:6],tuple(sorted({str(f.get('tide')) for f in s['foes']})))].append(s)
+for L_ in sigs.values():
+    for s in L_[1:]: pad(s,f"{L_[0]['id']} と『型×敵×地形×潮』が同じ",'敵の組・使う型・地形・潮のうち二つ以上を変える','重複0')
+if '--similar' in sys.argv:
+    for t_,L_ in (('仕掛け',similar([trig(s.get('idea')) for s in S],.12)),('文の型',similar([trig(re.sub(r'[^ぁ-ん、。]','',s.get('idea') or ''),4) for s in S],.2,9)),('間取り',near_layout(.5))): print(t_,[(S[i]['id'],S[j]['id'],round(float(v),2)) for i,j,v in sorted(L_,key=lambda q:-q[2])[:8]])
+REAL=[s for s in S if s['id'] not in PAD]; log('数合わせ',len(PAD),'/',len(S))
 # ---------- 地形
 Z=None; wp=ROOT+'/build/world.npz'
 if os.path.exists(wp) and W:
@@ -167,8 +225,8 @@ for s,g in gates:
     if o.startswith('key:'): keyneed[o[4:]].append((s,g)); 
     elif o.startswith('boss:'): bossneed[o[5:]].append((s,g))
     elif o!='inside' and not (o.startswith('tide:') and "'tide'" in useg): find('止める',None,'開かない扉',s['rid'],s['id'],f"{g.get('id')} open={o}",'inside・key:<道具id>・boss:<敵k>','game.js の useGate はこの書き方を開けない。'+('潮で通れる道は、扉でなく高さ（浮く部品・沈む床）で作るか、ディレクターに tide: の追加を頼む' if o.startswith('tide:') else 'open を直す'))
-    if o.startswith('key:') and o[4:] not in keyids: find('高' if PROV else '止める',None,'鍵の無い扉',s['rid'],s['id'],f"{g.get('id')} は {o[4:]} を待つ",'その id の kind:key の道具','鍵を置くか、open の id を直す')
-    if o.startswith('boss:') and o[5:] not in bosskinds: find('高' if PROV else '止める',None,'倒す相手の無い扉',s['rid'],s['id'],f"{g.get('id')} は {o[5:]} を待つ",'その k のボス','boss_ で始まる敵の k と揃える')
+    if o.startswith('key:') and o[4:] not in keyids: find('止める',None,'鍵の無い扉',s['rid'],s['id'],f"{g.get('id')} は {o[4:]} を待つ",'その id の kind:key の道具','鍵を置くか、open の id を直す')
+    if o.startswith('boss:') and o[5:] not in bosskinds: find('止める',None,'倒す相手の無い扉',s['rid'],s['id'],f"{g.get('id')} は {o[5:]} を待つ",'その k のボス','boss_ で始まる敵の k と揃える')
 for s,i in items:
     dup('道具',i.get('id'),s['rid'],s['id']); k=i.get('kind'); bad=None
     if k not in ITEM_KINDS: bad=(f'kind={k}','echo・flask・weapon・charm・key・lore','拾っても何も起きない。種類を直す')
@@ -176,7 +234,7 @@ for s,i in items:
     elif k=='key' and i.get('id') not in keyneed: bad=(f"鍵 {i.get('id')} を使う扉が無い",'key:<id> の扉が一つ以上','gates の open に key:'+str(i.get('id'))+' と書くか、lore にする')
     elif k=='lore' and not txt(i.get('text')): bad=('text が無い記録','60字までの文','text を書く')
     elif k=='charm' and i.get('stat','st') not in('hp','st','at'): bad=(f"stat={i.get('stat')}",'hp・st・at','効く能力に直す')
-    if bad: find('高' if k=='key' and PROV else '止める',None,'効き目の無い道具',s['rid'],s['id'],f"{i.get('id')}：{bad[0]}",bad[1],bad[2])
+    if bad: find('止める',None,'効き目の無い道具',s['rid'],s['id'],f"{i.get('id')}：{bad[0]}",bad[1],bad[2])
     if not txt(i.get('name')): find('中',None,'空の欄',s['rid'],s['id'],f"道具 {i.get('id')} の name",'文字列','拾った時に出る名前を書く')
 # ---------- 到達（4m 格子・引き潮と満ち潮の二枚・鐘でだけ行き来できる）
 reach=None
@@ -379,6 +437,99 @@ def fan(x,z,y):
     if not out: return []
     v=vis(x,z,y,[o[0]['x'] for o in out],[o[0]['z'] for o in out],[o[2] for o in out]); return [(o[0],o[1]) for o,k in zip(out,v) if k]
 wide=lambda F: any(abs(math.remainder(a[1]-b[1],2*math.pi))>=math.pi/3 for a in F for b in F)
+# ---------- 密度の関門（docs/17）。一つでも外れたら、その地方は未完成
+TABLE=[]; COLT=['歩ける km²','拠点/km²','最寄り 中央/95%/最大 m','敵/km²','敵の種類','固有の敵','主','名のある強敵/km²','見える物の無い方角','数合わせ']
+isb=lambda f: str(f.get('k')).startswith('boss_'); named=lambda f: bool(f.get('named')) and not isb(f)
+KSET={r_:{f.get('k') for s in BY[r_] for f in s['foes'] if not isb(f)} for r_ in have}
+def gate(r_,m,v,scope,fix,show=None,at_=None):
+    ok=metric(m,v,scope,note='密度の関門'); 
+    if not ok: find('止める',apid(m),'密度の関門：'+AP[m]['check'].get('label',m),r_,None,show or f'{v:g}',lim(m,scope),fix,at_)
+    return ok
+def seen_arcs(X,Y,Hy,step=5):
+    # 目の高さから、岩・残骸・建物・草のどれかが見える方角。1度より小さく見える物と、地形に隠れた物は数えない
+    O=[]; sz={k:max(v['size'])/2 for k,v in KIT.items() if v.get('size')}; hh_={k:v['size'][1] for k,v in KIT.items() if v.get('size')}
+    try:
+        eb=open(ROOT+'/game/assets/env.bin','rb').read()
+        for k,e in ENV.items(): q=np.frombuffer(eb,'<f4',e['v']*3,e['o']).reshape(-1,3); d=q.max(0)-q.min(0); sz.setdefault(k,float(max(d))/2); hh_.setdefault(k,float(d[1]))
+    except Exception: pass
+    ip,ii_=ROOT+'/game/assets/world/inst.bin',load('game/assets/world/index.json',False)
+    if ii_ and os.path.exists(ip):
+        b=open(ip,'rb').read(); b=__import__('zlib').decompress(b,-15) if len(b)%20!=1604%20 or int(np.frombuffer(b,'<u4',401)[400])*20+1604!=len(b) else b; off=np.frombuffer(b,'<u4',401); n_=int(off[400]); rec=np.frombuffer(b,np.dtype([('p','<u2',4),('q','<i2',4),('k','<u2'),('f','u1',2)]),n_,1604); tl=np.repeat(np.arange(400),np.diff(off)); kn=ii_['kinds']; sc=rec['p'][:,3]/8192.
+        rs=np.array([sz.get(k,1.) for k in kn])[rec['k']]*sc; O.append(np.c_[rec['p'][:,0]/65535*256+(tl%20)*256-2560,rec['p'][:,1]/65535*256+(tl//20)*256-2560,rec['p'][:,2]/65535*ii_['yr']+ii_['yb'],rs,np.array([hh_.get(k,1.) for k in kn])[rec['k']]*sc])
+    L_=[]
+    for s in S:
+        cy=H(s['x'],s['z'])
+        for b in s['build']:
+            k=str(b.get('m')).replace('@far','')
+            if num(b.get('x',0)) and num(b.get('z',0)) and k in sz: x,z=world(s,b); L_.append((x,z,(cy+b['y'] if num(b.get('y')) else H(x,z)),sz[k]*(b.get('s') or 1),hh_[k]*(b.get('s') or 1)))
+    if L_: O.append(np.array(L_))
+    nb=360//step; hit=np.zeros((len(X),nb),bool)
+    if O:
+        O=np.vstack(O); O=O[O[:,2]+O[:,4]>-1]
+        for a,b in((0,.6),(.6,1.5),(1.5,4),(4,10),(10,30),(30,200)):
+            o=O[(O[:,3]>=a)&(O[:,3]<b)]
+            if len(o)==0: continue
+            R_=min(900,max(8,b*45 if b<200 else 900)); tr=cKDTree(o[:,:2]); 
+            if len(o)>4000 and a>=1.5: pass
+            pr=cKDTree(np.c_[X,Y]).sparse_distance_matrix(tr,R_,output_type='coo_matrix'); i,j,d=pr.row,pr.col,np.maximum(pr.data,.5); k=d<=o[j,3]*57; i,j,d=i[k],j[k],d[k]
+            # 同じ方角の近い物だけ残す（遠い物を何度も調べない）
+            az=np.degrees(np.arctan2(o[j,0]-X[i],o[j,1]-Y[i]))%360; b_=(az//step).astype(int); q=np.lexsort((d,b_,i)); key=i[q].astype('i8')*nb+b_[q]; rk=np.ones(len(q),bool); 
+            if len(q)>3: rk[3:]=key[3:]!=key[:-3]
+            q=q[rk]; i,j,d,az=i[q],j[q],d[q],az[q]; far_=d>60; ok=np.ones(len(d),bool)
+            for c0 in range(0,int(far_.sum()),40000): f_=np.where(far_)[0][c0:c0+40000]; ok[f_]=vis(X[i[f_]],Y[i[f_]],Hy[i[f_]]+EYE,o[j[f_],0],o[j[f_],1],o[j[f_],2]+o[j[f_],4]*.8)
+            i,j,d,az=i[ok],j[ok],d[ok],az[ok]; w=np.degrees(np.arctan(o[j,3]/d)); lo_=np.floor((az-w)/step).astype(int); hi_=np.floor((az+w)/step).astype(int)
+            for t in range(int((hi_-lo_).max(initial=0))+1): m_=lo_+t<=hi_; hit[i[m_],(lo_[m_]+t)%nb]=True
+    # 草：world.js の生え方（高さの帯・斜面・道・地方）と同じ条件。近くの草むらが見える方角だけを埋める
+    GP={'shio':(3.1,60.),'ashi':(.5,90.),'oto':(4.2,240.),'shimo':(4.,190.)}
+    for k in range(nb):
+        a=np.radians((k+.5)*step); n_=np.zeros(len(X))
+        for D_ in(4.,8.,14.,22.):
+            x,z=X+np.sin(a)*D_,Y+np.cos(a)*D_; hy=at(h,x,z); gr=np.hypot(at(h,x+1,z)-at(h,x-1,z),at(h,x,z+1)-at(h,x,z-1))/2; rr_=rgn(x,z); g0=np.zeros(len(X),bool)
+            for q,(y0,y1) in GP.items(): g0|=(rr_==RID.index(q) if q in RID else False)&(hy>y0)&(hy<y1)
+            n_+=g0&(gr<.5)&(at(path_m,x,z)<.3)
+        hit[:,k]|=n_>=3
+    out_=np.zeros(len(X))
+    for q in range(len(X)):
+        v=''.join('1' if t else '0' for t in hit[q]); out_[q]=360 if '1' not in v else max(len(t) for t in (v+v).split('1'))*step
+    return out_
+if Z is not None and regm is not None and 'nearest_thing_max' in AP:
+    G_sl=np.hypot(*np.gradient(h,ST)); wk=[((h[::2,::2]>w-SHALLOW)&(G_sl[::2,::2]<=SLOPE)) for w in wl]; rm_=(reach[0]|reach[1])[:n*n].reshape(n,n); use=rm_.sum()>.5*wk[0].sum(); wk=[w&reach[t][:n*n].reshape(n,n) if use and reach[t].sum()>1000 else w for t,w in enumerate(wk)]
+    si=W.get('start_island') or {'x':1e9,'z':1e9}; yy,xx=np.ogrid[:n,:n]; isle=(xx*CS-HF-si['x'])**2+(yy*CS-HF-si['z'])**2<250**2; R4=regm[::2,::2]; DS=[]
+    for t in(0,1):
+        m_=np.ones((n,n),bool)
+        for s in REAL:
+            P_=[(s['x'],s['z'])]+[world(s,q) for q in s['foes']+s['items']+s['gates'] if num(q.get('x')) and num(q.get('z')) and q.get('tide') in(None,('low','high')[t])]
+            for x,z in P_: i,j=cid(x,z); m_[i,j]=False
+        DS.append(ndimage.distance_transform_edt(m_)*CS if not m_.all() else np.full((n,n),9999.))
+    sp=16; I,J=np.mgrid[sp//2:n:sp,sp//2:n:sp]; k_=wk[0][I,J]; I,J=I[k_],J[k_]; PX,PY=J*CS-HF,I*CS-HF; ARC=seen_arcs(PX,PY,h[::2,::2][I,J]); log('密度')
+    for r_ in RID+(['shima'] if 'shima' in have else []):
+        lab_=isle if r_=='shima' else (R4==RID.index(r_))&~isle; w0,w1=wk[0]&lab_,wk[1]&lab_; A_=float(w0.sum()*CS*CS/1e6); nR=[s for s in REAL if s['rid']==r_]; fo=[f for s in BY[r_] for f in s['foes'] if not isb(f)]; row=[f'{A_:.2f}']; okk=[None]
+        if A_<=0: continue
+        v=len(nR)/A_; okk.append(gate(r_,'region_site_density',v,r_,f"固有の中身を持つ拠点が、あと {max(0,math.ceil(limit('region_site_density',r_)[1]*A_)-len(nR))} 箇所要る",f'{v:.1f}（{len(nR)}箇所）')); row.append(f'{v:.1f}')
+        d0,d1=DS[0][w0],DS[1][w1] if w1.any() else DS[0][w0]; med,p95,mx_=[max(float(q(d0)),float(q(d1))) for q in(np.median,lambda a:np.percentile(a,95),np.max)]; t=int(d1.max()>d0.max()); c_=np.where((w1 if t else w0),DS[t],-1); k_=int(c_.argmax()); hole=((k_%n)*CS-HF,(k_//n)*CS-HF)
+        g3=[gate(r_,m,v_,r_,f'{"満ち潮" if t else "引き潮"}のいちばん大きな空白は右の座標。そこから拠点を置いていく',f'{v_:.0f}m',hole) for m,v_ in(('nearest_thing_median',med),('nearest_thing_p95',p95),('nearest_thing_max',mx_))]; okk.append(all(g3)); row.append(f'{med:.0f}/{p95:.0f}/{mx_:.0f}')
+        v=len(fo)/A_; okk.append(gate(r_,'foe_density',v,r_,f"敵をあと {max(0,math.ceil(limit('foe_density')[1]*A_)-len(fo))} 体、役の組を変えて置く",f'{v:.0f}（{len(fo)}体）')); row.append(f'{v:.0f}')
+        if r_!='shima':
+            K_=KSET.get(r_,set()); own=[k for k in K_ if not any(k in KSET[q] for q in KSET if q!=r_)]; okk+= [gate(r_,'foe_kinds',len(K_),r_,f'あと {max(0,18-len(K_))} 種作る（形・予備動作・音・解き方が違うもの）',f'{len(K_)}種'),gate(r_,'native_foe_kinds',len(own),r_,f'この土地にしか居ない敵を、あと {max(0,10-len(own))} 種作る',f"{len(own)}種（{'・'.join(own[:8]) or 'なし'}）")]; row+=[str(len(K_)),str(len(own))]
+            nb_=sum(isb(f) for s in BY[r_] for f in s['foes']); okk.append(gate(r_,'boss_per_region',nb_,r_,f'主をあと {max(0,28-nb_)} 体、固有の設計で作る',f'{nb_}体')); row.append(str(nb_))
+        else: okk+=[None]*3; row+=['—']*3
+        ne=sum(named(f) for f in fo); v=ne/A_; okk.append(gate(r_,'named_elite_density',v,r_,f"名のある一騎を、あと {max(0,math.ceil(limit('named_elite_density')[1]*A_)-ne)} 体。foes に named:true と name を書く",f'{v:.1f}（{ne}体）')); row.append(f'{v:.1f}')
+        k_=lab_[I,J]
+        if k_.any(): a_=ARC[k_]; q_=np.where(k_)[0][int(a_.argmax())]; bad_=float((a_>=30).mean()); okk.append(gate(r_,'horizon_gap_max',float(a_.max()),r_,f'歩ける所の {bad_*100:.0f}% で、何も見えない方角が30度以上ある。右の座標がいちばんひどい',f'{a_.max():.0f}度',(PX[q_],PY[q_]))); row.append(f'{a_.max():.0f}度（{bad_*100:.0f}%の地点）')
+        else: okk.append(False); row.append('測れない')
+        np_=sum(1 for s in BY[r_] if s['id'] in PAD); okk.append(gate(r_,'padding_sites',np_,r_,'下の「数合わせ」の一件ずつを作り直す',f'{np_}箇所') if BY[r_] else False); row.append(str(np_) if BY[r_] else '拠点なし')
+        if r_ not in have: find('止める',apid('region_site_density'),'未提出の地方',r_,None,f'design/regions/{r_}.json が無い','全地方','地方を書く。未提出は不合格')
+        TABLE.append((r_,row,okk))
+    allb=[f['k'] for s in S for f in s['foes'] if isb(f)]; tot_ok=[gate(None,'boss_total',len(allb),'全体',f'主があと {max(0,166-len(allb))} 体足りない',f'{len(allb)}体'),gate(None,'boss_designs',len(set(allb)),'全体',f'固有の設計があと {max(0,113-len(set(allb)))} 足りない',f'{len(set(allb))}種')]
+    for s in S:
+        for f in s['foes']:
+            if f.get('named') and not txt(f.get('name')) and not isinstance(f.get('named'),str): find('高',None,'名の無い強敵',s['rid'],s['id'],f"{f.get('k')} に name が無い",'名前と由来','name を書く')
+    from PIL import Image
+    t_=np.clip(DS[0]/220,0,1); c_=np.stack([.15+.85*t_,.75*(1-t_)+.1,.2+0*t_],-1)*np.where(wk[0],1,.25)[...,None]; c_=np.where((h[::2,::2]<wl[0])[...,None],[.06,.09,.12],c_); im=Image.fromarray((np.clip(c_,0,1)*255).astype(np.uint8)).resize((1280,1280)); from PIL import ImageDraw; dw=ImageDraw.Draw(im)
+    for x,y,a_ in zip(PX,PY,ARC):
+        if a_>=30: u,v=(x+HF)/SZ*1280,(y+HF)/SZ*1280; dw.rectangle([u-1,v-1,u+1,v+1],fill=(255,255,255))
+    os.makedirs(ROOT+'/build',exist_ok=True); im.save(ROOT+'/build/density.png')
+elif 'nearest_thing_max' in AP: find('止める',None,'検査の材料が無い',None,None,'build/world.npz','密度の関門に要る','tools/build_world.py を回す')
 # ---------- ここから ontology の auto 項目
 if not S:
     for m in AP: nm(m,'design/regions/*.json','拠点がまだ無い')
@@ -388,7 +539,7 @@ else:
     m='dungeon_idea_unique'; D=[s for s in S if s['kind'] in('legacy','dungeon')]; bad=set()
     for s in D:
         o=max(((jac(s.get('idea'),t.get('idea')),t) for t in S if t is not s and txt(t.get('idea'))),default=(0,None),key=lambda v:v[0])
-        if not txt(s.get('idea')) or o[0]>=.5: bad.add(s['id']); find('止める',apid(m),'写し迷宮',s['rid'],s['id'],'仕掛けが空' if not txt(s.get('idea')) else f"{md(o[1])} と {o[0]*100:.0f}% 同じ",'重なり50%未満','idea をこの場所だけの仕掛けに変える。無ければ拠点を消す')
+        if not txt(s.get('idea')) or o[0]>=.5: bad.add(s['id']); find('止める',apid(m),'写し迷宮',s['rid'],s['id'],'仕掛けが空' if not txt(s.get('idea')) else f"{md(o[1])} と {o[0]*100:.0f}% 同じ",'重なり50%未満','idea をこの場所だけの仕掛けに作り直す')
     if D: metric(m,1-len(bad)/len(D),prov=PROV)
     else: nm(m,'kind が legacy/dungeon の拠点','まだ無い')
     # AP-02 ボス
@@ -396,19 +547,9 @@ else:
     if B:
         if not metric(m,len(c)/len(B),prov=PROV):
             for k,v in c.items():
-                if v>1: L=[md(s) for s,q in B if q==k]; find('高',apid(m),'ボスの使い回し',L[1].split('/')[0],L[1].split('/')[1],f"{k} が {v} 回（{'、'.join(L)}）",lim(m)+' の割合','二体目以降を消すか、潮の規則が変わる別の相手にする')
+                if v>1: L=[md(s) for s,q in B if q==k]; find('高',apid(m),'ボスの使い回し',L[1].split('/')[0],L[1].split('/')[1],f"{k} が {v} 回（{'、'.join(L)}）",lim(m)+' の割合','二体目以降を、固有の設計の別の相手に作り直す')
     else: nm(m,'foes.k の boss_*','ボスがまだ無い')
     # AP-03 土地の顔
-    m='region_signature_foe'; T=collections.Counter(); TR=collections.defaultdict(collections.Counter)
-    for s in S:
-        for f in s['foes']:
-            if not str(f.get('k')).startswith('boss_'): T[f.get('k')]+=1; TR[s['rid']][f.get('k')]+=1
-    if T:
-        for r in have:
-            if r=='shima': continue
-            sig=[k for k,v in TR[r].items() if v>=.6*T[k]]
-            if not metric(m,len(sig),r,'・'.join(map(str,sig)),PROV): find('中',apid(m),'土地の顔が無い',r,None,'・'.join(f'{k}{v}' for k,v in TR[r].most_common(4)) or '敵なし',lim(m),'一種を決めてここに集め、他の地方での数を減らす（6割以上をこの土地に）')
-    else: nm(m,'foes','敵がまだ無い')
     # 道に沿う項目 AP-05 10 20 43
     gaps=[]; quiet=tot=0; runs=[]
     EXT=cKDTree(np.array([[s['x'],s['z']] for s in S]))
@@ -438,20 +579,17 @@ else:
         for g_ in sorted(gaps,key=lambda g:-g[0]):
             if g_[0]>lm_: find('高' if g_[0]>2*lm_ else '中',apid(m),'空白の道',str(g_[3]),None,f"{g_[1]} で {g_[0]:.0f}秒（{g_[0]*JOG:.0f}m）何も無い",'≦40秒',f'この付近に小さな拠点を {math.ceil(g_[0]/lm_)-1} つ足す（直前と違う種類）',g_[2])
         m='quiet_road_share'
-        if not metric(m,quiet/max(1,tot),prov=PROV): find('低',apid(m),'詰めすぎの道',None,None,f'{quiet/max(1,tot):.2f}',lim(m),'道沿いの小さな拠点を減らし、大きな拠点の前後を空ける')
+        if not metric(m,quiet/max(1,tot),prov=PROV): find('低',apid(m),'詰めすぎの道',None,None,f'{quiet/max(1,tot):.2f}',lim(m),'道沿いの小さな拠点を道から離し、大きな拠点の前後を空ける')
     else: nm('road_event_gap_p95','提出済みの地方を通る道','まだ無い'); nm('quiet_road_share','提出済みの地方を通る道','まだ無い')
     if Z is not None:
         # AP-07 08 密度
-        m='region_site_density'; sl=np.hypot(*np.gradient(h,ST)); lf=np.kron(lo,np.ones((4,4),'f4'))[:h.shape[0],:h.shape[1]] if (lo.shape[0]-1)*4+1==h.shape[0] else ndimage.zoom(lo,h.shape[0]/lo.shape[0],order=0); walk=(h>lf-SHALLOW)&(sl<=SLOPE); i=W.get('start_island') or {'x':1e9,'z':1e9}; yy,xx=np.ogrid[:h.shape[0],:h.shape[0]]; isl=(xx*ST-HF-i['x'])**2+(yy*ST-HF-i['z'])**2<250**2; den={}; area={}
+        sl=np.hypot(*np.gradient(h,ST)); lf=np.kron(lo,np.ones((4,4),'f4'))[:h.shape[0],:h.shape[1]] if (lo.shape[0]-1)*4+1==h.shape[0] else ndimage.zoom(lo,h.shape[0]/lo.shape[0],order=0); walk=(h>lf-SHALLOW)&(sl<=SLOPE); i=W.get('start_island') or {'x':1e9,'z':1e9}; yy,xx=np.ogrid[:h.shape[0],:h.shape[0]]; isl=(xx*ST-HF-i['x'])**2+(yy*ST-HF-i['z'])**2<250**2; area={}
         for k,r in enumerate(RID):
             area[r]=float((walk&(regm==k)&~isl).sum()*ST*ST/1e6)
-            if r in have:
-                den[r]=len(BY[r])/max(.01,area[r]); need=math.ceil(limit(m)[1]*area[r])-len(BY[r])
-                if not metric(m,den[r],r,f'{len(BY[r])}箇所 / {area[r]:.2f}km²'): find('高',apid(m),'面積に中身が足りない',r,None,f'{den[r]:.1f}箇所/km²（{len(BY[r])}箇所・{area[r]:.2f}km²）',lim(m),f'拠点をあと {need} 箇所足すか、歩ける土地を {area[r]-len(BY[r])/limit(m)[1]:.1f}km² 海か崖にする')
         m='late_density_ratio'; mx=max(LEVEL.values()); E1=[r for r in RID if LEVEL[r]<=2 and r in have]; L1=[r for r in RID if LEVEL[r]>=min(4,mx) and r in have]
         if E1 and L1:
             f=lambda rs,t:sum(sum(1 for s in BY[r] if t(s)) for r in rs)/max(.01,sum(area[r] for r in rs)); a=f(L1,lambda s:1)/max(1e-6,f(E1,lambda s:1)); dd=lambda s:s['kind'] in('legacy','dungeon'); b=f(L1,dd)/f(E1,dd) if f(E1,dd) else 9.; v=min(a,b)
-            if not metric(m,v,note=f'拠点 {a:.2f}・迷宮 {b:.2f}',prov=PROV): find('高' if PROV else '止める',apid(m),'終盤が薄い','・'.join(L1),None,f'{v:.2f}倍（拠点 {a:.2f}・迷宮 {b:.2f}）',lim(m),'終盤の拠点・迷宮を足すか、終盤の土地を狭くする')
+            if not metric(m,v,note=f'拠点 {a:.2f}・迷宮 {b:.2f}',prov=PROV): find('止める',apid(m),'終盤が薄い','・'.join(L1),None,f'{v:.2f}倍（拠点 {a:.2f}・迷宮 {b:.2f}）',lim(m),'終盤の拠点・迷宮を足す')
         else: nm(m,'design/regions/'+('・'.join(r for r in RID if r in MISSING and (LEVEL[r]<=2 and not E1 or LEVEL[r]>=min(4,mx) and not L1)))+'.json','序盤か終盤の地方が未提出')
         # AP-41 どちらつかずの斜面
         m='ambiguous_slope_share'; dg=np.degrees(np.arctan(sl)); nr=ndimage.zoom((ndimage.distance_transform_edt(~(ndimage.maximum_filter(path_m[::4,::4],3)>.5))*ST*4<=40).astype('u1'),(h.shape[0])/((h.shape[0]-1)//4+1),order=0)[:h.shape[0],:h.shape[1]].astype(bool)
@@ -536,7 +674,7 @@ else:
             for i_ in c:
                 a,b=RID[r[i_]],RID[r[i_+1]]; ent[a].add(L['id']); ent[b].add(L['id']); p_=L['q'][i_,:2]
                 if abs(LEVEL[a]-LEVEL[b])>=2 and not any(math.hypot(s['x']-p_[0],s['z']-p_[1])-s['r']<=120 for s in warn):
-                    hi_=a if LEVEL[a]>LEVEL[b] else b; lo_=b if hi_==a else a; pend=lo_ not in have and hi_ not in have; jumps.append((L['id'],lo_,hi_)); find('高' if pend or PROV else '止める',apid(m),'予告の無い段差',lo_ if lo_ in have or hi_ not in have else hi_,None,f"{L['id']} で {RNAME[lo_]}（{LEVEL[lo_]}）→{RNAME[hi_]}（{LEVEL[hi_]}）",'境目120m以内に warn','手前に、危険が見て分かる拠点を置き "warn":true を付ける',p_)
+                    hi_=a if LEVEL[a]>LEVEL[b] else b; lo_=b if hi_==a else a; pend=lo_ not in have and hi_ not in have; jumps.append((L['id'],lo_,hi_)); find('止める',apid(m),'予告の無い段差',lo_ if lo_ in have or hi_ not in have else hi_,None,f"{L['id']} で {RNAME[lo_]}（{LEVEL[lo_]}）→{RNAME[hi_]}（{LEVEL[hi_]}）",'境目120m以内に warn','手前に、危険が見て分かる拠点を置き "warn":true を付ける',p_)
         metric(m,len(jumps),prov=PROV); m='region_entry_count'
         for r in have:
             if r in('shio','shima'): continue
@@ -700,10 +838,15 @@ for f,g_ in(('design/world.json',W),('design/ontology.json',AP),('design/kit.jso
     if g_ is None or len(g_)==0: find('止める',None,'検査の材料が無い',None,None,f,'読めること','このファイルを作ってから検査し直す。測れないまま合格にはしない')
 if not S: find('止める',None,'検査の材料が無い',None,None,'design/regions/*.json','拠点が一つ以上','地方ファイルを書いてから検査する')
 FIND.sort(key=lambda f:(SEV.index(f['severity']),f['region'] or '~',str(f['site']),f['check'])); cnt=collections.Counter(f['severity'] for f in FIND); block=cnt['止める']
-out=dict(generated=time.strftime('%Y-%m-%d %H:%M:%S'),regions=have,missing_regions=MISSING,sites=len(S),terrain_stale=STALE,counts={k:cnt[k] for k in SEV},not_measurable_count=len(NM),blocking=bool(block),metrics=MET,findings=FIND,not_measurable=NM)
+out=dict(density=[dict(region=a,values=dict(zip(COLT,b)),ok=all(x is not False for x in c)) for a,b,c in TABLE],generated=time.strftime('%Y-%m-%d %H:%M:%S'),regions=have,missing_regions=MISSING,sites=len(S),terrain_stale=STALE,counts={k:cnt[k] for k in SEV},not_measurable_count=len(NM),blocking=bool(block),metrics=MET,findings=FIND,not_measurable=NM)
 os.makedirs(ROOT+'/build',exist_ok=True); json.dump(out,open(ROOT+'/build/audit.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
-esc=lambda v: str('' if v is None else v).replace('|','／').replace('\n',' '); L=[f"# 世界の検査（{out['generated']}）",'',f"**{'不合格：止める問題が '+str(block)+' 件' if block else '止める問題は無し'}**　高 {cnt['高']}・中 {cnt['中']}・低 {cnt['低']}・測定不能 {len(NM)}",'',f"提出済み：{'・'.join(RNAME.get(r,r)+f'（{len(BY[r])}箇所）' for r in have) or 'なし'}"]
-if MISSING: L+=[f"未提出：{'・'.join(RNAME[r] for r in MISSING)}。全体の値はすべて（暫定）で、合格の証拠にならない"]
+esc=lambda v: str('' if v is None else v).replace('|','／').replace('\n',' '); mk=lambda v,o: f'{v}' if o is None else f'{v} ○' if o else f'**{v} ×**'
+TB=['','## 密度の関門（docs/17。一つでも × なら、その地方は未完成）','','| 地方 | 判定 | '+' | '.join(COLT)+' |','|---'*(len(COLT)+2)+'|']+[f"| {RNAME.get(a,a)} | {'合格' if all(x is not False for x in c) else '**未完成**'} | "+' | '.join(mk(v,o) for v,o in zip(b,c))+' |' for a,b,c in TABLE]
+if TABLE: TB+=['',f'全域：主 {mk(len(allb),tot_ok[0])}（166以上）・固有の設計 {mk(len(set(allb)),tot_ok[1])}（113以上）。合格線：拠点40（霜の嶺60）/km²、最寄り 55/110/180m、敵90/km²・18種・固有10種、主28体、強敵3/km²、何も見えない方角30度未満、数合わせ0。空白の地図は build/density.png（赤いほど遠い、白い点は何も見えない方角がある所）。']
+else: TB+=['| — | **測れない** |'+' |'*len(COLT)]
+L=[f"# 世界の検査（{out['generated']}）",'',f"**{'不合格：止める問題が '+str(block)+' 件' if block else '止める問題は無し'}**　高 {cnt['高']}・中 {cnt['中']}・低 {cnt['低']}・測定不能 {len(NM)}",'',f"提出済み：{'・'.join(RNAME.get(r,r)+f'（{len(BY[r])}箇所）' for r in have) or 'なし'}"]
+if MISSING: L+=[f"未提出：{'・'.join(RNAME[r] for r in MISSING)}。未提出は不合格"]
+L+=TB
 L+=['','数値の合格線は私たちの制作目標（docs/11）。格子は4mなので、細い足場や屋内の階は見落とすことがある。','']
 for sv in SEV:
     F=[f for f in FIND if f['severity']==sv]

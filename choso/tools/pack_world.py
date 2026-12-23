@@ -1,0 +1,128 @@
+"""世界を配布の形へ詰める：build/world.npz ＋ design/regions/*.json ＋ design/kit.json → game/assets/world/
+地方のファイルや部品は、あとから増えても無くても動く。形式は docs/13-streaming.md。"""
+import numpy as np, json, os, glob, zlib, time, sys, zipfile
+from scipy.ndimage import gaussian_filter
+from scipy.spatial.transform import Rotation
+HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=HERE+'/..'; OUT=ROOT+'/game/assets/world'; os.makedirs(OUT,exist_ok=True); T0=time.time()
+def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
+def load(p,d=None):
+    try: return json.load(open(p))
+    except FileNotFoundError: return d
+W=load(ROOT+'/design/world.json'); H0=2560; N=2561; YB,YR=-64.,640.; SUN=np.array([.656,.375,-.656]); SUN/=np.linalg.norm(SUN)
+z_=np.load(ROOT+'/build/world.npz'); h=z_['h'].astype(np.float32); path=z_['path'].astype(np.float32); reg=z_['reg'].astype(np.float32); low=z_['low']; high=z_['high']; assert h.shape==(N,N),h.shape
+isl=W['start_island']; _=np.fromfile(ROOT+'/game/assets/terrain.bin',np.uint8)[513*513*2:513*513*3].reshape(513,513)[::2,::2]/255.   # 最初の島の道は build_world が消すので、ここで戻す
+j0,i0=(isl['z']-256+H0)//2,(isl['x']-256+H0)//2; path[j0:j0+257,i0:i0+257]=np.maximum(path[j0:j0+257,i0:i0+257],_)
+q=np.clip(np.round((h-YB)/YR*65535),1,65535).astype(np.uint16); hq=q.astype(np.float32)/65535*YR+YB   # 実行時と同じ、丸めた後の高さで置く
+DONE={}   # 全部そろってから一度に差し替える（途中の組み合わせを遊びに読ませない）
+def put(name,b): z=zlib.compressobj(7 if len(b)>2e7 else 9,zlib.DEFLATED,-15); d=z.compress(b)+z.flush(); DONE[name]=d; log(name,len(b),'→',len(d)); return len(d)
+def raw(x,z):
+    x=np.clip((np.asarray(x,np.float64)+H0)*.5,0,N-1.001); z=np.clip((np.asarray(z,np.float64)+H0)*.5,0,N-1.001); i=x.astype(int); j=z.astype(int); a=x-i; b=z-j; A=hq[j,i]; B=hq[j,i+1]; C=hq[j+1,i]; D=hq[j+1,i+1]
+    return np.where(a+b<1,A+(B-A)*a+(C-A)*b,D+(C-D)*(1-a)+(B-D)*(1-b))
+# 高さ：平面予測の差 → zigzag → 下位と上位を分ける
+P=q.astype(np.int32); d=P.copy(); d[:,1:]-=P[:,:-1]; d[1:]-=P[:-1]; d[1:,1:]+=P[:-1,:-1]; d=((d+32768)&65535)-32768; zz=(((d<<1)^(d>>31))&65535).astype(np.uint16); put('height.bin',(zz&255).astype(np.uint8).tobytes()+(zz>>8).astype(np.uint8).tobytes())
+# ---- 部品の当たり（env は手で書いた表、kit は design/kit.json）
+wc=[dict(w=3.05,l=.62,h=11),dict(x=-3,w=.45,l=1.6,h=7),dict(x=3,w=.45,l=1.6,h=7)]; pc=[dict(x=-5,r=.8),dict(x=5,r=.8)]
+ENV={'arch':pc,'archb':pc,'wall':wc,'wallb':[dict(w=3.05,l=.65,h=4.2)],'tower':[dict(w=5,l=5,h=30)],'gate':[dict(x=-4.9,r=2,h=11),dict(x=4.9,r=2,h=11),dict(x=-3.1,w=1.45,l=1.5,h=9),dict(x=3.1,w=1.45,l=1.5,h=9)],
+ 'house':[dict(x=-3.15,w=.3,l=2.7,h=5),dict(x=3.15,w=.3,l=2.7,h=3),dict(z=-2.5,w=3.4,l=.3,h=3.5),dict(x=-1.75,z=2.5,w=1.6,l=.3,h=3.5),dict(x=2.3,z=2.5,w=1.1,l=.3,h=3)],'stub':[dict(r=.85,h=3)],'pier':[dict(r=.9,h=9)],'shrine':[dict(x=-.95,r=.4),dict(x=.95,r=.4)],
+ 'stack':[dict(r=4.6,h=9)],'wreck':[dict(w=2.6,l=12,h=4)],'hulk':[dict(w=1.8,l=5,h=1)],'grave':[dict(w=.36,l=.12,h=1.2,thin=1)],'tree':[dict(r=.3,h=5,thin=1)],'rock1':[dict(r=1.02,h=.7,b=-9,min=.75)],'rock2':[dict(r=1.45,h=1.2,b=-9,min=.75)],'rock3':[],'cliff':[],'anchor':[]}
+KIT=load(ROOT+'/design/kit.json',{'modules':{},'materials':{}}); MOD={k:dict(col=[dict(c,h=c.get('h',9),b=c.get('b',-3)) for c in v],plat=[]) for k,v in ENV.items()}
+for k,m in KIT['modules'].items():
+    e=dict(col=m.get('col',[]),plat=m.get('plat',[])); 
+    if m.get('light'): e['light']=m['light']
+    if m.get('size'): e['size']=m['size']
+    MOD[k]=e
+# ---- 拠点
+order={r['id']:n for n,r in enumerate(W['regions'])}; files=[]
+for f in sorted(glob.glob(ROOT+'/design/regions/*.json')):
+    try: files.append(json.load(open(f)))
+    except Exception as e: log('読めない',f,e)
+sites=[];bells=[];gates=[];lights=[];I=[];warn={}
+def add(m,x,y,z,a=0.,s=1.,rx=0.,rz=0.,flag=0,seed=None): I.append((m,x,y,z,a,s,rx,rz,flag,seed if seed is not None else (len(I)*97)%251))
+def loc(s,o): return s['x']+o.get('x',0),s['z']+o.get('z',0)
+DROP={'hook','idea','patterns','avoids','story','ground','build','landmark','bell','gates','lights','note','rooms','spaces','clues','required','est_min','warn','size','ground_y'}
+WARM=[1.,.52,.2]
+for g in files:
+    for s in g.get('sites',[]):
+        y0=float(raw(s['x'],s['z'])); e={k:v for k,v in s.items() if k not in DROP}; e.update(region=g['id'],y=round(y0,2)); e['mech']=list(s.get('mech',[])); sites.append(e)
+        if s.get('landmark'): e['landmark']=s['landmark']
+        for b in s.get('build',[]):
+            m=b['m']; 
+            if m not in MOD: warn[m]=warn.get(m,0)+1; continue
+            if b.get('float'): c=b.get('s',1); e['mech'].append(dict(type='floatship',m=m,x=b['x'],z=b['z'],a=b.get('a',0),s=c,w=round(1.95*c,2),l=round(6.17*c,2),y=b.get('y',.55),deck=round(.17*c,2),draft=-.1)); continue
+            x,zz_=loc(s,b); y=y0+b['y'] if b.get('y') is not None else float(raw(x,zz_))-b.get('sink',0); sc=b.get('s',1); add(m,x,y,zz_,b.get('a',0),sc,b.get('rx',0),b.get('rz',0),{'low':4,'high':8}.get(b.get('tide'),0))
+            L=MOD[m].get('light')
+            if L and not b.get('dark'):
+                c,si=np.cos(b.get('a',0)),np.sin(b.get('a',0)); lights.append([round(v,2) for v in(x+(L[0]*c+L[2]*si)*sc,y+L[1]*sc,zz_+(-L[0]*si+L[2]*c)*sc,*WARM,{'belfry':60,'lighthouse':40,'chimney':50,'crucible':16,'foundry':22}.get(m,11))])
+        for L in s.get('lights',[]): x,zz_=loc(s,L); lights.append([round(v,2) for v in(x,float(raw(x,zz_))+L.get('y',2),zz_,*L.get('c',WARM),L.get('r',9))])
+        for b in([s['bell']] if isinstance(s.get('bell'),dict) else s.get('bell') or []):
+            x,zz_=loc(s,b); y=y0+b['y'] if b.get('y') is not None else float(raw(x,zz_)); bells.append(dict(id=b.get('id',s['id']),x=x,y=round(y,2),z=zz_,a=b.get('a',0),name=b.get('name',s['name']),region=g.get('name',g['id']),site=s['id'])); add('shrine',x,y,zz_,b.get('a',0))
+        for k in s.get('gates',[]): x,zz_=loc(s,k); gates.append(dict(id=k['id'],x=x,z=zz_,y=round(y0+k['y'] if k.get('y') is not None else float(raw(x,zz_)),2),a=k.get('a',0),w=k.get('w',3),open=k.get('open','inside'),site=s['id']))
+    for v in g.get('scatter',[]):
+        m,x,zz_,a,s,sink,rx,rz=v[:8]; add(m,x,v[8] if len(v)>8 else float(raw(x,zz_))-sink,zz_,a,s,rx,rz)
+if warn: log('知らない部品',warn)
+if not bells: bells=[dict(id='start',x=-60,y=round(float(raw(-60,700)),2),z=700,a=0,name='南の門の鐘',region='',site='')]; add('shrine',-60,bells[0]['y'],700)
+nb=len(I); log('拠点',len(sites),'鐘',len(bells),'門',len(gates),'灯',len(lights),'部品',nb)
+# ---- 自然の散らし（地方ごと。道と拠点は避ける）
+gz,gx=np.gradient(hq,2.); ny=1/np.sqrt(1+gx*gx+gz*gz); rg=reg.argmax(-1); busy=np.zeros((N,N),bool)
+for s in sites+[dict(x=p['x'],z=p['z'],r=p['r']) for p in W['pads']]:
+    r=s.get('r',40)*.8; j0,j1,i0,i1=[int(np.clip((v+H0)/2,0,N-1)) for v in(s['z']-r,s['z']+r,s['x']-r,s['x']+r)]; jj,ii=np.mgrid[j0:j1+1,i0:i1+1]; busy[j0:j1+1,i0:i1+1]|=np.hypot(ii*2-H0-s['x'],jj*2-H0-s['z'])<r
+jj,ii=np.mgrid[0:N,0:N]; busy|=np.hypot(ii*2-H0-isl['x'],jj*2-H0-isl['z']-20)<232; del jj,ii
+R=np.random.default_rng(77)
+def noise(f,seed):
+    g=np.random.default_rng(seed).random((64,64)).astype(np.float32); u=(np.arange(N)*2*f)%63; k=u.astype(int); t=u-k; t=t*t*(3-2*t); a=g[:,k]*(1-t)+g[:,k+1]*t; return a[k]*(1-t[:,None])+a[k+1]*t[:,None]
+n1=noise(1/70,5); n2=noise(1/190,6)
+#   地方, 部品, 1haあたり, 高さの下限と上限, 傾き(ny)の下限と上限, 倍率, 埋め込み, 群れ(0一様〜1), 傾ける
+SC=[('shio','salt_pillar',.9,1.2,9,.93,1,(.5,1.35),.3,1,.05),('shio','rock3',9,-.3,60,.8,1,(.35,1.3),.12,.6,.2),('shio','rock1',1.6,2,60,.0,.93,(.6,1.9),.5,.3,.3),('shio','tree',1.0,4,60,.9,1,(.7,1.3),.15,.7,.1),
+ ('ashi','mangrove',13,-1.2,3.2,.86,1,(.7,1.25),.1,.7,.04),('ashi','willow',12,2.6,14,.86,1,(.75,1.3),.15,.8,.05),('ashi','tree',10,5,70,.82,1,(.8,1.5),.15,.7,.1),('ashi','rock3',6,0,70,.7,1,(.4,1.2),.15,.4,.2),('ashi','rock1',1.6,1,90,.0,.9,(.7,2.),.5,.2,.3),
+ ('oto','rock3',10,2,200,.75,1,(.4,1.4),.12,.6,.2),('oto','rock1',3,2,200,.0,.86,(.7,2.1),.5,.2,.3),('oto','stub',.5,3,200,.93,1,(.7,1.),.5,.8,.12),('oto','tree',.8,3,200,.93,1,(.7,1.2),.15,.8,.1),
+ ('kuro','basalt',1.8,1,220,.55,.96,(.6,1.7),.6,.8,.05),('kuro','slag',1.6,3,220,.8,1,(.7,1.9),.2,.7,.05),('kuro','rock3',7,0,220,.7,1,(.4,1.4),.15,.5,.2),
+ ('sake','coral_a',5,-60,-6,.85,1,(.6,1.7),.1,.9,.06),('sake','coral_b',6,-60,-6,.8,1,(.6,1.8),.1,.8,.06),('sake','rock1',3,-60,60,.0,.88,(.7,2.2),.5,.2,.3),('sake','rock3',7,-60,60,.7,1,(.4,1.5),.12,.4,.2),
+ ('shimo','rock2',2.2,3,600,.0,.88,(.8,2.6),.6,.3,.3),('shimo','rock1',2.,3,600,.5,.93,(.6,1.8),.4,.4,.3),('shimo','ice_spire',.5,3,600,.8,1,(.5,1.3),.5,.95,.1),('shimo','pine_dead',5,8,190,.8,1,(.7,1.3),.2,.85,.05)]
+cnt={}
+for rid,m,den,y0,y1,n0,n1_,sr,sink,cl,tilt in SC:
+    if rid not in order or m not in MOD: continue
+    M=(rg==order[rid])&(hq>y0)&(hq<y1)&(ny>=n0)&(ny<=n1_)&(path<.04)&~busy; hs=int.from_bytes(m.encode(),'little')%97; f=np.clip((np.roll(n1,hs*13,0)*.6+np.roll(n2,hs*7,1)*.4-.5*cl)/(1-.5*cl),0,1)**(1+2*cl)*M; tot=M.sum()*4/1e4*den; s=f.sum()
+    if s<=0 or tot<1: continue
+    k=np.nonzero(R.random((N,N),np.float32)<f*(tot/s))
+    for j,i in zip(*k):
+        x=i*2-H0+R.uniform(-1,1); zz_=j*2-H0+R.uniform(-1,1); sc=R.uniform(*sr)
+        if max(abs(x),abs(zz_))>2540: continue
+        add(m,x,float(raw(x,zz_))-sink*sc,zz_,R.uniform(0,6.283),sc,R.uniform(-tilt,tilt),R.uniform(-tilt,tilt))
+    cnt[m]=cnt.get(m,0)+len(k[0])
+log('散らし',len(I)-nb,cnt)
+# ---- 置き物を 256m タイル → 32m セル → 種類 の順に
+kinds=sorted({v[0] for v in I}); ki={k:n for n,k in enumerate(kinds)}; A=np.array([v[1:10] for v in I],np.float64); K=np.array([ki[v[0]] for v in I]); tx=np.clip((A[:,0]+H0)//256,0,19).astype(int); tz=np.clip((A[:,2]+H0)//256,0,19).astype(int); cx=np.clip((A[:,0]+H0-tx*256)//32,0,7).astype(int); cz=np.clip((A[:,2]+H0-tz*256)//32,0,7).astype(int); tile=tz*20+tx
+o=np.lexsort((K,cz*8+cx,tile)); rec=np.zeros(len(I),dtype=[('x','<u2'),('z','<u2'),('y','<u2'),('s','<u2'),('q','<i2',4),('k','<u2'),('t','u1'),('f','u1')]); assert rec.dtype.itemsize==20
+rec['x']=np.clip(np.round((A[:,0]+H0-tx*256)/256*65535),0,65535)[o]; rec['z']=np.clip(np.round((A[:,2]+H0-tz*256)/256*65535),0,65535)[o]; rec['y']=np.clip(np.round((A[:,1]-YB)/YR*65535),0,65535)[o]; rec['s']=np.clip(np.round(A[:,4]*8192),1,65535)[o]
+rec['q']=np.round(Rotation.from_euler('YXZ',A[:,[3,5,6]]).as_quat()*32767)[o]; rec['k']=K[o]; rec['f']=A[o,7]; rec['t']=A[o,8]; off=np.searchsorted(tile[o],np.arange(401)).astype('<u4')
+put('inst.bin',off.tobytes()+rec.tobytes())
+# ---- 焼いた影：太陽側から斜めに掃く。0=地形だけ 1=大きな建物も
+top=h.copy()
+for v in I[:nb]:
+    m,x,y,zz_,a,s=v[:6]; c,si=np.cos(a),np.sin(a)
+    for b in MOD[m]['col']:
+        w,l=(b['r'],b['r']) if 'r' in b else (b['w'],b['l'])
+        if b.get('thin') or min(w,l)*s<.55 or b['h']*s<3 or b.get('b',-3)>4: continue
+        u,t=np.meshgrid(np.arange(-w*s,w*s+.7,1.2),np.arange(-l*s,l*s+.7,1.2)); X=x+b.get('x',0)*s*c+b.get('z',0)*s*si+u*c+t*si; Z=zz_-b.get('x',0)*s*si+b.get('z',0)*s*c-u*si+t*c; ii=np.clip(np.round((X+H0)/2).astype(int),0,N-1); jj=np.clip(np.round((Z+H0)/2).astype(int),0,N-1); np.maximum.at(top,(jj,ii),y+b['h']*s)
+dr=2*np.sqrt(2)*SUN[1]/np.hypot(SUN[0],SUN[2]); assert abs(SUN[0]+SUN[2])<1e-6,'影の掃き方は北東45度専用'
+import bake_gi
+def sweep(T):
+    S=np.full((N,N),-60.,np.float32)
+    for j in range(1,N): S[j,:-1]=np.maximum(np.maximum(T[j-1,1:],S[j-1,1:])-dr,-60)
+    return S
+E=[np.clip(np.round((gaussian_filter(sweep(T),.7)[::2,::2]-YB)/YR*65535),0,65535).astype(np.uint16) for T in(h,top)]; d0=E[0].astype(np.int32); d1=np.minimum(E[1].astype(np.int32)-d0,65535).clip(0); dd=np.diff(d0,axis=1,prepend=0)&65535
+put('shade.bin',b''.join(v.astype(np.uint8).tobytes() for v in(dd&255,dd>>8,d1&255,d1>>8)))
+g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones')],KIT.get('materials',{}),log); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log)); _=np.pad(g.astype(np.int16),((0,0),(1,0),(1,0),(0,0))); gd=((_[:,1:,1:]-_[:,1:,:-1]-_[:,:-1,1:]+_[:,:-1,:-1])&255).astype(np.uint8)   # 層, z, x, 成分
+put('gi.bin',np.moveaxis(gd,-1,1)[[0,1,3,4]].tobytes()+np.moveaxis(gd,-1,1)[[2,5],:2].tobytes())
+land=h>W['tide']['low']; log('日陰の陸 %.0f%%'%(100*(land[::2,::2]&(E[0]/65535.*YR+YB>h[::2,::2]+.8)).sum()/land[::2,::2].sum()))
+# ---- 道と遮蔽
+_=np.maximum((gaussian_filter(h,2.5)-h)*.16+(gaussian_filter(h,7)-h)*.06,0); occ=(1-.62*_/(_+.85))[::2,::2]; put('ground.bin',(np.clip(path,0,1)*255).round().astype(np.uint8).tobytes()+(occ*255).round().astype(np.uint8).tobytes())
+# ---- 地方の重みと水域
+b8=reg[::4,::4]; w8=np.round(b8/np.maximum(b8.sum(-1,keepdims=True),1e-6)*255).astype(np.uint8); rift=(low<-30).astype(np.uint8)*255; assert rift.shape==(641,641); r8=[w8[...,n] if n<w8.shape[-1] else np.zeros((641,641),np.uint8) for n in range(6)]; put('region.bin',b''.join(v.tobytes() for v in r8+[rift,rift*0]))
+rl=float(low[low<-30].max()) if (low<-30).any() else -60; rh=float(high[low<-30].max()) if (low<-30).any() else -14
+used={k:MOD[k] for k in MOD}
+idx=dict(v=2,yb=YB,yr=YR,tide=W['tide'],basins=[dict(low=W['tide']['low'],high=W['tide']['high'],rate=.62),dict(low=rl,high=rh,time=14)],origin=[isl['x'],isl['z']],regions=[dict(id=r['id'],name=r['name'],level=r['level'],c=r['c'],r=r['r']) for r in W['regions']],sites=sites,bells=bells,gates=gates,lights=lights,kinds=kinds,kit=used,materials=KIT.get('materials',{}))
+s=json.dumps(idx,ensure_ascii=False,separators=(',',':')); DONE['index.json']=s.encode()
+for k,d in DONE.items(): open(f'{OUT}/.{k}','wb').write(d)
+for k in DONE: os.replace(f'{OUT}/.{k}',f'{OUT}/{k}')
+log('置き物',len(I),'合計 %.1f MB'%(sum(map(len,DONE.values()))/1e6))

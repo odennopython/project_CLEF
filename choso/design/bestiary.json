@@ -1,0 +1,7775 @@
+{
+ "version": 1,
+ "note": "敵の図鑑（正）。数字は秒。wind=始まりから判定まで、aim=追尾の終わりから判定まで、act=判定の長さ、rec=判定の後の隙。common は複数の地方に出る。state は paper（紙だけ）/ candidate（動く。審査前）/ ready（審査役だけが付ける）",
+ "units": "m, s",
+ "regions": [
+  "shio",
+  "ashi",
+  "oto",
+  "kuro",
+  "sake",
+  "shimo"
+ ],
+ "foes": [
+  {
+   "id": "axe",
+   "name": "溺れ兵・斧",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 1.75,
+   "silhouette": "前へ折れた背と、引きずる斧",
+   "role": "塞ぎ手",
+   "asks": "振り終わりを待って返せるか",
+   "attacks": [
+    {
+     "name": "叩き割り",
+     "type": "strike",
+     "wind": 0.8,
+     "aim": 0.21,
+     "act": 0.17,
+     "rec": 0.78,
+     "dmg": 24,
+     "tell": "斧が肩の後ろへ隠れる",
+     "answer": "横へ転がる"
+    },
+    {
+     "name": "払い",
+     "type": "sweep",
+     "wind": 0.8,
+     "aim": 0.21,
+     "act": 0.17,
+     "rec": 0.66,
+     "dmg": 20,
+     "tell": "腰から捻り、刃が背へ回る",
+     "answer": "奥へ転がるか離れる"
+    }
+   ],
+   "idle": "引き潮のたび、自分が沈んだ場所へ歩いて戻り、足もとを掘る。何も出ないと列へ戻る",
+   "relations": [
+    {
+     "to": "funamushi",
+     "how": "傷口を舐めさせている"
+    },
+    {
+     "to": "bearer",
+     "how": "倒れると棺へ運ばれる"
+    }
+   ],
+   "tide": "満ちると沈んで動きを止め、引くと同じ場所から起き上がる",
+   "sound": "濡れた革の軋みと、引きずる鉄",
+   "weak": "膝の布が破れ、踏み込みの脚が見えている",
+   "drops": [
+    "溺れ銅貨",
+    "錆びた斧"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/game.js",
+   "state": "candidate"
+  },
+  {
+   "id": "spear",
+   "name": "溺れ兵・槍",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 1.75,
+   "silhouette": "体より長い線を一本持つ、半身の影",
+   "role": "届かせ手",
+   "asks": "穂先の線から外れて、柄の内へ入れるか",
+   "attacks": [
+    {
+     "name": "突き",
+     "type": "thrust",
+     "wind": 0.8,
+     "aim": 0.24,
+     "act": 0.15,
+     "rec": 0.68,
+     "dmg": 26,
+     "tell": "半身になり石突が後ろへ下がる",
+     "answer": "横へ半歩"
+    },
+    {
+     "name": "石突払い",
+     "type": "sweep",
+     "wind": 0.84,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.8,
+     "dmg": 16,
+     "tell": "柄を短く持ち替え石突が前へ来る",
+     "answer": "奥"
+    }
+   ],
+   "idle": "見張りの夢を見ている。誰も来ない道を交代で指さす",
+   "relations": [
+    {
+     "to": "axe",
+     "how": "二人で一つの持ち場"
+    },
+    {
+     "to": "hound",
+     "how": "先に吠えさせる"
+    }
+   ],
+   "tide": "満ちると堤の上へ下がり、上から突く",
+   "sound": "穂の輪金が鳴る",
+   "weak": "突いた後、柄が伸び切って戻せない",
+   "drops": [
+    "樫の柄",
+    "潮錆の穂"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/game.js",
+   "state": "candidate"
+  },
+  {
+   "id": "elite",
+   "name": "溺れ兵・生え抜き",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 2.1,
+   "silhouette": "一回り大きい肩と、折れた旗竿",
+   "role": "精鋭",
+   "asks": "二段目まで見てから返せるか",
+   "attacks": [
+    {
+     "name": "大割り",
+     "type": "strike",
+     "wind": 0.8,
+     "aim": 0.21,
+     "act": 0.17,
+     "rec": 0.8,
+     "dmg": 32,
+     "tell": "両手で柄の端を握る",
+     "answer": "横"
+    },
+    {
+     "name": "返し薙ぎ",
+     "type": "sweep",
+     "wind": 0.8,
+     "aim": 0.21,
+     "act": 0.17,
+     "rec": 0.7,
+     "dmg": 28,
+     "tell": "体が開き切らない",
+     "answer": "一段目の後もう一度転がる"
+    }
+   ],
+   "idle": "兵の列を数え直し、足りない数だけ鐘の方を見る",
+   "relations": [
+    {
+     "to": "axe",
+     "how": "号令をかける"
+    },
+    {
+     "to": "knight",
+     "how": "鎧を欲しがって後を歩く"
+    }
+   ],
+   "tide": "満ちても胸まで浸かって立つ",
+   "sound": "号令の形をした息",
+   "weak": "兜が無い。頭の後ろの縫い目",
+   "drops": [
+    "旗竿の石突",
+    "生え抜きの徽章"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/game.js",
+   "state": "candidate"
+  },
+  {
+   "id": "knight",
+   "name": "沈み騎士",
+   "regions": [
+    "shio",
+    "oto",
+    "sake"
+   ],
+   "body": "humanoid",
+   "size": 2.07,
+   "silhouette": "円い盾の後ろに隠れた縦長の鉄",
+   "role": "盾役",
+   "asks": "正面を捨てて、いつ・どこから斬るか",
+   "attacks": [
+    {
+     "name": "払い",
+     "type": "sweep",
+     "wind": 0.86,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 0.9,
+     "dmg": 26,
+     "tell": "盾の縁から肘が出る",
+     "answer": "奥"
+    },
+    {
+     "name": "突き",
+     "type": "thrust",
+     "wind": 0.84,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.84,
+     "dmg": 28,
+     "tell": "切先が盾の上へ乗る",
+     "answer": "横"
+    },
+    {
+     "name": "盾打ち",
+     "type": "strike",
+     "wind": 0.82,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.8,
+     "dmg": 18,
+     "tell": "盾が下がって膝が沈む",
+     "answer": "離れる"
+    }
+   ],
+   "idle": "盾を磨く。映った顔を見て、また磨く",
+   "relations": [
+    {
+     "to": "monk",
+     "how": "僧の周りから離れない"
+    },
+    {
+     "to": "taxman",
+     "how": "金を納めさせられている"
+    }
+   ],
+   "tide": "満ちると水際で盾を伏せ、舟にして渡る",
+   "sound": "盾の縁を剣で三度叩く",
+   "weak": "盾を持つ側の脇に革紐しか無い",
+   "drops": [
+    "騎士の盾革",
+    "封蝋"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/foes.js",
+   "state": "candidate"
+  },
+  {
+   "id": "archer",
+   "name": "弦の番",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 1.95,
+   "silhouette": "背より高い弓の縦線",
+   "role": "遠間手",
+   "asks": "弦の前の光を見て横へ動き、間を詰められるか",
+   "attacks": [
+    {
+     "name": "射",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.24,
+     "act": 0.1,
+     "rec": 0.9,
+     "dmg": 22,
+     "tell": "弦の前に光が点る",
+     "answer": "横へ動く"
+    },
+    {
+     "name": "三つ射",
+     "type": "shot",
+     "wind": 1.2,
+     "aim": 0.24,
+     "act": 0.1,
+     "rec": 1.1,
+     "dmg": 16,
+     "tell": "弓を寝かせる",
+     "answer": "奥か真横へ大きく"
+    }
+   ],
+   "idle": "鳥を射ない。鳥の飛ぶ先を見て、潮の来る時を知る",
+   "relations": [
+    {
+     "to": "bonegull",
+     "how": "矢羽を貰い、骸を分ける"
+    },
+    {
+     "to": "hunter",
+     "how": "互いの縄張りを避ける"
+    }
+   ],
+   "tide": "満ちると屋根へ上がる",
+   "sound": "弦を指で弾いて調子を見る",
+   "weak": "懐に入られると弦を引けない",
+   "drops": [
+    "鵜の矢羽",
+    "細い弦"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/foes.js",
+   "state": "candidate"
+  },
+  {
+   "id": "monk",
+   "name": "潮の僧",
+   "regions": [
+    "shio",
+    "oto",
+    "ashi"
+   ],
+   "body": "humanoid",
+   "size": 2.45,
+   "silhouette": "鐘を吊った曲がり杖と、膨らんだ衣",
+   "role": "術師",
+   "asks": "立ち止まらずに近づけるか",
+   "attacks": [
+    {
+     "name": "潮溜まり",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 24,
+     "tell": "杖の鐘が一度鳴り、足もとが濡れる",
+     "answer": "動き続ける"
+    },
+    {
+     "name": "潮の列",
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "杖を寝かせて前へ押す",
+     "answer": "列の横へ"
+    },
+    {
+     "name": "杖打ち",
+     "type": "strike",
+     "wind": 0.84,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.84,
+     "dmg": 18,
+     "tell": "杖の頭を引く",
+     "answer": "横"
+    }
+   ],
+   "idle": "鐘の無い所で、鐘の真似をして舌を鳴らす",
+   "relations": [
+    {
+     "to": "axe",
+     "how": "経を聞かせて寝かせる"
+    },
+    {
+     "to": "widow",
+     "how": "泣き声に節をつける"
+    }
+   ],
+   "tide": "満ちるほど溜まりが増える",
+   "sound": "舌打ちの経",
+   "weak": "杖の鐘に手を添えている間は歩けない",
+   "drops": [
+    "潮の経札",
+    "小鐘"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/foes.js",
+   "state": "candidate"
+  },
+  {
+   "id": "diver",
+   "name": "泥潜り",
+   "regions": [
+    "shio",
+    "ashi",
+    "sake"
+   ],
+   "body": "humanoid",
+   "size": 1.35,
+   "silhouette": "地面から生えた二本の鉤",
+   "role": "沈み手",
+   "asks": "足もとの泡に気づいて離れられるか",
+   "attacks": [
+    {
+     "name": "湧き",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 0.8,
+     "dmg": 28,
+     "tell": "泡と波紋が濃くなる",
+     "answer": "離れる"
+    },
+    {
+     "name": "鉤薙ぎ",
+     "type": "sweep",
+     "wind": 0.8,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 0.76,
+     "dmg": 22,
+     "tell": "両手を開いて低くなる",
+     "answer": "奥"
+    }
+   ],
+   "idle": "泥の中で貝を並べ、道を作っている",
+   "relations": [
+    {
+     "to": "crabhelm",
+     "how": "貝殻を取り合う"
+    },
+    {
+     "to": "heron",
+     "how": "喰われる"
+    }
+   ],
+   "tide": "引くと泥へ潜り、満ちると岸の壁に貼りつく",
+   "sound": "泡が三つ、間を空けて弾ける",
+   "weak": "息を継ぐ間、背の皮が乾いて白くなる",
+   "drops": [
+    "泥銀",
+    "鉤爪"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/foes.js",
+   "state": "candidate"
+  },
+  {
+   "id": "giant",
+   "name": "背負い",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "giant",
+   "size": 4.5,
+   "silhouette": "岩を背負って前へ傾いた山",
+   "role": "巨体",
+   "asks": "外で待つか、懐へ潜るか",
+   "attacks": [
+    {
+     "name": "叩きつけ",
+     "type": "strike",
+     "wind": 1.17,
+     "aim": 0.24,
+     "act": 0.15,
+     "rec": 2.1,
+     "dmg": 40,
+     "tell": "丸太が頭の上で止まる",
+     "answer": "横へ、のち懐"
+    },
+    {
+     "name": "薙ぎ払い",
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 36,
+     "tell": "丸太が背の後ろへ回る",
+     "answer": "奥の足もとへ"
+    },
+    {
+     "name": "倒れ込み",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.15,
+     "rec": 2.0,
+     "dmg": 34,
+     "tell": "背に居続けると膝が折れる",
+     "answer": "横へ離れる"
+    }
+   ],
+   "idle": "背の岩を下ろす場所を探して歩く。下ろすと必ず別の岩を背負う",
+   "relations": [
+    {
+     "to": "saltlick",
+     "how": "踏まぬよう歩みを緩める"
+    },
+    {
+     "to": "salteater",
+     "how": "岩の塩を舐めさせる"
+    }
+   ],
+   "tide": "満ちると杖で深さを測りながら渡る",
+   "sound": "岩と背骨が擦れる音",
+   "weak": "膝の裏に古い鎖の痕",
+   "drops": [
+    "背負い縄",
+    "割れ岩の芯"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/foes.js",
+   "state": "candidate"
+  },
+  {
+   "id": "hound",
+   "name": "濡れ犬",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "quadruped",
+   "size": 0.95,
+   "silhouette": "背の毛が逆立つ低い三角",
+   "role": "狩り手",
+   "asks": "跳ぶ前の沈みを見て、横へ抜けられるか",
+   "attacks": [
+    {
+     "name": "噛み",
+     "type": "bite",
+     "wind": 0.8,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.78,
+     "dmg": 20,
+     "tell": "前脚が沈み耳が寝る",
+     "answer": "横"
+    },
+    {
+     "name": "早噛み",
+     "type": "bite",
+     "wind": 0.8,
+     "aim": 0.22,
+     "act": 0.12,
+     "rec": 0.7,
+     "dmg": 14,
+     "tell": "頭だけ下がる",
+     "answer": "後ろ"
+    }
+   ],
+   "idle": "主人の帽子や靴を集めた塚を守る",
+   "relations": [
+    {
+     "to": "spear",
+     "how": "並んで歩く"
+    },
+    {
+     "to": "frostwolf",
+     "how": "遠吠えに返事をしない"
+    }
+   ],
+   "tide": "満ちる前に高い所へ走り、吠えて知らせる",
+   "sound": "濡れた鼻息、爪の音",
+   "weak": "耳が寝た時だけ首輪の下が開く",
+   "drops": [
+    "濡れ毛皮",
+    "首輪の鋲"
+   ],
+   "common": true,
+   "native": null,
+   "impl": "js/quad.js",
+   "state": "candidate"
+  },
+  {
+   "id": "funamushi",
+   "name": "舟虫の群れ",
+   "regions": [
+    "shima",
+    "shio",
+    "oto"
+   ],
+   "body": "swarm",
+   "size": 0.06,
+   "silhouette": "地面の染みがほどけて動く",
+   "role": "群れ",
+   "asks": "囲まれる前に、払うか踏むか走るか",
+   "attacks": [
+    {
+     "name": "這い上がり",
+     "type": "area",
+     "wind": 0.9,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 0.8,
+     "dmg": 6,
+     "tell": "足もとの染みが丸く縮む",
+     "answer": "走り抜ける"
+    },
+    {
+     "name": "山崩し",
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 12,
+     "tell": "群れが膝の高さまで積もる",
+     "answer": "山の横"
+    }
+   ],
+   "idle": "骸を白くなるまで掃除し、潮が来る前に石の下へ整列して入る",
+   "relations": [
+    {
+     "to": "axe",
+     "how": "傷を食べる"
+    },
+    {
+     "to": "bonegull",
+     "how": "喰われる"
+    }
+   ],
+   "tide": "満ちる一息前に一斉に高い側へ逃げる。逃げた先が安全な道",
+   "sound": "乾いた雨のような足音",
+   "weak": "火と、強い踏み込みで散る。中心に大きな一匹",
+   "drops": [
+    "舟虫の殻"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "bonegull",
+   "name": "骸啄み",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "winged",
+   "size": 1.1,
+   "silhouette": "曲がった首と、裂けた翼",
+   "role": "奪い手",
+   "asks": "落とした物を拾う前に追い払えるか",
+   "attacks": [
+    {
+     "name": "急降下",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 16,
+     "tell": "真上で羽ばたきが止まる",
+     "answer": "横へ一歩"
+    },
+    {
+     "name": "翼払い",
+     "type": "sweep",
+     "wind": 0.86,
+     "aim": 0.23,
+     "act": 0.16,
+     "rec": 0.9,
+     "dmg": 12,
+     "tell": "地上で片翼だけ開く",
+     "answer": "開かない翼の側"
+    }
+   ],
+   "idle": "倒れた兵の目を覆う。食べるのはその後",
+   "relations": [
+    {
+     "to": "funamushi",
+     "how": "喰う"
+    },
+    {
+     "to": "archer",
+     "how": "矢羽を渡す"
+    },
+    {
+     "to": "cormorant",
+     "how": "杭を取り合う"
+    }
+   ],
+   "tide": "引くと干潟へ降り、満ちると鐘楼に並ぶ",
+   "sound": "鳴かない。羽の裂け目が笛になる",
+   "weak": "降りた直後、翼を畳むまで首が動かない",
+   "drops": [
+    "裂け羽",
+    "光り物"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "netter",
+   "name": "投網打ち",
+   "regions": [
+    "shio",
+    "ashi",
+    "sake"
+   ],
+   "body": "humanoid",
+   "size": 1.8,
+   "silhouette": "肩に担いだ網の、丸く垂れた影",
+   "role": "縛り手",
+   "asks": "転がる向きを、網の開く前に決められるか",
+   "attacks": [
+    {
+     "name": "投網",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 8,
+     "tell": "網を二度回す",
+     "answer": "回した側と逆へ"
+    },
+    {
+     "name": "銛",
+     "type": "thrust",
+     "wind": 0.84,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.8,
+     "dmg": 22,
+     "tell": "網が手に無い時だけ腰の銛を抜く",
+     "answer": "横"
+    }
+   ],
+   "idle": "破れた網を繕う。糸は溺れた者の髪",
+   "relations": [
+    {
+     "to": "diver",
+     "how": "獲物を泥から追い出させる"
+    },
+    {
+     "to": "harpooner",
+     "how": "古い知り合い"
+    }
+   ],
+   "tide": "満ちると舟の縁から投げる",
+   "sound": "鉛の錘が触れ合う",
+   "weak": "投げた後、網を手繰り終えるまで片手が塞がる",
+   "drops": [
+    "髪の網",
+    "鉛錘"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "ringer",
+   "name": "鈴振り",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 1.6,
+   "silhouette": "両手に鈴、耳を塞いだ布",
+   "role": "呼び手",
+   "asks": "三つ鳴り終わる前に届くか",
+   "attacks": [
+    {
+     "name": "呼び鈴",
+     "type": "call",
+     "wind": 3.0,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 1.0,
+     "dmg": 0,
+     "tell": "鈴を頭の上へ上げる",
+     "answer": "鳴り終わる前に斬る"
+    },
+    {
+     "name": "鈴打ち",
+     "type": "strike",
+     "wind": 0.82,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.78,
+     "dmg": 14,
+     "tell": "近いと鈴を握り込む",
+     "answer": "後ろ"
+    }
+   ],
+   "idle": "鈴の舌を外して眠る。起こされると真っ先に舌を探す",
+   "relations": [
+    {
+     "to": "axe",
+     "how": "起こす"
+    },
+    {
+     "to": "monk",
+     "how": "弟子だった"
+    }
+   ],
+   "tide": "満ちると鈴の音が水で倍に届く",
+   "sound": "高い鈴、三つ",
+   "weak": "鈴の舌が紐一本で留まっている",
+   "drops": [
+    "鈴の舌",
+    "耳塞ぎの布"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "bearer",
+   "name": "棺担ぎ",
+   "regions": [
+    "shio",
+    "oto",
+    "shimo"
+   ],
+   "body": "twin",
+   "size": 2.0,
+   "silhouette": "一つの棺を、前と後ろで担ぐ四本脚",
+   "role": "運び手",
+   "asks": "棺を落とさせるか、着かせるか",
+   "attacks": [
+    {
+     "name": "棺突き",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.3,
+     "dmg": 30,
+     "tell": "二人の足が揃う",
+     "answer": "棺の横へ"
+    },
+    {
+     "name": "棺回し",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.3,
+     "dmg": 26,
+     "tell": "後ろの者が腰を落とす",
+     "answer": "前の者の側へ"
+    }
+   ],
+   "idle": "骸を鐘まで運び、数え、また戻る。中が空の日もある",
+   "relations": [
+    {
+     "to": "axe",
+     "how": "運ぶ"
+    },
+    {
+     "to": "bonegull",
+     "how": "ついて来る"
+    }
+   ],
+   "tide": "満ちると棺を舟にして、二人は綱で引く",
+   "sound": "揃った足音、棺の中の音",
+   "weak": "片方が倒れると、残りは棺を立てて盾にする",
+   "drops": [
+    "棺の釘",
+    "弔い布"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "tiderider",
+   "name": "潮騎",
+   "regions": [
+    "shio",
+    "ashi",
+    "kuro"
+   ],
+   "body": "rider",
+   "size": 2.7,
+   "silhouette": "濡れた馬の上の、寝かせた長い槍",
+   "role": "狩り手",
+   "asks": "直線を外して、すれ違いざまに斬れるか",
+   "attacks": [
+    {
+     "name": "駆け突き",
+     "type": "thrust",
+     "wind": 1.3,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 38,
+     "tell": "遠くで馬首が揃い、槍が寝る",
+     "answer": "すれ違う側と逆へ"
+    },
+    {
+     "name": "薙ぎ",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.1,
+     "dmg": 26,
+     "tell": "馬が横を向く",
+     "answer": "馬の尻側へ"
+    },
+    {
+     "name": "後ろ蹴り",
+     "type": "strike",
+     "wind": 0.85,
+     "aim": 0.24,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "馬の耳が後ろへ",
+     "answer": "横へ"
+    }
+   ],
+   "idle": "潮の境目を往復し、溺れた者を列へ追い戻す",
+   "relations": [
+    {
+     "to": "axe",
+     "how": "追う"
+    },
+    {
+     "to": "hound",
+     "how": "先を走らせる"
+    }
+   ],
+   "tide": "潮の線の上だけを速く走る。潮が動けば道も動く",
+   "sound": "蹄と、水を切る音の速さ",
+   "weak": "鞍の左の鐙が切れていて、左へは曲がるのが遅い",
+   "drops": [
+    "鐙革",
+    "馬の海藻"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "crabhelm",
+   "name": "兜宿り",
+   "regions": [
+    "shima",
+    "shio",
+    "ashi",
+    "oto",
+    "kuro",
+    "sake",
+    "shimo"
+   ],
+   "body": "arthropod",
+   "size": 0.55,
+   "silhouette": "兜が一人で歩いている",
+   "role": "囮",
+   "asks": "斬る前に、中身を確かめたか",
+   "attacks": [
+    {
+     "name": "鋏",
+     "type": "bite",
+     "wind": 0.8,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.8,
+     "dmg": 10,
+     "tell": "兜の庇が上がる",
+     "answer": "後ろ"
+    },
+    {
+     "name": "兜突き",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 16,
+     "tell": "兜の角が前へ倒れ脚が縮む",
+     "answer": "横"
+    }
+   ],
+   "idle": "気に入る兜を探して取り替える。並んで大きい順に脱ぐ",
+   "relations": [
+    {
+     "to": "diver",
+     "how": "貝を取り合う"
+    },
+    {
+     "to": "knight",
+     "how": "兜を奪う"
+    }
+   ],
+   "tide": "引くと行列を作り、満ちると岩の隙間へ",
+   "sound": "兜の中で脚が鳴る",
+   "weak": "裏返すと腹が柔らかい",
+   "drops": [
+    "兜の飾り",
+    "柔らかい殻"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "mourner",
+   "name": "弔い女",
+   "regions": [
+    "shima",
+    "oto",
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 1.7,
+   "silhouette": "長い布を引いて座る背中",
+   "role": "番人",
+   "asks": "座っている間に通るか、起こすか",
+   "attacks": [
+    {
+     "name": "裾払い",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "布が水平に張る",
+     "answer": "奥"
+    },
+    {
+     "name": "抱き込み",
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 30,
+     "tell": "両腕を広げ泣き声が止まる",
+     "answer": "離れる"
+    }
+   ],
+   "idle": "骸の髪を梳く。梳き終わるまで何も見ない",
+   "relations": [
+    {
+     "to": "bearer",
+     "how": "運ばれた骸を受け取る"
+    },
+    {
+     "to": "axe",
+     "how": "寝かせる"
+    }
+   ],
+   "tide": "満ちると布が浮いて居場所が分かる",
+   "sound": "梳る音、途切れる泣き声",
+   "weak": "梳いている間は背を向けている",
+   "drops": [
+    "弔いの櫛",
+    "白布"
+   ],
+   "common": true,
+   "native": null,
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "saltcrab",
+   "name": "塩負い蟹",
+   "regions": [
+    "shio"
+   ],
+   "body": "arthropod",
+   "size": 1.9,
+   "silhouette": "白い塊から八本の脚と、大きさの違う鋏",
+   "role": "塞ぎ手",
+   "asks": "背の塩を割るか、溶けるまで待つか",
+   "attacks": [
+    {
+     "name": "鋏打ち",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 30,
+     "tell": "大きい鋏が背の高さへ上がる",
+     "answer": "小さい鋏の側へ"
+    },
+    {
+     "name": "挟み薙ぎ",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "体が低くなり鋏が開く",
+     "answer": "奥へ"
+    },
+    {
+     "name": "横走り",
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 28,
+     "tell": "脚が片側に寄る",
+     "answer": "走る線の前後へ"
+    }
+   ],
+   "idle": "脱げない古い殻に塩を塗り重ね、塩田の縁を直している",
+   "relations": [
+    {
+     "to": "saltlick",
+     "how": "背の塩を舐めさせて掃除させる"
+    },
+    {
+     "to": "ribwalker",
+     "how": "喰われる"
+    }
+   ],
+   "tide": "満ちると塩が溶け、硬さを失う代わりに速くなる",
+   "sound": "殻の中で塩が砕ける",
+   "weak": "塩の割れ目から赤い肉が見える所が柔らかい",
+   "drops": [
+    "蟹塩",
+    "大鋏"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "saltlick",
+   "name": "塩舐め",
+   "regions": [
+    "shio"
+   ],
+   "body": "quadruped",
+   "size": 1.2,
+   "silhouette": "長い鼻と細い脚の、首を下げた群れ",
+   "role": "囮",
+   "asks": "逃げる先に何がいるか読めるか",
+   "attacks": [
+    {
+     "name": "後ろ蹴り",
+     "type": "strike",
+     "wind": 0.82,
+     "aim": 0.22,
+     "act": 0.12,
+     "rec": 0.9,
+     "dmg": 18,
+     "tell": "尻を向け耳が立つ",
+     "answer": "横"
+    },
+    {
+     "name": "群れ駆け",
+     "type": "thrust",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 22,
+     "tell": "一頭が頭を上げ、全頭が揃う",
+     "answer": "岩の陰へ"
+    }
+   ],
+   "idle": "塩を舐め、満ち潮の前に必ず安全な尾根を通る",
+   "relations": [
+    {
+     "to": "saltcrab",
+     "how": "背を舐める"
+    },
+    {
+     "to": "saltworm",
+     "how": "喰われる"
+    }
+   ],
+   "tide": "潮の前触れに一番早く動く",
+   "sound": "石を舐める音、鼻の笛",
+   "weak": "足が細い。水では走れない",
+   "drops": [
+    "塩舐めの角",
+    "腱"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "rakeman",
+   "name": "塩掻き",
+   "regions": [
+    "shio"
+   ],
+   "body": "humanoid",
+   "size": 1.85,
+   "silhouette": "身の丈の二倍の、歯の付いた柄",
+   "role": "縛り手",
+   "asks": "引き倒される前に、柄の内へ入れるか",
+   "attacks": [
+    {
+     "name": "掻き寄せ",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.2,
+     "dmg": 14,
+     "tell": "柄が頭を越えて後ろに落ちる",
+     "answer": "前へ詰める"
+    },
+    {
+     "name": "柄突き",
+     "type": "thrust",
+     "wind": 0.82,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.86,
+     "dmg": 20,
+     "tell": "柄を短く持ち替える",
+     "answer": "横"
+    }
+   ],
+   "idle": "誰も集めに来ない塩を、同じ高さの山に積む",
+   "relations": [
+    {
+     "to": "saltcrab",
+     "how": "縁を直す隣人"
+    },
+    {
+     "to": "widow",
+     "how": "昼に水を運ぶ"
+    }
+   ],
+   "tide": "満ちると山が溶け、その場で膝をつく",
+   "sound": "塩を掻く一定の拍",
+   "weak": "歯が地面に食い込むと抜くのに一拍かかる",
+   "drops": [
+    "塩掻きの歯",
+    "白い手甲"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "saltstatue",
+   "name": "塩の立像",
+   "regions": [
+    "shio"
+   ],
+   "body": "humanoid",
+   "size": 2.0,
+   "silhouette": "逃げる形のまま白く固まった人",
+   "role": "待ち伏せ手",
+   "asks": "影の落ちる向きが違う像はどれか",
+   "attacks": [
+    {
+     "name": "抱き砕き",
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
+     "tell": "像の足もとに粉が落ちる",
+     "answer": "離れる"
+    },
+    {
+     "name": "拳",
+     "type": "strike",
+     "wind": 0.88,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.96,
+     "dmg": 22,
+     "tell": "表面に罅が走る",
+     "answer": "横"
+    }
+   ],
+   "idle": "日が動かぬ土地で、一日に一歩だけ動く",
+   "relations": [
+    {
+     "to": "widow",
+     "how": "名を呼ばれると首が向く"
+    },
+    {
+     "to": "vane",
+     "how": "止まり木にされる"
+    }
+   ],
+   "tide": "満ちると溶けて縮み、引くと別の形で固まる",
+   "sound": "粉の落ちる音だけ",
+   "weak": "叩くと鈍い音。胸に元の骨が透ける",
+   "drops": [
+    "塩の指",
+    "固まった手紙"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "flatray",
+   "name": "塩鱏",
+   "regions": [
+    "shio"
+   ],
+   "body": "winged",
+   "size": 2.6,
+   "silhouette": "水面の下を滑る菱形の影",
+   "role": "沈み手",
+   "asks": "水面の皺を避けて歩けるか",
+   "attacks": [
+    {
+     "name": "尾の針",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 26,
+     "tell": "尾だけが水から立つ",
+     "answer": "尾の付け根側へ"
+    },
+    {
+     "name": "跳ね被さり",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 30,
+     "tell": "皺が止まり水が盛り上がる",
+     "answer": "横へ転がる"
+    }
+   ],
+   "idle": "浅瀬の底に円を描いて砂を均し、卵を守る",
+   "relations": [
+    {
+     "to": "monk",
+     "how": "溜まりに卵を産む"
+    },
+    {
+     "to": "netter",
+     "how": "獲られる"
+    }
+   ],
+   "tide": "引くと浅い水溜まりに取り残され、動けなくなる",
+   "sound": "水面が布のように鳴る",
+   "weak": "引き潮の水溜まりでは飛べない。腹が白い",
+   "drops": [
+    "鱏の針",
+    "鱏革"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "brinefly",
+   "name": "塩蠅の柱",
+   "regions": [
+    "shio"
+   ],
+   "body": "swarm",
+   "size": 3.0,
+   "silhouette": "立ち上がって揺れる黒い柱",
+   "role": "域を張る手",
+   "asks": "柱を、誰の上へ誘うか",
+   "attacks": [
+    {
+     "name": "包み込み",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 1.0,
+     "dmg": 8,
+     "tell": "柱が腰を折る",
+     "answer": "風下へ抜ける"
+    },
+    {
+     "name": "塩つぶて",
+     "type": "shot",
+     "wind": 1.05,
+     "aim": 0.28,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 14,
+     "tell": "柱の中の光る塩が一か所へ寄る",
+     "answer": "光の線の横"
+    }
+   ],
+   "idle": "倒れた者の上に立ち、三日で去る。遠くから戦の跡が分かる",
+   "relations": [
+    {
+     "to": "bonegull",
+     "how": "避ける"
+    },
+    {
+     "to": "slug",
+     "how": "腸に群がる"
+    }
+   ],
+   "tide": "満ちると水の上に平たく広がり、道を塞ぐ",
+   "sound": "近づくほど低くなる唸り",
+   "weak": "塩の結晶が中で光る所が群れの芯",
+   "drops": [
+    "蠅の塩"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "ribwalker",
+   "name": "肋渡り",
+   "regions": [
+    "shio"
+   ],
+   "body": "arthropod",
+   "size": 4.2,
+   "silhouette": "肋骨と見分けのつかない、高い八本脚",
+   "role": "巨体",
+   "asks": "脚と脚の間に立ち続けられるか",
+   "attacks": [
+    {
+     "name": "脚突き",
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 34,
+     "tell": "一本だけ膝が高く上がる",
+     "answer": "その脚の内側へ"
+    },
+    {
+     "name": "脚払い",
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 30,
+     "tell": "片側の脚が揃って浮く",
+     "answer": "反対の脚の下"
+    },
+    {
+     "name": "沈み込み",
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 2.1,
+     "dmg": 38,
+     "tell": "体が真上で止まり影が濃くなる",
+     "answer": "外へ"
+    }
+   ],
+   "idle": "鯨の肋の間に立ち、日が動くのを待つように一日止まる",
+   "relations": [
+    {
+     "to": "saltcrab",
+     "how": "喰う"
+    },
+    {
+     "to": "bonegull",
+     "how": "背に止まらせる"
+    }
+   ],
+   "tide": "満ちても顔が濡れない唯一の生き物",
+   "sound": "脚の節が一つずつ鳴る",
+   "weak": "腹の下に、光る息の穴",
+   "drops": [
+    "高脚の節",
+    "息の袋"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "backpullers",
+   "name": "背合わせの塩引き",
+   "regions": [
+    "shio"
+   ],
+   "body": "twin",
+   "size": 1.9,
+   "silhouette": "背で縫われた二人、四本の腕に一本の綱",
+   "role": "塞ぎ手",
+   "asks": "背中の無い相手を、どこから斬るか",
+   "attacks": [
+    {
+     "name": "前の鎌",
+     "type": "sweep",
+     "wind": 0.86,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 0.9,
+     "dmg": 22,
+     "tell": "前の者が息を吸う",
+     "answer": "奥"
+    },
+    {
+     "name": "後ろの鎌",
+     "type": "sweep",
+     "wind": 0.86,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 0.9,
+     "dmg": 22,
+     "tell": "後ろへ回ると首だけが先に向く",
+     "answer": "前へ戻る"
+    },
+    {
+     "name": "綱回し",
+     "type": "sweep",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 30,
+     "tell": "二人が腰を落とし綱が張る",
+     "answer": "縫い目の横"
+    }
+   ],
+   "idle": "塩の橇を引く。二人は別の方向へ行きたがり、日に数歩ずつ折り合う",
+   "relations": [
+    {
+     "to": "rakeman",
+     "how": "塩を積ませる"
+    },
+    {
+     "to": "sledger",
+     "how": "喧嘩をする"
+    }
+   ],
+   "tide": "満ちると片方だけ息が続かず、もう片方が引きずる",
+   "sound": "二つの声が半拍ずれる",
+   "weak": "縫い目の横（左右）だけ、腕が届かない",
+   "drops": [
+    "縫い糸",
+    "橇の綱"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "saltworm",
+   "name": "塩縒り",
+   "regions": [
+    "shio"
+   ],
+   "body": "serpent",
+   "size": 5.5,
+   "silhouette": "塩の皮を割って進む、一本の筋",
+   "role": "沈み手",
+   "asks": "罅の先を読んで、皮の厚い所へ出られるか",
+   "attacks": [
+    {
+     "name": "突き上げ",
+     "type": "bite",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 34,
+     "tell": "罅が足もとで輪になる",
+     "answer": "厚い塩の上へ"
+    },
+    {
+     "name": "尾の跳ね",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 24,
+     "tell": "尾の先が立つ",
+     "answer": "奥"
+    }
+   ],
+   "idle": "塩を喰って進み、通った跡が満ち潮の水路になる",
+   "relations": [
+    {
+     "to": "saltlick",
+     "how": "喰う"
+    },
+    {
+     "to": "panfrog",
+     "how": "糞に棲まれる"
+    }
+   ],
+   "tide": "満ちると塩が無くなり、水の中で盲いて遅い",
+   "sound": "足の下で氷のように鳴る",
+   "weak": "頭の輪の歯の隙間が、噛んだ後しばらく閉じない",
+   "drops": [
+    "塩縒りの歯輪",
+    "透き皮"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "lamphermit",
+   "name": "灯籠宿り",
+   "regions": [
+    "shio"
+   ],
+   "body": "arthropod",
+   "size": 2.4,
+   "silhouette": "壊れた灯籠を背負い、灯をともす蟹",
+   "role": "遠間手",
+   "asks": "殻の向きを、先に変えさせられるか",
+   "attacks": [
+    {
+     "name": "照り返し",
+     "type": "shot",
+     "wind": 1.4,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 24,
+     "tell": "灯籠の口がこちらへ回り、光が細くなる",
+     "answer": "殻の横へ"
+    },
+    {
+     "name": "殻落とし",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "殻が後ろへ反る",
+     "answer": "前の脚の間"
+    }
+   ],
+   "idle": "灯台の無くなった道で、同じ時刻に灯をともす",
+   "relations": [
+    {
+     "to": "crabhelm",
+     "how": "殻を譲る"
+    },
+    {
+     "to": "bonegull",
+     "how": "灯に集まる"
+    }
+   ],
+   "tide": "満ちると高い岩へ登り、船の無い海を照らす",
+   "sound": "硝子の中で火が鳴る",
+   "weak": "灯が消えた瞬間、口の奥の眼が見える",
+   "drops": [
+    "灯籠の玻璃",
+    "宿り脂"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "vane",
+   "name": "塩凧",
+   "regions": [
+    "shio"
+   ],
+   "body": "winged",
+   "size": 1.7,
+   "silhouette": "日の中に消える薄い三角",
+   "role": "遠間手",
+   "asks": "地面の影だけを見て避けられるか",
+   "attacks": [
+    {
+     "name": "日からの落下",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 24,
+     "tell": "影が足もとへ縮む",
+     "answer": "影の進む横へ"
+    },
+    {
+     "name": "糸絡め",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 10,
+     "tell": "垂れた糸が地面で輪になる",
+     "answer": "輪を踏まずに跳ぶ側へ"
+    }
+   ],
+   "idle": "風の無い日は塩の立像の肩で乾く。糸が骨に残っている",
+   "relations": [
+    {
+     "to": "saltstatue",
+     "how": "止まる"
+    },
+    {
+     "to": "flatray",
+     "how": "似た形を怖がる"
+    }
+   ],
+   "tide": "満ちると日の照り返しで影が二つになる。濃い方が本物",
+   "sound": "糸の唸り",
+   "weak": "尾の糸が切れずに垂れている。引ける",
+   "drops": [
+    "凧の骨",
+    "長い糸"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "pillarmonk",
+   "name": "塩柱の行者",
+   "regions": [
+    "shio"
+   ],
+   "body": "rooted",
+   "size": 3.4,
+   "silhouette": "柱の上に座った、柱と同じ太さの人",
+   "role": "術師",
+   "asks": "どの柱から崩すか",
+   "attacks": [
+    {
+     "name": "塩の雨",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 22,
+     "tell": "行者が両手を開く",
+     "answer": "柱の真下へ"
+    },
+    {
+     "name": "柱渡り",
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "柱の根に粉が立つ",
+     "answer": "次の柱を見る"
+    }
+   ],
+   "idle": "座った日から髪が塩になり、根になった。降りたいと言えない",
+   "relations": [
+    {
+     "to": "monk",
+     "how": "昔の師"
+    },
+    {
+     "to": "rakeman",
+     "how": "柱の根に塩を足される"
+    }
+   ],
+   "tide": "満ちると柱が細り、早く崩せる。代わりに雨が増える",
+   "sound": "頭上で歯の鳴る音",
+   "weak": "柱の根だけが湿って灰色",
+   "drops": [
+    "行の数珠",
+    "塩の髪"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "slug",
+   "name": "苦汁海鼠",
+   "regions": [
+    "shio"
+   ],
+   "body": "blob",
+   "size": 1.3,
+   "silhouette": "道を塞ぐ、黒く濡れた枕",
+   "role": "爆ぜ手",
+   "asks": "殴らずに通り過ぎられるか",
+   "attacks": [
+    {
+     "name": "腸吐き",
+     "type": "area",
+     "wind": 0.9,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "体が両端から縮む",
+     "answer": "縮んだ側の横へ"
+    },
+    {
+     "name": "伸し掛かり",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "前半分が立ち上がる",
+     "answer": "後ろの細い側"
+    }
+   ],
+   "idle": "塩水を吸って苦汁を吐く。通った後の水は飲める",
+   "relations": [
+    {
+     "to": "brinefly",
+     "how": "腸に群がられる"
+    },
+    {
+     "to": "salteater",
+     "how": "避けられる"
+    }
+   ],
+   "tide": "満ちると三倍に膨れて道を塞ぎ、引くと跨げる",
+   "sound": "水を吸う長い音",
+   "weak": "乾いた塩を投げると縮む",
+   "drops": [
+    "苦汁",
+    "白い腸"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "sledger",
+   "name": "塩橇騎り",
+   "regions": [
+    "shio"
+   ],
+   "body": "rider",
+   "size": 2.4,
+   "silhouette": "獣に引かせた、反った板の上の人",
+   "role": "突き手",
+   "asks": "避けるだけでなく、綱を狙えるか",
+   "attacks": [
+    {
+     "name": "橇当て",
+     "type": "thrust",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 34,
+     "tell": "綱が張り獣が頭を下げる",
+     "answer": "曲がれない内側へ"
+    },
+    {
+     "name": "投げ鉤",
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 18,
+     "tell": "立って片手を後ろへ",
+     "answer": "橇の後ろへ"
+    }
+   ],
+   "idle": "空の橇で同じ轍を回る。荷は百年前に溶けた",
+   "relations": [
+    {
+     "to": "backpullers",
+     "how": "道を譲らない"
+    },
+    {
+     "to": "saltlick",
+     "how": "橇を引かせる"
+    }
+   ],
+   "tide": "満ちると橇は舟になり、獣は泳いで遅い",
+   "sound": "板が塩を削る",
+   "weak": "綱は一本。切ると橇だけが滑って行く",
+   "drops": [
+    "橇の滑り板",
+    "引き綱"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "widow",
+   "name": "塩の寡婦",
+   "regions": [
+    "shio"
+   ],
+   "body": "humanoid",
+   "size": 1.7,
+   "silhouette": "塩の山の上で、海を向く白い背",
+   "role": "呼び手",
+   "asks": "泣き止む前に着けるか、泣かせておくか",
+   "attacks": [
+    {
+     "name": "名呼び",
+     "type": "call",
+     "wind": 4.0,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 1.0,
+     "dmg": 0,
+     "tell": "肩が揺れ、泣き声が言葉になる",
+     "answer": "届くか、立像から離れる"
+    },
+    {
+     "name": "塩の指",
+     "type": "thrust",
+     "wind": 0.84,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 18,
+     "tell": "振り向いて手を伸ばす",
+     "answer": "横"
+    }
+   ],
+   "idle": "塩の立像の一つ一つに名を付け、間違えると最初から呼び直す",
+   "relations": [
+    {
+     "to": "saltstatue",
+     "how": "名を呼ぶ"
+    },
+    {
+     "to": "rakeman",
+     "how": "水を貰う"
+    }
+   ],
+   "tide": "満ちると泣き止む。海が返事をしたと思うから",
+   "sound": "泣き声。止んだ時が危ない",
+   "weak": "呼んでいる間は目を閉じている",
+   "drops": [
+    "名の書かれた塩板"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "dryman",
+   "name": "干からび",
+   "regions": [
+    "shio"
+   ],
+   "body": "humanoid",
+   "size": 1.4,
+   "silhouette": "骨に皮の張りついた、丸まった影",
+   "role": "仕込み手",
+   "asks": "今砕くか、満ちる前に離れるか",
+   "attacks": [
+    {
+     "name": "縋りつき",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 12,
+     "tell": "乾いた手が浮く",
+     "answer": "離れる"
+    },
+    {
+     "name": "膨れ殴り",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 34,
+     "tell": "水を吸った後だけ、体が倍になる",
+     "answer": "横"
+    }
+   ],
+   "idle": "水の夢を見て、口を開けたまま並んで寝ている",
+   "relations": [
+    {
+     "to": "slug",
+     "how": "苦汁を分けて貰う"
+    },
+    {
+     "to": "axe",
+     "how": "元は同じ列"
+    }
+   ],
+   "tide": "満ちると水を吸って倍の大きさで起きる",
+   "sound": "皮の軋み、満ちると飲む音",
+   "weak": "乾いている間は一撃で折れる",
+   "drops": [
+    "干し皮",
+    "乾いた舌"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "potocto",
+   "name": "壺蛸",
+   "regions": [
+    "shio"
+   ],
+   "body": "manyarm",
+   "size": 1.5,
+   "silhouette": "転がった壺から覗く、吸盤の縁",
+   "role": "待ち伏せ手",
+   "asks": "どの壺が息をしているか",
+   "attacks": [
+    {
+     "name": "巻き取り",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.18,
+     "rec": 1.2,
+     "dmg": 20,
+     "tell": "壺の口の水が引く",
+     "answer": "口の反対側へ"
+    },
+    {
+     "name": "墨吹き",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 10,
+     "tell": "壺が持ち上がる",
+     "answer": "風上へ"
+    }
+   ],
+   "idle": "壺を集めて並べる。空の壺には石を入れて隠す",
+   "relations": [
+    {
+     "to": "crabhelm",
+     "how": "喰う"
+    },
+    {
+     "to": "netter",
+     "how": "壺を盗まれる"
+    }
+   ],
+   "tide": "満ちると壺を捨てて泳ぎ、倍の速さで来る",
+   "sound": "壺の中の水の音",
+   "weak": "壺が割れると、柔らかい体を隠す所が無い",
+   "drops": [
+    "蛸の壺",
+    "墨袋"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "prowbreaker",
+   "name": "船底割り",
+   "regions": [
+    "shio"
+   ],
+   "body": "giant",
+   "size": 5.2,
+   "silhouette": "折れた帆柱を肩で押す、首の無い背",
+   "role": "地形を壊す手",
+   "asks": "橋の船を残したまま倒せるか",
+   "attacks": [
+    {
+     "name": "柱突き",
+     "type": "thrust",
+     "wind": 1.25,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 40,
+     "tell": "肩が船に当たり、息を溜める",
+     "answer": "柱の横から懐"
+    },
+    {
+     "name": "踏み割り",
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.7,
+     "dmg": 30,
+     "tell": "片足が上がり塩に罅",
+     "answer": "罅の外へ"
+    }
+   ],
+   "idle": "座礁した船を海へ押し戻そうとしている。力が余って割ってしまう",
+   "relations": [
+    {
+     "to": "giant",
+     "how": "同じ綱元で働いた"
+    },
+    {
+     "to": "harpooner",
+     "how": "昔この船にいた"
+    }
+   ],
+   "tide": "満ちると浮いた船を押して、道を動かす",
+   "sound": "船板の悲鳴",
+   "weak": "両手が柱に縛られている。結び目は右の手首",
+   "drops": [
+    "帆柱の楔",
+    "綱元の札"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "panfrog",
+   "name": "塩田蛙",
+   "regions": [
+    "shio"
+   ],
+   "body": "blob",
+   "size": 0.7,
+   "silhouette": "塩の泡の中の、目だけ黒い白い塊",
+   "role": "支え手",
+   "asks": "仲間を固める泡を、先に払えるか",
+   "attacks": [
+    {
+     "name": "塩泡",
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 6,
+     "tell": "喉が丸く膨れる",
+     "answer": "泡の外へ"
+    },
+    {
+     "name": "舌",
+     "type": "thrust",
+     "wind": 0.84,
+     "aim": 0.22,
+     "act": 0.12,
+     "rec": 0.8,
+     "dmg": 12,
+     "tell": "口の端が上がる",
+     "answer": "横"
+    }
+   ],
+   "idle": "泡の中で卵を守る。親は泡から出ない",
+   "relations": [
+    {
+     "to": "saltworm",
+     "how": "糞に棲む"
+    },
+    {
+     "to": "saltcrab",
+     "how": "泡で殻を固めて貰われる"
+    }
+   ],
+   "tide": "満ちると泡が流れ、裸になる",
+   "sound": "喉の低い三連音",
+   "weak": "泡の中の目は動かない。目の間が柔らかい",
+   "drops": [
+    "塩泡",
+    "蛙の喉袋"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "salteater",
+   "name": "塩喰い山椒",
+   "regions": [
+    "shio"
+   ],
+   "body": "quadruped",
+   "size": 2.2,
+   "silhouette": "平たい頭と短い脚の、濡れた長い体",
+   "role": "盾役",
+   "asks": "口が開いている間だけ、奥を突けるか",
+   "attacks": [
+    {
+     "name": "丸噛み",
+     "type": "bite",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 32,
+     "tell": "頭が横に割れるように開く",
+     "answer": "横から喉へ"
+    },
+    {
+     "name": "体当て",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.0,
+     "dmg": 22,
+     "tell": "尾が片側へ寄る",
+     "answer": "反対側"
+    }
+   ],
+   "idle": "塩の柱を舐めて削り、通った跡が抜け道になる",
+   "relations": [
+    {
+     "to": "giant",
+     "how": "岩を舐める"
+    },
+    {
+     "to": "slug",
+     "how": "避ける"
+    }
+   ],
+   "tide": "満ちると水に溶けた塩を飲んで眠る",
+   "sound": "ざらついた舌の音",
+   "weak": "皮は刃を滑らせる。口の中だけが赤い",
+   "drops": [
+    "山椒の皮",
+    "塩胆"
+   ],
+   "common": false,
+   "native": "shio",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "cormorant",
+   "name": "濡れ鵜",
+   "regions": [
+    "ashi"
+   ],
+   "body": "winged",
+   "size": 1.6,
+   "silhouette": "杭の上で翼を広げて干す、黒い十字",
+   "role": "奪い手",
+   "asks": "羽を干している間に近づけるか",
+   "attacks": [
+    {
+     "name": "嘴突き",
+     "type": "thrust",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.12,
+     "rec": 0.9,
+     "dmg": 18,
+     "tell": "首がＳに畳まれる",
+     "answer": "横"
+    },
+    {
+     "name": "舞い降り",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.2,
+     "dmg": 26,
+     "tell": "翼が一度だけ大きく打つ",
+     "answer": "影の外へ"
+    },
+    {
+     "name": "盗み去り",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 10,
+     "tell": "低く正面から来る",
+     "answer": "奥へ転がる"
+    }
+   ],
+   "idle": "潜っては翼を干す。濡れている間は飛べないので、必ず誰かが見張る",
+   "relations": [
+    {
+     "to": "bonegull",
+     "how": "杭を取り合う"
+    },
+    {
+     "to": "eelbell",
+     "how": "稚魚を獲る"
+    },
+    {
+     "to": "hunter",
+     "how": "紐で飼われていた"
+    }
+   ],
+   "tide": "満ちると潜って狩り、引くと杭の上で乾かす",
+   "sound": "翼を振る水音、喉の低い鳴き",
+   "weak": "翼を広げて干す四秒の間、胸が丸見え",
+   "drops": [
+    "鵜の黒羽",
+    "首の紐"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "fogtoad",
+   "name": "霧吐き蟇",
+   "regions": [
+    "ashi"
+   ],
+   "body": "blob",
+   "size": 1.6,
+   "silhouette": "苔の岩と見分けのつかない、息をする塊",
+   "role": "支え手",
+   "asks": "霧の元を、音で探せるか",
+   "attacks": [
+    {
+     "name": "霧吐き",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 0,
+     "tell": "背の疣が開く",
+     "answer": "霧の外へ"
+    },
+    {
+     "name": "舌打ち",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.12,
+     "rec": 1.0,
+     "dmg": 22,
+     "tell": "目が片方ずつ閉じる",
+     "answer": "横"
+    }
+   ],
+   "idle": "雨の前に喉を鳴らし、森の霧を作っている。眠ると森が晴れる",
+   "relations": [
+    {
+     "to": "hunter",
+     "how": "霧に隠れさせる"
+    },
+    {
+     "to": "leechrope",
+     "how": "背に棲まわせる"
+    }
+   ],
+   "tide": "満ちると霧が低く濃くなる",
+   "sound": "喉が鳴る間隔で距離が分かる",
+   "weak": "霧を吐き切ると半分に萎む",
+   "drops": [
+    "蟇の霧袋",
+    "苔皮"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "rootman",
+   "name": "根付き",
+   "regions": [
+    "ashi"
+   ],
+   "body": "rooted",
+   "size": 5.0,
+   "silhouette": "枝の先に指のある、うろの深い枯れ木",
+   "role": "番人",
+   "asks": "木と敵を見分け、根の届かない側へ回れるか",
+   "attacks": [
+    {
+     "name": "枝払い",
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "片側の枝が後ろへしなる",
+     "answer": "幹の根もとへ"
+    },
+    {
+     "name": "根の列",
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 26,
+     "tell": "地面の葉が線になって浮く",
+     "answer": "線の横"
+    },
+    {
+     "name": "抱え込み",
+     "type": "grab",
+     "wind": 1.25,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 36,
+     "tell": "うろの中が赤くなる",
+     "answer": "枝の外へ"
+    }
+   ],
+   "idle": "道に迷った者を抱いて根にする。根の数だけ人がいる",
+   "relations": [
+    {
+     "to": "sporecap",
+     "how": "足もとに生やす"
+    },
+    {
+     "to": "cormorant",
+     "how": "枝を貸す"
+    }
+   ],
+   "tide": "満ちると根が緩み、少しだけ歩く",
+   "sound": "枝の軋み、うろの中の寝息",
+   "weak": "うろの奥の顔は、枝を振り切った後だけ見える",
+   "drops": [
+    "根付きの心木",
+    "人の指輪"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "eelbell",
+   "name": "鐘呑み鰻",
+   "regions": [
+    "ashi"
+   ],
+   "body": "serpent",
+   "size": 6.5,
+   "silhouette": "腹の一か所が鐘の形に膨れた長い影",
+   "role": "満ち手",
+   "asks": "水の中の鐘の音は、どちらから来るか",
+   "attacks": [
+    {
+     "name": "噛みつき",
+     "type": "bite",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 30,
+     "tell": "頭が水から上がり、首が縮む",
+     "answer": "縮んだ線の横"
+    },
+    {
+     "name": "巻き締め",
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "体が輪を描き水が止まる",
+     "answer": "輪の切れ目へ"
+    },
+    {
+     "name": "腹鐘",
+     "type": "ring",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.15,
+     "rec": 2.1,
+     "dmg": 24,
+     "tell": "頭を反らせ腹を打つ",
+     "answer": "転がって輪を抜ける"
+    }
+   ],
+   "idle": "呑んだ鐘が鳴るたび、溺れた者が起きてしまう。それで沼の底へ逃げている",
+   "relations": [
+    {
+     "to": "cormorant",
+     "how": "稚魚を獲られる"
+    },
+    {
+     "to": "ringer",
+     "how": "追われる"
+    }
+   ],
+   "tide": "満ちると森へ入り、引くと最後の深みに集まる",
+   "sound": "くぐもった鐘。水の中を遠くまで",
+   "weak": "鐘を鳴らした後、口が閉じず歯茎が見える",
+   "drops": [
+    "呑まれ鐘の欠片",
+    "鰻の脂"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "stilt",
+   "name": "葦渡り",
+   "regions": [
+    "ashi"
+   ],
+   "body": "humanoid",
+   "size": 3.2,
+   "silhouette": "葦の上に胸から上だけ見える細い人",
+   "role": "届かせ手",
+   "asks": "脚を折るか、降りて来るのを待つか",
+   "attacks": [
+    {
+     "name": "竿突き",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "片脚を高く上げる",
+     "answer": "上げた脚の下へ"
+    },
+    {
+     "name": "竹馬払い",
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 22,
+     "tell": "両手を竿の端へ",
+     "answer": "踏み込んで脚もとへ"
+    }
+   ],
+   "idle": "沈んだ道を憶えていて、毎朝、道の上だけを歩く。後をつければ沈まない",
+   "relations": [
+    {
+     "to": "reedknight",
+     "how": "足もとを斬らせない"
+    },
+    {
+     "to": "waterrunner",
+     "how": "並んで歩く"
+    }
+   ],
+   "tide": "満ちても歩ける。引くと竿が泥に刺さって遅い",
+   "sound": "竹の撓り",
+   "weak": "竿の足もと。三度斬れば折れる",
+   "drops": [
+    "葦渡りの竿",
+    "渡し守の笛"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "reedhands",
+   "name": "葦の手",
+   "regions": [
+    "ashi"
+   ],
+   "body": "manyarm",
+   "size": 1.2,
+   "silhouette": "葦に混じった、同じ太さの腕",
+   "role": "縛り手",
+   "asks": "止まらず、走らずに行けるか",
+   "attacks": [
+    {
+     "name": "足首掴み",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.0,
+     "dmg": 8,
+     "tell": "葦が風と逆へ揺れる",
+     "answer": "歩いて抜ける"
+    },
+    {
+     "name": "水へ引き込み",
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 18,
+     "tell": "足首の手が増え、葦が輪に倒れる",
+     "answer": "倒れた輪が閉じる前に外へ"
+    }
+   ],
+   "idle": "水面に浮いた物を、岸へ岸へと送っている。生きた物は嫌がるので放さない",
+   "relations": [
+    {
+     "to": "bogmother",
+     "how": "乳母の手だという"
+    },
+    {
+     "to": "stilt",
+     "how": "掴まない"
+    }
+   ],
+   "tide": "満ちると手首まで、引くと肘まで出る",
+   "sound": "水を掻く小さな音",
+   "weak": "走ると掴み、止まっても掴む。歩く者は送る",
+   "drops": [
+    "葦の指",
+    "指輪"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "bogboar",
+   "name": "沈み猪",
+   "regions": [
+    "ashi"
+   ],
+   "body": "quadruped",
+   "size": 1.5,
+   "silhouette": "苔と泥の丘に、牙だけ白い",
+   "role": "突き手",
+   "asks": "木へぶつけて止められるか",
+   "attacks": [
+    {
+     "name": "突進",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 34,
+     "tell": "前脚で泥を二度掻く",
+     "answer": "木の前で横へ"
+    },
+    {
+     "name": "牙上げ",
+     "type": "strike",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 24,
+     "tell": "鼻が地面につく",
+     "answer": "横"
+    }
+   ],
+   "idle": "泥を掘り返し、埋まった鐘を出してしまう。森の道はほとんど猪の跡",
+   "relations": [
+    {
+     "to": "sporecap",
+     "how": "喰って酔う"
+    },
+    {
+     "to": "rootman",
+     "how": "牙を研ぐ"
+    }
+   ],
+   "tide": "満ちると鼻だけ出して泳ぐ",
+   "sound": "鼻息と、泥を掻く二拍",
+   "weak": "木に牙が刺さると二秒抜けない",
+   "drops": [
+    "猪の牙",
+    "泥苔の皮"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "leechrope",
+   "name": "吊り蛭",
+   "regions": [
+    "ashi"
+   ],
+   "body": "serpent",
+   "size": 1.4,
+   "silhouette": "枝から下がる、縄より少し太い縄",
+   "role": "待ち伏せ手",
+   "asks": "上を見たか",
+   "attacks": [
+    {
+     "name": "落ち付き",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 16,
+     "tell": "雫が三つ続けて落ちる",
+     "answer": "足を止めず抜ける"
+    },
+    {
+     "name": "鞭打ち",
+     "type": "sweep",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 14,
+     "tell": "縄が縮む",
+     "answer": "離れる"
+    }
+   ],
+   "idle": "古い血を吸って地に落とし、茸を育てる",
+   "relations": [
+    {
+     "to": "fogtoad",
+     "how": "背で眠る"
+    },
+    {
+     "to": "bogboar",
+     "how": "耳に棲む"
+    }
+   ],
+   "tide": "満ちると枝から離れて泳ぐ",
+   "sound": "雫の音の間隔が不揃い",
+   "weak": "縄は結べるが、蛭は結び目が無い",
+   "drops": [
+    "蛭の歯",
+    "固まり血"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "hunter",
+   "name": "霧の猟師",
+   "regions": [
+    "ashi"
+   ],
+   "body": "humanoid",
+   "size": 1.85,
+   "silhouette": "耳当てのような大きな貝を付けた影",
+   "role": "遠間手",
+   "asks": "音を立てずに詰められるか",
+   "attacks": [
+    {
+     "name": "音撃ち",
+     "type": "shot",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.12,
+     "rec": 1.2,
+     "dmg": 30,
+     "tell": "弩がこちらの足音の方へ動く",
+     "answer": "止まるか歩く"
+    },
+    {
+     "name": "山刀",
+     "type": "strike",
+     "wind": 0.82,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 0.84,
+     "dmg": 20,
+     "tell": "弩を捨てる",
+     "answer": "横"
+    }
+   ],
+   "idle": "目が見えない。仕掛けた鈴の糸を一本ずつ撫でて、森の一日を知る",
+   "relations": [
+    {
+     "to": "cormorant",
+     "how": "昔飼っていた"
+    },
+    {
+     "to": "hound",
+     "how": "先に鳴かせる"
+    },
+    {
+     "to": "fogtoad",
+     "how": "霧に入る"
+    }
+   ],
+   "tide": "満ちると水音に惑い、狙いが鈍る",
+   "sound": "弦を巻く音が四つ",
+   "weak": "耳の貝。大きな音の直後は撃てない",
+   "drops": [
+    "猟師の聞き貝",
+    "鈴糸"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "lurelight",
+   "name": "鬼火釣り",
+   "regions": [
+    "ashi"
+   ],
+   "body": "blob",
+   "size": 2.0,
+   "silhouette": "水辺に浮いた、鐘の灯と同じ色の灯",
+   "role": "囮",
+   "asks": "その灯は、本当に鐘の灯か",
+   "attacks": [
+    {
+     "name": "呑み込み",
+     "type": "bite",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 38,
+     "tell": "灯が一度だけ瞬く",
+     "answer": "灯の後ろへ"
+    },
+    {
+     "name": "灯落とし",
+     "type": "area",
+     "wind": 1.0,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 14,
+     "tell": "灯が地面へ下りる",
+     "answer": "離れる"
+    }
+   ],
+   "idle": "灯を育て、虫と人を呼ぶ。食べた者の声で鼻歌を歌う",
+   "relations": [
+    {
+     "to": "mosquito",
+     "how": "灯に集める"
+    },
+    {
+     "to": "ringer",
+     "how": "何人か呑んだ"
+    }
+   ],
+   "tide": "引くと灯が泥に落ち、居場所が分かる",
+   "sound": "鼻歌。節が一つ足りない",
+   "weak": "灯の茎を斬ると、口がどこにあるか分からなくなり暴れる",
+   "drops": [
+    "釣り灯の珠",
+    "呑まれた鈴"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "mosquito",
+   "name": "血吸い柱",
+   "regions": [
+    "ashi"
+   ],
+   "body": "swarm",
+   "size": 2.4,
+   "silhouette": "水面から立つ、赤みを帯びた煙",
+   "role": "縛り手",
+   "asks": "煙か水か、払う手を探せるか",
+   "attacks": [
+    {
+     "name": "集り",
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 0.9,
+     "dmg": 5,
+     "tell": "羽音の高さが揃う",
+     "answer": "水へ入るか煙を焚く"
+    },
+    {
+     "name": "刺し針の雨",
+     "type": "shot",
+     "wind": 1.05,
+     "aim": 0.28,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 12,
+     "tell": "柱が細く高く伸びる",
+     "answer": "柱の根もとへ"
+    }
+   ],
+   "idle": "雨水の溜まった兜の中で生まれる。兵の数だけ柱が立つ",
+   "relations": [
+    {
+     "to": "lurelight",
+     "how": "灯に誘われる"
+    },
+    {
+     "to": "crabhelm",
+     "how": "兜を産床にする"
+    }
+   ],
+   "tide": "満ちると卵が流れ、柱が半分になる",
+   "sound": "耳もとで高くなる一つの音",
+   "weak": "腹の赤い者だけが重く、低く飛ぶ",
+   "drops": [
+    "血吸いの腹"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "waterrunner",
+   "name": "水面走り",
+   "regions": [
+    "ashi"
+   ],
+   "body": "arthropod",
+   "size": 2.2,
+   "silhouette": "水に映った自分と足が繋がる、細い六本脚",
+   "role": "満ち手",
+   "asks": "岸の上へ誘い出せるか",
+   "attacks": [
+    {
+     "name": "跳び刺し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 28,
+     "tell": "後ろ脚の水の窪みが深くなる",
+     "answer": "横へ"
+    },
+    {
+     "name": "脚波",
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 12,
+     "tell": "前脚で水を二度叩く",
+     "answer": "波の間へ"
+    }
+   ],
+   "idle": "水の震えで獲物を知る。雨の日は全部が獲物に思えて眠れない",
+   "relations": [
+    {
+     "to": "stilt",
+     "how": "後ろを歩く"
+    },
+    {
+     "to": "eelbell",
+     "how": "喰われる"
+    }
+   ],
+   "tide": "満ちると森中を走り、引くと水溜まりで動けない",
+   "sound": "水の張る音",
+   "weak": "地面では脚が折れたように遅い",
+   "drops": [
+    "走り脚の毛",
+    "水皮"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "heron",
+   "name": "立ち鷺",
+   "regions": [
+    "ashi"
+   ],
+   "body": "winged",
+   "size": 2.6,
+   "silhouette": "朝からそこにある、一本足の杭",
+   "role": "待ち伏せ手",
+   "asks": "動かない一本足を数えたか",
+   "attacks": [
+    {
+     "name": "貫き嘴",
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.12,
+     "rec": 1.2,
+     "dmg": 36,
+     "tell": "首がゆっくり後ろへ畳まれる",
+     "answer": "横"
+    },
+    {
+     "name": "翼打ち",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.1,
+     "dmg": 20,
+     "tell": "片翼を半分開く",
+     "answer": "奥"
+    }
+   ],
+   "idle": "一日に一度しか動かない。動いた時は何かが終わっている",
+   "relations": [
+    {
+     "to": "diver",
+     "how": "喰う"
+    },
+    {
+     "to": "leechrope",
+     "how": "足に巻かれる"
+    }
+   ],
+   "tide": "満ちると胸まで水に入って立つ",
+   "sound": "無い。周りの蛙が黙る",
+   "weak": "貫いた後、嘴が泥に残り三秒抜けない",
+   "drops": [
+    "鷺の嘴",
+    "一本足の環"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "dugout",
+   "name": "丸木舟の兄弟",
+   "regions": [
+    "ashi"
+   ],
+   "body": "twin",
+   "size": 1.8,
+   "silhouette": "一艘の舟の両端に、胸で繋がった二人",
+   "role": "届かせ手",
+   "asks": "漕ぐ方と突く方、どちらを先に止めるか",
+   "attacks": [
+    {
+     "name": "舟当て",
+     "type": "thrust",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 28,
+     "tell": "漕ぐ者が前へ倒れる",
+     "answer": "突く者の背へ"
+    },
+    {
+     "name": "二丁竿",
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 24,
+     "tell": "二人が同じ側へ傾く",
+     "answer": "反対側の岸"
+    }
+   ],
+   "idle": "弟は岸へ、兄は沖へ漕ぐ。舟は森の真ん中で回っている",
+   "relations": [
+    {
+     "to": "stilt",
+     "how": "道を教わる"
+    },
+    {
+     "to": "eelbell",
+     "how": "鐘の音で眠る"
+    }
+   ],
+   "tide": "満ちると舟で来る。引くと舟を殻のように背負って這う",
+   "sound": "言い争いの囁き",
+   "weak": "舟が岸に乗り上げると、二人とも降り方を知らない",
+   "drops": [
+    "兄弟の櫂",
+    "舟釘"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "sporecap",
+   "name": "酔い茸",
+   "regions": [
+    "ashi"
+   ],
+   "body": "rooted",
+   "size": 1.1,
+   "silhouette": "傘の下に膝の見える、うずくまった茸",
+   "role": "爆ぜ手",
+   "asks": "風上に立てるか",
+   "attacks": [
+    {
+     "name": "胞子吹き",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 1.2,
+     "dmg": 10,
+     "tell": "傘が一度縮む",
+     "answer": "風上へ"
+    },
+    {
+     "name": "根跳ね",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 14,
+     "tell": "膝が傘の上へ出る",
+     "answer": "横"
+    }
+   ],
+   "idle": "死んだ旅人の背に生え、起き上がりたい夢を見せる",
+   "relations": [
+    {
+     "to": "bogboar",
+     "how": "喰われて運ばれる"
+    },
+    {
+     "to": "leechrope",
+     "how": "血で育つ"
+    }
+   ],
+   "tide": "満ちると沈み、胞子は水面を流れて来る",
+   "sound": "傘の縮む湿った音",
+   "weak": "柄の付け根に、旅人の荷物の紐",
+   "drops": [
+    "酔い胞子",
+    "旅人の荷"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "reedknight",
+   "name": "葦鎧",
+   "regions": [
+    "ashi"
+   ],
+   "body": "humanoid",
+   "size": 2.0,
+   "silhouette": "背から葦の生えた、葦の中の人",
+   "role": "狩り手",
+   "asks": "背の葦が揺れた方を斬れるか",
+   "attacks": [
+    {
+     "name": "葦隠れ斬り",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 28,
+     "tell": "葦が割れて一瞬だけ胸が見える",
+     "answer": "奥"
+    },
+    {
+     "name": "下段突き",
+     "type": "thrust",
+     "wind": 0.86,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 24,
+     "tell": "穂が葦の高さで止まる",
+     "answer": "横"
+    }
+   ],
+   "idle": "沼を守れと命じた王の名を、葦に彫って歩く。彫り終えると葦が枯れる",
+   "relations": [
+    {
+     "to": "stilt",
+     "how": "見逃す"
+    },
+    {
+     "to": "hunter",
+     "how": "音で居場所を売られる"
+    }
+   ],
+   "tide": "満ちると葦ごと水に入り、葦の動きだけが残る",
+   "sound": "葦が風より遅れて鳴る",
+   "weak": "葦の無い空き地へは出られない。出ると背を丸める",
+   "drops": [
+    "名を彫った葦",
+    "沼鎧の札"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "marshmare",
+   "name": "沼馬の巫女",
+   "regions": [
+    "ashi"
+   ],
+   "body": "rider",
+   "size": 2.5,
+   "silhouette": "水から首だけ出た馬と、その上の白い衣",
+   "role": "術師",
+   "asks": "馬と人、先にどちらを止めるか",
+   "attacks": [
+    {
+     "name": "手招き",
+     "type": "area",
+     "wind": 1.25,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 20,
+     "tell": "鈴の付いた手が下を向く",
+     "answer": "水から離れる"
+    },
+    {
+     "name": "水走り",
+     "type": "thrust",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 30,
+     "tell": "馬の首が沈む",
+     "answer": "沈んだ線の横"
+    }
+   ],
+   "idle": "沈んだ村を回って戸を叩く。返事のあった家にだけ入る",
+   "relations": [
+    {
+     "to": "rootman",
+     "how": "花を供える"
+    },
+    {
+     "to": "tiderider",
+     "how": "馬を奪われかけた"
+    }
+   ],
+   "tide": "満ちると馬が全身を現し、引くと泥で脚を取られる",
+   "sound": "水の中の蹄、鈴が一つ",
+   "weak": "馬は水から出ると立てない",
+   "drops": [
+    "巫女の鈴",
+    "沼馬の鬣"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "bogmother",
+   "name": "沈み乳母",
+   "regions": [
+    "ashi"
+   ],
+   "body": "giant",
+   "size": 4.8,
+   "silhouette": "胸まで沼に浸かった、頭の垂れた女",
+   "role": "産み手",
+   "asks": "腹の子を放つ前に倒すか、子から払うか",
+   "attacks": [
+    {
+     "name": "掬い上げ",
+     "type": "grab",
+     "wind": 1.25,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.8,
+     "dmg": 34,
+     "tell": "両手が水の下へ消える",
+     "answer": "手の上がる線の外へ"
+    },
+    {
+     "name": "水叩き",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "片手が高く上がる",
+     "answer": "水から上がる"
+    },
+    {
+     "name": "子放ち",
+     "type": "call",
+     "wind": 1.8,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 2.1,
+     "dmg": 0,
+     "tell": "腹を抱えて俯く",
+     "answer": "首へ斬り込む"
+    }
+   ],
+   "idle": "流れて来た者を抱いて温める。温まらないので、また沈める",
+   "relations": [
+    {
+     "to": "reedhands",
+     "how": "昔の手"
+    },
+    {
+     "to": "diver",
+     "how": "育てた子"
+    }
+   ],
+   "tide": "満ちると立ち上がり、引くと泥に座って動けない",
+   "sound": "子守唄の節だけ",
+   "weak": "俯いた時、首の後ろの髪が水に落ちて肌が出る",
+   "drops": [
+    "乳母の髪",
+    "泥の揺り籠"
+   ],
+   "common": false,
+   "native": "ashi",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "bellback",
+   "name": "鐘担ぎ",
+   "regions": [
+    "oto"
+   ],
+   "body": "humanoid",
+   "size": 2.2,
+   "silhouette": "背の鐘で前へ折れた、鐘に脚の生えた影",
+   "role": "呼び手",
+   "asks": "鳴らされる前に、鐘を割るか人を斬るか",
+   "attacks": [
+    {
+     "name": "背鐘",
+     "type": "ring",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.15,
+     "rec": 1.6,
+     "dmg": 20,
+     "tell": "膝をつき鐘が前へ振れる",
+     "answer": "輪を転がり抜ける"
+    },
+    {
+     "name": "撞木突き",
+     "type": "thrust",
+     "wind": 0.88,
+     "aim": 0.24,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "撞木を腰へ引く",
+     "answer": "横"
+    }
+   ],
+   "idle": "時を告げる役。時が分からないので、人を見ると鳴らす",
+   "relations": [
+    {
+     "to": "laundress",
+     "how": "鐘に洗濯物を掛けられる"
+    },
+    {
+     "to": "eelbell",
+     "how": "鳴り返す"
+    }
+   ],
+   "tide": "鐘が鳴ると籠が動く。町の形を変えてしまう",
+   "sound": "歩くたびに鳴る小さな余韻",
+   "weak": "鐘の罅。同じ所を三度打つと割れて泣き出す",
+   "drops": [
+    "割れ鐘",
+    "撞木"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "chandelier",
+   "name": "吊り燭",
+   "regions": [
+    "oto"
+   ],
+   "body": "manyarm",
+   "size": 2.4,
+   "silhouette": "天井から下がる、蝋燭を持った多くの腕",
+   "role": "域を張る手",
+   "asks": "真下を通る拍を計れるか",
+   "attacks": [
+    {
+     "name": "落燭",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.0,
+     "dmg": 18,
+     "tell": "一本の腕が蝋燭を傾ける",
+     "answer": "傾きの逆へ"
+    },
+    {
+     "name": "総落とし",
+     "type": "strike",
+     "wind": 1.4,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 2.1,
+     "dmg": 38,
+     "tell": "鎖が三度鳴る",
+     "answer": "外へ走る"
+    }
+   ],
+   "idle": "灯を絶やさない。蝋は自分の油で作る",
+   "relations": [
+    {
+     "to": "noble",
+     "how": "その下で踊る"
+    },
+    {
+     "to": "ratflood",
+     "how": "蝋を齧られる"
+    }
+   ],
+   "tide": "満ちると床が水になり、蝋の火が水面に浮く",
+   "sound": "蝋の落ちる音の拍",
+   "weak": "鎖の留め具は壁にある。戦わずに落とせる",
+   "drops": [
+    "燭台の指",
+    "人蝋"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "cagebird",
+   "name": "籠鳥",
+   "regions": [
+    "oto"
+   ],
+   "body": "winged",
+   "size": 1.3,
+   "silhouette": "籠を被った、人の口のある鳥",
+   "role": "遠間手",
+   "asks": "歌い終わる前に、歌の来る窓を見つけられるか",
+   "attacks": [
+    {
+     "name": "刺し歌",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.12,
+     "rec": 1.0,
+     "dmg": 18,
+     "tell": "籠の戸が開く",
+     "answer": "柱の陰"
+    },
+    {
+     "name": "飛び降り",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.0,
+     "dmg": 20,
+     "tell": "籠が傾く",
+     "answer": "横"
+    }
+   ],
+   "idle": "貴人の秘密を覚えさせられた鳥。忘れると餌を貰えなかった",
+   "relations": [
+    {
+     "to": "noble",
+     "how": "飼い主"
+    },
+    {
+     "to": "taxman",
+     "how": "秘密を買う"
+    }
+   ],
+   "tide": "満ちると上の段へ上がり、そこの者に告げ口する",
+   "sound": "言葉に似た囀り",
+   "weak": "籠は重く、床に落ちると起き上がれない",
+   "drops": [
+    "籠鳥の舌",
+    "小さな鍵"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "taxman",
+   "name": "秤の徴収人",
+   "regions": [
+    "oto"
+   ],
+   "body": "humanoid",
+   "size": 1.9,
+   "silhouette": "片腕が天秤になった、長い外套",
+   "role": "奪い手",
+   "asks": "奪われた残響を、追うか諦めるか",
+   "attacks": [
+    {
+     "name": "差し押さえ",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.2,
+     "dmg": 12,
+     "tell": "天秤の皿がこちらへ傾く",
+     "answer": "皿の軽い側へ"
+    },
+    {
+     "name": "分銅",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "分銅の紐を短く持つ",
+     "answer": "奥"
+    }
+   ],
+   "idle": "誰もいない家の戸を叩き、返事の無いことを帳面に付ける",
+   "relations": [
+    {
+     "to": "knight",
+     "how": "納めさせる"
+    },
+    {
+     "to": "beggar",
+     "how": "避けて通る"
+    }
+   ],
+   "tide": "満ちる前に一段上へ逃げる。逃げ道を憶えれば先回りできる",
+   "sound": "分銅の触れ合う音",
+   "weak": "奪った後は走るだけ。外套の下は細い",
+   "drops": [
+    "徴収帳",
+    "分銅"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "gutterbeast",
+   "name": "樋の獣",
+   "regions": [
+    "oto"
+   ],
+   "body": "quadruped",
+   "size": 1.6,
+   "silhouette": "屋根の縁に座る、口の開いた石の獣",
+   "role": "遠間手",
+   "asks": "水の来ない樋の下へ、誘い込めるか",
+   "attacks": [
+    {
+     "name": "吐水",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 22,
+     "tell": "樋の水音が止まる",
+     "answer": "樋の真下へ"
+    },
+    {
+     "name": "飛び掛かり",
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 30,
+     "tell": "前足の石が欠ける",
+     "answer": "横"
+    }
+   ],
+   "idle": "雨の日に喋り、晴れると黙る。町の水の道を全部知っている",
+   "relations": [
+    {
+     "to": "chandelier",
+     "how": "互いを石だと思っている"
+    },
+    {
+     "to": "cagebird",
+     "how": "止まり木"
+    }
+   ],
+   "tide": "満ちた段だけ、水を吐ける",
+   "sound": "喉の奥の水の渦",
+   "weak": "水の無い段では、ただの重い石",
+   "drops": [
+    "石の舌",
+    "樋の鉛"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "choirtriad",
+   "name": "三つ首の合唱",
+   "regions": [
+    "oto"
+   ],
+   "body": "twin",
+   "size": 2.1,
+   "silhouette": "一枚の衣から出た三つの頭と六つの手",
+   "role": "支え手",
+   "asks": "歌の切れ目で斬れるか",
+   "attacks": [
+    {
+     "name": "癒し歌",
+     "type": "call",
+     "wind": 2.0,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 1.4,
+     "dmg": 0,
+     "tell": "三人が同時に息を吸う",
+     "answer": "息を吸う瞬間に斬る"
+    },
+    {
+     "name": "裾鎌",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "真ん中の口だけ閉じる",
+     "answer": "奥"
+    }
+   ],
+   "idle": "一人が死ぬと声が足りないので、縫い直して歌う。今は七人目",
+   "relations": [
+    {
+     "to": "monk",
+     "how": "譜を書かせる"
+    },
+    {
+     "to": "bellback",
+     "how": "音を合わせる"
+    }
+   ],
+   "tide": "満ちると声が水で濁り、癒しが半分になる",
+   "sound": "三和音。一人が半音低い",
+   "weak": "低い声の者を先に斬ると、歌が崩れる",
+   "drops": [
+    "縫い衣",
+    "合唱譜"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "chainworm",
+   "name": "鎖蚯蚓",
+   "regions": [
+    "oto"
+   ],
+   "body": "serpent",
+   "size": 5.0,
+   "silhouette": "昇降籠の竪穴から垂れた、動く鎖",
+   "role": "縛り手",
+   "asks": "張った側と緩んだ側、どちらへ跳ぶか",
+   "attacks": [
+    {
+     "name": "鉤投げ",
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 20,
+     "tell": "鎖が一節ずつ持ち上がる",
+     "answer": "緩んだ側へ"
+    },
+    {
+     "name": "鎖払い",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 26,
+     "tell": "全体が床に寝る",
+     "answer": "跳ばずに奥へ"
+    }
+   ],
+   "idle": "切れた籠の鎖が、籠を探して動いている",
+   "relations": [
+    {
+     "to": "cranespider",
+     "how": "繋がれたがる"
+    },
+    {
+     "to": "chandelier",
+     "how": "鎖を継ぐ"
+    }
+   ],
+   "tide": "籠が動くと引かれて居場所が変わる",
+   "sound": "鉄の節が床を渡る",
+   "weak": "籠に鉤が掛かると、籠と一緒に運ばれて行く",
+   "drops": [
+    "鎖の節",
+    "籠の鉤"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "pikewall",
+   "name": "槍衾",
+   "regions": [
+    "oto"
+   ],
+   "body": "swarm",
+   "size": 2.0,
+   "silhouette": "五人で一つの、槍の生えた壁",
+   "role": "塞ぎ手",
+   "asks": "列の端を回って、横から崩せるか",
+   "attacks": [
+    {
+     "name": "揃い突き",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 28,
+     "tell": "五つの石突が同時に床を打つ",
+     "answer": "端へ回る"
+    },
+    {
+     "name": "槍起こし",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 24,
+     "tell": "穂先が一斉に立つ",
+     "answer": "列の足もとへ"
+    }
+   ],
+   "idle": "一人が眠ると全員が眠る。交代の号令を忘れた",
+   "relations": [
+    {
+     "to": "spear",
+     "how": "選ばれなかった者"
+    },
+    {
+     "to": "noble",
+     "how": "命じられるのを待つ"
+    }
+   ],
+   "tide": "狭い街路に満ちると、二人ずつの列に変わる",
+   "sound": "揃った石突の音",
+   "weak": "端の一人が左手を庇っている",
+   "drops": [
+    "隊の結び紐",
+    "短い号令旗"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "noble",
+   "name": "仮面の貴人",
+   "regions": [
+    "oto"
+   ],
+   "body": "humanoid",
+   "size": 1.95,
+   "silhouette": "細い剣と、笑った面",
+   "role": "精鋭",
+   "asks": "礼の後の一突きを見切れるか",
+   "attacks": [
+    {
+     "name": "礼突き",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.12,
+     "rec": 1.0,
+     "dmg": 34,
+     "tell": "片足を引いて礼をする",
+     "answer": "横"
+    },
+    {
+     "name": "返し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.14,
+     "rec": 1.2,
+     "dmg": 26,
+     "tell": "剣を下げ胸を開く",
+     "answer": "斬らずに待つ"
+    },
+    {
+     "name": "面外し",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 18,
+     "tell": "面に手が掛かる",
+     "answer": "目を逸らし奥へ"
+    }
+   ],
+   "idle": "誰もいない広間で、相手のいる踊りを踊る",
+   "relations": [
+    {
+     "to": "chandelier",
+     "how": "灯の下を好む"
+    },
+    {
+     "to": "cagebird",
+     "how": "秘密を教える"
+    }
+   ],
+   "tide": "満ちた広間では裾が重く、礼が一拍遅れる",
+   "sound": "衣擦れと、拍を数える囁き",
+   "weak": "礼を途中で斬られるのを最も嫌い、怒って構えが崩れる",
+   "drops": [
+    "笑い面",
+    "細剣の護拳"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "ratflood",
+   "name": "溝鼠の川",
+   "regions": [
+    "oto"
+   ],
+   "body": "swarm",
+   "size": 0.2,
+   "silhouette": "階段を降りて来る、毛の生えた水",
+   "role": "群れ",
+   "asks": "囲まれる前に、高い所を選べるか",
+   "attacks": [
+    {
+     "name": "押し流し",
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 1.0,
+     "dmg": 10,
+     "tell": "先頭が止まり後ろが盛り上がる",
+     "answer": "台の上へ"
+    },
+    {
+     "name": "柱立ち",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 24,
+     "tell": "鼠が積み重なる",
+     "answer": "根もとを払う"
+    }
+   ],
+   "idle": "潮の来る段から来ない段へ、日に二度、町を縦に渡る",
+   "relations": [
+    {
+     "to": "chandelier",
+     "how": "蝋を齧る"
+    },
+    {
+     "to": "laundress",
+     "how": "石鹸を盗む"
+    }
+   ],
+   "tide": "満ちる前の移動が見えたら、その段は沈む",
+   "sound": "何百の爪",
+   "weak": "火を持つと川が割れる",
+   "drops": [
+    "鼠の尾",
+    "齧られた蝋"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "laundress",
+   "name": "洗い女",
+   "regions": [
+    "oto"
+   ],
+   "body": "humanoid",
+   "size": 1.7,
+   "silhouette": "両手の間に張った、長い濡れ布",
+   "role": "届かせ手",
+   "asks": "布が濡れているうちは待てるか",
+   "attacks": [
+    {
+     "name": "布打ち",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "布を頭の上で捻る",
+     "answer": "奥"
+    },
+    {
+     "name": "絞り首",
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 26,
+     "tell": "布を輪に持つ",
+     "answer": "横"
+    }
+   ],
+   "idle": "血の落ちない布を、段ごとの溜まりで洗い続ける",
+   "relations": [
+    {
+     "to": "bellback",
+     "how": "鐘に干す"
+    },
+    {
+     "to": "mourner",
+     "how": "布を納める"
+    }
+   ],
+   "tide": "水のある段では布が長く伸び、乾いた段では短い",
+   "sound": "布が石を打つ音",
+   "weak": "布が乾くと棒のようになり、一度で折れる",
+   "drops": [
+    "洗い布",
+    "灰の石鹸"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "cranespider",
+   "name": "起重機蜘蛛",
+   "regions": [
+    "oto"
+   ],
+   "body": "arthropod",
+   "size": 3.8,
+   "silhouette": "荷揚げの腕を背に立てた、六本脚の鉄と殻",
+   "role": "運び手",
+   "asks": "持ち上げられたら、落ちる場所を選べるか",
+   "attacks": [
+    {
+     "name": "吊り上げ",
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 16,
+     "tell": "鉤が地面を引きずる",
+     "answer": "鉤の輪の外"
+    },
+    {
+     "name": "荷落とし",
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.7,
+     "dmg": 36,
+     "tell": "影が足もとで止まる",
+     "answer": "外へ"
+    }
+   ],
+   "idle": "壊れた塔へ石を運んで積む。積むとまた崩れる",
+   "relations": [
+    {
+     "to": "chainworm",
+     "how": "鎖を使う"
+    },
+    {
+     "to": "prowbreaker",
+     "how": "重さを競った"
+    }
+   ],
+   "tide": "鐘で動く籠を餌と間違えて掴む",
+   "sound": "歯車と節の、混ざった音",
+   "weak": "背の腕を伸ばしている間、脚は動かせない",
+   "drops": [
+    "鉤",
+    "滑車の歯"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "headsman",
+   "name": "首鳴り",
+   "regions": [
+    "oto"
+   ],
+   "body": "giant",
+   "size": 3.4,
+   "silhouette": "鎖で首を留めた、面積の広い斧",
+   "role": "精鋭",
+   "asks": "柱を盾にして、斧を食い込ませられるか",
+   "attacks": [
+    {
+     "name": "縦割り",
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.15,
+     "rec": 2.1,
+     "dmg": 46,
+     "tell": "斧が首の後ろに隠れる",
+     "answer": "柱の陰へ"
+    },
+    {
+     "name": "引き薙ぎ",
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 36,
+     "tell": "斧を引きずったまま歩き出す",
+     "answer": "奥の懐"
+    }
+   ],
+   "idle": "切った首の数だけ鈴を付けた。自分の首も緩いので、鈴で分かるようにしている",
+   "relations": [
+    {
+     "to": "noble",
+     "how": "命令を待つ"
+    },
+    {
+     "to": "beggar",
+     "how": "鈴を一つやった"
+    }
+   ],
+   "tide": "満ちた広場では斧が重く、振り始めが遅い",
+   "sound": "首の鈴。止まったら振る",
+   "weak": "斧が石や柱に食い込むと抜けず、首の鎖が目の高さに来る",
+   "drops": [
+    "首の鈴",
+    "処刑の鎖"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "beggar",
+   "name": "石段の物乞い",
+   "regions": [
+    "oto"
+   ],
+   "body": "humanoid",
+   "size": 1.5,
+   "silhouette": "皿を前に置いて伏した背",
+   "role": "囮",
+   "asks": "斬らずに通れるか",
+   "attacks": [
+    {
+     "name": "縋り",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 14,
+     "tell": "皿を蹴るか斬ると顔を上げる",
+     "answer": "離れる"
+    },
+    {
+     "name": "隠し刃",
+     "type": "thrust",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.12,
+     "rec": 0.9,
+     "dmg": 26,
+     "tell": "近くで背を向けると立つ",
+     "answer": "前へ"
+    }
+   ],
+   "idle": "恵まれた物を、もっと下の段の者へ渡しに行く",
+   "relations": [
+    {
+     "to": "taxman",
+     "how": "避けられる"
+    },
+    {
+     "to": "headsman",
+     "how": "鈴を貰った"
+    }
+   ],
+   "tide": "満ちる段では、皿を頭に載せて泳ぐ",
+   "sound": "皿の銅貨を鳴らす",
+   "weak": "残響を一つ入れると、二度と襲わず道を教える",
+   "drops": [
+    "欠けた皿",
+    "隠し刃"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "lanternhound",
+   "name": "提灯犬",
+   "regions": [
+    "oto"
+   ],
+   "body": "quadruped",
+   "size": 1.1,
+   "silhouette": "首に灯を下げた、痩せた見回り",
+   "role": "番人",
+   "asks": "灯の輪の外を歩けるか",
+   "attacks": [
+    {
+     "name": "吠え立て",
+     "type": "call",
+     "wind": 1.0,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 0.8,
+     "dmg": 0,
+     "tell": "灯が揺れて止まる",
+     "answer": "輪から出る"
+    },
+    {
+     "name": "灯噛み",
+     "type": "bite",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 18,
+     "tell": "灯を地面に置く",
+     "answer": "横"
+    }
+   ],
+   "idle": "決まった角で止まり、いない主人が撫でるのを待つ",
+   "relations": [
+    {
+     "to": "knight",
+     "how": "見回りを任せる"
+    },
+    {
+     "to": "hound",
+     "how": "縄張りを分ける"
+    }
+   ],
+   "tide": "満ちると灯が水に映り、輪が二つになる",
+   "sound": "灯の環の軋み",
+   "weak": "灯を消すと、自分の道が分からなくなり座る",
+   "drops": [
+    "犬の灯",
+    "見回り札"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "royalivy",
+   "name": "王家の蔦",
+   "regions": [
+    "oto"
+   ],
+   "body": "rooted",
+   "size": 3.0,
+   "silhouette": "門を覆う、紋章の形の葉",
+   "role": "塞ぎ手",
+   "asks": "火か潮か、道を開ける手を選べるか",
+   "attacks": [
+    {
+     "name": "絡め打ち",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "葉が一斉に裏返る",
+     "answer": "奥"
+    },
+    {
+     "name": "棘吹き",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 16,
+     "tell": "実が膨らむ",
+     "answer": "壁から離れる"
+    }
+   ],
+   "idle": "王の血を吸って紋章の形に育つ。血が絶えた今は、来る者を試す",
+   "relations": [
+    {
+     "to": "noble",
+     "how": "剪定していた"
+    },
+    {
+     "to": "ratflood",
+     "how": "根に棲む"
+    }
+   ],
+   "tide": "塩水に浸かった段から枯れて行く",
+   "sound": "葉が裏返るざわめき",
+   "weak": "根は水路の下。満たせば半分枯れる",
+   "drops": [
+    "紋の葉",
+    "蔦の実"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "palanquin",
+   "name": "空の輿",
+   "regions": [
+    "oto"
+   ],
+   "body": "rider",
+   "size": 2.8,
+   "silhouette": "四人に担がれた、御簾の下りた箱",
+   "role": "巨体",
+   "asks": "担ぎ手を、何人残すか",
+   "attacks": [
+    {
+     "name": "輿落とし",
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.9,
+     "dmg": 38,
+     "tell": "四人の膝が揃って沈む",
+     "answer": "御簾の側へ"
+    },
+    {
+     "name": "担ぎ薙ぎ",
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "片側の二人だけ止まる",
+     "answer": "止まった側"
+    }
+   ],
+   "idle": "誰も乗せていない。担ぎ手だけが知らない",
+   "relations": [
+    {
+     "to": "taxman",
+     "how": "行列に頭を下げる"
+    },
+    {
+     "to": "cagebird",
+     "how": "中の声を真似る"
+    }
+   ],
+   "tide": "満ちると輿が浮き、担ぎ手が吊られて行く",
+   "sound": "掛け声が四つ、順に",
+   "weak": "四人のうち一人は目が開いている。残すと輿が傾く",
+   "drops": [
+    "御簾の房",
+    "担ぎ棒"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "inkpool",
+   "name": "墨溜まり",
+   "regions": [
+    "oto"
+   ],
+   "body": "blob",
+   "size": 1.4,
+   "silhouette": "床の黒い水が、本の形に立つ",
+   "role": "写し手",
+   "asks": "自分の手を、相手に渡していないか",
+   "attacks": [
+    {
+     "name": "写し打ち",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.0,
+     "dmg": 22,
+     "tell": "直前のこちらの構えと同じ形になる",
+     "answer": "自分の技を避ける"
+    },
+    {
+     "name": "滲み",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 14,
+     "tell": "文字が床へ広がる",
+     "answer": "乾いた床へ"
+    }
+   ],
+   "idle": "書庫の墨が、読まれなかった文を読み返している",
+   "relations": [
+    {
+     "to": "noble",
+     "how": "恋文を呑まれた"
+    },
+    {
+     "to": "taxman",
+     "how": "帳面を呑まれた"
+    }
+   ],
+   "tide": "満ちると薄まって弱く、引くと濃くて速い",
+   "sound": "筆の走る音",
+   "weak": "写すのは最後の一手だけ。弱い手を見せれば弱くなる",
+   "drops": [
+    "濃墨",
+    "滲んだ頁"
+   ],
+   "common": false,
+   "native": "oto",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "bellowsman",
+   "name": "鞴男",
+   "regions": [
+    "kuro"
+   ],
+   "body": "giant",
+   "size": 4.2,
+   "silhouette": "腹が革の袋になって膨らみ縮む巨体",
+   "role": "域を張る手",
+   "asks": "風上を取れるか",
+   "attacks": [
+    {
+     "name": "熱風",
+     "type": "area",
+     "wind": 1.4,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 1.8,
+     "dmg": 30,
+     "tell": "腹が背丈より膨らむ",
+     "answer": "後ろか風上へ"
+    },
+    {
+     "name": "腹打ち",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "腹を抱えて反る",
+     "answer": "横"
+    }
+   ],
+   "idle": "炉の火を絶やさぬよう、眠りながら吹いている。火の無い炉にも吹く",
+   "relations": [
+    {
+     "to": "founder",
+     "how": "火を頼まれる"
+    },
+    {
+     "to": "tubeworm",
+     "how": "息を合わせる"
+    }
+   ],
+   "tide": "満ちると湯気になり、熱風が白い霧に変わる",
+   "sound": "吸う音が長く、吐く音が短い",
+   "weak": "吹き終わった腹は縫い目が開いて見える",
+   "drops": [
+    "鞴の革",
+    "縫い針"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "slagcrab",
+   "name": "鉱滓蟹",
+   "regions": [
+    "kuro"
+   ],
+   "body": "arthropod",
+   "size": 1.7,
+   "silhouette": "赤い罅の走る、黒い硝子の甲",
+   "role": "盾役",
+   "asks": "水のある所まで、連れて行けるか",
+   "attacks": [
+    {
+     "name": "焼け鋏",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 30,
+     "tell": "鋏の罅が明るくなる",
+     "answer": "明るい鋏と逆へ"
+    },
+    {
+     "name": "滓吹き",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 20,
+     "tell": "口の泡が赤い",
+     "answer": "横"
+    }
+   ],
+   "idle": "熱い滓を背に塗って殻を継ぐ。冷えると動けないので炉の周りを離れない",
+   "relations": [
+    {
+     "to": "slagblob",
+     "how": "背に塗る"
+    },
+    {
+     "to": "saltcrab",
+     "how": "遠い縁者"
+    }
+   ],
+   "tide": "満ちて濡れると甲が一斉に割れ、柔らかくなる",
+   "sound": "冷えて鳴る硝子の音",
+   "weak": "罅の明るい所は触れると焼ける。暗い所を斬る",
+   "drops": [
+    "鉱滓の甲",
+    "火入り鋏"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "sandfin",
+   "name": "砂鰭",
+   "regions": [
+    "kuro"
+   ],
+   "body": "serpent",
+   "size": 3.4,
+   "silhouette": "黒砂を割る、一枚の背びれ",
+   "role": "沈み手",
+   "asks": "背びれを、岩のある方へ誘えるか",
+   "attacks": [
+    {
+     "name": "砂上がり",
+     "type": "bite",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 34,
+     "tell": "背びれが一度沈む",
+     "answer": "沈んだ線の横へ"
+    },
+    {
+     "name": "尾砂",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.27,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 10,
+     "tell": "尾だけが立つ",
+     "answer": "目を庇い離れる"
+    }
+   ],
+   "idle": "風紋に沿って回り、足音の乱れた者を選ぶ",
+   "relations": [
+    {
+     "to": "ashghoul",
+     "how": "喰う"
+    },
+    {
+     "to": "tiderider",
+     "how": "馬を怖がる"
+    }
+   ],
+   "tide": "濡れた砂では泳げず、波打ち際で打ち上がる",
+   "sound": "砂の擦れる、絹の音",
+   "weak": "岩に当たると腹を見せて跳ねる",
+   "drops": [
+    "砂鰭",
+    "鮫革"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "emberbird",
+   "name": "熾鴉",
+   "regions": [
+    "kuro"
+   ],
+   "body": "winged",
+   "size": 1.4,
+   "silhouette": "羽の先だけ赤く光る、黒い鳥",
+   "role": "遠間手",
+   "asks": "落とした火種を、蹴り返せるか",
+   "attacks": [
+    {
+     "name": "火落とし",
+     "type": "shot",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.0,
+     "dmg": 20,
+     "tell": "嘴が光る",
+     "answer": "落ちる輪の外へ、または受けて返す"
+    },
+    {
+     "name": "掠め火",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.1,
+     "dmg": 18,
+     "tell": "翼が水平に固まる",
+     "answer": "伏せるように奥へ"
+    }
+   ],
+   "idle": "炉から熾を盗んで巣を温める。巣は火の無い塔の上",
+   "relations": [
+    {
+     "to": "cinderfly",
+     "how": "追われる"
+    },
+    {
+     "to": "founder",
+     "how": "熾を盗む"
+    }
+   ],
+   "tide": "満ちて湯気が立つと高く上がれない",
+   "sound": "羽の中で火が爆ぜる",
+   "weak": "濡れた羽の一羽は光らない。群れの中の弱い所",
+   "drops": [
+    "熾火の羽",
+    "巣の熾"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "hammerer",
+   "name": "鎚打ち",
+   "regions": [
+    "kuro"
+   ],
+   "body": "humanoid",
+   "size": 2.1,
+   "silhouette": "片腕だけ太い、鎚の影",
+   "role": "精鋭",
+   "asks": "三拍目の前に入れるか",
+   "attacks": [
+    {
+     "name": "三拍打ち",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 34,
+     "tell": "一、二と地を打ち拍を示す",
+     "answer": "三拍目の横から懐"
+    },
+    {
+     "name": "火花払い",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "鎚を炉に入れる",
+     "answer": "奥"
+    }
+   ],
+   "idle": "誰も注文していない鐘の舌を打ち続ける。拍が合うと少し笑う",
+   "relations": [
+    {
+     "to": "founder",
+     "how": "弟子"
+    },
+    {
+     "to": "bellowsman",
+     "how": "拍を貰う"
+    }
+   ],
+   "tide": "満ちると鎚が冷え、火花が出ない",
+   "sound": "鎚の三拍。二つ目が弱い",
+   "weak": "拍を外されると（受けられると）最初から打ち直す",
+   "drops": [
+    "鎚頭",
+    "打ちかけの舌"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "smithpair",
+   "name": "鋏の夫婦",
+   "regions": [
+    "kuro"
+   ],
+   "body": "twin",
+   "size": 2.0,
+   "silhouette": "一つの金床を挟んで繋がれた、二人の影",
+   "role": "縛り手",
+   "asks": "掴む方と打つ方、どちらを見るか",
+   "attacks": [
+    {
+     "name": "鋏掴み",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.3,
+     "dmg": 12,
+     "tell": "妻の鋏が開く",
+     "answer": "鋏の外側へ"
+    },
+    {
+     "name": "合い鎚",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.5,
+     "dmg": 40,
+     "tell": "掴めなくても夫が振る",
+     "answer": "金床の反対側"
+    }
+   ],
+   "idle": "二人で一つの輪を打っている。大きさが合わない",
+   "relations": [
+    {
+     "to": "hammerer",
+     "how": "息子だった"
+    },
+    {
+     "to": "smelterarms",
+     "how": "憎んでいる"
+    }
+   ],
+   "tide": "満ちると鎖が錆びて軋み、二人の間が縮む",
+   "sound": "掛け声が交互",
+   "weak": "二人の間の鎖。断つと夫は打つ物を失う",
+   "drops": [
+    "合わぬ指輪",
+    "火鋏"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "glasswing",
+   "name": "硝子蜻蛉",
+   "regions": [
+    "kuro"
+   ],
+   "body": "winged",
+   "size": 0.7,
+   "silhouette": "日を通して七色になる、四枚の刃",
+   "role": "爆ぜ手",
+   "asks": "空中で割るか、地で割るか",
+   "attacks": [
+    {
+     "name": "体当て割れ",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 22,
+     "tell": "羽音が高くなり止まる",
+     "answer": "引きつけて横へ"
+    },
+    {
+     "name": "羽刃",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 0.9,
+     "dmg": 16,
+     "tell": "四枚の羽が一枚に重なり光が一筋になる",
+     "answer": "光の線の下へ"
+    }
+   ],
+   "idle": "砂に落ちた雷の硝子から生まれる。一日だけ飛び、硝子に戻る",
+   "relations": [
+    {
+     "to": "obsidian",
+     "how": "羽を研がれる"
+    },
+    {
+     "to": "emberbird",
+     "how": "喰おうとして口を切る"
+    }
+   ],
+   "tide": "濡れると曇って見えやすくなる",
+   "sound": "硝子の縁を擦る音",
+   "weak": "日を背にすると見えず、日に向かうと光る",
+   "drops": [
+    "硝子の羽"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "ashghoul",
+   "name": "灰かぶり",
+   "regions": [
+    "kuro"
+   ],
+   "body": "humanoid",
+   "size": 1.7,
+   "silhouette": "灰の山に付いた、二つの息の穴",
+   "role": "待ち伏せ手",
+   "asks": "途切れた足跡に気づいたか",
+   "attacks": [
+    {
+     "name": "灰掴み",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "灰の山が一度膨らむ",
+     "answer": "離れる"
+    },
+    {
+     "name": "灰撒き",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 0.9,
+     "dmg": 6,
+     "tell": "両手に灰を掬う",
+     "answer": "横へ回り込む"
+    }
+   ],
+   "idle": "焼かれた自分の灰を探して、灰の山を替えて眠る",
+   "relations": [
+    {
+     "to": "sandfin",
+     "how": "喰われる"
+    },
+    {
+     "to": "kilnwalker",
+     "how": "灰を貰う"
+    }
+   ],
+   "tide": "満ちると灰が泥になり、立ったまま固まる",
+   "sound": "灰の中の咳",
+   "weak": "足跡は山の手前で消えている",
+   "drops": [
+    "熱い灰",
+    "焼け札"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "ironbull",
+   "name": "鋳込み牛",
+   "regions": [
+    "kuro"
+   ],
+   "body": "quadruped",
+   "size": 2.0,
+   "silhouette": "溶けた鉄を腹に入れた、継ぎ目の光る牛",
+   "role": "突き手",
+   "asks": "腹が冷える間を待てるか",
+   "attacks": [
+    {
+     "name": "突き上げ",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 38,
+     "tell": "継ぎ目が白く光る",
+     "answer": "横"
+    },
+    {
+     "name": "湯吐き",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "頭を下げ喉が赤い",
+     "answer": "尻側へ"
+    }
+   ],
+   "idle": "鋳型から出られず、型ごと歩いた。背に湯口が残っている",
+   "relations": [
+    {
+     "to": "founder",
+     "how": "作った"
+    },
+    {
+     "to": "cindergoat",
+     "how": "一緒に草を探す"
+    }
+   ],
+   "tide": "浅い水で湯気を上げ、足が遅くなる",
+   "sound": "腹の中で鉄が揺れる",
+   "weak": "三度突くと光が消え、継ぎ目が暗く脆い",
+   "drops": [
+    "鋳込みの角",
+    "湯口の栓"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "wheelrider",
+   "name": "車輪騎",
+   "regions": [
+    "kuro"
+   ],
+   "body": "rider",
+   "size": 3.0,
+   "silhouette": "一つの大きな鉄の輪の、中に立つ人",
+   "role": "狩り手",
+   "asks": "轍の内側に入れるか",
+   "attacks": [
+    {
+     "name": "輪走り",
+     "type": "thrust",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 36,
+     "tell": "輪が揺れて止まり、向きが決まる",
+     "answer": "輪の横"
+    },
+    {
+     "name": "輪倒し",
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
+     "tell": "乗り手が片側へ寄る",
+     "answer": "寄った側と逆"
+    }
+   ],
+   "idle": "鉱車の軌道が切れた所から先も走り続けている",
+   "relations": [
+    {
+     "to": "tiderider",
+     "how": "張り合う"
+    },
+    {
+     "to": "rigger",
+     "how": "縄で助ける"
+    }
+   ],
+   "tide": "濡れた砂に輪が沈み、止まると倒れる",
+   "sound": "鉄の輪の唸り。近いほど低い",
+   "weak": "輪は曲がる時に必ず倒れかける",
+   "drops": [
+    "輪の釘",
+    "乗り手の革帯"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "obsidian",
+   "name": "黒曜の刺客",
+   "regions": [
+    "kuro"
+   ],
+   "body": "humanoid",
+   "size": 1.8,
+   "silhouette": "地面と同じ黒の、縁だけ光る人",
+   "role": "狩り手",
+   "asks": "砂に映る火で、位置を読めるか",
+   "attacks": [
+    {
+     "name": "黒刃",
+     "type": "thrust",
+     "wind": 0.88,
+     "aim": 0.24,
+     "act": 0.12,
+     "rec": 1.0,
+     "dmg": 30,
+     "tell": "体の縁に炉の火が一筋走る",
+     "answer": "横"
+    },
+    {
+     "name": "二枚返し",
+     "type": "sweep",
+     "wind": 0.92,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 24,
+     "tell": "両腕が胸で交わる",
+     "answer": "奥"
+    }
+   ],
+   "idle": "鏡のように磨いた体に、自分の顔だけ映らない",
+   "relations": [
+    {
+     "to": "glasswing",
+     "how": "羽を刃にする"
+    },
+    {
+     "to": "sandfin",
+     "how": "足音で避け合う"
+    }
+   ],
+   "tide": "満ちて湯気が立つと曇り、丸見えになる",
+   "sound": "薄い硝子の足音",
+   "weak": "強く打つと欠け、欠けた所は光らない",
+   "drops": [
+    "黒曜の刃",
+    "磨き布"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "tubeworm",
+   "name": "熱水の管虫",
+   "regions": [
+    "kuro"
+   ],
+   "body": "rooted",
+   "size": 2.6,
+   "silhouette": "赤い房を出し入れする、白い管の束",
+   "role": "域を張る手",
+   "asks": "息を吸う間に通れるか",
+   "attacks": [
+    {
+     "name": "湯噴き",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 1.2,
+     "dmg": 24,
+     "tell": "房が一斉に引っ込む",
+     "answer": "引いた管から離れる"
+    },
+    {
+     "name": "房刺し",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 14,
+     "tell": "一本だけ房が細く尖る",
+     "answer": "横"
+    }
+   ],
+   "idle": "地の熱を吸って町の水を温めていた。今も浴場の跡に生える",
+   "relations": [
+    {
+     "to": "bellowsman",
+     "how": "息を合わせる"
+    },
+    {
+     "to": "cinderfly",
+     "how": "卵を守らせる"
+    }
+   ],
+   "tide": "満ちると房が長く伸び、届く範囲が倍",
+   "sound": "湯の沸く前の細かい音",
+   "weak": "房が出ている間だけ柔らかい",
+   "drops": [
+    "管虫の房",
+    "温石"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "cinderfly",
+   "name": "火の粉虫",
+   "regions": [
+    "kuro"
+   ],
+   "body": "swarm",
+   "size": 1.8,
+   "silhouette": "風に逆らって来る火の粉",
+   "role": "縛り手",
+   "asks": "転がって消すか、走って消すか",
+   "attacks": [
+    {
+     "name": "取り付き",
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 0.9,
+     "dmg": 6,
+     "tell": "火の粉が風と逆に流れる",
+     "answer": "前転で落とす"
+    },
+    {
+     "name": "火の輪",
+     "type": "ring",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.15,
+     "rec": 1.0,
+     "dmg": 10,
+     "tell": "火の粉が足もとで円く並ぶ",
+     "answer": "円の切れ目"
+    }
+   ],
+   "idle": "熾の冷える所に集まり、最後の熱を喰う",
+   "relations": [
+    {
+     "to": "emberbird",
+     "how": "追う"
+    },
+    {
+     "to": "ashghoul",
+     "how": "灰に潜る"
+    }
+   ],
+   "tide": "水で消える。湯気で道に迷う",
+   "sound": "細かく爆ぜる音",
+   "weak": "暗い所では一匹ずつ見える。中心が青い",
+   "drops": [
+    "火虫の翅"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "slagblob",
+   "name": "湯垢",
+   "regions": [
+    "kuro"
+   ],
+   "body": "blob",
+   "size": 1.5,
+   "silhouette": "黒い皮の割れ目が赤い、流れる塊",
+   "role": "分かれ手",
+   "asks": "斬るほど増えるものを、どう止めるか",
+   "attacks": [
+    {
+     "name": "伸び打ち",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 24,
+     "tell": "片側の皮が割れて赤い",
+     "answer": "割れた側と逆"
+    },
+    {
+     "name": "溜まり",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 18,
+     "tell": "平たく沈む",
+     "answer": "周りの黒い所へ"
+    }
+   ],
+   "idle": "炉から捨てられた滓が、炉へ戻ろうとする",
+   "relations": [
+    {
+     "to": "slagcrab",
+     "how": "背に塗られる"
+    },
+    {
+     "to": "ironbull",
+     "how": "腹に入りたがる"
+    }
+   ],
+   "tide": "水に落とすと固まって動かない石になる",
+   "sound": "粘る音と、皮の割れる音",
+   "weak": "冷えて黒い時は斬っても分かれない",
+   "drops": [
+    "湯垢の玉",
+    "冷え滓"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "rigger",
+   "name": "縄渡り",
+   "regions": [
+    "kuro"
+   ],
+   "body": "humanoid",
+   "size": 1.7,
+   "silhouette": "鎖と縄の上を、逆さに走る影",
+   "role": "遠間手",
+   "asks": "縄を切るか、登るか",
+   "attacks": [
+    {
+     "name": "鉤投げ",
+     "type": "shot",
+     "wind": 1.05,
+     "aim": 0.27,
+     "act": 0.12,
+     "rec": 1.0,
+     "dmg": 20,
+     "tell": "縄が一度たわむ",
+     "answer": "たわみの横"
+    },
+    {
+     "name": "振り降り",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 28,
+     "tell": "縄の端を腰に巻く",
+     "answer": "振り子の外へ"
+    }
+   ],
+   "idle": "落ちた仲間の分も命綱を張る。どの縄がどの名か憶えている",
+   "relations": [
+    {
+     "to": "wheelrider",
+     "how": "引き上げる"
+    },
+    {
+     "to": "cranespider",
+     "how": "縄を奪われた"
+    }
+   ],
+   "tide": "風の強い時は降りて縄にしがみつく",
+   "sound": "縄の撓り、滑車の空回り",
+   "weak": "縄を斬ると、その縄に掛かった者が全部落ちる",
+   "drops": [
+    "命綱",
+    "滑車"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "smelterarms",
+   "name": "多腕の鋳物師",
+   "regions": [
+    "kuro"
+   ],
+   "body": "manyarm",
+   "size": 2.6,
+   "silhouette": "胴の周りに道具を持った六本の腕",
+   "role": "精鋭",
+   "asks": "どの腕が空いたか、数えられるか",
+   "attacks": [
+    {
+     "name": "杓払い",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 28,
+     "tell": "杓が炉へ入る",
+     "answer": "杓の腕と逆"
+    },
+    {
+     "name": "三つ道具",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.5,
+     "dmg": 34,
+     "tell": "右の三本が順に上がる",
+     "answer": "左の空いた側"
+    },
+    {
+     "name": "鋳掛け",
+     "type": "call",
+     "wind": 1.6,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 1.4,
+     "dmg": 0,
+     "tell": "二本の腕が自分の傷へ",
+     "answer": "塞ぐ前に打つ"
+    }
+   ],
+   "idle": "自分の腕を鋳て付け足した。どれが元の腕か忘れた",
+   "relations": [
+    {
+     "to": "smithpair",
+     "how": "憎まれている"
+    },
+    {
+     "to": "founder",
+     "how": "師"
+    }
+   ],
+   "tide": "満ちると継ぎ目が錆び、腕が一本ずつ動かなくなる",
+   "sound": "六つの道具の音が順に",
+   "weak": "道具を打ち落とすと、その腕は空のまま振る",
+   "drops": [
+    "鋳た腕",
+    "柄の長い杓"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "kilnwalker",
+   "name": "窯歩き",
+   "regions": [
+    "kuro"
+   ],
+   "body": "arthropod",
+   "size": 3.4,
+   "silhouette": "煉瓦の窯に、焼けた木の脚が六本",
+   "role": "産み手",
+   "asks": "窯の口を、閉じられるか",
+   "attacks": [
+    {
+     "name": "焼き出し",
+     "type": "call",
+     "wind": 2.0,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 1.6,
+     "dmg": 0,
+     "tell": "口の扉が開き火が白い",
+     "answer": "口へ打ち込んで閉じる"
+    },
+    {
+     "name": "踏み焼き",
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 30,
+     "tell": "片側の脚が揃って上がる",
+     "answer": "口の側"
+    }
+   ],
+   "idle": "骨を焼く窯だった。焼く物が無いと自分の脚を焚く",
+   "relations": [
+    {
+     "to": "ashghoul",
+     "how": "灰をやる"
+    },
+    {
+     "to": "slagblob",
+     "how": "生む"
+    }
+   ],
+   "tide": "満ちると火が消え、口から黒い水を吐く",
+   "sound": "薪の爆ぜ、煉瓦の擦れ",
+   "weak": "扉の閂が外にある",
+   "drops": [
+    "窯の閂",
+    "焼け煉瓦"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "cindergoat",
+   "name": "断崖山羊",
+   "regions": [
+    "kuro"
+   ],
+   "body": "quadruped",
+   "size": 1.4,
+   "silhouette": "崖の縁にだけいる、煤けた角",
+   "role": "落とし手",
+   "asks": "崖を背にせず戦えるか",
+   "attacks": [
+    {
+     "name": "角押し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 14,
+     "tell": "後ろ脚で立つ",
+     "answer": "崖と平行に転がる"
+    },
+    {
+     "name": "蹴落とし",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.14,
+     "rec": 1.0,
+     "dmg": 18,
+     "tell": "尻を崖の側へ回す",
+     "answer": "内側へ"
+    }
+   ],
+   "idle": "塩を求めて火口の壁を舐める。足場の選び方は道の手本になる",
+   "relations": [
+    {
+     "to": "ironbull",
+     "how": "寄り添う"
+    },
+    {
+     "to": "emberbird",
+     "how": "巣を踏む"
+    }
+   ],
+   "tide": "満ちても崖の上で、下を見ている",
+   "sound": "小石の落ちる音が先に来る",
+   "weak": "平らな所では足がもつれる",
+   "drops": [
+    "山羊の角",
+    "煤けた毛"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "founder",
+   "name": "炉守の親方",
+   "regions": [
+    "kuro"
+   ],
+   "body": "humanoid",
+   "size": 2.3,
+   "silhouette": "前掛けと面の、樽のような影",
+   "role": "術師",
+   "asks": "炉の口がどちらを向くか、先に読めるか",
+   "attacks": [
+    {
+     "name": "湯流し",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 28,
+     "tell": "炉の口の鎖を引く",
+     "answer": "鋳道の外へ"
+    },
+    {
+     "name": "火掻き",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "火掻き棒の先が赤い",
+     "answer": "奥"
+    }
+   ],
+   "idle": "注ぐ型が無いのに湯を沸かす。最後の鐘の型は割れている",
+   "relations": [
+    {
+     "to": "hammerer",
+     "how": "弟子"
+    },
+    {
+     "to": "ironbull",
+     "how": "作った"
+    },
+    {
+     "to": "bellowsman",
+     "how": "風を頼む"
+    }
+   ],
+   "tide": "満ちて鋳道に水が入ると、流した湯が跳ね返る",
+   "sound": "鎖を引く音、湯の流れる低い音",
+   "weak": "鋳道の栓を抜くと、湯は親方の方へ流れる",
+   "drops": [
+    "親方の面",
+    "鐘の型の欠片"
+   ],
+   "common": false,
+   "native": "kuro",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "gulper",
+   "name": "吊り顎",
+   "regions": [
+    "sake"
+   ],
+   "body": "serpent",
+   "size": 4.6,
+   "silhouette": "岩の穴に見える、内側の白い口",
+   "role": "待ち伏せ手",
+   "asks": "穴の縁の唾を見たか",
+   "attacks": [
+    {
+     "name": "呑み込み",
+     "type": "bite",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 40,
+     "tell": "穴の縁が濡れて光る",
+     "answer": "穴の正面を外す"
+    },
+    {
+     "name": "尾の灯",
+     "type": "area",
+     "wind": 1.0,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 0,
+     "tell": "遠くで尾が灯る",
+     "answer": "灯へ行かない"
+    }
+   ],
+   "idle": "口を開けて何年も待つ。口の中で別の生き物が巣を作っている",
+   "relations": [
+    {
+     "to": "krill",
+     "how": "口に棲まれる"
+    },
+    {
+     "to": "drifter",
+     "how": "呑む"
+    }
+   ],
+   "tide": "引いて乾くと口が閉じられず、舌を出して喘ぐ",
+   "sound": "風の無い所で鳴る、穴の風音",
+   "weak": "呑んだ後、腹の膨らみが中から光る",
+   "drops": [
+    "吊り顎の歯",
+    "腹の灯"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "handcrawler",
+   "name": "手繰り",
+   "regions": [
+    "sake"
+   ],
+   "body": "manyarm",
+   "size": 2.2,
+   "silhouette": "脚が無く、六本の腕で壁を歩く胴",
+   "role": "狩り手",
+   "asks": "壁と床、どちらから来るか見失わずにいられるか",
+   "attacks": [
+    {
+     "name": "跳び掴み",
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 30,
+     "tell": "後ろの四本が壁に張りつく",
+     "answer": "真下をくぐる"
+    },
+    {
+     "name": "二手打ち",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 26,
+     "tell": "前の二本が頭より上へ",
+     "answer": "横"
+    },
+    {
+     "name": "這い薙ぎ",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.2,
+     "rec": 1.1,
+     "dmg": 24,
+     "tell": "体を低く捻る",
+     "answer": "奥"
+    }
+   ],
+   "idle": "裂け目へ落ちた者を引き上げようと、腕を足してきた。引き上げる力加減を忘れた",
+   "relations": [
+    {
+     "to": "ropepair",
+     "how": "綱を手繰る"
+    },
+    {
+     "to": "bonesnake",
+     "how": "背骨を貸す"
+    }
+   ],
+   "tide": "満ちると壁の上の方へ集まり、引くと底へ降りる",
+   "sound": "掌が岩を叩く、数の合わない拍",
+   "weak": "腕の付け根の縫い目。片側を二本断つと傾く",
+   "drops": [
+    "継いだ腕",
+    "縫い糸"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "bonesnake",
+   "name": "骨継ぎ蛇",
+   "regions": [
+    "sake"
+   ],
+   "body": "serpent",
+   "size": 6.0,
+   "silhouette": "人と魚の背骨を継いだ、頭蓋の付いた列",
+   "role": "分かれ手",
+   "asks": "継ぎ目がどこか、憶えているか",
+   "attacks": [
+    {
+     "name": "頭蓋噛み",
+     "type": "bite",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 28,
+     "tell": "鎌首の節が一つずつ鳴る",
+     "answer": "横"
+    },
+    {
+     "name": "骨輪",
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "輪が地を囲む",
+     "answer": "継ぎ目の隙間へ"
+    },
+    {
+     "name": "散り骨",
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 18,
+     "tell": "全身の節が浮く",
+     "answer": "骨の無い所へ"
+    }
+   ],
+   "idle": "裂け目の底で、合う骨を探して長くなる。違う骨は返しに行く",
+   "relations": [
+    {
+     "to": "handcrawler",
+     "how": "背骨を借りられる"
+    },
+    {
+     "to": "boneflower",
+     "how": "花を付けられる"
+    }
+   ],
+   "tide": "満ちると水で節が離れ、ばらばらに流れて別の所で組み直す",
+   "sound": "節の鳴る乾いた列",
+   "weak": "魚の骨と人の骨の境目で切れる",
+   "drops": [
+    "蛇の頭蓋",
+    "合わぬ椎骨"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "belljelly",
+   "name": "鐘水母",
+   "regions": [
+    "sake"
+   ],
+   "body": "blob",
+   "size": 2.8,
+   "silhouette": "宙に浮く、鐘の形の光",
+   "role": "域を張る手",
+   "asks": "上がる拍と沈む拍の、下を抜けられるか",
+   "attacks": [
+    {
+     "name": "触手垂らし",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 1.1,
+     "dmg": 20,
+     "tell": "傘が縮んで触手が伸び切る",
+     "answer": "傘が沈む前に抜ける"
+    },
+    {
+     "name": "痺れ輪",
+     "type": "ring",
+     "wind": 1.15,
+     "aim": 0.3,
+     "act": 0.15,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "縁が順に光る",
+     "answer": "転がって輪を抜ける"
+    }
+   ],
+   "idle": "鐘の音に合わせて開く。誰も鳴らさなくなってからは、自分の拍で開く",
+   "relations": [
+    {
+     "to": "krill",
+     "how": "中で光らせる"
+    },
+    {
+     "to": "bellback",
+     "how": "遠い鐘に返事"
+    }
+   ],
+   "tide": "霧と満ち潮で高く浮き、引くと底に落ちて萎む",
+   "sound": "水の中の鐘に似た一打",
+   "weak": "光が消えた傘は、ただの水",
+   "drops": [
+    "水母の傘",
+    "痺れ糸"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "boneflower",
+   "name": "骨花",
+   "regions": [
+    "sake"
+   ],
+   "body": "rooted",
+   "size": 1.6,
+   "silhouette": "大きな骨から咲いた、赤い羽の花",
+   "role": "爆ぜ手",
+   "asks": "踏む前に、骨の花を数えたか",
+   "attacks": [
+    {
+     "name": "散り針",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.0,
+     "dmg": 18,
+     "tell": "花が一斉に閉じる",
+     "answer": "閉じた花から離れる"
+    },
+    {
+     "name": "根の骨突き",
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.27,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "骨の先の砂が盛り上がる",
+     "answer": "盛り上がりの横"
+    }
+   ],
+   "idle": "沈んだ鯨と巨人の骨を、百年かけて食べて花にする",
+   "relations": [
+    {
+     "to": "bonesnake",
+     "how": "花を付ける"
+    },
+    {
+     "to": "tickroller",
+     "how": "喰われる"
+    }
+   ],
+   "tide": "満ちると開き、引くと閉じて固い",
+   "sound": "花の閉じる小さな音の連なり",
+   "weak": "骨の方を割ると、花は一度に枯れる",
+   "drops": [
+    "骨花の根",
+    "赤い羽"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "chamberknight",
+   "name": "鎧鸚鵡",
+   "regions": [
+    "sake"
+   ],
+   "body": "manyarm",
+   "size": 2.3,
+   "silhouette": "縞の大きな巻き殻から、数十の腕",
+   "role": "盾役",
+   "asks": "殻へ引っ込む前に、目を狙えるか",
+   "attacks": [
+    {
+     "name": "束ね突き",
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 28,
+     "tell": "腕が一本に縒れる",
+     "answer": "横"
+    },
+    {
+     "name": "殻回し",
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 30,
+     "tell": "殻が片側へ傾く",
+     "answer": "傾いた側"
+    }
+   ],
+   "idle": "殻の部屋に、拾った物を一つずつ仕舞う。満ちた部屋の数だけ生きた",
+   "relations": [
+    {
+     "to": "chestcrab",
+     "how": "仕舞った物を盗む"
+    },
+    {
+     "to": "divingman",
+     "how": "憧れている"
+    }
+   ],
+   "tide": "満ちると浮いて後ろ向きに速く逃げる",
+   "sound": "水を吐いて動く、短い噴き音",
+   "weak": "大きな目。引っ込むと視界が無い",
+   "drops": [
+    "殻の隔壁",
+    "仕舞われた物"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "tickroller",
+   "name": "大具足",
+   "regions": [
+    "sake"
+   ],
+   "body": "arthropod",
+   "size": 1.5,
+   "silhouette": "丸まると岩、開くと十四の脚",
+   "role": "塞ぎ手",
+   "asks": "丸まった背を、低い方へ転がせるか",
+   "attacks": [
+    {
+     "name": "転がり",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 30,
+     "tell": "丸まって一度後ろへ揺れる",
+     "answer": "線の横"
+    },
+    {
+     "name": "のし掛かり",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 24,
+     "tell": "前半身が立つ",
+     "answer": "腹へ一太刀"
+    }
+   ],
+   "idle": "落ちて来る物を何でも食べ、裂け目の底を平らにする",
+   "relations": [
+    {
+     "to": "boneflower",
+     "how": "喰う"
+    },
+    {
+     "to": "funamushi",
+     "how": "小さな親戚"
+    },
+    {
+     "to": "kneeler",
+     "how": "垢を食べる"
+    }
+   ],
+   "tide": "満ちると一斉に底を歩き、引くと岩の下で重なる",
+   "sound": "板の重なる音",
+   "weak": "開いた腹側は紙のよう",
+   "drops": [
+    "具足の板",
+    "底の泥"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "divingman",
+   "name": "潜水鐘の男",
+   "regions": [
+    "sake"
+   ],
+   "body": "humanoid",
+   "size": 2.4,
+   "silhouette": "丸い硝子の兜と、上へ伸びる一本の管",
+   "role": "盾役",
+   "asks": "鎧でなく、息の管を断てるか",
+   "attacks": [
+    {
+     "name": "鉛靴",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 34,
+     "tell": "片足を重く持ち上げる",
+     "answer": "横"
+    },
+    {
+     "name": "鋸",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "鋸を引く構え",
+     "answer": "奥"
+    }
+   ],
+   "idle": "上に誰もいない管から息を吸う。合図の綱を引いて、返事を待つ",
+   "relations": [
+    {
+     "to": "chamberknight",
+     "how": "見つめられる"
+    },
+    {
+     "to": "gulper",
+     "how": "一度呑まれた"
+    }
+   ],
+   "tide": "満ちた水の中では普通に歩ける。引くと靴が重い",
+   "sound": "兜の中の息、吸って三つ、吐いて三つ",
+   "weak": "背の管。断つと三十数える間に膝をつく",
+   "drops": [
+    "硝子の兜",
+    "合図の綱"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "echoray",
+   "name": "谺鱏",
+   "regions": [
+    "sake"
+   ],
+   "body": "winged",
+   "size": 3.2,
+   "silhouette": "岩壁に貼りついた、耳だけの布",
+   "role": "遠間手",
+   "asks": "鳴いてから返るまでの間に動けるか",
+   "attacks": [
+    {
+     "name": "谺打ち",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.15,
+     "rec": 1.2,
+     "dmg": 26,
+     "tell": "一声鳴く",
+     "answer": "声の返る場所を避ける"
+    },
+    {
+     "name": "滑り尾",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.18,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "壁から剥がれ片翼が下がる",
+     "answer": "上がった翼の側"
+    }
+   ],
+   "idle": "暗い谷を声で測り、形の変わった所へ集まる",
+   "relations": [
+    {
+     "to": "bellback",
+     "how": "鐘を嫌う"
+    },
+    {
+     "to": "krill",
+     "how": "喰う"
+    }
+   ],
+   "tide": "満ちると水の中では鳴けず、体当たりだけになる",
+   "sound": "一声、間、もう一声",
+   "weak": "広い所では谺が返らず、撃てない",
+   "drops": [
+    "鱏の耳布",
+    "鳴き骨"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "chestcrab",
+   "name": "櫃宿り",
+   "regions": [
+    "sake"
+   ],
+   "body": "arthropod",
+   "size": 1.1,
+   "silhouette": "波打ち際の、綺麗すぎる宝箱",
+   "role": "奪い手",
+   "asks": "箱の下の砂は、掃かれているか",
+   "attacks": [
+    {
+     "name": "蓋噛み",
+     "type": "bite",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 28,
+     "tell": "蓋の隙間に鋏の先",
+     "answer": "離れる"
+    },
+    {
+     "name": "持ち逃げ",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.0,
+     "dmg": 6,
+     "tell": "箱が一歩だけ動く",
+     "answer": "前を塞ぐ"
+    }
+   ],
+   "idle": "本当に大切な物を守っている。盗まれないように自分が箱になった",
+   "relations": [
+    {
+     "to": "chamberknight",
+     "how": "盗まれる"
+    },
+    {
+     "to": "crabhelm",
+     "how": "憧れる"
+    }
+   ],
+   "tide": "満ちると流されて場所が変わる",
+   "sound": "蝶番の軋みに似た脚の音",
+   "weak": "裏の砂に脚の掃いた跡",
+   "drops": [
+    "箱の中身（本物の宝）"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "cliffeater",
+   "name": "梯子喰い",
+   "regions": [
+    "sake"
+   ],
+   "body": "quadruped",
+   "size": 2.0,
+   "silhouette": "壁に貼りついた、指の広い平たい獣",
+   "role": "落とし手",
+   "asks": "手すりの向こうの手に気づいたか",
+   "attacks": [
+    {
+     "name": "引き落とし",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 12,
+     "tell": "縁に指が四本掛かる",
+     "answer": "縁から二歩離れる"
+    },
+    {
+     "name": "舌鞭",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.12,
+     "rec": 1.0,
+     "dmg": 20,
+     "tell": "喉が膨れる",
+     "answer": "横"
+    }
+   ],
+   "idle": "梯子の横木を喰う。人が触った木は塩の味がする",
+   "relations": [
+    {
+     "to": "rigger",
+     "how": "嫌われる"
+    },
+    {
+     "to": "handcrawler",
+     "how": "壁を分ける"
+    }
+   ],
+   "tide": "湿るほどよく貼りつき、乾くと落ちる",
+   "sound": "吸い付く足の音",
+   "weak": "落とすと背から落ち、三秒起きられない",
+   "drops": [
+    "吸い付く指皮",
+    "齧られた横木"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "coralknight",
+   "name": "珊瑚鎧",
+   "regions": [
+    "sake"
+   ],
+   "body": "humanoid",
+   "size": 2.2,
+   "silhouette": "片側だけ枝の伸びた、左右の合わない騎士",
+   "role": "精鋭",
+   "asks": "育ち切る前に倒せるか",
+   "attacks": [
+    {
+     "name": "枝打ち",
+     "type": "strike",
+     "wind": 0.98,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 32,
+     "tell": "枝の腕を引きずって上げる",
+     "answer": "細い側へ"
+    },
+    {
+     "name": "砕け枝",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 20,
+     "tell": "枝の先が白くなる",
+     "answer": "枝の落ちる所を外す"
+    }
+   ],
+   "idle": "動かなかった分だけ珊瑚が育つ。動くために、戦う相手を探している",
+   "relations": [
+    {
+     "to": "knight",
+     "how": "同じ紋章"
+    },
+    {
+     "to": "tickroller",
+     "how": "枝を齧られる"
+    }
+   ],
+   "tide": "満ちると目の前で枝が育ち、引くと白く脆い",
+   "sound": "歩くたび枝が擦れて鳴る",
+   "weak": "白くなった枝は一撃で折れる",
+   "drops": [
+    "珊瑚の枝",
+    "古い紋章"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "krill",
+   "name": "燐海老",
+   "regions": [
+    "sake"
+   ],
+   "body": "swarm",
+   "size": 2.2,
+   "silhouette": "暗がりを来る、青い点の雲",
+   "role": "支え手",
+   "asks": "光を連れたまま、暗がりへ行くか",
+   "attacks": [
+    {
+     "name": "まとい付き",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 0.8,
+     "dmg": 4,
+     "tell": "点が輪になる",
+     "answer": "暗い水へ入る"
+    },
+    {
+     "name": "灯の呼び声",
+     "type": "call",
+     "wind": 1.8,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 0.9,
+     "dmg": 0,
+     "tell": "点の拍が速くなり一斉に白む",
+     "answer": "暗い水へ入って消す"
+    }
+   ],
+   "idle": "食べた者の周りで光る。光は、もっと大きな者を呼ぶ",
+   "relations": [
+    {
+     "to": "echoray",
+     "how": "喰われる"
+    },
+    {
+     "to": "belljelly",
+     "how": "中で光る"
+    },
+    {
+     "to": "gulper",
+     "how": "口に棲む"
+    }
+   ],
+   "tide": "満ちると谷中が青く、引くと水溜まりに固まる",
+   "sound": "無い。光の拍だけが揃う",
+   "weak": "纏われると、暗い所で敵に見つかる。逆に囮にもなる",
+   "drops": [
+    "燐の殻"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "kneeler",
+   "name": "沈み巨人",
+   "regions": [
+    "sake"
+   ],
+   "body": "giant",
+   "size": 9.0,
+   "silhouette": "崖の縁に掛かった、家ほどの指",
+   "role": "番人",
+   "asks": "指を斬って、落とせるか",
+   "attacks": [
+    {
+     "name": "掌落とし",
+     "type": "strike",
+     "wind": 1.4,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 2.1,
+     "dmg": 44,
+     "tell": "掌の影が濃くなる",
+     "answer": "指の間へ"
+    },
+    {
+     "name": "指払い",
+     "type": "sweep",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "小指が先に浮く",
+     "answer": "親指の側"
+    }
+   ],
+   "idle": "裂け目から出ようと登り、鐘が鳴るたび一段落ちる",
+   "relations": [
+    {
+     "to": "tickroller",
+     "how": "垢を食べさせる"
+    },
+    {
+     "to": "boneflower",
+     "how": "片足に咲かせている"
+    }
+   ],
+   "tide": "満ちると胸まで上がり、引くと指だけ届く",
+   "sound": "岩の崩れる音と、遠い息",
+   "weak": "指の付け根に、人の打った鉄の楔",
+   "drops": [
+    "巨人の爪",
+    "鉄の楔"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "ropepair",
+   "name": "命綱の二人",
+   "regions": [
+    "sake"
+   ],
+   "body": "twin",
+   "size": 1.8,
+   "silhouette": "一本の綱の、上と下にいる二人",
+   "role": "運び手",
+   "asks": "綱の、どちら側を斬るか",
+   "attacks": [
+    {
+     "name": "振り子蹴り",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 28,
+     "tell": "上の者が身を引く",
+     "answer": "振れる線の横"
+    },
+    {
+     "name": "引き合い",
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 18,
+     "tell": "綱が輪になって床に落ちる",
+     "answer": "輪の外"
+    }
+   ],
+   "idle": "探し物を降ろし、引き上げる。もう何を探しているか、二人とも言わない",
+   "relations": [
+    {
+     "to": "handcrawler",
+     "how": "綱を手繰られる"
+    },
+    {
+     "to": "divingman",
+     "how": "空の管を守る"
+    }
+   ],
+   "tide": "満ちると下の者が沈み、上の者が必死になる",
+   "sound": "短い口笛の合図",
+   "weak": "綱を斬ると下の者は落ちるが、上の者は怒る",
+   "drops": [
+    "命綱",
+    "合図の笛"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "crabrider",
+   "name": "蟹騎",
+   "regions": [
+    "sake"
+   ],
+   "body": "rider",
+   "size": 3.1,
+   "silhouette": "横走りの蟹の背に立つ、銛の人",
+   "role": "届かせ手",
+   "asks": "乗り手を降ろす前に、脚を減らせるか",
+   "attacks": [
+    {
+     "name": "銛投げ",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.12,
+     "rec": 1.1,
+     "dmg": 24,
+     "tell": "立って銛を耳の横へ",
+     "answer": "横走りと逆へ"
+    },
+    {
+     "name": "鋏挟み",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.3,
+     "dmg": 28,
+     "tell": "蟹が正面を向く",
+     "answer": "脚の側へ"
+    }
+   ],
+   "idle": "卵を抱いた蟹を、谷の上から下へ運ぶ役",
+   "relations": [
+    {
+     "to": "saltcrab",
+     "how": "子を預かる"
+    },
+    {
+     "to": "drifter",
+     "how": "追う"
+    }
+   ],
+   "tide": "満ちると水の底を歩いて来て、上からは見えない",
+   "sound": "八本の脚と、一つの口笛",
+   "weak": "蟹は正面へは走れない",
+   "drops": [
+    "蟹の鐙",
+    "銛縄"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "anemone",
+   "name": "磯巾着の口",
+   "regions": [
+    "sake"
+   ],
+   "body": "rooted",
+   "size": 2.2,
+   "silhouette": "岩に咲いた、色の濃い輪",
+   "role": "掴み手",
+   "asks": "呑まれている物が見えたか",
+   "attacks": [
+    {
+     "name": "引き込み",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.27,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 24,
+     "tell": "触手が外へ寝る",
+     "answer": "輪の外へ"
+    },
+    {
+     "name": "吐き戻し",
+     "type": "shot",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 22,
+     "tell": "中心が膨れる",
+     "answer": "横"
+    }
+   ],
+   "idle": "呑んだ物を三日で返す。返された物だけで暮らす者がいる",
+   "relations": [
+    {
+     "to": "chestcrab",
+     "how": "返された物を拾う"
+    },
+    {
+     "to": "krill",
+     "how": "呑む"
+    }
+   ],
+   "tide": "満ちると開き、引くと閉じた石になる",
+   "sound": "濡れた口の閉じる音",
+   "weak": "中心に物が見える間は、呑む力が無い",
+   "drops": [
+    "触手の毒",
+    "返された物"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "drifter",
+   "name": "宙鮫",
+   "regions": [
+    "sake"
+   ],
+   "body": "serpent",
+   "size": 3.8,
+   "silhouette": "霧の中を泳ぐ、背びれの無い鮫",
+   "role": "狩り手",
+   "asks": "傷を負ったまま、霧へ入るか",
+   "attacks": [
+    {
+     "name": "回り噛み",
+     "type": "bite",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 34,
+     "tell": "輪を描いて一度だけ霧へ消える",
+     "answer": "消えた側へ向く"
+    },
+    {
+     "name": "頭突き",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 24,
+     "tell": "顎を閉じて真っ直ぐ",
+     "answer": "横"
+    }
+   ],
+   "idle": "谷に溜まる重い霧を、海だと思っている",
+   "relations": [
+    {
+     "to": "gulper",
+     "how": "呑まれる"
+    },
+    {
+     "to": "crabrider",
+     "how": "追われる"
+    }
+   ],
+   "tide": "満ちると本物の水へ戻り、二倍速い。引くと霧の底で眠る",
+   "sound": "鼻先で霧の割れる音",
+   "weak": "止まると沈む。壁へ誘うと落ちて喘ぐ",
+   "drops": [
+    "宙鮫の歯",
+    "霧袋"
+   ],
+   "common": false,
+   "native": "sake",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "icehusk",
+   "name": "氷殻",
+   "regions": [
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 1.9,
+   "silhouette": "氷の塊の中の、立ったままの人",
+   "role": "待ち伏せ手",
+   "asks": "どの氷に、息の穴があるか",
+   "attacks": [
+    {
+     "name": "殻割り打ち",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 28,
+     "tell": "氷に白い筋が走る",
+     "answer": "離れる"
+    },
+    {
+     "name": "氷腕",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.23,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 24,
+     "tell": "重い方の腕が引かれる",
+     "answer": "奥"
+    }
+   ],
+   "idle": "出港の列のまま凍った。順番が来るまで動かない",
+   "relations": [
+    {
+     "to": "widow",
+     "how": "名を呼ばれた事がある"
+    },
+    {
+     "to": "frostflea",
+     "how": "氷に穴を開けられる"
+    }
+   ],
+   "tide": "満ちると海の塩で薄くなり、早く起きる",
+   "sound": "氷の内側から叩く音",
+   "weak": "息の穴の周りだけ薄い",
+   "drops": [
+    "氷の芯",
+    "乗船札"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "frostwolf",
+   "name": "霜狼",
+   "regions": [
+    "shimo"
+   ],
+   "body": "quadruped",
+   "size": 1.3,
+   "silhouette": "雪煙の中の、五つの低い影",
+   "role": "狩り手",
+   "asks": "鳴き返しの数を、数えたか",
+   "attacks": [
+    {
+     "name": "組み噛み",
+     "type": "bite",
+     "wind": 0.85,
+     "aim": 0.23,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 22,
+     "tell": "一頭が正面で止まり、別の一頭が吠える",
+     "answer": "吠えた側へ向く"
+    },
+    {
+     "name": "跳び越し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 26,
+     "tell": "腰が落ちる",
+     "answer": "下をくぐる"
+    }
+   ],
+   "idle": "船の犬だった。主人の船室へ帰り、扉の前で一晩伏せる",
+   "relations": [
+    {
+     "to": "hound",
+     "how": "返事をしない"
+    },
+    {
+     "to": "harpooner",
+     "how": "橇を引いた"
+    }
+   ],
+   "tide": "満ちて氷が割れると渡って来られない",
+   "sound": "遠吠え一つと、返事の数",
+   "weak": "声を出さない一頭が頭",
+   "drops": [
+    "狼の毛皮",
+    "古い首札"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "prow",
+   "name": "船首像",
+   "regions": [
+    "shimo"
+   ],
+   "body": "giant",
+   "size": 7.0,
+   "silhouette": "船の先に付いていた女が、船の脚で立つ",
+   "role": "番人",
+   "asks": "胸の高さまで、登れるか",
+   "attacks": [
+    {
+     "name": "腕落とし",
+     "type": "strike",
+     "wind": 1.35,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 2.1,
+     "dmg": 42,
+     "tell": "木目が鳴り腕が上がる",
+     "answer": "足もとの氷柱へ"
+    },
+    {
+     "name": "船腹当て",
+     "type": "thrust",
+     "wind": 1.25,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.8,
+     "dmg": 36,
+     "tell": "胸を反らせ帆が膨らむ",
+     "answer": "竜骨の横"
+    },
+    {
+     "name": "祈り",
+     "type": "call",
+     "wind": 2.0,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 1.8,
+     "dmg": 0,
+     "tell": "両手を合わせ雪が止む",
+     "answer": "登る"
+    }
+   ],
+   "idle": "凍った船団の先頭で、向きだけを守っている",
+   "relations": [
+    {
+     "to": "captain",
+     "how": "命令を待つ"
+    },
+    {
+     "to": "owl",
+     "how": "肩に止まらせる"
+    }
+   ],
+   "tide": "満ちると割れた氷の上を滑って来る",
+   "sound": "帆柱の軋み、木の歌声",
+   "weak": "胸に、船大工の刻んだ名。刃が入る唯一の木地",
+   "drops": [
+    "船首の像片",
+    "船大工の鑿"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "iciclebat",
+   "name": "氷柱蝙蝠",
+   "regions": [
+    "shimo"
+   ],
+   "body": "winged",
+   "size": 0.8,
+   "silhouette": "天井の氷柱の、根もとの曲がった列",
+   "role": "待ち伏せ手",
+   "asks": "足音の強さを、落とせるか",
+   "attacks": [
+    {
+     "name": "落ち刺し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 22,
+     "tell": "氷柱の先から雫が止まる",
+     "answer": "足を止めず歩く"
+    },
+    {
+     "name": "群れ舞い",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 0.9,
+     "dmg": 10,
+     "tell": "一斉に羽が開く",
+     "answer": "壁際へ"
+    }
+   ],
+   "idle": "春を待って眠る。大きな音は春の雪崩に似ている",
+   "relations": [
+    {
+     "to": "owl",
+     "how": "喰われる"
+    },
+    {
+     "to": "icehusk",
+     "how": "天井を借りる"
+    }
+   ],
+   "tide": "満ちて温まると眠りが浅い",
+   "sound": "氷の鳴る高い音",
+   "weak": "歩けば起きない。走れば起きる",
+   "drops": [
+    "蝙蝠の氷歯"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "rimeweaver",
+   "name": "霜蜘蛛",
+   "regions": [
+    "shimo"
+   ],
+   "body": "arthropod",
+   "size": 2.4,
+   "silhouette": "帆柱の間の白い帆と、八本の細い影",
+   "role": "縛り手",
+   "asks": "糸に付いた霜を、読めるか",
+   "attacks": [
+    {
+     "name": "糸投げ",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.27,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 10,
+     "tell": "前脚で糸を弾く",
+     "answer": "霜の無い線の上へ"
+    },
+    {
+     "name": "降り噛み",
+     "type": "bite",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 30,
+     "tell": "真上の糸がたわむ",
+     "answer": "外"
+    }
+   ],
+   "idle": "破れた帆を糸で繕う。繕い終えた船から動き出すと信じている",
+   "relations": [
+    {
+     "to": "shroud",
+     "how": "帆を分ける"
+    },
+    {
+     "to": "krill",
+     "how": "遠い光を張る"
+    }
+   ],
+   "tide": "満ちると下の糸が溶け、上へ移る",
+   "sound": "弦を弾く低い音",
+   "weak": "霜の付いた糸は切れやすく、透明な糸は切れない",
+   "drops": [
+    "霜糸",
+    "帆の切れ端"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "holeseal",
+   "name": "穴の海豹",
+   "regions": [
+    "shimo"
+   ],
+   "body": "blob",
+   "size": 1.8,
+   "silhouette": "氷の穴に光る、丸い頭",
+   "role": "沈み手",
+   "asks": "穴と穴の間を、走り切れるか",
+   "attacks": [
+    {
+     "name": "突き上げ",
+     "type": "bite",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.2,
+     "dmg": 32,
+     "tell": "穴の水が膨らむ",
+     "answer": "穴の無い側へ"
+    },
+    {
+     "name": "氷叩き",
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 14,
+     "tell": "氷の下で三度鳴る",
+     "answer": "白く濁った所を外す"
+    }
+   ],
+   "idle": "穴が凍らぬよう歯で削り続ける。止めると息ができない",
+   "relations": [
+    {
+     "to": "harpooner",
+     "how": "逃げる"
+    },
+    {
+     "to": "icewyrm",
+     "how": "喰われる"
+    }
+   ],
+   "tide": "満ちて氷が割れると、どこからでも来る",
+   "sound": "氷の下の歌",
+   "weak": "穴から出た体は重く、滑って戻れない",
+   "drops": [
+    "海豹の脂",
+    "削れた歯"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "harpooner",
+   "name": "銛打ち",
+   "regions": [
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 2.0,
+   "silhouette": "肩に銛、腰に巻いた長い縄",
+   "role": "掴み手",
+   "asks": "縄を巻かれ切る前に、断つか寄るか",
+   "attacks": [
+    {
+     "name": "繋ぎ銛",
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.12,
+     "rec": 1.3,
+     "dmg": 22,
+     "tell": "縄の輪を足で押さえる",
+     "answer": "横"
+    },
+    {
+     "name": "柄突き",
+     "type": "thrust",
+     "wind": 0.85,
+     "aim": 0.23,
+     "act": 0.14,
+     "rec": 0.9,
+     "dmg": 22,
+     "tell": "縄が切れた後だけ",
+     "answer": "横"
+    }
+   ],
+   "idle": "当たらなかった一頭を、まだ数えている",
+   "relations": [
+    {
+     "to": "holeseal",
+     "how": "追う"
+    },
+    {
+     "to": "frostwolf",
+     "how": "橇を引かせた"
+    },
+    {
+     "to": "netter",
+     "how": "古い知り合い"
+    }
+   ],
+   "tide": "満ちると船の縁へ戻り、上から投げる",
+   "sound": "縄の擦れる、速い音",
+   "weak": "縄の端は自分の腰。先に引けば膝をつく",
+   "drops": [
+    "銛先",
+    "鯨の縄"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "oarchain",
+   "name": "漕ぎ手の鎖列",
+   "regions": [
+    "shimo"
+   ],
+   "body": "swarm",
+   "size": 1.8,
+   "silhouette": "一本の鎖に繋がれた、同じ動きの八人",
+   "role": "群れ",
+   "asks": "鎖の先頭と最後尾、どちらを止めるか",
+   "attacks": [
+    {
+     "name": "揃い漕ぎ",
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 26,
+     "tell": "八本の櫂が後ろへ",
+     "answer": "列の外から端へ"
+    },
+    {
+     "name": "鎖巻き",
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 16,
+     "tell": "列が輪になる",
+     "answer": "閉じる前の隙間"
+    }
+   ],
+   "idle": "太鼓が無いので、互いの息で漕ぐ。船は氷の中で動かない",
+   "relations": [
+    {
+     "to": "drummer",
+     "how": "拍を待つ"
+    },
+    {
+     "to": "captain",
+     "how": "憎む"
+    }
+   ],
+   "tide": "満ちると一瞬だけ船が動き、皆が手を止める",
+   "sound": "八つの息が一つに",
+   "weak": "最後尾の一人は鎖を外す釘を持っている",
+   "drops": [
+    "櫂の柄",
+    "足枷の釘"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "captain",
+   "name": "凍え船長",
+   "regions": [
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 2.1,
+   "silhouette": "外套の片側だけ凍りついた、灯を持つ人",
+   "role": "精鋭",
+   "asks": "灯が消えるまでに、終えられるか",
+   "attacks": [
+    {
+     "name": "曲刀",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.0,
+     "dmg": 28,
+     "tell": "灯を後ろへ庇う",
+     "answer": "奥"
+    },
+    {
+     "name": "灯投げ",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 24,
+     "tell": "灯を高く掲げる",
+     "answer": "輪の外"
+    },
+    {
+     "name": "凍え突き",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.25,
+     "act": 0.12,
+     "rec": 1.1,
+     "dmg": 34,
+     "tell": "灯が消えかける",
+     "answer": "横"
+    }
+   ],
+   "idle": "航海日誌の最後の頁を毎日書き直す。日付だけが違う",
+   "relations": [
+    {
+     "to": "oarchain",
+     "how": "命じる"
+    },
+    {
+     "to": "prow",
+     "how": "見上げる"
+    }
+   ],
+   "tide": "満ちて船が揺れると、少し若返ったように動く",
+   "sound": "灯の油の揺れる音",
+   "weak": "灯の側の体は溶けて柔らかい",
+   "drops": [
+    "航海日誌",
+    "船長の灯"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "snowdrift",
+   "name": "雪溜まり",
+   "regions": [
+    "shimo"
+   ],
+   "body": "blob",
+   "size": 2.6,
+   "silhouette": "風と違う向きに尾を引く、丸い雪",
+   "role": "域を張る手",
+   "asks": "雪の線の上に、立っていないか",
+   "attacks": [
+    {
+     "name": "崩れ込み",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 1.6,
+     "dmg": 30,
+     "tell": "頂の雪が先に流れる",
+     "answer": "横へ走る"
+    },
+    {
+     "name": "固め球",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.14,
+     "rec": 1.1,
+     "dmg": 18,
+     "tell": "表面が凹む",
+     "answer": "横"
+    }
+   ],
+   "idle": "埋まった者を温めるつもりで、上に重なる",
+   "relations": [
+    {
+     "to": "frostwolf",
+     "how": "巣にする"
+    },
+    {
+     "to": "icehusk",
+     "how": "埋める"
+    }
+   ],
+   "tide": "塩水で溶け、低い所では半分の大きさ",
+   "sound": "雪の締まる音",
+   "weak": "踏み固めた雪の上では動けない",
+   "drops": [
+    "溶けない雪",
+    "埋もれた手袋"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "icewyrm",
+   "name": "氷下の帯",
+   "regions": [
+    "shimo"
+   ],
+   "body": "serpent",
+   "size": 9.0,
+   "silhouette": "氷の下を行く、船より長い影",
+   "role": "沈み手",
+   "asks": "影より先に、割れ目の向こうへ行けるか",
+   "attacks": [
+    {
+     "name": "氷割り",
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.7,
+     "dmg": 38,
+     "tell": "影が止まり、氷が青から白へ",
+     "answer": "白い所の外"
+    },
+    {
+     "name": "鰭裂き",
+     "type": "sweep",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.3,
+     "dmg": 28,
+     "tell": "背の鰭だけ氷を切る",
+     "answer": "鰭の線の横"
+    }
+   ],
+   "idle": "氷の上の足音を、昔の漕ぎ手の太鼓だと思って付いて来る",
+   "relations": [
+    {
+     "to": "holeseal",
+     "how": "喰う"
+    },
+    {
+     "to": "drummer",
+     "how": "太鼓に寄る"
+    }
+   ],
+   "tide": "満ちて氷が割れると全身を現し、代わりに斬れる",
+   "sound": "氷の下の長い軋み",
+   "weak": "息のために、同じ穴へ必ず戻る",
+   "drops": [
+    "氷下の鱗",
+    "青い鰭"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "rimetree",
+   "name": "霜柱樹",
+   "regions": [
+    "shimo"
+   ],
+   "body": "rooted",
+   "size": 3.8,
+   "silhouette": "帆柱に霜が咲いた、枝の細い木",
+   "role": "術師",
+   "asks": "風の向きが変わる前に、陰へ入れるか",
+   "attacks": [
+    {
+     "name": "霜の列",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 24,
+     "tell": "枝の霜が一方へ揃う",
+     "answer": "幹の風下へ"
+    },
+    {
+     "name": "氷柱落とし",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "枝先が光る",
+     "answer": "枝の外"
+    }
+   ],
+   "idle": "昔の帆柱。風が吹くと、張る帆を探して枝を広げる",
+   "relations": [
+    {
+     "to": "owl",
+     "how": "止まる"
+    },
+    {
+     "to": "rimeweaver",
+     "how": "糸を張られる"
+    }
+   ],
+   "tide": "満ちると根の氷が緩んで傾く",
+   "sound": "霜の鳴る、鈴に似た音",
+   "weak": "風下の側だけ霜が付かず、木肌が見える",
+   "drops": [
+    "霜の枝",
+    "帆柱の環"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "sleighcortege",
+   "name": "葬り橇",
+   "regions": [
+    "shimo"
+   ],
+   "body": "rider",
+   "size": 2.9,
+   "silhouette": "角のある獣二頭と、棺の上に立つ人",
+   "role": "突き手",
+   "asks": "獣の間を割れるか",
+   "attacks": [
+    {
+     "name": "角の列",
+     "type": "thrust",
+     "wind": 1.25,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 36,
+     "tell": "二頭の角が並ぶ",
+     "answer": "外側へ大きく"
+    },
+    {
+     "name": "鞭",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.18,
+     "rec": 1.0,
+     "dmg": 20,
+     "tell": "鞭が頭の上で輪になる",
+     "answer": "内へ寄る"
+    }
+   ],
+   "idle": "凍った死者を海まで運ぶ。海が凍ったので、輪を描いて待っている",
+   "relations": [
+    {
+     "to": "bearer",
+     "how": "棺を受け取る"
+    },
+    {
+     "to": "frostwolf",
+     "how": "追われる"
+    }
+   ],
+   "tide": "満ちて氷が割れると岸に沿ってしか走れない",
+   "sound": "鈴が二つ、拍が合わない",
+   "weak": "二頭を繋ぐ横木。折ると別々へ走る",
+   "drops": [
+    "葬り鈴",
+    "獣の角"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "lovers",
+   "name": "抱き氷",
+   "regions": [
+    "shimo"
+   ],
+   "body": "twin",
+   "size": 2.1,
+   "silhouette": "抱き合ったまま凍り、四本の脚で歩く",
+   "role": "塞ぎ手",
+   "asks": "離すか、離さずに倒すか",
+   "attacks": [
+    {
+     "name": "回り打ち",
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 26,
+     "tell": "二人の頭が同じ側へ倒れる",
+     "answer": "反対の脚の側"
+    },
+    {
+     "name": "倒れ被さり",
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "互いの肩を強く抱く",
+     "answer": "横"
+    }
+   ],
+   "idle": "最後に見つけられた時のまま。引き離そうとする者だけを憎む",
+   "relations": [
+    {
+     "to": "mourner",
+     "how": "梳かれない二人"
+    },
+    {
+     "to": "snowdrift",
+     "how": "埋められて眠る"
+    }
+   ],
+   "tide": "満ちると間の氷が溶け、片方が崩れて怒る",
+   "sound": "二つの心音が一つずつずれる",
+   "weak": "間の氷を割ると、二人とも動かなくなる。残響は半分",
+   "drops": [
+    "二つで一つの指輪"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "shroud",
+   "name": "帆の手",
+   "regions": [
+    "shimo"
+   ],
+   "body": "manyarm",
+   "size": 3.6,
+   "silhouette": "垂れた帆の裏から押す、いくつもの掌",
+   "role": "掴み手",
+   "asks": "帆のどちら側に、手があるか",
+   "attacks": [
+    {
+     "name": "包み取り",
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "帆が風と逆に膨らむ",
+     "answer": "帆の縁へ"
+    },
+    {
+     "name": "掌打ち",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.25,
+     "act": 0.16,
+     "rec": 1.1,
+     "dmg": 22,
+     "tell": "掌の形が一つ濃くなる",
+     "answer": "横"
+    }
+   ],
+   "idle": "落ちた水夫を受け止めた帆。受け止めた数だけ手がある",
+   "relations": [
+    {
+     "to": "rimeweaver",
+     "how": "繕われる"
+    },
+    {
+     "to": "prow",
+     "how": "張られていた"
+    }
+   ],
+   "tide": "濡れると重く、床を引きずる",
+   "sound": "布の張る音、掌の擦れる音",
+   "weak": "繕い目を裂くと、手が一つずつ離れる",
+   "drops": [
+    "帆布",
+    "水夫の手袋"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "frostflea",
+   "name": "霜虱",
+   "regions": [
+    "shimo"
+   ],
+   "body": "swarm",
+   "size": 1.6,
+   "silhouette": "雪の上を逆向きに流れる、白い粉",
+   "role": "縛り手",
+   "asks": "温まるために、どこで止まるか",
+   "attacks": [
+    {
+     "name": "冷え付き",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.3,
+     "rec": 0.9,
+     "dmg": 5,
+     "tell": "粉が足跡に集まる",
+     "answer": "火か灯のそばへ"
+    },
+    {
+     "name": "霜の刃",
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.27,
+     "act": 0.12,
+     "rec": 0.9,
+     "dmg": 14,
+     "tell": "粉が一本の線に締まる",
+     "answer": "線の横"
+    }
+   ],
+   "idle": "氷に穴を開け、眠る者の息を吸う",
+   "relations": [
+    {
+     "to": "icehusk",
+     "how": "穴を開ける"
+    },
+    {
+     "to": "captain",
+     "how": "灯を嫌う"
+    }
+   ],
+   "tide": "塩水を嫌い、満ちると高い所へ集まる",
+   "sound": "粉の擦れる乾いた音",
+   "weak": "足跡に沿ってしか来られない。跡を断てば迷う",
+   "drops": [
+    "霜虱の粉"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "owl",
+   "name": "白面梟",
+   "regions": [
+    "shimo"
+   ],
+   "body": "winged",
+   "size": 2.2,
+   "silhouette": "雪の中の、丸い白い面が一つ",
+   "role": "狩り手",
+   "asks": "音の無い一羽に、気づくか",
+   "attacks": [
+    {
+     "name": "無音の爪",
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.3,
+     "dmg": 34,
+     "tell": "周りの風音が消える",
+     "answer": "転がる"
+    },
+    {
+     "name": "首回し",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.3,
+     "act": 0.2,
+     "rec": 1.2,
+     "dmg": 16,
+     "tell": "面だけが真後ろへ回る",
+     "answer": "面の正面を外す"
+    }
+   ],
+   "idle": "眠った者の顔を憶え、面を似せて行く",
+   "relations": [
+    {
+     "to": "iciclebat",
+     "how": "喰う"
+    },
+    {
+     "to": "prow",
+     "how": "肩に止まる"
+    },
+    {
+     "to": "rimetree",
+     "how": "止まる"
+    }
+   ],
+   "tide": "満ちた夜は船の上だけを回る",
+   "sound": "無い。風が消える",
+   "weak": "羽が濡れると音が出る",
+   "drops": [
+    "白い面",
+    "音の無い羽"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "tusker",
+   "name": "牙曳き",
+   "regions": [
+    "shimo"
+   ],
+   "body": "quadruped",
+   "size": 2.4,
+   "silhouette": "二本の長い牙を氷に突いて這う塊",
+   "role": "塞ぎ手",
+   "asks": "背後の崖と正面の牙、どちらを選ぶか",
+   "attacks": [
+    {
+     "name": "牙打ち",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.27,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 36,
+     "tell": "牙が顎より高く上がる",
+     "answer": "横"
+    },
+    {
+     "name": "体滑り",
+     "type": "thrust",
+     "wind": 1.15,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 30,
+     "tell": "胸を氷へ付ける",
+     "answer": "滑る線の横"
+    }
+   ],
+   "idle": "牙で氷を引いて、家族を岸へ寄せている。岸はもう無い",
+   "relations": [
+    {
+     "to": "holeseal",
+     "how": "穴を分ける"
+    },
+    {
+     "to": "harpooner",
+     "how": "狙われる"
+    }
+   ],
+   "tide": "満ちると軽々と泳ぎ、氷の上へ跳び上がる",
+   "sound": "氷を引く重い音、髭の笛",
+   "weak": "牙が氷に刺さると、抜くまで首が低い",
+   "drops": [
+    "牙",
+    "髭の束"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  },
+  {
+   "id": "drummer",
+   "name": "太鼓の子",
+   "regions": [
+    "shimo"
+   ],
+   "body": "humanoid",
+   "size": 1.3,
+   "silhouette": "体より大きい太鼓を抱えた小さな影",
+   "role": "支え手",
+   "asks": "叩く手を、止めるか拍を盗むか",
+   "attacks": [
+    {
+     "name": "進めの拍",
+     "type": "call",
+     "wind": 1.6,
+     "aim": 0.3,
+     "act": 0.1,
+     "rec": 1.1,
+     "dmg": 0,
+     "tell": "撥が両方上がる",
+     "answer": "拍が始まる前に届く"
+    },
+    {
+     "name": "撥打ち",
+     "type": "strike",
+     "wind": 0.85,
+     "aim": 0.23,
+     "act": 0.14,
+     "rec": 0.8,
+     "dmg": 12,
+     "tell": "撥を短く持つ",
+     "answer": "後ろ"
+    }
+   ],
+   "idle": "漕ぎ手に合図を送り続けている。手が凍って、離せない",
+   "relations": [
+    {
+     "to": "oarchain",
+     "how": "合図を送る"
+    },
+    {
+     "to": "icewyrm",
+     "how": "寄って来られる"
+    }
+   ],
+   "tide": "満ちると太鼓が水を伝い、遠くの者まで動く",
+   "sound": "太鼓。三つ打って一つ休む",
+   "weak": "休みの一拍だけ、周りの者も止まる",
+   "drops": [
+    "凍った撥",
+    "太鼓の皮"
+   ],
+   "common": false,
+   "native": "shimo",
+   "impl": null,
+   "state": "paper"
+  }
+ ]
+}

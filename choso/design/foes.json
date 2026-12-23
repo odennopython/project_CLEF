@@ -1,0 +1,74 @@
+{
+ "axe": {
+  "hit": 24,
+  "height": 1.75
+ },
+ "spear": {
+  "hit": 26,
+  "height": 1.75
+ },
+ "elite": {
+  "hit": 32,
+  "height": 2.1
+ },
+ "knight": {
+  "hit": 36,
+  "height": 2.07,
+  "hp": 130,
+  "poise": 60,
+  "guard": 70,
+  "echo": 120,
+  "asks": "正面は盾で通らない。振った後か、重い一撃で割る"
+ },
+ "archer": {
+  "hit": 22,
+  "height": 1.95,
+  "hp": 58,
+  "poise": 20,
+  "echo": 62,
+  "asks": "弦の前の光を見て横へ動き、間を詰める"
+ },
+ "monk": {
+  "hit": 24,
+  "height": 2.45,
+  "hp": 96,
+  "poise": 34,
+  "echo": 130,
+  "asks": "足元の輪から動き続けて近づく"
+ },
+ "diver": {
+  "hit": 28,
+  "height": 1.35,
+  "hp": 84,
+  "poise": 30,
+  "echo": 78,
+  "asks": "泡と波紋が濃くなったら離れる"
+ },
+ "giant": {
+  "hit": 40,
+  "height": 4.5,
+  "hp": 430,
+  "poise": 120,
+  "echo": 430,
+  "asks": "外で待つか懐へ潜る。背に居座ると倒れ込む"
+ },
+ "boss_salt": {
+  "hit": 44,
+  "height": 5.3,
+  "hp": 2100,
+  "poise": 150,
+  "echo": 4200,
+  "arena": {
+   "w": 24,
+   "l": 24
+  },
+  "asks": "光から塩柱に隠れ、潮の切れ目を抜ける"
+ },
+ "boss_oldrek": {
+  "hit": 46,
+  "height": 3.9,
+  "hp": 1400,
+  "poise": 130,
+  "echo": 2400
+ }
+}
