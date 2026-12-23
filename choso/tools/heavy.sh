@@ -1,17 +1,15 @@
 #!/bin/bash
-# HEAVY_PRI=1 は、統合の確認・便の焼き（村の班）・便ごとの審査の撮影（QA 班、合計15分まで）だけに使う。列の先頭に入り、専用の枠3も使う
-# 重い処理（Blender・Playwright・音の合成・地形生成・監査）は必ずこれで包む：tools/heavy.sh コマンド…
-# 全班合わせて同時に2つ（空きメモリ8GB以上）。空きが 7GB より多く、負荷が 4 より低ければ3つ目も動く。先着順。空くまで待つ（最長60分）。
-# 1回の上限は HEAVY_MAX 秒（既定300、最長600。長い仕事は分ける。HEAVY_PRI の時だけ最長なし）
-Q=/tmp/choso_q; mkdir -p $Q; T=$Q/${HEAVY_PRI:+0}$(date +%s%N)_$$; : > $T; trap 'rm -f $T' EXIT
+# 重い処理（Blender・Playwright・音の合成・地形生成・監査）は必ずこれで包む：tools/heavy.sh コマンド…（画面を使わない軽い検査は tools/light.sh）
+# 枠1・2＝普通の列（先着順、空きメモリ5GB以上）。枠3＝HEAVY_PRI=1 専用（便の焼き・便の審査・許しを得た統合の確認だけ）。優先は普通の列を止めない。
+# 大きな焼きは HEAVY_NEED=7 のように要る GB を付ける：待つ間は普通の仕事が新しく始まらず、空き次第すぐ始まる（優先と一緒に使う）
+# 1回の上限は HEAVY_MAX 秒（既定300、最長600。優先の時だけ最長なし）。待ちは60分まで
+Q=/tmp/choso_q; mkdir -p $Q; T=$Q/${HEAVY_PRI:+0}$(date +%s%N)_$$; : > $T; [ -n "$HEAVY_NEED" ] && [ -n "$HEAVY_PRI" ] && : > /tmp/choso_need_$$; trap 'rm -f $T /tmp/choso_need_$$' EXIT
 M=${HEAVY_MAX:-300}; [ -n "$HEAVY_PRI" ] || { [ "$M" -gt 600 ] && M=600; }
 for n in $(seq 1 3600); do
-  for f in $Q/*; do kill -0 ${f##*_} 2>/dev/null || rm -f $f; done
-  A=$(awk '/MemAvailable/{print $2}' /proc/meminfo); L=$(cut -d. -f1 /proc/loadavg); S="1 2"; ok=
-  if [ -n "$HEAVY_PRI" ]; then S="1 2 3"; [ $A -gt 3500000 ] && ok=1; else
-    [ $A -gt 8000000 ] && ls $Q | head -2 | grep -q "_$$\$" && ok=1
-    [ $A -gt 7000000 ] && [ $L -lt 4 ] && ls $Q | head -1 | grep -q "_$$\$" && { ok=1; S="1 2 4"; }
-  fi
+  for f in $Q/*; do kill -0 ${f##*_} 2>/dev/null || rm -f $f; done; for f in /tmp/choso_need_*; do [ -e "$f" ] && { kill -0 ${f##*_} 2>/dev/null || rm -f $f; }; done
+  A=$(awk '/MemAvailable/{print $2}' /proc/meminfo); ok=; S=
+  if [ -n "$HEAVY_PRI" ]; then W=${HEAVY_NEED:-4}; ls $Q | grep '^0' | head -1 | grep -q "_$$\$" && [ $A -gt $((W*1000000)) ] && { ok=1; S=3; }
+  elif ! ls /tmp/choso_need_* >/dev/null 2>&1; then [ $A -gt 5000000 ] && ls $Q | grep -v '^0' | head -1 | grep -q "_$$\$" && { ok=1; S="1 2"; }; fi
   if [ -n "$ok" ]; then for s in $S; do exec 9>/tmp/choso_heavy_$s.lock; if flock -n 9; then rm -f $T; nice -n 5 timeout $M "$@" 9>&-; exit $?; fi; done; fi
   sleep 1 9>&-
 done
