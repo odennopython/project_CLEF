@@ -42,7 +42,7 @@ else:
     add(marsh,reg_mask('ashi',1.07,.92))
     # 黒砂の炉浜：砂丘・溶岩台・火口
     dx=wx*.8+wz*.6; dune=np.abs(((dx/85+.9*fbm(.003,3,111))%1)*2-1); dune=(1-dune)**1.5
-    cr=np.hypot(x-1960,z+300)*(1+.16*fbm(.004,4,113))+18*mid; cone=np.interp(cr,[0,95,150,175,260,420,680],[104,108,178,186,128,58,0]); an=np.arctan2(z+300,x-1960); gul=np.abs(np.sin(an*9+3*fbm(.003,3,117)))**.6
+    cr=np.hypot(x-1960,z+300)*(1+.16*fbm(.004,4,113))+18*mid; cone=np.interp(cr,[0,95,150,175,260,420,680],[150,158,318,330,226,96,0]); an=np.arctan2(z+300,x-1960); gul=np.abs(np.sin(an*9+3*fbm(.003,3,117)))**.6
     sand=5+7*dune*S(-.2,.5,big+.2)+16*S(.02,.10,fbm(.0024,4,115)+.02*mid)+np.maximum(rid,0)*7
     add(np.maximum(sand,sand*.4+cone*(.86+.16*gul)+5*mid*S(680,200,cr)),reg_mask('kuro',1.07,.90))
     # 霜鳴きの嶺：東西に走る背骨と、海へ落ちる支脈
@@ -80,6 +80,14 @@ else:
     h=h+dl*S(-3,3,h)*(1+.6*S(60,200,h)); log('浸食',float(dl.min()),float(dl.max()))
     # 自然>>
     np.savez(BASE,h=h.astype(np.float32),fine=fine.astype(np.float32),rr=rr.astype(np.float32),rd=rd.astype(np.float32),D_arr=np.stack([D[i] for i in R]).astype(np.float32))
+# 大地の骨：道と拠点のあいだに山・断崖・岩塔を起こす（tools/massif.py）
+import glob
+sys.path.insert(0,HERE); import massif
+GJ=[json.load(open(f)) for f in sorted(glob.glob(ROOT+'/design/regions/*.json'))]
+k0={i:np.exp(-np.clip(D[i],0,3)**2*5) for i in R}; k0['oto']=np.exp(-(rr/620)**4)*2.5; k0['sake']=S(420,235,rd)*3; reg0=np.stack([k0[i] for i in R],-1).astype(np.float32)
+if '--flat' not in sys.argv: h,rock=massif.raise_land(h,reg0,W,GJ,fbm,x,z,ST,H,log)
+if '--view' in sys.argv:
+    massif.shots(h,[(-300,1400,1.2,1.8,.04),(400,1300,3.1,1.8,.04),(-1600,700,3.1,1.8,.04),(-60,700,3.1,1.8,.06),(1600,600,3.1,1.8,.04),(300,-560,3.1,1.8,.02),(-700,1700,2.4,60,-.10),(-1900,1100,2.6,70,-.10)],ROOT+'/build/view.jpg',ST,H); log('下見'); sys.exit()
 # 道：地形に沿わせ、勾配を抑える
 path=np.zeros_like(h); prof_out={}
 def spline(P,ds=4.):
@@ -121,10 +129,13 @@ for f in sorted(glob.glob(ROOT+'/design/regions/*.json')):
         for q in s.get('ground',[]): pad(s['x']+q.get('x',0),s['z']+q.get('z',0),q.get('r',12),None if q.get('y') is None else (q['y'] if q.get('abs') else float(at(h,np.array([[s['x'],s['z']]]))[0])+q['y']),q.get('e'),q.get('rect'),q.get('a',0.))
         sites.append((s['x'],s['z'],s.get('kind',''),g['id']))
 # 試作の島を埋め込む
-i=W['start_island']; t=np.fromfile(ROOT+'/game/assets/terrain.bin','<u2',513*513).reshape(513,513)/65535*48-12; a0=(i['z']-256+H)//ST; b0=(i['x']-256+H)//ST; M=512//ST+1; yy,xx=np.mgrid[-256:257:ST,-256:257:ST]; e=np.maximum(np.abs(xx),np.abs(yy)); w=S(256,205,np.hypot(xx,yy-20)+0*e); sl=(slice(a0,a0+M),slice(b0,b0+M)); h[sl]=np.where(w>0,h[sl]*(1-w)+t[::ST,::ST]*w,h[sl]); path[sl]*=(1-w)
+i=W['start_island']; t=np.fromfile(ROOT+'/game/assets/terrain.bin','<u2',513*513).reshape(513,513)/65535*48-12; t=massif.isle(t,i) if '--flat' not in sys.argv else t; a0=(i['z']-256+H)//ST; b0=(i['x']-256+H)//ST; M=512//ST+1; yy,xx=np.mgrid[-256:257:ST,-256:257:ST]; e=np.maximum(np.abs(xx),np.abs(yy)); w=S(256,205,np.hypot(xx,yy-20)+0*e); sl=(slice(a0,a0+M),slice(b0,b0+M)); h[sl]=np.where(w>0,h[sl]*(1-w)+t[::ST,::ST]*w,h[sl]); path[sl]*=(1-w)
 for r in W['roads']:
     if 'tidal' in r: p,y=carve(r['p'],r['w'],tidal=r['tidal']); prof_out[r['id']]=np.c_[p,y].round(1)[::4].tolist()
 edge=S(2560,2380,np.maximum(np.abs(x),np.abs(z))); h=h*edge-24*(1-edge)
+if '--shots' in sys.argv:
+    V=[(-1150,2185,3.14,2,.10),(-1150,2060,3.14,2,.16),(-1330,2080,2.0,40,-.03),(-1060,2230,3.3,55,-.06),(-700,1500,2.9,2,.10),(-60,1150,3.14,2,.08),(-1650,900,3.1,2,.10),(-1500,300,1.6,3,.10),(1500,900,2.7,2,.12),(1250,-250,1.4,3,.12),(300,-700,3.6,3,.0),(60,-1050,.2,40,-.12)]
+    massif.shots(h,V,ROOT+'/build/view2.jpg',ST,H); log('下見2')
 log('道と平場')
 # 地方の重み（質感の混ぜ具合に使う）と水位
 k={i:np.exp(-np.clip(D[i],0,3)**2*5) for i in R}; k['oto']=np.exp(-(rr/620)**4)*2.5; k['sake']=S(340,215,rd)*3; tot=sum(k.values())+1e-6; reg=np.stack([k[i]/tot for i in R],-1).astype(np.float32)
