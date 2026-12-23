@@ -3,6 +3,8 @@
 # 使っていない武具庫（arsenal）は入れない。写した後に、足りないファイルが無いかを必ず確かめる
 set -e; cd "$(dirname "$0")/.."; O=${1:?出力先}; mkdir -p "$O"
 rsync -a --delete --exclude .git --exclude README.md --exclude assets/arsenal game/ "$O"/ 2>/dev/null || { find "$O" -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md -exec rm -rf {} +; tar cf - -C game --exclude=./assets/arsenal . | tar xf - -C "$O"; }
+# 出典を確かめ切れていない音の束は公開に入れない（docs/16。差し替えが済んだら、この行から外す）
+for f in arms world v_soldier v_hound; do rm -f "$O/assets/audio/$f.mp3"; done
 touch "$O/.nojekyll"
 [ -f "$O/README.md" ] || cat > "$O/README.md" <<'R'
 # 潮葬 CHOSO（開発中）
