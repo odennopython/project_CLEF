@@ -81,7 +81,11 @@ def bake(o):
                 a += .03
             av[i] = a
         av = gf(av, 1.3, mode='nearest')
-        for i in range(n): tp, m, an, hj = at(i, av[i]); hz = np.hypot(*(an - hj)[[0, 2]]); dropv[i] = max(dropv[i], hj[1] - an[1] - np.sqrt(max(.04, L1 * L1 - hz * hz))); F0[i] = m; ank[i] = an; toe[i] = tp
+        for i in range(n):
+            tp, m, an, hj = at(i, av[i]); hz = np.hypot(*(an - hj)[[0, 2]]); dd = an - hj; far = np.linalg.norm(dd); on = C[i, 'LR'.index(s)]
+            if on: dropv[i] = max(dropv[i], hj[1] - an[1] - np.sqrt(max(.04, L1 * L1 - hz * hz)))
+            elif far > L1: an = hj + dd * L1 / far; tp = an + m @ OFF[tt]  # 浮いている足は腰を落とさず、届く所まで
+            F0[i] = m; ank[i] = an; toe[i] = tp
         foot[s] = (ank, F0, tt)
     hip[:, 1] -= gf(np.maximum(dropv, 0), 1.2)
     rot[:, BI['clavL']]  # 腰を動かしても胴と腕は一緒に動く（向きは同じ）

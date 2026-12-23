@@ -116,7 +116,7 @@ export function clear() { for (const b of bits) C?.R.scene.remove(b.m); bits = [
 //  使い方：足の速さ(vx,vz)を決めた後、go の直前に [vx,vz] = bodyForces(f, dt, ctx, vx, vz) を挟む。f.fleeing の間は新しい技を出さない
 //  f.water で種類ごとに変えられる（潜りだけは水の者なので逃げも沈みもしない）
 export const WATER = { slow: .35, k: .6, flee: .7, drown: 1.3, secs: 3.3 };
-export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
+export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, mura_chichi: 1.4, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5 };
 const depthAt = (ctx, x, z, y) => { const g = ctx.W.ground(x, z, y); return ctx.waterDepth({ x, y: g, z }); };
 // 押す。dir は向き（ラジアン、+z が 0）か Vector3。重さで減り、崩れている間は 2.5倍。返り値は実際に押す距離(m)
 export function push(f, dir, metres) { const a = typeof dir === 'number' ? dir : Math.atan2(dir.x, dir.z), m = metres / (f.mass ?? MASS[f.kind] ?? 1) * (f.open ? 2.5 : 1); if (f.dead || f.under) return 0; const p = f.pushed ??= { x: 0, z: 0 }; p.x += Math.sin(a) * m; p.z += Math.cos(a) * m; return m; }
@@ -353,7 +353,7 @@ export const FOES = {
     }
   }
 };
-const LIFE = life({ glow: () => glowTex(), FOES, get G() { return G; }, get MT() { return MT; }, spawn, rig, strap, child, brain, gate, finish, bodyForces, gy, FACE, shatter, loadProps, HAVE });
+export const LIFE = life({ glow: () => glowTex(), FOES, get G() { return G; }, get MT() { return MT; }, spawn, rig, strap, child, brain, gate, finish, bodyForces, gy, FACE, shatter, loadProps, HAVE });
 for (const k in FOES) if (!FOES[k].load) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
 let _str, _gt; const STR = () => _str ??= new THREE.BoxGeometry(1, 1, 1);
 function glowTex() { if (_gt) return _gt; const n = 64, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = (i % n + .5) / n * 2 - 1, y = ((i / n | 0) + .5) / n * 2 - 1, k = Math.max(0, 1 - Math.hypot(x, y)) ** 2.4 * 255; a.set([k, k, k, 255], i * 4); } _gt = new THREE.DataTexture(a, n, n); _gt.needsUpdate = true; _gt.magFilter = _gt.minFilter = THREE.LinearFilter; return _gt; }

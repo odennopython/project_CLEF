@@ -73,6 +73,7 @@ def hood_grid(b,off=.030,nu=112,nv=84,open_=(.074,.118),full=1.10,hem=1.415,seed
     sew+=[(m[-1,i],m[-1,nu-1-i]) for i in range(nu//2)]
     for i in range(nu//2): G[-1,i]=G[-1,nu-1-i]=(G[-1,i]+G[-1,nu-1-i])/2
     return G,sew,v,u
+skirt_w2=lambda P:skirt_w(P,1.03,.90,(.40,.20,.30),.035)
 def star(G,v0=.50,sg=.15,c=(0,1.690,-.012)):
     """頭巾の後ろ半分の折れ込みを消す：頭の中心からの距離を、方向の近い点どうしで均す。縫い目が終わる後頭の真ん中に強く、ほかは襞を残すため弱く（顔の縁と襟は触らない）"""
     nv,nu=G.shape[:2]; v=np.linspace(0,1,nv)[:,None]; c=np.array(c); w=ss(v0,v0+.10,v)*ss(.045,-.015,G[...,2])*(.18+.82*ss(.075,.030,np.abs(G[...,0]))*ss(1.76,1.72,G[...,1])); X=G-c
@@ -130,7 +131,7 @@ def cloths(K,b,T):
     d=sheet(K,'hood','wool',None,45,33,hood_w,G=G,roll=dict(u0=.0022,u1=.0022),rims=('v0','u0','u1'),t=.0026,lip=.02,disp=cloth_disp(5),V=np.r_[np.linspace(0,1,33)],dens=1.2)
     # 鎖の裾
     G,u,v=skirt_grid(T['tor'],1.05,.80,.0095,.036,0,0,97,28,lambda u:.03*np.sin(u*17),waves=8,amp=.007,seed=1); G[:,-1]=G[:,0]
-    sheet(K,'mskirt','mail',None,33,6,lambda P:skirt_w(P),G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),dens=.55)
+    sheet(K,'mskirt','mail',None,33,6,skirt_w2,G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),dens=.55)
     # 腰から下の布（前は開く、背と脇に裂け目）
     co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))+[ball(J['shin'+n]+V(0,.012,.004),.104) for n in 'LR']
     hem=lambda u:.10*np.exp(-((u-.5)/.22)**2)+.05*np.sin(u*9+1)+.07*np.sin(u*23)*.5+.05*np.sin(u*57+2)*.6-.10*np.exp(-(np.minimum(u,1-u)/.05)**2)
@@ -145,7 +146,7 @@ def cloths(K,b,T):
     S_=drape(G,co,pin,sew=sew,bend=1.3,gap=.0125,tag='s6')
     # 裂け目ごとに別の布片として書き出す
     ed=[0,35,67,98,132]
-    for k in range(4): g_=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/3.4)); sheet(K,f'skirt{k}','wool',None,n,15,lambda P:skirt_w(P),G=g_,roll=dict(u0=.0016,u1=.0016,v1=.0018),rims=('u0','u1','v1'),t=.0024,lip=.012,disp=cloth_disp(9+k))
+    for k in range(4): g_=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/3.4)); sheet(K,f'skirt{k}','wool',None,n,15,skirt_w2,G=g_,roll=dict(u0=.0016,u1=.0016,v1=.0018),rims=('u0','u1','v1'),t=.0024,lip=.012,disp=cloth_disp(9+k))
 def belts(K,b,T,st):
     hp={'hips':1.}; tt=T['tor']; off=st['pad']*1.1+.0215; a=np.linspace(-180,180,37)
     def bp(y,o,w,name,tilt,wd): 

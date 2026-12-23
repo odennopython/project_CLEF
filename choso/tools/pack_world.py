@@ -109,27 +109,32 @@ for rid,m,den,y0,y1,n0,n1_,sr,sink,cl,tilt in SC:
 # 崖：急な斜面に、走査した岩肌を斜面の向きへ立てて埋める
 CL=[k for k in('cliff_a','face_a','face_b','cliff_b') if k in MOD]
 if CL:
+    import pickle; RC=np.random.default_rng(78); KC=ROOT+'/build/cliff_last.pkl'; old=pickle.load(open(KC,'rb')) if RECT and os.path.exists(KC) else None; BX=lambda x,z:(x>RECT[0]-24)&(x<RECT[2]+24)&(z>RECT[1]-24)&(z<RECT[3]+24)   # 区画だけの時は、その外の崖は前回の置き方を使う
     foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
     for v in I[:nb]:
         c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
-    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(R.random((N,N),np.float32)<f*.5); o=R.permutation(len(jj)); keep=[]   # 8m に1つ
+    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(RC.random((N,N),np.float32)<f*.5); o=RC.permutation(len(jj)); keep=[]   # 8m に1つ
     for t in o:
         if not cell[jj[t]//4,ii[t]//4]: cell[jj[t]//4,ii[t]//4]=1; keep.append(t)
+    if old is not None: keep=[t for t in keep if BX(ii[t]*2.-H0,jj[t]*2.-H0)] or keep[:1]
     from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); from scipy.ndimage import maximum_filter,minimum_filter; relief=(maximum_filter(hq[::4,::4],9)-minimum_filter(hq[::4,::4],9))[j//4,i//4]; best=np.full(n_,-1e9);   # 高い崖ほど大きな岩を貼る
     sel=[None]*n_; res=np.zeros((n_,7))
     # 斜面に沿わせ、表の面の7割が地面から出て、縁が宙に浮かない置き方だけを採る（表の点と地面の差を数えて決める）
     for m in CL:
-        P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[R.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0])
+        P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[RC.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0])
         for _k in range(2):
-            sc=R.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)); a=a0+R.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=R.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
+            sc=RC.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)); a=a0+RC.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=RC.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
             for _i in range(5):
                 C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,28,axis=1),-3,3)
             C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; ok=(out>.55)&(ed<1.5)&(hi<4.2)&(s>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
             best[ok]=s[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
             for u in np.nonzero(ok)[0]: sel[u]=m
-    nc=0
+    nc=0; new=[]
     for u in range(n_):
-        if sel[u]: x,y,zz_,a,sc,lean,rz=res[u]; add(sel[u],x,y,zz_,a,sc,lean,rz,2); nc+=1
+        if sel[u]: x,y,zz_,a,sc,lean,rz=res[u]; new.append((sel[u],x,y,zz_,a,sc,lean,rz)); nc+=1
+    if old is not None: new=[c for c in old if not BX(c[1],c[3])]+[c for c in new if BX(c[1],c[3])]; nc=len(new)
+    for c in new: add(*c,2)
+    pickle.dump(new,open(KC+'.tmp','wb')); os.replace(KC+'.tmp',KC)
     log('崖の候補',n_,'採用',nc)
     cnt['崖']=nc
     # 崖下の崩れ石：すぐ上（12m 以内）に急な面があり、足もとが緩い所。崖に近いほど大きく、離れるほど細かい

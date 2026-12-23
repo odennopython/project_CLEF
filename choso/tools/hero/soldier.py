@@ -1,7 +1,7 @@
 """雑兵：溺れた徴募兵。実物の頭骨に貼り付いた肌、鍋兜、綿入れの胴衣、切れた舫い綱、藤壺と海藻。"""
 from armor import *
 from forms import *
-from player import cols, skirt_grid, skirt_w, cloth_disp, base_layer, sph, C0, head_r
+from player import cols, skirt_grid, skirt_w2 as skirt_w, cloth_disp, base_layer, sph, C0, head_r
 import player
 ST=dict(pad=.012,roll=.0028,etch=[.008],lames=4,seed=57,big=.92,flute=0)
 CFG=dict(rust=.86,tarn=1.,salt=.25,saltk=.45,wet=.9,water=.55,wool=np.array([.046,.055,.048],np.float32),woolf=np.array([.088,.092,.078],np.float32),linen=np.array([.105,.096,.070],np.float32),linenf=np.array([.165,.155,.125],np.float32),quilt=np.array([.085,.076,.056],np.float32))
@@ -78,6 +78,7 @@ def build():
     # 頭
     HD=dict(a=dict(flesh=.37,seed=3),b=dict(flesh=.22,seed=11,jaw=.17,hole=0.),c=dict(flesh=.62,seed=23,hole=0.),d=dict(flesh=.44,seed=31,side=1.,hole=0.))
     for vr,o in HD.items():
+        if ONLY and vr!=ONLY: continue
         K.var=vr; hv,hq=husk_head(b,**o); W=np.zeros((len(hv),len(BONES))); h=ss(1.535,1.625,hv[:,1]+hv[:,2]*.35); W[:,B('head')]=h; lo=ss(1.52,1.47,hv[:,1]); W[:,B('neck')]=(1-h)*(1-lo); W[:,B('chest')]=(1-h)*lo; organic(K,'face'+vr,'skin',hv,hq,2500,W,dens=1.7,angle=1.25); teeth_part(K,b,600,o.get('jaw',0.),'teeth'+vr); eyes(K,b,(1,-1) if vr!='d' else (-1,),'eye'+vr)
     K.var=None
     # 腕と手（右は袖、左はむき出し）
@@ -142,12 +143,8 @@ def dress(b,K,T):
     tt=T['tor']; J=b['J']; hp={'hips':1.}
     a=np.linspace(-180,180,33); pts=tt.P(ty(1.055+.012*np.sin(a*D2)),a*D2,.0215); nr=nz(pts*V(1,0,1)); strap(K,'belt',pts,nr,.034,hp,nv=20,t=.0034); buckle(K,'bk',pts[18]+nr[18]*.003,nr[18],pts[19]-pts[17],hp,(.044,.038),.003,nl=10,mat='steel')
     people(b,K,T)
-def people(b,K,T):
-    """四人の違い：a 徴募兵　b 片手を失った老いた漁師　c 若い兵　d 顔の半分を貝に食われた者"""
-    J=b['J']; hd={'head':1.}; ch={'chest':1.}; tt=T['tor']; rg=np.random.default_rng(9)
-    # a
-    K.var='a'; colony(K,'barn1',['cloak'],V(.13,1.44,-.075),(.13,.12,.10),66,(.0060,.0290),seed=1,big=.0150); colony(K,'barn2',['hat'],V(-.075,1.775,-.055),(.085,.075,.09),52,(.0055,.0250),seed=2,big=.0150)
-    for i,(s,l,wd,o,h) in enumerate(((V(-.10,1.725,.085),.30,.024,(-.6,0,.8),['hat']),(V(-.128,1.722,.040),.36,.020,(-1,0,.3),['hat']),(V(.10,1.50,.055),.42,.030,(.3,0,1),['cloak','jack']),(V(.155,1.475,.03),.33,.022,(.8,0,.6),['cloak','jack']))): weed(K,f'weedA{i}',h,s,l,wd,seed=i+3,out=o,stiff=(i<2))
+def others(b,K,T,rg):
+    J=b['J']; hd={'head':1.}; ch={'chest':1.}; tt=T['tor']
     # b：毛糸の帽子、浮き玉の綱、濡れた長い髭、左手は手首から先が無い
     K.var='b'; R=head_r(b,.0085,2.5)
     def Pk(u,v): a=(u*2-1)*np.pi; el=(8+7*np.cos(a)-3*np.cos(2*a)+(82-7*np.cos(a))*v)*D2; el=np.minimum(el,89.5*D2); r=R(a,el)+.004+.010*g(v,.09)+.020*ss(.75,1,v)*np.sin(np.clip(el,0,1.57))-.004*np.cos(a*3+1)*ss(.3,.9,v)+.012*g(v-.93,.10)*(np.cos(a)<0); q=sph(a,el,r); return q+np.stack([0*q[...,0],0*q[...,0],-.018*ss(.7,1,v)],-1)
@@ -179,9 +176,17 @@ def people(b,K,T):
     K.var='d'; colony(K,'barnd1',['faced'],V(.050,1.672,.085),(.055,.060,.060),58,(.0040,.0190),seed=31,big=.0125,normal=(.6,0,.8)); colony(K,'barnd2',['copR','lamR0'],V(-.225,1.47,-.01),(.075,.055,.075),40,(.0055,.0240),seed=4,big=.0150)
     from player import hood_grid, hood_w
     G,sew,v,u=hood_grid(b,hem=1.43,sh=.215,hemf=lambda u:.020*np.sin(u*31)+.016*np.sin(u*77+1)-.03*np.exp(-((u-.5)/.2)**2)); G=(G-V(0,1.70,0))*np.where(G[...,1:2]>1.62,.93,1.)+V(0,1.70,0); pin=np.zeros(G.shape[:2]); e_=np.minimum(u,1-u); pin[:]=np.maximum((ss(.80,.97,v)[:,None]*ss(.12,0,e_)[None])*.5,.35*(ss(.28,.36,v)*ss(.60,.50,v))[:,None]*(.45+.55*ss(.16,.03,e_))[None]); G=drape(G,cols(K,b,('faced','jack','copR','lamR'),False),pin,sew=sew,bend=1.2,gap=.0085,fin=(.55,10),tag='hd'); sheet(K,'hoodD','linen',None,34,25,hood_w,G=G,roll=dict(u0=.002,u1=.002),rims=('v0','u0','u1'),t=.0022,lip=.016,disp=cloth_disp(91))
+def people(b,K,T):
+    """四人の違い：a 徴募兵　b 片手を失った老いた漁師　c 若い兵　d 顔の半分を貝に食われた者"""
+    J=b['J']; hd={'head':1.}; ch={'chest':1.}; tt=T['tor']; rg=np.random.default_rng(9)
+    # a
+    K.var='a'; colony(K,'barn1',['cloak'],V(.13,1.44,-.075),(.13,.12,.10),66,(.0060,.0290),seed=1,big=.0150); colony(K,'barn2',['hat'],V(-.075,1.775,-.055),(.085,.075,.09),52,(.0055,.0250),seed=2,big=.0150)
+    for i,(s,l,wd,o,h) in enumerate(((V(-.10,1.725,.085),.30,.024,(-.6,0,.8),['hat']),(V(-.128,1.722,.040),.36,.020,(-1,0,.3),['hat']),(V(.10,1.50,.055),.42,.030,(.3,0,1),['cloak','jack']),(V(.155,1.475,.03),.33,.022,(.8,0,.6),['cloak','jack']))): weed(K,f'weedA{i}',h,s,l,wd,seed=i+3,out=o,stiff=(i<2))
+    if ONLY!='a': others(b,K,T,rg)
     # みな
     K.var=None; colony(K,'barn3',['armskinL'],V(.42,1.17,-.02),(.10,.11,.06),40,(.0045,.0190),seed=3,big=.0150); colony(K,'barn5',['jack'],V(-.06,1.17,.14),(.09,.10,.10),32,(.0050,.0200),seed=5,big=.0150); colony(K,'barn6',['bootR','hose'],V(-.13,.16,-.02),(.08,.14,.10),26,(.0045,.0170),seed=6,big=.0150)
     for i,(s,l,wd,o,h) in enumerate(((V(.05,1.055,.135),.36,.026,(.2,0,1),['belt','rag*']),(V(-.13,1.05,-.05),.30,.022,(-1,0,-.3),['belt','rag*']))): weed(K,f'weed{i+4}',h,s,l,wd,seed=i+7,out=o)
 VAR=dict(a='soldier',b='soldier_b',c='soldier_c',d='soldier_d')
+ONLY=os.environ.get('CHOSO_VAR'); VAR=None if ONLY else VAR # 例 a：その人だけを組む（ほかの頭を作らず、画像も一人で使う）
 def make():
-    b,K,T=build(); print('体',flush=True); cloths(b,K,T); print('布',flush=True); dress(b,K,T); return K
+    b,K,T=build(); print('体',flush=True); cloths(b,K,T); print('布',flush=True); dress(b,K,T); K.p=[d for d in K.p if not ONLY or not d.get('var') or ONLY in d['var']]; [d.update(var=None) for d in K.p if ONLY]; return K

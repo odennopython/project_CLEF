@@ -29,6 +29,8 @@ def draw(D, views, h, n, follow=1):
             def T(P, I, col): P = np.ascontiguousarray(P, np.float32); CC = np.ascontiguousarray(np.broadcast_to(np.array(col, np.float32), P.shape)); L.tris(len(I), P_(I), P_(P), P_(CC), P_(C), P_(ex), P_(ey), P_(ez), ctypes.c_float(s), ctypes.c_float(x0), ctypes.c_float(y0), *cl, W, P_(Z), P_(im), P_(Lt))
             for P, I in fl: T(P, I, (.42, .42, .42))
             M = np.array(f['m'], np.float32).reshape(21, 12); M = np.ascontiguousarray(M); O = np.zeros((N, 3), np.float32); L.skin(N, P_(V), P_(SI), P_(SW), P_(M), P_(O)); T(O, IDX, COL)
+            if f.get('cape'):  # マント
+                cp = np.array(f['cape'], np.float32).reshape(-1, 3); rw = f['cw']; rh = len(cp) // rw; q = (np.arange(rh - 1)[:, None] * rw + np.arange(rw - 1)[None]).ravel(); T(cp, np.stack([q, q + rw, q + 1, q + 1, q + rw, q + rw + 1], 1).ravel().astype(np.int32), (.62, .30, .26))
             if f.get('tip'):
                 g, t = np.array(f['grip'], np.float32), np.array(f['tip'], np.float32); d = (t - g); sd = np.array(f.get('edge', [0, 0, 1]), np.float32); T(*box(g - d * .16, t, .026, .005, sd), (1, 1, 1) if f.get('hit') else (.95, .82, .30)); T(*box(g + d * .06 - sd * .09, g + d * .06 + sd * .09, .015, .015, d), (.6, .5, .3))
             tags.append((c * w + 4, r * (h + top) + 2, f"{f['t']:.2f}" + (' ●' if f.get('hit') else '') + (' ' + f['tag'] if f.get('tag') else '')))
