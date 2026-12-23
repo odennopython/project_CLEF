@@ -110,7 +110,7 @@ for k in used:
     c=.16 if max(hi[0]-lo[0],hi[2]-lo[2])<14 else .3; n=int(min(220000,max(30000,ar.sum()/c/c*14,ar.sum()*320 if k in GROW else 0))); t=R.choice(len(T),n,p=ar/ar.sum()); u,v=R.random((2,n)); w=u+v>1; u[w],v[w]=1-u[w],1-v[w]; q=T[t,0]*(1-u-v)[:,None]+T[t,1]*u[:,None]+T[t,2]*v[:,None]
     g=((q[:,[0,2]]-lo[[0,2]])/c).astype(int)+2; sh_=tuple(g.max(0)+3); M=np.full(sh_,-1e3); np.maximum.at(M,(g[:,0],g[:,1]),q[:,1]); ok=M>-900
     mx5=maximum_filter(M,5); near_=sum((np.abs(np.roll(M,(a,b),(0,1))-M)<c*1.5).astype(int) for a in(-1,0,1) for b in(-1,0,1)); flat=ok&(near_>=6)&(M>max(.35,lo[1]+.35))
-    big=uniform_filter(flat.astype(float),5)>.5; cre=flat&(mx5-M>.35); edge=ok&(M-minimum_filter(M,3)>.9)&(M>1.3)&(uniform_filter(flat.astype(float),3)>.3)
+    big=uniform_filter(flat.astype(float),5)>.5; cre=flat&(mx5-M>.35); sna='suna' in k; edge=ok&(M-minimum_filter(M,3)>(.5 if sna else .9))&(M>(.6 if sna else 1.3))&(uniform_filter(flat.astype(float),3)>.3)
     out=[]; area=flat.sum()*c*c; cliffy=k.startswith(('cliff','face','coast','stack'))
     def take(mask,m,ty):
         a=np.argwhere(mask)
@@ -118,7 +118,7 @@ for k in used:
         for i in R.permutation(len(a))[:m]:
             x,z=a[i]; n_=(0,1,0)
             if ty==2:   # 落ちる向き
-                w_=M[x-1:x+2,z-1:z+2]; dx,dz=np.mgrid[-1:2,-1:2]; f=(w_<M[x,z]-.7)
+                w_=M[x-1:x+2,z-1:z+2]; dx,dz=np.mgrid[-1:2,-1:2]; f=(w_<M[x,z]-(.35 if sna else .7))
                 if not f.any(): continue
                 a_,b_=(dx*f).sum(),(dz*f).sum(); l_=np.hypot(a_,b_)
                 if l_<.1: continue
@@ -127,7 +127,7 @@ for k in used:
     if k in GROW:
         for g_ in GROW[k]:
             ty={'foot':3,'crack':1,'ledge':1,'roof':0,'eave':2}.get(g_[7],0); ty=4 if g_[7]=='crack' and abs(g_[4])<.6 else ty; out.append((*g_[:3],ty,*g_[3:6]))
-    else: take(cre,int(min(26,4+cre.sum()*c*c*3)),1); take(flat&big&~cre,int(min(30,area*1.2)),0); take(edge,int(min(22,edge.sum()*c*.9)),2)
+    else: take(cre,int(min(26,4+cre.sum()*c*c*3)),1); take(flat&big&~cre,int(min(30,area*1.2)),0); take(edge,int(min(70 if sna else 22,edge.sum()*c*.9)),2)
     # 石段：踏み面と蹴上げの隅（種類7）。土と水が溜まり、苔と小さな花が付く
     if 'dan_' in k or 'stairs' in k or 'kaidan' in k:
         c7=.10; g7=((q[:,[0,2]]-lo[[0,2]])/c7).astype(int)+2; M7=np.full(tuple(g7.max(0)+3),-1e3); np.maximum.at(M7,(g7[:,0],g7[:,1]),q[:,1]); up7=maximum_filter(M7,5)-M7; f7=(M7>-900)&(up7>.09)&(up7<.6)&(sum((np.abs(np.roll(M7,(a,b),(0,1))-M7)<.05).astype(int) for a in(-1,0,1) for b in(-1,0,1))>=4); a7=np.argwhere(f7)

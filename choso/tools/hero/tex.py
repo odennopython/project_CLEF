@@ -149,6 +149,7 @@ def compose(K,R,cfg,T):
     # 島の中か：座標の焼きが当たった所（st は 0 起点なので、位置の焼きと合わせて判定）
     inside=R['ins'] if 'ins' in R else (np.abs(pos).sum(-1)>1e-6)|(np.abs(st[...,:2]).sum(-1)>1e-7); ao=R['ao'].astype(np.float32)
     if ao.shape[0]!=T: ao=zoom(ao,T/ao.shape[0],order=1)
+    for k_,f_ in(cfg.get('aolift') or {}).items(): m_=np.array([d['name'].startswith(k_) for d in K.p])[np.clip(part,0,len(K.p)-1)]&inside; q_=np.clip((ao[m_]-.03)/.09,0,1); ao[m_]=np.maximum(ao[m_],f_*q_) # 腕や脚の板金：体に近い姿勢で焼いた陰を、外の面だけ薄くする（内側の闇は残す）
     for k_,f_ in(cfg.get('aomin') or {}).items(): m_=np.array([d['name'].startswith(k_) for d in K.p])[np.clip(part,0,len(K.p)-1)]&inside; ao[m_]=f_+(1-f_)*ao[m_] # よく動く布は、襞の奥が表へ出ても黒い穴に見えないよう、焼き込む影を浅くする
     col=np.zeros((T,T,3),np.float32); rou=np.full((T,T),.8,np.float32); met=np.zeros((T,T),np.float32); hgt=np.zeros((T,T),np.float32); aox=np.ones((T,T),np.float32); mat=np.round(R['mat'].astype(np.float32)).astype(int); rngp=np.random.default_rng(5).uniform(0,1,(len(K.p),4))
     from mats import MAT

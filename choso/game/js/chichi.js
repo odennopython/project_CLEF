@@ -59,7 +59,7 @@ export function install(E) {
     if (f.back || f.aggro && near(f, P) > 17) { f.back = 0; f.aggro = 0; f.sus = 0; f.home_ = 1; J.step = null; }
     if (!f.aggro) { if (f.fin) { f.fin = 0; f.st = J.K.stand; } return false; } // 仕事と、気づくまでは住人と同じ
     f.fin = 1; const dp = Math.hypot(P.pos.x - D.x, P.pos.z - D.z); f.atDoor = f.lockDoor || (dp < 1.6 && Math.abs(wrap(Math.atan2(P.pos.x - D.x, P.pos.z - D.z) - (D.a + Math.PI))) < 1.5) ? 1 : 0;
-    if (!f.ph2 && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('cj_crack'); }
+    if ((!f.ph2 || !f.bare && f.cn !== 'cj_crack' && !c?.open) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('cj_crack'); }
     if (f.cn === 'cj_crack' && f.t > MF.cj_crack.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.bare = 1; ctx.WHO?.know(f.who.id); f.vo *= 1.08; tell(f, ctx, 'breath/gasp', 0); f.br = 2.1; f.dmg = 1; }
     if (f.cn === 'cj_crack' && f.t > .35 && !f.fl.b2) { f.fl.b2 = 1; for (const n of [5, 4, 3, 2]) crack(f, ctx, n, P.pos); }
     if (f.cn === 'cj_ear' || f.cn === 'cj_ear2') { f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 7, dt); if (!f.fl.a) { f.fl.a = 1; answer(T); f.mouth = Math.max(0, (f.mouth ?? 3) - 1); } const e = c.ear, hit = P.crit === f && P.cn === 'crit'; if (hit && f.t > e[1] - .1) f.t = e[1] - .1; if (f.bare && (hit || f.t > e[0] && f.t < e[1])) f.hush = 1; }

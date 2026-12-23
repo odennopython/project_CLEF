@@ -267,16 +267,16 @@ def _(S):
     S.shelf(9); S.add('colossus_fallen',0,0,0,1.,keep=1,flat=.8,j=.06); S.litter(['rubble_small','boulder_e','slab_a','stone_carry','kizuchi'],0,9.6,3.4,9); S.life('dust',0,8.4,y=1.); S.add('crucible',6.4,6.6,.4,.8); S.life('smoke',5.6,6.6,s=1.,h=20); S.light(5.6,6.4,1.2,9,(1,.42,.12)); S.add('handcart_tipped',-4.6,7,.6); S.row('soil_mound',-5.4,2,-5.8,-4,3,.4,1.3,skip=0)
     S.job('chop',-1.6,8.6,2.6,role='像の足を砕く'); S.job('chop',1.8,8.8,-2.4,role='像の足を砕く'); S.job('haul',0,0,path=[(.4,11,3.),(5.,8.4,1.2)],role='砕いた石を窯へ運ぶ'); S.foe('hammerer',3.4,-4.6,.3,role='顔に覚えのある砕き手') if S.yes(.45) else S.job('watch',3.2,-5,0,who='spear',role='砕き手の見張り')
     S.item_on('colossus_fallen',0,240,'像の耳飾り','同じ物を、砕き手の妻が着けていた。')
-LURE.update(m_sanbon='丘に並んで煙を吐く、三本の石の塔',m_takibashi='二つの滓の峰を継ぐ高い橋と、下の赤い光')
+LURE.update(m_sanbon='丘に並んで煙を吐く、三本の煙突',m_takibashi='二つの滓の峰を継ぐ高い橋と、下の赤い光')
 MORE.update(m_sanbon=['重い銀の包み'],m_takibashi=['重い銀の包み'])
-@scene('m_sanbon','kuro','一の炉、二の炉、三の炉。火を分け合う決まりだったが、三の炉だけが火を返さなかった。いまも一の炉と二の炉の者が、三の炉を攻めている','炉から炉へ、煙に乗って渡る','三の炉のいちばん高い角の武具',38,(0,.2),mid=38)
+@scene('m_sanbon','kuro','一の炉、二の炉、三の炉。火を分け合う決まりだったが、三の炉だけが火を返さなかった。いまも一の炉と二の炉の者が、三の炉を攻めている','炉から炉へ、煙に乗って渡る','三の炉の煙突の口の武具',38,(0,.2),mid=38)
 def _(S):
     S.ground('mound',0,0,27,8.); G=[]
-    for i,(u,v,s) in enumerate(((-17,3,1.),(0,-2,1.35),(17,-7,1.75))):
-        S.ground('flat',u,v,5.*s,0.,e=4); S.add('watch_ruin',u,v,S.j(.4),s,keep=1,flat=1.2,sink=.1); G.append(S.h(u,v)); S.life('smoke',u-.6,v-.4,y=6*s,s=1.2+.3*i,h=24); S.life('fire',u-.4,v,y=.5,s=.9); S.light(u-.4,v,2.4,12,(1,.42,.12)); S.updraft(u-.6,v-.4,2.2*s,30); S.row('slag',u-3*s,v-5*s,u+3*s,v-5.4*s,2,.4,.8*s,skip=0)
+    for i,(u,v,s) in enumerate(((-17,3,.85),(0,-2,1.05),(17,-7,1.3))):
+        S.ground('flat',u,v,5.*s,0.,e=4); S.add('ro_entotsu',u,v,S.j(.4),s,keep=1,flat=1.2,sink=.15); G.append(S.h(u,v)); S.life('smoke',u,v,y=16*s,s=1.3+.3*i,h=26); S.life('fire',u,v+1.5*s,y=.5,s=.9); S.light(u,v+2.4*s,1.6,12,(1,.42,.12)); S.updraft(u,v,2.2*s,38); S.row('slag',u-3*s,v-5*s,u+3*s,v-5.4*s,2,.4,.8*s,skip=0)
     S.row(['barricade','stakes_row','barricade'],5,3,11,8,4,-.6,1.); S.litter(['bones','arrows_ground','shield_broken','helmet'],8,1,5,9); S.row(['log_a']*3,-8,12,-2,14,3,1.2,.5); S.add('handcart_tipped',-9,9,.6); S.litter(['sack_stack','shovel','oke_broken','greyrock_6'],-13,8,4,6)
-    S.job('bellows',-16.6,7,PI,role='一の炉へ風を送る'); S.job('haul',0,0,path=[(-22,14,.4),(-1,5,PI)],role='二の炉へ炭を運ぶ'); S.job('watch',9.4,6.6,-.6,who='spear',role='柵の内を攻める'); S.job('watch',6.8,4.2,-.6,who='axe',role='柵の内を攻める'); S.foe('hammerer',17,2,0,role='三の炉の主') if S.yes(.6) else S.job('watch',17,2.4,0,who='elite',role='三の炉の主')
-    S.gear_on('watch_ruin',3)
+    S.job('bellows',-17,7.4,PI,role='一の炉へ風を送る'); S.job('haul',0,0,path=[(-22,14,.4),(-1,5,PI)],role='二の炉へ炭を運ぶ'); S.job('watch',9.4,6.6,-.6,who='spear',role='柵の内を攻める'); S.job('watch',6.8,4.2,-.6,who='axe',role='柵の内を攻める'); S.foe('hammerer',17,2,0,role='三の炉の主') if S.yes(.6) else S.job('watch',17,2.4,0,who='elite',role='三の炉の主')
+    S.gear_on('ro_entotsu',0,.4,.4)
 @scene('m_takibashi','kuro','滓の峰から峰へ、溶けた滓の桶を運ぶ橋。桶より先に、運び手が落ちるようになって、下の溝は二度と冷えない','峰を登り、橋で挟まれる・熱い溝を抜ける','向こうの峰の武具',38,(0,.2),mid=38)
 def _(S):
     h=S.ch(11,13,15); a=S.dai(0,-20.4,7.4,h,4.); b=S.dai(0,20.4,7.4,h,4.); S.hashi(25,S.y0+h)

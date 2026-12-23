@@ -56,7 +56,7 @@ def place(W,CH):
     # 余り：武器は鍛え石（良い所ほど多い）、護符は半分が鍛え石、残りが息の貝・命の貝
     for i in items:
         if i['id'] in T or i['kind']=='echo': continue
-        T[i['id']]=['stone',1+(i['q']>.7)+(i['q']>.94)] if i['kind']=='weapon' or h(i['id']+'k')>.5 else ['st' if h(i['id'])<.5 else 'hp',1]
+        T[i['id']]=['stone',1+(i['q']>.85)+(i['q']>.97)] if i['kind']=='weapon' or h(i['id']+'k')>.5 else ['st' if h(i['id'])<.5 else 'hp',1]
     # 主：六つの地の大きな主は、その地で一番の武器。ほかの主のうち二十人が武器を持つ。残りは鍛え石三つ
     B={}; two=sorted((w for w in free),key=lambda w:h(w+'b'))
     for b in sorted(boss,key=lambda b:h(b['k'])):

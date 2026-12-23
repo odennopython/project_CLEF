@@ -42,7 +42,7 @@ export function install(E) {
   function ai(f, dt, ctx) {
     const { P, near, inW, T } = ctx, C = f.cfg; let c = f.c; f.hush = 0; if (!f.aggro) { f.fin8 = 0; return FOES.resident.ai(f, dt, ctx); } if (!f.fin8) { f.fin8 = 1; f.st = HOLD[C.hold]; f.lost0 = 1; if (f.J) f.J.step = null; f.gaze = null; }
     if (f.back || P.dead && !c || T - Math.max(f.seenT, f.see8 ?? -9) > 6 && !c) { f.back = 0; f.aggro = 0; f.sus = 0; f.lost0 = 0; f.home_ = 1; f.comb = []; f.hi = null; return FOES.resident.ai(f, dt, ctx); } if (near(f, P) < 5 && Math.abs(P.pos.y - f.pos.y) < 3 || near(f, P) < 20 && (!ctx.W.ray || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.5), P.pos.clone().setY(P.pos.y + 1.2), .1) > .97)) f.see8 = T;
-    if (!f.ph2 && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('pp_crack'); c = f.c; }
+    if ((!f.ph2 || !f.bare && f.cn !== 'pp_crack' && !c?.open) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('pp_crack'); c = f.c; }
     if (f.cn === 'pp_crack') { if (f.t > .5 && !f.fl.b2) { f.fl.b2 = 1; for (const n of C.shell) crack(f, ctx, n); } if (f.t > c.crack && !f.fl.k) { f.fl.k = 1; for (const n of C.face) crack(f, ctx, n); f.bare = 1; ctx.WHO?.know(f.who.id); play(ctx, 'breath/gasp', f.body.wp('head', v()), { dB: 0, r: f.vo }); f.dmg = 1; } }
     const strike = P.crit === f && P.cn === 'crit'; if (c?.look?.[1]) { if (strike && f.t > c.look[1] - .1) f.t = c.look[1] - .1; if (f.bare && (strike || inW(f.t, c.look))) f.hush = 1; }
     // 網：掛かったら息が乱れる。空なら覗く

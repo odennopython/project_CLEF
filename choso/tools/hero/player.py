@@ -171,7 +171,7 @@ def belts(K,b,T,st):
     for nam,ang_,y,s in(('pouch',66,1.050,(.074,.082,.036)),('pouch2',-68,1.050,(.060,.072,.034))):
         c=tt.P(ty(y),ang_*D2,off+.032); n=nz(c*V(1,0,1)); box(nam,c,n,s,seed=int(ang_)%50); q=c+n*(s[2]/2+.001)-V(0,.006,0); buckle(K,nam+'b',q,n,V(0,1,0),hp,(.018,.018),.0016,nl=8); 
         for sx in(-1,1): x=nz(np.cross(V(0,1,0),n))*sx*s[0]*.28; strap(K,f'{nam}l{sx}',[c+x-n*.012+V(0,s[1]/2-.004,0),c+x-n*.010+V(0,s[1]/2+.018,0),c+x*1.-n*.016+V(0,s[1]/2+.036,0)],n,.013,hp,nv=4,t=.0022)
-CFG=dict(wool=np.array([.090,.025,.0215],np.float32),woolf=np.array([.122,.070,.058],np.float32),rust=.42,tarn=.8,salt=.0,saltk=.22,wet=.75,water=.45,v2=1)
+CFG=dict(wool=np.array([.090,.025,.0215],np.float32),woolf=np.array([.122,.070,.058],np.float32),rust=.42,tarn=.8,salt=.0,saltk=.22,wet=.75,water=.45,v2=1,aolift=dict(cuff=.62,vamb=.60,cop=.55,lam=.55,cout=.6,vs=.5,cl=.5,rere=.5,glove=.5,cuis=.5,pol=.5,grv=.55,sab=.5,breast=.45,back=.45,plack=.5,tas=.5,fau=.45,gor=.45,shirt=.35))
 PACK='geo' # 詰めた並びと共用の細かい目だけを使う（質感の設定と画質はそのまま）
 SLIM=.15
 def make():

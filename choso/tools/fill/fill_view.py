@@ -24,7 +24,7 @@ def mesh(W,s,R=150):
         x,z=s.x+f['x'],s.z+f['z']; y=W.H(x,z)+f.get('y',0)
         if f['k']=='smoke': [add(box(x+k*.35,y+1+k*1.6,z+k*.2,.5+k*.16,1.5,(.6,.6,.62))) for k in range(int(f.get('h',12)/1.6))]
         if f['k']=='fire': add(box(x,y,z,.6*f.get('s',1),.9,(1.3,.6,.1)))
-        if f['k']=='flag': add(box(x+.6,y+f.get('h',4),z,1.1,.9,(.7,.12,.1)))
+        if f['k']=='flag': add(box(x+.6,y-f.get('h',1),z,1.1,.9,(.7,.12,.1)))
         if f['k']=='gull' and f.get('fly'): [add(box(x+math.sin(k)*f.get('R',9),y+f.get('up',14)+k%3,z+math.cos(k)*f.get('R',9),.7,.2,(.95,.95,.9))) for k in range(f.get('n',5))]
     for q in s.Lt: add(box(s.x+q['x'],W.H(s.x+q['x'],s.z+q['z'])+q['y'],s.z+q['z'],.3,.3,(1.4,.9,.3)))
     return np.ascontiguousarray(np.concatenate(T).reshape(-1,9).astype('f4')),np.ascontiguousarray(np.concatenate(C).astype('f4'))

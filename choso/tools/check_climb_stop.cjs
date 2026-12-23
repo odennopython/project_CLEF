@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const mt={js:'text/javascript',html:'text/html',json:'application/json',webp:'image/webp',bin:'application/octet-stream'};
 const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':mt[f.split('.').pop()]||'text/plain'});r.end(d)})}).listen(0,async()=>{
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:320,height:240}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,400)));
-await p.goto(`http://localhost:${s.address().port}/?test=1&dpr=1`);await p.waitForFunction('window.__g&&__g.ready',null,{timeout:100000,polling:400});
+await p.goto(`http://localhost:${s.address().port}/?test=1&dpr=1`);await p.waitForFunction('window.__g&&__g.ready',null,{timeout:240000,polling:400});
 console.log(await p.evaluate(async()=>{const g=__g,W=g.W,P=g.P,IN=g.IN;g.go();for(const i of ['title','load'])document.getElementById(i).style.display='none';g.R.render=()=>{};const out=[];
 const {Climb}=await import('./js/climb.js');const K=new Climb(W);const spots=[[-1074,1904,3.927],[-1230,1900,2.2]];
 const prof=a=>{const h=[];for(let y=.15;y<2.8;y+=.2)h.push(K.dist(P.pos.x,P.pos.y+y,P.pos.z,a,2).toFixed(2));const f=[];for(const d of [.2,.4,.6,.8,1,1.3])f.push((W.ground(P.pos.x+Math.sin(a)*d,P.pos.z+Math.cos(a)*d,P.pos.y+1.45)-P.pos.y).toFixed(2)+(W._p?'岩':''));return ' 壁 '+h.join(' ')+' | 上の面 '+f.join(' ')};

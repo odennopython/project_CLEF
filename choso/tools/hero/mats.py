@@ -18,8 +18,8 @@ def steel2(p,bra=False):
     common(p); p.cav=np.clip(sm(-.03,-.55,p.c2)*.85+sm(.34,.08,p.ao)*.7,0,1) # 腕や頭巾の陰は油汚れにしない。本当の隅だけ
     c=p.cfg; P=p.p; o=p.r[:,0]; s,t=p.s+o*3,p.t+p.r[:,1]*3; hm=nv(P,.095,2.6,8); hm2=nv(P,.050,2.4,9); pz=nv(P,.17,1.3,13); ro=smp('metal_plate_02','r',.75,s,t); a=lum(smp('metal_plate_02','d',.75,s,t))/.125
     edge=sm(.07,.32,p.c2+.05*p.fin); s1=np.clip(samp2(_scr(),.30,s,t)+.6*samp2(_scr(),.13,t,s,.37),0,1); s3=samp2(_scr(),.95,s,t,.21)*sm(-.2,.7,pz+.4*p.fin) # 数mm幅の、打たれた跡
-    f0,ft,fp=(f3(.56,.375,.155),f3(.25,.155,.065),f3(.68,.49,.23)) if bra else (f3(.50,.485,.46),f3(.215,.205,.195),f3(.60,.585,.56))
-    tar=sm(-.15,.55,.75*pz+.55*p.mid+.35*p.fin+.8*p.cav+.35*p.str-.9*edge+(p.r[:,2]-.5)*.7+(c.get('tarn',.75)-.75)); pol=np.clip(sm(.35,1.05,-.8*pz-.4*p.fin+.35*p.big+.5*hm)*.9+edge,0,1)*(1-.8*tar*(1-edge))
+    f0,ft,fp=(f3(.56,.375,.155),f3(.25,.155,.065),f3(.68,.49,.23)) if bra else (f3(.50,.485,.46),f3(.255,.243,.228),f3(.555,.54,.515))
+    tar=sm(-.45,.80,.75*pz+.55*p.mid+.35*p.fin+.8*p.cav+.35*p.str-.9*edge+(p.r[:,2]-.5)*.7+(c.get('tarn',.75)-.75)); pol=np.clip(sm(.35,1.05,-.8*pz-.4*p.fin+.35*p.big+.5*hm)*.9+edge,0,1)*(1-.8*tar*(1-edge))
     col=mix(mix(f0,ft,tar),fp,pol)*(.80+.20*np.clip(a,.3,1.8))[:,None]; rough=mix(mix(.30+.10*np.clip(ro,0,1),.50+.06*p.gr*.5,tar),.17+.05*np.clip(ro,0,1),pol)
     col=mix(col,fp*1.05,np.clip(s1*.45+s3*.85,0,1)*(1-.5*tar)); rough=mix(rough,.24,s3*.7)+.05*s1
     k=c.get('rust',.4)*(.3 if bra else 1); rm=.60*p.mid+.45*p.fin+.30*p.gr+1.25*p.cav+1.0*p.str*sm(-.6,1.,p.mid)+.7*p.low+1.4*(k-.5)*2-.9*edge-.6*pol-.75+(p.r[:,2]-.5)*.6; r1=sm(.30,.75,rm); r2=sm(.95,1.5,rm)
@@ -27,6 +27,7 @@ def steel2(p,bra=False):
     else: rc=.55*smp('rust_coarse_01','d',.55,s,t)*f3(.80,.60,.50)+.45*smp('rusty_metal_05','d',.42,t,s)*f3(.85,.52,.38); rc=mix(rc,f3(.120,.040,.014),r2*.45)*(.60+.40*sm(-1,1.4,p.gr))[:,None]
     col=mix(col,rc,r1*.92); rough=mix(rough,.86,r1); met=1-.97*r1; gr=sm(.35,.85,p.cav+.15*p.fin)*(1-r1*.6); col=mix(col,f3(.020,.017,.014),gr*.80); rough=mix(rough,.62,gr*.8); met=met*(1-.85*gr)
     sl=sm(.45,.95,p.salt+.25*p.fin*.5)*c.get('saltk',.35)*1.2*(1-.7*edge); col=mix(col,f3(.46,.445,.41),sl); rough=mix(rough,.92,sl); met=met*(1-sm(.1,.5,sl)*.95)
+    fw=np.array([x.startswith(('sab','toe','grv')) for x in p.name.astype(str)],np.float32)[p.part]; md=fw*sm(.05,.75,sm(.30,.04,P[:,1])*.9+.30*p.fin+.25*p.gr+.7*p.cav); col=mix(col,f3(.078,.060,.042)*(1+.25*p.gr)[:,None],md*.88); rough=mix(rough,.90,md); met=met*(1-md*.95) # 足もと：乾いた泥が靴の鉄を覆う
     big=np.array([x.startswith(('breast','back','skull','visor','cop','cuis','grv','vam','lam','pol','fau','tas')) for x in p.name.astype(str)],np.float32)[p.part]; h=(.00085*hm+.00022*hm2)*big*(1-.5*bra)-.00010*s1-.00028*s3+r1*.00016*p.gr+r2*.00022*(1+p.gr)+.00002*p.gr
     return col,np.clip(rough,.13,1),met,h,1-.35*p.cav
 def leather2(p,tint=None):
@@ -67,18 +68,20 @@ def leather(p,tint=None,boot=False):
     return col,rough,0*rough,.0011*hh*.5+.0007*h2*.5+.00005*p.gr,1-.3*p.cav
 def boot(p): return leather(p,f3(.052,.031,.019))
 def sole(p): c,r,m,h,a=leather(p,f3(.045,.031,.021)); return mix(c,f3(.09,.075,.058),.4*sm(-.5,1,p.fin)),np.maximum(r,.75),m,h,a
+P_y=lambda p:p.p[:,1]
 def cloth(p,src,size,col0,fade,k=1.,fuzz=0.):
     common(p); c=p.cfg; s,t=p.s+p.r[:,0],p.t+p.r[:,1]; d=lum(smp(src,'d',size,s,t)); d=d/d.mean(); h=smp(src,'h',size,s,t); h=(h-h.mean())/(h.std()+1e-6)
     if c.get('pack'): d=d**.35; h=h*.25; k=k*.25 # 織り目は共用の細かい目に任せる（粗い画像に織りを焼くと、粗い網に見える）
     col=col0*np.clip(d,.25,2.2)[:,None]**.9*(1+.13*h)[:,None]
-    w=sm(-.6,2.2,.8*p.big+.5*p.mid+.7*np.clip(p.n[:,1],0,1)+.2*p.fin); col=mix(col,fade*np.clip(d,.4,1.8)[:,None],w*(.26 if c.get('v2') else .55)); edge=sm(.45,.95,p.c2) if c.get('v2') else sm(.05,.40,p.c2); col=mix(col,fade*1.25,edge*(.25 if c.get('v2') else .45)*sm(-.8,1,p.fin)) # 皺の山まで白くすると斑に見えるので、縁だけ
+    w=sm(-.6,2.2,.8*p.big+.5*p.mid+.7*np.clip(p.n[:,1],0,1)+.2*p.fin) if not c.get('v2') else sm(.15,1.2,1.05*p.n[:,1]+.16*p.big+.05*p.fin); # 主人公：色あせは日の当たる肩の上と縁だけ。谷と下は濃いまま
+    col=mix(col,fade*np.clip(d,.4,1.8)[:,None],w*(.42 if c.get('v2') else .55)); edge=sm(.45,.95,p.c2) if c.get('v2') else sm(.05,.40,p.c2); col=mix(col,fade*1.25,edge*(.25 if c.get('v2') else .45)*sm(-.8,1,p.fin)) # 皺の山まで白くすると斑に見えるので、縁だけ
     col=col*(1-.20*sm(.2,1.5,-p.mid+.4*p.fin))[:,None]; col=mix(col,col*.34,p.cav*.85)
     hem=p.low; col=col*(1-.55*hem*c.get('wet',.6))[:,None]; g_=lum(col)[:,None]*f3(1.12,1.,.86); col=mix(col,g_,.18+.25*sm(-1,1.5,p.big+.4*p.mid)); mud=np.clip(hem*sm(-1.1,1.5,p.fin+.4*p.gr+.5*p.mid)*.85,0,1); col=mix(col,f3(.050,.041,.030),mud)
-    sl=np.clip(p.line*1.0*sm(-1.2,.8,p.fin+.3*p.gr)+p.salt*(.12 if c.get('v2') else .55),0,1)*c.get('saltk',.35)*1.35; col=mix(col,f3(.25,.232,.205),np.clip(sl,0,.7))
+    sl=np.clip(p.line*1.0*sm(-1.2,.8,p.fin+.3*p.gr)+p.salt*(0. if c.get('v2') else .55)+(np.exp(-((P_y(p)-c.get('water',.36)-.13-.07*p.mid-.02*p.fin)/.009)**2)*.7*sm(-.6,.9,p.fin) if c.get('v2') else 0.),0,1)*c.get('saltk',.35)*1.35; col=mix(col,f3(.25,.232,.205),np.clip(sl,0,.7))
     rough=.93-.22*hem*c.get('wet',.6)+.03*h; hh=.00016*h*k+.00006*p.gr
     if c.get('v2'): # 遊ぶ距離で布に見せる：日焼けと染みの斑、糸の太さの斑、頂の縫い合わせ、擦れて明るい縁
         P=p.p; pz=nv(P,.15,1.3,13); sb=nv(np.stack([s,t*.05,p.r[:,0]*3],-1).astype(np.float32),.05,.8,14)*.6+nv(np.stack([s*.05,t,p.r[:,1]*3],-1).astype(np.float32),.05,.8,15)*.6; l_=lum(col)[:,None]
-        col=col*(1+.15*np.clip(pz,-1.6,1.6)+.13*np.clip(sb,-1.6,1.6))[:,None]; col=mix(col,l_*f3(2.0,1.42,1.16),sm(-.2,1.4,.9*p.n[:,1]+.15*pz+.10*p.fin)*.13*(1-p.cav)); col=mix(col,f3(.20,.150,.115),sm(.45,.95,p.c2)*sm(-1.,.5,p.fin)*.22)
+        col=col*(1+.09*np.clip(pz,-1.6,1.6)+.13*np.clip(sb,-1.6,1.6))[:,None]; col=mix(col,l_*f3(2.0,1.42,1.16),sm(-.2,1.4,.9*p.n[:,1]+.08*pz+.05*p.fin)*.12*(1-p.cav)); col=mix(col,f3(.20,.150,.115),sm(.45,.95,p.c2)*sm(-1.,.5,p.fin)*.22)
         hd=np.char.startswith(p.name.astype(str),'hood')[p.part]; x=np.abs(P[:,0]+.0022*nv(P,.08,1.2,16)); sq=hd*(P[:,1]>1.50)*(P[:,2]<.075); gv=np.exp(-(x/.0030)**2)*sq; st=np.exp(-((x-.0085)/.0016)**2)*(np.mod((P[:,1]-P[:,2])/.0135,1)>.42)*sq; col=mix(col,f3(.018,.010,.008),gv*.75); col=mix(col,f3(.215,.170,.115),st*.80); hh=hh-.0014*gv+.0007*st+.0012*np.exp(-((x-.006)/.005)**2)*sq
         tl=np.exp(-((pz-.35)/.05)**2)*sm(-.3,.8,p.mid); col=mix(col,f3(.24,.215,.185),tl*.10*(1-p.cav))
     return col,rough,0*rough,hh,1-.2*p.cav

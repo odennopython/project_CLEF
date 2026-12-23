@@ -91,7 +91,7 @@ export function install(E) {
     const { T, P, near, wrap, angTo, inW } = ctx; let c = f.c; if (!D || D.f !== f) return false; f.hush = 0; const out = Math.hypot(f.pos.x - D.x, f.pos.z - D.z);
     if (f.cn === 'hw_haul' && f.t > c.run && !f.fl.rn) { f.fl.rn = 1; D.due.push({ t: T + .75, f: () => { if (!f.dead && !f.aggro) { ring(ctx, .8); plunge(ctx); } } }); }
     if (f.aggro && (f.back || Math.hypot(P.pos.x - D.x, P.pos.z - D.z) > TETHER + 7)) { f.back = 0; f.aggro = 0; f.sus = 0; f.home_ = 1; f.J.step = null; } if (!f.aggro) { if (f.fin) { f.fin = 0; f.st = POSE.haha; } return false; } if (!f.fin) { f.fin = 1; f.st = WELL_ST; f.hang.dn = 0; f.hang.tilt = 0; if (f.J.full) { f.J.full = 0; puddle(ctx, f.pos.clone(), 1.2, 4, 200); } }
-    if (!f.ph2 && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('hh_crack'); c = f.c; }
+    if ((!f.ph2 || !f.bare && f.cn !== 'hh_crack' && !c?.open) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('hh_crack'); c = f.c; }
     if (f.cn === 'hh_crack') { if (f.t > c.back2 && !f.fl.b2) { f.fl.b2 = 1; for (const n of [3, 4, 2]) crack(f, ctx, n, P.pos); } if (f.t > c.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.bare = 1; know(ctx); f.vo *= 1.06; tell(f, ctx, 'breath/gasp', 0); f.br = 2.0; f.dmg = 1; } }
     if (looking(f)) { // 滑車が鳴った。体ごと井戸の口へ
       f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 8, dt); if (f.t > c.rung && !f.fl.r) { f.fl.r = 1; ring(ctx); } if (f.t > .16 && !f.fl.dn) { f.fl.dn = 1; play(ctx, 'work/bucket', f.sling?.at.clone() ?? f.pos.clone(), { dB: 0 }); }

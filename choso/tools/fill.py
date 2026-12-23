@@ -166,15 +166,17 @@ class Scene:
         if not wet and y is None and H[0]<float(W.high[j,i])-.05: return None
         big=m in W.col and max(hx,hz)>.45
         if y is None and W.hit(x,z,min(hx,hz)+.2): return None
-        if big and max(W.path[W.ij(*p)] for p in P)>.30: return None
+        if big:      # 道ふさぎ：大きな物は、足もとの全体を1.5mごとに見る
+            u_,v_=np.meshgrid(np.linspace(-1,1,max(3,int(hx*2/1.5)+1)),np.linspace(-1,1,max(3,int(hz*2/1.5)+1))); X_,Z_=x+u_*hx*c+v_*hz*q,z-u_*hx*q+v_*hz*c
+            if W.path[np.clip(((Z_+2560)/2+.5).astype(int),0,N-1),np.clip(((X_+2560)/2+.5).astype(int),0,N-1)].max()>.30: return None
         if big and y is None and not pile and any(math.hypot(u-x,v-z)<r+min(hx,hz)*.8 for u,v,r in s.foot): return None
         return lo if hi-lo>.12 else H[0]
     def put(s,/,m,u=0,v=0,a=None,s_=None,y=None,sink=0.,rx=0.,rz=0.,must=0,tol=None,wet=0,**kw):
-        pile=kw.pop('pile',0); sc=kw.pop('s',None) or s_ or 1.; wet=wet or s.k['deep']
+        lay=kw.pop('lay',0); pile=kw.pop('pile',0); sc=kw.pop('s',None) or s_ or 1.; wet=wet or s.k['deep']
         if m not in s.W.size:
             if must: raise Fail('部品が無い '+m)
             s.k.setdefault('miss',set()).add(m); return None
-        S_=s.W.size[m]; tol=tol if tol is not None else .35+.10*max(S_[0],S_[2])*sc; a=0. if a is None else a
+        S_=s.W.size[m]; tol=99 if lay else tol if tol is not None else .35+.10*max(S_[0],S_[2])*sc; a=0. if a is None else a
         for t in range(9):
             uu,vv=(u,v) if not t else (u+s.R(-.6,.6)*t*.6,v+s.R(-.6,.6)*t*.6); x,z=s.w(uu,vv); g=s.ok(m,x,z,s.a+a,sc,y,tol,wet,pile)
             if g is not None: break
@@ -182,7 +184,9 @@ class Scene:
             if must: raise Fail('置けない '+m)
             return None
         L_,W_=max(S_[0],S_[2])*sc,min(S_[0],S_[2])*sc
-        if y is None and not rx and not rz and S_[1]<=2.6 and L_>=2 and L_>W_*2.1 and m not in UPRIGHT:      # 横たわる長い物は、地面の傾きに寝かせる（片端を浮かせない）
+        if lay and y is None:      # 斜面に寝かせる：地面の傾きに、縦も横も合わせる（丘の肌に置く舟・板）
+            b_=s.a+a; h_=lambda u_,v_: s.W.H(x+u_*math.cos(b_)+v_*math.sin(b_),z-u_*math.sin(b_)+v_*math.cos(b_)); hx_,hz_=S_[0]*sc*.4,S_[2]*sc*.4; gx_,gz_=(h_(hx_,0)-h_(-hx_,0))/(2*hx_),(h_(0,hz_)-h_(0,-hz_))/(2*hz_); rx=-math.atan(gz_)+rx; rz=math.atan(gx_)+rz; g=(h_(0,0)*2+h_(hx_,0)+h_(-hx_,0)+h_(0,hz_)+h_(0,-hz_))/6
+        elif y is None and not rx and not rz and S_[1]<=2.6 and L_>=2 and L_>W_*2.1 and m not in UPRIGHT:      # 横たわる長い物は、地面の傾きに寝かせる（片端を浮かせない）
             f=lambda t: s.W.H(x+math.sin(s.a+a+(PI/2 if S_[0]>S_[2] else 0))*t,z+math.cos(s.a+a+(PI/2 if S_[0]>S_[2] else 0))*t); h1,h0=f(L_*.42),f(-L_*.42); k_=math.atan((h1-h0)/(L_*.84))
             if abs(k_)<.7: g=min(f(t)-math.tan(k_)*t for t in(-L_*.42,-L_*.2,0,L_*.2,L_*.42)); rx,rz=(0.,k_) if S_[0]>S_[2] else (-k_,0.)
         q=dict(m=m,x=round(x-s.x,2),z=round(z-s.z,2),a=round((s.a+a)%(2*PI),3)); q.update({'s':round(sc,2)} if sc!=1 else {}); q['Y']=(g if y is None else s.W.H(x,z)+y)-sink; q.update({'rx':round(rx,3)} if rx else {}); q.update({'rz':round(rz,3)} if rz else {}); q.update(kw); s.B.append(q); r=max(S_[0],S_[2])*sc*.5
@@ -230,6 +234,27 @@ class Scene:
         x,z=s.w(u,v); kw.update({'a':round(s.a+kw['a'],3)} if 'a' in kw else {}); s.L.append(dict(k=k,x=round(x-s.x,2),z=round(z-s.z,2),**kw)); s.lure=s.lure or k in('smoke','fire','flag') or bool(k in('gull','crow') and kw.get('fly'))
     def light(s,u,v,y=1.2,r=8,c=(1,.52,.2)): x,z=s.w(u,v); s.Lt.append(dict(x=round(x-s.x,2),z=round(z-s.z,2),y=y,r=r,c=list(c)))
     def mech(s,/,type,u=0,v=0,**kw): x,z=s.w(u,v); kw['a']=round(s.a+kw.get('a',0),3); s.Me.append(dict(type=type,x=round(x-s.x,2),z=round(z-s.z,2),**kw))
+    def spy(s):
+        """外から見えるか：八方の22m（中の三角は34m）先に立って、敵が一人でも見える向きの数。少なければ、最後の一人を、見える所へ動かす（オーナーの決まり：見える物は全て敵）"""
+        R=34 if s.k['mid'] else 22; P=[(math.sin(b)*R,math.cos(b)*R) for b in np.arange(8)*PI/4]; big=[(q['x']+s.x,q['z']+s.z,max(s.W.size[q['m']][0],s.W.size[q['m']][2])*q.get('s',1)*.36,q['Y']+s.W.size[q['m']][1]*q.get('s',1)*.85) for q in s.B if q['m'] in s.W.size and q['m'] not in TREE and min(s.W.size[q['m']][0],s.W.size[q['m']][2])*q.get('s',1)>1.8 and s.W.size[q['m']][1]*q.get('s',1)>1.8]
+        E=[(s.x+a,s.W.H(s.x+a,s.z+b)+2.6,s.z+b) for a,b in P]
+        def sees(e,x,y,z):
+            d=math.hypot(x-e[0],z-e[2]); u=np.linspace(.04,.96,14); xx,zz,yy=e[0]+(x-e[0])*u,e[2]+(z-e[2])*u,e[1]+(y-e[1])*u; h=s.W.h[np.clip(((zz+2560)/2+.5).astype(int),0,N-1),np.clip(((xx+2560)/2+.5).astype(int),0,N-1)]
+            return bool((h<yy).all()) and not any((np.hypot(xx-a,zz-b)<r)[(yy<t)].any() for a,b,r,t in big)
+        pos=lambda q:(s.x+q['x'],q.get('Y',s.W.H(s.x+q['x'],s.z+q['z']))+1.3,s.z+q['z'])
+        V=[{k for k,e in enumerate(E) if sees(e,*pos(q))} for q in s.F_]; s.seen8=len(set().union(*V)) if V else 0
+        if s.seen8>=5 or not s.F_: return
+        best=(s.seen8,None); mv=next((q for q in reversed(s.F_) if 'Y' not in q and not q.get('perch') and not q.get('job') and not q.get('path')),None)
+        if mv is None: return
+        o=dict(mv); rest=set().union(*[v for v,q in zip(V,s.F_) if q is not mv]) if len(V)>1 else set()
+        for rr in((8,12) if not s.k['mid'] else (9,18)):
+            for b in np.arange(8)*PI/4+.2:
+                x,z=s.x+math.sin(b)*rr,s.z+math.cos(b)*rr; j,i=s.W.ij(x,z)
+                if math.hypot(s.W.H(x+1.5,z)-s.W.H(x-1.5,z),s.W.H(x,z+1.5)-s.W.H(x,z-1.5))/3>.68 or float(s.W.high[j,i])>s.W.H(x,z)+.4 or any(math.hypot(p-x,q-z)>.01 and math.hypot(p-x,q-z)<r+.6 for p,q,r in s.foot) or s.W.hit(x,z,.6): continue
+                mv.update(x=round(x-s.x,2),z=round(z-s.z,2),a=round(b%(2*PI),2)); k=len(rest|{k for k,e in enumerate(E) if sees(e,*pos(mv))})
+                if k>best[0]: best=(k,dict(mv))
+        mv.update(best[1] or o); s.seen8=best[0]
+        if best[1]: mv['role']='外を見張る' if body(mv['k'])=='soldier' else mv['role']
     def undo(s):
         for sl,h in reversed(s.und): s.W.h[sl]=h
     def fair(s):   # 枠：区画の数、300m の大きい種類、120m の体
@@ -305,7 +330,7 @@ def roam(W,reg,X_,Z_,rng,n,lv,gap=42):
     print('  歩く出会い',len(out),dict(collections.Counter(s.k['name'][2:] for s in out)),'敵',sum(len(s.F_) for s in out)); return out
 def fits(k,W,j,i):
     b=lambda v,r:r is None or r[0]<=v<=r[1]
-    return b(W.sl0[j,i],k['slope']) and b(W.h[j,i],k['h']) and b(W.dw[j,i]*2,k['water']) and b(W.dp[j,i]*2,k['road']) and b(W.cl[j,i],k['steep']) and b(W.rel[min(j//2,1280),min(i//2,1280)],k['relief']) and (k['deep'] or W.h[j,i]>W.high[j,i]+.25)
+    return b(W.sl0[j,i],k['slope']) and b(W.h[j,i],k['h']) and b(W.dw[j,i]*2,k['water']) and b(W.dp[j,i]*2,k['road'] or (min(10,k['r']*.65),1e9)) and b(W.cl[j,i],k['steep']) and b(W.rel[min(j//2,1280),min(i//2,1280)],k['relief']) and (k['deep'] or W.h[j,i]>W.high[j,i]+.25)
 def seen_from(W,x,z,a=None,far=130.):
     """その点（目の高さ2.6m）から見える目当て。a を渡すと、その向きの視野84度だけ"""
     if len(W.C)!=getattr(W,'_n',0): W._n=len(W.C); W._T=np.array(W.C,float); W._y=np.array([W.H(*p)+4.5 for p in W.C])
@@ -331,7 +356,7 @@ def run(regs,opt):
                 if len(s.B)<3: raise Fail('物が三つ置けない')
                 if not s.lure: raise Fail('遠くからの誘いが無い（高さ4m以上で太さのある物・煙・火・旗・灯・飛ぶ鳥のどれか）')
                 if not s.I and not s.Wi and not any(m['type'] in('zip','ride') for m in s.Me): raise Fail('見返り（品）が無い')
-                s.fair(); s.arm(ARM.get(k['name'],[])); ARMED.update(s.arms)
+                s.fair(); s.spy(); s.arm(ARM.get(k['name'],[])); ARMED.update(s.arms)
             except Fail as e: s.undo(); why[k['name']+'：'+str(e)]+=1; return None
             n+=1; used[k['name']].append((x,z)); S_.append(s); W.C.append((x,z)); q_=np.array([(x+q['x'],z+q['z']) for q in s.F_+s.I]+[(x,z)]); D=np.minimum(D,np.hypot(X_[:,None]-q_[None,:,0],Z_[:,None]-q_[None,:,1]).min(1)); [W.mark(q['m'],x+q['x'],z+q['z'],q.get('s',1)) for q in s.B]; W.F+=[(x+q['x'],z+q['z'],q['k']) for q in s.F_]; return s
         # 中の三角：120m以内に、目の高さを越えて眺めを塞ぐ物（地面で11m以上、または高さ9m以上の大きな物）が無い、平らな所から先に埋める
@@ -368,6 +393,7 @@ def run(regs,opt):
                 if d[q]>300 or s.sees>2: break
                 u=np.linspace(.04,.97,int(d[q]/4)+2); xx,zz,yy=[e[c]+(T[q,c]-e[c])*u for c in(0,2,1)]; s.sees+=bool((W.h[np.clip(((zz+2560)/2).astype(int),0,N-1),np.clip(((xx+2560)/2).astype(int),0,N-1)]<yy+.3).all())
             see+=s.sees>0
+        q8=[getattr(s,'seen8',0) for s in S_ if s.B]; print('  外から敵が見える向き（8つのうち）　平均 %.1f　5つ以上 %.0f%%　0 が %.0f%%'%(np.mean(q8),np.mean(np.array(q8)>=5)*100,np.mean(np.array(q8)==0)*100)) if q8 else None
         J=dict(id=reg,fill=1,note='tools/fill.py が書く。手で直さない（場面は tools/fill/%s.py）'%reg,ground=[q for s in S_ for q in s.Gr],sites=[s.out() for s in S_]); c=collections.Counter(s.k['name'] for s in S_ if s.B)
         print(f'== {reg}　場面 {sum(c.values())}（種類 {len(c)}/{len(K)}）　物 {sum(len(s.B) for s in S_)}　敵 {sum(len(s.F_) for s in S_)}　品 {sum(len(s.I) for s in S_)}　整地 {len(J["ground"])}　次が見える {see}/{len(S_)}'); print('  ','　'.join(f'{k} {v}' for k,v in c.most_common()),'\n   置けなかった',why.most_common(16)); [print('  ',t,sorted(m)) for t,q in(('無い部品','miss'),('体の無い敵','nobody')) for m in[{m for k in K.values() for m in k.get(q,())}] if m]
         out[reg]=S_

@@ -262,7 +262,8 @@ def monomi(S):
 def m_yanagi(S):
     S.face(S.next); S.hill(0,0,28,S.R(9,12)); S.ground('flat',0,0,9,-.6,5)
     for u,v,q in((-5.5,-3,1.15),(5.8,-4.6,1.05),(-1,-8.5,.9),(7,5.6,.8)): S.put('willow',u,v,a=S.R(0,6),s=q,tol=3.4,must=q>1.1)
-    S.put('longhouse',.6,3.6,a=PI,s=.95,tol=1.4); fire(S,-1.6,-1.2,16,1.1); S.put('stakes_row',-8.6,6.4,a=.8,s=1.3,tol=2); S.put('stakes_row',7.8,9.6,a=-.5,s=1.3,tol=2); S.put('ladder_fallen',2,12.4,a=.3,tol=3); S.put('reed_boat',-13,9,a=S.R(0,6),tol=2.4); S.put('grave_plank',10.4,-10.6,tol=2); S.put('grave_plank',12.2,-9.4,tol=2)
+    S.put('longhouse',.6,3.6,a=PI,s=.95,tol=1.4); fire(S,-1.6,-1.2,16,1.1); S.put('stakes_row',-8.6,6.4,a=.8,s=1.3,tol=2); S.put('stakes_row',7.8,9.6,a=-.5,s=1.3,tol=2); S.ledge(3,16,3.2); S.put('stakes_row',3,19,a=.1,s=1.2,tol=2); S.put('torch',1.2,16.4); S.light(1.2,16.4,2,r=10); S.life('fire',1.2,16.4,y=2.1,s=.35); S.put('reed_sheaves',4.8,15); S.foe('spear',2.6,17,a=0,role='坂の途中の棚で見張る')      # 斜面の途中の一手：棚の見張り・落ちた舟・根
+    S.put('reed_boat',-9,17,a=S.R(0,6),s=1.3,lay=1); S.put('roots_a',-5,13,a=.4,s=1.5,lay=1); S.put('roots_a',9,14,a=1.9,s=1.4,lay=1); S.put('ladder_fallen',6,21,a=.3,s=1.2,lay=1); S.put('mangrove',-12,8,a=1,s=.75,tol=4); S.put('grave_plank',10.4,-10.6,tol=2); S.put('grave_plank',12.2,-9.4,tol=2)
     for k,(u,v) in enumerate(((-3,-1.4),(-1.2,-3),(.6,-1))): S.foe('axe' if k!=1 else 'spear',u,v,role='火を囲んで眠る' if k else '火に当たって座る当番')
     S.foe(S.turn(['reedknight','elite']),2.8,6.4,a=0,role='丘の肩で、登って来る者を見張る'); S.updraft(-4,16)
     S.gift(2.6,1.2,[('避難の数え','「先の者 三十。後の者 数えず」'),('丘の柵の釘','外側からでなく、内側から打ってある')],('避難の蔵の銭','村の共の蓄え'),420)
@@ -298,9 +299,9 @@ def m_shinboku(S):
 @scene('葦舟の墓山', mid=26, slope=(0,12), h=(.4,70), deep=1, lure='積み重なった舟の山が、水面から立ち上がる', story='乗り手を亡くした舟を、村は燃やさずに積んだ。山が高くなるほど、山から櫂の音がするようになった', do='舟の段を跳んで登る。中で何かが漕いでいる', gain='いちばん上の舟の中')
 def m_funayama(S):
     S.need(S.depth(0,0)<2.2); S.face(S.water); d=max(0,S.depth(0,0)); S.ground('mound',0,0,13,7.5+d); S.ground('mound',0,9,11,2.4+d*.6); S.ground('mound',-7,-6,9,2.4+d*.5)
-    for k in range(15): a=k*2.4; q=11.5-k*.68; S.put(('boat','reed_boat','boat','coffin_raft')[k%4],math.sin(a)*q,math.cos(a)*q,a=a+PI/2+S.R(-.3,.3),s=S.R(1.3,1.6),rx=S.R(-.12,.12),rz=-.42+S.R(-.12,.12),tol=5,sink=.2,pile=1)
+    for k in range(18): a=k*2.4; q=15.-k*.78; S.put(('boat','reed_boat','boat','coffin_raft')[k%4],math.sin(a)*q,math.cos(a)*q,a=a+PI/2+S.R(-.5,.5),s=S.R(1.3,1.6),lay=1,sink=.15,pile=1)
     S.put('hull_side',2.4,-3.4,a=.5,s=1.15,must=1,tol=4,pile=1); S.put('hull_side',-4.6,2.6,a=2.2,s=.95,tol=4,pile=1); S.put('boat_half',-1.4,-.4,a=.3,s=1.9,tol=2.6,pile=1); S.put('mast_fallen',-6,4,a=1.2,tol=3.4); S.put('oars_lean',2,2.2,s=1.3,tol=1.6); S.put('lantern_post',1.4,.8,must=1,tol=1.8,pile=1); S.light(1.4,.8,3,r=15); S.life('gull',0,0,n=8,fly=1,R=11,up=12); S.put('kai',4,10,tol=2)
-    S.foe(S.turn(['mourner','diver','mourner']),.6,2,a=PI,role='頂の舟へ向かって祈る'); S.foe(S.turn(['eelbell','leechrope','crabhelm']),-10,8,role='裾の舟の下'); S.foe(S.turn(['spear','netter']),8,-8,role='山の裾で櫂を並べる'); S.updraft(-13,-4)
+    S.foe(S.turn(['mourner','diver','mourner']),.6,2,a=PI,role='頂の舟へ向かって祈る'); S.foe(S.turn(['eelbell','leechrope','crabhelm']),-10,8,role='裾の舟の下'); S.foe(S.turn(['spear','netter']),8,-8,role='山の裾で櫂を並べる'); S.put('torch',7,8,tol=1.5); S.light(7,8,2,r=9); S.put('ladder_lean',3,12.4,a=PI,s=1.5,tol=5); S.updraft(-13,-4)
     S.gift(-.6,1.2,[('舟の名の列','どの舟も、名の前に「もう一度」と彫り足してある'),('濡れた櫂','昨日の水で濡れている')],('頂の舟の銭','渡し賃の山'),430)
 ARM={'葦人形の仕立て場':['ito_guruma','migawari_ningyou'],'蓮灯の淵':['hotaru'],'止まった水車':['kuruma'],'切り株の評定':['ondori'],'柵の抜け道':['yowasa'],'締め綱の柳':['nejire_gi','utsusemi'],'鷺寄せの浅場':['hane_kazari'],'獺の堰':['kame_no_toshi'],'泥に傾く大鐘':['tsuchigami'],'沈み寺の築山':['shio_no_mimi'],'根の肋の尾根':['nejire_gi'],'枯れ松の尾根':['utsusemi'],'葦舟の墓山':['ukiwa'],'崖の寝ぐら':['kobushi','hitori'],'上がれない葬列の筏':['wakachi'],'耳塚の輪':['fue_no_ne'],'抱き根の岩祠':['shizuku_ishi'],'柳の丘':['kobushi']}
 # ───────── 新しい部品の場面（部品班 2026-12-23） ─────────
@@ -315,7 +316,7 @@ def bridge(S):
     S.need(best,'橋の掛かる窪みが無い'); L,a,y=best; S.face(a); return L,y
 @scene('谷の吊り橋', r=17, slope=(0,60), h=(3,230), relief=(9,200), lure='谷に渡した長い吊り橋と、両端の高い柱', story='対岸の村と縁を切るため、両側から同時に切り始めた。先に切り終えた方が落ちると気づき、どちらも手を止めた', do='揺れる橋の上で前後を挟まれる。下へ落ちて斬り直すか、帆で逃げる', gain='橋のたもとの切り賃', weight=.9)
 def tsuribashi(S):
-    L,y=bridge(S); e=L/2+3.4; [S.ground('flat',0,q*e,5.,y-S.H(0,q*e),4) for q in(-1,1)]; S.put('sus_bridge_%d'%L,0,0,a=0,y=y-S.H(0,0)+.05,must=1); S.put('lantern_post',2.6,e,a=.6); S.light(2.6,e,3,r=11); S.put('cairn',-2.6,-e,s=.9); S.put('prayer_strips',-2.4,e+.6); S.put('axe',1.4,-e+1,rx=.3); S.put('rope_coil',2,-e-1); S.put('bedroll',-2,e+2); S.life('flag',-2.8,e,w=1.2,h=5.4); S.put('bones',.6,1.4); S.put('plank_single',-1,-.8)
+    L,y=bridge(S); e=L/2+3.4; [S.ground('flat',0,q*e,5.,y-S.H(0,q*e),4) for q in(-1,1)]; S.put('sus_bridge_%d'%L,0,0,a=0,y=y-S.H(0,0)+.05,must=1); S.ground('flat',-6,e+3,4,y-S.H(-6,e+3),4); S.put('watch_wood',-6,e+3,a=PI/2,tol=1.6); S.put('lantern_post',2.6,e,a=.6); S.light(2.6,e,3,r=11); S.put('cairn',-2.6,-e,s=.9); S.put('prayer_strips',-2.4,e+.6); S.put('axe',1.4,-e+1,rx=.3); S.put('rope_coil',2,-e-1); S.put('bedroll',-2,e+2); S.life('flag',-2.8,e,w=1.2,h=5.4); S.put('bones',.6,1.4); S.put('plank_single',-1,-.8)
     S.foe(S.turn(['axe','reedknight','axe']),0,e+.6,a=PI,role='こちら側の綱に斧を当てて待つ'); S.foe(S.turn(['spear','netter','spear']),0,-e-.6,a=0,role='向こう側の綱を見張る'); S.foe(S.turn(['leechrope','hound','rootman']),2.4,.8,role='橋の下で、落ちた者を待つ') if S.i%2 else None
     S.gift(-1.4,-e-2,[('縁切りの約束','「せえの、で切る」。それきり、合図が無い'),('橋板の裏の名','両岸の子の名が、一枚ずつ交互に')],('切り賃','橋の通い銭','たもとの賽銭'),310)
 @scene('首の折れた見張り塔', r=15, slope=(0,20), h=(2,180), lure='葦の上に頭を出す、割れた石の塔', story='塔番は敵を見つけるたびに石を一つ抜いて投げた。塔が先に無くなる', do='崩れた西の肩から登って背を取るか、戸口から入って見上げるか', gain='中二階に残る塔番の箱', weight=.9)
