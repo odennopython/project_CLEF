@@ -154,6 +154,6 @@ export function climber(f, S, A) {
     // 普段の動きへ戻る
     leave(c) { const was = X.was; X.was = ''; A.fromShown(was === 'mantle' ? .085 : .06); if (was === 'glide' && !c && !f.inAir) X.ld = { t: 0, k: clamp(.22 + .10 * -X.vy, .2, .55) }; if (was === 'air' || was === 'slide') { const h = X.top - f.pos.y; if (h > .7 && !c) { X.ld = { t: 0, k: was === 'slide' ? .15 : clamp((h - 1.0) / 4.2, .06, 1) }; } } X.top = -1e9; X.run = f.sp ?? 0; X.sd = 0; X.after = .9; for (const h of H) { h.st = null; h.rest = 0; } return was; },
     // 地上で剣を抜く。技に入れば、待たせず手へ戻す
-    draw(dt, act) { if (X.stow <= 0 && X.hs <= .001) { X.sd = 0; return 0; } X.sd += dt; if (act) { X.stow = Math.max(0, X.stow - dt / .07); X.hs = 0; return 0; } const t = X.sd; X.hs = ss(.02, .20, t) * (1 - ss(.24, .50, t)); if (t > .20) X.stow = Math.max(0, X.stow - dt / .24); if (t > .55) { X.stow = 0; X.hs = 0; } return X.hs; }
+    draw(dt, act) { if (f.swim && !act) { X.sd = 0; X.st = X.stow <= 0 ? 0 : (X.st ?? 1) + dt; if (X.stow < 1) X.stow = clamp(X.stow + (X.st >= .16 || X.stow > .01 ? dt / .22 : 1e-4), 0, 1); X.hs = lerp(X.hs, X.stow > .01 && X.stow < .6 || X.stow <= .01 ? 1 : 0, dmp(.05, dt)); return X.hs; } /* 泳ぐ間は武器を背へ */ if (X.stow <= 0 && X.hs <= .001) { X.sd = 0; return 0; } X.sd += dt; if (act) { X.stow = Math.max(0, X.stow - dt / .07); X.hs = 0; return 0; } const t = X.sd; X.hs = ss(.02, .20, t) * (1 - ss(.24, .50, t)); if (t > .20) X.stow = Math.max(0, X.stow - dt / .24); if (t > .55) { X.stow = 0; X.hs = 0; } return X.hs; }
   };
 }

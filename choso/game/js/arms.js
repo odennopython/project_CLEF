@@ -1,7 +1,8 @@
 // 武具：網と質感の読み込み、装備、癖・技・術・護符の働き。設計は docs/15-arsenal.md、データは design/arsenal/*.json
 import { THREE, G as LAMP } from './engine.js';
 import { BAYER, K } from './char.js';
-import { moveset, STANCE, customCut, castClip, refit } from './moves_arms.js';
+import { moveset, STANCE, customCut, castClip } from './moves_arms.js';
+import { loadBank } from './anim/bank.js';
 const FULL = /[?&]arms=all/.test(location.search) || !!globalThis.ARSENAL; // 全320を見る開発用。普段は、選んで詰めた物（tools/arsenal/pack.py）だけを、要る時に一つずつ読む
 const V3 = THREE.Vector3, B = 'assets/arsenal/', N = FULL ? 512 : 256;
 const LAYER = ['steel', 'iron', 'brass', 'wood', 'leather', 'rope', 'bone', 'salt', 'basalt', 'ice', 'coral', 'cloth', 'stone'];
@@ -186,8 +187,40 @@ const reel = f => { if (f.boss || (f.mass ?? 1) > 2) add({ k: 'dash', a: C.angTo
 const FAM = { swordish: 'straight' }, RAD = { shield: .3, anchor: .28, colossal: .2, greathammer: .2, hammer: .17, fist: .24, claw: .2, whip: .12, handbell: .22 }, IMM = ['twindagger', 'claw', 'fist'];
 const TR = () => W1?.w.trait ?? { k: '', v: 0 }, tr = k => TR().k === k ? TR().v : 0;
 const OWN = { sword: 1 }; // 動きの班が作った束（assets/anim）で振る種。時刻も踏み込みも moves.js のまま、威力と息だけを武器の値にする
+// 動きの班の束（l1 袈裟・l2 薙ぎ・l3 両手の打ち下ろし・rl 斬り上げ・ra 走りからの薙ぎ・hs 溜め放ち）を、種ごとに時間を伸び縮みさせて使う。
+// 体の使い方は剣と同じ全身の物のまま、振りかぶりが長く、振り抜いた後が重くなる。[元, 振りかぶり, 振り, 戻り] の倍。W の後ろの4つ組は溜め放ち・走り・転がり
+const TEMPO = {
+  longsword: { l: [['l1', 1.15, 1, 1.1], ['l2', 1.15, 1, 1.1], ['rl', 1.2, 1, 1.1], ['l3', 1.1, 1, 1.15]], hs: 1.2, w: 1.1, two: 1 },
+  greatsword: { l: [['l1', 1.85, 1.2, 1.3], ['l2', 1.9, 1.2, 1.35], ['l3', 1.6, 1.12, 1.35]], hs: 2, w: 1.5, two: 1 },
+  colossal: { l: [['l3', 1.9, 1.15, 1.5], ['l2', 2.3, 1.35, 1.55]], hs: 2.6, w: 1.8, two: 1 },
+  curved: { l: [['l1', .82, .9, .85], ['l2', .80, .9, .85], ['rl', .95, .9, .85], 0], hs: 1, w: .95 },
+  greatcurved: { l: [['l1', 1.55, 1.1, 1.2], ['l2', 1.5, 1.1, 1.2], 0], hs: 1.6, w: 1.35, two: 1 },
+  drawblade: { l: [['l2', .95, .85, 1.1], ['l1', 1.15, .9, 1.1], ['l3', 1.0, .9, 1.1]], w: 1.05, k: 1 },
+  axe: { l: [['l1', 1.3, 1.05, 1.1], ['l2', 1.3, 1.05, 1.1], ['l3', 1.15, 1, 1.15]], hs: 1.6, w: 1.2 },
+  greataxe: { l: [['l1', 2.0, 1.25, 1.4], ['l2', 2.0, 1.25, 1.4], ['l3', 1.7, 1.12, 1.45]], hs: 2.3, w: 1.6, two: 1 },
+  hammer: { l: [['l1', 1.2, 1, 1.1], ['rl', 1.35, 1, 1.1], ['l2', 1.25, 1, 1.1], ['l3', 1.2, 1, 1.2]], hs: 1.7, w: 1.15 },
+  greathammer: { l: [['l3', 1.95, 1.12, 1.5], ['l1', 2.5, 1.3, 1.6]], hs: 2.6, w: 1.8, two: 1 },
+  flail: { l: [['l1', 1.5, 1.1, 1.1], ['l2', 1.4, 1.1, 1.1], ['rl', 1.5, 1.1, 1.1], ['l3', 1.25, 1.05, 1.2]], hs: 1.7, w: 1.25 },
+  scythe: { l: [['l2', 1.95, 1.2, 1.35], ['l1', 1.9, 1.2, 1.35], ['l3', 1.5, 1.1, 1.35]], hs: 2.1, w: 1.5, two: 1 },
+  spear: { l: [['th', .78, 1.3, .36], ['th', .62, 1.3, .36], ['l2', 1.35, 1.05, 1.15]], w: 1.1, k: 1, two: 1 },
+  greatspear: { l: [['th', 1.35, 1.6, .55], ['l2', 2.1, 1.3, 1.4], ['th', 1.2, 1.6, .6]], w: 1.6, k: 1, two: 1 },
+  harpoon: { l: [['th', .82, 1.3, .38], ['l1', 1.2, 1, 1.05], ['th', .75, 1.3, .42]], w: 1.1, k: 1 },
+  halberd: { l: [['th', .95, 1.4, .42], ['l2', 1.6, 1.15, 1.25], ['l3', 1.45, 1.1, 1.3]], hs: 1.9, w: 1.35, two: 1 },
+  oar: { l: [['l2', 1.6, 1.15, 1.25], ['l1', 1.6, 1.15, 1.25], ['l3', 1.45, 1.1, 1.3]], hs: 1.9, w: 1.3, two: 1 },
+  anchor: { l: [['l2', 2.7, 1.35, 1.6], ['l3', 1.95, 1.15, 1.6]], w: 1.9, k: 1, two: 1 } };
+// 突き：致命の一刺しの束から、体ごと突き入れる所を使う
+const THRUST = { ks: [], hit: [.30, .40, 24, 14], mv: [.12, .34, .95], free: .74, track: .24 };
+let BANK = null; const TIMED = ['ks', 'feet', 'sparse', 'len', 'mv', 'mv2', 'mv3', 'hit', 'hit0', 'free', 'track', 'spin', 'air', 'steps', 'w', 'cost', 'walk', 'stalk', 'glide', 'side', 'retreat', 'vault', 'armor', 'hits', 'both'];
+function timed(cls, n, src, a, b, d, k, two) {   // 元の一振りを、振りかぶり a 倍・振り b 倍・戻り d 倍に。前半をゆっくり、当たる直前に速く
+  const m = src === 'th' ? THRUST : M0[src], c0 = BANK.clips[src === 'th' ? 'crit' : src], [h0, h1] = m.hit, L = c0.len, X = [0, h0 * .62, h0, h1, L], q = h0 * a, Y = [0, q * (a > 1.25 ? .74 : .64), q, q + (h1 - h0) * b, q + (h1 - h0) * b + (L - h1) * d], f = (x, P, Q) => { let i = 0; while (i < 3 && x > P[i + 1]) i++; const u = (x - P[i]) / (P[i + 1] - P[i]); return Q[i] + (Q[i + 1] - Q[i]) * u; }, T = x => f(x, X, Y), key = `${cls}:${n}`;
+  if (!BANK.clips[key]) { const N1 = Math.round(Y[4] * 60) + 1, D = new Int16Array(N1 * 87), sm = t => { let s0 = 0; for (let j = -4; j <= 4; j++) s0 += f(cl(t + j * Math.min(.012, q * .05), 0, Y[4]), Y, X); return s0 / 9; }; // 速さの継ぎ目を均す
+    for (let i = 0; i < N1; i++) { const x = i && i < N1 - 1 ? cl(sm(i / 60) * c0.fps, 0, c0.n - 1) : i ? c0.n - 1 : 0, j = Math.min(c0.n - 2, Math.floor(x)), u = x - j, A = j * 87, B1 = A + 87, o = i * 87; for (let b1 = 0; b1 < 84; b1 += 4) { let g = 0; for (let e = 0; e < 4; e++) g += c0.d[A + b1 + e] * c0.d[B1 + b1 + e]; const sg = g < 0 ? -1 : 1, v4 = [0, 1, 2, 3].map(e => c0.d[A + b1 + e] * (1 - u) + c0.d[B1 + b1 + e] * u * sg), l = 32767 / (Math.hypot(...v4) || 1); for (let e = 0; e < 4; e++) D[o + b1 + e] = Math.round(v4[e] * l); } for (let e = 84; e < 87; e++) D[o + e] = Math.round(c0.d[A + e] * (1 - u) + c0.d[B1 + e] * u); }
+    BANK.clips[key] = { ...c0, name: key, n: N1, fps: 60, d: D, len: (N1 - 1) / 60, c: c0.c.map(s => s.map(e => e.map(x => Math.round(T(Math.min(L, x / c0.fps)) * 60)))) }; }
+  const ex = {}; for (const i in k ?? {}) if (!TIMED.includes(i)) ex[i] = k[i]; return { ...ex, ks: m.ks, len: Y[4], bank: key, own: 1, hit: [T(h0), T(h1), k?.hit?.[2] ?? m.hit[2] / 24, k?.hit?.[3] ?? m.hit[3] / 14], mv: m.mv && [T(m.mv[0]), T(m.mv[1]), m.mv[2]], free: T(m.free), track: a > 1.4 ? T(h0) - .10 : T(m.track), two: two ?? 0, armor: k?.armor !== undefined ? T(h0) * .5 : undefined };
+}
+function tempo(w) { const c = w.class, t = TEMPO[c], K0 = moveset(c), o = { ...K0 }, g = (n, src, a, b, d, k) => timed(c, n, src, a, b, d, k, t.two); o.l = t.l.map((q, i) => q ? g('l' + (i + 1), ...q, K0.l[i]) : K0.l[i]).filter(Boolean); for (let i = t.l.length; i < K0.l.length; i++) if (!t.l[i - 1]) o.l.push(K0.l[i]); if (!t.k) { o.hc = { ...M0.hc, two: 1 }; if (K0.hc.stalk) o.hc.stalk = K0.hc.stalk; o.hs = g('hs', 'hs', t.hs, 1 + (t.hs - 1) * .25, 1 + (t.hs - 1) * .35, K0.hs); o.hs.heavy = 1; } o.ra = g('ra', 'ra', t.w, 1 + (t.w - 1) * .3, 1 + (t.w - 1) * .6, K0.ra); o.rl = g('rl', 'rl', t.w, 1 + (t.w - 1) * .3, 1 + (t.w - 1) * .6, K0.rl); delete o.bk; return o; }
 function compile(w) {
-  const ms = OWN[w.class] ? { l: [1, 2, 3].map(i => base0(M0['l' + i])), hc: M0.hc, hs: base0(M0.hs), ra: base0(M0.ra), rl: base0(M0.rl), st: ST0 } : moveset(w.class), set = {}, sc = (c, n) => { const o = { ...c, name: n, ...(c.own ? {} : { bank: '-' }), rad: c.rad ?? RAD[w.class] ?? .13 }; if (c.hit && c.hit[0] < 9) { const k = c.hit; o.dm = k[2]; o.hit = [k[0], k[1], w.dmg * k[2], w.poise * k[3]]; } o.hit0 = o.hit; o.cost = n === 'reload' ? 0 : Math.round(w.stam * (c.heavy ? 1.5 : 1) * (n === 'ra' ? 1.15 : 1)); if (c.stalk || c.glide) o.walk = (c.stalk ?? c.glide) / 1.5 * .34; if (w.trait.k === 'follow' && o.mv) o.mv = [o.mv[0], o.mv[1], o.mv[2] * 1.35]; return o; };
+  const ms = OWN[w.class] ? { l: [1, 2, 3].map(i => base0(M0['l' + i])), hc: M0.hc, hs: base0(M0.hs), ra: base0(M0.ra), rl: base0(M0.rl), st: ST0 } : TEMPO[w.class] ? tempo(w) : moveset(w.class), set = {}, sc = (c, n) => { const o = { ...c, name: n, ...(c.own || c === ms.hc && c.bank === undefined && TEMPO[w.class] && !TEMPO[w.class].k ? {} : { bank: '-' }), rad: c.rad ?? RAD[w.class] ?? .13 }; if (c.hit && c.hit[0] < 9) { const k = c.hit; o.dm = k[2]; o.hit = [k[0], k[1], w.dmg * k[2], w.poise * k[3]]; } o.hit0 = o.hit; o.cost = n === 'reload' ? 0 : Math.round(w.stam * (c.heavy ? 1.5 : 1) * (n === 'ra' ? 1.15 : 1)); if (c.stalk || c.glide) o.walk = (c.stalk ?? c.glide) / 1.5 * .34; if (w.trait.k === 'follow' && o.mv) o.mv = [o.mv[0], o.mv[1], o.mv[2] * 1.35]; return o; };
   const L = ms.l.map((c, i) => sc(c, 'l' + (i + 1))); if (w.trait.k === 'plus') for (let i = 0; i < w.trait.v; i++) { const code = [['uL', 'spin'], ['hR', 'ov']][i % 2][L.length % 2]; L.push(sc(customCut(w.class, code, { dm: 1.3 + i * .25, ps: 1.4, wu: .16, rc: .5 }), 'l' + (L.length + 1))); } if (w.trait.k === 'spinx') { const c = sc(customCut(w.class, 'spin', { dm: 1.15, ps: 1.1, wu: .10, sw: .32, d: .7 }), 'l' + (L.length + 1)); L.push(c); }
   L.forEach((c, i) => { c.next = 'l' + ((i + 1) % L.length + 1); c.i = i; c.last = i === L.length - 1; set[c.name] = c; }); for (const n of ['hc', 'hs', 'ra', 'rl', 'bk', 'reload']) if (ms[n]) set[n] = sc(ms[n], n); set.bk ??= { ...set.rl, name: 'bk' }; set.ra.next = set.rl.next = set.bk.next = L.length > 1 ? 'l2' : 'l1'; if (tr0(w, 'cover') || tr0(w, 'guardhold')) set.hc.guard = w.trait.v; set.st = ms.st; set.n = L.length; return set;
 }
@@ -202,9 +235,9 @@ const CARRY = { spear: pole, greatspear: pole, halberd: pole, scythe: pole, oar:
 let LAST = '', eqN = 0;
 // 武器を持ち替える
 export async function equip(id, quiet) {
-  const w = DATA.weapon[id], my = ++eqN; if (!w) return; const L = await loadWeapon(id), b = P().body; if (my !== eqN) return W1; S.hand = id; if (!S.own.includes(id)) S.own.push(id); save(); recall(1); if (b.weapon) { b.weapon.parent?.remove(b.weapon); if (W1?.L.mat !== b.weapon.material) b.weapon.material.dispose?.(); } W1?.off?.parent?.remove(W1.off);
+  const w = DATA.weapon[id], my = ++eqN; if (!w) return; const L = await loadWeapon(id), b = P().body; if (my !== eqN) return W1; if (S.hand !== id) S.last = S.hand; S.hand = id; if (!S.own.includes(id)) S.own.push(id); save(); recall(1); if (b.weapon) { b.weapon.parent?.remove(b.weapon); if (W1?.L.mat !== b.weapon.material) b.weapon.material.dispose?.(); } W1?.off?.parent?.remove(W1.off);
   const bow = STRC[w.class]; W1 = { w, L, cls: DATA.class[w.class] }; if (b.fade) L.mat.U.uFade = b.fade; const SC = W1.sc = L.flex || bow ? 1 : IMM.includes(w.class) || w.class === 'dagger' ? 1.25 : 1.14; W1.L = { ...L, length: L.length * SC }; const mk = s => { const h = b.b['hand' + s], r = b.rest[s], m = new THREE.Mesh(L.geo, L.mat), Z = v(0, 0, 1); m.scale.setScalar(SC); m.position.copy(r.d).multiplyScalar(.068).addScaledVector(r.n, -.024); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r.d, Z, v().crossVectors(r.d, Z))); if (s === 'L' && IMM.includes(w.class)) m.scale.x = -SC; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (L.mat.depth) m.customDepthMaterial = L.mat.depth; h.add(m); return m; };
-  b.weapon = mk(bow ? 'L' : 'R'); W1.off = IMM.includes(w.class) ? mk('L') : null; if (LAST && LAST !== id && !S.own.includes(LAST)) drop(LAST); LAST = id; b.wlen = L.length; W1.sim = L.flex ? [...Array(5)].map(() => ({ p: v(), o: v() })) : null; W1.simOn = 0; keep(); cur = compile(w); install(cur, w); C.A.arm = W1.cls.sound.set; ammo = 3; chain = 0; st.swapT = C.T; if (!quiet) { ev('swap'); C.A.play?.('foley/leather', { self: 1, pri: 6 }); } P().skillOf = S.skill[id] ?? w.skill; return W1;
+  b.weapon = mk(bow ? 'L' : 'R'); W1.off = IMM.includes(w.class) ? mk('L') : null; if (LAST && LAST !== id && !S.own.includes(LAST)) drop(LAST); LAST = id; b.wlen = L.length; W1.sim = L.flex ? [...Array(5)].map(() => ({ p: v(), o: v() })) : null; W1.simOn = 0; keep(); BANK ??= await loadBank(); cur = compile(w); install(cur, w); C.A.arm = W1.cls.sound.set; ammo = 3; chain = 0; st.swapT = C.T; if (!quiet) { ev('swap'); C.A.play?.('foley/leather', { self: 1, pri: 6 }); } P().skillOf = S.skill[id] ?? w.skill; return W1;
 }
 export const give = id => { if (DATA.weapon[id] && !S.own.includes(id)) S.own.push(id); if (DATA.spell[id] && !S.spellOwn.includes(id)) S.spellOwn.push(id); if (DATA.charm[id] && !S.charmOwn.includes(id)) S.charmOwn.push(id); if (DATA.spirit[id] && !S.spiritOwn.includes(id)) S.spiritOwn.push(id); save(); return DATA.weapon[id] ?? DATA.spell[id] ?? DATA.charm[id] ?? DATA.spirit[id]; };
 export function setCharms(L) { S.charms = L.slice(0, 4); mods = S.charms.flatMap(id => DATA.charm[id]?.fx ?? []); const e = 4 - S.charms.length; if (mods.some(m => m.k === 'nocharm')) mods.push({ k: 'atk', v: .1 * e }); save(); }
@@ -312,12 +345,13 @@ export function onHurt(dm, ps, from) {
 export const range = () => !W1 ? 3.6 : STRC[W1.w.class] || W1.w.class === 'crossbow' ? 34 : Math.max(3.4, W1.L.length + 2.2);
 export const tideTurned = () => { st.flipT = C.T; };
 // ================= 技・術・霊 =================
+const SKSRC = { dR: 'l1', hR: 'l1', dL: 'l2', hL: 'l2', ov: 'l3', uR: 'rl', uL: 'rl', th: 'th', tl: 'th', tu: 'th', stab: 'th' };   // 技の一振りも、剣と同じ全身の動きから作る
 const canAct = () => { const p = P(); return !p.dead && (!p.c || (p.c.free !== undefined && p.t >= p.c.free) || (p.c.name === 'l1' && p.t < .30)); };
 function scaled(o, k) { return { ...o, dm: 1, hit: o.hit && o.hit[0] < 9 ? [o.hit[0], o.hit[1], W1.w.dmg * o.hit[2] * k, W1.w.poise * o.hit[3]] : o.hit }; }
 export function skill() {
   const s = DATA.skill[P().skillOf], p = P(); if (!s || !canAct()) return false; const cost = s.cost * (1 + stat('manacost')); if (p.stm <= 0 || st.mana < cost) { if (stat('hpcast')) OPS.cost({ hp: (cost - st.mana) / 220 }); else { C.A.deny?.(); return false; } } st.mana = Math.max(0, st.mana - cost); base = W1.w.dmg * (C.dmgK?.() ?? 1); const x = { hand: 1 }, cx = s.ops.find(o => o.o === 'cutx'), k = cx?.k ?? 1; let t = 0;
   if (/^c:|^(dash|back|throw|stab)$/.test(s.anim[0])) { const n = s.anim[0].replace('c:', '').replace('throw', 'toss'), c = castClip(W1.w.class, n); play({ ...c, name: 'sk', hit: undefined }); after(c.at, () => { base = W1.w.dmg * (C.dmgK?.() ?? 1); run(s.ops, x); }); }
-  else { const L = s.anim.map((a, i) => { const code = { drw: 'dL', bash: 'th' }[a] ?? a; const c = scaled(customCut(W1.w.class, code, { dm: (s.anim.length > 1 ? .85 : 1.35) * k, ps: 1.4, wu: s.anim.length > 1 ? .13 : undefined, rc: i < s.anim.length - 1 ? .22 : .5, d: a === 'jump' ? 1.9 : .7 }), 1); return { ...c, name: 'sk', hit0: c.hit, heavy: 1, cost: 0, rad: a === 'bash' ? .4 : RAD[W1.w.class] ?? .15 }; }); const go = i => { play(L[i]); if (i + 1 < L.length) after(L[i].hit[1] + .10, () => { if (p.c === L[i]) go(i + 1); }); }; go(0); const t0 = L[0].hit[0] + .03; after(t0, () => { base = W1.w.dmg * (C.dmgK?.() ?? 1); run(s.ops, x); }); } ev('skill'); return true;
+  else { const L = s.anim.map((a, i) => { const code = { drw: 'dL', bash: 'th' }[a] ?? a; const m1 = s.anim.length > 1, src = (TEMPO[W1.w.class] || OWN[W1.w.class]) && SKSRC[code], tw = (TEMPO[W1.w.class]?.w ?? 1) * (m1 ? .8 : 1); if (src) { const q = scaled(timed(W1.w.class, `sk${m1 ? 'm' : ''}_${code}`, src, src === 'th' ? tw * .8 : tw, 1, src === 'th' ? .4 : m1 ? .8 : 1.1, { hit: [0, 0, (m1 ? .85 : 1.35) * k, 1.4] }, TEMPO[W1.w.class]?.two), 1); return { ...q, name: 'sk', hit0: q.hit, heavy: 1, cost: 0, rad: RAD[W1.w.class] ?? .15 }; } const c = scaled(customCut(W1.w.class, code, { dm: (s.anim.length > 1 ? .85 : 1.35) * k, ps: 1.4, wu: s.anim.length > 1 ? .13 : undefined, rc: i < s.anim.length - 1 ? .22 : .5, d: a === 'jump' ? 1.9 : .7 }), 1); return { ...c, name: 'sk', bank: '-', hit0: c.hit, heavy: 1, cost: 0, rad: a === 'bash' ? .4 : RAD[W1.w.class] ?? .15 }; }); const go = i => { play(L[i]); if (i + 1 < L.length) after(L[i].hit[1] + .10, () => { if (p.c === L[i]) go(i + 1); }); }; go(0); const t0 = L[0].hit[0] + .03; after(t0, () => { base = W1.w.dmg * (C.dmgK?.() ?? 1); run(s.ops, x); }); } ev('skill'); return true;
 }
 const play = c => { const p = P(); p.play(c); p.cn = 'sk'; p.pw = 1; p.aim = aim(6); p.mk = 1; if (p.aim) p.face += cl(C.wrap(C.angTo(p, p.aim) - p.face), -.9, .9); p.q = null; };
 export function spell(i = S.si) {

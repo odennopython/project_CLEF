@@ -108,7 +108,7 @@ export class Cape {
     if (Math.abs(rh - 1) > 1e-3) for (let k = 0; k < n * 3; k++) o[k] = p[k] - (p[k] - o[k]) * rh; // 刻みが変わっても速さは変えない
     for (let s = 1; s <= N; s++) {
       const b = this.mixB(L.b0, L.b1, s / N, L.b, h); const T = t - dt + s * h, gx = .15 + .65 * Math.sin(T * .9) + .45 * Math.sin(T * 2.3), wk_ = this.windK ?? 1, wx = .55 * gx * wk_, wz = .25 * gx * wk_;
-      const jx = b.ax * L.ine, jz = b.az * L.ine, jy = b.ay * (this.ineY ?? 0), dk = 1 - (this.airK ?? 1), tg = 1 + dk * 5; // airK：体の後ろの、空気が一緒に動く所。落ちる・滑る間に布が板のように張り切らない // 体の急な加減速は、割り引いて布にも渡す（返しで布が水平に引き延ばされ続けない）
+      const ak = Math.max(0, b.ax * b.bk[0] + b.az * b.bk[2]) * (.97 - L.ine) /* 止まる時、布が背に吸い付いて丸く膨れない */, jx = b.ax * L.ine + b.bk[0] * ak, jz = b.az * L.ine + b.bk[2] * ak, jy = b.ay * (this.ineY ?? 0), dk = 1 - (this.airK ?? 1), tg = 1 + dk * 5; // airK：体の後ろの、空気が一緒に動く所。落ちる・滑る間に布が板のように張り切らない // 体の急な加減速は、割り引いて布にも渡す（返しで布が水平に引き延ばされ続けない）
       // 力：重さ、面を押す空気、面に沿うわずかな抵抗。体のそばでは、濡れて貼り付く
       for (let j = 1; j < H; j++) for (let i = 0; i < W; i++) {
         const k = j * W + i, a = k * 3, l = (i ? k - 1 : k) * 3, r = (i < W - 1 ? k + 1 : k) * 3, q = (k - W) * 3, d = (j < H - 1 ? k + W : k) * 3; const ax = p[r] - p[l], ay = p[r + 1] - p[l + 1], az = p[r + 2] - p[l + 2], bx = p[d] - p[q], by = p[d + 1] - p[q + 1], bz = p[d + 2] - p[q + 2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz + 1e-12); nx *= nl; ny *= nl; nz *= nl;

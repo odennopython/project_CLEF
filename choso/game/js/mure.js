@@ -28,12 +28,13 @@ function mark(f, type) {
 }
 // ---- 組分け：同じ所に置かれた人の敵を、要を中心にまとめる ----
 function gather(ctx) {
-  const L = ctx.foes.filter(f => !f.dead && !f.boss && !f.chief && !f.mu8 && HUMAN.has(own(f)) && !f.def?.who && !f.def?.perch && f.def?.site?.id !== 'shima_mura' && (f.born8 ??= ctx.T) + 1.6 < ctx.T); if (L.length < 3) return;
+  const L = ctx.foes.filter(f => !f.dead && !f.boss && !f.chief && !f.mu8 && HUMAN.has(own(f)) && !f.def?.who && !f.def?.perch && f.def?.site?.id !== 'shima_mura' && (f.born8 ??= ctx.T) + 1.6 < ctx.T); 
+  for (const f of L) { const g = groups.find(g => !g.broke && !g.key.dead && Math.hypot(f.home.x - g.key.home.x, f.home.z - g.key.home.z) < 14 && Math.abs(f.home.y - g.key.home.y) < 7); if (g) { g.list.push(f); f.mu8 = g; } } if (L.filter(f => !f.mu8).length < 3) return; // 遅れて作られた者は、近くの群れへ入る
   const score = f => f.def.kaname ? 99 : own(f) === 'elite' ? 6 : f.def.job?.id && own(f) === 'resident' ? 5 : f.J && /watch|guard/.test(f.def.job?.k ?? '') ? 5 : own(f) === 'archer' ? 4 : own(f) === 'spear' ? 2 : own(f) === 'axe' ? 1 : .5;
-  for (const key of L.sort((a, b) => score(b) - score(a))) { if (key.mu8) continue; const m = L.filter(f => !f.mu8 && Math.hypot(f.home.x - key.home.x, f.home.z - key.home.z) < 14 && Math.abs(f.home.y - key.home.y) < 7); if (m.length < 3) continue; const type = key.def.kaname ?? (own(key) === 'elite' ? 'sashizu' : own(key) === 'archer' ? 'yumi' : 'kane'), g = { key, type, list: m, broke: 0, rung: 0, t: ctx.T }; m.forEach(f => f.mu8 = g); mark(key, type); if (type === 'sashizu') { key.max = Math.round(key.max * 1.15); key.hp = Math.round(key.hp * 1.15); } groups.push(g); }
+  for (const key of L.sort((a, b) => score(b) - score(a))) { if (key.mu8 || key.mark8) continue; const m = L.filter(f => !f.mu8 && Math.hypot(f.home.x - key.home.x, f.home.z - key.home.z) < 14 && Math.abs(f.home.y - key.home.y) < 7); if (m.length < 3) continue; const type = key.def.kaname ?? (own(key) === 'elite' ? 'sashizu' : own(key) === 'archer' ? 'yumi' : 'kane'), g = { key, type, list: m, broke: 0, rung: 0, t: ctx.T }; m.forEach(f => f.mu8 = g); mark(key, type); key.mark8 = 1; if (type === 'sashizu') { key.max = Math.round(key.max * 1.15); key.hp = Math.round(key.hp * 1.15); } groups.push(g); }
 }
 export function tick(dt, ctx) {
-  const { T, P, foes, near } = ctx; clothT.value = T; if (T - t0 > .5 || T < t0) { t0 = T; gather(ctx); groups = groups.filter(g => g.list.some(f => foes.includes(f))); }
+  const { T, P, foes, near } = ctx; clothT.value = T; if (T - t0 > .5 || T < t0) { t0 = T; const on = new Set(foes); groups = groups.filter(g => { g.list = g.list.filter(f => on.has(f)); if (g.list.length && (g.broke || g.list.includes(g.key))) return true; g.list.forEach(f => f.mu8 = null); return false; }); gather(ctx); }
   if (P.plunge) fallT = T; // 落ちながらの斬り
   // 刃が石を打った
   if (P.fl?.wall && P.fl !== lastFl) { lastFl = P.fl; call(ctx, P.pos.clone().add(v(S(P.face) * 1.1, 0, C(P.face) * 1.1)), 20); }

@@ -38,6 +38,8 @@ function show1(o) {
   const x = el('div', 'gx', card); el('b', '', x, o.name); el('i', '', x, o.sub); el('span', '', x, o.line); if (o.t === 'w' || o.t === 'c') { off = { s: o.t === 'w' ? '持つ' : o.full ? '着け替える' : '着ける', f: () => { off = null; if (o.t === 'w') A.equip(o.id); else wear([...S.charms.slice(o.full ? 1 : 0), o.id]); C.A.clang?.(.35); cardT = Math.min(cardT, C.T + 1); }, t: C.T + 9 }; } else off = null;
   card.className = ''; void card.offsetWidth; card.className = 'on'; cardT = C.T + (off ? 9 : 4.5);
 }
+/** 戦いの最中の持ち替え：直前に持っていた武器へ */
+export function swap() { const p = C.P, id = S.last; if (!id || id === S.hand || !S.own.includes(id) || !D.weapon[id] || p.c && !(p.c.free !== undefined && p.t >= p.c.free)) return false; A.equip(id); C.tip(D.weapon[id].name, 1.2); C.vib?.(12); return true; }
 /** 拾った物を、その場で持つための手（game.js の near1 が「拾う」と同じボタンに出す） */
 export const offer = () => off && C.T < off.t ? off : null;
 // ---- 世界に突き立つ形 ----
@@ -46,7 +48,7 @@ const out = new Map(); let showN = 0;
 /** 品が見える所に来た（game.js の itemsTick）。武器は地面へ突き立て、光の筋を立てる */
 export function show(it) {
   const w = what(it.d); if (!w) return; const [t, id] = w, dup = t === 'w' && S.own.includes(id), y = it.o.position.y - .6, c = col(dup ? 'stone' : t), H = t === 'w' && !dup ? 16 : t === 'c' ? 9 : 4, b = new THREE.Mesh((beam(c), beamG), beam(c)); b.scale.set(1, H, 1); b.position.set(it.o.position.x, y, it.o.position.z); b.frustumCulled = false; b.renderOrder = 9; C.R.scene.add(b); const q = { b, m: null, id }; out.set(it, q);
-  if (t !== 'w' || dup) return; A.loadWeapon(id).then(L => { if (out.get(it) !== q) { L.mat.dispose(); return; } const bow = A.STRC[L.class], m = q.m = new THREE.Mesh(L.geo, L.mat), n = L.hi[1] - L.lo[1], K = n < .7 ? 1.7 : 1.3, r = h01(it.d.id); m.scale.setScalar(K); m.castShadow = true; m.receiveShadow = true; m.rotation.set(bow || n < .4 ? .25 : Math.PI + .16, r * 6.283, bow || n < .4 ? .1 : .13 - r * .2, 'YXZ'); m.position.set(it.o.position.x, bow || n < .4 ? y + .06 - L.lo[1] * K : y + L.hi[1] * K * .74, it.o.position.z); if (L.flex) for (let i = 0; i < 5; i++) L.mat.U.uC.value[i].set(Math.sin(i) * .03, L.flex[0] + L.flex[1] * i / 4, 0); it.o.position.y = y + .9; C.R.scene.add(m); }).catch(e => console.warn('武器の形', id, e.message));
+  if (t !== 'w' || dup) return; A.loadWeapon(id).then(L => { if (out.get(it) !== q) { L.mat.dispose(); return; } const bow = A.STRC[L.class], m = q.m = new THREE.Mesh(L.geo, L.mat), n = L.hi[1] - L.lo[1], K = n < .7 ? 1.9 : 1.55, r = h01(it.d.id); m.scale.setScalar(K); m.castShadow = true; m.receiveShadow = true; m.rotation.set(bow || n < .4 ? .25 : Math.PI + .16, r * 6.283, bow || n < .4 ? .1 : .13 - r * .2, 'YXZ'); m.position.set(it.o.position.x, bow || n < .4 ? y + .06 - L.lo[1] * K : y + L.hi[1] * K * .74, it.o.position.z); if (L.flex) for (let i = 0; i < 5; i++) L.mat.U.uC.value[i].set(Math.sin(i) * .03, L.flex[0] + L.flex[1] * i / 4, 0); it.o.position.y = y + .9; C.R.scene.add(m); }).catch(e => console.warn('武器の形', id, e.message));
 }
 export function hide(it) { const q = out.get(it); if (!q) return; out.delete(it); C.R.scene.remove(q.b); if (q.m) { C.R.scene.remove(q.m); q.m.material.dispose(); } if (!S.own.includes(q.id) && ![...out.values()].some(o => o.id === q.id)) A.drop(q.id); }
 // ---- 主が落とす ----
@@ -85,10 +87,10 @@ let bt = 0; export function update(dt) {
 // 半径 r の中で一番高い、立てる所
 function peak(cx, cz, r) { const W = C.W; let b = [cx, cz], bv = -1e9; for (let x = -r; x <= r; x += 2.5) for (let z = -r; z <= r; z += 2.5) { if (x * x + z * z > r * r) continue; const X = cx + x, Z = cz + z, y = W.raw(X, Z), sl = Math.max(...[[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([a, c]) => Math.abs(W.raw(X + a, Z + c) - y))), v = y - Math.max(0, sl - .5) * 8; if (v > bv) { bv = v; b = [X, Z]; } } return b; }
 export async function register(ctx) {
-  C = ctx; style(); button('bSk', '武器の技', 'M5 19 16 8M14 4l6 6M4 14c2 0 3 1 3 3M12 20c5 0 8-3 8-8M9 4c-3 1-5 3-5 6'); button('bGe', '武具と護符', 'M7 8V6a5 5 0 0 1 10 0v2M5 8h14l1 12H4zM9 12h6'); world();
+  C = ctx; style(); button('bSk', '武器の技', 'M5 19 16 8M14 4l6 6M4 14c2 0 3 1 3 3M12 20c5 0 8-3 8-8M9 4c-3 1-5 3-5 6'); button('bGe', '武具と護符', 'M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6zM12 7v9M9.500 13h5'); world();
   // 前の版で「文だけ」拾った品も、いまの武具として持たせる
   if (!S.moved) { S.moved = 1; for (const id of C.S.got) { const w = D.place?.[id]; if (!w) continue; if (w[0] === 'w' || w[0] === 'c') A.give(w[1]); else if (w[0] === 'stone') S.stone += w[1]; else S.sh[w[0]] = Math.min(MAXSH, S.sh[w[0]] + 1); } A.keepS(); }
   const by = new Map(C.W.sites.map(s => [s.id, s])); for (const id in C.S.fell ?? {}) { if (C.S.got.includes(id)) continue; const [sid, gear, name, x, z, y] = C.S.fell[id]; (by.get(sid)?.items ?? (by.get(sid) && (by.get(sid).items = [])))?.push({ id, kind: 'weapon', gear, name, x, z, y }); }
-  for (const e of D.place?.$add ?? []) { const s = by.get(e.site); if (!s) continue; if (e.peak) { const [x, z] = peak(...e.peak); e.x = x - s.x; e.z = z - s.z; } (s.items ??= []).push(e); }
+  for (const e of D.place?.$add ?? []) { const s = by.get(e.site); if (!s) continue; if (e.peak) { const [x, z] = peak(...e.peak); e.x = x - s.x; e.z = z - s.z; } if (e.at) { e.x = e.at[0] - s.x; e.z = e.at[1] - s.z; e.y = e.at[2] - C.W.raw(s.x, s.z); } (s.items ??= []).push(e); }
   bars(); return true;
 }
