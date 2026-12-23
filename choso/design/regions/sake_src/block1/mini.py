@@ -23,13 +23,13 @@ def scene():
         for k,tr in m.P.items(): t=np.array([[a,b,c] for a,b,c,_ in tr],'f4'); T.append(t); C.append(lit(t,np.array([MC.get(k,(.4,.36,.3))]))[0])
     return np.ascontiguousarray(np.concatenate(T).reshape(-1,9).astype('f4')),np.ascontiguousarray(np.concatenate(C).astype('f4'))
 S_=None
-def shot(e,t,out=None,W=960,H=540,fov=60,low=-48.,mist=1.):
+def shot(e,t,out=None,W=960,H=540,fov=60,low=-48.,mist=1.,near=0.,air=1.):
     global S_
     if S_ is None: S_=scene()
-    T,C=S_; dx,dy,dz=t[0]-e[0],t[1]-e[1],t[2]-e[2]; yaw=math.atan2(dx,dz); pit=math.atan2(dy,math.hypot(dx,dz)); cam=np.array([*e,yaw,pit,math.radians(fov)],'f4'); zb=np.zeros((H,W),'f4'); im=np.zeros((H,W,3),'f4'); LIB.tris(PF(T),PF(C),ctypes.c_long(len(T)),ctypes.c_long(CULL),PF(cam),W,H,PF(zb),PF(im))
+    T,C=S_; dx,dy,dz=t[0]-e[0],t[1]-e[1],t[2]-e[2]; yaw=math.atan2(dx,dz); pit=math.atan2(dy,math.hypot(dx,dz)); cam=np.array([*e,yaw,pit,math.radians(fov),near],'f4'); zb=np.zeros((H,W),'f4'); im=np.zeros((H,W,3),'f4'); LIB.tris(PF(T),PF(C),ctypes.c_long(len(T)),ctypes.c_long(CULL),PF(cam),W,H,PF(zb),PF(im))
     tf=math.tan(math.radians(fov)/2); u=((np.arange(W)+.5)/W*2-1)*tf*W/H; v=(1-(np.arange(H)+.5)/H*2)*tf; U,V=np.meshgrid(u,v); ry=V*math.cos(pit)+math.sin(pit); rf=math.cos(pit)-V*math.sin(pit); ln=np.sqrt(U*U+V*V+1); d=np.where(zb>0,1/np.maximum(zb,1e-6),9e3); wy=e[1]+ry*d; sky=zb<=0; el=ry/ln; sun=np.clip(((-U*math.cos(yaw)+rf*math.sin(yaw))*SUN[0]+ry*SUN[1]+(U*math.sin(yaw)+rf*math.cos(yaw))*SUN[2])/ln,0,1); sc=np.stack([.52+.30*np.exp(-6*np.clip(el,0,1)),.60+.20*np.exp(-6*np.clip(el,0,1)),.70+.06*np.exp(-6*np.clip(el,0,1))],-1)+np.array([.30,.20,.08])*(sun**6)[...,None]
-    dist=d*ln; f=1-np.exp(-dist*.00075); K=9.; dy_=np.where(np.abs(ry)<1e-4,1e-4,ry)*d; dens=lambda y:np.exp(-np.maximum(y+40,-10)/K); lowf=1-np.exp(-mist*.0045*dist*np.clip((dens(np.full(d.shape,e[1]))-dens(wy))*K/np.where(np.abs(dy_)<.5,.5,dy_),0,3)); air=np.stack([.55+.22*sun,.63+.10*sun,.73-.04*sun],-1)
-    im=np.where(sky[...,None],sc,im*(1-f[...,None])+air*f[...,None]); im=im*(1-lowf[...,None])+(np.array([.66,.68,.70])+np.array([.14,.08,.0])*sun[...,None])*lowf[...,None]*(1)+0; q=Image.fromarray((np.clip(im*1.05,0,1)**.86*255).astype('u1')); D=ImageDraw.Draw(q,'RGBA')
+    dist=d*ln; f=1-np.exp(-dist*.00075*air); K=9.; dy_=np.where(np.abs(ry)<1e-4,1e-4,ry)*d; dens=lambda y:np.exp(-np.maximum(y+40,-10)/K); lowf=1-np.exp(-mist*.0045*dist*np.clip((dens(np.full(d.shape,e[1]))-dens(wy))*K/np.where(np.abs(dy_)<.5,.5,dy_),0,3)); airc=np.stack([.55+.22*sun,.63+.10*sun,.73-.04*sun],-1)
+    im=np.where(sky[...,None],sc,im*(1-f[...,None])+airc*f[...,None]); im=im*(1-lowf[...,None])+(np.array([.66,.68,.70])+np.array([.14,.08,.0])*sun[...,None])*lowf[...,None]*(1)+0; q=Image.fromarray((np.clip(im*1.05,0,1)**.86*255).astype('u1')); D=ImageDraw.Draw(q,'RGBA')
     for x,y,z,r in B.LIGHTS:
         x_,y_,z_=x-e[0],y-e[1],z-e[2]; fz=x_*math.sin(yaw)+z_*math.cos(yaw); rr=-x_*math.cos(yaw)+z_*math.sin(yaw); a=y_*math.cos(pit)-fz*math.sin(pit); c=fz*math.cos(pit)+y_*math.sin(pit)
         if c<.5: continue

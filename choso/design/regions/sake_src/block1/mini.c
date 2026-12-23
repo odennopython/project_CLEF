@@ -2,7 +2,7 @@
 #include <stdlib.h>
 // 三角形を深さつきで塗る（下見用）。T: n*9 世界座標、C: n*3 光を当てた色
 void tris(const float*T,const float*C,long n,long cull,const float*cam,int W,int H,float*zb,float*out){
-  float ex=cam[0],ey=cam[1],ez=cam[2],yaw=cam[3],pit=cam[4],tf=tanf(cam[5]*.5f),cy=cosf(yaw),sy=sinf(yaw),cp=cosf(pit),sp=sinf(pit),near=.15f;
+  float ex=cam[0],ey=cam[1],ez=cam[2],yaw=cam[3],pit=cam[4],tf=tanf(cam[5]*.5f),cy=cosf(yaw),sy=sinf(yaw),cp=cosf(pit),sp=sinf(pit),near=cam[6]>0?cam[6]:.15f;
   for(long k=0;k<n;k++){ const float*t=T+k*9; float v[4][3]; int m=0; float p[3][3]; int in=0;
     for(int i=0;i<3;i++){ float x=t[i*3]-ex,y=t[i*3+1]-ey,z=t[i*3+2]-ez; float f=x*sy+z*cy,r=-x*cy+z*sy; p[i][0]=r; p[i][1]=y*cp-f*sp; p[i][2]=f*cp+y*sp; in+=p[i][2]>near; }
     if(!in) continue; for(int i=0;i<3;i++){ float*a=p[i],*b=p[(i+1)%3]; if(a[2]>near){ v[m][0]=a[0];v[m][1]=a[1];v[m][2]=a[2];m++; } if((a[2]>near)!=(b[2]>near)){ float u=(near-a[2])/(b[2]-a[2]); for(int q=0;q<3;q++) v[m][q]=a[q]+(b[q]-a[q])*u; m++; } }

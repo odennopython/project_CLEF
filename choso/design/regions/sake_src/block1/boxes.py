@@ -247,12 +247,10 @@ m=mod('oomaki_shita',-1040,25,-758); house(m,-1049.6,-761.5,.2,7.4,5,HT(-1049.6,
 m=mod('ueeki',-1006,22,-780); g=HT(-1006,-780); [m.beam('timber',(-1006+x,g-.4,-780+z),(-1006,32,-780),.24) for x in(-2.6,2.6) for z in(-2.2,2.2)]; m.beam('timber_tar',(-1009,31.4,-780),(-1003,31.4,-780),.2); house(m,-998.6,-777.6,-.3,8,5.6,HT(-998.6,-777.6),3.4,'gable','timber_grey','slate',door=2,win=2,axis='x',op=True); LIGHTS.append((-1007.4,g+3,-782,10))
 m=mod('niba',-1094,22,-786); house(m,-1108,-796.4,2.9,11,6.4,HT(-1108,-796.4),4.2,'gable','timber_tar','slate',door=3,win=3,axis='x',op=True,base=HT(-1108,-796)-1); house(m,-1079.6,-797,3.2,9,6,HT(-1079.6,-797),5.6,'gable','masonry','slate',door=-2.6,win=3,axis='x',chim=True); house(m,-1086.8,-773.4,.1,6.6,4.8,HT(-1086.8,-773.4),3,'shed','timber_grey','slate',door=1,win=2); LIGHTS.append((-1078,24,-792.6,10))
 # ================= 5 縁：灯の列・干し場・迎え灯
-m=mod('akari_a',-1062,91,-725); m_=mod('akari_b',-985,82,-712); n_=0
-for k in range(61):
-    x=-1096+k*2.62; z=float(np.interp(x,[-1096,-1088,-1062,-1056,-1044,-1034,-1012,-984,-958,-934],[-727,-727.6,-729.8,-728.6,-727.2,-724.5,-716.5,-710.5,-712.5,-705.5]))-.4; g=HT(x,z)
-    while g<HT(x,z+6)-3 and z<-690: z+=.6; g=HT(x,z)
-    if abs(x+1040)<3.6: continue
-    mm=m if x<-1030 else m_; hh=1.25+.2*math.sin(k*2.3); mm.box('stone',(x,g+hh/2-.3,z),(.17,hh/2+.3,.17),k); mm.box('iron',(x,g+hh+.06,z),(.34,.07,.34),k*.7)
+m=mod('akari_a',-1016,88,-716); m_=mod('akari_b',-965,76,-708); n_=0
+for k in range(60):   # 縁の道の谷側に、端まで一列。葬るごとに、西の端から十二ずつ火が走る
+    x=-1033.5+k*1.72; z=float(np.interp(x,[-1034,-1012,-984,-958,-934],[-723.4,-714.6,-709,-709.2,-703]))-.9; g=HT(x,z)
+    mm=m if k<20 else m_; hh=1.25+.2*math.sin(k*2.3); mm.box('stone',(x,g+hh/2-.3,z),(.17,hh/2+.3,.17),k); mm.box('iron',(x,g+hh+.06,z),(.34,.07,.34),k*.7)
     if n_<60: AKARI.append((x,g+hh+.42,z,5)); 
     n_+=1
 m=mod('hoshiba',-975,78,-692)
