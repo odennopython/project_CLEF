@@ -154,9 +154,13 @@ def iwakado(h,kd):
     from scipy.ndimage import maximum_filter,uniform_filter
     s=np.hypot(*np.gradient(np.asarray(h,float),.5)); e=maximum_filter(s,3)>1.5; r=uniform_filter((kd==6).astype(float),5)>.38; m=(kd==0)&(e|r); kd=kd.copy(); kd[m]=6; z_=Z0+np.arange(kd.shape[0])*.5; b=(kd==13)&(maximum_filter(s,5)>1.5)&(z_[:,None]<0); kd[b]=9;   # 石段に積もった砂が、立った壁に掛かると裂けた帯になる
     print('岩の縁にした点',int(m.sum())); return kd
+def toge(h,kd):
+    """岩（6）の中の、幅1m以下で両隣より4m以上立つ薄い刃を、隣の高さまで落とす。岩の直しと村の地面の継ぎ目に1列だけ古い高さが残り、扉の前から尖った岩に見えていた（⑨c）"""
+    from scipy.ndimage import grey_opening
+    o=np.minimum(grey_opening(h,(3,1)),grey_opening(h,(1,3))); m=(h-o>4)&(kd==6); h=h.copy(); h[m]=o[m]; i,j=np.nonzero(m); print('刃を落とした点',int(m.sum()),'x',(j.min()*.5+X0,j.max()*.5+X0) if m.any() else '','z',(i.min()*.5+Z0,i.max()*.5+Z0) if m.any() else ''); return h
 def save():
     """0.5m格子で書き出す。境から5mで w が0になる。使う側：高さ = 元の地面*(1-w) + h*w"""
-    k=2; w=S(0,5,edge); h_,kd_=iwa(H[::k,::k].astype('f4'),KIND[::k,::k],w); kd_=iwakado(h_,kd_); np.savez_compressed(ROOT+'/design/fine/shima_mura.npz',h=h_,w=w[::k,::k].astype('f4'),kind=kd_,x0=np.float32(CX+X0),z0=np.float32(CZ+Z0),step=np.float32(ST*k))
+    k=2; w=S(0,5,edge); h_,kd_=iwa(H[::k,::k].astype('f4'),KIND[::k,::k],w); h_=toge(h_,kd_); kd_=iwakado(h_,kd_); np.savez_compressed(ROOT+'/design/fine/shima_mura.npz',h=h_,w=w[::k,::k].astype('f4'),kind=kd_,x0=np.float32(CX+X0),z0=np.float32(CZ+Z0),step=np.float32(ST*k))
 # 五人の家族と機織りの家の後ろ：石垣の上の縁と家の壁の間の溝（幅0.5m・深さ1〜5m）を、上の道の高さまで埋める。落ちると挟まる
 _m=(X>2.6)&(X<10.65)&(Z>11.2)&(Z<12.55)&(HOUSE==0)&~LANE&~STREAM; H=np.where(_m,np.maximum(H,23.38+.03*noise(.8,95)),H)
 HB=np.where(_m&(HB<H),H,HB)
@@ -172,5 +176,5 @@ ROCKWAY=('裂け目の石段','滝の落ち口','東へ抜ける裂け目','頂�
 for k in ROCKWAY: d,q=near(LANES[k]); KIND[(d<q[...,3]/2+.55)&(HOUSE==0)&~WATER]=9   # 岩の中の道。9（草）だけが、①崖を彫る道具（cliff.py）に触られず ②両脇の岩を石積みに変えられない。草は拠点の inside で止める
 for k in ROCKWAY:   # 道の外の、立った面は岩（9 のままだと、草の地面の模様が縦に引き伸ばされる）
     d,q=near(LANES[k]); KIND[(d>q[...,3]/2+.22)&(d<q[...,3]/2+.62)&(_s>1.3)&(KIND==9)&(HOUSE==0)]=6
-_t=TEBUTE&(HOUSE==0)&~WATER; _sl=gaussian_filter(np.hypot(*np.gradient(H,ST)),.4/ST); KIND[_t]=9   # 土手は枯れ草。塩は niwa.py の「堰から上る坂」で少しだけ抜く
-KIND[_t&(_sl>.95)&(_dt>_hf+1.0)]=6; KIND[_t&(_dt<_hf*.80+.24*noise(.9,84))]=1   # 側面は岩、真ん中は人が踏んで禿げた土の筋（_dt：この坂の芯からの距離）
+_t=TEBUTE&(HOUSE==0)&~WATER; _sl=gaussian_filter(np.hypot(*np.gradient(H,ST)),.4/ST); KIND[_t]=13   # 土手は砂（13）。草（9）と土（1）は塩の殻が乗り、白い割れ板になる（便2の審査で戻した）
+KIND[_t&(_sl>.95)&(_dt>_hf+1.0)]=6   # 側面は岩（_dt：この坂の芯からの距離）

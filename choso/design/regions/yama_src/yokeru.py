@@ -41,7 +41,7 @@ class Yokeru:
             P=np.asarray(GE[m][0],float); P=P[P[:,1]<np.percentile(P[:,1],12)]; P=P[R.permutation(len(P))[:160]]; i=np.nonzero(M==m)[0]; V=np.array([L[u][1:8] for u in i],float); c=np.sin(np.clip(-V[:,5]/.92,0,1.5))      # 寝かせ -(90度-傾き)*.92 から、斜面の cos を戻す
             W=np.einsum('nij,kj->nki',Ro.from_euler('YXZ',V[:,[3,5,6]]).as_matrix(),P)*V[:,4][:,None,None]+V[:,None,:3]; keep[i]=np.percentile((W[...,1]-raw(W[...,0],W[...,2]))*c[:,None],80,axis=1)<lim
         return [v for v,k in zip(L,keep) if k]
-    def cap2(s,L,n=14,q=64.,same=2,r=34.):
+    def cap2(s,L,n=14,q=64.,same=2,r=62.):
         """cap と同じ上限に、同じ形は半径 r m に same 枚まで、の決まりを足した物。同じ画に同じ形を並べない"""
         W=dict(cliff_a=92.,cliff_b=100.,face_a=70.,face_b=45.); c={}; g={}; o=[]
         for v in sorted(L,key=lambda v:-W.get(v[0],50.)*v[5]**2):

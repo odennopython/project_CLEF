@@ -1,4 +1,3 @@
-{const F='/tmp/claude-0/s/678062605581/scratchpad/saki_ochiru.sh',f=require('fs');if(f.existsSync(F)){f.renameSync(F,F+'.zumi');require('child_process').spawnSync('bash',[F+'.zumi'],{stdio:'inherit'});process.exit(0);}} // 順番待ちの枠で、先に回す試験があればそれを回す（村の班の自分の枠だけ）
 // 押し込まれ型の罠：物の縁から外へ踏み出して落ちた所で、体が当たりに重なり、歩いて出られない所を数える（本編の W.ground・W.move）。出た所は本編の操作でも試す。
 // node ochiru.cjs <根> <点.json>（[[x,z],…] 世界座標。まわり14mを見る） [--json 出力] [--secs 250] [--from n] [--tide 2.75 満ち潮]
 const L=require('../../../../tools/review/lib.cjs'),fs=require('fs');const A=process.argv,opt=k=>A.includes(k)?A[A.indexOf(k)+1]:null;(async()=>{const T0=Date.now(),PT=JSON.parse(fs.readFileSync(A[3])),out=opt('--json'),all=[];const S=await L.open(A[2],320,200,'/?test=1&dpr=1');await S.p.waitForFunction('window.__g&&__g.ready',{timeout:120000,polling:200});

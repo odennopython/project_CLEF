@@ -6772,7 +6772,7 @@ def _(m):
     for x,z,s,h in((.35,.3,.30,.7),(-.45,.1,.32,1.),(.1,-.55,.28,.45)): m.push(Tr(x,.55,z),Rz(r.uniform(-.3,.3))); n=9; k=5; V=[]; [V.append((math.sin(pi*(.05+.95*h*j/(k-1)*.62))*s*.78*math.cos(2*pi*i/n)*(1+(.10*r.random() if j==k-1 else 0)),s-math.cos(pi*.62*h*j/(k-1))*s,math.sin(pi*(.05+.95*h*j/(k-1)*.62))*s*.78*math.sin(2*pi*i/n))) for j in range(k) for i in range(n)]; F=[q for j in range(k-1) for i in range(n) for a_,b_ in((j*n+i,j*n+(i+1)%n),) for q in((a_,b_,b_+n),(a_,b_+n,a_+n),(a_,b_+n,b_),(a_,a_+n,b_+n))]; m.add(V,F,'linen'); m.S.pop()
     m.push(Tr(-.7,.60,-.75)); [m.lathe([(0,.0+.02*i),(.05,.0+.02*i),(.05,.012+.02*i),(0,.014+.02*i)],7,'bronze') for i in range(4)]; m.S.pop(); m.push(Tr(.8,.62,-.5),Rz(1.3)); m.lathe([(0,-.16),(.10,-.14),(.13,0),(.06,.12),(0,.13)],8,'bronze'); m.S.pop(); m.tube([(1.1,.7,.2),(2.2,1.0,1.2)],.018,4,'iron'); m.sheet(lambda u,v: A([-2.1+1.0*u,1.0-.7*v+.06*math.sin(u*8),.4+1.1*u*.4+.5*v]),5,4,'burlap',.015)
     [grow(m,(math.cos(t)*1.9,.95,math.sin(t)*1.9),(0,1,0),.25,'ledge') for t in np.arange(5)*1.25]; return m,dict(slim=.005,aod=.7,rays=22)
-def hito_(m,k,seed,mat='burlap',yuki='snow',tris=360):
+def hito_(m,k,seed,mat='burlap',yuki='snow',tris=1250):
     """頭巾と長い衣の人。高さ1.72、+z を向き、前へ俯く。上を向いた面に雪が載る"""
     ph=seed*1.3
     ar={'hand':[((-.22,1.32,.02),(-.24,1.13,.34),.075,.070),((-.24,1.13,.34),(-.10,1.27,.66),.070,.060)],'load':[((-.22,1.32,.02),(-.26,1.05,.10),.08,.075),((-.26,1.05,.10),(-.10,1.18,.26),.075,.05),((.22,1.32,.02),(.26,1.05,.10),.08,.075),((.26,1.05,.10),(.10,1.18,.26),.075,.05)],'kneel':[((.22,1.33,.02),(.27,1.55,.34),.080,.075),((.27,1.55,.34),(.24,1.86,.48),.075,.045),((-.22,1.32,.0),(-.27,.98,.22),.08,.07)],'child':[((.18,1.32,.02),(.22,1.12,.36),.075,.07),((.22,1.12,.36),(.10,1.30,.62),.07,.055)],'fall':[((-.22,1.3,0),(-.34,1.62,.32),.08,.07),((.22,1.3,0),(.42,1.05,.26),.08,.07)]}[k]
@@ -6783,13 +6783,13 @@ def hito_(m,k,seed,mat='burlap',yuki='snow',tris=360):
         d=np.minimum(d,(np.sqrt((X/.078)**2+((Y-1.575)/.115)**2+((Z-.20)/.085)**2)-1)*.078)   # 頭巾の奥の顔
         for q in ar: d=smin(d,cap(p,*q),.05)
         return d+.010*noise([c*1. for c in p],6.)
-    lo,hi=(-.56,-.24,-.52),(.56,2.0,.84); m.sdf(D,lo,hi,.040,tris,mat); m.sdf(lambda p: np.maximum(D([p[0]*.985,p[1]-.075,p[2]*.985]),-D(p)-.004),lo,(.56,2.05,.84),.045,170,yuki)
-@DW('frozen_march',(3.6,2.1,12.),'凍った行列。八人が縄でつながれ、荷を負い、前の人の肩に手を置いたまま雪と氷に埋もれる。先頭は膝をつき、灯を掲げる。z 方向、+z が進んでいた向き。身を隠せる',[C(x,z,.36,1.5) for x,z in((.1,5.0),(-.15,3.4),(.2,2.0),(-.05,.5),(.25,-1.0),(0,-2.5),(-.3,-4.2),(.4,-5.2))],'ice')
+    lo,hi=(-.56,-.24,-.52),(.56,2.0,.84); m.sdf(D,lo,hi,.028,tris,mat); m.sdf(lambda p: np.maximum(D([p[0]*.985,p[1]-.070,p[2]*.985]),-D(p)-.012),lo,(.56,2.05,.84),.032,420,yuki)
+@DW('frozen_march',(3.6,2.1,12.),'凍った行列。七人が縄でつながれ、荷を負い、前の人の肩に手を置いたまま雪と氷に埋もれる。先頭は膝をつき、灯を掲げる。z 方向、+z が進んでいた向き。身を隠せる',[C(x,z,.36,1.5) for x,z in((.1,5.0),(-.15,3.4),(.2,2.0),(-.05,.5),(0,-2.0),(-.3,-3.8),(.4,-5.2))],'ice')
 def _(m):
-    r=rng(9920); W=[(.1,5.0,'kneel'),(-.15,3.4,'hand'),(.2,2.0,'load'),(-.05,.5,'hand'),(.25,-1.0,'load'),(0,-2.5,'child'),(-.3,-4.2,'hand'),(.4,-5.2,'fall')]; rp=[]
+    r=rng(9920); W=[(.1,5.0,'kneel'),(-.15,3.4,'hand'),(.2,2.0,'load'),(-.05,.5,'hand'),(0,-2.0,'child'),(-.3,-3.8,'load'),(.4,-5.2,'fall')]; rp=[]
     for i,(x,z,k) in enumerate(W):
         s=.72 if k=='child' else 1.; y0=-.30 if k!='kneel' else -.72; ln=.10+.05*r.random(); m.push(Tr(x,y0,z),Ry(r.uniform(-.2,.2)),Rx(ln if k!='fall' else 1.05),Sc(s))
-        hito_(m,k,9921+i); (k in('load','fall')) and m.box((0,1.12,-.42),(.27,.34,.17),'greywood',ch=.02,j=.02); (k in('load','hand')) and m.sheet(lambda u,v: A([(u-.5)*(.62+.22*v),1.44-1.05*v,-.27-.16*v+.05*math.sin(u*9)-(.34 if k=='load' else 0)*(v<.2)]),4,5,'burlap',.02); rp.append((x,y0+1.0*s,z)); m.S.pop()
+        hito_(m,k,9921+i); (k in('load','fall')) and m.box((0,1.12,-.42),(.27,.34,.17),'greywood',ch=.02,j=.02); (k in('load','hand')) and k=='hand' and m.sheet(lambda u,v: A([(u-.5)*(.50+.34*v)*(1-.12*(2*u-1)**2),1.42-(1.02+.07*math.sin(u*11+x*5))*v,-.15-.20*v+(.17+.12*v)*(2*u-1)**2+.035*math.sin(u*15+v*2)*v]),9,6,'burlap',.012); rp.append((x,y0+1.0*s,z)); m.S.pop()
         m.push(Tr(x,-.05,z)); mound(m,.62,.70,.30*r.uniform(.8,1.3),'snow',i+20,10,3); m.S.pop()
         for j in range(3): t=r.uniform(0,6.28); h=r.uniform(.25,.75); m.push(Tr(x+math.cos(t)*.38,-.05,z+math.sin(t)*.38),Rx(r.uniform(-.25,.25)),Rz(r.uniform(-.25,.25))); m.lathe([(.10,0),(.075,h*.5),(.0,h)],5,'ice'); m.S.pop()
     for a,b in zip(rp[:-1],rp[1:]): m.tube(rope(a,b,.32,6),.024,4,'thatch',rough=.1); c=(A(a)+A(b))/2; [m.lathe([(0,0),(0,0)],3) if False else m.hull([(c[0]+q-.02,c[1]-.33,c[2]+q*2),(c[0]+q+.02,c[1]-.33,c[2]+q*2),(c[0]+q,c[1]-.33,c[2]+q*2+.03),(c[0]+q,c[1]-.33-.16-.1*abs(q)*5,c[2]+q*2)],'ice') for q in(-.12,0,.1)]

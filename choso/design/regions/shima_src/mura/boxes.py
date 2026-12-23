@@ -267,7 +267,8 @@ def main(W):
     KAE0=K.get('mura_kae',{})
     import glob,shutil   # ほかの班の部品（../bin/<班>_kit.json）：造形班の書き出しで消えないよう、便のたびに足す
     for f in sorted(glob.glob(ROOT+'/design/regions/shima_src/bin/*_kit.json')):
-        E_=json.load(open(f)); J.update(E_.get('kit',{})); K['modules'].update(E_.get('modules',{})); K['materials'].update(E_.get('materials',{})); print('部品の便',os.path.basename(f),len(E_.get('kit',{})))
+        E_=json.load(open(f)); [(J.pop(q_),K['modules'].pop(q_,None)) for q_ in [q_ for q_,e_ in J.items() if e_.get('f') in E_.get('files',{}) and q_ not in E_['kit']]]   # 便から消えた部品は、部品表からも消す（残すと、短くなった bin の外を指して焼きが止まる）
+        J.update(E_.get('kit',{})); K['modules'].update(E_.get('modules',{})); K['materials'].update(E_.get('materials',{})); print('部品の便',os.path.basename(f),len(E_.get('kit',{})))
         for a_,t_ in E_.get('files',{}).items(): os.makedirs(os.path.dirname(W+'/'+t_),exist_ok=True); shutil.copy(ROOT+'/design/regions/shima_src/bin/'+a_,W+'/'+t_)
     for k,m in MODS.items():
         if k in KAE0: continue   # 造形班の石に替わった物は、箱を入れない
