@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """画と同じ数え方（utsusu.py で写して数える）。便3の本編の画20枚・敵51体と突き合わせて決めた線を使う。
-  python tools/fill/kotae.py <焼いた根> [地方…] [--n 120] [--seed 21] [--sekkei 設計の根]     便の後の答え合わせ。--sekkei を付けると、地面と部品は焼いた物、敵と灯は焼く前の設計で数える
+  python tools/fill/kotae.py <焼いた根> [地方…] [--n 120] [--seed 21] [--sekkei 設計の根]     便の後の答え合わせ
+  python tools/fill/kotae.py <焼いた根> --ten 点.json     決まった点の答え合わせ（審査の係が回す。座標は出さない）。--sekkei を付けると、埋め草（*_ume.json）の部品・整地・敵・灯を、焼く前の設計に差し替えて数える
 読める敵：遊ぶ画（844×390）で70画素以上。空を背にするか、灯・旗が6m以内なら38画素から。黒砂の暗い地面では160画素から（灯があれば70）。座る・眠る・掘る者は背を低くして写す。
 読める形：高さ4m以上の部品が、画の高さの8%以上・600画素以上で写り、上の端が空か150m先に抜ける。
 組：読める形から14m以内に、読める敵が2体以上、同じ画の中に居る。"""
@@ -13,7 +14,7 @@ def prep(R,sekkei=None):
     F=[];G=[]; Y={q['id']:q['y'] for q in R.I['sites']}
     S=R.I['sites'] if sekkei is None else [q for f in sorted(glob.glob(sekkei+'/design/regions/*.json')) for q in (lambda J:J.get('sites',[]) if isinstance(J,dict) else [])(json.load(open(f)))]
     for q in S:
-        y0=Y.get(q['id'],None) if sekkei is not None else q['y']
+        y0=(None if q.get('kind')=='fill' else Y.get(q['id'])) if sekkei is not None else q['y']
         for e in q['foes'] if isinstance(q.get('foes'),list) else []:
             if e['k'].startswith('boss') or e.get('room'): continue
             if y0 is None: y0=R.H(q['x'],q['z'])
@@ -44,7 +45,7 @@ def look(R,x,z,yaw,dark):
 def points(regs,n,seed):
     import mieru,fill; W=fill.World(fill.ROOT+'/game',False); return {r:mieru.points(W,r,n,seed) for r in regs}
 def run(root,regs,n,seed,sekkei=None):
-    P=points(regs,n,seed); R=utsusu.Sekai(root); prep(R,sekkei); out={}
+    P=points(regs,n,seed); R=utsusu.Sekai(root,sekkei); prep(R,sekkei); out={}
     for r in regs:
         X,Z=P[r]; rng=np.random.default_rng(seed); A=[]
         for x,z in zip(X,Z):
@@ -52,5 +53,13 @@ def run(root,regs,n,seed,sekkei=None):
         A=np.array(A); h=len(A)//2; p=lambda m:f'{m.mean()*100:.0f}%（道{m[:h].mean()*100:.0f} 野{m[h:].mean()*100:.0f}）'; out[r]=[float((A[:,2]>0).mean()),float((A[:,0]>0).mean()),float((A[:,1]>0).mean())]
         print(f'{r:5s} 組が読める点 {p(A[:,2]>0)}　敵が一体でも読める点 {p(A[:,0]>0)}　4方向のうち敵が読める向き {A[:,0].mean():.1f}　大きな形が読める点 {p(A[:,1]>0)}　何も読めない点 {((A[:,0]==0)&(A[:,1]==0)).mean()*100:.0f}%　一画面に形4つ以上 {(A[:,3]>=4).mean()*100:.0f}%',flush=True)
     return out
+def ten(root,f,dark=()):
+    """決まった点の答え合わせ。座標は出さず、点の名前と、読めるはずの物だけを出す（審査の点を班に見せないため）。f は [{id,w:[x,z],a,pitch}]"""
+    R=utsusu.Sekai(root); prep(R)
+    for q in json.load(open(f)):
+        x,z=q['w']; dk='kuro' in q['id']; g,fo,fm,ku=look(R,x,z,q['a'],dk); print(q['id'],'　読める敵',len(fo),[(e['k'],'画の左右 %d%%'%(e['u']/422*100),'%d画素'%(e['px']*4)) for e in fo],'　読める形',sorted({R.kn[R.k[j]] for j,_ in fm}),'　組',(ku[0],ku[2]) if ku else 'なし',flush=True)
+        if '--zenbu' in sys.argv: print('      線に届かない物も全部：',[(e['k'],'%.0fm'%e['d'],'左右 %d%%'%(e['u']/422*100),'高さ %.1f%%'%e['高'],'%d画素'%(e['px']*4),'見える割合 %.2f'%e['見える']) for e in g['foes']])
 if __name__=='__main__':
-    a=sys.argv[1:]; g=lambda k,d:next((b for q,b in zip(a,a[1:]) if q==k),d); regs=[r for r in a if r in('shio','ashi','oto','kuro','sake','shimo')] or ['shio','ashi','oto','kuro','sake','shimo']; run(a[0],regs,int(g('--n',120)),int(g('--seed',21)),g('--sekkei',None))
+    a=sys.argv[1:]; g=lambda k,d:next((b for q,b in zip(a,a[1:]) if q==k),d)
+    if '--ten' in a: ten(a[0],g('--ten','')); sys.exit()
+    regs=[r for r in a if r in('shio','ashi','oto','kuro','sake','shimo')] or ['shio','ashi','oto','kuro','sake','shimo']; run(a[0],regs,int(g('--n',120)),int(g('--seed',21)),g('--sekkei',None))

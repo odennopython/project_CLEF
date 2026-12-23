@@ -6,7 +6,7 @@ import sys,os,json,zlib,math,ctypes,subprocess,tempfile; import numpy as np
 from scipy.spatial import cKDTree; from scipy.spatial.transform import Rotation
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.dirname(HERE)]
 FOV=54.; TY=math.tan(math.radians(FOV/2)); SUN=np.array([.62,.60,-.50],np.float32); SUN/=np.linalg.norm(SUN)
-TALL=dict(giant=4.6,rootman=2.6,heron=2.6,backpullers=2.6,tiderider=3.,crabhelm=2.2,cliffeater=2.4,hound=1.,frostwolf=1.1,ashi_kawauso=.8,funamushi=.5,saltcrab=.7,slagcrab=.8,kani=.7,slug=.7,fogtoad=1.,panfrog=1.,leechrope=.7,cagebird=1.4,bonegull=1.,cormorant=1.,iciclebat=.8,emberbird=.8,lanternhound=1.,cindergoat=1.2,sandfin=.8,chainworm=1.2,eelbell=1.,frostflea=.5)
+TALL=dict(ashi_kawauso=0.8,backpullers=1.85,bonegull=1,cagebird=1.4,chainworm=4,cindergoat=1.2,cliffeater=2.4,cormorant=1.45,crabhelm=0.55,drifter=1.7,eelbell=1.3,emberbird=0.8,fogtoad=1,frostflea=0.5,frostwolf=1.1,funamushi=0.35,giant=4.6,handcrawler=1.15,headsman=1.72,heron=2.6,holeseal=0.7,hound=1,iciclebat=0.8,kani=0.7,lanternhound=1,leechrope=3,panfrog=1,rimeweaver=1.4,rootman=3.6,saltcrab=1.15,sandfin=1,slagcrab=1,slug=0.75,tickroller=0.75,tiderider=2.35)      # 体の高さ。game/js/creatures*.js の spawn の h から写した（2026-12-24）
 FP=np.ctypeslib.ndpointer(np.float32,flags='C'); IP=np.ctypeslib.ndpointer(np.uint16,flags='C'); NP=np.ctypeslib.ndpointer(np.int32,flags='C')
 def lib():
     o=os.path.join(tempfile.gettempdir(),'choso_utsusu_%d.so'%int(os.path.getmtime(HERE+'/utsusu.c')))
@@ -18,7 +18,8 @@ def pole():      # 立つ体：足もと細く、肩で広く、頭（高さ1、
         for i in range(8): a,b=k*8+i,k*8+(i+1)%8; J+=[(a,b,a+8),(b,b+8,a+8)]
     return np.array(P,np.float32),np.array(J,np.uint16)
 class Sekai:
-    def __init__(s,R,skip=None):
+    def __init__(s,R,sekkei=None):
+        """sekkei に設計の根を渡すと、埋め草の部品（*_ume.json）と整地を、焼いた時の物から、その設計の物へ差し替える（焼かずに見られる）"""
         W=R+'/game/assets/world/'; s.R=R; s.L=lib(); s.I=I=json.load(open(W+'index.json')); inf=lambda n:zlib.decompress(open(W+n,'rb').read(),-15); und=lambda P:((np.cumsum(np.cumsum(((P>>1)^-(P&1)),-2),-1))&65535)
         b=np.frombuffer(inf('height.bin'),np.uint8).astype(np.int64); N=2561; s.HM=(und((b[:N*N]|(b[N*N:2*N*N]<<8)).reshape(N,N))/65535*640-64).astype(np.float32); f=inf('fine.bin'); n=int(np.frombuffer(f,'<u4',1)[0]); t=np.frombuffer(f,np.uint8,n*2,4).reshape(-1,2); q=np.frombuffer(f,np.uint8,n*4225*2,4+n*2).astype(np.int64)
         s.FH=(und((q[:n*4225]|(q[n*4225:]<<8)).reshape(n,65,65))/65535*640-64).astype(np.float32); s.FI={(int(a),int(c)):k for k,(a,c) in enumerate(t)}
@@ -29,12 +30,32 @@ class Sekai:
                 sz=20 if e.get('uv') else 16; m=e.get('f',fn+'.bin'); p=f'{R}/game/assets/{m}'
                 if m not in B: B[m]=open(p,'rb').read() if os.path.exists(p) else b''
                 if e['o']+e['v']*sz+e['i']*2<=len(B[m]): s.G[k]=(np.frombuffer(B[m],'<f4',e['v']*3,e['o']).reshape(-1,3).astype(np.float32),np.frombuffer(B[m],'<u2',e['i'],e['o']+e['v']*sz).reshape(-1,3).astype(np.uint16))
+        if sekkei: s.kaeru(R,sekkei)
         s.rad=np.array([np.linalg.norm(s.G[k][0],axis=1).max() if k in s.G else 0 for k in s.kn]); s.hi=np.array([s.G[k][0][:,1].max() if k in s.G else 0 for k in s.kn]); s.rr=s.rad[s.k]*s.sc; s.hh=s.hi[s.k]*s.sc; s.tr=cKDTree(s.C[:,[0,2]]); s.big=np.nonzero(s.rr>14)[0]; s.P=pole()
         s.F=[]; 
         for q in I['sites']:
             for e in q['foes'] if isinstance(q.get('foes'),list) else []:
                 x,z=q['x']+e.get('x',0),q['z']+e.get('z',0); s.F.append((x,q['y']+e['y'] if e.get('y') is not None else None,z,5. if e['k'].startswith('boss') else TALL.get(e['k'],1.78),e['k'],q['id']))
         s.kF=cKDTree(np.array([(a[0],a[2]) for a in s.F])) if s.F else None
+    def kaeru(s,R,D):
+        import glob
+        rd=lambda r:[q for f in sorted(glob.glob(r+'/design/regions/*_ume.json')) for q in json.load(open(f)).get('sites',[])]; old=[(q['x']+b['x'],q['z']+b['z'],b['m']) for q in rd(R) for b in q.get('build') or []]; P=lambda r:next((p for p in(r+'/build/world_tsugi.npz',r+'/build/world.npz') if os.path.exists(p)),None); a,b=np.load(P(R))['h'].astype(np.float32),np.load(P(D))['h'].astype(np.float32); d=b-a; d[np.abs(d)<.02]=0
+        ki={k:n for n,k in enumerate(s.kn)}; T=cKDTree(s.C[:,[0,2]]); dead=np.zeros(len(s.C),bool)
+        for x,z,m in old:
+            c=[i for i in T.query_ball_point((x,z),.12) if s.kn[s.k[i]]==m and not dead[i]]
+            if c: dead[c[0]]=1
+        s.HM=s.HM+d
+        for (i,j),k in s.FI.items():
+            q=d[j*16:j*16+17,i*16:i*16+17]
+            if q.shape==(17,17) and np.any(q): g=np.arange(65)/4.; u=np.minimum(g.astype(int),15); f=(g-u).astype(np.float32); q=q[u]*(1-f)[:,None]+q[u+1]*f[:,None]; q=q[:,u]*(1-f)+q[:,u+1]*f; s.FH[k]=s.FH[k]+q
+        C=[];E=[];S=[];Kk=[]
+        for q in rd(D):
+            y0=s.H(q['x'],q['z'])
+            for b in q.get('build') or []:
+                if b['m'] not in s.G: continue
+                if b['m'] not in ki: ki[b['m']]=len(s.kn); s.kn=list(s.kn)+[b['m']]
+                x,z=q['x']+b['x'],q['z']+b['z']; C.append((x,y0+b['y'] if b.get('y') is not None else s.H(x,z)-b.get('sink',0),z)); E.append((b.get('a',0),b.get('rx',0),b.get('rz',0))); S.append(b.get('s',1)); Kk.append(ki[b['m']])
+        S=np.array(S); v=~dead; s.C=np.r_[s.C[v],np.array(C)]; s.M=np.r_[s.M[v],(Rotation.from_euler('YXZ',np.array(E)).as_matrix()*S[:,None,None]).astype(np.float32)]; s.sc=np.r_[s.sc[v],S]; s.k=np.r_[s.k[v],np.array(Kk)]; print('設計に差し替え　外した部品',int(dead.sum()),'／',len(old),'足した',len(C),'地面の動いた所',int((d!=0).sum())*4,'m2',flush=True)
     def H(s,x,z):
         i,j=int((x+2560)//32),int((z+2560)//32); k=s.FI.get((i,j)); h,u,v=(s.HM,(x+2560)/2,(z+2560)/2) if k is None else (s.FH[k],((x+2560)%32)*2,((z+2560)%32)*2); a,c=min(int(u),h.shape[1]-2),min(int(v),h.shape[0]-2); f,g=u-a,v-c; A,B,C,D=h[c,a],h[c,a+1],h[c+1,a],h[c+1,a+1]; return float(A+(B-A)*f+(C-A)*g if f+g<1 else D+(C-D)*(1-f)+(B-D)*(1-g))
     def view(s,x,z,yaw,pitch=.05,w=422,h=195,dist=5.2,hero=1,foes=None,y=None):
@@ -56,7 +77,7 @@ class Sekai:
             m=s.G.get(s.kn[s.k[j]])
             if m is None: continue
             A=Cm[:,:3]@s.M[j]; L.mesh(m[0],m[1],len(m[1]),np.c_[A,Cm[:,:3]@s.C[j].astype(np.float32)+Cm[:,3]].astype(np.float32).copy(),s.M[j].copy(),SU,int(j))
-        FL=s.F if foes is None else foes; fi=[i for i in(s.kF.query_ball_point((x,z),75.) if foes is None else range(len(FL)))]; base=10**7
+        FL=s.F if foes is None else foes; fi=[i for i in(s.kF.query_ball_point((x,z),130.) if foes is None else range(len(FL))) if foes is not None or FL[i][3]>=2.2 or math.hypot(FL[i][0]-x,FL[i][2]-z)<75]; base=10**7
         occ=ID.copy()
         for i in fi:
             a=FL[i]; ya=a[1] if a[1] is not None else s.H(a[0],a[2]); S_=np.diag([a[3]*(1. if a[3]>1.3 else 1.6),a[3],a[3]*(1. if a[3]>1.3 else 1.6)]).astype(np.float32); A=Cm[:,:3]@S_; L.mesh(s.P[0],s.P[1],len(s.P[1]),np.c_[A,Cm[:,:3]@np.array([a[0],ya,a[2]],np.float32)+Cm[:,3]].astype(np.float32).copy(),S_,SU,base+i)

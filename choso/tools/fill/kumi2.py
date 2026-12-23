@@ -25,7 +25,7 @@ SHIGOTO={
  'citywall_ruin':('cairn','壁の割れ目を石で塞ぐ','watch','塞ぐ前に来た者を止める'),'citywall':('cairn','壁の根に石を足す','watch','門の刻を待つ'),'roof_ruin':('loot','落ちた瓦の下を漁る','watch','屋根の下の物音を聞く'),'wall':('cairn','崩れた窓を石で塞ぐ','watch','窓の奥を見張る'),'wall_b':('cairn','窓を石で塞ぐ','watch','窓の火の跡を見ている'),'wall_c':('sit','布の像の前で動かない','watch','像の布の下を覗く'),'stack_b':('chop','岩に手掛かりを刻む','watch','上の巣を見上げる'),'hata_bashira':('net','裂けた布を綱へ結び直す','watch','布の向きで風を読む')}
 HOKA=[('dig','形の影の下を掘り、埋めた物を探す','watch','掘る者に背を向け、道を見る'),('cairn','寄った印に石を積む','watch','積む数を間違えないか見ている'),('loot','前に来た者の荷を漁る','watch','荷の持ち主が戻るのを待つ'),('sit','形にもたれて座り、動かない','watch','座る者が起きるのを待っている')]
 def main(root,regs,npt,dry=0):
-    M=kumi.Mi(); W=M.W; U=utsusu.Sekai(root); kotae.prep(U,ROOT); J={f:json.load(open(f)) for f in glob.glob(REGD+'*_ume.json') if not any(q in f for q in('_michi_','_hashi_'))}; ALL=[(f,q) for f in J for q in J[f]['sites']]
+    M=kumi.Mi(); W=M.W; U=utsusu.Sekai(root,ROOT); kotae.prep(U,ROOT); J={f:json.load(open(f)) for f in glob.glob(REGD+'*_ume.json') if not any(q in f for q in('_michi_','_hashi_'))}; ALL=[(f,q) for f in J for q in J[f]['sites']]
     PA=np.array([(q['x']+b['x'],q['z']+b['z'],max(W.size[b['m']][0],W.size[b['m']][2])*b.get('s',1)*(.45 if b['m'] not in fill.TREE else .12)) for f in glob.glob(REGD+'*.json') for q in json.load(open(f)).get('sites',[]) for b in q.get('build') or [] if b['m'] in W.col and b['m'] in W.size]); kA=cKDTree(PA[:,:2]); SX=cKDTree(np.array([(q['x'],q['z']) for _,q in ALL]))
     F=[[q,e,q['x']+e['x'],q['z']+e['z']] for _,q in ALL for e in q.get('foes') or []]; A=np.array([[a[0],a[2]] for a in U.F]); kU=cKDTree(A)      # A＝全部の敵（手置きも）
     def ok_at(x,z):
@@ -129,4 +129,4 @@ def main(root,regs,npt,dry=0):
 if __name__=='__main__':
     a=sys.argv[1:]; g=lambda n,d:next((b for q,b in zip(a,a[1:]) if q==n),d); regs=[q for q in a if q in NAMES] or list(NAMES); J=main(a[0],regs,int(g('--n',7)))
     for f in J:
-        if any(f'/{r}_' in f for r in regs): json.dump(J[f],open(f+'.t','w'),ensure_ascii=False,separators=(',',':')); os.replace(f+'.t',f)
+        if json.dumps(J[f])!=json.dumps(json.load(open(f))): json.dump(J[f],open(f+'.t','w'),ensure_ascii=False,separators=(',',':')); os.replace(f+'.t',f)
