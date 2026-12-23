@@ -11,7 +11,7 @@ import numpy as np, glob, os, zlib
 CODE={0:'地方まかせ',1:'石垣・石積み',2:'踏み固めた道',3:'石畳',4:'畑・耕した土',5:'溝・泥',6:'草',7:'岩肌',8:'貝殻の層',9:'灰・炭',10:'土間'}
 KIND=np.array([0,2,10,5,10,1,7,5,4,6,3,8,9],np.uint8); T=32; S=65; NC=160; H0=2560
 class Fine:
-    def __init__(self,root,coarse,log=print):
+    def __init__(self,root,coarse,log=print,cliff=None):
         self.idx=np.zeros((NC,NC),np.uint16); self.t=[]; self.H=[]; self.M=[]; self.W=[]; self.coarse=coarse; self.names=[]; acc={}
         for f in sorted(glob.glob(root+'/design/fine/*.npz')):
             z=np.load(f); h=z['h'].astype(np.float64); st=float(z['step']); x0=float(z['x0']); z0=float(z['z0']); nz,nx=h.shape; name=os.path.basename(f)[:-4]
@@ -29,6 +29,7 @@ class Fine:
                     a=acc[tx,tz]; i0=round((tx*T-H0-x0)/st); j0=round((tz*T-H0-z0)/st); i=np.arange(S)+i0; j=np.arange(S)+j0; I=(i>=0)&(i<nx); J=(j>=0)&(j<nz)
                     if not I.any() or not J.any(): continue
                     sl=np.ix_(J,I); src=np.ix_(j[J],i[I]); u=ok[src]; a[0][sl]=np.where(u,H[src],a[0][sl]); a[1][sl]=np.where(u,m[src],a[1][sl]); a[2][sl]=np.where(u,w[src],a[2][sl]); a[3]+=int(u.sum())
+        if cliff: cliff.tiles(acc,coarse)
         for (tx,tz),a in sorted(acc.items(),key=lambda q:(q[0][1],q[0][0])):
             if not a[3]: continue
             self.t.append((tx,tz)); self.H.append(a[0]); self.M.append(a[1]); self.W.append(a[2]); self.idx[tz,tx]=len(self.t)

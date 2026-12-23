@@ -43,9 +43,9 @@ for t,v in SCANMAT.items():
 # 木は部材ごとに目の向きを持つ UV を使う（板の長手に目が通る）
 TIM={'red':'timber_red','timber_red':'timber_red','timber':'timber','timber_grey':'timber_grey','timber_tar':'timber_tar','wood':'timber','plank':'timber','greywood':'timber_grey','tarwood':'timber_tar'}
 MATS.update({'timber':dict(uvtex='wood',bump=.95,detail='rock',detailScale=1.3,soil=.55,note='木。目は部材の長手に通る'),'timber_grey':dict(uvtex='wood',bump=1.05,detail='rock',detailScale=1.3,soil=.55,tint=[1.75,1.72,1.66],note='潮と日で白茶けた木'),'timber_tar':dict(uvtex='wood',bump=.8,detail='rock',detailScale=1.3,soil=.5,tint=[.34,.31,.29],note='瀝青を塗った木'),
- 'v_rubble':dict(uvtex='v_rubble',bump=1.05,detail='rock',detailScale=1.1,soil=.8,note='荒石積み。村の壁と石垣'),'v_plaster':dict(uvtex='v_plaster',bump=.95,detail='rock',detailScale=1.4,soil=.85,note='石灰の漆喰'),'v_plaster2':dict(uvtex='v_plaster',bump=.95,detail='rock',detailScale=1.4,soil=.85,tint=[.86,.68,.50],note='古い漆喰・土の混じる塗り直し'),'v_flag':dict(uvtex='v_flag',bump=1.05,detail='rock',detailScale=1.1,soil=.8,note='路地の敷石'),'slate_one':dict(tex='stone',scale=.7,bump=1.3,tint=[.47,.50,.53],note='一枚ずつ葺いた石の瓦'),'timber_red':dict(uvtex='wood',bump=.95,detail='rock',detailScale=1.3,soil=.45,tint=[1.45,.40,.27],note='褪せた赤い塗りの木'),'clay':dict(tex='stone',scale=.9,bump=.55,tint=[1.12,.60,.38],note='素焼き'),'clay_dark':dict(tex='stone',scale=.9,bump=.35,tint=[.36,.29,.24],note='黒ずんだ釉の焼き物'),'leather':dict(tex='bark',scale=1.6,bump=.35,tint=[.9,.62,.42],note='革'),'weed':dict(tex='thatch',scale=1.1,bump=.8,tint=[.38,.55,.30],note='海藻・苔'),'shell':dict(tex='salt',scale=1.4,bump=.5,tint=[.95,.88,.78],note='貝'),
+ 'v_rubble':dict(uvtex='v_rubble',bump=1.05,detail='rock',detailScale=1.1,soil=.8,note='荒石積み。村の壁と石垣'),'v_plaster':dict(uvtex='v_plaster',bump=.95,detail='rock',detailScale=1.4,soil=.85,note='石灰の漆喰'),'v_plaster2':dict(uvtex='v_plaster',bump=.95,detail='rock',detailScale=1.4,soil=.85,tint=[.82,.73,.62],note='古い漆喰・土の混じる塗り直し'),'v_cut':dict(uvtex='v_plaster',bump=1.1,detail='rock',detailScale=1.6,soil=.8,tint=[.64,.59,.53],note='村の切石。角・戸口・窓の縁'),'v_flag':dict(uvtex='v_flag',bump=1.05,detail='rock',detailScale=1.1,soil=.8,note='路地の敷石'),'slate_one':dict(tex='stone',scale=.7,bump=1.3,tint=[.47,.50,.53],note='一枚ずつ葺いた石の瓦'),'timber_red':dict(uvtex='wood',bump=.95,detail='rock',detailScale=1.3,soil=.45,tint=[.86,.37,.29],note='褪せた赤い塗りの木'),'clay':dict(tex='stone',scale=.9,bump=.55,tint=[1.12,.60,.38],note='素焼き'),'clay_dark':dict(tex='stone',scale=.9,bump=.35,tint=[.36,.29,.24],note='黒ずんだ釉の焼き物'),'leather':dict(tex='bark',scale=1.6,bump=.35,tint=[.9,.62,.42],note='革'),'weed':dict(tex='thatch',scale=1.1,bump=.8,tint=[.38,.55,.30],note='海藻・苔'),'shell':dict(tex='salt',scale=1.4,bump=.5,tint=[.95,.88,.78],note='貝'),
  'bronze':dict(tex='iron',scale=1.2,metal=.8,bump=.35,tint=[.95,1.25,.95],note='緑青の出た青銅'),'burlap':dict(tex='cloth',scale=1.2,bump=1.2,tint=[.42,.34,.23],note='麻袋'),'linen':dict(tex='cloth',scale=1.1,bump=.8,tint=[.72,.68,.60],note='生成りの布'),'dyed':dict(tex='cloth',scale=1.,bump=.7,tint=[.26,.085,.07],note='褪せた赤の布'),'fish':dict(tex='bone',scale=1.6,bump=.8,tint=[.62,.50,.36],note='干した魚・肉'),'wax':dict(tex='stone',scale=1.,bump=.2,tint=[2.6,2.35,1.7],note='蝋'),'ash':dict(tex='blacksand',scale=.8,bump=.8,tint=[2.4,2.35,2.3],note='灰')})
-ALIAS={'cloth':'burlap','shell':'salt'}   # 材の数を抑えるため、ほとんど同じ色の材を一つにする
+ALIAS={'cloth':'burlap','shell':'salt','blackcut':'slate_one'}   # 材の数を抑えるため、ほとんど同じ色の材を一つにする
 for k_ in ALIAS: MATS.pop(k_)
 K={}
 def D(n,size,mat,desc,origin='底面の中心。y=0 が地面',col=(),plat=(),tris=None,**k): K[n]=dict(size=list(size),origin=origin,mat=mat,desc=desc,col=list(col),plat=list(plat),tris=tris,far=size[1]>6,**k)
@@ -406,7 +406,7 @@ def polys(s,ang,tris):
         q=A(L_); un=u[q[:,0]]; m=(un@un.T>cs)*W[q[:,0],q[:,1]][None]; r=m@un; CN[q[:,0],q[:,1]]=r/np.maximum(np.linalg.norm(r,axis=1),1e-9)[:,None]
     order=np.argsort(I,kind='stable'); F=F[order]; I=I[order]; CN=CN[order]; UC=UC[order]; key=np.c_[F.reshape(-1),np.round(CN.reshape(-1,3)*127).astype(int),np.repeat(I,3),np.round(UC.reshape(-1,2)*2048).astype(int)]; uq,fi,iv=np.unique(key,axis=0,return_index=True,return_inverse=True); rank=np.argsort(np.argsort(fi)); iv=rank[iv.reshape(-1)]; uq=uq[np.argsort(fi)]; fi=np.sort(fi); P_=V[uq[:,0]]; N=CN.reshape(-1,3)[fi]; cen=V[F].mean(1)[fi//3]; Uv=UC.reshape(-1,2)[fi]
     return P_,N,iv,I,F,V,cen,Uv
-def finish(s,ang=38,aod=None,ground=0.,tris=None,rays=36):
+def finish(s,ang=38,aod=None,ground=0.,tris=None,rays=36,tone=None):
     if s.V: P_,N,iv,I,F,V,cen,Uv=polys(s,ang,tris)
     else: Uv=np.zeros((0,2)); P_=N=cen=np.zeros((0,3)); iv=np.zeros(0,int); I=np.zeros(0,int); F=np.zeros((0,3),int); V=np.zeros((0,3))
     names=list(s.mats); Tn=np.zeros((len(P_),4))
@@ -425,7 +425,7 @@ def finish(s,ang=38,aod=None,ground=0.,tris=None,rays=36):
             h=bv.ray_cast(o,Vector(q),D_)
             if h[0] is not None: c+=(1-h[3]/D_)**.8
         h=bv.ray_cast(o,Vector(N[i]),D_); ao[i]=.5 if h[0] is not None and h[1].dot(Vector(N[i]))>.05 else 1-c/rays   # ほかの部材に埋まった頂点は中間の明るさ
-    ao=np.clip(.12+.98*ao,.16,1); cnt=[int((I==j).sum())*3 for j in range(len(names))]; gs=[];o=0
+    ao=np.clip(.12+.98*ao,.16,1); ao=ao if tone is None else np.clip(ao*tone(P_,N,I,iv,names),.12,1); cnt=[int((I==j).sum())*3 for j in range(len(names))]; gs=[];o=0
     for j,c in enumerate(cnt):
         if c: gs.append([names[j],o,c])
         o+=c
@@ -4836,7 +4836,7 @@ def brk(vals,d):
     vals=sorted(set(np.round(vals,4))); o=[]
     for a,b in zip(vals[:-1],vals[1:]): n=max(1,int(round((b-a)/d))); o+=list(np.linspace(a,b,n+1)[:-1])
     return A(o+[vals[-1]])
-def vface(m,L_,top,ops,phi,seed,base=-1.,tile=2.,amp=.065,zf=None,plas='v_plaster',dens=900,bulge=.014,ptile=2.,th=.024,stone='v_rubble',d=.026,xoff=None,yoff=0,ends=True):
+def vface(m,L_,top,ops,phi,seed,base=-1.,tile=2.,amp=.065,zf=None,plas='v_plaster',dens=900,bulge=.014,ptile=2.,th=.024,stone='v_rubble',d=.026,xoff=None,yoff=0,ends=True,pg=.34):
     """壁の片面。+z が表。石の面は高さの図で本当に凹凸させ、漆喰は phi>0 の所に厚みのある膜として載せる。
     top(x)=上端、ops=[(x0,x1,y0,y1)] は開口、phi(x,y) は漆喰の残り（None なら石だけ）"""
     zf=VT/2 if zf is None else zf; xoff=L_/2 if xoff is None else xoff; nb=vn2(seed,9.); Hmx=max(top(x) for x in np.linspace(-L_/2,L_/2,41))
@@ -4873,7 +4873,7 @@ def vface(m,L_,top,ops,phi,seed,base=-1.,tile=2.,amp=.065,zf=None,plas='v_plaste
         if cs:
             pts=[];E=[]
             for c in cs: o=len(pts); pts+=[tuple(p) for p in c]; E+=[(o+j,o+(j+1)%len(c)) for j in range(len(c))]
-            g=np.stack(np.meshgrid(np.arange(-L_/2+.17,L_/2,.34),np.arange(base+.17,Hmx,.34)),-1).reshape(-1,2); g=g[inside(g,cs)&(edist(g,cs)>.10)] if len(g) else g; al=pts+[tuple(p) for p in g]; r=delaunay_2d_cdt([Vector(p) for p in al],E,[],0,1e-5); q=A([tuple(p) for p in r[0]]); f=A(r[2]).reshape(-1,3); f=f[inside(q[f].mean(1),cs)]; e0,e1=q[f[:,1]]-q[f[:,0]],q[f[:,2]]-q[f[:,0]]; cr=e0[:,0]*e1[:,1]-e0[:,1]*e1[:,0]; f=np.where((cr>0)[:,None],f,f[:,::-1]); f=f[np.abs(cr)>1e-7]; u=uvs(q[:,0],q[:,1],ptile); fr=lambda x,y,t: zf+th+t+bl(x,y); z=fr(q[:,0],q[:,1],.018*(hs('v_plaster',u[:,0],u[:,1])-.5)*ez(q[:,0])); raw(m,plas,np.c_[q,z],f,u,np.tile(A([0,0,1.]),(len(q),1)))
+            g=np.stack(np.meshgrid(np.arange(-L_/2+pg/2,L_/2,pg),np.arange(base+pg/2,Hmx,pg)),-1).reshape(-1,2); g=g[inside(g,cs)&(edist(g,cs)>min(.10,pg*.45))] if len(g) else g; al=pts+[tuple(p) for p in g]; r=delaunay_2d_cdt([Vector(p) for p in al],E,[],0,1e-5); q=A([tuple(p) for p in r[0]]); f=A(r[2]).reshape(-1,3); f=f[inside(q[f].mean(1),cs)]; e0,e1=q[f[:,1]]-q[f[:,0]],q[f[:,2]]-q[f[:,0]]; cr=e0[:,0]*e1[:,1]-e0[:,1]*e1[:,0]; f=np.where((cr>0)[:,None],f,f[:,::-1]); f=f[np.abs(cr)>1e-7]; u=uvs(q[:,0],q[:,1],ptile); fr=lambda x,y,t: zf+th+t+bl(x,y); z=fr(q[:,0],q[:,1],.018*(hs('v_plaster',u[:,0],u[:,1])-.5)*ez(q[:,0])); raw(m,plas,np.c_[q,z],f,u,np.tile(A([0,0,1.]),(len(q),1)))
             for c in cs:   # 膜の断面。剥がれた縁に厚みが見える
                 n=len(c); s_=1 if inside(A([c[0]+(c[1]-c[0])*.5+A([-(c[1]-c[0])[1],(c[1]-c[0])[0]])/max(np.linalg.norm(c[1]-c[0]),1e-9)*.004]),cs)[0] else -1; e=np.roll(c,-1,0)-c; e/=np.maximum(np.linalg.norm(e,axis=1),1e-9)[:,None]; nn=np.stack([e[:,1],-e[:,0]],1)*s_; nv=nn+np.roll(nn,1,0); nv/=np.maximum(np.linalg.norm(nv,axis=1),1e-9)[:,None]; u=uvs(c[:,0],c[:,1],ptile); zt=fr(c[:,0],c[:,1],.018*(hs('v_plaster',u[:,0],u[:,1])-.5)*ez(c[:,0])); P0=np.c_[c,zt]; P1=np.c_[c+nv*.006,zt-.010]; P2=np.c_[c+nv*.004,zt-th-.030]; V=np.vstack([P0,P1,P2]); U=np.vstack([u,u+nv*.004,u+nv*.02]); Nn=np.vstack([np.c_[nv*.5,np.ones(n)],np.c_[nv,np.full(n,.35)],np.c_[nv,np.zeros(n)]]); F=[]
                 for k in(0,1):
@@ -4882,6 +4882,17 @@ def vface(m,L_,top,ops,phi,seed,base=-1.,tile=2.,amp=.065,zf=None,plas='v_plaste
                         if abs(abs(mx)-L_/2)<1e-4 or abs(my-base)<1e-4: continue
                         F+=[(a,a+n,b+n),(a,b+n,b)] if s_>0 else [(a,b+n,a+n),(a,b,b+n)]
                 if F: raw(m,plas,V,F,U,Nn)
+def block(m,c,h,seed,rx=0,ry=0,rz=0,cell=.12,rd=.024,amp=.009,mat='v_cut',skip=(),tile=1.15):
+    """手で割った切石一つ。角が減り、面がうねり、四隅の長さが揃わない。skip=((軸,向き),…) は見えない面"""
+    r=rng(seed*7919+int(abs(c[0]*71+c[1]*131+c[2]*17)*10)); h=A(h,float); rd=min(rd*r.uniform(.7,1.4),h.min()*.7); J=r.uniform(-.011,.011,(2,2,2,3)); fr=float(seed%97)+r.uniform(0,9); uo=r.uniform(0,3,2); P_=[];F=[];U=[]
+    g=[np.unique(np.round(np.r_[-h[a],np.linspace(-h[a]+rd*.75,h[a]-rd*.75,max(2,int(round(2*h[a]/(cell*(1.5 if h[a]>.24 else 1.)))) +1)),h[a]],5)) for a in range(3)]
+    for a in range(3):
+        b,d=[k for k in range(3) if k!=a]
+        for sg in(-1,1):
+            if (a,sg) in skip: continue
+            B_,D_=np.meshgrid(g[b],g[d],indexing='ij'); q=np.zeros(B_.shape+(3,)); q[...,a]=sg*h[a]; q[...,b]=B_; q[...,d]=D_; o=len(P_) and sum(len(p) for p in P_); nb,nd=B_.shape; P_.append(q.reshape(-1,3)); i,j=np.meshgrid(np.arange(nb-1),np.arange(nd-1),indexing='ij'); p=(i*nd+j).reshape(-1)+o; f=np.concatenate([np.stack([p,p+nd,p+nd+1],1),np.stack([p,p+nd+1,p+1],1)]); e=np.cross(np.eye(3)[b],np.eye(3)[d])[a]*sg; F.append(f if e>0 else f[:,::-1]); u=[2,1] if a==0 else [0,2] if a==1 else [0,1]; U.append(q.reshape(-1,3)[:,u])
+    P_=np.vstack(P_); F=np.vstack(F); U=np.vstack(U); k=np.clip(P_,-(h-rd),h-rd); d=P_-k; n=d/np.maximum(np.linalg.norm(d,axis=1),1e-9)[:,None]; w=k+rd*n; t=(P_/h+1)/2; T=lambda i: np.where(i,t,1-t); jt=sum((T(A([x,y,z],bool)).prod(1))[:,None]*J[x,y,z] for x in(0,1) for y in(0,1) for z in(0,1)); nz=noise([w[:,0]+fr,w[:,1]+fr*1.7,w[:,2]+fr*.6],7.)*amp*1.6+noise([w[:,0]*1.+fr,w[:,1]+fr,w[:,2]+3.],21.)*amp*.55; w=w+n*nz[:,None]+jt
+    fn=np.cross(w[F[:,1]]-w[F[:,0]],w[F[:,2]]-w[F[:,0]]); key=np.round(P_*1e4).astype(np.int64); _,iv=np.unique(key,axis=0,return_inverse=True); iv=iv.reshape(-1); N=np.zeros((iv.max()+1,3)); [np.add.at(N,iv[F[:,i]],fn) for i in range(3)]; N/=np.maximum(np.linalg.norm(N,axis=1),1e-9)[:,None]; m.push(Tr(*c),Ry(ry),Rx(rx),Rz(rz)); raw(m,mat,w,F,U/tile+uo+2,N[iv]); m.S.pop()
 def vcap(m,L_,top,base=-1.,x=None,t=VT):
     """壁の端の小口。隣が無い時に見える"""
     for s in((-1,1) if x is None else x):
@@ -4892,17 +4903,17 @@ def vtop(m,L_,top,seed,t=VT,rough=0,n=14):
     if rough:
         for i in range(rough):
             x=r.uniform(-L_/2+.15,L_/2-.15); s=r.uniform(.12,.26); m.push(Tr(x,top(x)-s*.35,r.uniform(-.13,.13)),Ry(r.uniform(0,6.28))); m.scan('mossrock' if i%2 else 'greyrock',(s*1.4,s*.85,s*1.05),sel=i,near=1); m.S.pop()
-def jambs(m,o,seed,t=VT,proud=.035,mat='stone',lintel='timber',sill=False,base=0,relieve=True):
+def jambs(m,o,seed,t=VT,proud=.045,mat='stone',lintel='timber',sill=False,base=0,relieve=True):
     """開口の額縁。長い石と短い石を交互に積み、上に一本の楣。壁の両面に少しずつ出る"""
     r=rng(seed+31); x0,x1,y0,y1=o; w=x1-x0
     for s,X in((-1,x0),(1,x1)):
         y=y0-(.0 if sill else .12); k=0
         while y<y1-.04:
-            h=r.uniform(.20,.34); h=y1-y if y+h>y1-.12 else h; wd=(.27 if k%2 else .155)*r.uniform(.9,1.1); p=proud*r.uniform(.6,1.1); m.box((X+s*wd/2-s*.004,y+h/2,0),(wd/2,h/2-.004,t/2+p),mat,ch=.014,j=.007,seed=seed+k*7+(3 if s>0 else 0)); y+=h; k+=1
-    if lintel=='stone': m.box(((x0+x1)/2,y1+.13,0),(w/2+.24,.135,t/2+proud),mat,ch=.018,j=.010,seed=seed)
+            h=r.uniform(.20,.34); h=y1-y if y+h>y1-.12 else h; wd=(.27 if k%2 else .155)*r.uniform(.9,1.1); p=proud*r.uniform(.6,1.1); block(m,(X+s*wd/2-s*.004,y+h/2,0),(wd/2,h/2-.004,t/2+p),seed+k*7+(3 if s>0 else 0),skip=((0,s),)); y+=h; k+=1
+    if lintel=='stone': block(m,((x0+x1)/2,y1+.13,0),(w/2+.24,.135,t/2+proud),seed+71)
     else:
-        for z,q in((t/4+.03,0),(-t/4-.03,1)): m.box(((x0+x1)/2+r.uniform(-.02,.02),y1+.085+.01*q,z),(w/2+.26+r.uniform(-.03,.03),.088,t/4+.005),{'timber':'plank','grey':'greywood','tar':'tarwood'}[lintel],ch=.012,j=.008,seed=seed+q)
-    if sill: m.box(((x0+x1)/2,y0-.045,.03),(w/2+.12,.05,t/2+.045),mat,ch=.014,j=.006,seed=seed+9,rx=.05)
+        for z,q in((t/4+.03,0),(-t/4-.03,1)): m.box(((x0+x1)/2+r.uniform(-.02,.02),y1+.085+.01*q,z),(w/2+.26+r.uniform(-.03,.03),.088,t/4+.018),{'timber':'plank','grey':'greywood','tar':'tarwood'}[lintel],ch=.012,j=.008,seed=seed+q)
+    if sill: block(m,((x0+x1)/2,y0-.045,.03),(w/2+.12,.05,t/2+.05),seed+9,rx=.05)
 def winframe(m,o,mat='greywood',bars=(1,1),z=.03,back=True):
     x0,x1,y0,y1=o; cx,cy=(x0+x1)/2,(y0+y1)/2; [m.box((x,cy,z),(.030,(y1-y0)/2,.035),mat,ch=.004) for x in(x0+.028,x1-.028)]; [m.box((cx,y,z),((x1-x0)/2,.030,.035),mat,ch=.004) for y in(y0+.028,y1-.028)]
     for i in range(bars[0]): m.box((x0+(x1-x0)*(i+1)/(bars[0]+1),cy,z),(.016,(y1-y0)/2,.018),mat,ch=.003)
@@ -4914,7 +4925,9 @@ def cover(seed,L_,base=.42,holes=1.,ops=(),up=False,top=None,spots=()):
         e=np.clip((np.abs(x)-(L_/2-.42))/.30,0,1); n=a(x,y)*.6+b(x,y)*.32; v=.42+.62*n*holes
         if not up: v=np.minimum(v,(y-base-.26*a(x*1.3,y*.2+3)-.10*b(x,y))*2.2)
         for o in ops: v=v-.75*np.exp(-((x-(o[0]+o[1])/2)/((o[1]-o[0])*.7))**4-((y-(o[2]-.22))/.24)**2)*(o[2]>.3)*(.6+.6*n)
-        for sx,sy,rx,ry,s in spots: v=v-s*np.exp(-((x-sx)/rx)**2-((y-sy)/ry)**2)*(1+.7*n)
+        if spots:
+            wx=x+.42*a(x+9.,y)+.16*b(x,y+5.); wy=y+.42*a(x,y+17.)+.16*b(x+3.,y)
+            for sx,sy,rx,ry,s in spots: v=v-s*np.exp(-((wx-sx)/rx)**2-((wy-sy)/ry)**2)*(1+.9*n)
         w=.45 if up or L_<1.5 else np.clip((y-base-.02)*2.2,-.5,.45)   # 端では、根もとの境目の高さだけを隣と揃える
         return v*(1-e)+w*e
     return f
@@ -5005,12 +5018,12 @@ def quoin(m,H,base,seed,w=.30,brk=None,arms=((-1,0),(0,-1))):
     """角の切石。arms は壁の延びる向き。長い石を一段ごとに別の壁へ噛ませる。外の面は漆喰より少しだけ出る"""
     r=rng(seed); y=base; k=0; H1=H if brk is None else brk
     while y<H1-.02:
-        h=r.uniform(.17,.34); h=H1-y if y+h>H1-.12 else h; o=[.288+r.uniform(-.006,.012) for _ in range(4)]; lo=[-o[0],-o[1]]; hi=[o[2],o[3]]; l=r.uniform(.44,.66); s_=r.uniform(.29,.36)
+        h=r.uniform(.17,.34); h=H1-y if y+h>H1-.12 else h; o=[.306+r.uniform(-.008,.012) for _ in range(4)]; lo=[-o[0],-o[1]]; hi=[o[2],o[3]]; l=r.uniform(.44,.66); s_=r.uniform(.29,.36)
         for q,(ax,az) in enumerate(arms):
             e=l if q==k%len(arms) else s_
             if ax: (lo if ax<0 else hi)[0]=ax*max(e,.29)
             if az: (lo if az<0 else hi)[1]=az*max(e,.29)
-        m.box(((lo[0]+hi[0])/2,y+h/2,(lo[1]+hi[1])/2),((hi[0]-lo[0])/2,h/2-.004,(hi[1]-lo[1])/2),'stone',ch=.020,j=.013,seed=seed+k); y+=h; k+=1
+        block(m,((lo[0]+hi[0])/2,y+h/2,(lo[1]+hi[1])/2),((hi[0]-lo[0])/2,h/2-.003,(hi[1]-lo[1])/2),seed*13+k,skip=[(0 if ax else 2,ax or az) for ax,az in arms]); y+=h; k+=1
 CA=((-1,0),(0,-1)); TA=((-1,0),(1,0),(0,-1)); XA=((-1,0),(1,0),(0,-1),(0,1))
 for n_,s_,b_,ar_,d_ in(('v_post',30,None,CA,'家の角。外の角が +x +z、壁は -x と -z へ延びる。長い石を交互に壁へ噛ませる'),('v_post_b',37,None,CA,'家の角の別の積み方'),('v_post_t',61,None,TA,'丁字の交点。壁は ±x と -z へ'),('v_post_broken',44,1.45,CA,'崩れた角。高さ1.45m')):
     def _(m,s=s_,b=b_,a=ar_): quoin(m,VH,-1.,s,brk=b,arms=a); return m,VK
@@ -5262,12 +5275,18 @@ def _(m):
     for (a,y0,z0),(b,y1,z1) in zip(P_[:-1],P_[1:]):
         V=[(-a,y0,z0),(a,y0,z0),(b,y1,z1),(-b,y1,z1)]; raw(m,'v_plaster',V,[(0,1,2),(0,2,3)],[(v[0]/2+1,v[1]/2+1) for v in V]); [raw(m,'v_plaster',[(s*a,y0,-.42),(s*a,y0,z0),(s*b,y1,z1),(s*b,y1,-.42)],[(0,2,1),(0,3,2)] if s>0 else [(0,1,2),(0,2,3)],[(z0/2+1,y0/2),(z0/2+.6,y0/2),(z1/2+.6,y1/2),(z1/2+1,y1/2)]) for s in(-1,1)]
     m.box((0,1.37,.33),(.90,.022,.17),'greywood',ch=.005); [m.tube([(math.cos(i)*.22,.10,.05+math.sin(i)*.12),(-math.cos(i)*.15,.16,-math.sin(i)*.08)],.03,7,'tarwood',rough=.12,seed=i) for i in range(4)]; m.tube([(-.50,1.18,.05),(-.10,1.18,.08),(0,1.15,.08)],.012,6,'iron'); chain(m,[(0,1.15,.08),(0,.72,.08)],.018,.005,n=5,sg=7); m.push(Tr(0,.42,.08)); pot(m,[(0,.0),(.07,.0),(.125,.05),(.14,.12),(.125,.18),(.135,.20)],18,'iron',.007); handle(m,(0,.19,0),.132,.12,.006,'iron'); m.S.pop(); return m,dict(aod=.7,rays=32)
-@DV('v_chimney',(1.0,2.6,.8),'煙突。妻壁の頂や屋根から立つ。口は煤で黒く、石の笠が欠ける',[B(0,0,.4,.32,2.4)])
+@DV('v_chimney',(1.0,2.6,.8),'煙突。妻壁の頂や屋根から立つ。角は切石、口は煤で黒く、石の笠が欠ける。根もとに雨押さえの平石',[B(0,0,.4,.32,2.4)])
 def _(m):
     for i in range(4):
         w,t=(.80,.60) if i%2==0 else (.60,.80)
-        with m.push(Ry(i*pi/2)): vface(m,w,lambda x: 1.95,(),(lambda x,y: .30+.9*vn2(310+i,14.)(x,y)),310+i,-1.2,zf=t/2,amp=.05,dens=700,ends=False,bulge=0)
-    m.box((0,2.0,0),(.47,.06,.37),'stone',ch=.02,j=.01); [m.box((s*.33,2.16,0),(.075,.11,.27),'stone',ch=.018,j=.012) for s in(-1,1)]; m.box((.03,2.31,0),(.46,.045,.33),'stone',ch=.018,j=.012,rz=.03); m.box((0,2.055,0),(.26,.01,.24),'tarwood'); return m,VK
+        with m.push(Ry(i*pi/2)): vface(m,w-.02,lambda x: 1.95,(),(lambda x,y,i=i: (.62-y)*1.1+.9*vn2(310+i,14.)(x,y)),310+i,-1.2,zf=t/2-.012,amp=.05,dens=700,ends=False,bulge=0,pg=.16)
+    for sx in(-1,1):
+        for sz in(-1,1):
+            y=-1.2; k=0; r=rng(330+sx*3+sz)
+            while y<1.93: h=r.uniform(.13,.24); h=1.95-y if y+h>1.87 else h; a,b=(.15,.095) if (k+sx*sz)%2 else (.095,.15); block(m,(sx*(.405-a),y+h/2,sz*(.305-b)),(a,h/2-.002,b),335+k+sx*7+sz*3,rd=.018,amp=.007,skip=((0,-sx),(2,-sz))); y+=h; k+=1
+    block(m,(0,2.0,0),(.47,.055,.37),311); [block(m,(s*.33,2.16,0),(.075,.105,.27),312+s,rd=.018) for s in(-1,1)]; block(m,(.03,2.305,0),(.46,.042,.33),315,rz=.03); m.box((0,2.062,0),(.26,.006,.24),'tarwood')
+    for s in(-1,1): block(m,(s*.50,.30,0),(.17,.020,.40),317+s,rz=-s*.72,rd=.012,amp=.006); block(m,(0,.62-.0,s*.36),(.42,.018,.09),319+s,rx=s*.45,rd=.012,amp=.006)
+    return m,dict(aod=.9,rays=30,tone=lambda P_,N,I,iv,n: 1-.62*np.clip((P_[:,1]-1.35-.25*vn2(5,20.)(P_[:,0]*2,P_[:,2]*2))/.75,0,1))
 @DV('v_stair_out',(1.3,2.5,4.6),'外階段。壁に沿って2.5m登る。下に物入れの穴。壁は +x 側。-z が高い',[B(0,-1.75,.62,.55,2.45)]+ramp(0,.55,.62,1.75,2.5,.0,7),plat=[P(0,.55,.55,1.75,2.5,.0),P(0,-1.75,.6,.55,2.5)],mat='stone')
 def _(m):
     steps(m,1.1,12,2.5/12,.29,320,z0=2.30); prof=lambda x: min(2.42,max(.05,2.42-(x+1.18)*.70 if x>-1.18 else 2.42)); L_=4.6
@@ -5302,7 +5321,7 @@ def skirt(m,L_,seed,D_=.62,stones=1.,grass=1.,ends=1):
     r=rng(seed); a,b=vn2(seed,14.),vn2(seed+3,34.); nx=max(6,int(L_/.13)); nz=7; V=[]
     for i in range(nx+1):
         x=-L_/2+L_*i/nx; e=min(1,min(x+L_/2,L_/2-x)/.25+.0) if ends else 1; h=.10+.075*float(a(x,0))*e; w=D_*(1+.30*float(a(x,5))*e)
-        for j in range(nz+1): t=j/nz; V.append((x,(h+.05)*(1-t)**1.7-.055+.018*float(b(x,t*2))*e*math.sin(t*pi),-.06+(w+.06)*t))
+        for j in range(nz+1): t=j/nz; V.append((x,(h+.05)*(1-t)**1.7-.055+.018*float(b(x,t*2))*e*math.sin(t*pi)-.30*t**7,-.06+(w+.06)*t))
     F=[f for i in range(nx) for j in range(nz) for p in(i*(nz+1)+j,) for f in((p,p+1,p+nz+2),(p,p+nz+2,p+nz+1))]; m.add(V,F,'peat')
     for i in range(int(L_*4.5*stones)):
         t=r.random()**1.6; s=r.uniform(.05,.20)*(1-.5*t); m.push(Tr(r.uniform(-L_/2+.08,L_/2-.08),-.05+.07*(1-t)-s*.25,.02+t*D_*.9),Ry(r.uniform(0,6)),Rx(r.uniform(-.25,.25))); m.scan('mossrock' if r.random()<.6 else 'greyrock',(s*1.5,s,s*1.15),sel=int(r.integers(13)),near=1); m.S.pop()
@@ -5319,7 +5338,7 @@ def _(m):
     r=rng(430); V=[(0,.10,0)]; n=14
     for j in range(1,6):
         t=j/5
-        for i in range(n+1): q=-pi/2-.35+(pi+.7)*i/n-pi/4+pi/2; R_=.66*t*(1+.12*math.sin(q*3)); V.append((math.cos(q)*R_,(.14)*(1-t)**1.7-.055,math.sin(q)*R_))
+        for i in range(n+1): q=-pi/2-.35+(pi+.7)*i/n-pi/4+pi/2; R_=.52*t*(1+.12*math.sin(q*3)); V.append((math.cos(q)*R_,(.14)*(1-t)**1.7-.055-.30*t**7,math.sin(q)*R_))
     F=[(0,1+i+1,1+i) for i in range(n)]+[f for j in range(4) for i in range(n) for p in(1+j*(n+1)+i,) for f in((p,p+1,p+n+2),(p,p+n+2,p+n+1))]; m.add(V,F,'peat')
     for i in range(9): q=r.uniform(-pi/4,3*pi/4); d=r.uniform(.12,.6); s=r.uniform(.06,.20); m.push(Tr(math.cos(q)*d,-.08+.05*(1-d),math.sin(q)*d),Ry(i*2.)); m.scan('mossrock' if i%2 else 'greyrock',(s*1.5,s,s*1.1),sel=i,near=1); m.S.pop()
     for i in range(16):
@@ -5332,7 +5351,7 @@ def straw_roof(m,W,Lz,seed,ov=.40,th=.30,sag=.10,vg=.24,bare=()):
     a=RY(W); H_=a+ov; r=rng(seed); b1,b2,b3=vn2(seed,7.),vn2(seed+3,20.),vn2(seed+8,52.); z0,z1=-Lz/2-vg,Lz/2+vg; nz=int((z1-z0)/.15); nu=26; Z=np.linspace(z0,z1,nz+1); U=np.linspace(0,1,nu+1); dn=lambda z: -sag*(1-(2*z/Lz)**2)+.03*float(b1(z,3.))
     ST=(.19,.37,.56,.76,.97)   # 葺き足の段
     for s in(-1,1):
-        nx=A([s*.7071,.7071,0.]); wob=lambda c,z: c+.022*float(b2(z*1.3,c*9+s*3))
+        nx=A([s*.7071,.7071,0.]); wob=lambda c,z: c+.045*float(b1(z*1.1,c*9+s*3))+.020*float(b2(z*1.3,c*9+s*3))
         def top(u,z):
             t=th*(1.02-.16*u)+.050*float(b1(u*2.2+s*7,z))+.022*float(b2(u*3+s*5,z))+.008*float(b3(u*3,z*1.4)); k=0.
             for c in ST[:-1]: d=(u-wob(c,z))*H_*1.414; k+=.030*(1/(1+math.exp(-d/.014)))-.030*max(0,min(1,d/.42+0))*(d>0)
@@ -5342,8 +5361,8 @@ def straw_roof(m,W,Lz,seed,ov=.40,th=.30,sag=.10,vg=.24,bare=()):
         Us=[]
         for q in U: Us.append(q)
         for c in ST[:-1]: Us+=[c-.012,c+.012]
-        Us=A(sorted(Us)); n_=len(Us); T_=A([[top(u,z) for z in Z] for u in Us]).reshape(-1,3); BU=np.linspace(0,1,7); B_=A([[bot(u,z) for z in Z[::3]] for u in BU]).reshape(-1,3); w=nz+1; F=[f for i in range(n_-1) for j in range(nz) for p in(i*w+j,) for f in((p,p+w,p+w+1),(p,p+w+1,p+1))]; F=A(F); F=F[:,::-1] if s>0 else F; m.add(T_,F,'thatch')
-        wb=len(Z[::3]); F=A([f for i in range(6) for j in range(wb-1) for p in(i*wb+j,) for f in((p,p+wb+1,p+wb),(p,p+1,p+wb+1))]); F=F[:,::-1] if s>0 else F; m.add(B_,F,'thatch')
+        Us=A(sorted(Us)); n_=len(Us); T_=A([[top(u,z) for z in Z] for u in Us]).reshape(-1,3); BU=np.linspace(0,1,7); ZB=np.linspace(z0,z1,18); B_=A([[bot(u,z) for z in ZB] for u in BU]).reshape(-1,3); w=nz+1; F=[f for i in range(n_-1) for j in range(nz) for p in(i*w+j,) for f in((p,p+w,p+w+1),(p,p+w+1,p+1))]; F=A(F); F=F[:,::-1] if s>0 else F; m.add(T_,F,'thatch')
+        wb=len(ZB); F=A([f for i in range(6) for j in range(wb-1) for p in(i*wb+j,) for f in((p,p+wb+1,p+wb),(p,p+1,p+wb+1))]); F=F[:,::-1] if s>0 else F; m.add(B_,F,'thatch')
         # 軒の切り口と、妻の切り口：束の先が段になって見える
         Ez=np.linspace(z0,z1,int((z1-z0)/.075)+1); P0=A([top(1.,z) for z in Ez]); P2=A([[bot(1.,z)[0]*1.0,bot(1.,z)[1],z] for z in Ez]); P1=(P0+P2)/2+A([[s*(.030+.022*float(b3(z*2,1.))),-.02,0] for z in Ez]); V=np.vstack([P0,P1,P2]); k=len(Ez); F=A([f for q in(0,1) for j in range(k-1) for p in(q*k+j,) for f in((p,p+k,p+k+1),(p,p+k+1,p+1))]); F=F[:,::-1] if s>0 else F; m.add(V,F,'thatch')
         for zz,sg in((z0,-1),(z1,1)):
@@ -5368,27 +5387,54 @@ def straw_roof(m,W,Lz,seed,ov=.40,th=.30,sag=.10,vg=.24,bare=()):
             z+=r.uniform(.38,.82)
     # 棟：束を重ね、縄と串で押さえる
     yr=lambda z: a+.05+dn(z)+th*1.414+.02; n=15; Zr=np.linspace(z0+.02,z1-.02,n)
-    pr=[(-.47,-.42),(-.33,-.22),(-.17,-.03),(0,.055),(.17,-.03),(.33,-.22),(.47,-.42)]; V=[(x*(1+.06*float(b2(z,x*4))),yr(z)+y+.035*float(b2(x*2,z*1.7))+.03,z) for z in np.linspace(z0-.02,z1+.02,34) for x,y in pr]; k=len(pr); F=A([f for i in range(33) for j in range(k-1) for p in(i*k+j,) for f in((p,p+k,p+k+1),(p,p+k+1,p+1))]); V=A(V); c=np.cross(V[F[4][1]]-V[F[4][0]],V[F[4][2]]-V[F[4][0]])[1]; F=F if c>0 else F[:,::-1]; m.add(V,F,'thatch')
+    pr=[(-.50,-.50),(-.34,-.27),(-.17,-.05),(0,.045),(.17,-.05),(.34,-.27),(.50,-.50)]; V=[(x*(1+.06*float(b2(z,x*4))),yr(z)+y+.035*float(b2(x*2,z*1.7))+.03,z) for z in np.linspace(z0-.02,z1+.02,34) for x,y in pr]; k=len(pr); F=A([f for i in range(33) for j in range(k-1) for p in(i*k+j,) for f in((p,p+k,p+k+1),(p,p+k+1,p+1))]); V=A(V); c=np.cross(V[F[4][1]]-V[F[4][0]],V[F[4][2]]-V[F[4][0]])[1]; F=F if c>0 else F[:,::-1]; m.add(V,F,'thatch')
     for e,sg in((0,-1),(33*k,1)):
-        o=[(x,y-.10,z) for x,y,z in V[e:e+k]]; W_=np.vstack([V[e:e+k],o]); F=A([f for j in range(k-1) for f in((j,j+1,j+1+k),(j,j+1+k,j+k))]); c=np.cross(W_[F[0][1]]-W_[F[0][0]],W_[F[0][2]]-W_[F[0][0]])[2]*sg; m.add(W_,F if c>0 else F[:,::-1],'thatch')
-    for x in(-.24,.24): m.tube([(x,yr(z)-.085+.03+.02*math.sin(z*3),z) for z in Zr],[.015]*n,5,'bark',rough=.1)
+        o=[(x*.55,a-.10+dn(z),z) for x,y,z in V[e:e+k]]; W_=np.vstack([V[e:e+k],o]); F=A([f for j in range(k-1) for f in((j,j+1,j+1+k),(j,j+1+k,j+k))]); c=np.cross(W_[F[0][1]]-W_[F[0][0]],W_[F[0][2]]-W_[F[0][0]])[2]*sg; m.add(W_,F if c>0 else F[:,::-1],'thatch')
+    for x in(-.24,.24): m.tube([(x,yr(z)-.105+.010*math.sin(z*3),z) for z in Zr],[.015]*n,5,'bark',rough=.1)
     z=z0+.14
-    while z<z1-.1: d=r.uniform(-.09,.09); m.tube([(-.44,yr(z)-.36,z-d),(-.24,yr(z)-.045,z-d*.5),(0,yr(z)+.105,z),(.24,yr(z)-.045,z+d*.5),(.44,yr(z)-.36,z+d)],.0095,5,'burlap'); [m.tube([(sx*.24,yr(z)-.02,z+.06),(sx*.30,yr(z)-.17,z+.10)],[.010,.007],4,'greywood') for sx in(-1,1) if r.random()<.6]; z+=r.uniform(.24,.46)
+    while z<z1-.1: d=r.uniform(-.09,.09); m.tube([(-.46,yr(z)-.42,z-d),(-.24,yr(z)-.090,z-d*.5),(0,yr(z)+.088,z),(.24,yr(z)-.090,z+d*.5),(.46,yr(z)-.42,z+d)],.0095,5,'burlap'); [m.tube([(sx*.24,yr(z)-.02,z+.06),(sx*.30,yr(z)-.17,z+.10)],[.010,.007],4,'greywood') for sx in(-1,1) if r.random()<.6]; z+=r.uniform(.24,.46)
     for i in range(150): x=r.uniform(-.45,.45); z=r.uniform(z0,z1); q=A([x,yr(z)+.06-abs(x)*.95,z]); wisp(q,(np.sign(x)*r.uniform(.4,1),-r.uniform(-.1,.8),r.uniform(-.6,.6)),r.uniform(.07,.20),r.uniform(.003,.007))
+def daub(m,cx,cy,w,h,seed,lift=.022):
+    """こてで塗り足した土。四角に近いが縁が揃わず、薄い"""
+    a_,b_=vn2(seed,13.),vn2(seed+4,38.); W_,H2=w*1.5,h*1.5
+    def f(x,y): X=x+.26*a_(x,y+3)+.09*b_(x,y); Y=y+.26*a_(x+7,y)+.09*b_(x+2,y+5); return .5-np.maximum(np.abs(X/(w/2))**3.2,0)*.5-np.abs(Y/(h/2))**3.2*.5+.10*b_(x*2,y*2)
+    with m.push(Tr(cx,cy-H2/2,lift)): vface(m,W_,lambda x: H2,(),lambda x,y: f(x,y-H2/2),seed,0.,plas='v_plaster2',ends=False,dens=1,pg=.16,th=.020,bulge=0)
 def salt_mark(m,a0,b0,y0,seed):
-    """大潮の届いた線。塩が厚みを持って固まり、上へ薄く吹く"""
-    r=rng(seed); f1,f2=vn2(seed,10.),vn2(seed+2,46.); z=VT/2; n=int((b0-a0)/.035); V=[];F=[]
-    for i in range(n+1): x=a0+(b0-a0)*i/n; e=math.sin(min(1,min(i,n-i)/6)*pi/2); g=max(0,.55+.9*float(f1(x,0))+.7*float(f2(x,1)))*e; y=y0+.030*float(f1(x*.7,4))+.012*float(f2(x,7)); V+=[(x,y-.012*g,z+.012),(x,y,z+.026+.012*g),(x,y+.020*g,z+.014)]
-    for i in range(n): F+=[f for k in(0,1) for p in(i*3+k,) for f in((p,p+3,p+4),(p,p+4,p+1))]
-    m.add(V,F,'salt'); [egg(m,(r.uniform(a0+.1,b0-.1),y0+r.normal(.0,.05),z+.024),*(lambda q:(q,q*.8,q*.45))(r.uniform(.006,.018)),'salt',6,4) for i in range(int((b0-a0)*26))]
+    """大潮の届いた線。白い粉が幅を持って噛み、所々で切れる"""
+    r=rng(seed); f1,f2=vn2(seed,10.),vn2(seed+2,46.); z=VT/2; line=lambda x: y0+.045*float(f1(x*.7,4))+.012*float(f2(x,7))
+    for i in range(int((b0-a0)*62)):
+        x=r.uniform(a0,b0)
+        if float(f1(x*1.6,9))+.35*r.normal()<-.10: continue
+        t=abs(r.normal(0,.042)); q=r.uniform(.006,.030)*(1-min(.7,t*5)); n=int(r.integers(5,8)); V=[(x,line(x)+(t if r.random()<.72 else -t*.4),z+.024+q*.20)]; V+=[(x+math.cos(k*2*pi/n)*q*r.uniform(.7,1.7),V[0][1]+math.sin(k*2*pi/n)*q*r.uniform(.4,.9),z+.010) for k in range(n)]; m.add(V,[(0,1+k,1+(k+1)%n) for k in range(n)],'salt')
+def stain(L_,seed,line=.60,streaks=(),soot=(),damp=.30):
+    """頂点の明るさへ掛ける汚れ：大潮の線から下の湿り、敷石や軒からの雨の筋、煤"""
+    a_,b_=vn2(seed,9.),vn2(seed+6,30.)
+    def f(P_,N,I,iv,names):
+        x,y,z=P_.T; q=np.ones(len(P_)); w=line+.045*a_(x*.7,0*x+4); q*=1-damp*np.clip((w+.05*b_(x,y)-y)/.05,0,1)*(z>.1); q*=1-.22*np.clip((.22+.12*a_(x,y)-y)/.2,0,1)
+        for sx,y1,w_,l_,k in streaks: d=np.clip((y1-y)/l_,0,1); q*=1-k*np.exp(-((x-sx+.05*b_(x*0+sx,y))/(w_*(.7+.6*d)))**2)*(y<y1)*(1-d)*(z>.1)
+        for sx,sy,rx,ry,k in soot: q*=1-k*np.exp(-((x-sx)/rx)**2-((y-sy)/ry)**2)
+        return q*(1-.10*np.clip(a_(x*1.4+3,y*1.4),0,1)*(z>.1))
+    return f
 def bent(m,p,r,z=0.,l=.045):   # 途中で曲がった釘。p は板の面
     x,y=p; a=r.uniform(0,6.28); d=(math.cos(a),math.sin(a)*.8-.3); m.tube([(x,y,z-.005),(x,y,z+l*.55),(x+d[0]*l*.35,y+d[1]*l*.35,z+l*.95),(x+d[0]*l*.9,y+d[1]*l*.9,z+l*.9)],[.0036,.0036,.0034,.003],5,'iron'); m.tube([(x+d[0]*l*.88,y+d[1]*l*.88,z+l*.9),(x+d[0]*l*1.0,y+d[1]*l*1.0,z+l*.89)],.0075,6,'iron')
 def head(m,p,r,z=0.): m.push(Tr(p[0],p[1],z),Rx(pi/2+r.uniform(-.2,.2))); m.lathe([(.010,0),(.009,.004),(.003,.007),(0,.007)],6,'iron'); m.S.pop()
-def anchor(m,x,y,seed,s=.24):   # 壁の割れを引き止める鉄
-    z=VT/2+.035; m.tube([(x-s*.45,y+s,z),(x-s*.6,y+s*.75,z),(x,y,z+.008),(x+s*.6,y-s*.75,z),(x+s*.45,y-s,z)],[.012,.016,.020,.016,.012],6,'iron',flat=.6); m.lathe([(.034,0),(.030,.018),(0,.020)],7,'iron') if False else m.tube([(x,y,z-.02),(x,y,z+.032)],[.030,.022],7,'iron')
+def anchor(m,x,y,seed,s=.24):
+    """壁の割れを引き止める平鉄。先が割れて開き、真ん中を鋲で締める"""
+    z=VT/2+.040; m.push(Tr(x,y,z),Rz(.10*math.sin(seed*3))); m.box((0,0,0),(.026,s,.006),'iron',ch=.002); [m.tube([(0,q*s*.96,0),(e*.035,q*(s+.045),.002),(e*.075,q*(s+.050),.004)],[.013,.011,.004],5,'iron',flat=.45) for q in(-1,1) for e in(-1,1)]; m.tube([(0,0,-.03),(0,0,.016),(0,0,.026)],[.030,.030,.016],8,'iron'); m.S.pop()
+def clear_(ops,ext,lint=.20,edge=None,top=9.,seed=5):
+    """楣と敷石の上へは漆喰を掛けない"""
+    q_=vn2(seed,24.)
+    def f(x,y):
+        v=ext(x,y)
+        if edge: v=np.where((np.abs(x)>edge-.33-.22*q_(x*0+np.sign(x),y))&(y<top),-.5,v)   # 角石の上には掛けない
+        for o in ops:
+            c,w=(o[0]+o[1])/2,(o[1]-o[0])/2; v=np.where((np.abs(x-c)<w+.27)&(y>o[3]-.02)&(y<o[3]+lint),-.5,v)
+            if o[2]>.3: v=np.where((np.abs(x-c)<w+.13)&(y<o[2]+.02)&(y>o[2]-.11),-.5,v)
+        return v
+    return f
 def longwall(m,L_,H,seed,ops,ext,inn=None,plas='v_plaster',lints='grey',qs=(1,2)):
     """角まで通る長い壁。両端の角石まで含む"""
-    tp=lambda x: H; vface(m,L_,tp,ops,ext,seed,-1.,ends=False,dens=820,plas=plas)
+    tp=lambda x: H; vface(m,L_,tp,ops,clear_(ops,ext,edge=L_/2,seed=seed),seed,-1.,ends=False,dens=820,plas=plas,pg=.15)
     with m.push(Ry(pi)): vface(m,L_-.02,tp,[(-o[1],-o[0],o[2],o[3]) for o in ops],inn or (lambda x,y: .5+.5*vn2(seed+9,16.)(x,y)-.6*(y<.12)),seed+50,-.12,ends=False,amp=.05,dens=430)
     vtop(m,L_,tp,seed,n=20); [(m.push(Tr(s*(L_/2-.27),0,0)),quoin(m,H,-1.,seed+q*11,arms=((-s,0),(0,-1))),m.S.pop()) for s,q in zip((-1,1),qs)]; [jambs(m,o,seed+i*13,lintel=lints if isinstance(lints,str) else lints[i],sill=o[2]>.3) for i,o in enumerate(ops)]
 CH=2.9; FD=(-.58,.38,0,1.96); FW=(1.48,2.02,1.05,1.60); FO=(-2.30,-1.72,.98,1.58)
@@ -5397,35 +5443,39 @@ def _(m):
     L_=6.; n1=cover(601,60.,.50,1.0,[FD,FW],spots=((2.45,2.30,.40,.40,1.3),(-2.62,1.95,.30,.55,1.0),(-1.10,.95,.40,.30,1.2),(.95,1.35,.22,.55,.9),(1.75,.80,.50,.20,.9))); ck=vn2(608,30.)
     cr=lambda x,y: np.abs(x+1.02+.16*(y-1.2)+.05*ck(y*1.7,0*x))   # 割れの線
     ex=lambda x,y: np.minimum(n1(x,y),np.where((y>1.95)|(y<.2),9,(cr(x,y)-.028)*14))
-    longwall(m,L_,CH,601,[FD,FW],ex,lints=['grey','stone']); m.box((-.10,-.055,.06),(.66,.055,VT/2+.16),'stone',ch=.024,j=.012); r=rng(604); z=VT/2
+    longwall(m,L_,CH,601,[FD,FW],ex,lints=['grey','stone']); block(m,(-.10,-.055,.06),(.66,.058,VT/2+.16),661); r=rng(604); z=VT/2
     # 石で埋めた古い窓。額縁だけ残り、石は面から少し引っ込む
-    x0,x1,y0,y1=FO; [m.box((x,(y0+y1)/2,z-.02),(.075,(y1-y0)/2+.02,.060),'stone',ch=.014,j=.010,seed=int(x*9)+50) for x in(x0-.06,x1+.06)]; m.box(((x0+x1)/2,y1+.09,z-.02),((x1-x0)/2+.20,.085,.065),'greywood',ch=.012,j=.010); m.box(((x0+x1)/2,y0-.05,z-.01),((x1-x0)/2+.17,.048,.085),'stone',ch=.016,j=.008,rx=.06); m.box(((x0+x1)/2,(y0+y1)/2,z-.02),((x1-x0)/2,(y1-y0)/2,.030),'peat')
+    x0,x1,y0,y1=FO; [block(m,(x+.02*k,y0+.31*k+.15,z-.02),(.075+.03*((k+q)%2),.152,.064),640+k+q*5) for q,x in enumerate((x0-.07,x1+.07)) for k in(0,1)]; m.box(((x0+x1)/2,y1+.09,z-.02),((x1-x0)/2+.20,.085,.065),'greywood',ch=.012,j=.010); block(m,((x0+x1)/2,y0-.05,z-.01),((x1-x0)/2+.17,.050,.085),655,rx=.06); m.box(((x0+x1)/2,(y0+y1)/2,z-.02),((x1-x0)/2,(y1-y0)/2,.030),'peat')
     y=y0
     for h in(.15,.17,.13,.15):
         x=x0+.004
-        while x<x1-.03: w=min(r.uniform(.12,.26),x1-x); w=x1-x if x1-x-w<.09 else w; m.box((x+w/2,y+h/2,z-.012+r.uniform(-.012,.012)),(w/2-.007,h/2-.007,.055),'v_rubble' if False else 'stone',ch=.022,j=.016,seed=int(x*99)+int(y*37)); x+=w
+        while x<x1-.03: w=min(r.uniform(.12,.26),x1-x); w=x1-x if x1-x-w<.09 else w; block(m,(x+w/2,y+h/2,z-.014+r.uniform(-.014,.014)),(w/2-.002,h/2-.002,.055),int(abs(x)*99)+int(y*37),cell=.05,rd=.030,amp=.012,rz=r.uniform(-.05,.05),mat='v_cut' if r.random()<.7 else 'rock',skip=((2,-1),)) if True else None; x+=w
         y+=h
     # 塗り直し：戸の右肩に赤土、左の根もとに灰色
-    with m.push(Tr(.92,2.10,.018)): vface(m,1.5,lambda x: .78,(),lambda x,y: .62-L(x/.58,(y-.12)/.56)**2.6+.32*vn2(3,20.)(x,y),603,-.62,plas='v_plaster2',ends=False,dens=1)
-    with m.push(Tr(2.40,1.25,.020)): vface(m,.9,lambda x: .7,(),lambda x,y: .60-L(x/.26,(y+.02)/.42)**2.4+.30*vn2(6,22.)(x,y),605,-.62,plas='v_plaster2',ends=False,dens=1)
-    anchor(m,-1.10,1.62,1); anchor(m,-.98,.92,2,.20)
+    daub(m,.96,2.14,1.15,.95,603); daub(m,2.30,1.30,.72,.95,605); daub(m,-2.05,.80,.95,.42,607)
+    anchor(m,-1.06,1.62,1)
     # 小窓を塞ぐ板
     for i in range(4): m.box((1.75+r.uniform(-.03,.03),1.06+.165*i,z+.050+.004*(i%2)),(.39+r.uniform(-.03,.04),.068+r.uniform(-.008,.008),.012),('greywood','plank','greywood','tarwood')[i],ch=.004,rz=r.uniform(-.06,.06),j=.006,seed=i+9)
     m.box((1.60,1.30,z+.080),(.048,.37,.013),'plank',ch=.004,rz=.07); [(head if r.random()<.7 else lambda m,p,r,z: bent(m,p,r,z))(m,(x+r.uniform(-.02,.02),1.06+.165*i+r.uniform(-.03,.03)),r,z+.064) for x in(1.44,2.06) for i in range(4)]; [head(m,(1.60+.01*k,1.06+.165*k),r,z+.093) for k in range(4)]
     salt_mark(m,-2.70,-.84,.60,611); salt_mark(m,.64,2.70,.60,612); salt_mark(m,-1.6,-.9,.74,613)
     # 軒の下：掛け釘、縄の輪、浮き、干した海藻
     for x in(-1.42,1.18): m.tube([(x,2.05,z),(x,2.06,z+.12),(x,2.10,z+.13)],.009,6,'greywood')
-    [m.tube([(-1.42+.10*math.sin(t)*(1+.12*math.sin(t*3+k)),1.80+.27*math.cos(t),z+.075+.018*k+.02*math.sin(t*.5+k)) for t in np.linspace(0,2*pi,19)],.0115,5,'burlap',rough=.05,seed=k) for k in range(4)]; m.tube([(-1.42,1.54,z+.12),(-1.40,1.30,z+.10),(-1.44,1.16,z+.11)],[.011,.010,.006],5,'burlap')
+    [m.tube([(-1.42+(.125+.012*k)*math.sin(t)*(1+.18*math.cos(t))*(1+.05*math.sin(t*3+k*2)),2.055-(.17+.026*k)*(1-math.cos(t)),z+.060+.019*(k%3)+.012*math.sin(t*2+k)) for t in np.linspace(0,2*pi,23)],.0125,6,'burlap',rough=.10,seed=k) for k in range(5)]; m.tube([(-1.42+.150*math.cos(t),1.66+.022*t/6.28,z+.085+.055*math.sin(t)) for t in np.linspace(0,2*pi*2.3,31)],.0115,6,'burlap',rough=.08); m.tube([(-1.42,1.54,z+.12),(-1.40,1.30,z+.10),(-1.44,1.16,z+.11)],[.011,.010,.006],5,'burlap')
     for k in range(3): q=(1.18+.075*(k-1),1.80-.13*k,z+.10+.02*k); m.tube([(1.18,2.07,z+.10),q],.004,4,'burlap'); egg(m,(q[0],q[1]-.075,q[2]),.062,.075,.062,'plank' if k!=1 else 'greywood',10,7)
-    for i in range(16): x=.72+.027*i; m.tube([(x,2.02+.015*math.sin(i),z+.045),(x+.006*math.sin(i*3),1.86-.10*r.random(),z+.055),(x+.012*math.sin(i*2),1.66-.26*r.random(),z+.035)],[.005,.013,.003],4,'weed',flat=.35)
+    for i in range(23):   # 干した昆布。幅も丈も揃わず、縁が波打つ
+        x=.62+.62*(i+r.uniform(-.4,.4))/23; l=r.uniform(.16,.55); w=r.uniform(.010,.026); n=7; tw=r.uniform(-.8,.8); zz=z+.050+.010*(i%3); V=[]
+        for k in range(n+1): t=k/n; q=tw*t*1.6+.5*math.sin(t*7+i); W2=w*(1-.75*t**3)*(1+.25*math.sin(t*13+i)); V+=[(x+.018*math.sin(t*4+i)*t+e*W2*math.cos(q),2.015-l*t,zz+e*W2*math.sin(q)+.012*math.sin(t*9+i)) for e in(-1,1)]
+        F=[f for k in range(n) for p in(k*2,) for f in((p,p+2,p+3),(p,p+3,p+1))]; m.add(V,F+[f[::-1] for f in F],'peat' if i%3 else 'weed')
     m.tube([(.68,2.03,z+.05),(1.18,2.00,z+.052)],.008,5,'burlap')
     m.push(Tr(0,0,z)); skirt(m,2.42,620,ends=0) if False else None; m.S.pop()
     for x,w in((-1.79,2.42),(1.69,2.62)): m.push(Tr(x,0,z)); skirt(m,w,int(620+x*9),ends=0); m.S.pop()
-    return m,dict(aod=.9,rays=30)
+    return m,dict(aod=.9,rays=30,tone=stain(6,630,streaks=[(1.52,1.0,.05,.7,.45),(1.98,1.0,.06,.85,.5),(-2.3,.93,.05,.6,.4),(-1.72,.93,.05,.5,.4),(-1.06,1.38,.035,.75,.55),(.62,2.0,.05,.9,.35),(-2.72,2.6,.10,1.4,.3),(2.62,2.6,.10,1.3,.35)]))
 @DV('v_chichi_to',(.96,1.96,.1),'父の家の戸。赤い板五枚と横木。戸口の芯が原点（z は壁の芯）。開ける時に動かす',(),'timber_red')
 def _(m):
     r=rng(640); m.push(Tr(0,.02,.09)); [m.box((-.384+.192*i,.965-.012*(i==3),0),(.0935,.955-.010*r.random(),.020),'red',ch=.007,j=.006,seed=i) for i in range(5)]; [m.box((0,y,.030),(.465,.062,.013),'red',ch=.005,j=.004,seed=int(y*9)) for y in(.30,1.62)]; [[head(m,(-.384+.192*i+.02*math.sin(i*4+y),y+.03*math.cos(i*3)),r,.044) for i in range(5)] for y in(.30,1.62)]
     m.lathe([(.030,0),(.026,.006),(0,.007)],8,'iron') if False else None; m.tube([(.34,1.02,.02),(.34,1.02,.062),(.34,.92,.066),(.34,.90,.024)],.010,6,'iron'); m.box((.34,.96,.022),(.045,.11,.003),'iron',ch=.002)
+    for i in range(34):   # 塗りが剥げて木地が出る。足もとほど多い
+        b=int(r.integers(5)); x=-.384+.192*b+r.uniform(-.075,.075); y=.02+1.75*r.random()**2.0; l=r.uniform(.05,.34)*(1.3-y*.4); w=r.uniform(.004,.022); n=6; P_=[(x+w*(.35+.65*math.sin(pi*(k+.5)/n))*r.uniform(.6,1.2),y+l*k/(n-1)) for k in range(n)]+[(x-w*(.35+.65*math.sin(pi*(k+.5)/n))*r.uniform(.6,1.2),y+l*k/(n-1)) for k in range(n)][::-1]; P_=[(min(max(p,-.384+.192*b-.088),-.384+.192*b+.088),min(q,1.88)) for p,q in P_]; m.ext(A(P_),(),.0195,.0212,'greywood')
     [m.box((-.384+.192*i,.965,-.036),(.090,.94,.010),'tarwood',ch=.003,seed=i) for i in range(5)]; m.S.pop(); return m,dict(aod=.4,rays=28)
 @DV('v_chichi_kugi',(1.9,1.8,.4),'父が外から打ちつけた板。向きも幅も違う七枚、曲がった釘、打ち損じの跡、足もとの釘。戸口の芯が原点（z は壁の芯）。葬った後に外す',(),'timber_grey')
 def _(m):
@@ -5443,25 +5493,25 @@ def _(m):
 @DV('v_chichi_e',(6,2.9,1.),'父の家・沢の側の長い壁 6m。内から塞いだ戸（x=+0.1）。湿気で漆喰がほとんど落ち、苔。細い明かり取り',[B(0,0,3.,VT/2,2.9)])
 def _(m):
     D=(-.38,.58,0,1.96); S_=(-2.0,-1.72,1.15,1.72); S2=(1.66,1.98,1.30,1.72); z=VT/2; r=rng(660)
-    longwall(m,6.,CH,661,[D,S_,S2],cover(661,60.,1.05,1.35,[D,S_,S2],spots=((2.3,2.0,.6,.6,1.),(-1.1,2.1,.35,.4,.9))),lints=['tar','stone','grey']); m.box((.10,-.055,.06),(.66,.055,VT/2+.16),'stone',ch=.024,j=.012)
+    longwall(m,6.,CH,661,[D,S_,S2],cover(661,60.,1.05,1.35,[D,S_,S2],spots=((2.3,2.0,.6,.6,1.),(-1.1,2.1,.35,.4,.9))),lints=['tar','stone','grey']); block(m,(.10,-.055,.06),(.66,.058,VT/2+.16),662)
     m.push(Tr(.10,.02,.06)); [m.box((-.384+.192*i,.965,0),(.0935,.955,.020),'greywood',ch=.007,j=.007,seed=i+20) for i in range(5)]; [m.box((0,y,.030),(.465,.055,.013),'greywood',ch=.005,seed=int(y*9)) for y in(.34,1.58)]; [(m.tube([(-.384+.192*i+r.uniform(-.05,.05),y+r.uniform(-.09,.09),.018),(-.384+.192*i+r.uniform(-.05,.05),y+r.uniform(-.09,.09),.050)],[.0035,.0012],4,'iron')) for i in range(5) for y in(.3,.62,1.0,1.4,1.66)]; m.S.pop()   # 内から打った釘の先が、こちらへ抜けている
     [m.box(((o[0]+o[1])/2,(o[2]+o[3])/2,-.02),((o[1]-o[0])/2,(o[3]-o[2])/2,.012),'tarwood') for o in(S_,S2)]; salt_mark(m,-2.7,-.7,.60,671); salt_mark(m,.85,2.7,.60,672)
     [(m.push(Tr(x,y,z+.015),Rx(-pi/2+r.uniform(-.2,.2))),[blade(m,(r.normal(0,.05),0,r.normal(0,.03)),(math.cos(q),0,math.sin(q)),r.uniform(.05,.12),.006,.3,'weed') for q in r.uniform(0,6.28,7)],m.S.pop()) for x,y in zip(r.uniform(-2.7,2.7,26),r.uniform(.05,1.1,26)) if not -.5<x<.7]
     for x,w in((-1.69,2.62),(1.79,2.42)): m.push(Tr(x,0,z)); skirt(m,w,int(680+x*9),stones=1.5,grass=1.4,ends=0); m.S.pop()
-    return m,dict(aod=.9,rays=30)
+    return m,dict(aod=.9,rays=30,tone=stain(6,680,line=.62,damp=.38,streaks=[(-1.86,1.1,.09,.9,.45),(1.82,1.26,.09,.9,.45),(-2.5,2.6,.12,1.6,.35),(1.1,2.5,.10,1.5,.3),(2.5,2.6,.12,1.2,.3)]))
 def fullgable(m,seed,ops,ext,lints='grey',Wd=4.,H=CH):
-    tp=lambda x: H+max(.02,Wd/2-abs(x)); L_=Wd-.02; ex=lambda x,y: np.minimum(ext(x,y),(np.vectorize(tp)(x)-y)*3+.3); vface(m,L_,tp,ops,ex,seed,-1.,ends=False,dens=800)
+    tp=lambda x: H+max(.02,Wd/2-abs(x)); L_=Wd-.02; ex=lambda x,y: np.minimum(ext(x,y),(np.vectorize(tp)(x)-y)*3+.3); vface(m,L_,tp,ops,clear_(ops,ex,edge=Wd/2,top=H-.05,seed=seed),seed,-1.,ends=False,dens=800,pg=.15)
     with m.push(Ry(pi)): vface(m,L_,lambda x: tp(-x),[(-o[1],-o[0],o[2],o[3]) for o in ops],lambda x,y: .5+.5*vn2(seed+9,16.)(x,y)-.6*(y<.12),seed+50,-.12,ends=False,amp=.05,dens=400)
     vtop(m,L_,tp,seed,n=24); [jambs(m,o,seed+i*13,lintel=lints,sill=o[2]>.3) for i,o in enumerate(ops)]
 @DV('v_chichi_s',(4,4.9,.9),'父の家・南の妻壁。屋根裏の荷上げ口と腕木、右下に崩れて積み直した石、赤土の塗り直し',[B(0,0,2.,VT/2,3.3),B(0,0,1.,VT/2,4.2,3.3)])
 def _(m):
     O=(-.34,.34,3.05,3.80); O2=(.62,1.10,1.10,1.62); z=VT/2; r=rng(700); fullgable(m,701,[O,O2],cover(701,60.,.62,1.1,[O,O2],spots=((-1.25,1.45,.42,.60,1.4),(1.35,2.75,.35,.40,1.2),(-.55,2.55,.40,.22,.8),(.25,4.35,.25,.25,.9)))); winframe(m,O2,bars=(1,1)); m.box((.86,1.36,-.05),(.24,.26,.010),'tarwood')
     [m.box((-.34+.113+.226*i,3.425,.12),(.108,.37,.016),'greywood',ch=.005,j=.006,seed=i) for i in range(3)]; [m.box((0,y,.145),(.32,.040,.012),'greywood',ch=.003) for y in(3.18,3.68)]; m.beam((0,4.16,-.5),(0,4.20,1.02),.12,.15,'tarwood',ch=.012,j=.009); m.tube([(0,4.10,.88),(.01,3.80,.89),(0,3.40,.88)],.011,5,'burlap'); m.tube([(0,3.41,.88),(0,3.34,.88),(.035,3.30,.88),(.055,3.335,.88)],[.008,.009,.008,.003],6,'iron')
-    with m.push(Tr(-.95,2.35,.018)): vface(m,1.3,lambda x: .7,(),lambda x,y: .60-L(x/.46,(y-.02)/.50)**2.5+.32*vn2(13,20.)(x,y),705,-.6,plas='v_plaster2',ends=False,dens=1)
-    salt_mark(m,-1.55,1.55,.60,711); m.push(Tr(0,0,z)); skirt(m,3.9,712,ends=0); m.S.pop(); return m,dict(aod=.9,rays=30)
+    daub(m,-.95,2.45,.80,.95,705); daub(m,1.15,2.30,.75,.45,706)
+    salt_mark(m,-1.55,1.55,.60,711); m.push(Tr(0,0,z)); skirt(m,3.9,712,D_=.45,ends=0); m.S.pop(); return m,dict(aod=.9,rays=30,tone=stain(4,712,streaks=[(-.24,2.98,.05,1.2,.5),(.26,2.98,.06,1.5,.5),(.86,1.05,.10,.8,.45),(0,4.1,.08,.4,.4)]))
 @DV('v_chichi_n',(4,4.9,.9),'父の家・北の妻壁。煙突を抱いて真ん中がふくらむ。煤と雨の筋、窓は無い',[B(0,0,2.,VT/2,3.3),B(0,0,1.,VT/2,4.2,3.3)])
 def _(m):
-    fullgable(m,721,[],cover(721,60.,.50,1.2,(),spots=((1.2,1.9,.45,.5,1.3),(-.9,3.2,.5,.35,1.1),(-1.4,1.2,.35,.5,.9)))); z=VT/2; anchor(m,.95,2.72,3,.22); anchor(m,-.95,2.72,4,.22); salt_mark(m,-1.55,1.55,.60,731); m.push(Tr(0,0,z)); skirt(m,3.9,732,stones=1.3,ends=0); m.S.pop(); return m,dict(aod=.9,rays=30)
+    fullgable(m,721,[],cover(721,60.,.50,1.2,(),spots=((1.2,1.9,.45,.5,1.3),(-.9,3.2,.5,.35,1.1),(-1.4,1.2,.35,.5,.9)))); z=VT/2; anchor(m,.95,2.72,3,.22); anchor(m,-.95,2.72,4,.22); salt_mark(m,-1.55,1.55,.60,731); m.push(Tr(0,0,z)); skirt(m,3.9,732,stones=1.3,ends=0); m.S.pop(); return m,dict(aod=.9,rays=30,tone=stain(4,732,damp=.4,streaks=[(.95,2.45,.04,1.1,.55),(-.95,2.45,.04,1.0,.55),(0,4.6,.35,1.6,.45)]))
 @DV('v_chichi_yane',(5,3.,6.6),'父の家の草屋根。一枚で6m。棟が真ん中で沈み、葺き足の段、ほつれた軒、揃わない押さえ縄と石。壁の上（y+2.9）、家の真ん中に置く。中から垂木が見える',(),'thatch')
 def _(m): rafters(m,3.46,-2.7,2.7,seed=740,miss=(3,)); straw_roof(m,3.46,6.,741); return m,dict(aod=1.1,rays=28,ang=62)
 @DV('v_chichi_yuka',(2.92,.2,4.92),'父の家の床。敷石、炉の前だけ煤けて窪む',(),'v_flag',plat=[P(0,0,1.46,2.46,0)])

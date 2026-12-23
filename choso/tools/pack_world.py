@@ -1,9 +1,9 @@
-"""世界を配布の形へ詰める：build/world.npz ＋ design/regions/*.json ＋ design/kit.json → game/assets/world/
+"""世界を配布の形へ詰める（--out フォルダ で、本物に触らず形だけ試し焼き）：build/world.npz ＋ design/regions/*.json ＋ design/kit.json → game/assets/world/
 地方のファイルや部品は、あとから増えても無くても動く。形式は docs/13-streaming.md。"""
 import numpy as np, json, os, glob, zlib, time, sys, zipfile
 from scipy.ndimage import gaussian_filter
 from scipy.spatial.transform import Rotation
-HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=HERE+'/..'; OUT=ROOT+'/game/assets/world'; os.makedirs(OUT,exist_ok=True); T0=time.time()
+HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=HERE+'/..'; OUT=next((b for a,b in zip(sys.argv,sys.argv[1:]) if a=='--out'),ROOT+'/game/assets/world'); TRY='--out' in sys.argv; os.makedirs(OUT,exist_ok=True); T0=time.time()
 def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
 def load(p,d=None):
     try: return json.load(open(p))
@@ -25,7 +25,7 @@ def raw0(x,z):
     x=np.clip((np.asarray(x,np.float64)+H0)*.5,0,N-1.001); z=np.clip((np.asarray(z,np.float64)+H0)*.5,0,N-1.001); i=x.astype(int); j=z.astype(int); a=x-i; b=z-j; A=hq[j,i]; B=hq[j,i+1]; C=hq[j+1,i]; D=hq[j+1,i+1]
     return np.where(a+b<1,A+(B-A)*a+(C-A)*b,D+(C-D)*(1-a)+(B-D)*(1-b))
 # 人の住む区画の細かい地面（design/fine/*.npz）。2m の格子点にも写すので、下の影・照り返し・遠景も同じ形を見る
-import fine; FN=fine.Fine(ROOT,raw0,log); raw=lambda x,z:FN.raw(x,z,raw0(x,z)); hq=FN.nodes(hq); h=FN.nodes(h) if FN.t else h; q=np.clip(np.round((hq-YB)/YR*65535),1,65535).astype(np.uint16); put('fine.bin',FN.blob())
+import fine,cliff; CF=cliff.Cliff(ROOT,hq,path,W,load(ROOT+'/design/kit.json',{'modules':{}}),log); FN=fine.Fine(ROOT,raw0,log,CF); raw=lambda x,z:FN.raw(x,z,raw0(x,z)); hq=FN.nodes(hq); h=FN.nodes(h) if FN.t else h; q=np.clip(np.round((hq-YB)/YR*65535),1,65535).astype(np.uint16); put('fine.bin',FN.blob())
 # 高さ：平面予測の差 → zigzag → 下位と上位を分ける
 P=q.astype(np.int32); d=P.copy(); d[:,1:]-=P[:,:-1]; d[1:]-=P[:-1]; d[1:,1:]+=P[:-1,:-1]; d=((d+32768)&65535)-32768; zz=(((d<<1)^(d>>31))&65535).astype(np.uint16); put('height.bin',(zz&255).astype(np.uint8).tobytes()+(zz>>8).astype(np.uint8).tobytes())
 # ---- 部品の当たり（env は手で書いた表、kit は design/kit.json）
@@ -113,7 +113,7 @@ if CL:
     foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
     for v in I[:nb]:
         c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
-    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(RC.random((N,N),np.float32)<f*.5); o=RC.permutation(len(jj)); keep=[]   # 8m に1つ
+    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N)&(CF.W<.05); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(RC.random((N,N),np.float32)<f*.5); o=RC.permutation(len(jj)); keep=[]   # 8m に1つ
     for t in o:
         if not cell[jj[t]//4,ii[t]//4]: cell[jj[t]//4,ii[t]//4]=1; keep.append(t)
     if old is not None: keep=[t for t in keep if BX(ii[t]*2.-H0,jj[t]*2.-H0)] or keep[:1]
@@ -134,7 +134,9 @@ if CL:
         if sel[u]: x,y,zz_,a,sc,lean,rz=res[u]; new.append((sel[u],x,y,zz_,a,sc,lean,rz)); nc+=1
     if old is not None: new=[c for c in old if not BX(c[1],c[3])]+[c for c in new if BX(c[1],c[3])]; nc=len(new)
     for c in new: add(*c,2)
-    pickle.dump(new,open(KC+'.tmp','wb')); os.replace(KC+'.tmp',KC)
+    for c in CF.plates(raw,GE,MOD): add(*c,2)
+    for c in CF.talus(raw,MOD): add(*c)
+    if not TRY: pickle.dump(new,open(KC+'.tmp','wb')); os.replace(KC+'.tmp',KC)
     log('崖の候補',n_,'採用',nc)
     cnt['崖']=nc
     # 崖下の崩れ石：すぐ上（12m 以内）に急な面があり、足もとが緩い所。崖に近いほど大きく、離れるほど細かい
@@ -167,15 +169,16 @@ def sweep(T):
     return S
 E=[np.clip(np.round((gaussian_filter(sweep(T),.7)[::2,::2]-YB)/YR*65535),0,65535).astype(np.uint16) for T in(h,top)]; d0=E[0].astype(np.int32); d1=np.minimum(E[1].astype(np.int32)-d0,65535).clip(0); dd=np.diff(d0,axis=1,prepend=0)&65535
 put('shade.bin',b''.join(v.astype(np.uint8).tobytes() for v in(dd&255,dd>>8,d1&255,d1>>8)))
-g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones') and not v[0].startswith(('greyrock','mossrock','branch','boulder'))],KIT.get('materials',{}),log,RECT); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log,rect=RECT,root=ROOT))
-# 照り返しはなめらかなので、成分を4枚ずつ並べた濃淡の画像にする（差は最大7/255、6.5MB→1.5MB）
-from PIL import Image; import io
-_=[(l,c) for l in(0,1,3,4) for c in range(4)]+[(l,c) for l in(2,5) for c in range(2)]
-for i in range(5):
-    A_=np.zeros((2592,2592),np.uint8)
-    for k in range(4): l,c=_[i*4+k]; A_[(k//2)*1296:(k//2+1)*1296,(k%2)*1296:(k%2+1)*1296]=np.pad(g[l,:,:,c],((0,15),(0,15)),'edge')
-    b=io.BytesIO(); Image.fromarray(A_).convert('RGB').save(b,'WEBP',quality=95,method=4); DONE[f'gi{i}.webp']=b.getvalue()
-log('gi*.webp',sum(len(DONE[f'gi{i}.webp']) for i in range(5)))
+if not TRY:   # --out は形だけの試し焼き：照り返しと遠景は前のまま
+    g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones') and not v[0].startswith(('greyrock','mossrock','branch','boulder'))],KIT.get('materials',{}),log,RECT); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log,rect=RECT,root=ROOT))
+    # 照り返しはなめらかなので、成分を4枚ずつ並べた濃淡の画像にする（差は最大7/255、6.5MB→1.5MB）
+    from PIL import Image; import io
+    _=[(l,c) for l in(0,1,3,4) for c in range(4)]+[(l,c) for l in(2,5) for c in range(2)]
+    for i in range(5):
+        A_=np.zeros((2592,2592),np.uint8)
+        for k in range(4): l,c=_[i*4+k]; A_[(k//2)*1296:(k//2+1)*1296,(k%2)*1296:(k%2+1)*1296]=np.pad(g[l,:,:,c],((0,15),(0,15)),'edge')
+        b=io.BytesIO(); Image.fromarray(A_).convert('RGB').save(b,'WEBP',quality=95,method=4); DONE[f'gi{i}.webp']=b.getvalue()
+    log('gi*.webp',sum(len(DONE[f'gi{i}.webp']) for i in range(5)))
 land=h>W['tide']['low']; log('日陰の陸 %.0f%%'%(100*(land[::2,::2]&(E[0]/65535.*YR+YB>h[::2,::2]+.8)).sum()/land[::2,::2].sum()))
 # ---- 道と遮蔽
 _=np.maximum((gaussian_filter(h,2.5)-h)*.16+(gaussian_filter(h,7)-h)*.06,0); occ=(1-.62*_/(_+.85))[::2,::2]; put('ground.bin',(np.clip(path,0,1)*255).round().astype(np.uint8).tobytes()+(occ*255).round().astype(np.uint8).tobytes())

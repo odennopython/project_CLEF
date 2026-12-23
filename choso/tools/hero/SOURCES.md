@@ -5,6 +5,7 @@ Blender Studio「Human Base Meshes」v1.4.1（`human_base_meshes_bundle.blend`�
 - 同梱の文書 `README` に「All provided assets are public domain under the CC0 license.」とある。
 - 使った物と、ファイル内の素材情報の許諾欄：
   - `Body Male - Realistic`（`GEO-body_male_realistic`、`.eye.L/.R`）… CC0 / Dan Ulrich
+  - `Body Female - Realistic`… CC0 / Dan Ulrich（素材の記録 asset_data を 2026-12-23 に読んで確認。忘れ村の女たちの下地に使う予定）
   - `Skull - Realistic`（歯・顎・頭骨）… CC0 / Paul Kotelevets, Tonatiuh de San Julián
 - 同じファイルに、別作品 Rain Rig の CC BY 4.0 の文書（`License`）が残っている。Rain の形は含まれておらず、使っていない。
 

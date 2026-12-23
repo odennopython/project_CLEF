@@ -19,7 +19,11 @@ def grab(n,lv,out):
     if a: a.data.foreach_get('value',fs)
     mk=me.attributes.get('.sculpt_mask')
     P=np.stack([co[:,0],co[:,2],-co[:,1]],1); np.savez(C+out,v=P,q=q,uv=quv,fs=fs); print(out,nv,len(q),P.min(0),P.max(0),dict(collections.Counter(fs.tolist())))
-for n,lv,out in [('GEO-body_male_realistic',0,'body0'),('GEO-body_male_realistic',1,'body1'),('GEO-body_male_realistic',2,'body2'),('Skull - Realistic',0,'skull0'),('Skull - Realistic',2,'skull2'),('GEO-head_sculpting_realistic',1,'head1'),('GEO-body_male_realistic.eye.L',0,'eyeL'),('GEO-body_male_realistic.eye.R',0,'eyeR'),('GEO-skeletion.skull',0,'skskull'),('Jaw - Realistic',0,'jaw')]: grab(n,lv,out)
+J_=[('GEO-body_male_realistic',0,'body0'),('GEO-body_male_realistic',1,'body1'),('GEO-body_male_realistic',2,'body2'),('Skull - Realistic',0,'skull0'),('Skull - Realistic',2,'skull2'),('GEO-head_sculpting_realistic',1,'head1'),('GEO-body_male_realistic.eye.L',0,'eyeL'),('GEO-body_male_realistic.eye.R',0,'eyeR'),('GEO-skeletion.skull',0,'skskull'),('Jaw - Realistic',0,'jaw')]
+if 'female' in sys.argv: # 女の体だけを取り出す
+    print([o.name for o in bpy.data.objects if 'female' in o.name.lower() and 'real' in o.name.lower()]); J_=[(f'GEO-body_female_realistic{s}',l,o) for s,l,o in(('',0,'fbody0'),('',1,'fbody1'),('',2,'fbody2'),('.eye.L',0,'feyeL'),('.eye.R',0,'feyeR'))]
+for n,lv,out in J_: grab(n,lv,out)
+if 'female' in sys.argv: sys.exit()
 # skeleton merged
 V=[];Q=[];ID=[];names=[];o0=0
 for o in bpy.data.objects:
