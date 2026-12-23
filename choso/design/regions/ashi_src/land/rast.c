@@ -1,0 +1,9 @@
+#include <math.h>
+// 三角形の列（9 float）と色（3 float、陰影込み）を、奥行きつきで塗る。霧は距離と高さ
+void rast(const float*T,const float*C,int n,const float*e,float yaw,float pit,float fov,int W,int H,float fogd,float fogh,float*zb,float*out){
+  float sy=sinf(yaw),cy=cosf(yaw),sp=sinf(pit),cp=cosf(pit),tf=tanf(fov*.5f),as=(float)W/H;
+  for(int t=0;t<n;t++){ float v[4][3]; int m=0; float c3[3][3]; const float*p=T+t*9; for(int k=0;k<3;k++){ float dx=p[k*3]-e[0],dy=p[k*3+1]-e[1],dz=p[k*3+2]-e[2]; float f=dx*sy+dz*cy,r=-dx*cy+dz*sy; c3[k][0]=r; c3[k][1]=dy*cp-f*sp; c3[k][2]=f*cp+dy*sp; }
+    float N=.12f; for(int k=0;k<3;k++){ float*a=c3[k],*b=c3[(k+1)%3]; int ia=a[2]>N,ib=b[2]>N; if(ia){ v[m][0]=a[0];v[m][1]=a[1];v[m][2]=a[2];m++; } if(ia!=ib){ float u=(N-a[2])/(b[2]-a[2]); for(int q=0;q<3;q++) v[m][q]=a[q]+(b[q]-a[q])*u; m++; } }
+    if(m<3) continue; float X[4],Y[4],Z[4]; for(int k=0;k<m;k++){ X[k]=(v[k][0]/v[k][2]/(tf*as)+1)*.5f*W; Y[k]=(1-(v[k][1]/v[k][2]/tf*.5f+.5f))*H; Z[k]=1/v[k][2]; }
+    for(int q=1;q<m-1;q++){ float x0=X[0],y0=Y[0],x1=X[q],y1=Y[q],x2=X[q+1],y2=Y[q+1]; float A=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0); if(fabsf(A)<1e-4f) continue; int a0=fmaxf(0,floorf(fminf(x0,fminf(x1,x2)))),a1=fminf(W-1,ceilf(fmaxf(x0,fmaxf(x1,x2)))),b0=fmaxf(0,floorf(fminf(y0,fminf(y1,y2)))),b1=fminf(H-1,ceilf(fmaxf(y0,fmaxf(y1,y2)))); const float*c=C+t*3;
+      for(int j=b0;j<=b1;j++)for(int i=a0;i<=a1;i++){ float px=i+.5f,py=j+.5f; float w1=((px-x0)*(y2-y0)-(x2-x0)*(py-y0))/A,w2=((x1-x0)*(py-y0)-(px-x0)*(y1-y0))/A,w0=1-w1-w2; if(w0<-1e-4f||w1<-1e-4f||w2<-1e-4f) continue; float z=w0*Z[0]+w1*Z[q]+w2*Z[q+1]; int o=j*W+i; if(z<=zb[o]) continue; zb[o]=z; float d=1/z; float wy=e[1]+d*(((1-py/H*2)*tf)*cp+sp); float hh=(wy+e[1])*.5f-3; if(hh<0)hh=0; float f=1-expf(-d*(.0005f+fogd*expf(-hh/fogh))); out[o*3]=c[0]*(1-f)+.80f*f; out[o*3+1]=c[1]*(1-f)+.80f*f; out[o*3+2]=c[2]*(1-f)+.80f*f; } } } }

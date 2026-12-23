@@ -117,7 +117,7 @@ if CL:
     for t in o:
         if not cell[jj[t]//4,ii[t]//4]: cell[jj[t]//4,ii[t]//4]=1; keep.append(t)
     if old is not None: keep=[t for t in keep if BX(ii[t]*2.-H0,jj[t]*2.-H0)] or keep[:1]
-    from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); from scipy.ndimage import maximum_filter,minimum_filter; relief=(maximum_filter(hq[::4,::4],9)-minimum_filter(hq[::4,::4],9))[j//4,i//4]; best=np.full(n_,-1e9);   # 高い崖ほど大きな岩を貼る
+    from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); from scipy.ndimage import maximum_filter,minimum_filter; TOP=maximum_filter(hq,7); relief=(maximum_filter(hq[::4,::4],9)-minimum_filter(hq[::4,::4],9))[j//4,i//4]; best=np.full(n_,-1e9);   # 高い崖ほど大きな岩を貼る
     sel=[None]*n_; res=np.zeros((n_,7))
     # 斜面に沿わせ、表の面の7割が地面から出て、縁が宙に浮かない置き方だけを採る（表の点と地面の差を数えて決める）
     for m in CL:
@@ -126,7 +126,7 @@ if CL:
             sc=RC.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)); a=a0+RC.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=RC.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
             for _i in range(5):
                 C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,36,axis=1),-3,3)
-            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; W_=C[:,None]+np.einsum('nij,kj->nki',M,BK-mid)*sc[:,None,None]; ok=(out>.48)&(ed<.8)&(hi<3.4)&(s>best)&(np.percentile(W_[...,1]-raw(W_[...,0],W_[...,2]),92,axis=1)<-.3); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
+            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); ov=(W_[...,1]-TOP[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]).max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; W_=C[:,None]+np.einsum('nij,kj->nki',M,BK-mid)*sc[:,None,None]; ok=(out>.48)&(ov<.8)&(ed<.8)&(hi<3.4)&(s>best)&(np.percentile(W_[...,1]-raw(W_[...,0],W_[...,2]),92,axis=1)<-.3); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
             best[ok]=s[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
             for u in np.nonzero(ok)[0]: sel[u]=m
     nc=0; new=[]

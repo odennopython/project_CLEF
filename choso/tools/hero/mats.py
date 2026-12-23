@@ -44,6 +44,7 @@ def boot(p): return leather(p,f3(.052,.031,.019))
 def sole(p): c,r,m,h,a=leather(p,f3(.045,.031,.021)); return mix(c,f3(.09,.075,.058),.4*sm(-.5,1,p.fin)),np.maximum(r,.75),m,h,a
 def cloth(p,src,size,col0,fade,k=1.,fuzz=0.):
     common(p); c=p.cfg; s,t=p.s+p.r[:,0],p.t+p.r[:,1]; d=lum(smp(src,'d',size,s,t)); d=d/d.mean(); h=smp(src,'h',size,s,t); h=(h-h.mean())/(h.std()+1e-6)
+    if c.get('pack'): d=d**.35; h=h*.25; k=k*.25 # 織り目は共用の細かい目に任せる（粗い画像に織りを焼くと、粗い網に見える）
     col=col0*np.clip(d,.25,2.2)[:,None]**.9*(1+.13*h)[:,None]
     w=sm(-.6,2.2,.8*p.big+.5*p.mid+.7*np.clip(p.n[:,1],0,1)+.2*p.fin); col=mix(col,fade*np.clip(d,.4,1.8)[:,None],w*.55); edge=sm(.05,.40,p.c2); col=mix(col,fade*1.25,edge*.45*sm(-.8,1,p.fin))
     col=col*(1-.20*sm(.2,1.5,-p.mid+.4*p.fin))[:,None]; col=mix(col,col*.34,p.cav*.85)
@@ -114,7 +115,7 @@ def crust(p):
     col=mix(f3(.255,.240,.212),f3(.135,.122,.100),sm(-.9,1.3,.8*p.big+.5*p.mid+.7*st)); col=col*(.72+.42*r1+.20*r2)[:,None]*np.clip(l,.7,1.3)[:,None]; up=sm(.1,.9,w[:,1]); col=mix(col,f3(.40,.385,.355),up*sm(-.6,1.,p.fin)*.55); col=mix(col,f3(.44,.425,.395),sm(.10,.55,p.c2)*.55)
     c1=sm(.0032,.0004,e1); c2=sm(.0012,.0002,e2)*.6
     if p.cfg.get('scalp'): # 顔の幕：塩の下に、髪の筋がまだ見える
-        vl=np.isin(p.name[p.part],('crust1','crust2')); hs=nv(P,.055,1.1,98,(1,.05,1)); col=mix(col,f3(.030,.026,.023),vl*np.clip(sm(-.15,1.1,hs+.5*p.cav-.5*sm(.05,.4,p.c2)),0,1)*.88)
+        vl=np.isin(p.name[p.part],('crust1','crust2','crust5')); hs=nv(P,.055,1.1,98,(1,.05,1)); col=mix(col,f3(.030,.026,.023),vl*np.clip(sm(-.15,1.1,hs+.5*p.cav-.5*sm(.05,.4,p.c2)),0,1)*.88)
     col=mix(col,f3(.045,.038,.029),np.clip(c1*.75+c2*.45,0,.85)); col=mix(col,f3(.155,.068,.030),sm(.6,1.7,st+.6*p.fin+.5*c1)*.50); col=mix(col,f3(.052,.056,.034),sm(.5,1.7,-p.mid+.6*st-.5*up)*.50); col=mix(col,f3(.040,.036,.029),p.cav*.55); wet=sm(.2,1.4,-p.mid+.4*p.big)
     return col,.90-.30*wet*(1-up),0*fine,.0022*r1+.10*np.clip(t1,-.02,.02)+.0007*r2+.05*np.clip(t2,-.008,.008)+.00016*fine-.0009*c1,1-.4*p.cav-.25*c1
 MAT={n:globals()[n] for n in MATS}

@@ -7,7 +7,7 @@ from face import split1, sculpt
 WHO=os.environ.get('CHOSO_WHO','chichi')
 ST=dict(pad=.012,roll=.0028,etch=[.008],lames=4,seed=77,big=.92,flute=0)
 f3=lambda *a:np.array(a,np.float32)
-P_=dict(haha=dict(slim=.22,sex='f',grip=(.0130,.0130),face=dict(gaunt=.55,age=.16,worry=.80,droop=.40,bag=.85,open=.0030,neck=.45,seed=9)),chichi=dict(grip=(.0165,.0100),pinch='L',slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
+P_=dict(haha=dict(slim=.22,sex='f',grip=(.0130,.0130),face=dict(gaunt=.55,age=.16,worry=.80,droop=.40,bag=.85,open=.0030,neck=.80,seed=9)),chichi=dict(grip=(.0165,.0100),pinch='L',slim=.42,face=dict(gaunt=1.,age=1.,worry=1.,droop=1.,bag=1.,open=.0045,nose=.8,ear=.8,jowl=.6,neck=1.,brow=.5,seed=4,scale=dict(jaw=-.05,cheek=.02))))[WHO]
 import base as _base; _base.SEX[0]=P_.get('sex','m')
 CFG=dict(rust=.95,tarn=1.1,salt=.02,saltk=.85,wet=.7,water=.30,wool=f3(.040,.052,.066),woolf=f3(.120,.135,.140),linen=f3(.120,.108,.080),linenf=f3(.20,.185,.15),quilt=f3(.070,.060,.047),worry=1.,stubble=.8)
 def lbs(b,p,W):
@@ -115,7 +115,7 @@ def shell(K,b,T):
             if i==0: d=np.maximum(d,-sl_)
             L.append(F.mesh(gaussian_filter(d,.62)))
         np.savez(key,**{f'v{i}':a for i,(a,_) in enumerate(L)},**{f'q{i}':a for i,(_,a) in enumerate(L)})
-    bn=('head','head','chest','chest','armR'); tr=(740,590,720,530,470)
+    bn=('head','head','chest','chest','armR'); tr=(660,530,650,480,430)
     for i,(v,q) in enumerate(L):
         W=np.zeros((len(v),len(BONES))); W[:,BONES.index(bn[i])]=1; organic(K,f'crust{i+1}','crust',v,q,tr[i],W,dens=1.05,angle=1.25); K.last()['part']=f'crust_{i+1}'
 def on_shell(K,b):
@@ -133,6 +133,9 @@ def on_shell(K,b):
     for i,(c,p,l,w,o,k) in enumerate(((1,V(.055,1.86,.14),.30,.030,(.4,0,1),7),(1,V(-.10,1.84,.12),.26,.030,(-.5,0,1),5),(3,V(-.12,1.70,-.30),.36,.045,(0,0,-1),6),(3,V(-.26,1.66,-.08),.32,.035,(-1,0,0),5),(4,V(.13,1.62,-.20),.30,.035,(.2,0,-1),5),(4,V(.15,1.60,.12),.24,.028,(.5,0,1),4))): # 細く裂けた束
         for q in range(k): tag(c,lambda:weed(K,f'kb{i}_{q}',[f'crust{c}'],at(c,p+np.cross(V(0,1,0),nz(o))*w*rg.normal(0,.55)+V(0,rg.uniform(-.02,.02),0)),l*rg.uniform(.45,1.),rg.uniform(.0035,.0085),seed=300+i*10+q,out=o,n=14,nl=5,twist=.6,stiff=True))
     for i,(c,p,l,w,o) in enumerate(((1,V(-.05,1.86,.14),.30,.050,(-.3,.2,1)),(3,V(-.18,1.68,.08),.30,.052,(-.5,.2,1)),(4,V(.14,1.62,.12),.26,.046,(.4,.2,1)))): tag(c,lambda:weed(K,f'cs{i}',[f'crust{c}'],at(c,p),l,w,seed=80+i,out=o,n=18,nl=6,twist=.25,mat='linen',stiff=False))
+    v=S[1]['hv']; k=v[(v[:,1]<np.quantile(v[:,1],.10)+.02)&(v[:,2]>.02)]; c_=V(0,1.56,.02); rg=np.random.default_rng(77)
+    for i in range(15): # 腕を上げて頭が反っても、下の闇が見えないように垂らす
+        p=k[np.argmin(np.abs(np.arctan2(k[:,0],k[:,2])-(-1.25+2.5*(i+.5)/15)))]; p=p+nz((c_-p)*V(1,0,1))*.020+V(0,.015,0); o=nz(p*V(1,0,1)); l=rg.uniform(.11,.20); w=rg.uniform(.012,.024) if i%3 else .034; pts=np.array([p+V(0,-l*t_,0)+o*(.012*np.sin(t_*3+i))+V(rg.normal(0,.003),0,0) for t_ in np.linspace(0,1,7)]); tag(1,lambda:sheet(K,f'tare{i}','linen' if i%3==0 else 'weed',None,2,4,{'head':1.},G=np.stack([pts+np.cross(V(0,1,0),o)*w*(k_-.5)*(1-.45*np.linspace(0,1,7)[:,None]**2)+o*.004*np.sin(k_*3) for k_ in np.linspace(0,1,5)],1),rims=(),disp=lambda u,v,S,T_,X:.0006*fbm(X*V(1,.2,1),120,3,5))); K.last()['drop']=2
     lines(K,S)
 def lines(K,S):
     """殻に埋まった縄と網。面の上を通る線を、片の境で切って別々に付ける"""

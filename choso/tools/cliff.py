@@ -1,7 +1,7 @@
 """崖を岩に見せる：2m の全域地形の急な面を、傾いた地層の棚・節理で割れた塊・縦の割れ目へ 0.5m で彫り、硬い層に走査した岩を帯で貼り、裾に崩れ石を落とす。
 層の番号と位置は phase(x,y,z)。engine.js の GLSL `bedAt` と同じ式なので、彫った棚と色の層がそろう。式を変える時は両方を変える。"""
 import numpy as np, json, glob, re
-from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
+from scipy.ndimage import gaussian_filter, maximum_filter, map_coordinates, distance_transform_edt
 H0=2560
 # 彫る範囲（世界の m）：x0,z0,x1,z1,何度以上を崖と見るか（傾き）
 AREAS=[(-1300,1750,-1030,2060,1.15)]
@@ -51,7 +51,7 @@ class Cliff:
         log('崖の彫り',int((s.W>.5).sum()*4),'m2（上から見て）')
     def fields(s):
         N=s.N
-        g=gaussian_filter(s.hq,2.5); s.gz,s.gx=np.gradient(g,2.); s.sl=np.hypot(s.gx,s.gz); s.W=np.zeros((N,N))
+        g=gaussian_filter(s.hq,2.5); s.gz,s.gx=np.gradient(g,2.); s.top=maximum_filter(s.hq,7); s.sl=np.hypot(s.gx,s.gz); s.W=np.zeros((N,N))
         for x0,z0,x1,z1,t in AREAS:
             j,i=np.s_[(z0+H0)//2:(z1+H0)//2],np.s_[(x0+H0)//2:(x1+H0)//2]; S=s.sl[j,i]; w=np.clip((gaussian_filter(np.clip((S-t*.75)/(t*.5),0,1),1.2)-.15)/.6,0,1); s.W[j,i]=w*w*(3-2*w)*np.clip((s.gd[j,i]-.8)/3,0,1)
     def zone(s):
@@ -99,7 +99,8 @@ class Cliff:
                     d=lambda:s.sd(raw,C0[:,None]+nr[:,None]*off[:,None,None]+L)
                     pc=(38,45,52,59,66)[_k%5]
                     for _i in range(5): off-=np.clip(np.percentile(d(),pc,axis=1,keepdims=False),-3,3)
-                    D=d(); C=C0+nr*off[:,None]; ed=np.percentile(D[:,edge],82,axis=1); hi=D.max(1); out_=(D>.05).mean(1); w_=C[:,None]+L; DB=s.sd(raw,C[:,None]+np.einsum('nij,kj->nki',M,B-mid)*sc[:,None,None]); eb=np.percentile(DB,92,axis=1); dn=s.sd(raw,C[:,None]+np.einsum('nij,kj->nki',M,LO-mid)*sc[:,None,None]); dn=np.percentile(dn,80,axis=1); g=((s.at(s.gd,w_[...,0],w_[...,2])<1.)|(s.at(s.auth.astype(np.float64),w_[...,0],w_[...,2])>.2))&(D>.05); sc_=out_*1.4-np.maximum(0,ed-1.)*.5-np.maximum(0,hi-2.8)*.4-np.maximum(0,dn-.7)*.7-(1.1 if k=='cliff_a' else 0)+R.uniform(0,.5,n); ok=(out_>.26)&(eb<-.4)&(ed<2.6)&(hi<4.8)&(dn<1.8)&~g.any(1)&(sc_>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]; best[ok]=sc_[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
+                    D=d(); C=C0+nr*off[:,None]; ed=np.percentile(D[:,edge],82,axis=1); hi=D.max(1); out_=(D>.05).mean(1); w_=C[:,None]+L; ov=(w_[...,1]-s.at(s.top,w_[...,0],w_[...,2])).max(1);   # 山の縁より上へは突き出さない
+                    DB=s.sd(raw,C[:,None]+np.einsum('nij,kj->nki',M,B-mid)*sc[:,None,None]); eb=np.percentile(DB,92,axis=1); dn=s.sd(raw,C[:,None]+np.einsum('nij,kj->nki',M,LO-mid)*sc[:,None,None]); dn=np.percentile(dn,80,axis=1); g=((s.at(s.gd,w_[...,0],w_[...,2])<1.)|(s.at(s.auth.astype(np.float64),w_[...,0],w_[...,2])>.2))&(D>.05); sc_=out_*1.4-np.maximum(0,ed-1.)*.5-np.maximum(0,hi-2.8)*.4-np.maximum(0,dn-.7)*.7-(1.1 if k=='cliff_a' else 0)+R.uniform(0,.5,n); ok=(ov<.8)&(out_>.26)&(eb<-.4)&(ed<2.6)&(hi<4.8)&(dn<1.8)&~g.any(1)&(sc_>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]; best[ok]=sc_[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
                     for u in np.nonzero(ok)[0]: sel[u]=k
             for u in range(n):
                 if sel[u]: x,y,z,a,sc,le,rz=res[u]; out.append((sel[u],x,y,z,a,sc,le,rz))

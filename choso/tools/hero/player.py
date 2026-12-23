@@ -77,6 +77,11 @@ skirt_w2=lambda P:skirt_w(P,1.03,.90,(.40,.20,.30),.035)
 def with_skirt(x,G,f=None):
     """腿の付け根では、下の脚衣を裾と同じ重みで動かす（脚を上げた時に布を突き抜けない）"""
     a=ss(.62,.80,x[:,1])[:,None]*ss(1.04,1.0,x[:,1])[:,None]; return G*(1-a)+(f or skirt_w2)(x)*a
+def skirt_side(P,left):
+    """前後の割れ目で左右に分かれた布：腰では体に沿い、割れ目から下は片側の脚だけに付く（脚の間の布を引き伸ばさない）"""
+    W=skirt_w2(P); a=ss(.90,.76,P[:,1]); B=BONES.index
+    for q in('thigh','shin'): s=W[:,B(q+'L')]+W[:,B(q+'R')]; W[:,B(q+'L')]=W[:,B(q+'L')]*(1-a)+s*a*(1. if left else 0.); W[:,B(q+'R')]=W[:,B(q+'R')]*(1-a)+s*a*(0. if left else 1.)
+    return W
 def star(G,v0=.50,sg=.15,c=(0,1.690,-.012)):
     """頭巾の後ろ半分の折れ込みを消す：頭の中心からの距離を、方向の近い点どうしで均す。縫い目が終わる後頭の真ん中に強く、ほかは襞を残すため弱く（顔の縁と襟は触らない）"""
     nv,nu=G.shape[:2]; v=np.linspace(0,1,nv)[:,None]; c=np.array(c); w=ss(v0,v0+.10,v)*ss(.045,-.015,G[...,2])*(.18+.82*ss(.075,.030,np.abs(G[...,0]))*ss(1.76,1.72,G[...,1])); X=G-c
@@ -139,17 +144,17 @@ def cloths(K,b,T):
     co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))+[ball(J['shin'+n]+V(0,.012,.004),.104) for n in 'LR']
     hem=lambda u:.10*np.exp(-((u-.5)/.22)**2)+.05*np.sin(u*9+1)+.07*np.sin(u*23)*.5+.05*np.sin(u*57+2)*.6-.10*np.exp(-(np.minimum(u,1-u)/.05)**2)
     G,u,v=skirt_grid(T['tor'],1.012,.395,.0140,.185,9,19,132,70,hem,waves=13,amp=.024,seed=2); m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2]); 
-    for i,vt in((34,.52),(66,.42),(97,.58)): # 裂け目
+    for i,vt in((34,.52),(66,.19),(97,.58)): # 裂け目
         G[:,i+1]=G[:,i]
-    sew=[(m[j,i],m[j,i+1]) for i,vt in((34,.52),(66,.42),(97,.58)) for j in range(len(v)) if v[j]<vt]
-    for i,vt in((34,.52),(66,.42),(97,.58)):
+    sew=[(m[j,i],m[j,i+1]) for i,vt in((34,.52),(66,.19),(97,.58)) for j in range(len(v)) if v[j]<vt]
+    for i,vt in((34,.52),(66,.19),(97,.58)):
         for j in range(len(v)):
             if v[j]>=vt: G[j,i]-=.002*nz(G[j,i+3]-G[j,i-3]); G[j,i+1]+=.002*nz(G[j,i+3]-G[j,i-3])
     pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.8
-    S_=drape(G,co,pin,sew=sew,bend=1.3,gap=.0125,tag='s6')
+    S_=drape(G,co,pin,sew=sew,bend=1.3,gap=.0125,tag='s7')
     # 裂け目ごとに別の布片として書き出す
     ed=[0,35,67,98,132]
-    for k in range(4): g_=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/3.4)); sheet(K,f'skirt{k}','wool',None,n,15,skirt_w2,G=g_,roll=dict(u0=.0016,u1=.0016,v1=.0018),rims=('u0','u1','v1'),t=.0024,lip=.012,disp=cloth_disp(9+k))
+    for k in range(4): g_=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/3.4)); sheet(K,f'skirt{k}','wool',None,n,15,(lambda P,l=k<2:skirt_side(P,l)),G=g_,roll=dict(u0=.0016,u1=.0016,v1=.0018),rims=('u0','u1','v1'),t=.0024,lip=.012,disp=cloth_disp(9+k))
 def belts(K,b,T,st):
     hp={'hips':1.}; tt=T['tor']; off=st['pad']*1.1+.0215; a=np.linspace(-180,180,37)
     def bp(y,o,w,name,tilt,wd): 

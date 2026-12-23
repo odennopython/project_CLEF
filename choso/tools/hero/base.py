@@ -50,7 +50,7 @@ def rig(grip=.018,ext=None):
         J.update({'clav'+n:V(s*.048,1.490,.005),'arm'+n:V(s*.184,1.458,-.012),'fore'+n:V(s*.383,1.221,-.018),'thigh'+n:V(s*.094,.952,.004),'shin'+n:V(s*.114,.512,.012),'foot'+n:V(s*.124,.09,-.016),'toe'+n:V(s*.136,.026,.112)})
         d=nz(V(s*.170,-.205,.022)); J['hand'+n]=J['fore'+n]+d*.268
         if SEX[0]=='f':
-            for k in('arm','fore','hand'): J[k+n]=J[k+n]-V(s*.018,0,0) # 女の体は肩幅が狭い
+            for k in('arm','fore','hand'): J[k+n]=J[k+n]-V(s*.027,.012,0) # 女の体は肩幅が狭く、なで肩
     return J
 BONES=['hips','spine','chest','neck','head']+[k+s for s in 'LR' for k in('clav','arm','fore','hand','thigh','shin','foot','toe')]
 PAR=dict(spine='hips',chest='spine',neck='chest',head='neck')

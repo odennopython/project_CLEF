@@ -23,7 +23,7 @@ class M:
             g.append([m,a,len(I)-a])
         P=np.array(P,'f4'); assert len(P)<65535,len(P); N_=np.round(np.array(N_)*127).astype('i1'); b=P.tobytes()+N_.tobytes()+np.array(I,'u2').tobytes(); b+=b'\0'*((-len(b))%4); lo,hi=P.min(0),P.max(0)
         return b,dict(f=KF,mat=g[0][0],v=len(P),i=len(I),o=o,r=round(float(np.linalg.norm(P,axis=1).max()),2),g=g),[round(float(v),2) for v in 2*np.maximum(abs(lo),abs(hi))]
-MODS={}; PUT=[]; KF='mura_box.bin'
+MODS={}; PUT=[]; KUMI=set(json.load(open(ROOT+'/design/kit.json')).get('mura_kumi',{})); KF='mura_box.bin'
 OPENH={'宿','抜けた若者の家','鐘直しの鍛冶','燻し小屋'}
 def DOORS(k,b):
     if k in('舟小屋','網小屋'): return []
@@ -112,7 +112,7 @@ for i,(k,b) in enumerate(HOUSES.items()):
         for j in range(26): m.box('timber_grey',(-1.78+.17*j,-.62-.05*math.sin(j*1.9),rz_+.03*math.sin(j*2.7)),(.055,.32+.06*math.sin(j*3.1),.018),.5*math.sin(j*1.3)) if j not in(7,8,17) else None
         for j in range(13): m.box('timber_tar',(-1.7+.34*j,-1.62-.06*math.sin(j*2.3),rz_),(.08,.46,.02),.4*math.sin(j*2.1)) if j not in(4,) else None
         m.col.append(dict(x=.35,z=round(rz_,2),a=0,w=2.45,l=.12,h=.1,b=-3))
-    if k!='父の家': put('mura_ie_%02d'%i,m,b['x'],b['y'],b['z'],b['a'])   # 父の家は造形班の組（kit.json の mura_kumi）を置く
+    if k not in KUMI: put('mura_ie_%02d'%i,m,b['x'],b['y'],b['z'],b['a'])   # 造形班の組（kit.json の mura_kumi）がある家は、箱を作らない
 # ---- 石段：道の中心線に沿って、蹴上げ0.2mの段を置く
 def flights(k):
     q=along(LANES[k],.05); s_=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))]; y0=q[0,2]; out=[]; last=0
@@ -156,7 +156,7 @@ def rope(p0,p1,n_=10,sag=.8,cl=None):
 R_=lambda x,y,z:(x-MAST[0],y-MAST[2],z-MAST[1]); T_=(0,15.2,0)
 rope(T_,R_(-2.8,21.6,22.4),26,2.2,['dyed','linen','burlap']); rope(T_,R_(12.4,25.2,8.6),22,2.,['linen','dyed']); rope(T_,R_(-14.6,34.6,-1),12,.8,['linen','burlap']); rope(T_,R_(-10,26,13.6),12,.6)
 put('mura_hata',m,MAST[0],MAST[2],MAST[1])
-m=M(); [m.box('ice',(.35*math.sin(j*2.1),-j*1.0-.5,.1*math.sin(j)),(1.0+.25*math.sin(j*1.3),.56,.16),0.05*j) for j in range(19)]; put('mura_taki',m,17.0,47.7,-9.0)
+# 滝と沢は life の fall・flow（描画班）が描く。people.py
 def kamado():
     # 石の竈（口が二つ）と煙突と差し掛け。局所 +z が海、-z が広場
     m=M(); col=lambda x,z,w,l,h: m.col.append(dict(x=x,z=z,a=0,w=w,l=l,h=h,b=-1))
@@ -208,7 +208,7 @@ def ship():
             D_.box('timber_tar' if j%3 else 'timber_grey',(t[0]*off+math.sin(an+ya)*sf,hh+.10*math.sin(j*1.3)+tl*off,t[1]*off+math.cos(an+ya)*sf),(.175,.035,L_),an+ya,rx=.05*math.sin(j*2.2+si),rz=.10*math.sin(j*1.1))
         for e in(-1.5,1.4): D_.box('timber_tar',(math.sin(an)*e,hh-.14,math.cos(an)*e),(.09,.11,1.9),math.atan2(t[0],t[1])+.05*e,rx=-tl)
         put('mura_ita_%d'%si,D_,o[0],o[2],o[1])
-    for n_,m_ in(('mura_fune_a',A_),('mura_fune_b',B_),('mura_fune_c',C_)): put(n_,m_,sh['x'],0,sh['z'],sh['a'])
+    # 船腹は造形班の組（kit.json の mura_kumi「始まりの船」）を浜の拠点に置く。ここの A_ B_ C_ は寸法の控え
 ship()
 KITONLY="kit" in sys.argv[2:]
 def sao():
@@ -249,7 +249,7 @@ def main(W):
     if first:
         n0=len(R['scatter']); R['scatter']=[q for q in R['scatter'] if ok(q)]; print('撒いた物を外した',n0-len(R['scatter']))
         for s in R['sites']: s['life']=[f for f in s['life'] if not near_(s['x']+f['x'],s['z']+f['z'])] if 'life' in s else None; s['life'] is None and s.pop('life')
-    be=next(q for q in R['sites'] if q['id']=='shima_beach'); bl=be['bell'][0] if isinstance(be.get('bell'),list) else be['bell']; bl.pop('y',None); bl.update(x=round(Hm.BELL[0]+CX-be['x'],2),z=round(Hm.BELL[1]+CZ-be['z'],2),a=round(math.atan2(-6.4,0.),3)); q_=Hm.SHIP; be['start']=dict(x=round(q_['x']-Hm.fx*10+CX-be['x'],2),z=round(q_['z']-Hm.fz*10+CZ-be['z'],2),a=round(q_['a'],3),tide=1.95)
+    be=next(q for q in R['sites'] if q['id']=='shima_beach'); bl=be['bell'][0] if isinstance(be.get('bell'),list) else be['bell']; bl.pop('y',None); bl.update(x=round(Hm.BELL[0]+CX-be['x'],2),z=round(Hm.BELL[1]+CZ-be['z'],2),a=round(math.atan2(-6.4,0.),3)); q_=Hm.SHIP; E_=K['mura_kumi']['始まりの船']; c__,s__=math.cos(E_['a']),math.sin(E_['a']); by=float(Hm.at(Hm.H,be['x']-CX,be['z']-CZ)); be['build']=[q for q in be['build'] if not q.get('fune')]+[dict(m=q['m'],x=round(E_['o'][0]+q['x']*c__+q['z']*s__-be['x'],3),z=round(E_['o'][2]-q['x']*s__+q['z']*c__-be['z'],3),y=round(E_['o'][1]+q['y']-by,3),a=round(E_['a']+q['a'],4),fune=1) for q in E_['put']]; be['inside']=[dict(x=round(E_['o'][0]-be['x'],2),z=round(E_['o'][2]-be['z'],2),w=6.6,d=26,a=round(E_['a'],3),calm=1)]; be['start']=dict(x=round(q_['x']-Hm.fx*10+CX-be['x'],2),z=round(q_['z']-Hm.fz*10+CZ-be['z'],2),a=round(q_['a'],3),tide=1.95)
     sx_,sz_=-4.,20.4; y0=float(at(H,sx_,sz_)); R['sites']=[q for q in R['sites'] if q['id']!='shima_mura']; V=dict(id='shima_mura',name='忘れ村の箱',kind='field',x=sx_+CX,z=sz_+CZ,r=60,level=1,build=[],foes=[],items=[],gates=[],lights=[]); R['sites'].append(V)
     V['build']=[dict(m=k,x=round(x-sx_,3),z=round(z-sz_,3),y=round(y-y0,3),a=round(a,4)) for k,x,y,z,a in PUT]+[dict(m='well',x=WELL[0]-sx_,z=WELL[1]-sz_,a=.5,s=.9)]
     import people; people.fill(V,sx_,sz_,y0,K,at)
