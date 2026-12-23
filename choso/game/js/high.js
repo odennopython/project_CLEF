@@ -13,18 +13,21 @@ export const reset = () => { jobs = []; lastThrow = -9; };
 
 // ---- 道を探す。床・段・坂・建物の箱を、敵が実際に歩く決まり（W.move）で確かめる。一コマに少しずつ ----
 const tmp = new V3();
-function walkTo(W, a, x, z) { tmp.set(a.x, a.y, a.z); const dx = x - a.x, dz = z - a.z; W.move(tmp, dx, dz, R); if (Math.hypot(tmp.x - x, tmp.z - z) > .22) return null; const y = W.ground(tmp.x, tmp.z, a.y); if (y - a.y < -1.6) return null; return { x: tmp.x, y, z: tmp.z }; }
+// 一升を三つに刻む（飛ばすと、段の横腹を登れると思い込む）
+function walkTo(W, a, x, z) { tmp.set(a.x, a.y, a.z); const dx = (x - a.x) / 3, dz = (z - a.z) / 3; for (let i = 1; i < 4; i++) { W.move(tmp, dx, dz, R); if (Math.hypot(tmp.x - a.x - dx * i, tmp.z - a.z - dz * i) > .16) return null; const y = W.ground(tmp.x, tmp.z, tmp.y); if (y - tmp.y < -1.6) return null; tmp.y = y; } return { x: tmp.x, y: tmp.y, z: tmp.z }; }
 export function route(ctx, from, to, o = {}) {
-  const key = (x, y, z) => Math.round(x / CELL) + ',' + Math.round(z / CELL) + ',' + Math.round(y / 1.8), h = n => Math.hypot(n.x - to.x, n.z - to.z) + 1.6 * Math.abs(n.y - to.y), s = { x: from.x, y: from.y, z: from.z, g: 0, p: null }; s.f = h(s); const j = { open: [s], seen: new Map([[key(s.x, s.y, s.z), s]]), n: 0, max: o.max ?? 2400, tol: o.tol ?? .9, to, best: s, done: 0, path: null, h, key };
-  jobs.push(j); return j;
+  const h = n => Math.hypot(n.x - to.x, n.z - to.z) + 1.6 * Math.abs(n.y - to.y), s = { x: from.x, y: from.y, z: from.z, g: 0, p: null }; s.f = h(s);
+  const j = { heap: [s], seen: new Map(), n: 0, max: o.max ?? 3000, tol: o.tol ?? .9, to, best: s, done: 0, path: null, h }; jobs.push(j); return j;
 }
+const push = (H, n) => { let i = H.length; H.push(n); while (i) { const p = (i - 1) >> 1; if (H[p].f <= n.f) break; H[i] = H[p]; i = p; } H[i] = n; };
+const pop = H => { const r = H[0], n = H.pop(); if (H.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1].f < H[c].f) c++; if (H[c].f >= n.f) break; H[i] = H[c]; i = c; } H[i] = n; } return r; };
 const back = n => { const L = []; for (let q = n; q; q = q.p) L.unshift([q.x, q.z, q.y]); return L; };
-export function stepRoutes(ctx, budget = 46) {
+export function stepRoutes(ctx, budget = 22) {
   const W = ctx.W; while (budget > 0 && jobs.length) { const j = jobs[0]; if (j.done) { jobs.shift(); continue; }
-    let bi = 0; for (let i = 1; i < j.open.length; i++) if (j.open[i].f < j.open[bi].f) bi = i; const n = j.open[bi]; if (!n || j.n > j.max) { j.done = 1; j.path = null; j.part = back(j.best); jobs.shift(); continue; }
-    j.open[bi] = j.open.at(-1); j.open.pop(); j.n++; budget--; if (Math.hypot(n.x - j.to.x, n.z - j.to.z) < j.tol && Math.abs(n.y - j.to.y) < 1.0) { j.done = 1; j.path = back(n); jobs.shift(); continue; }
+    const n = j.heap.length ? pop(j.heap) : null; if (!n || j.n > j.max) { j.done = 1; j.path = null; j.part = back(j.best); jobs.shift(); continue; } if (n.off) continue;
+    j.n++; budget--; if (Math.hypot(n.x - j.to.x, n.z - j.to.z) < j.tol && Math.abs(n.y - j.to.y) < 1.0) { j.done = 1; j.path = back(n); jobs.shift(); continue; }
     if (j.h(n) < j.h(j.best)) j.best = n; const gx = Math.round(n.x / CELL), gz = Math.round(n.z / CELL);
-    for (let i = -1; i < 2; i++) for (let k = -1; k < 2; k++) { if (!i && !k) continue; const x = (gx + i) * CELL, z = (gz + k) * CELL, q = walkTo(W, n, x, z); if (!q || ctx.waterDepth({ x: q.x, y: q.y, z: q.z }) > .6) continue; const g = n.g + Math.hypot(q.x - n.x, q.z - n.z) + 1.2 * Math.max(0, q.y - n.y), id = j.key(x, q.y, z), o = j.seen.get(id); if (o && o.g <= g + .01) continue; const m = { ...q, g, p: n, f: 0 }; m.f = g + 1.25 * j.h(m); j.seen.set(id, m); j.open.push(m); }
+    for (let i = -1; i < 2; i++) for (let k = -1; k < 2; k++) { if (!i && !k) continue; const id = (gx + i) * 8192 + gz + k, L = j.seen.get(id) ?? [], g0 = n.g + CELL * Math.hypot(i, k) * .97; if (L.some(o => o.g <= g0 + .02 && Math.abs(o.y - n.y) < 1.0)) continue; const x = (gx + i) * CELL, z = (gz + k) * CELL, q = walkTo(W, n, x, z); if (!q || ctx.waterDepth(q) > .6) continue; const g = n.g + Math.hypot(q.x - n.x, q.z - n.z) + 1.2 * Math.max(0, q.y - n.y), o = L.find(o => Math.abs(o.y - q.y) < .9); if (o && o.g <= g + .01) continue; if (o) { o.off = 1; L.splice(L.indexOf(o), 1); } const m = { ...q, g, p: n, f: 0 }; m.f = g + 1.25 * j.h(m); L.push(m); j.seen.set(id, L); push(j.heap, m); }
   }
 }
 
@@ -45,7 +48,7 @@ function need(f, dt, ctx) {
   const { P, near } = ctx, up = P.pos.y - f.pos.y, d = near(f, P), H = f.hi; if (P.dead || P.swim || d > 26) return 0; if (P.cl) return up > .45 || up < -.6 && d < 9; if (P.inAir) return !!H; if (f.boss) return 0;
   // 行き止まり：近づこうとしているのに、進めていない
   const q = f.hiq ??= { x: f.pos.x, z: f.pos.z, t: 0 }; if (!f.c && d > 2.7 && (Math.abs(up) > .9 || !clear(ctx, f.pos.clone().setY(f.pos.y + 1.3), aim(P)))) { q.t += dt; if (Math.hypot(f.pos.x - q.x, f.pos.z - q.z) > .9) { q.x = f.pos.x; q.z = f.pos.z; q.t = 0; } } else { q.t = 0; q.x = f.pos.x; q.z = f.pos.z; }
-  if (H) return up > 1.2 && up > (d - .9) * 1.05 || (H.role === 'round' && H.path && d > 1.9 && !(d < 6 && Math.abs(up) < .8 && clear(ctx, f.pos.clone().setY(f.pos.y + 1.3), aim(P)))); return up > 1.35 && up > (d - .9) * 1.2 || q.t > .75;
+  if (H) return up > 1.2 && (up > (d - .9) * 1.05 || d < 14 && H.t < 12) || (H.role === 'round' && H.path && d > 1.9 && !(d < 6 && Math.abs(up) < .8 && clear(ctx, f.pos.clone().setY(f.pos.y + 1.3), aim(P)))); return up > 1.35 && up > (d - .9) * 1.2 || q.t > .75;
 }
 const TH = { hi_stone: 1, hi_drop: 1, hi_reach: 1 };
 export function high(f, dt, ctx) {
