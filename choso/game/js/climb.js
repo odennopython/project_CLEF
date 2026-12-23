@@ -37,7 +37,7 @@ export class Climb {
     if (k.m) { const m = k.m; m.t += dt; const u = clamp(m.t / (m.T ?? C.mantle), 0, 1), e = u * u * (3 - 2 * u), v = clamp((u - .30) / .70, 0, 1), w = v * v * ((m.go ??= IN.my > .3 ? 1 : 0) ? 2 - v : 3 - 2 * v); p.set(m.x0 + (m.x1 - m.x0) * w, m.y0 + (m.y1 - m.y0) * Math.min(1, e * 1.25), m.z0 + (m.z1 - m.z0) * w); k.u = u; if (u >= 1) { P.cl = null; return 'top'; } return ''; }
     let mx = IN.mx, my = IN.my; const g = Math.hypot(mx, my); if (g > 1) { mx /= g; my /= g; } if (g < .15) mx = my = 0;
     // 物の間に挟まった時：足もとが地面に近いまま1秒動けなければ手を離し、歩いて抜けさせる。高い所では離さない（軒の下で押し続けて落ちないように）
-    if (g < .15 || Math.hypot(p.x - (k.sx ?? 1e6), p.y - k.sy, p.z - k.sz) > .3) { k.sx = p.x; k.sy = p.y; k.sz = p.z; k.sT = 0; } else if ((k.sT += dt) > 1 && k.leap <= 0) { k.sT = 0; if (p.y - W.ground(p.x, p.z, p.y) < .7) { P.cl = null; return 'stuck'; } }
+    if (g < .15 || k.sx === undefined || Math.hypot(p.x - k.sx, p.y - k.sy, p.z - k.sz) > .3) { k.sx = p.x; k.sy = p.y; k.sz = p.z; k.sT = 0; } else if ((k.sT += dt) > 1 && k.leap <= 0) { k.sT = 0; if (p.y - W.ground(p.x, p.z, p.y) < .7) { P.cl = null; return 'stuck'; } }
     if (ev.leap && k.leap <= 0 && P.stm > 4) { k.leap = C.leapT; k.lx = g > .3 ? mx : 0; k.ly = g > .3 ? my : 1; P.stm -= C.leapCost; k.leapN = (k.leapN ?? 0) + 1; }
     let vy, vx; if (k.leap > 0) { const q = clamp(k.leap / C.leapT, 0, 1), v = C.leapT - k.leap < .06 ? 0 : C.leap / C.leapT * 1.98 * q; k.leap -= dt; vy = k.ly * v; vx = k.lx * v; } else { vy = my > 0 ? my * C.up : my * C.down; vx = mx * C.side; }
     P.stm -= (g > .15 || k.leap > 0 ? C.cost * (.45 + .55 * Math.min(1, g)) : C.hang) * dt; if (P.stm <= 0) { P.cl = null; P.stm = -12; return 'fall'; }

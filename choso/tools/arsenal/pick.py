@@ -32,8 +32,11 @@ WIDE=['iwatsubame','hobari','kujirasuji','yamori','kazakiri','watage','habaki','
 # 始めの島：最初の30分で出会う武器は三つ、護符は二つまで（一度に全部は渡さない）
 #  一つ目は大舵。剣と全く違う手応え（遅く、重く、一撃で崩す）で、忘れ村の屋根の上に見えている。二つ目は櫓の弓（射手の野営）、三つ目は沖の荷の銛（潮が引いた時に歩いて行ける）
 START={'shima_yagura_yumi':['w','ashibue'],'shima_oki_5':['w','kujirabashira'],'shima_okimi_nomi':['stone',3],
- 'shima_hitsu_shio':['st',1],'shima_mika_kago':['c','iwatsubame'],'shima_kujira_kizu':['hp',1],'shima_hondo_hoshi':['stone',2],'shima_okuriba_kugi':['st',1],'shima_cathedral_kutsu':['c','watage'],'shima_watari_ne':['stone',2],'shima_shiomachi_isha':['hp',1]}
+ 'shima_hitsu_shio':['st',1],'shima_mika_kago':['c','iwatsubame'],'shima_kujira_kizu':['hp',1],'shima_hondo_hoshi':['stone',2],'shima_okuriba_kugi':['st',1],'shima_cathedral_kutsu':['c','kujirasuji'],'shima_watari_ne':['stone',2],'shima_shiomachi_isha':['hp',1]}
 # 始めの島の高い所に足す品。peak：中心から半径 r の中で一番高い、立てる所。at：世界の x,z と高さ y（gear.js が読む）
 ADD=[
  {'site':'shima_west','id':'buki_iwa','kind':'weapon','gear':['w','ookaji'],'name':'大舵','at':[-1157.5,1975.9,26.0]},
- {'site':'shima_okimi','id':'buki_oki','kind':'charm','gear':['c','hobari'],'name':'帆縫いの針','peak':[-1262,1996,42]}]
+ # 櫓の丘の頂（約20m）。ここから飛ぶと、ちょうど沖の荷の銛（約88m先）に届く
+ {'site':'shima_yagura','id':'buki_oka','kind':'charm','gear':['c','hobari'],'name':'帆縫いの針','peak':[-1092,2078,38]},
+ # 沖見の岩の天辺（約68m）。息を伸ばすか、棚で休みながらでないと届かない。綿毛の袋を取れば、そのまま飛び降りられる
+ {'site':'shima_okimi','id':'buki_oki','kind':'charm','gear':['c','watage'],'name':'綿毛の袋','peak':[-1262,1996,42]}]

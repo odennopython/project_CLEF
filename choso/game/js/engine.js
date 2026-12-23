@@ -262,7 +262,8 @@ export function loadLayers(r) {
   // 最初の島で見える物だけを待ち、残りの土台は裏で読む（ほかの地方へ行くときは baseReady が待つ）
   texReady.push(Promise.all(['mud', 'turf', 'rock', 'cobble', 'masonry', 'wood', 'bark', 'iron'].map(layerNeed)).then(() => {
     // まだ届かない土台には、似た質感を仮に入れておく（遠くの地方が黒く抜けないように）
-    for (const k in LAYERS) if (!LS.used.has(k)) { const s = LS.used.get(FALL[k]) ?? LS.used.get('mud'); if (s?.res) PUMP.push({ l: LAYERS[k], res: s.res, i: 0, m: 0, ok() { } }); } texPump(1e12); for (const u of LS.used.values()) delete u.res; LS.booted = 1; }));
+    // 取り寄せ中の物にも入れる（中身の無い ASTC の段は桃色に写る）。列の先頭へ入れて、後から届く本物が上書きする
+    if (PUMP[0]) PUMP[0].i = PUMP[0].m = PUMP[0].rows = 0; for (const k in LAYERS) if (!LS.used.get(k)?.ok) { const f = LS.used.get(FALL[k]), s = f?.res ? f : LS.used.get('mud'); if (s?.res) PUMP.unshift({ l: LAYERS[k], res: s.res, i: 0, m: 0, ok() { } }); } texPump(1e12); for (const u of LS.used.values()) delete u.res; LS.booted = 1; }));
 }
 // 転送は1コマに1枚の縮小段までに分ける（texPump が毎コマ呼ばれる）
 const PUMP = [];

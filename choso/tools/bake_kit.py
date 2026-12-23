@@ -610,8 +610,9 @@ def m_lighthouse(m):
     m.lathe([(3.3,31.4),(4.55,31.45),(4.6,31.75),(3.2,31.8)],16,a0=pi*.70,a1=pi*1.80)
     # 灯室：曲がった鉄の骨組みだけが片側に残る
     for i,a in enumerate(np.linspace(pi*.75,pi*1.7,7)):
-        R=2.5; h=2.3+(i%3)*.25; p=[(math.sin(a)*R,34.6,math.cos(a)*R),(math.sin(a)*R*1.0,34.6+h*.6,math.cos(a)*R),(math.sin(a)*R*.8,37.1,math.cos(a)*R*.8)]+([(math.sin(a)*R*.25,38.1,math.cos(a)*R*.25-.3)] if i in(2,3,5) else []); m.tube(p,[.1,.08,.07,.05][:len(p)],4,'iron')
-    m.tube([(math.sin(a)*2.5,36.1+.12*math.sin(a*5),math.cos(a)*2.5) for a in np.linspace(pi*.75,pi*1.7,12)],.07,4,'iron')
+        if not 2<=i<=5: continue   # 頂の板の床（y=35.4）に立つ骨だけを残す。ほかは空中に垂れて見えた
+        R=2.5; h=2.3+(i%3)*.25; p=[(math.sin(a)*R,35.33,math.cos(a)*R),(math.sin(a)*R*1.0,34.6+h*.6,math.cos(a)*R),(math.sin(a)*R*.8,37.1,math.cos(a)*R*.8)]+([(math.sin(a)*R*.25,38.1,math.cos(a)*R*.25-.3)] if i in(2,3,5) else []); m.tube(p,[.1,.08,.07,.05][:len(p)],4,'iron')
+    m.tube([(math.sin(a)*2.5,36.1+.12*math.sin(a*5),math.cos(a)*2.5) for a in np.linspace(pi*1.067,pi*1.54,7)],.07,4,'iron')
     for i in range(3 if LO else 16):   # 崩れ落ちた石
         a=pi*.25+r.uniform(-.9,.9); R=r.uniform(5.2,6.6); s=r.uniform(.25,.8); m.rubble((math.sin(a)*R*.95,s*.2,math.cos(a)*R*.95),s,10,seed=i)
     return m,dict(aod=3,far=1200)
@@ -7024,9 +7025,9 @@ DM('common','gake_michi_ware',(12.2,3.1,2.3),'崖の掛け道 長さ12m、途中
 def _(m):
     r=rng(9920)
     def f(p):
-        th=np.arctan2(p[0],p[2]); R=np.sqrt(p[0]**2+(p[2]*1.0)**2)*(1+.04*np.sin(th*3+.6)); h=4.2*np.exp(-(R/4.5)**2.6)-.12; d=(p[1]-h)*.72; d=smin(d,np.maximum(np.maximum(np.abs(p[0])-1.75+.32*p[1],p[1]-2.85+.10*p[2]),np.maximum(p[2]-4.75,-p[2]))*.8,.7)
+        th=np.arctan2(p[0],p[2]); R=np.sqrt(p[0]**2+(p[2]*1.0)**2)*(1+.04*np.sin(th*3+.6)); h=4.2*np.exp(-(R/4.5)**2.6)-.12-.55*np.maximum(0,R-5.5)**2; d=(p[1]-h)*.72; d=smin(d,np.maximum(np.maximum(np.abs(p[0])-1.75+.32*p[1],p[1]-2.85+.10*p[2]),np.maximum(p[2]-4.75,-p[2]))*.8,.7)
         d=np.maximum(d,-np.maximum(np.maximum(np.abs(p[0])-.85,p[1]-2.15),.9-p[2])); d=np.maximum(d,-bx_(p,(0,1.0,-.6),(1.62,1.55,1.75))); return d+.08*fbm([c+7 for c in p],.8,3)*np.clip(p[1]+.6,0,1)
-    m.sdf(f,(-7.6,-.4,-7.6),(7.6,4.6,7.6),.18,1900,'peat')
+    m.sdf(f,(-7.6,-1.4,-7.6),(7.6,4.6,7.6),.18,2000,'peat')   # 縁は地面の下へ曲げて潜らせる（平らでない所で、敷物のように浮いて見えた）
     for s in(-1,1):                                                                                                                                  # 道の壁石（立石）と、口の両脇
         for i,z in enumerate((5.15,4.15,3.15,2.15,1.25)): h=2.05+(.35 if i==0 else r.uniform(-.05,.05)); block(m,(s*(.93+r.uniform(-.03,.03)),h/2-.25,z),(.24,h/2+.25,.47),9921+i+(s>0)*20,ry=r.normal(0,.05),rz=s*r.uniform(-.02,.05),rd=.07,amp=.030,mat='stone',cell=.30,skip=((1,-1),))
         for i,z in enumerate((.35,-.75,-1.85)): block(m,(s*1.62,1.05,z),(.20,1.30,.54),9950+i+(s>0)*20,rd=.06,amp=.028,mat='stone',cell=.34,ry=r.normal(0,.03),skip=((1,-1),))
@@ -7269,7 +7270,7 @@ def _(m):
         inn=np.maximum((R-np.interp(p[1],[.2,.32,.6,.85],[.50,.66,.77,.80])),.24-p[1]); d=np.maximum(d,-inn)
         for a,w,h in((.8,.26,.20),(3.9,.17,.11)): q=np.sqrt((p[0]-math.sin(a)*.93)**2+(p[2]-math.cos(a)*.93)**2+((p[1]-.86)*w/h)**2)-w; d=np.maximum(d,-q-.05*noise([c*1. for c in p],3.))
         return d+.012*fbm([c+4 for c in p],2.2,3)
-    m.sdf(f,(-1.1,-.2,-1.1),(1.1,.95,1.1),.042,1150,'rock'); m.lathe([(.74,.50),(0,.502)],18,'slate'); r=rng(10090)
+    m.sdf(f,(-1.1,-.2,-1.1),(1.1,.95,1.1),.042,1150,'rock'); m.lathe([(.74,.50),(0,.502)],18,'clay_dark'); r=rng(10090)
     for x,z,g in((.95,.95,.16),(1.1,.78,.10),(-1.0,-.35,.09),(.82,1.12,.07)): m.push(Tr(x,g*.2,z),Ry(x*9)); pebble_(m,g*1.2,g*.7,g,r,'rock',8); m.S.pop()
     [grow(m,(math.sin(q)*.95,0,math.cos(q)*.95),(0,1,0),.2,'foot') for q in(1.5,3.,5.)]; return m,dict(aod=.6,rays=26)
 @DM('oto','shio_tsuchi',(6.4,14.,6.4),'潮槌の塔。太い柱四本の枠（底5m四方、高さ12m）の中に、石の大槌（2×2×3m）が高さ7mで止まったまま、鎖で下がる。下の台石は割れている。枠の中ほど（6.4m）に渡り板、頂に床（12.1m）。登って飛べる',

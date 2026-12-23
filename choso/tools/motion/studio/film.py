@@ -6,7 +6,7 @@ H_ = os.path.dirname(os.path.abspath(__file__)); G = H_ + '/../../../game/assets
 J = json.load(open(G + '/chars/player.json')); N = J['verts']; B = open(G + '/chars/player.bin', 'rb').read(); o = 0
 def at(t, s):
     global o; a = np.frombuffer(B, t, N * s, o).reshape(N, s).copy(); o += a.nbytes; return a
-V = at(F, 3); UV = at(F, 2); NR = np.ascontiguousarray(at(np.int8, 4)[:, :3].astype(F) / 127); SI = at(np.uint8, 4); SW = at(np.uint8, 4); IDX = np.frombuffer(B, np.uint32, J['index'], o).astype(np.int32).copy()
+FM = J.get('fmt'); V = np.ascontiguousarray((np.array(J['lo'], F) + at(np.uint16, 4)[:, :3] / 65535 * np.array(J['sz'], F)).astype(F)) if FM == 2 else at(F, 3); UV = np.ascontiguousarray((at(np.uint16, 2) / 65535).astype(F)) if FM == 2 else at(F, 2); NR = np.ascontiguousarray(at(np.int8, 4)[:, :3].astype(F) / 127); SI = at(np.uint8, 4); SW = at(np.uint8, 4); IDX = np.frombuffer(B, np.uint16 if FM == 2 else np.uint32, J['index'], o).astype(np.int32).copy()
 TEX = np.ascontiguousarray(np.array(Image.open(G + '/chars/player_color.webp').convert('RGB').resize((1024, 1024)))); rs = np.random.RandomState(3)
 gt = Image.fromarray((np.clip(.42 + .10 * np.array(Image.fromarray((rs.rand(16, 16) * 255).astype('u1')).resize((512, 512), 3)) / 255 + .06 * rs.rand(512, 512) + .05 * np.array(Image.fromarray((rs.rand(90, 90) * 255).astype('u1')).resize((512, 512), 2)) / 255, 0, 1)[..., None] * [214, 200, 180]).astype('u1')); GT = np.ascontiguousarray(np.array(gt)); cl = np.ascontiguousarray(np.array(Image.open(G + '/tex/cloth_c.webp').convert('RGB').resize((256, 256)))) if os.path.exists(G + '/tex/cloth_c.webp') else GT
 p_ = lambda a: a.ctypes.data_as(ctypes.c_void_p); f_ = ctypes.c_float; SUN = np.array([.55, .62, -.56], F); SUN /= np.linalg.norm(SUN)
@@ -35,10 +35,11 @@ def shot(f, cam, W, H, SS=2):
     if f.get('tip'):
         q, I, C = blade(np.array(f['grip'], F), np.array(f['tip'], F), np.array(f.get('edge', [0, 0, 1]), F)); n = np.cross(q[1::3] - q[::3], q[2::3] - q[::3]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; Nn = np.ascontiguousarray(np.repeat(n, 3, 0).astype(F))
         for k, col, sp in ((0, (.42, .44, .47), 1.6), (1, (.10, .07, .05), .2)): D(q, np.ascontiguousarray(I[C == k]), Nn, col, sp=sp)
+    if os.environ.get('SIL'): return Image.fromarray(np.where(Z.reshape(h, w) < 1e8, 0, 255).astype('u1')).convert('RGB').resize((W, H), Image.LANCZOS)  # 影絵（黒一色）
     s2 = np.array(Image.fromarray((sh * 255).astype('u1')).filter(ImageFilter.GaussianBlur(1.2)), F) / 255; s2 = np.ascontiguousarray(s2); L.ground(p_(c), f_(gy), w, h, p_(Z), p_(im), p_(s2), S, f_(cx), f_(cz), f_(e), p_(GT), 512, 512); a = im * 1.05; a = np.clip(a * (2.51 * a + .03) / (a * (2.43 * a + .59) + .14), 0, 1) ** (1 / 2.2); return Image.fromarray((a.reshape(h, w, 3) * 255).astype('u1')).resize((W, H), Image.LANCZOS)
 def film(D, view='play', W=480, H=270, step=2, yaw=None):
-    c = Cam(); out = []; F_ = D['frames']; y = F_[0]['face'] if yaw is None else yaw
-    for f in F_[::step]: c.air = f.get('air'); c.gy = f.get('gy', f['base']); out.append(shot(f, c.get(np.array(f['pos']), view, y, W, H), W, H))
+    global CAMS; CAMS = []; c = Cam(); out = []; F_ = D['frames']; y = F_[0]['face'] if yaw is None else yaw
+    for f in F_[::step]: c.air = f.get('air'); c.gy = f.get('gy', f['base']); CAMS.append(c.get(np.array(f['pos']), view, y, W, H)); out.append(shot(f, CAMS[-1], W, H))
     return out
 if __name__ == '__main__':
     a = sys.argv; opt = lambda k, v: a[a.index(k) + 1] if k in a else v; D = json.load(open(a[1]))

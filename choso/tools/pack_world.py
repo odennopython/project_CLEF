@@ -57,7 +57,7 @@ for g in files:
         y0=float(raw(s['x'],s['z'])); e={k:v for k,v in s.items() if k not in DROP}; e.update(region=g['id'],y=round(y0,2)); e['mech']=list(s.get('mech',[])); sites.append(e)
         if s.get('landmark'): e['landmark']=s['landmark']
         for b in s.get('build',[]):
-            m=m0=b['m']; KW_=[m0]+[q for q in KIT.get('kawari',{}).get(m0,[]) if q in MOD]
+            m=m0=b['m']; KW_=[m0]+[q for q in (KIT.get('kawari',{}) if os.environ.get('KAWARI') else {}).get(m0,[]) if q in MOD]
             if len(KW_)>2: q_=int(s['x']//320*7+s['z']//320*13); KW_=[KW_[(q_+k_)%len(KW_)] for k_ in(0,1)]   # 320m 四方で見える姿は二つまで（描画の命令を増やさない）
             if len(KW_)>1 and not b.get('keep') and not b.get('float'): m=KW_[int(abs(s['x']*1.7+b.get('x',0)*3.1+s['z']*2.3+b.get('z',0)*5.3)*10)%len(KW_)]   # 同じ姿を並べない（部品班。元のままにしたい時は keep:1）
             if m not in MOD: warn[m]=warn.get(m,0)+1; continue

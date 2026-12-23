@@ -20,7 +20,7 @@ for(const f of fs.readdirSync(ROOT+'design/regions').filter(f=>f.endsWith('.json
 for(const[n,v]of Object.entries(KJ.env_col??{}))M[n]??=v;   // env.bin の部品（壁・折れ柱・石の家）
 // 家の壁・小屋組みは屋根と組に、土留めは上の地面と組になって初めて登れる。聖堂の扉は開く物。どれも単体では見ない。村の家は 家_名 で、組んだ形を見る。梯子と綱は、上が崖の縁なので落ちて当たり前
 const SKIP=/^(mura_|kiwa_|v_(?!ishi|hei|tower|broken|kuzure|hashira))|^cliff_(ladder|rope)|^gake_tsuri|^iwa_tobira/;
-const L=NAMES.length?NAMES:Object.keys(M).filter(n=>!SKIP.test(n)&&((M[n].col??[]).some(c=>c.h>=1.6&&!c.thin)||/bridge|gake_michi/.test(n)));let ng=0;const bad=[];
+const L=NAMES.length?NAMES:Object.keys(M).filter(n=>!SKIP.test(n)&&((M[n].col??[]).some(c=>c.h>=1.6&&!c.thin)||/bridge|gake_michi/.test(n))).filter((n,i)=>{const h=ARGV.find(a=>a.startsWith('--han='));if(!h)return true;const[a,b]=h.slice(6).split('/').map(Number);return i%b===a-1});let ng=0;const bad=[];
 for(const n of L){const d=M[n];if(!d){console.log(n,'約束表に無い');ng++;continue}const br=/^sus_bridge/.test(n);
  let ext=0;for(const c of[...(d.col??[]),...(d.plat??[])])ext=Math.max(ext,Math.hypot(c.x??0,c.z??0)+(c.r??Math.hypot(c.w,c.l)));
  const mk=y0=>{const q=new W();q.kit[n]={col:d.col??[],plat:d.plat??[]};q.solid(n,{x:0,y:y0,z:0,s:1,fl:0,m:[1,0,0,0,0,1,0,0,0,0,1,0]},'q',[]);return q};

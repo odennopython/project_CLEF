@@ -66,7 +66,7 @@ class World:
     def bridges(s,regs):
         """先に置いてある埋め（吊り橋 <地方>_hashi_ume.json と、いま回していない隣の地方の <地方>_ume.json）は、手で作った拠点と同じに扱う"""
         for f in ume():
-            if os.path.basename(f)[:-9] in regs or '_michi_' in f: continue      # 道しるべの杭（_michi_）は、避ける相手にも、出会う物にも数えない
+            if os.path.basename(f)[:-9] in regs or '_michi_' in f or '_saki_' in f or '_yuku_' in f: continue      # 道しるべの杭（_michi_）と、--all の後に回し直す saki.py の物（_saki_）は、避ける相手にしない
             J=json.load(open(f))
             for q in J.get('ground',[]):
                 R=q['r']+q['e']; (j0,i0),(j1,i1)=s.ij(q['x']-R,q['z']-R),s.ij(q['x']+R,q['z']+R); sl=np.s_[j0:j1+1,i0:i1+1]; s.h[sl]=earth(s.h[sl],q,j0,i0,s.path[sl])
@@ -172,6 +172,7 @@ class Scene:
         if big and y is None and not pile and any(math.hypot(u-x,v-z)<r+min(hx,hz)*.8 for u,v,r in s.foot): return None
         return lo if hi-lo>.12 else H[0]
     def put(s,/,m,u=0,v=0,a=None,s_=None,y=None,sink=0.,rx=0.,rz=0.,must=0,tol=None,wet=0,**kw):
+        if y is None: sink+={'log_b':.32,'branch_1':.12}.get(m,0)*(kw.get('s') or s_ or 1.)      # 枝だけで立つ倒木は、少し土へ沈める
         lay=kw.pop('lay',0); pile=kw.pop('pile',0); sc=kw.pop('s',None) or s_ or 1.; wet=wet or s.k['deep']
         if m not in s.W.size:
             if must: raise Fail('部品が無い '+m)
@@ -229,8 +230,13 @@ class Scene:
         b=next((b for b in reversed(s.B) if b['m']==m),None); c,n=math.cos(s.a),math.sin(s.a); return s.foe(k,*((-b['x']*c+b['z']*n,b['x']*n+b['z']*c+2.) if b else (0,2)),**kw)
     def life(s,/,k,u=0,v=0,**kw):
         if k in('smoke','fire','steam','spark') and s.depth(u,v)+(-kw.get('y',0))>.45: return      # 満ち潮で沈む所に火は焚けない
+        if k=='smoke': kw['s']=round(max(kw.get('s',.7),kw.get('h',9)/9),2)      # 煙は玉16個。高さの1/9より細いと玉が離れて、画では見えない
         if k=='flag' and 'y' not in kw and kw.get('h',0)>2.4:      # S.life('flag',u,v,w=幅,h=竿の高さ)：life.js の h は布の丈なので、竿の高さは y に移し、竿を立てる
-            top=kw['h']; kw['y']=round(top,2); kw['h']=round(kw.get('w',1.2)*.72,2); pole=min(top,6.5); s.put('height_post',u,v,s=pole/2.05,y=top-pole+.05)
+            top=kw['h']; kw['h']=round(kw.get('w',1.2)*.72,2); pole,b0=min(top,6.5),0.
+            if top>6.6:      # 建物の上の旗：いちばん近い高い床から竿を立てる。床が無ければ地面から6.5m
+                L=[(math.hypot(q_[0]-u,q_[1]-v)-.35*q_[2],q_) for m_ in {q['m'] for q in s.B} for i_ in range(len(s.W.plat.get(m_) or [])) for q_ in [s.seat(m_,i_)] if q_ and q_[2]>3 and math.hypot(q_[0]-u,q_[1]-v)<6]
+                if L: _,(u,v,b0)=min(L); pole=3.4
+            kw['y']=round(b0+pole-.1,2); s.put('height_post',u,v,s=pole/2.05,y=b0-.05)
         x,z=s.w(u,v); kw.update({'a':round(s.a+kw['a'],3)} if 'a' in kw else {}); s.L.append(dict(k=k,x=round(x-s.x,2),z=round(z-s.z,2),**kw)); s.lure=s.lure or k in('smoke','fire','flag') or bool(k in('gull','crow') and kw.get('fly'))
     def light(s,u,v,y=1.2,r=8,c=(1,.52,.2)): x,z=s.w(u,v); s.Lt.append(dict(x=round(x-s.x,2),z=round(z-s.z,2),y=y,r=r,c=list(c)))
     def mech(s,/,type,u=0,v=0,**kw): x,z=s.w(u,v); kw['a']=round(s.a+kw.get('a',0),3); s.Me.append(dict(type=type,x=round(x-s.x,2),z=round(z-s.z,2),**kw))

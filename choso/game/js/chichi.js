@@ -9,6 +9,7 @@
 import { THREE } from './engine.js';
 import { MF } from './moves_foes.js';
 import { keep } from './mure.js';
+import { crust, landed } from './kara.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), UP = v(0, 1, 0), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 export const ID = 'mura_chichi', REPLY = 4.2, GAP = .72, NAILS = 2; // 返事までの秒・返事の三つの間・頭の浮いた太い釘
 
@@ -55,7 +56,7 @@ export function install(E) {
 
   // ---- 父の頭 ----
   function ai(f, dt, ctx) {
-    const { T, P, near, wrap, angTo } = ctx, J = f.J, c = f.c; if (!D || D.f !== f) return false; f.hush = 0;
+    const { T, P, near, wrap, angTo } = ctx, J = f.J, c = f.c; if (!D || D.f !== f) return false; f.hush = 0; landed(f, P, /^cj_ear/);
     if (f.back || f.aggro && near(f, P) > 17) { f.back = 0; f.aggro = 0; f.sus = 0; f.home_ = 1; J.step = null; }
     if (!f.aggro) { if (f.fin) { f.fin = 0; f.st = J.K.stand; } return false; } // 仕事と、気づくまでは住人と同じ
     f.fin = 1; const dp = Math.hypot(P.pos.x - D.x, P.pos.z - D.z); f.atDoor = f.lockDoor || (dp < 1.6 && Math.abs(wrap(Math.atan2(P.pos.x - D.x, P.pos.z - D.z) - (D.a + Math.PI))) < 1.5) ? 1 : 0;
@@ -83,7 +84,7 @@ export function install(E) {
     make(ctx, d) {
       const f = FOES.resident.make(ctx, { ...d, mesh: 'chichi', job: { ...(d.job ?? { at: [0, REACH0, 0] }), k: 'hammer', per: 1 } }); f.kind = ID; f.who = d.who ?? { id: ID, see: '戸を打つもの', who: '漁師の父', name: '〔仮〕' }; f.hp = f.max = Math.round(f.max / 72 * 1300); f.pz = f.poise = 120; f.echo = Math.round(f.echo / 38 * 320); f.tough = 1; f.mass = 1.4; f.mouth = 3; const J = f.J; door(ctx, f, J); J.met = ctx.WHO?.st(ID) === 1; J.done = () => answer(ctx.T); J.empty = () => !D?.pile.n;
       f.shell = new Set([5, 4, 3, 2, 1]); if (J.met) { f.body.part?.('crust_1', false); f.shell.delete(1); } // 会い直した父は、顔の殻だけが無い
-      const h0 = f.onHit; f.onHit = h => { if ((f.cn === 'cj_pick' && f.t < 1.3 || f.cn === 'jd_pick' && f.t < 1.4) && D) { scatter(ctx, ctx.P.pos); f.mouth = 0; f.comb = []; f.play('lr_hurt'); } const r = keep(f, h0(h)), k = (f.hp - (r?.dm ?? h.dm)) / f.max, left = [5, 4, 3].filter(n => f.shell.has(n)); if (left.length && k < [.66, .77, .88][left.length - 1] && k > 0) { const at = h.at ?? ctx.P.pos; left.sort((a, b) => f.body.wp(AT[a], v()).distanceTo(at) - f.body.wp(AT[b], v()).distanceTo(at)); crack(f, ctx, left[0], ctx.P.pos); } return r; };
+      const h0 = f.onHit; f.onHit = h => { if ((f.cn === 'cj_pick' && f.t < 1.3 || f.cn === 'jd_pick' && f.t < 1.4) && D) { scatter(ctx, ctx.P.pos); f.mouth = 0; f.comb = []; f.play('lr_hurt'); } const r = keep(f, crust(f, h0(h), ctx, /^cj_ear/.test(f.cn))), k = (f.hp - (r?.dm ?? h.dm)) / f.max, left = [5, 4, 3].filter(n => f.shell.has(n)); if (left.length && k < [.66, .77, .88][left.length - 1] && k > 0) { const at = h.at ?? ctx.P.pos; left.sort((a, b) => f.body.wp(AT[a], v()).distanceTo(at) - f.body.wp(AT[b], v()).distanceTo(at)); crack(f, ctx, left[0], ctx.P.pos); } return r; };
       const pl = f.play; f.play = (c, b) => { if (c === 'cj_ear' && !D?.pile.n) c = 'cj_ear2'; if (f.laid && (c === 's_die' || c === 'b_die' || c === f.clips.die)) { pl(c, b); return pl('cj_lay', b); } return pl(c, b); }; const ds = f.dispose; f.dispose = () => { ds(); if (D?.f === f) close(); }; f.per = ai; return f;
     },
     ai: (f, dt, ctx) => { if (!ai(f, dt, ctx)) FOES.resident.ai(f, dt, ctx); } };

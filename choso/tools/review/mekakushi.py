@@ -36,7 +36,7 @@ C9 動いているか：1＝静止画　3＝草だけ揺れる　5＝風・水�
 - 同じ場所の画が二枚ある事があります。それぞれ別に付けてください。
 '''
 from PIL import Image,ImageDraw,ImageEnhance,ImageFilter,ImageOps
-now,prev,out=sys.argv[1:4]; nb=int(sys.argv[sys.argv.index('--waru')+1]) if '--waru' in sys.argv else 4; H=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../docs/stage/'); V=json.load(open(H+'views.json')); ids=[v['id'] for v in V['画'] if v.get('便',1) and not v.get('確認')]+[v['id'] for v in V['世界']]; PIC=lambda b,i:next((f for f in(f'{H}bin{b}/{i}.jpg',f'/tmp/claude-0/s/678062605581/scratchpad/shinsa/g{b}/{i}.jpg') if os.path.exists(f)),None); nm=int(sys.argv[sys.argv.index('--mae')+1]) if '--mae' in sys.argv else 10; R=random.Random(int.from_bytes(os.urandom(4),'big')); L=[]
+now,prev,out=sys.argv[1:4]; nb=int(sys.argv[sys.argv.index('--waru')+1]) if '--waru' in sys.argv else 4; H=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../docs/stage/'); V=json.load(open(H+'views.json')); ids=[v['id'] for v in V['画'] if v.get('便',1) and not v.get('確認')]+[v['id'] for v in V['世界']]; PIC=lambda b,i:next((f for f in(f'{H}bin{b}/{i}.jpg',f'/tmp/claude-0/s/678062605581/scratchpad/shinsa/g{b}/{i}.jpg') if os.path.exists(f)),None); YB=json.load(open('/tmp/claude-0/s/678062605581/scratchpad/shinsa/yobi.json')) if '--yobi' in sys.argv else []; ids+=[v['id'] for v in YB]; nm=int(sys.argv[sys.argv.index('--mae')+1]) if '--mae' in sys.argv else 10; R=random.Random(int.from_bytes(os.urandom(4),'big')); L=[]
 def warui(im):
     w,h=im.size; k=R.choice(['地面を貼る','光を平らに','霞を消す','引き伸ばす'])
     if k=='地面を貼る':
@@ -46,7 +46,7 @@ def warui(im):
         q=ImageEnhance.Contrast(im).enhance(1.9); m=Image.new('L',(w,h),0); ImageDraw.Draw(m).rectangle((0,0,w,h*48//100),fill=255); return Image.composite(q,im,m.filter(ImageFilter.GaussianBlur(6))),k
     a=R.choice([0,w-300]); t=im.crop((a,h//3,a+300,h//3+34)).resize((300,h*3//4),Image.BICUBIC); q=im.copy(); q.paste(t,(a,h//5)); m=Image.new('L',(w,h),0); ImageDraw.Draw(m).rectangle((a-20 if a==0 else a+20,h//4,a+280 if a==0 else w+20,h*7//8),fill=255); return Image.composite(q,im,m.filter(ImageFilter.GaussianBlur(14))),k
 for b,tag in((now,'今'),(prev,'前')):
-    for i in (ids if tag=='今' else R.sample(ids,min(nm,len(ids)))):
+    for i in (ids if tag=='今' else R.sample([i for i in ids if PIC(b,i)],min(nm,len([i for i in ids if PIC(b,i)])))):
         f=PIC(b,i)
         if f: L.append((i,tag,'',Image.open(f).convert('RGB')))
 for i,t,_,im in R.sample([q for q in L if q[1]=='今'],min(nb,sum(q[1]=='今' for q in L))): q,k=warui(im); L.append((i,'悪',k,q))
@@ -55,7 +55,13 @@ for n,(i,t,k,im) in enumerate(L,1):
     im=im.resize((852,393)); d=ImageDraw.Draw(im); d.rectangle((0,0,34,18),fill=(0,0,0)); d.text((5,3),f'{n:02d}',fill=(255,255,255)); im.save(f'{out}/{n:02d}.jpg',quality=88); key[f'{n:02d}']=[i,t,k]; S.append(im)
 for a in range(0,len(S),6):
     M=Image.new('RGB',(852*2+6,393*3+12)); [M.paste(im,((j%2)*858,(j//2)*399)) for j,im in enumerate(S[a:a+6])]; M.save(f'{out}/一覧_{a//6:02d}.jpg',quality=84)
-q=[(v,b) for b in(now,prev) for v in('③a','⑤b') if os.path.exists(f'{H}bin{b}/連続_{v}.jpg')]; R.shuffle(q)
-for n,(v,b) in enumerate(q,1): Image.open(f'{H}bin{b}/連続_{v}.jpg').save(f'{out}/連続_{n}.jpg',quality=90); key[f'連続_{n}']=[v,'今' if b==now else '前','']
+def SEQ(b,v):
+    f=f'{H}bin{b}/連続_{v}.jpg'
+    if os.path.exists(f): return Image.open(f).convert('RGB').resize((1720,600))
+    F=sorted(glob.glob(f'/tmp/claude-0/s/678062605581/scratchpad/shinsa/g{b}/{v}_[0-9][0-9].jpg'))
+    if len(F)<8: return None
+    M=Image.new('RGB',(1720,600)); [M.paste(Image.open(g).resize((426,196)),((n%4)*430,(n//4)*200)) for n,g in enumerate(F[:12])]; return M
+q=[(v,b,SEQ(b,v)) for b in(now,prev) for v in('③a','⑤b')]; q=[x for x in q if x[2]]; R.shuffle(q)
+for n,(v,b,im) in enumerate(q,1): im.save(f'{out}/連続_{n}.jpg',quality=90); key[f'連続_{n}']=[v,'今' if b==now else '前','']
 open(out+'/質問.md','w').write(Q.replace('{N}',str(len(L))).replace('{M}',str(len(q))))
 json.dump(key,open(out.rstrip('/')+'_kagi.json','w'),ensure_ascii=False,indent=0); print(len(L),'枚',out)

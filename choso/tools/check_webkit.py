@@ -1,3 +1,4 @@
+# Safari と同じ WebKit で、題名まで着くか・落ちないかを見る：xvfb-run -a /usr/bin/python3.12 tools/check_webkit.py <game> <秒> [ポート] [?lite]（3.12 でないと gi が読めない）
 import gi,sys,time,threading,http.server,functools,os
 gi.require_version('Gtk','3.0');gi.require_version('WebKit2','4.1')
 from gi.repository import Gtk,WebKit2,GLib

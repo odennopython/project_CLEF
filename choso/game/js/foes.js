@@ -236,8 +236,8 @@ function gate(f, ctx, far = 64) { // 遠い敵は止める
 }
 function sense(f, ctx) {
   if (!f.aggro && ctx.P.cl) { f.ear = Math.max(0, (f.ear ?? 0) + (HIGH.hear(f, ctx) * 1.1 - .25) * (f.hdt ?? .016)); if (f.ear > 1) { f.ear = 0; f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); } } // 頭の上で、壁を掻く音がする
-  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view * MURE.viewK(f, P) && s < 1.25 || d < MURE.nearR(f, ctx, 4.2) && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < (P.gl ? 24 : 9) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); if (f.mu8?.type !== 'kane' || f.mu8.broke) for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < (f.def?.site?.yose?.wake ?? 7)) o.aggro = 1; } }
-  if (f.aggro && (P.dead || Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) > (f.def?.site?.yose?.leash ?? (f.kind === 'archer' ? 26 : 36)))) f.aggro = 0, f.back = 1;
+  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); const lash = f.def?.site?.yose?.leash ?? (f.kind === 'archer' ? 26 : 36), H8 = Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z); if (!f.aggro && !P.dead && !(f.back && H8 > lash * .6)) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view * MURE.viewK(f, P) && s < 1.25 || d < MURE.nearR(f, ctx, 4.2) && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < (P.gl ? 24 : 9) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); if (f.mu8?.type !== 'kane' || f.mu8.broke) for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < (f.def?.site?.yose?.wake ?? 7)) o.aggro = 1; } }
+  if (f.aggro && (P.dead || H8 > lash && (d > 10 || H8 > lash * 1.8))) f.aggro = 0, f.back = 1; // 縁でも、相手が目の前に居る間は戦い続ける
 }
 function calm(f, dt, ctx) { // 戻る・見回る
   { const r = MURE.probe(f, dt, ctx); if (r) return r; }

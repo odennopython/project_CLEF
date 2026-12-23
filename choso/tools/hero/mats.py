@@ -83,6 +83,10 @@ def cloth(p,src,size,col0,fade,k=1.,fuzz=0.):
         P=p.p; pz=nv(P,.15,1.3,13); sb=nv(np.stack([s,t*.05,p.r[:,0]*3],-1).astype(np.float32),.05,.8,14)*.6+nv(np.stack([s*.05,t,p.r[:,1]*3],-1).astype(np.float32),.05,.8,15)*.6; l_=lum(col)[:,None]
         col=col*(1+.09*np.clip(pz,-1.6,1.6)+.13*np.clip(sb,-1.6,1.6))[:,None]; col=mix(col,l_*f3(2.0,1.42,1.16),sm(-.2,1.4,.9*p.n[:,1]+.08*pz+.05*p.fin)*.12*(1-p.cav)); col=mix(col,f3(.20,.150,.115),sm(.45,.95,p.c2)*sm(-1.,.5,p.fin)*.22)
         hd=np.char.startswith(p.name.astype(str),'hood')[p.part]; x=np.abs(P[:,0]+.0022*nv(P,.08,1.2,16)); sq=hd*(P[:,1]>1.50)*(P[:,2]<.075); gv=np.exp(-(x/.0030)**2)*sq; st=np.exp(-((x-.0085)/.0016)**2)*(np.mod((P[:,1]-P[:,2])/.0135,1)>.42)*sq; col=mix(col,f3(.018,.010,.008),gv*.75); col=mix(col,f3(.215,.170,.115),st*.80); hh=hh-.0014*gv+.0007*st+.0012*np.exp(-((x-.006)/.005)**2)*sq
+        # 肩掛け：裾の折り返しと縫い目、肩の継ぎ目、肩の上の小さな擦れ。斑は作らず、線と細かな差で布に見せる
+        S0,T0=p.s,p.t; rn=nv(P,.05,1.2,17); g_=lambda x,w_:np.exp(-(x/w_)**2); bd=hd*sm(.031,.028,T0); col=col*(1-.20*bd)[:,None]; gr2=hd*(g_(T0-.031,.0024)+np.minimum(1,g_(np.abs(S0-.25)+.004*0,.0030)+g_(np.abs(S0-.75),.0030))*(T0<.27)*(T0>.031)); st2=hd*(g_(T0-.0245,.0016)*(np.mod(S0/.013,1)>.42)+(g_(np.abs(S0-.25)-.0075,.0015)+g_(np.abs(S0-.75)-.0075,.0015))*(np.mod(T0/.013,1)>.42)*(T0<.27)*(T0>.034))
+        col=mix(col,f3(.018,.010,.008),np.clip(gr2,0,1)*.70); col=mix(col,f3(.190,.150,.105),np.clip(st2,0,1)*.70); col=mix(col,f3(.185,.125,.095),hd*sm(.007,.001,T0+.002*rn)*.55); hh=hh-.0012*np.clip(gr2,0,1)+.0006*np.clip(st2,0,1)+.0006*bd
+        col=col*(1+.085*np.clip(p.fin,-1.8,1.8)+.075*np.clip(p.gr,-1.8,1.8))[:,None]; col=mix(col,f3(.175,.112,.086),sm(.55,1.5,.8*p.fin+.6*p.gr)*sm(.35,.9,p.n[:,1])*.30)
         tl=np.exp(-((pz-.35)/.05)**2)*sm(-.3,.8,p.mid); col=mix(col,f3(.24,.215,.185),tl*.10*(1-p.cav))
     return col,rough,0*rough,hh,1-.2*p.cav
 def wool(p):

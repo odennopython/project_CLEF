@@ -44,13 +44,19 @@ ny=1/np.sqrt(1+sl*sl); twi=np.log(A*4/(sl+.03)); conc=(gaussian_filter(h,2.)-h)+
 wet0=np.array([.30,.58,.36,.16,.60,.34])[rg]                                                # 地方の雨と霧
 W=wet0+.42*S(4.6,9.5,twi)-.10+.16*np.clip(conc/1.2,-1,1)+.16*S(.0,.5,fill-h)-.22*S(.25,.9,sl)+.22*np.exp(-hy/1.8)*S(-.4,.3,h-low); W+=.10*(noise(1/46,3)-.5); W=np.clip(gaussian_filter(W,.6),0,1)
 # ---- 塩：潮のかかる高さ・しぶき・世界を覆う塩・葬られていない人。湧き水と、誰も死ななかった窪みだけ薄い
-S1=1/(1+np.exp(np.clip((h-high-1.5)/1.4,-40,40))); base=np.array([.50,.34,.40,.44,.40,.34])[rg]*np.exp(-hy/420)+.10*(noise(1/120,5)-.5)+.08*(noise(1/34,6)-.5); salt=np.maximum(base,S1)+.34*sp*(1-S1)
+face0=np.clip((-gx*SUN[0]+SUN[1]-gz*SUN[2])*ny/.62,0,1); S1=1/(1+np.exp(np.clip((h-high-1.5)/1.4,-40,40))); rw=reg[...,:6]/np.maximum(reg[...,:6].sum(-1,keepdims=True),1e-6)
+#      白塩 葦 王都 炉浜 裂け目 霜。地面の白い殻は .42〜.74 で広がる（terrain.js）：白塩だけが、丘の上まで一面に白い。ほかの土地の殻は、潮と、葬られていない人のまわりだけ
+B0=(rw*np.array([.79,.28,.35,.44,.35,.33],np.float32)).sum(-1); wh=np.clip((B0-.42)/.37,0,1)*(rg==0)   # wh＝白塩らしさ
+base=B0*np.exp(-hy/np.where(rg==0,900,420))-wh*(.11*S(.5,1.5,conc)+.24*S(.66,.90,W)+.10*S(.25,.05,face0))+.10*(noise(1/120,5)-.5)+.08*(noise(1/34,6)-.5); salt=np.maximum(base,S1)+np.where(rg==0,.10,.34)*sp*(1-S1)
+if '--salt' in sys.argv and sys.argv[sys.argv.index('--salt')+1]=='mae':   # 逃げ道：便1の時の数（docs/28 §8）
+    base=np.array([.50,.34,.40,.44,.40,.34])[rg]*np.exp(-hy/420)+.10*(noise(1/120,5)-.5)+.08*(noise(1/34,6)-.5); salt=np.maximum(base,S1)+.34*sp*(1-S1); OLD=1
+else: OLD=0
 dead=np.zeros_like(h); homes=[]
 for s in I['sites']:
     for f in s.get('foes',[]): homes.append((s['x']+f.get('x',0),s['z']+f.get('z',0),1.6 if str(f.get('k','')).startswith('boss') else 1.))
 for x,z,k in homes:
     R=7*k; i,j=int((x+H)/4),int((z+H)/4); r=int(3*R/4)+1; a,b,c,d=max(0,j-r),min(N,j+r+1),max(0,i-r),min(N,i+r+1); dead[a:b,c:d]=np.maximum(dead[a:b,c:d],k*np.exp(-((X[a:b,c:d]-x)**2+(Zz[a:b,c:d]-z)**2)/(2*R*R)))
-salt+=.17*dead
+salt+=np.where((rg==0)&(OLD==0),.06,.17)*dead; salt=np.where((rg==0)&(h>high+1.5)&(OLD==0),np.minimum(salt,.82),salt)   # 白塩の陸は .82 で止める。それより上では、枯れた草の株も立たない
 land=h>high+.6; dd=distance_transform_edt(~(dead>.25))*4; q=S(.5,.95,W)*(ny>.86)*land*(dd>26)*(salt<.75)*(.6+.4*noise(1/80,9)); pick=[]; Q_=q.copy()    # 窪み：水が集まり、近くに誰も居ない所を、互いに離して選ぶ
 for _ in range(260):
     k=int(Q_.argmax()); 
@@ -159,7 +165,7 @@ for a in PC: s_=max(.001,float(np.abs(a[:,:3]).max())); r_=np.zeros(len(a),[('p'
 # ---- 書き出す：eco.bin＝1281² を 水・塩・土・人・日・風 の順に6枚（各 0〜255＝0〜1、deflate-raw。32段に丸めて小さくする）。perch.bin＝部品の上がり目
 def put(n,b): z=zlib.compressobj(9,zlib.DEFLATED,-15); d=z.compress(b)+z.flush(); open(f'{OUT}/.{n}','wb').write(d); os.replace(f'{OUT}/.{n}',f'{OUT}/{n}'); log(n,len(b),'→',len(d))
 put('eco.bin',b''.join(v.tobytes() for v in ch+c8)); pk+=b'\0'*(-len(pk)%4); head=json.dumps(dict(v=3,over=OVER,perch=[[k,len(a)] for k,a in zip(names,PC)]),separators=(',',':')).encode(); head+=b' '*(-len(head)%4); put('perch.bin',np.uint32(len(head)).tobytes()+head+pk)
-on=(h>high+.3); log('陸の中央値','　'.join(f'{n} {np.median(v[on]):.2f}' for n,v in(('水',W),('塩',salt),('土',D),('日',sun),('風',wind),('人',hum))),'塩<.3 の割合 %.3f'%(salt[on]<.3).mean())
+on=(h>high+.3); hi_=h>high+4; log('土地ごとの塩（高い所の中央値・白い殻の割合）','　'.join(f'{n} {np.median(salt[(rg==i)&hi_]):.2f} {100*np.clip((salt[(rg==i)&hi_]-.42)/.32,0,1).mean():.0f}%' for i,n in enumerate(('白塩','葦','王都','炉浜','裂け目','霜')) if ((rg==i)&hi_).any())); log('陸の中央値','　'.join(f'{n} {np.median(v[on]):.2f}' for n,v in(('水',W),('塩',salt),('土',D),('日',sun),('風',wind),('人',hum))),'塩<.3 の割合 %.3f'%(salt[on]<.3).mean())
 if ARG('--view'):
     from PIL import Image,ImageDraw; f=np.clip((-gx*.7-gz*.7)*.6+.62,.25,1.); t=[]
     for n,v,c in(('水 W',W,(40,120,255)),('塩 S',salt,(255,250,240)),('土 D',D,(150,95,40)),('日 L',sun,(255,190,60)),('風 F',wind,(120,230,220)),('人 H',hum,(255,80,60))):

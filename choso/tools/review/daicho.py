@@ -30,13 +30,14 @@ s=op(); sn=[d for d in s if d['重']=='S']; r+=f"**いまの判定：{'公開し
 r+='**この採点で測っていない事**：カルテの画では、敵は仕事を続けたまま襲って来ない（同じ画を撮るため）。**敵の手応え・戦いの難しさ・操作の感じは、この点に入っていない。**潮は引いた後（-0.55）だけで、満ち潮は別枠で見て、欠点だけを台帳に載せる。\n\n'
 r+='## 区間\n| 区間 | '+' | '.join(f'便{b} 平均' for b in B)+' | 一番低い印 | S | A | B | 判定 |\n|---|'+'---|'*len(B)+'---|---|---|---|---|\n'
 for z,n in NM.items():
-    d=S[now]['採点'].get(z,{}).get('点',{}); mn=min([x for x in d.values() if x is not None],default=None); k=op(z); r+=f"| [{z} {n}]({z}.md) | "+' | '.join(f1(av(S[b]['採点'][z]['点'])) if z in S[b]['採点'] else '—' for b in B)+f" | {'—' if mn is None else str(mn)+'：'+'・'.join(c+' '+Q[int(c[1:])] for c in d if d[c]==mn)} | {sum(x['重']=='S' for x in k)} | {sum(x['重']=='A' for x in k)} | {sum(x['重']=='B' for x in k)} | {'合格' if d and ok(d) and not any(x['重']=='S' for x in k) else '不合格'} |\n"
+    d=S[now]['採点'].get(z,{}).get('点',{}); mn=min([x for x in d.values() if x is not None],default=None); k=op(z); r+=f"| [{z} {n}]({z}.md) | "+' | '.join(f1(av(S[b]['採点'][z]['点'])) if z in S[b]['採点'] else '—' for b in B)+f" | {'—' if mn is None else str(mn)+'：'+'・'.join(c+' '+Q[int(c[1:])] for c in d if d[c]==mn)} | {sum(x['重']=='S' for x in k)} | {sum(x['重']=='A' for x in k)} | {sum(x['重']=='B' for x in k)} | {'今回は撮れず' if not d else '合格' if ok(d) and not any(x['重']=='S' for x in k) else '不合格'} |\n"
 r+='\n## S の欠陥\n'+('\n'.join(f"- {d['番']} {d['区間']} {d['所']}：{d['文']}（{d['画']}）" for d in sn) or '- 無し')+'\n\n'
 if any(W.values()):
     r+='## 世界\n30地点の採点は [sekai.md](sekai.md)。\n\n| 地方 | '+' | '.join(f'便{b} C11 平均' for b in B if W[b])+' |\n|---|'+'---|'*sum(1 for b in B if W[b])+'\n'
     X=L('derarenai.json') or {}; bad=lambda b:set(X.get(str(b),[])); rows=[*dict(shio='白潟',ashi='葦の森',oto='王都',kuro='黒砂',sake='裂け目',shimo='霜の嶺',山='山の6点').items(),('','全部')]
     for k,n in rows:
-        g=lambda b,ok:[q['点'] for i,q in W[b]['採点'].items() if i.startswith(k) and not(ok and i in bad(b))]; f=lambda v:f1(sum(v)/len(v)) if v else '—'; r+=f'| {n} | '+' | '.join(f"{f(g(b,0))}"+(f"（行ける所だけ {f(g(b,1))}、{len(g(b,1))}点）" if str(b) in X else '（出入りは未確認）') for b in B if W[b])+' |\n'
+        g=lambda b,ok:[q['点'] for i,q in W[b]['採点'].items() if i.startswith(k) and not(ok and i in bad(b))]; f=lambda v:f1(sum(v)/len(v)) if v else '—'; r+=f'| {n} | '+' | '.join(f"{f(g(b,0))}"+(f'（{len(g(b,0))}点）' if g(b,0) else '')+(f"（行ける所だけ {f(g(b,1))}、{len(g(b,1))}点）" if str(b) in X else '') for b in B if W[b])+' |\n'
+    c=[b for b in B if W[b]]; same=[i for i in W[c[0]]['採点'] if all(i in W[b]['採点'] for b in c)]; r+=f'| **全部の便で撮れた同じ{len(same)}点** | '+' | '.join(f"**{f1(sum(W[b]['採点'][i]['点'] for i in same)/len(same)) if same else '—'}**" for b in c)+' |\n\n便どうしを比べる時は、最後の行だけを見る（ほかの行は、撮れた点が便で違う）。'+('' if all(str(b) in X for b in c) else '出入りできる所かどうかは、まだ確かめていない。') +'\n'
     wl=[b for b in B if W[b]][-1]; o='# 世界の30地点\n\nでたらめに選んで固定した所。地方ごとに4点と、山から6点。C11 は「ここから20秒以内に、何をしに行くか言えるか」（1＝何も無い、3＝一つ、5＝三つ言えて迷う）。\n\n| 地点 | '+' | '.join(f'便{b} C11' for b in B if W[b])+' | 根拠（最新） |\n|---|'+'---|'*sum(1 for b in B if W[b])+'---|\n'
     for v in V['世界']: i=v['id']; o+=f"| {i}{' ※出入りできない' if i in bad(wl) else ''} ({v['w'][0]:.0f}, {v['w'][1]:.0f}) | "+' | '.join(str(W[b]['採点'].get(i,{}).get('点','—')) for b in B if W[b])+f" | {W[wl]['採点'].get(i,{}).get('根拠','採点していない')} |\n"
     o+='\n'

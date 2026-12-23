@@ -124,7 +124,7 @@ def moeru(S):
 def sorin(S):
     S.need(S.depth(0,0)>.3 and S.depth(0,0)<4,'水が合わない'); B=S.turn(['pagoda_stub','tile_roof_sunk']); d=S.depth(0,0); S.put(B,0,0,a=S.R(0,6),s=1.35 if B=='pagoda_stub' else 1.1,must=1,wet=1,tol=3,rz=S.R(-.08,.08)); S.put('lantern_string',4.6,1.2,a=.7,wet=1,tol=2); S.light(4.6,1.2,2.4,r=9)
     for u,v in S.ring(3,5.2): S.depth(u,v)>.1 and S.put('lily_pads',u,v,a=S.R(0,6),y=S.depth(u,v)-.05,wet=1)
-    S.put('coffin_raft',-5.4,-2.4,a=S.R(0,6),y=max(.05,d-.15),wet=1); S.put('reed_green',3.6,-4.4,wet=1); S.put('reed_green',-3,5.2,wet=1); S.put('bell_swamp',-3.6,3.4,a=.7,wet=1,tol=2)
+    S.put('coffin_raft',-5.4,-2.4,a=S.R(0,6),y=max(.05,min(.3,d-.15)),wet=1); S.put('reed_green',3.6,-4.4,wet=1); S.put('reed_green',-3,5.2,wet=1); S.put('bell_swamp',-3.6,3.4,a=.7,wet=1,tol=2)
     S.foe(S.turn(['diver','eelbell','monk']),3,3,wet=1,role='屋根の周りを巡る'); S.foe(S.turn(['eelbell','leechrope','diver']),-3,-3.6,wet=1,role='筏の影の下'); S.life('drip',0,0,y=4)
     S.gift(1.8,-2.2,[('濡れない経','水から出すと、読める字が一つずつ減る'),('潜り僧の息継ぎ札','「七つ数えて戻れ。八つ目は仏の数」')],('相輪の納め物','沈み寺の賽銭','僧の托鉢袋'),280)
 @scene('蓮灯の淵', r=13, slope=(0,14), h=(.35,40), water=(0,5), deep=1,

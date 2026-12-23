@@ -29,11 +29,6 @@ def _(S):
     S.add('basalt',-1.5,-7.4,S.j(.6),1.1,keep=1); S.life('steam',0,0,s=1.1,h=6); S.life('smoke',0,0,s=.8,h=15); S.light(0,0,.6,10,(1,.4,.12)); S.life('spark',0,0,y=1.); S.add('crane_frame',4.6,-2.4,.4,1.6,keep=1); S.add('lantern_post',-4.8,5.4,.4); S.light(-4.8,5.4,2.9,10); S.litter(['crate_smashed','cloth_burnt','plank_single','bones'],1,6,4,5)
     S.job('loot',2.6,6,.4,role='吹き落とされた荷を漁る'); S.foe('emberbird',3.6,-5,2.,role='湯気の縁を舞う') if S.yes(.5) else S.job('watch',-4.4,4.2,0,who='spear',role='噴く間を数える')
     S.item(5.2,2.8,130,'吹き上げられた包み','六つ数えて、七つ目で手を放す。')
-@scene('k_yagi',K,'火口の壁に、塩を求めて山羊が集まる。山羊飼いは足場の選び方を習い、最後の一歩だけ間違えた','落とされずに登る','山羊飼いの笛',11,(.5,1.4),'down',('steep',))
-def _(S):
-    S.shelf(4); S.add('salt_blocks',-.4,-1.6,.3,1.2,keep=1); S.add('salt_loaves',1.4,-1.9); S.add('bones',2.2,.6); S.add('tsue',1.4,1.4); S.add('boulder_d',-2.8,-.6,.4,1.1); S.add('mooring_post',2.8,-1.2,0,2.4); S.life('flag',2.8,-1.2,y=3.7,w=.6,h=1.7,c=[.55,.52,.44]); S.life('crow',0,-1,n=3,r=2); S.add('campfire',-2.6,1.6); S.life('fire',-2.6,1.6,s=.6); S.life('smoke',-2.6,1.6,s=1.,h=20); S.light(-2.6,1.6,1.,12,(1,.45,.14)); S.add('bedroll',-3.6,.6,.8); S.add('windbreak_camp',-.6,-2.6,0,.8,flat=1.4)
-    S.foe('cindergoat',-1.4,1.,0,role='塩を舐める。寄る者を縁へ押す'); S.foe('cindergoat',2,2,.6,role='見張りの雄') if S.yes(.5) else None
-    S.item(1.8,.9,160,'山羊飼いの笛','吹くと、上の棚から石が一つ落ちる。')
 @scene('k_kaneba',K,'鋳損ねた鐘の捨て場。どれも、鳴らすと違う人の名に聞こえる','吊り鐘を鳴らして誘い、背を襲う','鐘の内側の銘',14,(0,.3))
 def _(S):
     S.add('bell_swamp',0,0,S.j(1),1.2,keep=1); S.add('bell_split',4.4,1.8,.8,1.1); S.add('bell_swamp',-4.6,1.4,2.2,.85); S.add('bell_split',-1.8,-4.4,2.6,.8); S.litter(['rubble_small','nomi','greyrock_4','chain_line'],0,2,5,6); S.add('lantern_post',2.4,-3.2,.4); S.light(2.4,-3.2,2.9,9); S.add('bell_gate',-6.4,-4,.8,1.3); S.mech('chime',-6.4,-4,r=1.6)
@@ -88,13 +83,6 @@ def _(S):
     S.add('ladder_lean',3.4,-6,.2,1.,flat=2); S.add('mooring_post',-3,-10.4,0,2.4); S.life('flag',-3,-10.4,y=3.7,w=.7,h=1.9,c=[.16,.15,.15]); S.litter(['boulder_e','bones','boulder_d','helmet','cart'],0,7,4,7)
     S.pour('boulder',[(-3.6,-8.4),(-2.6,-1),(-1,8)],(-5.,-9.8),3.); S.job('cairn',-.6,-8.8,0,perch=1,role='縁から石を落とす'); S.job('cairn',2.2,-9.4,0,perch=1,role='縁から石を落とす') if S.yes(.5) else None; S.job('loot',1.6,8.4,.4,role='落ちた者を漁る')
     S.item(.8,-11.6,170,'落とし賃の袋','銭は全部、少しずつ曲がっている。')
-@scene('k_shotai',K,'荷車を並べて一夜を越そうとした隊商。火の粉が一つ、油の荷へ落ちた','焼け跡を漁る者を襲う','焼け残りの帳面',16,(0,.26))
-def _(S):
-    n=S.ch(2,3)
-    for i in range(n): S.add('cart',-5+i*5.2,-1.6+S.j(1.2),.9+S.j(.6),1.,rz=S.j(.14),keep=i==0)
-    S.litter(['cloth_burnt','barrel_burst','crate_smashed','plank_single','moufu_2'],0,0,6.5,9); S.add('bone_beast',5.4,4.4,.8,1.2); S.add('bones',-4.8,3.6); S.add('hearth_pot',.8,3.8); S.life('smoke',-5,-1.6,s=.9,h=19); S.life('ash',0,0,box=[14,4,10]); S.life('crow',2,2,n=5,fly=1,R=8,up=10)
-    S.job('loot',-3.8,1.2,3.3,role='焼け跡を漁る'); S.job('loot',2.2,1.4,2.8,role='焼け跡を漁る'); S.job('watch',5.6,6.8,0,who='spear',role='漁る者の見張り') if S.yes(.6) else S.foe('hound',4,6.4,3,role='骨をくわえる')
-    S.item(-1.4,-4,150,'焼け残りの帳面','油の値だけ、二度書き直してある。')
 @scene('k_tsuna',K,'高い岩の荷置き場から、浜へ荷を下ろした綱。縄番は、落ちた仲間の名を縄ごとに憶えている','綱で滑り降りる','下の荷の銀',19,(.18,.62),'down')
 def _(S):
     a,b=S.h(0,-13),S.h(0,15); S.need(a-b>5,'段差が足りない'); S.mech('zip',0,-13,p=[(0,-13,round(a-S.y0+.5,1)),(0,15,round(b-S.y0+1.4,1))]); S.add('basalt',-5.4,-15,.4,.9,flat=.8); S.add('chain_post',2.6,-13.6,.6,1.); S.add('mooring_post',2,-10.8,0,2.4); S.life('flag',2,-10.8,y=3.7,w=.6,h=1.9,c=[.45,.24,.08]); S.litter(['crates','barrels','rope_coil','crate_trays','kago'],2.8,16.6,2.6,5); S.add('crate_smashed',-2,9,.5)

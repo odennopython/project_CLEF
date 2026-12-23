@@ -26,6 +26,7 @@ def scene(id,reg,story,verb,gain,r=13,sl=(0,.45),face='path',likes=(),**o):
             t=T(s,face,id); t.reg=reg; t.mid=mid; t.back=back; t.need(all(math.hypot(s.x-a,s.z-b)>q+6+r*.7 for a,b,q in HASHI),'吊り橋の口'); D=t.dan(reg,r); fn(t); D and t.dan_fuchi(*D); t.prize(); L=getattr(t,'span',None); L and t.need(all(abs(t.h(0,k*(L[0]/2+1))-L[1])<.4 for k in(-1,1)),'橋の台を後の整地が崩した')
             if mid: t.trail(reg,mid*.8)
             else: t.close(reg)
+            import okhata; W=s.W; okhata.tatenaosu(s.B,s.L,lambda b:b['Y'],lambda b,v:b.update(Y=float(v)),lambda x,z:float(W.H(s.x+x,s.z+z)))
         F.scene(id,r=r,lure=LURE[id],story=story,do=verb,gain=gain,**k)(run); return fn
     return w
 HASHI=[(q['x'],q['z'],q.get('r',24)) for f in glob.glob(R_+'/design/regions/*_hashi_ume.json') for q in json.load(open(f)).get('sites',[])]   # 山の班の吊り橋。両端 6m は空ける
@@ -92,6 +93,7 @@ class T:
         if 'to' in o: o['x2'],o['z2']=t.rel(*o.pop('to'))
         if 'pts' in o: o['pts']=[t.rel(*q) for q in o['pts']]
         if 'a' in o: o['a']=t.a(o['a'])
+        if k=='smoke': h=o.get('h',9); o['s']=round(max(o.get('s',.7),h/9),2)      # 煙の玉は16個。高さの1/9 より細いと玉が離れて、近く（130m以内）で見えない（便2の画で確かめた）
         if k=='flag':   # 旗には必ず竿を立てる（宙に浮いた布にしない）。逆光で真っ赤に光るので、色は沈める
             c=o.get('c',[.4,.35,.28]); g=sum(c)/3; o['c']=[round((g+(q-g)*.5)*.62,3) for q in c]; y,hh=o.get('y',4.),o.get('h',1.6); x,z=t.s.w(t.u(u),v); x-=t.s.x; z-=t.s.z
             t.s.B[:]=[b for b in t.s.B if not(b['m']=='mooring_post' and math.hypot(b['x']-x,b['z']-z)<.5)]
@@ -113,7 +115,9 @@ class T:
         s=t.s; W=s.W; sol=getattr(F,'body',lambda k:k)
         near={sol(k) for x,z,k in W.F if math.hypot(x-s.x,z-s.z)<120}; mine={sol(q['k']) for q in s.F_}; t.need(not(mine-near-{'soldier'}) or len(near|mine)<=3,'主役の体が枠に入らない')   # 主役を別の体に替えて話を壊さない
         R=max([math.hypot(q['x'],q['z']) for q in s.B] or [6]); R=min(max(R*.9,7.5),15)
-        if s.slope<=27 and t.back: getattr(t,'b_'+reg)((s.n*5+s.i*3)%8,R,t.r.uniform)
+        low=t.takasa()<(2.8 if reg=='oto' else 5.5); k=(s.n*5+s.i*3)%8      # 頭の低い場面だけ、背に高い物を立てる（増やし過ぎると、どこも目当てだらけになる）
+        if low: k=dict(oto=(3,4,8,9),kuro=(1,8,9,1))[reg][(s.n+s.i)%4]
+        if s.slope<=27 and (t.back or low): getattr(t,'b_'+reg)(k,R,t.r.uniform)
         t.trail(reg,R)
     def trail(t,reg,R):
         """次の目当てへ：落とした物・足跡の先に、小さな塚か灯"""
@@ -145,6 +149,8 @@ class T:
         elif k==4: t.at(t.ch('tree_a','tree_b'),c,R+1,sc=U(.85,1.15)); t.at('stump_a',c+.4,R,sc=1.2); t.at('roots_a',c-.35,R,sc=1.1); t.at('log_b',c+.8,R-1,1.2); t.at('mossrock_4',c-.7,R+.6)
         elif k==5: t.line(['v_ishi_1','v_ishi_1_b'],c,R,4,3.,skip=.05); t.at('v_step_18',c+.05,R-1.1,0); t.line('v_ishi_1_s',c,R+3.2,3,4.,skip=.2); t.at('stump_b',c-.5,R+2)      # 二枚の段と石段
         elif k==6: t.line(['fence_wattle','fence_wattle','fence_drift'],c,R,5,2.4,skip=.15,sc=(1,1.15),turn=.2); t.at('gate_garden',c+.75,R-1,.4); t.at('hay',c-.4,R-1.4,sc=1.6); t.at('peat_stack',c+.3,R+1.4)
+        elif k==8: t.at('pier_broken',c,R+1,U(-.4,.4),U(.85,1.1)); t.at('column_fallen',c+.6,R+.4,.7,.6); t.at('rubble_small',c-.3,R-.6,sc=1.2); t.at('slab_a',c+.25,R-1.2)      # 水道の折れた橋脚
+        elif k==9: t.at('pine_dead',c,R+1,U(-3,3),U(.5,.62)); t.at('stump_a',c-.4,R,sc=1.1); t.at('tree_b',c+.6,R+1.4,U(-3,3),.7); t.at('log_b',c+.3,R-1,1.1,.6)
         else: t.at('boulder_a',c,R+1,sc=U(1.7,2.5)); t.at('boulder_c',c+.45,R,sc=U(1.2,1.8)); t.at('mossrock_1',c-.4,R,sc=1.4); t.at('boulder_d',c+.75,R-.6,sc=1.2); t.at('branch_1',c-.1,R-1.4)
     def b_kuro(t,k,R,U):
         c=U(-.4,.4)
@@ -155,6 +161,8 @@ class T:
         elif k==4: t.s.ground('mound',*t.loc(t.s.x+math.sin(t.s.a+PI+c)*(R+4),t.s.z+math.cos(t.s.a+PI+c)*(R+4)),3.4,-1.5); [t.at('soil_mound',c+(i-1.5)*.42,R+U(-.4,1),U(-3,3),U(1.1,1.7)) for i in range(4)]; t.at('ladder_lean',c,R+1.6,PI); t.at('shovel',c-.3,R-1)      # 試し掘りの穴
         elif k==5: t.line(['stakes_row','stakes_row','fence_drift'],c,R,5,2.4,turn=-.2,skip=.12); t.at('rope_reel',c+.8,R-1,.4); t.at('barrel_burst',c-.7,R-.6,.4)
         elif k==6: t.line('shorerock_a',c,R+1,4,3.7,turn=.2,sc=(.8,1.3),skip=.05); t.at('driftwood_a',c+.5,R-1.4); t.at('boulder_b',c-.7,R,sc=1.4)
+        elif k==8: t.at('pine_dead',c,R+1,U(-3,3),U(.5,.62)); t.at('slag',c+.5,R,U(-3,3),.6); t.at('stump_b',c-.4,R); t.at('cloth_burnt',c+.15,R-1.4)     # 熱で立ち枯れた木
+        elif k==9: t.at('gantry',c,R+1.4,PI/2,.95); t.at('handcart_tipped',c+.4,R-.8,.8); t.at('rope_tangle',c-.3,R-.6); t.at('slag',c-.75,R+.6,1.,.6)     # 滓を落とした架台
         else: t.line(['rubble_wall','wall_dry_end','rubble_wall'],c,R,4,2.4,sc=(1.1,1.4),skip=.08); t.at('stub',c+.75,R+.6,sc=.9); t.at('crucible',c-.75,R+1.6,2.,.7); t.at('greyrock_2',c+.2,R-1.2)      # 小さな炉跡
     def dan(t,reg,r):
         """王都の平らな所：場面ごと、低い段（1.1・2.1・3.3m）の上へ載せる。どこも段の上か下かになり、縁の石積みが眺めを切る"""
@@ -181,6 +189,7 @@ class T:
         t.kaidan(-t.mir*st[0]*R/(R+1),st[1]*R/(R+1),-t.mir*g,t.y0,max(1,round(h)),1.)
     def kaidan(t,u,v,a,top,n,sc=1.3):
         """石段を n 枚、縁 (u,v) から外 a の向きへ下ろす。top は縁の高さ（世界の高さ）。一枚の上がり 1.0・奥行 1.7（sc 倍）"""
+        for q in range(1,n+1): e_=(q*1.7-.4)*sc; t.need(t.h(u+math.sin(a)*e_,v+math.cos(a)*e_)>top-q*sc-1.6,'石段の下が崖')
         d=n*1.7*sc; t.need(t.h(u+math.sin(a)*d,v+math.cos(a)*d)>top-n*sc-1.8,'石段の下が崖')
         for q in range(n):   # 段の下にも土を盛る（横から見て宙に浮かない）
             d=(.85+q*1.7)*sc; x,z=u+math.sin(a)*d,v+math.cos(a)*d; y=top-(q+1)*sc-.12
@@ -193,6 +202,17 @@ class T:
         """梃子・くさびで転がす／流す（game の mech/burst.js pour）。P は上から下へ。drop m 以上の下りが無い土地では置かず、偽を返す"""
         if t.h(*P[0][:2])-t.h(*P[-1][:2])<drop: return False
         t.s.pour(payload,[(t.u(q[0]),q[1]) for q in P],(t.u(lever[0]),lever[1]),**kw); return True
+    def takasa(t):
+        """置いた物のうち、痩せていない物の一番高い頭（場面の芯の地面から）"""
+        s=t.s; g=s.W.H(s.x,s.z); return max([b['Y']+s.W.size.get(b['m'],[1,1,1])[1]*b.get('s',1)-g for b in s.B if min(s.W.size.get(b['m'],[1,1,1])[0],s.W.size.get(b['m'],[1,1,1])[2])*b.get('s',1)>=.9 and not b['m'].startswith(('v_ishi','v_step'))] or [0])
+    def mieru(t,d=45.,eye=2.4):
+        """まわり16方向の d m 先から、場面の頭（高さの6割）が地形に隠れずに見える割合"""
+        s=t.s; W=s.W; y=W.H(s.x,s.z)+max(t.takasa(),2.)*.6; n=0; k=0
+        for i in range(16):
+            a=i*PI/8; x,z=s.x+math.sin(a)*d,s.z+math.cos(a)*d
+            if max(abs(x),abs(z))>2540: continue
+            e=W.H(x,z)+eye; k+=1; n+=all(W.H(s.x+(x-s.x)*u,s.z+(z-s.z)*u)<y+(e-y)*u+.1 for u in(.15,.25,.35,.45,.55,.65,.75,.85,.94))
+        return n/max(k,1)
     # ---- 部品の「立てる面」（kit の plat）の上へ置く。場面が左右に入れ替わっても、面から外れない
     def on(t,m,i=0,dx=0.,dz=0.):
         s=t.s; b=next((q for q in reversed(s.B) if q['m']==m),None); t.need(b is not None,'載せる部品が無い '+m); p=KIT[m]['plat'][i]; c,q,k=math.cos(b.get('a',0)),math.sin(b.get('a',0)),b.get('s',1)
