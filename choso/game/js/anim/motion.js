@@ -27,7 +27,7 @@ export function motion(f, o = {}) {
   const stand = new Map(), standP = (key, p) => { let s = stand.get(key); if (!s || s.ref !== p) { s = { ref: p, p: fromK(p, newPose()) }; stand.set(key, s); } return s.p; };
   const REST = pose(ZERO, { yaw: -.20, tw: .10, ln: .035, hy: -.022, R: [-.26, -.47, .12], B: [.10, -.70, .70], L: [.27, -.475, .05], fL: [.12, 0, .11, 0], fR: [-.15, 0, -.13, 0] });
   // 速さに応じた四つの歩きの重み
-  const wts = v => { const w = [0, 0, 0, 0], a = CYCF.map(n => clipOf(n).v); if (v <= a[0]) w[0] = 1; else if (v >= a[3]) w[3] = 1; else for (let i = 0; i < 3; i++) if (v >= a[i] && v <= a[i + 1]) { let u = (v - a[i]) / (a[i + 1] - a[i]); if (i === 1) u = ss(.15, .85, u); w[i] = 1 - u; w[i + 1] = u; } return w; };
+  const wts = v => { const w = [0, 0, 0, 0], a = [1.3, 2.2, 4.0, 5.9]; /* 小走り（4.2m/s）は小走りの動作だけ、走り（6.1m/s）は走りの動作だけで見せる */ if (v <= a[0]) w[0] = 1; else if (v >= a[3]) w[3] = 1; else for (let i = 0; i < 3; i++) if (v >= a[i] && v <= a[i + 1]) { let u = (v - a[i]) / (a[i + 1] - a[i]); if (i === 1) u = ss(.15, .85, u); w[i] = 1 - u; w[i + 1] = u; } return w; };
   const cyc = { f: 1, v: 1, dir: 0, tw: 0, lat: 0 }; // 今の混ぜた周期：回数/秒、元の速さ、向き、腰のひねり
   function cycle(sp, th, ph, out) { // th：体の正面から見た進む向き（左が正）
     const a = Math.abs(th), slow = 1 - ss(1.0, 1.9, sp); let wF, wS, wB; // 正面・横・後ろ

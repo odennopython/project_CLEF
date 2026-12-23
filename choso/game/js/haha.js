@@ -12,7 +12,7 @@ const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), UP = v(0
 export const ID = 'mura_haha', WHO_ = 'mura_ido', TETHER = 7.6; // 綱の届く所まで
 
 // ---- 綱：重さのある点の列。張れば真っ直ぐ、弛めば地面へ落ちる。描くのは一度 ----
-class Rope {
+export class Rope {
   constructor(scene, n, r = .0125) { this.n = n; this.p = Array.from({ length: n }, () => v()); this.o = this.p.map(q => q.clone()); const g = new THREE.CylinderGeometry(r, r, 1, 6, 1), m = new THREE.MeshStandardMaterial({ color: 0x7d6a48, roughness: .96 }); this.m = new THREE.InstancedMesh(g, m, n - 1); this.m.castShadow = true; this.m.receiveShadow = true; this.m.frustumCulled = false; scene.add(this.m); this.s = scene; this.on = 0; }
   lay(a, b) { this.p.forEach((q, i) => { q.lerpVectors(a, b, i / (this.n - 1)); this.o[i].copy(q); }); this.on = 1; }
   // a, b：両端（null なら自由）。L：長さ
