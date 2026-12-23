@@ -1569,14 +1569,12 @@
      "value": 0,
      "unit": "件"
     },
-    "formula": "繰り返し受けられる依頼の数",
-    "inputs": [
-     "quests"
-    ],
+    "formula": "repeatable の筋の数",
+    "inputs": [],
     "needs_fields": [
-     "quests[].repeatable"
+     "design/quests.json"
     ],
-    "if_absent": "0件とみなす",
+    "if_absent": "未測定（不合格にしない）",
     "rationale": "買い切りで滞在時間を売り物にしないので、置く理由が無い"
    },
    "applies_to": [
@@ -1672,7 +1670,7 @@
      "regions"
     ],
     "needs_fields": [
-     "regions[].rules（例：wind_heat, thin_ice）"
+     "regions[].rules"
     ],
     "if_absent": "未測定（不合格にしない）",
     "rationale": "一つだと飾りになりやすく、二つあれば組み合わせが生まれる。自作の値"
@@ -1731,7 +1729,7 @@
      "heightmap",
      "regions"
     ],
-    "rationale": "12は『少人数で手作りできる下限』として置いた自作の値（全土で約210箇所）。面のどこでも40秒ごとに何かを置くなら約35/km²（170m格子、全土で約600箇所）要る。下限と理想の差は、道沿いに寄せて埋める"
+    "rationale": "12は『少人数で手作りできる下限』として置いた自作の値（全土で約190箇所）。面のどこでも40秒ごとに何かを置くなら約35/km²（170m格子、全土で約540箇所）要る。下限と理想の差は、道沿いに寄せて埋める"
    },
    "applies_to": [
     "region"
@@ -1783,7 +1781,7 @@
      "value": 1.0,
      "unit": "倍"
     },
-    "formula": "（level4以上の地域の拠点密度）÷（level2以下の地域の拠点密度）。legacy/dungeon だけで数えた比も出し、小さい方を採る",
+    "formula": "（最終段階の地域の拠点密度）÷（level2以下の地域の拠点密度）。legacy/dungeon だけで数えた比も出し、小さい方を採る",
     "inputs": [
      "regions.level",
      "sites",
@@ -1834,14 +1832,14 @@
      "value": 1200,
      "unit": "分"
     },
-    "formula": "required の拠点の est_min の合計＋それらを順に結ぶ道のり÷4.25m/s",
+    "formula": "required の拠点の時間（est_min、無ければ kind ごとの見込み）の合計＋required の拠点を段階順に結ぶ直線×1.35÷4.25m/s",
     "inputs": [
-     "sites",
-     "roads"
+     "sites.kind",
+     "sites.x",
+     "sites.z"
     ],
     "needs_fields": [
-     "sites[].required",
-     "sites[].est_min"
+     "sites[].required"
     ],
     "if_absent": "未測定（不合格にしない）",
     "rationale": "必須20時間以内という自作の目標。あわせて『○個集めると開く門』は0とする"
@@ -1953,14 +1951,10 @@
      "value": 0,
      "unit": "箇所"
     },
-    "formula": "着くと地図に未発見の場所の印が出る拠点の数",
+    "formula": "reveals が書かれた拠点の数（docs/10 の形式に無い欄なので、普通は0）",
     "inputs": [
      "sites"
     ],
-    "needs_fields": [
-     "sites[].reveals"
-    ],
-    "if_absent": "0箇所とみなす",
     "rationale": "一箇所でも置くと、それを探すのが最適解だと学ばれる"
    },
    "applies_to": [
@@ -2006,7 +2000,7 @@
      "value": 2,
      "unit": "種類"
     },
-    "formula": "必須の拠点ごとの clues の種類（見える・聞く・拾う）の数。最小値",
+    "formula": "required の拠点ごとの clues の type（見える・聞く・拾う）のうち書かれている種類の数。最小値",
     "inputs": [
      "sites"
     ],
@@ -2154,22 +2148,18 @@
    "counter": "強さの芯（回復・武器の鍛え）は必要数より三割多く置き、見落としても足りるようにする。隠すのは『別の遊び方』と物語。取り返せない変化の前には必ず世界の中で予告する",
    "check": {
     "type": "auto",
-    "metric": "core_surplus_ratio",
+    "metric": "core_hidden_share",
     "threshold": {
-     "op": ">=",
-     "value": 1.3,
-     "unit": "倍"
+     "op": "<=",
+     "value": 0.25,
+     "unit": "割合"
     },
-    "formula": "kind が secret でない拠点に置いた flask・鍛えの品の数 ÷ 最後のボスまでに想定する必要数（core_need）",
+    "formula": "flask・weapon・charm の道具のうち、kind が secret の拠点に置いたものの割合",
     "inputs": [
      "sites.kind",
      "sites.items.kind"
     ],
-    "needs_fields": [
-     "world.core_need"
-    ],
-    "if_absent": "未測定（不合格にしない）",
-    "rationale": "四つに一つ見落としても足りる量、という自作の値"
+    "rationale": "四つに一つまでなら、秘密を全部見落としても芯が足りる、という自作の値"
    },
    "applies_to": [
     "world",
@@ -2202,23 +2192,19 @@
    "counter": "地図は潮の高低で二枚。重なる場所は層を切り替えられる。いま居る層だけ濃く描く",
    "check": {
     "type": "auto",
-    "metric": "layer_overlap_unlabelled",
+    "metric": "stack_layers_max",
     "threshold": {
-     "op": "==",
-     "value": 0,
-     "unit": "組"
+     "op": "<=",
+     "value": 3,
+     "unit": "層"
     },
-    "formula": "水平30m以内・高低差12m以上の拠点（または ground）の組で、layer が未設定か同じもの",
+    "formula": "拠点の部品の歩ける面と地面のうち、高さが3m以上離れて真上に重なるものの数。迷宮（legacy/dungeon）は3層まで、野は2層まで（野は1を足して比べる）",
     "inputs": [
-     "sites.x",
-     "sites.z",
-     "sites.ground"
+     "sites.build",
+     "kit.plat",
+     "heightmap"
     ],
-    "needs_fields": [
-     "sites[].layer"
-    ],
-    "if_absent": "該当する組をすべて挙げる",
-    "rationale": "重なりは売り物なので禁じず、札の付け忘れだけを禁じる。野の層は2枚まで（docs/12）"
+    "rationale": "docs/12 の LP-05 に合わせた。地図は一層ずつ切り替えて描く前提"
    },
    "applies_to": [
     "ui",
@@ -2361,14 +2347,10 @@
      "value": 24,
      "unit": "個"
     },
-    "formula": "一組の集め物（items.set）の数の最大。素材の種類数も12以下",
+    "formula": "echo・flask を除き、同じ name を持つ道具の数の最大値。素材の種類数も12以下",
     "inputs": [
-     "sites.items"
+     "sites.items.name"
     ],
-    "needs_fields": [
-     "sites[].items[].set"
-    ],
-    "if_absent": "0個とみなす",
     "rationale": "6地域に4つずつ、という自作の上限"
    },
    "applies_to": [
@@ -2468,17 +2450,12 @@
      "value": 500,
      "unit": "m"
     },
-    "formula": "飛べる鐘どうしの最小の道のり。加えて一地域3箇所以下",
+    "formula": "飛べる鐘どうしの最小の歩ける道のり。bell.warp が false の鐘は休むだけとみなして除く。加えて一地域3箇所以下",
     "inputs": [
      "sites.bell",
-     "roads",
-     "paths"
+     "heightmap"
     ],
-    "needs_fields": [
-     "sites[].bell.warp"
-    ],
-    "if_absent": "全部の鐘を飛べる鐘とみなす",
-    "rationale": "小走りで約2分。短い遊びでも戻れて、道が消えない間を取った自作の値"
+    "rationale": "小走りで約2分。短い遊びでも戻れて、道が消えない間を取った自作の値。今の game.js は訪れた鐘すべてへ飛べる"
    },
    "applies_to": [
     "world"
@@ -2584,14 +2561,12 @@
      "value": 0,
      "unit": "件"
     },
-    "formula": "必須の道順で同じ拠点に再訪し、その間に tide も after も変わらないもの",
+    "formula": "必須の筋で同じ拠点に再訪し、tide も after も steps.changed も無いもの",
     "inputs": [
-     "quests",
      "sites.tide"
     ],
     "needs_fields": [
-     "quests[].steps",
-     "sites[].after"
+     "design/quests.json"
     ],
     "if_absent": "未測定（不合格にしない）",
     "rationale": "再訪はこの作品の武器なので禁じない。変わらない再訪だけを禁じる"
@@ -2638,11 +2613,11 @@
      "value": 15,
      "unit": "秒"
     },
-    "formula": "ボスのいる拠点から最寄りの鐘（または開いた近道の先の鐘）までの歩ける道のり÷4.25m/s。最大値",
+    "formula": "最寄りの鐘からボスの間の縁までの歩ける道のり÷4.25m/s。最大値",
     "inputs": [
      "sites.foes.k",
+     "sites.arena",
      "sites.bell",
-     "sites.gates",
      "heightmap"
     ],
     "rationale": "docs/12 の『鐘から主まで15秒以内・必須の敵0』に合わせた。15秒＝約64m"
@@ -2736,14 +2711,10 @@
      "value": 0,
      "unit": "箇所"
     },
-    "formula": "遊び手に合わせて強さが変わる拠点の数",
+    "formula": "scale が書かれた拠点の数（docs/10 の形式に無い欄なので、普通は0）",
     "inputs": [
      "sites"
     ],
-    "needs_fields": [
-     "sites[].scale"
-    ],
-    "if_absent": "0箇所とみなす",
     "rationale": "設計の柱。例外を作らない"
    },
    "applies_to": [
@@ -2845,13 +2816,12 @@
      "value": 1.35,
      "unit": "倍"
     },
-    "formula": "各 level について、それ以下の地域の任意の power を全部取った時の（攻撃力×体力）÷必須だけの値。最大値",
+    "formula": "各 level までの weapon・charm・flask を全部取った時の（体力×攻撃×杯）÷ required の拠点の分だけの値。伸びは game.js、素の強化は1段階につき各3回と仮定",
     "inputs": [
      "sites.items",
-     "regions.level"
+     "sites.level"
     ],
     "needs_fields": [
-     "sites[].items[].power",
      "sites[].required"
     ],
     "if_absent": "未測定（不合格にしない）",
@@ -2901,8 +2871,7 @@
      "sites.level"
     ],
     "needs_fields": [
-     "foe_stats[k].hit",
-     "regions[].expected_hp"
+     "design/foes.json の hit"
     ],
     "if_absent": "未測定（不合格にしない）",
     "rationale": "二撃では死なない（3発以上耐える、docs/12）。指での操作は避け損ないが増える前提"
@@ -3093,12 +3062,10 @@
      "value": 1.0,
      "unit": "割合"
     },
-    "formula": "人物の筋の各段のうち、次の場所を指す手掛かりが一つ以上あるものの割合",
-    "inputs": [
-     "quests"
-    ],
+    "formula": "人物の筋の各段のうち、次の場所を指す clue があるものの割合（最後の段を除く）",
+    "inputs": [],
     "needs_fields": [
-     "quests[].steps[].clue"
+     "design/quests.json"
     ],
     "if_absent": "未測定（不合格にしない）",
     "rationale": "手掛かりゼロの段を一つも許さない。難しさは読み方で付ける"
@@ -3147,7 +3114,7 @@
      "value": 1.0,
      "unit": "割合"
     },
-    "formula": "legacy・boss・bell の拠点のうち、終えた後の姿（after）が書かれているものの割合。時間で敵が湧き直す拠点は0",
+    "formula": "legacy・boss の拠点のうち、終えた後の姿（after）が書かれているものの割合",
     "inputs": [
      "sites.kind"
     ],
@@ -3303,13 +3270,13 @@
      "value": 2.0,
      "unit": "倍"
     },
-    "formula": "ボスの場の半径 ÷ ボスの背丈（潮や足場で埋まる分は引く）。最小値。短辺24m以上も満たす",
+    "formula": "ボスの間の短い方の半幅 ÷ ボスの背丈。最小値。短辺24m以上も満たす",
     "inputs": [
-     "sites.r",
+     "sites.arena",
      "sites.foes.k"
     ],
     "needs_fields": [
-     "foe_stats[k].height"
+     "design/foes.json の height"
     ],
     "if_absent": "未測定（不合格にしない）",
     "rationale": "縦の画角50度なら、全身を2割の余白で収めるのに背丈の約1.3倍の距離が要る。逃げ場を足して2倍とした自作の計算"
@@ -3597,17 +3564,12 @@
      "value": 8,
      "unit": "分"
     },
-    "formula": "道のり上で隣り合う鐘の間の、歩行時間＋途中の拠点の見込み時間（est_min が無ければ 小1分・中3分・大は中の鐘で割る）。最大値",
+    "formula": "世界の道の上で隣り合う鐘の間の、歩行時間＋途中の拠点の見込み時間（kind ごと。est_min があれば優先）。最大値",
     "inputs": [
      "sites.bell",
      "sites.kind",
-     "roads",
-     "paths"
+     "roads"
     ],
-    "needs_fields": [
-     "sites[].est_min"
-    ],
-    "if_absent": "既定の時間を使う",
     "rationale": "スマホ上位作品の一回の長さ（8〜9分、検索要約）に収まるように置いた自作の値。鐘を増やしすぎると近道が死ぬので、鐘以外の区切り（扉・力）でもよい"
    },
    "applies_to": [
