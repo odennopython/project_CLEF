@@ -9,7 +9,7 @@ import { THREE } from './engine.js';
 import { MF, STF } from './moves_foes.js';
 import { POSE, WELL_ST } from './moves_life.js';
 import { keep } from './mure.js';
-import { crust, landed } from './kara.js';
+import { crust, landed, recoil, stagger } from './kara.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), UP = v(0, 1, 0), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), Q4 = THREE.Quaternion;
 export const ID = 'mura_haha', WHO_ = 'mura_ido', TETHER = 7.6; // 綱の届く所まで
 
@@ -89,11 +89,11 @@ export function install(E) {
   // ---- 母の頭 ----
   const looking = f => f.cn === 'hh_ring' || f.cn === 'hh_ring2';
   function ai(f, dt, ctx) {
-    const { T, P, near, wrap, angTo, inW } = ctx; let c = f.c; if (!D || D.f !== f) return false; f.hush = 0; landed(f, P, /^hh_ring/); const out = Math.hypot(f.pos.x - D.x, f.pos.z - D.z);
+    const { T, P, near, wrap, angTo, inW } = ctx; let c = f.c; if (!D || D.f !== f) return false; f.hush = 0; recoil(f, ctx); landed(f, P, /^hh_ring/); const out = Math.hypot(f.pos.x - D.x, f.pos.z - D.z);
     if (f.cn === 'hw_haul' && f.t > c.run && !f.fl.rn) { f.fl.rn = 1; D.due.push({ t: T + .75, f: () => { if (!f.dead && !f.aggro) { ring(ctx, .8); plunge(ctx); } } }); }
     if (f.aggro && (f.back || Math.hypot(P.pos.x - D.x, P.pos.z - D.z) > TETHER + 7)) { f.back = 0; f.aggro = 0; f.sus = 0; f.home_ = 1; f.J.step = null; } if (!f.aggro) { if (f.fin) { f.fin = 0; f.st = POSE.haha; } return false; } if (!f.fin) { f.fin = 1; f.st = WELL_ST; f.hang.dn = 0; f.hang.tilt = 0; if (f.J.full) { f.J.full = 0; puddle(ctx, f.pos.clone(), 1.2, 4, 200); } }
     if ((!f.ph2 || !f.bare && f.cn !== 'hh_crack' && !c?.open) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('hh_crack'); c = f.c; }
-    if (f.cn === 'hh_crack') { if (f.t > c.back2 && !f.fl.b2) { f.fl.b2 = 1; for (const n of [3, 4, 2]) crack(f, ctx, n, P.pos); } if (f.t > c.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.bare = 1; know(ctx); f.vo *= 1.06; tell(f, ctx, 'breath/gasp', 0); f.br = 2.0; f.dmg = 1; } }
+    if (f.cn === 'hh_crack') { if (f.t > c.back2 && !f.fl.b2) { f.fl.b2 = 1; for (const n of [3, 4, 2]) crack(f, ctx, n, P.pos); } if (f.t > c.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.bare = 1; know(ctx); f.vo *= 1.06; tell(f, ctx, 'breath/gasp', 0); f.br = 2.0; } }
     if (looking(f)) { // 滑車が鳴った。体ごと井戸の口へ
       f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 8, dt); if (f.t > c.rung && !f.fl.r) { f.fl.r = 1; ring(ctx); } if (f.t > .16 && !f.fl.dn) { f.fl.dn = 1; play(ctx, 'work/bucket', f.sling?.at.clone() ?? f.pos.clone(), { dB: 0 }); }
       if (f.bare && inW(f.t, c.look)) f.hush = 1; if (P.crit === f && P.cn === 'crit' && f.t > c.look[1] - .1) f.t = c.look[1] - .1; if (P.crit === f && P.cn === 'crit') f.hush = f.bare ? 1 : 0; }
@@ -109,11 +109,11 @@ export function install(E) {
 
   FOES[ID] = { ready: () => FOES.resident.ready() && E.HAVE.has('haha'), load: () => Promise.all([FOES.resident.load(), E.HAVE.has('haha') ? 0 : E.loadChar('haha').then(() => E.HAVE.add('haha'))]), state: 'candidate',
     make(ctx, d) {
-      E.C = ctx; const f = FOES.resident.make(ctx, { ...d, mesh: 'haha', job: { ...(d.job ?? { at: [0, 0, 0] }), k: 'well' } }); f.kind = ID; f.who = d.who ?? { id: WHO_, see: '水を汲むもの', who: '井戸の母', name: '〔仮〕' }; f.hp = f.max = Math.round(f.max / 72 * 1100); f.pz = f.poise = 100; f.echo = Math.round(f.echo / 38 * 300); f.tough = 1; f.mass = 1.2; f.r = .34; f.tr = 4.6; f.lost0 = 0; f.clips = { hurt: 'hh_hurt', stag: 'hh_stag', die: 'hh_die' }; const J = f.J; if (d.job?.well) { const s = d.site ?? { x: 0, z: 0 }; J.well = [d.job.well[0] + s.x, d.job.well[1] + s.z, ...d.job.well.slice(2)]; } J.met = ctx.WHO?.st(f.who.id) === 1; J.plan = plan; J.stand = POSE.haha; f.st = POSE.haha; J.it = plan(f, J);
+      E.C = ctx; const f = FOES.resident.make(ctx, { ...d, mesh: 'haha', job: { ...(d.job ?? { at: [0, 0, 0] }), k: 'well' } }); f.kind = ID; f.who = d.who ?? { id: WHO_, see: '水を汲むもの', who: '井戸の母', name: '〔仮〕' }; f.hp = f.max = Math.round(f.max / 72 * 1100); f.pz = f.poise = 100; f.echo = Math.round(f.echo / 38 * 300); f.tough = 1; f.mass = 1.2; f.dmg *= 1.5; f.r = .34; f.tr = 4.6; f.lost0 = 0; f.clips = { hurt: 'hh_hurt', stag: 'hh_stag', die: 'hh_die' }; const J = f.J; if (d.job?.well) { const s = d.site ?? { x: 0, z: 0 }; J.well = [d.job.well[0] + s.x, d.job.well[1] + s.z, ...d.job.well.slice(2)]; } J.met = ctx.WHO?.st(f.who.id) === 1; J.plan = plan; J.stand = POSE.haha; f.st = POSE.haha; J.it = plan(f, J);
       well(ctx, f, J); f.shell = new Set([1, 2, 3, 4]); if (J.met) { for (const n of [3, 4]) { f.body.part?.('crust_' + n, false); f.shell.delete(n); } } const tl = f.body.tool?.('oke'); if (tl) { f.hang.m.geometry = tl.geo; f.hang.m.material = tl.mat; if (f.hang.water) f.hang.water.position.y = -.29; } f.sling = sling(f, ctx);
       const h0 = f.onHit; f.onHit = h => { const r = keep(f, crust(f, h0(h), ctx, /^hh_ring/.test(f.cn))), k = (f.hp - (r?.dm ?? h.dm)) / f.max; if (k > 0) { f.body.part?.('hibi', false); const L = [3, 4].filter(n => f.shell.has(n)); if (L.length && k < [.70, .85][L.length - 1]) { const at = h.at ?? ctx.P.pos, F = FACE(f), sd = (at.x - f.pos.x) * F.z - (at.z - f.pos.z) * F.x; crack(f, ctx, L.length === 1 ? L[0] : sd > 0 ? 4 : 3, ctx.P.pos); } } return r; };
       const pl = f.play; f.play = (c, b) => { if (c === 's_wall') { f.sling.stuck = f.sling.at.clone(); f.comb = ['hh_ring2']; return pl('hh_snag', b); } if (f.laid && (c === 's_die' || c === 'b_die' || c === f.clips.die)) { pl(c, b); f.face = Math.atan2(D.x - f.pos.x, D.z - f.pos.z); return pl('hh_lay', b); } if (c === 'hh_ring' && ctx.WHO?.st('mura_chichi') > 1) c = 'hh_ring2'; return pl(c, b); }; // 父が葬られ、十三本目の綱が掛かった後は、もっと長く待つ
-      const ds = f.dispose; f.dispose = () => { ds(); f.sling?.a.dispose(); if (D?.f === f) close(); }; f.per = ai; return f;
+      stagger(f, ctx); const ds = f.dispose; f.dispose = () => { ds(); f.sling?.a.dispose(); if (D?.f === f) close(); }; f.per = ai; return f;
     },
     ai: (f, dt, ctx) => { if (!ai(f, dt, ctx)) FOES.resident.ai(f, dt, ctx); } };
   return { update, clear: close, get well() { return D; }, ring };

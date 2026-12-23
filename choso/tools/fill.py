@@ -190,7 +190,7 @@ class Scene:
         elif y is None and not rx and not rz and S_[1]<=2.6 and L_>=2 and L_>W_*2.1 and m not in UPRIGHT:      # 横たわる長い物は、地面の傾きに寝かせる（片端を浮かせない）
             f=lambda t: s.W.H(x+math.sin(s.a+a+(PI/2 if S_[0]>S_[2] else 0))*t,z+math.cos(s.a+a+(PI/2 if S_[0]>S_[2] else 0))*t); h1,h0=f(L_*.42),f(-L_*.42); k_=math.atan((h1-h0)/(L_*.84))
             if abs(k_)<.7: g=min(f(t)-math.tan(k_)*t for t in(-L_*.42,-L_*.2,0,L_*.2,L_*.42)); rx,rz=(0.,k_) if S_[0]>S_[2] else (-k_,0.)
-        q=dict(m=m,x=round(x-s.x,2),z=round(z-s.z,2),a=round((s.a+a)%(2*PI),3)); q.update({'s':round(sc,2)} if sc!=1 else {}); q['Y']=(g if y is None else s.W.H(x,z)+y)-sink; q.update({'rx':round(rx,3)} if rx else {}); q.update({'rz':round(rz,3)} if rz else {}); q.update(kw); s.B.append(q); r=max(S_[0],S_[2])*sc*.5
+        q=dict(m=m,x=round(x-s.x,2),z=round(z-s.z,2),a=round((s.a+a)%(2*PI),3)); q.update({'s':round(sc,2)} if sc!=1 else {}); q['Y']=(g if y is None else s.W.H(x,z)+y)-sink; q.update({'rx':round(rx,3)} if rx else {}); q.update({'rz':round(rz,3)} if rz else {}); q.update(kw); s.B.append(q); must and s.__dict__.setdefault('nu',[]).append(m); r=max(S_[0],S_[2])*sc*.5
         if m in s.W.col and y is None:
             if m in TREE: s.foot.append((x,z,TREE[m]*sc))      # 木は幹だけ。枝の下には物も敵も置ける
             elif r<4.5: s.foot.append((x,z,r*.8))
@@ -292,7 +292,7 @@ class Scene:
         k=set(near)|{body(q['k']) for q in s.F_}
         if s.F_ and (len(k)>max(3,len(set(near))) ): raise Fail('敵の体が枠を超える')
     def out(s):
-        y0=s.W.H(s.x,s.z); Y=lambda L:[dict({k:v for k,v in q.items() if k!='Y'},**({'y':round(q['Y']-y0,2)} if 'Y' in q else {})) for q in L]; R=max([math.hypot(q['x'],q['z']) for q in s.B+s.F_] or [10]); o=dict(id=s.id,kind='fill',sc=s.k['name'],x=round(s.x,1),z=round(s.z,1),r=int(min(30,max(10,R+2))) if s.B else 4,level=s.lv,build=Y(s.B),foes=Y(s.F_),items=Y(s.I)); o.update({k:v for k,v in(('life',s.L),('lights',s.Lt),('mech',s.Me),('wind',s.Wi)) if v}); return o
+        y0=s.W.H(s.x,s.z); Y=lambda L:[dict({k:v for k,v in q.items() if k!='Y'},**({'y':round(q['Y']-y0,2)} if 'Y' in q else {})) for q in L]; R=max([math.hypot(q['x'],q['z']) for q in s.B+s.F_] or [10]); o=dict(id=s.id,kind='fill',sc=s.k['name'],x=round(s.x,1),z=round(s.z,1),r=int(min(30,max(10,R+2))) if s.B else 4,level=s.lv,build=Y(s.B),foes=Y(s.F_),items=Y(s.I)); o.update({'nushi':sorted(set(s.__dict__['nu']))} if s.__dict__.get('nu') else {}); o.update({k:v for k,v in(('life',s.L),('lights',s.Lt),('mech',s.Me),('wind',s.Wi)) if v}); return o
 def earth(h,q,j0,i0,path=None):
     """整地を一つ当てる。pack_world も同じ式を使う（道は動かさない）"""
     J,I=np.mgrid[j0:j0+h.shape[0],i0:i0+h.shape[1]]; d=np.hypot(I*2-2560-q['x'],J*2-2560-q['z']); t=np.clip((d-q['r'])/q['e'],0,1) if q['k']=='flat' else np.clip(d/(q['r']+q['e']*.5),0,1); w=1-t*t*(3-2*t)
@@ -301,6 +301,16 @@ def earth(h,q,j0,i0,path=None):
 def tsugi():
     """build/world_tsugi.npz を書く：元の地面（world.npz か、山の班の world_yama.npz）に、全部の *_ume.json の整地を当てた物。始まりの島は1cmも動かさない"""
     w=dict(np.load(base())); import uneri; reg=unpack(ROOT+'/game/assets/world/region.bin').reshape(8,641,641)[:6].argmax(0); low=np.kron(w['low'],np.ones((4,4))); low=np.pad(low,((0,max(0,N-low.shape[0])),(0,max(0,N-low.shape[1]))),'edge')[:N,:N]; h=uneri.apply(w['h'].astype(np.float64),w['path'].astype(np.float32),np.kron(reg,np.ones((4,4),np.uint8))[2:N+2,2:N+2],low,ROOT); n=ground_all(h,w['path'].astype(np.float32)); sl=np.s_[(1700+2560)//2:(2260+2560)//2+1,(-1340+2560)//2:(-1000+2560)//2+1]; h[sl]=w['h'][sl]; w['h']=h.astype(w['h'].dtype); f=ROOT+'/build/world_tsugi'; np.savez_compressed(f+'_t.npz',**w); os.replace(f+'_t.npz',f+'.npz'); print('整地',n,'か所　動いた所',int((np.abs(h-np.load(base())['h'])>.05).sum())*4,'m2 →',f+'.npz')
+def nushi(root=ROOT):
+    """主役の検査：場面の芯の部品（must=1 で置いた物。nushi に書いてある）が、書き出した場面に残っているか。一つでも欠ければ止める（--all の最後と --tsugi の頭で必ず通る）"""
+    bad=[]; n=0
+    for f in sorted(glob.glob(root+'/design/regions/*_ume.json')):
+        for q in json.load(open(f)).get('sites',[]):
+            if not q.get('nushi'): continue
+            n+=1; m=[k for k in q['nushi'] if k not in {b['m'] for b in q.get('build') or []}]
+            if m: bad.append((q['id'],q.get('sc'),m))
+    print(f'主役の検査　調べた場面 {n}　主役の無い場面 {len(bad)}')
+    if bad: print('止めた：主役の無い場面がある',bad[:20]); sys.exit(4)
 def ground_all(h,path,root=ROOT):
     """*_ume.json の整地を、2m の地面へ全部当てる"""
     n=0
@@ -445,7 +455,9 @@ def measure(game):
     print('所　走って何も無い　走って敵なし　出会う数'); [print('%-5s %4.0f%% %4.0f%% %5.1f'%(n,(np.array(T[n])[:,0]==0).mean()*100,(np.array(T[n])[:,1]==0).mean()*100,np.array(T[n])[:,0].mean())) for n in NAMES+['山','全部'] if T[n]]
 if __name__=='__main__':
     A=sys.argv[1:]; g=lambda n,d=None:next((b for a,b in zip(A,A[1:]) if a==n),d); opt=dict(game=g('--game',ROOT+'/game'),max=float(g('--max',1)),seed=int(g('--seed',7)),gap=float(g('--gap',0)),only=g('--try'),out=g('--out'))
-    if '--tsugi' in A: tsugi(); sys.exit()
+    if '--nushi' in A: nushi(); sys.exit()
+    if '--tsugi' in A: nushi(); tsugi(); sys.exit()
     if '--measure' in A: measure(opt['game']); sys.exit()
     W,S=run(['kuro','oto','sake','shimo','ashi','shio'] if '--all' in A else [a for a in A if a in NAMES],opt)   # --all は六つの地方を一つの世界の上で順に置くので、境で重ならない
+    if '--all' in A: nushi()
     if g('--view'): import fill_view; fill_view.sheet(W,S,g('--view'),[int(q) for q in A[A.index('--view')+2:] if q.isdigit()])

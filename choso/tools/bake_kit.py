@@ -7031,6 +7031,7 @@ def _(m):
     for s in(-1,1):                                                                                                                                  # 道の壁石（立石）と、口の両脇
         for i,z in enumerate((5.15,4.15,3.15,2.15,1.25)): h=2.05+(.35 if i==0 else r.uniform(-.05,.05)); block(m,(s*(.93+r.uniform(-.03,.03)),h/2-.25,z),(.24,h/2+.25,.47),9921+i+(s>0)*20,ry=r.normal(0,.05),rz=s*r.uniform(-.02,.05),rd=.07,amp=.030,mat='stone',cell=.30,skip=((1,-1),))
         for i,z in enumerate((.35,-.75,-1.85)): block(m,(s*1.62,1.05,z),(.20,1.30,.54),9950+i+(s>0)*20,rd=.06,amp=.028,mat='stone',cell=.34,ry=r.normal(0,.03),skip=((1,-1),))
+        for z,h,w in((5.92,.62,.30),(6.52,.40,.27),(7.02,.22,.22)): block(m,(s*(.99+(z-5.9)*.10),h/2-.35,z),(w,h/2+.35,.31),9985+int(z*9)+(s>0)*20,ry=s*.10+r.normal(0,.05),rz=s*r.uniform(-.03,.05),rd=.08,amp=.035,mat='stone',cell=.30,skip=((1,-1),))   # 道の両脇の低い石：土の切り口を、薄い板に見せない
         block(m,(s*1.12,1.05,1.02),(.42,1.30,.20),9970+s,rd=.06,amp=.025,mat='stone',cell=.34,skip=((1,-1),))
     [block(m,(x,1.05,-2.28),(.52,1.30,.20),9980+int(x*2),rd=.06,amp=.028,mat='stone',cell=.34,skip=((1,-1),)) for x in(-1.0,.05,1.08)]
     for i,z in enumerate((4.85,3.6,2.35,1.2)): block(m,(r.uniform(-.05,.05),2.16+(.12 if i==0 else 0),z),(1.42 if i==0 else 1.25,.21 if i else .30,.60),9990+i,rz=(.04 if i==0 else r.normal(0,.01)),rd=.07,amp=.03,mat='stone',cell=.34)
@@ -7621,7 +7622,7 @@ def pack():
         for q in(n,):
             p=f'{CACHE}/{q}.npz'
             if not os.path.exists(p): continue
-            z=np.load(p); g=[[ALIAS.get(k_,k_),a_,c_] for k_,a_,c_ in json.loads(str(z['g']))]; z=hosei({k_:z[k_] for k_ in z.files},g); P_=z['P']; uv=None
+            z=np.load(p); g=[[ALIAS.get(k_,k_),a_,c_] for k_,a_,c_ in json.loads(str(z['g']))]; z=hosei({k_:z[k_] for k_ in z.files},g) if q.startswith('v_') else z; P_=z['P']; uv=None
             if len(P_)>65535: print('失敗：頂点が多すぎて入れられない',q,len(P_)); continue
             if 'U' in z:
                 uv=z['U'].astype(np.float64)/65535*(1 if 'T' in z else 8); vm=np.zeros(len(P_),int)

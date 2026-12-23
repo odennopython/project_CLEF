@@ -2,8 +2,17 @@
 //  殻のある間は、押し合いでは終わらない。技を避けて、気を取られた隙を斬るほど早く終わる（覚えるほど短くなる。体力で長くしない）
 import { THREE } from './engine.js';
 const v = () => new THREE.Vector3();
-/** 殻のある間の受け方：攻めている最中は塩の殻が刃を弾く（四割）。技を出し切って気を取られた隙（gap）と、膝を崩した時は深く入る。押し合いでは終わらず、隙を覚えるほど短くなる */
-export const crust = (f, r, ctx, gap) => { if (!r || f.bare || f.dead) return r; const k = ctx.P.cn === 'crit' ? CRUST.crit : gap || f.open || f.c?.open ? CRUST.gap : CRUST.hard; if (k < 1) { ctx.A.clang?.(.22); const p = f.body.wp('chest', v()); for (let i = 0; i < 7; i++) ctx.FX.add(p, { x: (Math.random() - .5) * 2.4, y: Math.random() * 1.8, z: (Math.random() - .5) * 2.4 }, [.62, .60, .55, .8], .008 + Math.random() * .014, .5, -7); } return { ...r, dm: r.dm * k }; };
+/** 殻のある間の受け方：攻めている最中は塩の殻が刃を弾く（四割）。技を出し切って気を取られた隙（gap）と、膝を崩した時は深く入る。押し合いでは終わらず、隙を覚えるほど短くなる
+ *  弾く：硬い音・火花・塩の欠片。血は出ず、剣が跳ね返って次の手が遅れる ／ 深い：鈍い音・多い血・体が大きくよろめく */
+export const crust = (f, r, ctx, gap) => {
+  if (!r || f.dead) return r; const P = ctx.P, crit = P.cn === 'crit', deep = gap || f.open || f.c?.open, at = r.at ?? f.body.wp('chest', v()); if (deep && !crit) { f.lur8 = ctx.T; const d = v().set(f.pos.x - P.pos.x, .2, f.pos.z - P.pos.z).normalize(); ctx.ichor?.(at, d, 22); ctx.A.play?.('v_soldier/hurt', { p: f.body.wp('head', v()), dB: 1, r: (f.vo ?? 1) * .9 }); }
+  if (f.bare) return r; const k = crit ? CRUST.crit : deep ? CRUST.gap : CRUST.hard; if (deep || crit) return { ...r, dm: r.dm * k };
+  ctx.FX.burst?.(at, 18, 6, [6, 3.6, 1.6, 1], .038, .42, { g: -12 }); ctx.A.play?.('impact/metal_hammer', { p: at.clone(), dB: 3, r: 1.45 }); ctx.A.play?.('world/salt_spike', { p: at.clone(), dB: -5, r: 1.35 }); for (let i = 0; i < 12; i++) ctx.FX.add(at, { x: (Math.random() - .5) * 3, y: Math.random() * 2.2, z: (Math.random() - .5) * 3 }, [.74, .72, .66, .9], .010 + Math.random() * .018, .6, -7); if (P.c?.hit && !P.c.heavy) f.rec8 = 1; return { ...r, dm: r.dm * k, ps: 0, blocked: 1 };
+};
+/** 毎コマ：弾かれた剣を跳ね返す（刃の判定が終わった次のコマに） */
+export const recoil = (f, ctx) => { if (!f.rec8) return; f.rec8 = 0; const P = ctx.P; if (P.c?.hit && !P.dead) P.play('wall'); };
+/** 深く入った時の、体のよろめき（技の動きに重ねる） */
+export const stagger = (f, ctx) => { const l0 = f.layer; f.layer = p => { l0?.(p); const u = (ctx.T - (f.lur8 ?? -9)) / .42; if (u >= 0 && u < 1) { const k = Math.sin(Math.pow(u, .55) * Math.PI); p[5] += .34 * k; p[1] -= .05 * k; p[4] += .30 * k; p[26] += .30 * k; } }; };
 export const CRUST = { hard: .4, gap: 1.6, crit: .6 };
 /** 当てた組では、気を取られない：この組の間に傷を負わせたら、隙の技（名が re に合う物）を組から外す */
 export function landed(f, P, re) { if (!f.c) { f.hp8 = P.hp; return; } if (P.hp > (f.hp8 ?? 0)) f.hp8 = P.hp; if (P.hp < f.hp8 - .5 && f.comb?.some(n => re.test(n))) f.comb = f.comb.filter(n => !re.test(n)); }

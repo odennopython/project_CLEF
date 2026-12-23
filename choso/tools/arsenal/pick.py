@@ -35,7 +35,7 @@ START={'shima_yagura_yumi':['w','ashibue'],'shima_oki_5':['w','kujirabashira'],'
  'shima_hitsu_shio':['st',1],'shima_mika_kago':['c','iwatsubame'],'shima_kujira_kizu':['hp',1],'shima_hondo_hoshi':['stone',2],'shima_okuriba_kugi':['st',1],'shima_cathedral_kutsu':['c','kujirasuji'],'shima_watari_ne':['stone',2],'shima_shiomachi_isha':['hp',1]}
 # 始めの島の高い所に足す品。peak：中心から半径 r の中で一番高い、立てる所。at：世界の x,z と高さ y（gear.js が読む）
 ADD=[
- {'site':'shima_west','id':'buki_iwa','kind':'weapon','gear':['w','ookaji'],'name':'大舵','at':[-1157.5,1975.9,26.0]},
+ {'site':'shima_west','id':'buki_iwa','kind':'weapon','gear':['w','ookaji'],'name':'大舵','at':[-1157.5,1975.9,26.0],'a':.15,'k':1.9},
  # 櫓の丘の頂（約20m）。ここから飛ぶと、ちょうど沖の荷の銛（約88m先）に届く
  {'site':'shima_yagura','id':'buki_oka','kind':'charm','gear':['c','hobari'],'name':'帆縫いの針','peak':[-1092,2078,38]},
  # 沖見の岩の天辺（約68m）。息を伸ばすか、棚で休みながらでないと届かない。綿毛の袋を取れば、そのまま飛び降りられる

@@ -9,7 +9,7 @@
 import { THREE } from './engine.js';
 import { MF } from './moves_foes.js';
 import { keep } from './mure.js';
-import { crust, landed } from './kara.js';
+import { crust, landed, recoil, stagger } from './kara.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), UP = v(0, 1, 0), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 export const ID = 'mura_chichi', REPLY = 4.2, GAP = .72, NAILS = 2; // 返事までの秒・返事の三つの間・頭の浮いた太い釘
 
@@ -24,7 +24,13 @@ export function install(E) {
     for (let i = 0; i < NAILS + 1; i++) { const m = mesh(E.G.nail, E.MT.prop); m.scale.setScalar(1.6); m.quaternion.setFromUnitVectors(UP, F); m.position.copy(D.p).addScaledVector(X, [-.34, .36, 0][i]).addScaledVector(UP, [.34, -.28, .06][i]).addScaledVector(F, -.045); ctx.R.scene.add(m); D.pegs.push(m); }
     const q = J.pile ?? [x - F.x * .52 + X.x * .62, z - F.z * .52 + X.z * .62]; D.pile = { x: q[0], z: q[1], n: 34, m: [] }; for (let i = 0; i < 34; i++) { const m = mesh(E.G.nail, E.MT.prop), r = .20 * Math.random() ** .8, t = rnd(0, 6.28); m.position.set(q[0] + Math.sin(t) * r, gy(q[0], q[1], y + .5) + .010 + .055 * Math.max(0, 1 - r / .17) * rnd(.3, 1), q[1] + Math.cos(t) * r); m.rotation.set(Math.PI / 2 + rnd(-.3, .3), 0, rnd(0, 6.28)); m.scale.setScalar(rnd(1.3, 1.7)); ctx.R.scene.add(m); D.pile.m.push(m); }
   }
-  function close() { if (!D) return; for (const m of [...D.pegs, ...D.pile.m, ...D.shells]) m.removeFromParent(); D = null; }
+  // 戸の向こうに、灯を持つ者が居る：床板が鳴る時、板の隙間が明るくなる（耳を向ける合図。どの向きからも見える）
+  function slits(ctx) { if (!D || D.sl) return; const g = new THREE.PlaneGeometry(1, 1), m = D.slm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }); D.sl = [[-.36, .030, 1.74, 0], [-.13, .018, 1.60, .05], [.10, .034, 1.76, 0], [.31, .016, 1.50, -.08], [0, .86, .026, -.92]].map(([x, w, h, y]) => { const o = new THREE.Mesh(g, m); o.scale.set(w, h, 1); o.position.copy(D.p).addScaledVector(D.X, x).addScaledVector(D.F, -.11); o.position.y = D.y + 1.0 + y; o.rotation.y = D.a + Math.PI; o.renderOrder = 9; ctx.R.scene.add(o); return o; });
+    // 灯は戸の下からも漏れて、父の足もとへ筋になって伸びる（父や遊び手が戸を隠しても、床で分かる）
+    const P = [], C = [], I = [], N = 7, put = (x0, x1, w0, w1, len, k) => { const b = P.length / 3; for (let i = 0; i <= N; i++) { const u = i / N, d = .13 + len * u, m = x0 + (x1 - x0) * u, w = w0 + (w1 - w0) * u, q = k * (1 - u) ** 1.7; for (const [e, z] of [[-1, 0], [-.55, 1], [.55, 1], [1, 0]]) { const x = D.p.x + D.X.x * (m + w * e) - D.F.x * d, y = D.p.z + D.X.z * (m + w * e) - D.F.z * d; const g0 = gy(x, y, D.y + .5); P.push(x, (Math.abs(g0 - D.y) < .5 ? g0 : D.y) + .022, y); C.push(q * z, q * z, q * z); } } for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = b + i * 4 + j; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } };
+    put(0, 0, .44, .62, .75, .16); put(-.36, -.62, .05, .12, 1.9, .15); put(-.13, -.22, .04, .09, 1.6, .10); put(.10, .18, .05, .12, 2.0, .16); put(.31, .55, .035, .08, 1.5, .09);
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I); const fm = D.flm = new THREE.MeshBasicMaterial({ color: 0, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), o = new THREE.Mesh(G, fm); o.renderOrder = 8; ctx.R.scene.add(o); D.sl.push(o); }
+  function close() { if (!D) return; for (const m of [...D.pegs, ...D.pile.m, ...D.shells, ...(D.sl ?? [])]) m.removeFromParent(); D.slm?.dispose(); if (D.flm) { D.sl.at(-1).geometry.dispose(); D.flm.dispose(); } D = null; }
   /** 戸が三つ鳴った。内側から、遅れて三つ返る */
   const answer = (T, late = REPLY, weak = 0) => { if (!D) return; D.due = [0, 1, 2].map(i => ({ t: T + late + i * GAP * (weak ? 1.45 : 1), i, weak })); };
   function scatter(ctx, from) { const q = D.pile; if (!q.n) return; q.n = 0; for (const m of q.m) { const d = v(m.position.x - from.x, 0, m.position.z - from.z).normalize(); drop(ctx, m, v(d.x * rnd(1.2, 3.6) + rnd(-.8, .8), rnd(.8, 2.4), d.z * rnd(1.2, 3.6) + rnd(-.8, .8)), { r: .006, snd: 'step/iron' }); } play(ctx, 'work/nail_pick', v(q.x, D.y, q.z), { dB: 6 }); play(ctx, 'step/iron', v(q.x, D.y, q.z), { dB: -4, r: 1.5 }); const f = D.f; if (!f.dead && !f.aggro && ctx.near(f, ctx.P) < 11) { f.sus = Math.max(f.sus, .75); f.seen = { x: q.x, z: q.z }; f.seenT = ctx.T; } }
@@ -41,7 +47,7 @@ export function install(E) {
   function faceUp(ctx, f, m, b) { const P = ctx.P, a = Math.atan2(P.pos.x - m.position.x, P.pos.z - m.position.z), X = v(Math.cos(a), 0, -Math.sin(a)); b.lie = new THREE.Quaternion().setFromAxisAngle(X, -.85).multiply(new THREE.Quaternion().setFromAxisAngle(UP, a - f.face - (f.buf[25] ?? 0))); m.face8 = 1; }
   // ---- 毎コマ（父が居なくても動く） ----
   function update(dt, ctx) {
-    if (!D) return; const { T, P } = ctx, f = D.f; D.t += dt;
+    if (!D) return; const { T, P } = ctx, f = D.f; D.t += dt; { const u = T - (D.lit ?? -9), on = !D.free && !f.dead && /^cj_ear/.test(f.cn) && f.t < (f.c?.open?.[1] ?? 0); if (on) slits(ctx); if (D.slm) { D.sk = Math.max(0, Math.min(1, (D.sk ?? 0) + (on ? dt / .14 : -dt / .22))); const k = D.sk * (.82 + .18 * Math.sin(T * 13) * Math.sin(T * 5.3)); /* 耳を離すと、灯も引く */ D.slm.color.setRGB(7.5 * k, 3.7 * k, 1.05 * k); D.flm.color.copy(D.slm.color); for (const o of D.sl) o.visible = k > .01; } if (on && u < .5 && Math.random() < dt * 40) ctx.FX.add(v().copy(D.p).addScaledVector(D.F, -.14).addScaledVector(D.X, rnd(-.4, .4)).setY(D.y + rnd(1.2, 2.0)), { x: -D.F.x * .3, y: -.3, z: -D.F.z * .3 }, [.55, .48, .36, .5], rnd(.02, .05), .8, -1.4); }
     // 葬られた：戸の釘が、上から順に抜け落ちる
     if (!D.free && ctx.WHO?.st(f.who.id) > 1) { D.free = 1; const L = [...D.pegs, ...(f.J?.pegs ?? [])].sort((a, b) => b.position.y - a.position.y); D.off = L.map((m, i) => ({ t: T + i * rnd(.05, .12), m })); play(ctx, 'world/door_wood', D.p.clone(), { dB: 3, r: .9 }); }
     if (D.off?.length) D.off = D.off.filter(o => { if (T < o.t) return true; if (o.m.parent) { drop(ctx, o.m, v(-D.F.x * rnd(.4, 1.1), rnd(.2, .7), -D.F.z * rnd(.4, 1.1)), { r: .008, snd: 'step/iron' }); D.shells.push(o.m); } return false; });
@@ -56,14 +62,14 @@ export function install(E) {
 
   // ---- 父の頭 ----
   function ai(f, dt, ctx) {
-    const { T, P, near, wrap, angTo } = ctx, J = f.J, c = f.c; if (!D || D.f !== f) return false; f.hush = 0; landed(f, P, /^cj_ear/);
+    const { T, P, near, wrap, angTo } = ctx, J = f.J; let c = f.c; if (!D || D.f !== f) return false; f.hush = 0; recoil(f, ctx); if (f.ear1) landed(f, P, /^cj_ear/); if (/^cj_ear/.test(f.cn)) f.ear1 = 1; else if (f.aggro && !f.bare) { f.t08 ??= T; if (!f.ear1 && T - f.t08 > 4.2 && (!c || !c.drag && f.t > (c.hit?.[1] ?? 9) + .1)) { f.comb = []; f.play('cj_ear'); f.ear1 = 1; c = f.c; } } /* 初めの一度は、当てても当てなくても六秒ほどで必ず耳を向ける（法則に気づく機会） */
     if (f.back || f.aggro && near(f, P) > 17) { f.back = 0; f.aggro = 0; f.sus = 0; f.home_ = 1; J.step = null; }
     if (!f.aggro) { if (f.fin) { f.fin = 0; f.st = J.K.stand; } return false; } // 仕事と、気づくまでは住人と同じ
     f.fin = 1; const dp = Math.hypot(P.pos.x - D.x, P.pos.z - D.z); f.atDoor = f.lockDoor || (dp < 1.6 && Math.abs(wrap(Math.atan2(P.pos.x - D.x, P.pos.z - D.z) - (D.a + Math.PI))) < 1.5) ? 1 : 0;
     if ((!f.ph2 || !f.bare && f.cn !== 'cj_crack' && !c?.open) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('cj_crack'); }
-    if (f.cn === 'cj_crack' && f.t > MF.cj_crack.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.bare = 1; ctx.WHO?.know(f.who.id); f.vo *= 1.08; tell(f, ctx, 'breath/gasp', 0); f.br = 2.1; f.dmg = 1; }
+    if (f.cn === 'cj_crack' && f.t > MF.cj_crack.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.bare = 1; ctx.WHO?.know(f.who.id); f.vo *= 1.08; tell(f, ctx, 'breath/gasp', 0); f.br = 2.1; }
     if (f.cn === 'cj_crack' && f.t > .35 && !f.fl.b2) { f.fl.b2 = 1; for (const n of [5, 4, 3, 2]) crack(f, ctx, n, P.pos); }
-    if (f.cn === 'cj_ear' || f.cn === 'cj_ear2') { f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 7, dt); if (!f.fl.a) { f.fl.a = 1; answer(T); f.mouth = Math.max(0, (f.mouth ?? 3) - 1); } const e = c.ear, hit = P.crit === f && P.cn === 'crit'; if (hit && f.t > e[1] - .1) f.t = e[1] - .1; if (f.bare && (hit || f.t > e[0] && f.t < e[1])) f.hush = 1; }
+    if (f.cn === 'cj_ear' || f.cn === 'cj_ear2') { f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 7, dt); { const x = D.x - D.F.x * .60 - f.pos.x, z = D.z - D.F.z * .60 - f.pos.z, l = Math.hypot(x, z); if (f.t > .10 && f.t < .62 && l > .06 && l < 3.2 && !D.free) { const q = Math.min(l, 4.6 * dt); ctx.W.move(f.pos, x / l * q, z / l * q, f.r * .6); } } /* 戸へ寄って、耳を押し当てる */ if (!f.fl.a) { f.fl.a = 1; D.lit = T; answer(T, REPLY + .45); play(ctx, 'work/plank_give', v().copy(D.p).setY(D.y + .3), { dB: 5, r: 1.25, ref: 7, max: 32, occ: 0 }); play(ctx, 'world/creak', v().copy(D.p).setY(D.y + .3), { dB: 1, r: 1.5, ref: 7, max: 32, occ: 0, delay: .12 }); /* 戸の内側で、床板が鳴る。父はその音に振り向く */ f.mouth = Math.max(0, (f.mouth ?? 3) - 1); } const e = c.ear, hit = P.crit === f && P.cn === 'crit'; if (hit && f.t > e[1] - .1) f.t = e[1] - .1; if (f.bare && (hit || f.t > e[0] && f.t < e[1])) f.hush = 1; }
     if (c?.drag && f.t < c.drag + .45 && f.t > c.hit[0] && f.hitSet.has(P) && !P.dead) { const a = Math.atan2(P.pos.x - D.x, P.pos.z - D.z) + .5 * f.or, s = 5.2 * dt; ctx.W.move(P.pos, Math.sin(a) * s, Math.cos(a) * s, P.r); }
     // 釘が尽きた：拾いに行く。山が散っていれば一度だけ手探りし、後は釘なしで打つ
     if ((f.mouth ?? 3) <= 0 && !f.c && !P.cl && (D.pile.n || !f.sought)) return forage(f, dt, ctx);
@@ -82,10 +88,10 @@ export function install(E) {
 
   FOES[ID] = { ready: () => FOES.resident.ready() && E.HAVE.has('chichi'), load: () => Promise.all([FOES.resident.load(), E.HAVE.has('chichi') ? 0 : E.loadChar('chichi').then(() => E.HAVE.add('chichi'))]), state: 'candidate',
     make(ctx, d) {
-      const f = FOES.resident.make(ctx, { ...d, mesh: 'chichi', job: { ...(d.job ?? { at: [0, REACH0, 0] }), k: 'hammer', per: 1 } }); f.kind = ID; f.who = d.who ?? { id: ID, see: '戸を打つもの', who: '漁師の父', name: '〔仮〕' }; f.hp = f.max = Math.round(f.max / 72 * 1300); f.pz = f.poise = 120; f.echo = Math.round(f.echo / 38 * 320); f.tough = 1; f.mass = 1.4; f.mouth = 3; const J = f.J; door(ctx, f, J); J.met = ctx.WHO?.st(ID) === 1; J.done = () => answer(ctx.T); J.empty = () => !D?.pile.n;
+      const f = FOES.resident.make(ctx, { ...d, mesh: 'chichi', job: { ...(d.job ?? { at: [0, REACH0, 0] }), k: 'hammer', per: 1 } }); f.kind = ID; f.who = d.who ?? { id: ID, see: '戸を打つもの', who: '漁師の父', name: '〔仮〕' }; f.hp = f.max = Math.round(f.max / 72 * 1300); f.pz = f.poise = 120; f.echo = Math.round(f.echo / 38 * 320); f.tough = 1; f.mass = 1.4; f.dmg *= 1.25; f.mouth = 3; const J = f.J; door(ctx, f, J); J.met = ctx.WHO?.st(ID) === 1; J.done = () => answer(ctx.T); J.empty = () => !D?.pile.n;
       f.shell = new Set([5, 4, 3, 2, 1]); if (J.met) { f.body.part?.('crust_1', false); f.shell.delete(1); } // 会い直した父は、顔の殻だけが無い
       const h0 = f.onHit; f.onHit = h => { if ((f.cn === 'cj_pick' && f.t < 1.3 || f.cn === 'jd_pick' && f.t < 1.4) && D) { scatter(ctx, ctx.P.pos); f.mouth = 0; f.comb = []; f.play('lr_hurt'); } const r = keep(f, crust(f, h0(h), ctx, /^cj_ear/.test(f.cn))), k = (f.hp - (r?.dm ?? h.dm)) / f.max, left = [5, 4, 3].filter(n => f.shell.has(n)); if (left.length && k < [.66, .77, .88][left.length - 1] && k > 0) { const at = h.at ?? ctx.P.pos; left.sort((a, b) => f.body.wp(AT[a], v()).distanceTo(at) - f.body.wp(AT[b], v()).distanceTo(at)); crack(f, ctx, left[0], ctx.P.pos); } return r; };
-      const pl = f.play; f.play = (c, b) => { if (c === 'cj_ear' && !D?.pile.n) c = 'cj_ear2'; if (f.laid && (c === 's_die' || c === 'b_die' || c === f.clips.die)) { pl(c, b); return pl('cj_lay', b); } return pl(c, b); }; const ds = f.dispose; f.dispose = () => { ds(); if (D?.f === f) close(); }; f.per = ai; return f;
+      const pl = f.play; f.play = (c, b) => { if (c === 'cj_ear' && !D?.pile.n) c = 'cj_ear2'; if (f.laid && (c === 's_die' || c === 'b_die' || c === f.clips.die)) { pl(c, b); return pl('cj_lay', b); } return pl(c, b); }; stagger(f, ctx); const ds = f.dispose; f.dispose = () => { ds(); if (D?.f === f) close(); }; f.per = ai; return f;
     },
     ai: (f, dt, ctx) => { if (!ai(f, dt, ctx)) FOES.resident.ai(f, dt, ctx); } };
   return { update, clear: close, get door() { return D; }, answer };

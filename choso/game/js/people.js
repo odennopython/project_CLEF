@@ -10,7 +10,7 @@ import { MF } from './moves_foes.js';
 import { HOLD } from './moves_life.js';
 import { Rope, along } from './haha.js';
 import { keep } from './mure.js';
-import { crust, landed } from './kara.js';
+import { crust, landed, recoil, stagger } from './kara.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), UP = v(0, 1, 0);
 export const PEOPLE = {
   mura_ami: { mesh: 'ami', job: 'net', id: 'mura_gyofu', see: '網を結ぶもの', who: '漁師の妻', hp: 560, pz: 64, echo: 210, shell: [3, 2], face: [1], hold: 'none', ph: { lo: .8, hi: 2.6, side: .7 } },
@@ -41,7 +41,7 @@ export function install(E) {
   const doorsOf = f => (f.def?.site ?? f.site)?.doors?.map(d => ({ x: f.def.site.x + d.x, z: f.def.site.z + d.z, a: d.a })) ?? [];
   // ---- 頭 ----
   function ai(f, dt, ctx) {
-    const { P, near, inW, T } = ctx, C = f.cfg; let c = f.c; f.hush = 0; landed(f, P, /^kn_fit$/); if (!f.aggro) { f.fin8 = 0; return FOES.resident.ai(f, dt, ctx); } if (!f.fin8) { f.fin8 = 1; f.st = HOLD[C.hold]; f.lost0 = 1; if (f.J) f.J.step = null; f.gaze = null; }
+    const { P, near, inW, T } = ctx, C = f.cfg; let c = f.c; f.hush = 0; recoil(f, ctx); landed(f, P, /^kn_fit$/); if (!f.aggro) { f.fin8 = 0; return FOES.resident.ai(f, dt, ctx); } if (!f.fin8) { f.fin8 = 1; f.st = HOLD[C.hold]; f.lost0 = 1; if (f.J) f.J.step = null; f.gaze = null; }
     if (f.back || P.dead && !c || T - Math.max(f.seenT, f.see8 ?? -9) > 6 && !c) { f.back = 0; f.aggro = 0; f.sus = 0; f.lost0 = 0; f.home_ = 1; f.comb = []; f.hi = null; return FOES.resident.ai(f, dt, ctx); } if (near(f, P) < 5 && Math.abs(P.pos.y - f.pos.y) < 3 || near(f, P) < 20 && (!ctx.W.ray || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.5), P.pos.clone().setY(P.pos.y + 1.2), .1) > .97)) f.see8 = T;
     if ((!f.ph2 || !f.bare && f.cn !== 'pp_crack' && !c?.open) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('pp_crack'); c = f.c; }
     if (f.cn === 'pp_crack') { if (f.t > .5 && !f.fl.b2) { f.fl.b2 = 1; for (const n of C.shell) crack(f, ctx, n); } if (f.t > c.crack && !f.fl.k) { f.fl.k = 1; for (const n of C.face) crack(f, ctx, n); f.bare = 1; ctx.WHO?.know(f.who.id); play(ctx, 'breath/gasp', f.body.wp('head', v()), { dB: 0, r: f.vo }); f.dmg = 1; } }
@@ -60,7 +60,7 @@ export function install(E) {
       if (C.mesh === 'ami') net(f, ctx); if (C.mesh === 'kagi') chain(f, ctx); if (C.mesh === 'kan') { const t = f.body.tool?.('noko'); if (t) { f.body.weapon?.removeFromParent(); f.body.arm(t.geo, t.mat, 1, .92); } }
       const af = f.after; f.after = () => { af?.(); f.step8?.(f.hdt ?? .016, ctx); }; const h0 = f.onHit; f.onHit = h => { const r = keep(f, crust(f, h0(h), ctx, /^(am_empty|am_pull|kn_fit|kg_try)$/.test(f.cn))), k = (f.hp - (r?.dm ?? h.dm)) / f.max, L = C.shell.filter(n => f.shell.has(n)), i = C.shell.length - L.length; if (k > 0 && L.length && k < [.86, .75, .64][i]) crack(f, ctx, L[0]); return r; };
       const pl = f.play; f.play = (c, b) => { if (c === f.clips.die || c === 's_die' || c === 'b_die') { pl(c, b); if (f.net) f.net.visible = false; if (f.laid) return pl('pp_lay', b); return; } return pl(c, b); };
-      const ds = f.dispose; f.dispose = () => { ds?.(); f.free8?.(); f.bits8.forEach(m => m.removeFromParent()); all.delete(f); }; all.add(f); return f;
+      stagger(f, ctx); const ds = f.dispose; f.dispose = () => { ds?.(); f.free8?.(); f.bits8.forEach(m => m.removeFromParent()); all.delete(f); }; all.add(f); return f;
     }, ai };
   return { update(dt, ctx) { for (const f of all) { if (f.bits8.length) f.bits8 = f.bits8.filter(m => ctx.T < m.gone8 || (m.removeFromParent(), false)); if (f.dead && !f.laid && !f.fl8) { f.fl8 = 1; for (const n of C0(f)) crack(f, ctx, n); } } }, clear() { for (const f of [...all]) { f.free8?.(); f.bits8.forEach(m => m.removeFromParent()); } all.clear(); } };
   function C0(f) { return f.cfg.face; }
