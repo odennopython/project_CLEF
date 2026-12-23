@@ -120,7 +120,7 @@ export class Cape {
       for (let i = 0; i < W * 3; i++) { o[i] = p[i]; p[i] = b.top[i]; }
       for (let it = 0; it < 4; it++) { this.solve(L, b); this.collide(L, b, pv, it === 3); }
       for (let k = W; k < n; k++) { const i = k * 3, q = (k % W) * 3, x = p[i] - p[q], y = p[i + 1] - p[q + 1], z = p[i + 2] - p[q + 2], d = Math.sqrt(x * x + y * y + z * z), m = L.far[k]; if (d > m) { const e = m / d - 1; p[i] += x * e; p[i + 1] += y * e; p[i + 2] += z * e; const s = e * .8; o[i] += x * s; o[i + 1] += y * s; o[i + 2] += z * s; } }
-      if (ground) for (let k = W; k < n; k++) { const i = k * 3; if (p[i + 1] > b.low + .5 * S) continue; const g = ground(p[i], p[i + 2], p[i + 1] + .4) + .025; if (p[i + 1] < g) { p[i + 1] = g; if (o[i + 1] < g) o[i + 1] = g; o[i] += (p[i] - o[i]) * .7; o[i + 2] += (p[i + 2] - o[i + 2]) * .7; } }
+      if (ground) for (let k = W; k < n; k++) { const i = k * 3; if (p[i + 1] > b.low + .5 * S) continue; const g = ground(p[i], p[i + 2], p[i + 1] + .4) + .025; if (p[i + 1] < g) { p[i + 1] = Math.min(g, p[i + 1] + .10); /* 急な斜面で、一点だけが高く跳ね上げられないように */ if (o[i + 1] < g) o[i + 1] = g; o[i] += (p[i] - o[i]) * .7; o[i + 2] += (p[i + 2] - o[i + 2]) * .7; } }
     }
     this.copyB(L.b1, L.b0); this.smooth(); this.attr.needsUpdate = true; this.g.computeVertexNormals();
   }

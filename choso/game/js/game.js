@@ -74,7 +74,7 @@ function climbTick(dt) {
   if (P.clDrop) { P.clDrop = 0; P.pos.x -= Math.sin(k0.a) * .30; P.pos.z -= Math.cos(k0.a) * .30; P.cl = null; P.noGrab = T + .45; return; }
   const y0 = P.pos.y, h0 = k0.ph, n0 = k0.leapN ?? 0, e = CL.step(P, IN, dt, { leap });
   if ((k0.leapN ?? 0) > n0) { A.swing?.(.5, .3); hap('swing'); } if ((h0 < .5) !== (k0.ph < .5) && Math.abs(P.pos.y - y0) + dt > 0) { A.step?.(0, .35); dust({ x: P.pos.x + Math.sin(k0.a) * .3, y: P.pos.y + .4, z: P.pos.z + Math.cos(k0.a) * .3 }, 1, .06); }
-  if (e === 'top') { hap('step'); A.step?.(0, .8); } else if (e === 'fall') { P.pos.x -= Math.sin(k0.a) * .22; P.pos.z -= Math.cos(k0.a) * .22; P.noGrab = T + .7; deny(); }
+  if (e === 'top') { if (moveDir()) P.sp = 1.6; hap('step'); A.step?.(0, .8); } else if (e === 'fall') { P.pos.x -= Math.sin(k0.a) * .22; P.pos.z -= Math.cos(k0.a) * .22; P.noGrab = T + .7; deny(); }
 }
 // 深い水では泳ぐ。息が続く間だけ浮いていられ、尽きると沈む。水に落ちれば傷つかない
 function swimTick(dt, vx, vz, dep) {
@@ -85,9 +85,9 @@ function swimTick(dt, vx, vz, dep) {
 function fallTick(dt) {
   const g = W.ground(P.pos.x, P.pos.z, P.pos.y);
   // 立てない急な斜面では滑り落ちる（53度から）。息も戻らない
-  if (!W._p && P.pos.y - g < .7 && !P.dead) { const e = .5, sx = W.raw(P.pos.x + e, P.pos.z) - W.raw(P.pos.x - e, P.pos.z), sz = W.raw(P.pos.x, P.pos.z + e) - W.raw(P.pos.x, P.pos.z - e), m = Math.hypot(sx, sz) / (2 * e); if (m > 1.35 && wetAt(P.pos) < .9) { P.slv = Math.min(11, (P.slv ?? 0) + 13 * dt); const q = P.slv * dt / Math.hypot(1, m) / Math.max(1e-3, Math.hypot(sx, sz)); P.fy = Math.max(P.fy ?? P.pos.y, P.pos.y); P.inAir = 1; P.stW = .3; P.pos.x -= sx * q; P.pos.z -= sz * q; P.pos.y = W.ground(P.pos.x, P.pos.z, P.pos.y); if (Math.random() < dt * 14) dust(P.pos, 2, .6); return; } } P.slv = 0;
+  if (!W._p && P.pos.y - g < .7 && !P.dead) { const e = .5, sx = W.raw(P.pos.x + e, P.pos.z) - W.raw(P.pos.x - e, P.pos.z), sz = W.raw(P.pos.x, P.pos.z + e) - W.raw(P.pos.x, P.pos.z - e), m = Math.hypot(sx, sz) / (2 * e); if (m > 1.35 && wetAt(P.pos) < .9 && [1, -1].every(k => (W.raw(P.pos.x + sx / m / 2 * k, P.pos.z + sz / m / 2 * k) - W.raw(P.pos.x, P.pos.z)) * k > .4)) { P.slv = Math.min(11, (P.slv ?? 0) + 13 * dt); const q = P.slv * dt / Math.hypot(1, m) / Math.max(1e-3, Math.hypot(sx, sz)); P.fy = Math.max(P.fy ?? P.pos.y, P.pos.y); P.inAir = 1; P.stW = .3; P.pos.x -= sx * q; P.pos.z -= sz * q; P.pos.y = W.ground(P.pos.x, P.pos.z, P.pos.y); if (Math.random() < dt * 14) dust(P.pos, 2, .6); return; } } P.slv = 0;
   if (P.pos.y - g > .7) { P.inAir = 1; P.fy = Math.max(P.fy ?? P.pos.y, P.pos.y); return; } if (!P.inAir) return; const h = P.fy - P.pos.y; P.inAir = 0; P.fy = undefined; if (h < 2 || P.dead) return; const wet = wetAt(P.pos);
-  if (wet > .9) { splash(P.pos, 26, 1.4); return; } dust(P.pos, 6 + h, .8); kick(Math.min(.7, h * .06)); A.slam?.(Math.min(.5, h * .04)); hap(h > 7 ? 'hurt' : 'hit'); if (h > 6) { const dm = h > 21 ? 999 : (h - 6) * 7; P.hp -= dm; R.fx.hurt = 1; if (P.hp <= 0) return die(); if (h > 9) { P.kb = P.face; P.play('down'); } }
+  if (wet > .9) { splash(P.pos, 26, 1.4); return; } dust(P.pos, 6 + h, .8); kick(Math.min(.7, h * .06)); A.slam?.(Math.min(.5, h * .04)); hap(h > 7 ? 'hurt' : 'hit'); if (h > 6) { const dm = h > 21 ? 999 : (h - 6) * 7; P.hp -= dm; R.fx.hurt = 1; if (P.hp <= 0) return die(); P.mk = 1; if (CL.dist(P.pos.x, P.pos.y + .8, P.pos.z, P.face, 3) < 3) { P.kb = P.face + Math.PI; P.play('down'); } else P.play('landroll'); }
 }
 function swing(n, pw = 1) { P.play(n); P.pw = pw; P.stm -= P.c.cost ?? 0; P.stW = .62; const t = target(3.6); if (t) { P.aim = t; P.mk = clamp((near(P, t) - t.r - .72) / P.c.mv?.[2], .0, 1.35); } else { P.aim = null; P.mk = 1; const d = moveDir(); if (d) P.face = d.a; } }
 function target(r) { if (lock && !lock.dead && near(P, lock) < r + lock.r) return lock; let b = null, bs = r; for (const f of foes) { if (f.dead || f.hid) continue; const d = near(P, f) - f.r, a = Math.abs(wrap(angTo(P, f) - (moveDir()?.a ?? P.face))); const s = d + a * .9; if (d < r && a < (moveDir() ? .61 : 1.05) && s < bs + 1) { bs = s - 1; b = f; } } return b; }
@@ -180,7 +180,7 @@ function mkBoss(d) { const f = new Actor({ x: d.x, z: d.z, sc: 1.95, st: ST.boss
 // 刃が壁に当たる：刃の半分より深く石や柱に入ったら、そこで止まる。横の払いは狭い所で止まり、縦の振りと突きは通りやすい。敵にも同じに効く
 function bladeWall(u, c, t) {
   if (u.fl.wall || !u.body?.mid || c.nowall) return 0; const a = u.body.mid, b = u.body.tip; if (a.distanceTo(u.pos) > 6) return 0; const k = W.ray(a, b, .02); if (k > .5) return 0;
-  const at = a.clone().lerp(b, k), me = u === P; u.fl.wall = 1; if (near(u, P) < 26) { spark(at, me ? 12 : 8); dust(at, 4, .4); A.hit({ p: at, mat: 'stone', w: me ? A.arm : 'sword', n: 1 }); }
+  const at = a.clone().lerp(b, k), me = u === P; u.fl.wall = 1; if (near(u, P) < 26) { spark(at, me ? 12 : 8); dust(at, 4, .4); A.hit(.8, { p: at, mat: 'stone', w: me ? A.arm : 'sword', n: 1 }); }
   const r = me ? M.wall : M.s_wall; u.hs = Math.max(u.hs ?? 0, .06); if (me) kick(.3); if (r && !u.boss) u.play(me ? 'wall' : 's_wall'); else if (me) u.t = Math.max(t, c.hit[1]); return 1;
 }
 function atkFoe(f, c) { if (!c) return; const e = c.voice; if (e && f.t > e && !f.fl.v) { f.fl.v = 1; if (near(f, P) < 22 && e < 5) A.growl(f === boss ? .62 : rnd(.95, 1.2), f === boss ? .7 : .42); } if (c.hit && f.t > c.hit[0] - .06 && !f.fl.sw) { f.fl.sw = 1; A.swing(f === boss ? 2.1 : 1.2, f === boss ? 1 : .6); } if (c.hit2 && f.t > c.hit2[0] - .06 && !f.fl.s2) { f.fl.s2 = 1; f.hitSet.clear(); A.swing(1.2, .6); } let h = f.fl.wall ? null : inW(f.t, c.hit) ? c.hit : inW(f.t, c.hit2) ? c.hit2 : null; if (h && f !== boss && bladeWall(f, c, f.t)) h = null; if (h || f === boss) f.trail?.push(!!h, f.body.mid, f.body.tip); f.strike([P], h ? () => { hurtMe(h[2] * f.dmg, h[3], f.pos, h[3] >= 50); } : null); }
