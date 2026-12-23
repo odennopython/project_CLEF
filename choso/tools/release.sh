@@ -6,6 +6,7 @@ rsync -a --delete --exclude .git --exclude README.md --exclude assets/arsenal ga
 # 出典を確かめ切れていない音の束は公開に入れない（docs/16。差し替えが済んだら、この行から外す）
 for f in arms world v_soldier v_hound; do rm -f "$O/assets/audio/$f.mp3"; done
 touch "$O/.nojekyll"
+sed -i '0,/<html/s/<html/<html data-trial/' "$O/index.html"; grep -q 'data-trial' "$O/index.html" || { echo "体験版の印を付けられない" >&2; exit 1; }
 [ -f "$O/README.md" ] || cat > "$O/README.md" <<'R'
 # 潮葬 CHOSO（開発中）
 潮の満ち引きを鐘で動かす、スマホ向けの三次元アクション。横向き、Wi-Fi 推奨。制作の途中で、欠けている物が多くあります。
