@@ -69,3 +69,8 @@
 敵の値は敵と戦闘の班が `design/foes.json` に `{"axe":{"hit":22,"height":1.75}}`、人物の筋は `design/quests.json` に `{"quests":[{"id","required","repeatable","steps":[{"site","clue","changed"}]}]}`。
 
 検査：`python tools/audit_world.py` → `build/audit.md`（重い順）。`--only shio` で一地方だけ。終了コード1は「止める」が残っている印。先に `tools/build_world.py` を回す。
+
+## 密度の決定（2026-12-23）
+- 1地方の拠点は「16〜22」ではなく、**1km2あたり40以上（霜の嶺は60以上）**。`docs/17` の密度の関門が合格の条件。
+- 規模の内訳の目安（1地方・約2.5km2）：大迷宮1、迷宮・砦10〜12、主28体以上、鐘18〜22、中の拠点30、小さな発見60以上。
+- 敵に `"named":"名前"` を付けると強敵（主とは別枠）。主は `boss_*`。主の設計は `design/bosses/<地方>.json`、敵の種類は `design/bestiary.json`（図鑑班）を正とする。

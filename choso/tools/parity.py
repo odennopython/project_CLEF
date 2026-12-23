@@ -3,7 +3,7 @@ import json, glob, os, re, numpy as np
 R=os.path.dirname(os.path.abspath(__file__))+'/..'; P=json.load(open(R+'/design/parity.json')); J=lambda p,d=None: json.load(open(R+'/'+p)) if os.path.exists(R+'/'+p) else d
 plan={i['k']:0 for i in P['items']}; play=dict(plan)
 sites=[s for f in glob.glob(R+'/design/regions/*.json') for s in json.load(open(f)).get('sites',[])]
-foes=[f['k'] for s in sites for f in s.get('foes',[])]; plan['bells']=sum('bell' in s for s in sites); plan['legacy']=sum(s.get('kind')=='legacy' for s in sites); plan['dungeons']=plan['legacy']+sum(s.get('kind')=='dungeon' for s in sites); b={k for k in foes if k.startswith('boss')}; plan['bosses']=plan['bosses_unique']=len(b); plan['foes']=len(set(foes)-b); plan['npcs']=sum(s.get('kind')=='npc' for s in sites)
+foes=[f['k'] for s in sites for f in s.get('foes',[])]; plan['bells']=sum('bell' in s for s in sites); plan['legacy']=sum(s.get('kind')=='legacy' for s in sites); plan['dungeons']=plan['legacy']+sum(s.get('kind')=='dungeon' for s in sites); b={k for k in foes if k.startswith('boss')}; plan['bosses']=plan['bosses_unique']=len(b); plan['foes']=len(set(foes)-b); plan['sites']=len(sites); plan['elites']=sum(bool(f.get('named')) for s in sites for f in s.get('foes',[])); plan['npcs']=sum(s.get('kind')=='npc' for s in sites)
 for k,f in dict(weapons='weapons',armor_sets='armor',spells='spells',skills='skills',charms='charms',spirits='spirits').items():
     d=J(f'design/arsenal/{f}.json',[]); d=d if isinstance(d,list) else d.get('items',[]); plan[k]=len(d); play[k]=sum(bool(x.get('ready')) for x in d)
 c=J('design/arsenal/classes.json',[]); c=c if isinstance(c,list) else c.get('items',[]); plan['weapon_classes']=len(c); play['weapon_classes']=sum(bool(x.get('ready')) for x in c)
