@@ -1,0 +1,26 @@
+"""土地と箱だけの見え方（2.5次元の高さの図を、遠近で描く）と、docs/25 の測り。"""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from land import *
+from PIL import Image,ImageDraw,ImageFont
+OUT=ROOT+'/docs/regions/mura'; F=lambda s: ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',s)
+gy,gx=np.gradient(HB,ST); nX,nY,nZ=-gx,np.ones_like(gx),-gy; l=np.sqrt(nX*nX+1+nZ*nZ); sun=np.array([-.55,.55,.62]); sun/=np.linalg.norm(sun); sh=np.clip((nX*sun[0]+nY*sun[1]+nZ*sun[2])/l,0,1)*.8+.32
+grass=np.array([132,136,88.]);rock=np.array([136,124,108.]);sand=np.array([196,180,140.]);lane=np.array([198,186,160.]); st=np.hypot(*np.gradient(H,ST)); c=np.zeros((n,n,3)); c[:]=grass; r=S(.55,1.,st)[...,None]; c=c*(1-r)+rock*r; b=S(3.2,2.6,H)[...,None]; c=c*(1-b)+sand*b; m=LANE.copy()
+for k,(P,y) in YARDS.items(): m|=inside(P)
+c[m]=lane; c[WATER]=(84,128,146); c[HOUSE>0]=(150,112,84); c[HOUSE==list(HOUSES).index('父の家')+1]=(176,84,66); c[WALL]=(112,100,88); c*=sh[...,None]
+def cam(x,z,y,tx,tz,ty,fov=62,W=900,Hh=560,far=140):
+    """列ごとに手前から奥へ進み、高さの図を縦の帯で描く"""
+    yaw=math.atan2(tx-x,tz-z); f=W/2/math.tan(math.radians(fov/2)); pit=(ty-y)/math.hypot(tx-x,tz-z); hor=Hh/2+f*pit*0+f*pit; im=np.zeros((Hh,W,3)); sky=np.linspace(0,1,Hh)[:,None]; im[:]=(np.array([150,176,200.])*(1-sky)+np.array([232,214,184.])*sky)[:,None]; buf=np.full(W,Hh,float); sx=(np.arange(W)+.5-W/2)/f; d=.35
+    fx,fz=math.sin(yaw),math.cos(yaw); rx,rz=-math.cos(yaw),math.sin(yaw)
+    while d<far:
+        X_=x+fx*d+rx*sx*d; Z_=z+fz*d+rz*sx*d; i=np.round((Z_-Z0)/ST).astype(int); j=np.round((X_-X0)/ST).astype(int); ok=(i>=0)&(j>=0)&(i<n)&(j<n); hh=np.full(W,-9.); co=np.zeros((W,3)); hh[ok]=HB[i[ok],j[ok]]; co[ok]=c[i[ok],j[ok]]; hh=np.where(ok,hh,-9)
+        yy=np.clip(hor-(hh-y)/d*f,0,Hh); fg=1-math.exp(-d/220); co=co*(1-fg)+np.array([214,204,186.])*fg
+        for q in np.where(ok&(yy<buf-0.01))[0]: im[int(yy[q]):int(math.ceil(buf[q])),q]=co[q]; buf[q]=yy[q]
+        d*=1.0045; d+=.02
+    return Image.fromarray(np.clip(im,0,255).astype('u1')),buf
+P_=lambda x,z,e=1.6: float(at(H,x,z))+e
+V=[('空から（南東の海の上）',44,72,40,0,16,6,50),('空から（南西）',-34,62,34,2,16,8,50),('堰を上がった口（①②③の分かれ目）',-10.4,34.2,P_(-10.4,34.2),-7.6,26,10.2,66),('狭い口を抜けた井戸の広場',-7,24.6,P_(-7,24.6),3,20.6,10.2,72),('井戸ごしに父の戸',-4.6,20.9,P_(-4.6,20.9),6,21.7,10.4,60),('井戸の道、橋へ',5,17,P_(5,17),16,17.8,10.6,66),('くぐり路地を見上げる',1.45,17.6,P_(1.45,17.6),1.45,8,13.6,60),('上の道から下を見返す',12.6,7.2,P_(12.6,7.2),8,22,9,66),('下の道',-2,34.6,P_(-2,34.6),10,32.4,7.2,66),('舟の段から見上げる',6,41,P_(6,41),2,20,11,70),('墓の縁から村の全部',-5.6,-4.4,P_(-5.6,-4.4),4,24,8,74),('風の側の細道',-16.2,24,P_(-16.2,24),-15.6,10,12.6,62)]
+def main():
+    cells=[]
+    for nm,*a in V: im,_=cam(*a); D=ImageDraw.Draw(im); D.rectangle([0,0,18+len(nm)*19,30],fill=(20,18,16)); D.text((8,4),nm,font=F(18),fill=(255,250,240)); cells.append(im)
+    s=Image.new('RGB',(900*3+20,560*4+30),(20,18,16)); [s.paste(q,((i%3)*910,(i//3)*570)) for i,q in enumerate(cells)]; s.resize((1800,1510)).save(OUT+'/massing.jpg',quality=88)
+if __name__=='__main__': main()

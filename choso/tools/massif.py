@@ -33,7 +33,9 @@ def raise_land(h,reg,W,G,fbm,x,z,ST,H,log=print,seed=700):
     N=h.shape[0]; I=[r['id'] for r in W['regions']]; d=net(W,G,N,ST,H); log('歩く網')
     w=reg/np.maximum(reg.sum(-1,keepdims=True),1e-6); pr=[sum(w[...,n]*ROCK[i][k] for n,i in enumerate(I)).astype(F) for k in range(7)]; cov,hc,hv,st,flat,cw,vw=pr
     big=fbm(.0021,3,seed); mid=fbm(.0062,4,seed+9); fin=fbm(.021,4,seed+21); wid=fbm(.0095,3,seed+31)
-    far=S(118,62,d); i=W['start_island']; far=far*S(262,360,np.hypot(x-i['x'],z-i['z']))   # 網から遠い所と、始まりの島のまわりは海のまま。崖は海へ落ちる
+    far=S(118,62,d); i=W['start_island']; far=far*S(262,360,np.hypot(x-i['x'],z-i['z']))
+    for c in W.get('no_rock',[]): far=far*S(0,60,np.hypot(np.maximum(np.maximum(c[0]-x,x-c[1]),0),np.maximum(np.maximum(c[2]-z,z-c[3]),0)))   # 眺めの軸を空けておく所
+       # 網から遠い所と、始まりの島のまわりは海のまま。崖は海へ落ちる
     d=d+9*mid+3.2*fin; vw=vw*(1+.85*np.clip(wid*1.6,-.55,1.4))                     # 谷は細くなったり、ひらけたりする
     on=S(.5-cov-.05,.5-cov+.13,big*.62+.5-.5+mid*.22+.0)                              # 起こす所と、ひらけた所
     top=(hc+hv*np.clip(1.5*fbm(.0034,3,seed+41),-1,1.2))*on*far                           # 山の高さ

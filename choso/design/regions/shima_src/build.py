@@ -6,6 +6,14 @@ import math, json, sys, os, re, collections
 from terr import *
 HERE=os.path.dirname(os.path.abspath(__file__)); L=lambda x,z:float(h(CX+x,CZ+z)); SL=lambda x,z:float(slope(CX+x,CZ+z)); PI=math.pi
 KNOWN=set(json.load(open(ROOT+'/design/kit.json'))['modules'])|set(json.load(open(ROOT+'/game/assets/env.json')))
+# 頼んだ物のうち、似た働きの物が先に届いた分の置き換え（手で決めた。並びの順に使い、続けて同じ姿にしない）
+ALIAS={k:v.split() for k,v in dict(oke='bucket_over bucket_split bucket_over trough',oke_broken='bucket_split barrel_burst',wan='pot_bowls',wan_fuse='pot_bowls',pot='hearth_pot',pot_big='hearth_pot',tansu='crate_coffer',trunk='crate_coffer',kutsu='shoe_one',sawhorse='tools_carp',kanna='tools_carp',nokogiri='tools_carp',shovel='tools_dig',soil_mound='tools_dig',kuwa='scythe_hooks tools_dig',bed='bed_straw bed_plank',bed_double='bed_straw',moufu='bedroll',pack='bedroll',clothesline='clothes_line',table='table_supper',isu='chair_broken stool_pair',net_mend='net_half',uo_kago='creels eel_trap',basket='basket_shell',kago='basket_shell creels',rope_line='rope_span rope_tangle',chain_line='chain_span',coffin_stand='coffin_trestle',coffin_broken='coffin_lid_broken',kai='oar_broken oars_lean',helmet='helm_spear',arrow_ground='arrows_ground',shield='shield_broken',candle='candles',lamp_hand='lantern_ground',lamp_broken='lantern_ground',axe_stump='chopping_block',firewood='chopping_block driftwood_b',scarecrow='scarecrow_net',tenbin='brine_yoke',salt_bag='sack_salt_open sack_salt_torn sack_stack',shell_row='shell_heap',uki='float_glass',kaji='rudder',hatch='deck_slab',desk='tally_desk book_stand',shelf='crate_trays',wara='bed_straw',mooring_post='stakes_row',salt_crust='salt_line',flower_dry='offering_grave',flower_shell='offering_grave prayer_strips',nuno_long='canvas_heap',flag_folded='canvas_folded',sail_shed='canvas_heap',spear_leaning='helm_spear',stone_carry='handcart_tipped rubble_small',plank_single='plank_path',plank_stack='ladder_fallen',medicine_box='crate_open',tub='trough',oil_jar='jars_row jar_tall',tsubo='jar_tall',fuda_bundle='prayer_strips',hocho='trestle_fishtable',palanquin='bier',basket_big='creels',fish_dry='fish_rack',wheel='crate_smashed',rope_rack='rope_span',mokushi_board='sign_post',knot_cord='prayer_strips',masu='market_scale',firepot='firepan',cage='cage_bird').items()}; _al=collections.Counter()
+def alias(m,vid):
+    if m in KNOWN or m not in ALIAS: return m
+    L_=[k for k in ALIAS[m] if k in KNOWN and not any(q['m']==k and q['v']==vid for q in C['build'])]
+    if not L_: return None
+    _al[m]+=1; return L_[_al[m]%len(L_)]
+ALIASED=collections.Counter()
 SITES=[]; C=None; EXTRA=[]; CLEAR=[]; PATHS=[]; WANT=collections.defaultdict(list)
 def S(id,name,kind,x,z,r,**k):
     global C; C=dict(id='shima_'+id,name=name,kind=kind,x=x,z=z,r=r,level=1,**k); C.update(vignettes=[],build=[],foes=[],items=[],gates=[],lights=[]); SITES.append(C)
@@ -16,7 +24,9 @@ def V(id,x,z,r,who,what,line,parts,tags=''):
     for q in filter(None,(t.strip() for t in parts.replace('\n',';').split(';'))):
         w=q.split(); m=w[0]; n=[float(v) for v in w[1:] if '=' not in v]; k={a:float(b) if a not in('tide',) else b for a,b in (v.split('=') for v in w[1:] if '=' in v)}
         if m[0]=='+':
-            m=m[1:]; 
+            o_=m[1:]; m=alias(o_,vid)
+            if m is None: continue   # 同じ場面にもう代わりが在る
+            if m!=o_: ALIASED[o_]+=1; k={}; n=n[:3]
             if m not in KNOWN: WANT[m].append((vid,round(x+n[0],1),round(z+n[1],1))); continue
         assert m in KNOWN,(vid,m); C['build'].append(dict(m=m,x=x+n[0],z=z+n[1],a=n[2] if len(n)>2 else 0,s=n[3] if len(n)>3 else 1,v=vid,**k))
     C['vignettes'][-1]['r']=round(min(14,max([r]+[math.hypot(q['x']-x,q['z']-z) for q in C['build'][n0:]])),1)
@@ -72,6 +82,20 @@ def tag(t,vs):
     for v in vs.split(): g=next(q for s in SITES for q in s['vignettes'] if q['id']==v); g['tags']=sorted(set(g.get('tags',[])+[t]))
 for f in('area1.py','area2.py','area3.py','area4.py'):
     if os.path.exists(HERE+'/'+f): exec(open(HERE+'/'+f).read())
+KEEPF={'kujira_honemichi','oki_n1','oki_n2','oki_n3','oki_n4','west_bell_suiban','kojima_kai','beach_ishidan','dan_sei','west_one'}
+OLDK=set('''whale_rib whale_skull salt_pillar lighthouse jetty boat net_rack mangrove willow reedhut boardwalk root_arch lantern_post cityhouse_a cityhouse_b cityhouse_c stairs bridge citywall citywall_ruin citygate butt_tower belfry statue fountain roof_ruin foundry chimney crucible slag basalt chain_post gantry coral_a coral_b sunken_hall giant_anchor ship_broken ledge_stairs ice_spire frozen_ship ice_wall pine_dead cairn tent barricade cart crates banner campfire torch bones coffin pew door door_leaf well column_fallen'''.split())
+isnew=lambda m: m not in OLDK and m in _KN and 'スキャン' not in _KN[m].get('desc','')
+_KN=json.load(open(ROOT+'/design/kit.json'))['modules']; DROPPED=0
+for s in SITES:
+    for v in s['vignettes']:
+        P_=[q for q in s['build'] if q['v']==v['id']]; n_=sum(isnew(q['m']) for q in P_)
+        if v['id'] in KEEPF or '屋内' in v.get('tags',[]) or n_<1 or v['who']=='': continue
+        for m in('bones','crates','slab_a','branch_1','branch_2','branch_3','stump_a','log_a')[:8]:
+            if n_<=0 or len(P_)<=7: break
+            q=next((q for q in P_ if q['m']==m and not(m=='log_a' and 'またぐ' in v.get('tags',[]))),None)
+            low=lambda k:(_KN[k['m']].get('bbox') or _KN[k['m']]['size'])[1]*k['s']<=.6 if k['m'] in _KN else False
+            if q and low(q) and sum(map(low,P_))<2: continue
+            if q: s['build'].remove(q); P_.remove(q); n_-=1; DROPPED+=1
 exec(open(HERE+'/settle.py').read())
 # 場面の近くの敵・拾い物も、いちばん近い場面の拠点へ付け替える（場面を移した拠点だけ）
 MV={'okuriba','kujira','shiomachi','kitahama','watari','nanzan','shiohama','nishi','minamise','kitase','okise','kaizuka'}
@@ -111,4 +135,4 @@ R=dict(id='shima',name='漂着の島',thesis='海へ送られた者と、送っ�
  note='島の中心は (-1150,1960)。地面は terrain.bin の埋め込みなので ground は効かない。元は design/regions/shima_src/',paths=[dict(q,p=[[round(CX+a,1),round(CZ+b,1)] for a,b in q['p']]) for q in PATHS],sites=out,scatter=sc)
 json.dump(R,open(HERE+'/../shima.json','w'),ensure_ascii=False,separators=(',',':')); json.dump({k:v for k,v in sorted(WANT.items())},open(HERE+'/want.json','w'),ensure_ascii=False,indent=0)
 n=sum(len(s['build']) for s in out); print(len(out),'拠点',sum(len(s['vignettes']) for s in out),'場面',n,'部品',len({q['m'] for s in out for q in s['build']}),'種',sum(len(s['foes']) for s in out),'敵｜待ち',len(WANT),'種',sum(map(len,WANT.values())),'個')
-c=collections.Counter(q['v'] for s in out for q in s['build']); print({s['id'][6:]:len(s['build']) for s in out}); print('5個未満の場面',[v['id'] for s in out for v in s['vignettes'] if c[v['id']]<5])
+c=collections.Counter(q['v'] for s in out for q in s['build']); print('代わりに使った',sum(ALIASED.values()),'外したつなぎ',DROPPED); print({s['id'][6:]:len(s['build']) for s in out}); print('5個未満の場面',[v['id'] for s in out for v in s['vignettes'] if c[v['id']]<5])

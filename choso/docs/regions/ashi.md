@@ -1,5 +1,7 @@
 # 葦の沈み森（ashi）：地方の設計書
 
+> **区画1は作り直し中**。平らな地面へ物を並べたため、段1〜4（土地・水・道・区割り・眺め）からやり直した：[ashi_block1.md](ashi_block1.md)。下の「区画1」の節と `ashi.json` の15拠点は旧い案で、本番へ焼き込まない。
+
 正は `design/regions/ashi.json`（配置）と `design/bosses/ashi.json`（主）。作り直しは `design/regions/ashi_src/`（文章 c1〜c6.txt・区画 b1/*.txt（block.py が組む）、迷宮 dun.py、主 boss.txt、道 paths.py、組み立て build.py）。この文書の表は同じ元から書き出している。
 
 ## 遊びの一文

@@ -16,7 +16,7 @@ S=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)).astype(np.float3
 def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
 R={r['id']:r for r in W['regions']}
 import hashlib
-key=hashlib.md5((json.dumps(W['regions'])+str(ST)+open(__file__).read().split('# <<自然')[1].split('# 自然>>')[0]).encode()).hexdigest()[:12]; os.makedirs(ROOT+'/build',exist_ok=True); BASE=f'{ROOT}/build/base_{key}.npz'
+key=hashlib.md5((json.dumps(W['regions'])+str(ST)+open(__file__).read().split('\n    # <<'+'自然\n')[1].split('\n    # 自然'+'>>\n')[0]).encode()).hexdigest()[:12]; os.makedirs(ROOT+'/build',exist_ok=True); BASE=f'{ROOT}/build/base_{key}.npz'
 KEEP='h fine rr rd D_arr'.split()
 if os.path.exists(BASE):
     z_=np.load(BASE); h,fine,rr,rd=[z_[k] for k in KEEP[:4]]; D={i:z_['D_arr'][n] for n,i in enumerate(R)}; log('自然地形（保存済み）')
@@ -85,6 +85,8 @@ import glob
 sys.path.insert(0,HERE); import massif
 GJ=[json.load(open(f)) for f in sorted(glob.glob(ROOT+'/design/regions/*.json'))]
 k0={i:np.exp(-np.clip(D[i],0,3)**2*5) for i in R}; k0['oto']=np.exp(-(rr/620)**4)*2.5; k0['sake']=S(420,235,rd)*3; reg0=np.stack([k0[i] for i in R],-1).astype(np.float32)
+# 王都の丘は、上の段ほど高くする（docs/regions/oto_gate.md §3）。地面も、整地の絶対値も、同じ表で写す
+KN=np.array(W['oto_lift'],float); lift=lambda v:np.interp(v,KN[:,0],KN[:,1],left=None); om=S(900,760,rr); h=(h*(1-om)+np.where(h<6,h,lift(h))*om).astype(np.float32)
 if '--flat' not in sys.argv: h,rock=massif.raise_land(h,reg0,W,GJ,fbm,x,z,ST,H,log)
 if '--view' in sys.argv:
     massif.shots(h,[(-300,1400,1.2,1.8,.04),(400,1300,3.1,1.8,.04),(-1600,700,3.1,1.8,.04),(-60,700,3.1,1.8,.06),(1600,600,3.1,1.8,.04),(300,-560,3.1,1.8,.02),(-700,1700,2.4,60,-.10),(-1900,1100,2.6,70,-.10)],ROOT+'/build/view.jpg',ST,H); log('下見'); sys.exit()
@@ -123,15 +125,26 @@ for p in W['pads']: p['y']=pad(p['x'],p['z'],p['r'])
 sites=[]; import glob
 for f in sorted(glob.glob(ROOT+'/design/regions/*.json')):
     g=json.load(open(f))
+    REL=json.load(open(ROOT+'/design/regions/kuro_src/plan1/crater_rel.json'))['sites'] if g['id']=='kuro' else {}   # 火口まわりは、自然の高さからの差で整地する
+    def gy(s,q,b):
+        y=q.get('y')
+        if y is None: return None
+        if not q.get('abs'): return float(at(h,np.array([[s['x'],s['z']]]))[0])+y
+        return b+y-REL[s['id']]['natural'] if s['id'] in REL else float(lift(y)) if g['id']=='oto' and y>=6 else y
     for r in g.get('paths',[]): 
-        p,y=carve(r['p'],r.get('w',2.2),r.get('floor',False),r.get('slope',.22),sway=float(r.get('sway',1))); prof_out[r['id']]=np.c_[p,y].round(1)[::4].tolist()
+        p,y=carve(r['p'],r.get('w',2.2),r.get('floor',False),r.get('slope',.34 if g['id']=='oto' else .22),sway=float(r.get('sway',1))); prof_out[r['id']]=np.c_[p,y].round(1)[::4].tolist()
     for s in g.get('sites',[]):
-        for q in s.get('ground',[]): pad(s['x']+q.get('x',0),s['z']+q.get('z',0),q.get('r',12),None if q.get('y') is None else (q['y'] if q.get('abs') else float(at(h,np.array([[s['x'],s['z']]]))[0])+q['y']),q.get('e'),q.get('rect'),q.get('a',0.))
+        b=float(at(h,np.array([[s['x'],s['z']]]))[0])
+        for q in s.get('ground',[]): pad(s['x']+q.get('x',0),s['z']+q.get('z',0),q.get('r',12),gy(s,q,b),q.get('e'),q.get('rect'),q.get('a',0.))
         sites.append((s['x'],s['z'],s.get('kind',''),g['id']))
 # 試作の島を埋め込む
 i=W['start_island']; t=np.fromfile(ROOT+'/game/assets/terrain.bin','<u2',513*513).reshape(513,513)/65535*48-12; t=massif.isle(t,i) if '--flat' not in sys.argv else t; a0=(i['z']-256+H)//ST; b0=(i['x']-256+H)//ST; M=512//ST+1; yy,xx=np.mgrid[-256:257:ST,-256:257:ST]; e=np.maximum(np.abs(xx),np.abs(yy)); w=S(256,205,np.hypot(xx,yy-20)+0*e); sl=(slice(a0,a0+M),slice(b0,b0+M)); h[sl]=np.where(w>0,h[sl]*(1-w)+t[::ST,::ST]*w,h[sl]); path[sl]*=(1-w)
 for r in W['roads']:
     if 'tidal' in r: p,y=carve(r['p'],r['w'],tidal=r['tidal']); prof_out[r['id']]=np.c_[p,y].round(1)[::4].tolist()
+# 設計者が描いた広めの土地（design/land/<id>.npz、2m 格子：h, x0, z0, w=混ぜる重み0〜1。x0,z0 は偶数）。区画の外の山や縁を、区画に合わせるため
+for f in sorted(glob.glob(ROOT+'/design/land/*.npz')):
+    q=np.load(f); hh=q['h'].astype(np.float32); a0,b0=int(round((float(q['z0'])+H)/ST)),int(round((float(q['x0'])+H)/ST)); assert (float(q['x0'])/ST)%1==0 and (float(q['z0'])/ST)%1==0,(f,'x0,z0 は 2 の倍数')
+    i0,j0=max(0,-a0),max(0,-b0); i1,j1=min(hh.shape[0],N-a0),min(hh.shape[1],N-b0); ww=np.where(np.isfinite(hh),q['w'],0).astype(np.float32)[i0:i1,j0:j1]; sl=(slice(a0+i0,a0+i1),slice(b0+j0,b0+j1)); h[sl]=h[sl]*(1-ww)+np.nan_to_num(hh)[i0:i1,j0:j1]*ww; log('描いた土地',os.path.basename(f))
 edge=S(2560,2380,np.maximum(np.abs(x),np.abs(z))); h=h*edge-24*(1-edge)
 if '--shots' in sys.argv:
     V=[(-1150,2185,3.14,2,.10),(-1150,2060,3.14,2,.16),(-1330,2080,2.0,40,-.03),(-1060,2230,3.3,55,-.06),(-700,1500,2.9,2,.10),(-60,1150,3.14,2,.08),(-1650,900,3.1,2,.10),(-1500,300,1.6,3,.10),(1500,900,2.7,2,.12),(1250,-250,1.4,3,.12),(300,-700,3.6,3,.0),(60,-1050,.2,40,-.12)]
@@ -139,7 +152,7 @@ if '--shots' in sys.argv:
 log('道と平場')
 # 地方の重み（質感の混ぜ具合に使う）と水位
 k={i:np.exp(-np.clip(D[i],0,3)**2*5) for i in R}; k['oto']=np.exp(-(rr/620)**4)*2.5; k['sake']=S(340,215,rd)*3; tot=sum(k.values())+1e-6; reg=np.stack([k[i]/tot for i in R],-1).astype(np.float32)
-low=np.full_like(h,W['tide']['low']); high=np.full_like(h,W['tide']['high']); inr=(rd<262)&(h<20); low[inr]=-60; high[inr]=-14
+low=np.full_like(h,W['tide']['low']); high=np.full_like(h,W['tide']['high']); inr=(rd<262)&(h<20); low[inr]=-48; high[inr]=-14
 os.makedirs(ROOT+'/build',exist_ok=True); np.savez_compressed(ROOT+'/build/world.npz',h=h.astype(np.float32),path=path.astype(np.float32),reg=reg.astype(np.float16),low=low[::4,::4],high=high[::4,::4]); json.dump(dict(roads=prof_out,pads=W['pads']),open(ROOT+'/build/roads.json','w'))
 sl=np.hypot(*np.gradient(h,ST)); a=ST*ST/1e6; log('陸地 引き潮 %.1f km2 / 満ち潮 %.1f km2 / 歩ける斜面 %.1f km2'%((h>low).sum()*a,(h>high).sum()*a,((h>low-.6)&(sl<1.1)).sum()*a),'最高 %.0fm'%h.max())
 for n,i in enumerate(R): m=(reg.argmax(-1)==n)&(h>low); print('  ',R[i]['name'],'%.2f km2'%(m.sum()*a))

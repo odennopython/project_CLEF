@@ -1111,8 +1111,8 @@
    ],
    "common": true,
    "native": null,
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "saltcrab",
@@ -3270,8 +3270,8 @@
    ],
    "common": false,
    "native": "ashi",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "marshmare",
@@ -3687,8 +3687,8 @@
    ],
    "common": false,
    "native": "oto",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "choirtriad",
@@ -4684,8 +4684,8 @@
    ],
    "common": false,
    "native": "kuro",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "hammerer",
@@ -4742,8 +4742,8 @@
    ],
    "common": false,
    "native": "kuro",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "smithpair",
@@ -4915,8 +4915,8 @@
    ],
    "common": false,
    "native": "kuro",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "ironbull",
@@ -5204,8 +5204,8 @@
    ],
    "common": false,
    "native": "kuro",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "slagblob",
@@ -5505,8 +5505,8 @@
    ],
    "common": false,
    "native": "kuro",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "founder",
@@ -5999,8 +5999,8 @@
    ],
    "common": false,
    "native": "sake",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "divingman",
@@ -6939,8 +6939,8 @@
    ],
    "common": false,
    "native": "shimo",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "holeseal",
@@ -7590,8 +7590,8 @@
    ],
    "common": false,
    "native": "shimo",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "owl",
@@ -7902,8 +7902,8 @@
     "ashi"
    ],
    "by": "ashi班",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "ashi_sao",
@@ -8048,8 +8048,8 @@
     "ashi"
    ],
    "by": "ashi班",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   },
   {
    "id": "kuro_warekane",
@@ -8833,8 +8833,8 @@
     "sake"
    ],
    "by": "sake班",
-   "impl": null,
-   "state": "paper"
+   "impl": "js/creatures.js",
+   "state": "candidate"
   }
  ]
 }

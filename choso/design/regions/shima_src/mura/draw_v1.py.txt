@@ -1,0 +1,63 @@
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from land import *
+from PIL import Image,ImageDraw,ImageFont
+OUT=ROOT+'/docs/regions/mura'; os.makedirs(OUT,exist_ok=True); F=lambda s: ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',s)
+PX=15; M=70; W=int(SIZE*PX)+M*2+470; HH=int(SIZE*PX)+M*2
+up=lambda A,o=1: map_coordinates(A.astype('f4'),np.meshgrid(np.linspace(0,n-1,int(SIZE*PX)),np.linspace(0,n-1,int(SIZE*PX)),indexing='ij'),order=o)
+h=up(H); g=np.gradient(h,1/PX); sh=np.clip(.72+(.55*-g[1]+ .55*-g[0])*.42,.35,1.12); st_=np.hypot(*g)
+col=np.zeros(h.shape+(3,)); 
+grass=np.array([150,152,104.]);rock=np.array([146,136,122.]);sand=np.array([205,190,150.]);lane=np.array([214,203,180.]);mud=np.array([176,160,128.])
+col[:]=grass; r_=S(.55,1.0,st_)[...,None]; col=col*(1-r_)+rock*r_; b_=S(3.3,2.6,h)[...,None]; col=col*(1-b_)+sand*b_
+l_=up(gaussian_filter(LANE.astype(float),.6))[...,None]; col=col*(1-l_)+lane*l_
+for k,(P,y) in YARDS.items(): m=up((inside(P)&~STREAM&(HOUSE==0)).astype(float))[...,None]; col=col*(1-m)+(mud if k in('舟の段','干し場','墓') else lane)*m
+w_=up((WATER).astype(float))[...,None]; col=col*(1-w_)+np.array([96,142,160.])*w_
+s_=((h<-.55))[...,None]; col=np.where(s_,np.array([110,150,170.]),col); hi=((h<2.75)&(h>=-.55))[...,None]; col=np.where(hi,col*.86+np.array([90,140,170.])*.14,col); col=col*sh[...,None]
+im=Image.new('RGB',(W,HH),(244,240,230)); im.paste(Image.fromarray(np.clip(col,0,255).astype('u1')),(M,M)); D=ImageDraw.Draw(im); p=lambda x,z:(M+(x-X0)*PX,M+(z-Z0)*PX)
+# 等高線 1m
+hv=np.array(im).copy(); sub=hv[M:M+h.shape[0],M:M+h.shape[1]]
+for l in range(-2,24): e=h>l; q=np.zeros_like(e); q[1:,1:]=(e[1:,1:]!=e[:-1,1:])|(e[1:,1:]!=e[1:,:-1]); sub[q]=(sub[q]*(.55 if l%3==0 else .8)).astype('u1')
+e=h>2.75; q=np.zeros_like(e); q[1:,1:]=(e[1:,1:]!=e[:-1,1:])|(e[1:,1:]!=e[1:,:-1]); sub[q]=(40,90,170); im=Image.fromarray(hv); D=ImageDraw.Draw(im)
+for nm,a,b,c,e,t,k in WALLS: D.line([p(a,b),p(c,e)],fill=(70,60,50),width=max(3,int(k*PX*.8)))
+ARR={'S':(0,1),'E':(1,0),'W':(-1,0),'N':(0,-1)}
+for k,b in HOUSES.items():
+    c,s=math.cos(b['a']),math.sin(b['a']); R=lambda u,v:p(b['x']+u*c+v*s,b['z']-u*s+v*c); w,d=b['w']/2,b['d']/2; fc={'宿':(188,140,96),'父の家':(196,92,72),'抜けた若者の家':(150,168,150)}.get(k,(168,128,100) if b['no'] not in('小屋',) else (140,124,104))
+    D.polygon([R(-w,-d),R(w,-d),R(w,d),R(-w,d)],fill=fc,outline=(50,38,30)); D.line([R(-w,0),R(w,0)] if b['w']>=b['d'] or k=='棺屋' else [R(0,-d),R(0,d)],fill=(110,80,60),width=2)
+    for sg in((-w,-d,w,-d),(w,-d,w,d),(w,d,-w,d),(-w,d,-w,-d)): D.line([R(*sg[:2]),R(*sg[2:])],fill=(50,38,30),width=4)
+    u,v=ARR[b['door']]; q=R(u*w,v*d); D.ellipse([q[0]-6,q[1]-6,q[0]+6,q[1]+6],fill=(60,170,90) if k in('抜けた若者の家','宿','舟小屋','燻し小屋','鐘直しの鍛冶') else (220,40,30) if k=='父の家' else (30,30,30)); q=R(0,0); t=str(b['no']) ; D.text((q[0]-(7 if len(t)<2 else 14 if len(t)==2 else 18),q[1]-12),t,font=F(20),fill=(255,250,240))
+for nm,a,b,c,e,k,y in BRIDGES: D.line([p(a,b),p(c,e)],fill=(225,220,205),width=int(k*PX)); D.line([p(a,b-k/2),p(c,e-k/2)],fill=(60,50,40),width=2); D.line([p(a,b+k/2),p(c,e+k/2)],fill=(60,50,40),width=2)
+q=p(*WELL); D.ellipse([q[0]-15,q[1]-15,q[0]+15,q[1]+15],fill=(120,110,100),outline=(30,30,30),width=3); D.ellipse([q[0]-8,q[1]-8,q[0]+8,q[1]+8],fill=(60,100,120))
+q=p(*FATHER); [D.arc([q[0]-r,q[1]-r,q[0]+r,q[1]+r],100,260,fill=(210,40,30),width=3) for r in(14,24,36)]
+# 溝
+GUT=[[(-6.2,24.8),(-3.2,18.4),(4,17.8),(9,18.1),(13.6,18.5)],[(-13,7.4),(-2,5.8),(4,5.9),(11.4,7.0),(14.4,6.4)],[(-2.6,35.7),(2,34.3),(8,33.6),(14.6,33.4)],[(1.45,9.4),(1.45,16.2)]]
+for g_ in GUT: D.line([p(*a) for a in g_],fill=(70,130,165),width=4)
+def lab(x,z,t,s=15,f=(30,25,20),bg=(250,247,238)):
+    q=p(x,z); b=D.textbbox(q,t,font=F(s)); D.rectangle([b[0]-3,b[1]-2,b[2]+3,b[3]+2],fill=bg); D.text(q,t,font=F(s),fill=f)
+for x,z,t in[(-19.8,43.2,'堰（格子）'),(-5.9,21.9,'井戸の広場 9.0'),(2.0,23.3,'父の庭'),(-9.5,-8.4,'墓 15.8'),(27.2,7,'干し場 12.5'),(1.8,39.4,'舟の段 3.5'),(6.0,50,'舟揚げの坂'),(17.8,12.2,'洗い場'),(-30,10,'畑（もとの斜面 10〜11）'),(-26,28,'西は落ちる'),(-4,-14,'北の岩壁の上 21〜22'),(9.2,-15.2,'城門へ'),(-29.5,-12.6,'鐘楼の墓へ'),(-9,46.5,'入り江（引き潮 0.5）'),(28,30,'東の浜'),(17.7,18.6,'橋')]: lab(x,z,t)
+for x,z,t in[(-13.4,35.2,'①②③の分かれ目'),(-22.8,22,'③風の側の細道'),(-1.2,31.0,''),(2.6,34.9,'②下の道 6.0 幅2.2'),(-5.4,14.9+1.7,''),(5.2,16.2,'①井戸の道 幅2.2〜3'),(-1.8,7.0,'上の道 12.0'),(1.9,13.4,''),(13.9,2.2,'北の坂')]:
+    if t: lab(x,z,t,14,(140,30,20))
+for v in range(-40,48,10): a=p(v,Z0); D.line([a,(a[0],a[1]-8)],fill=(0,0,0)); D.text((a[0]-12,a[1]-28),str(v),font=F(14),fill=(0,0,0))
+for v in range(-10,74,10): a=p(X0,v); D.line([a,(a[0]-8,a[1])],fill=(0,0,0)); D.text((a[0]-38,a[1]-9),str(v),font=F(14),fill=(0,0,0))
+for nm,x0_,z0_,x1_,z1_ in[('A',1.45,-17,1.45,62),('B',-24,21.7,36,21.7)]:
+    a,b=p(x0_,z0_),p(x1_,z1_); L=math.hypot(b[0]-a[0],b[1]-a[1]); [D.line([(a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L),(a[0]+(b[0]-a[0])*(t+9)/L,a[1]+(b[1]-a[1])*(t+9)/L)],fill=(190,30,120),width=2) for t in range(0,int(L),22)]; D.text((a[0]+4,a[1]+2),nm,font=F(24),fill=(190,30,120)); D.text((b[0]-20,b[1]-28),nm+'′',font=F(24),fill=(190,30,120))
+D.text((M,8),'忘れ村　平面図（L座標、1目盛10m、上が北。等高線1m、太線3m、青線は満ち潮の水際2.75m）',font=F(20),fill=(0,0,0))
+x=M+int(SIZE*PX)+20; y=M; D.line([(x+20,y+60),(x+20,y)],fill=(0,0,0),width=3); D.polygon([(x+20,y-12),(x+12,y+6),(x+28,y+6)],fill=(0,0,0)); D.text((x+36,y),'北',font=F(20),fill=(0,0,0)); D.line([(x+90,y+40),(x+90+10*PX,y+40)],fill=(0,0,0),width=4); D.text((x+90,y+12),'10m',font=F(16),fill=(0,0,0)); y+=80
+D.text((x,y),'冬の風：西北西（岩壁と塀が受ける）',font=F(16),fill=(0,0,0)); y+=30
+for k,b in HOUSES.items():
+    st__={'父の家':'外から釘','抜けた若者の家':'開いたまま','宿':'開いている','舟小屋':'開いている','燻し小屋':'開いている','鐘直しの鍛冶':'仕事場は開く'}.get(k,'内から釘'); D.text((x,y),f"{b['no'] if b['no']!='小屋' else '・'}　{k}　床{b['y']:.1f}　{st__}",font=F(16),fill=(170,30,20) if k=='父の家' else (30,25,20)); y+=25
+y+=12
+for c,t in[((214,203,180),'道・石段・平場'),((96,142,160),'沢'),((70,130,165),'溝（沢へ流す）'),((70,60,50),'石垣・塀・胸壁'),((30,30,30),'●戸（黒＝内から釘、赤＝外から、緑＝入れる）'),((210,40,30),'槌の音の元')]: D.rectangle([x,y+3,x+22,y+19],fill=c); D.text((x+30,y),t,font=F(16),fill=(30,25,20)); y+=27
+im.save(OUT+'/plan.png')
+# ---- 断面
+def section(nm,x0_,z0_,x1_,z1_,title,notes):
+    L=math.hypot(x1_-x0_,z1_-z0_); m=int(L/.1); t=np.linspace(0,1,m); sx,sz=x0_+(x1_-x0_)*t,z0_+(z1_-z0_)*t; a,b,c=at(H,sx,sz),at(HB,sx,sz),at(E0,sx,sz); P=20; w=int(L*P)+120; y0,y1=-3,25; hh=int((y1-y0)*P)+150; im=Image.new('RGB',(w,hh),(244,240,230)); D=ImageDraw.Draw(im); q=lambda s,y:(60+s*P,60+(y1-y)*P); s=t*L
+    D.rectangle([q(0,2.75),q(L,-.55)],fill=(214,228,234)); D.rectangle([q(0,-.55),q(L,y0)],fill=(170,200,214))
+    D.polygon([q(u,v) for u,v in zip(s,b)]+[q(L,y0),q(0,y0)],fill=(188,140,110)); D.polygon([q(u,v) for u,v in zip(s,a)]+[q(L,y0),q(0,y0)],fill=(150,138,120)); D.line([q(u,v) for u,v in zip(s,b)],fill=(60,40,30),width=3); D.line([q(u,v) for u,v in zip(s,a)],fill=(60,50,40),width=2)
+    for i in range(0,m-6,12): D.line([q(s[i],c[i]),q(s[i+6],c[i+6])],fill=(200,60,60),width=2)
+    for v in range(0,25,3): D.line([q(0,v),q(L,v)],fill=(205,200,190)); D.text((14,q(0,v)[1]-9),f'{v}m',font=F(14),fill=(0,0,0))
+    for v,t_ in((2.75,'満ち潮 2.75'),(-.55,'引き潮 -0.55')): D.line([q(0,v),q(L,v)],fill=(40,90,170),width=2); D.text((q(L,v)[0]-120,q(L,v)[1]-20),t_,font=F(14),fill=(40,90,170))
+    for u,y,t_ in notes: a_=q(u,y); D.text((a_[0]-len(t_)*7,a_[1]),t_,font=F(15),fill=(30,20,10)); 
+    for u in range(0,int(L)+1,10): D.text((q(u,y0)[0]-8,q(u,y0)[1]+4),str(u),font=F(13),fill=(0,0,0))
+    D.text((60,12),title+'　（縦横同じ縮尺。赤い点線＝いまの地面）',font=F(20),fill=(0,0,0)); im.save(OUT+f'/section_{nm}.png')
+section('A',1.45,-17,1.45,62,'断面A：北の岩壁 → 上の道 → くぐり路地 → 井戸の段 → 下の段 → 舟の段 → 入り江',[(9,23.6,'岩壁の上'),(17,19.2,'長の家の前'),(22,14.4,'上の道'),(29.5,13.6,'くぐり路地'),(38,11.8,'井戸の段'),(46.5,12.0,'7 鍵番の家'),(51,8.4,'下の道'),(56.5,5.4,'舟の段'),(70,3.4,'入り江')])
+section('B',-24,21.7,36,21.7,'断面B：風の側の細道 → 塀 → 4の家 → 井戸の広場 → 父の庭と戸 → 沢 → 沢向こう',[(7,12.6,'細道'),(9.4,14.0,'塀'),(12.6,15.2,'4の家'),(21,11.4,'井戸の広場'),(27.6,12.2,'父の庭'),(32.4,15.2,'5 父の家'),(40,11.2,'沢'),(46,11.4,'沢向こうの道')])
+print('ok',OUT)

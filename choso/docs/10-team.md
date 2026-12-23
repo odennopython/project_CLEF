@@ -92,7 +92,9 @@
 | `tools/heavy.sh node tools/review/behave.cjs` | 回復・死からの復帰など、数で言える約束と、設計にある敵が本当に出るかを、本物の `game.js` で測る |
 | `tools/heavy.sh python tools/review/parts.py` | 武器の部品が宙に浮いていないかを全部調べる |
 | `python tools/walk_density.py --block 区画` | 歩く密度。`design/blocks.json` の区画ごとに、どこが薄いか・どの場面がなぜ数えられないかを出す。3秒ほどなので `heavy.sh` は要らない |
-| `tools/heavy.sh node tools/review/walk.cjs --block 区画 [--tide high] [--from n]` | 道の10mごとに本物の画面を撮り、空地・人手・種類・変わり方を数で付けて一覧にする（`build/review/walk/`） |
+| `tools/heavy.sh node tools/review/walk.cjs --block 区画 [--tide high] [--from n]` | 道の10mごとに本物の画面を撮り、空地・人手・種類・変わり方を数で付けて一覧にする。囲まれ度・空・一枚の無地の地面も出る（`build/review/walk/`） |
+| `tools/heavy.sh node tools/review/live.cjs --block 区画 --type village\|field` | 生きている場所（`docs/25`）：地面とつながっていない物、道へ出られない戸口、立ち止まって10秒で動く物、仕事の無い住人、気づく相手。`build/review/live/` に場所つきで出る |
+| `tools/heavy.sh node tools/review/live.cjs --blind 名前 --spots "x,z,向き;…" --control "…"` | 目隠しの審査に渡す画像と質問の一式を `docs/review/blind/名前/` に作る（審査役だけが使う） |
 | `python tools/count_world.py` | 広さ・見つかる物・体験の種類 |
 | `node tools/review/compare.cjs 前 後 名前/絵… --out x.jpg` | 直す前と後を並べる |
 | `python tools/review/ready.py` | 審査を通っていない `ready:true` を挙げる。`--pass` は審査役だけが使う |
