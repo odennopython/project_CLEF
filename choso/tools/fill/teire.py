@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""置き終えた後の手入れ。手で直していた二つを、毎回同じように通す。
+  python tools/fill/teire.py kasanari     同じ仕事は200m以内に二つまで（地方の境をまたいで数える）。超えた所は、いちばん混んだ物から外す。miseru.py の最後で必ず通る
+  python tools/fill/teire.py uki          *_ume.json の部品で、整地した地面から0.3m以上離れた物を地面へ下ろす。fill.py --tsugi の最後で必ず通る（二度回しても動かない）
+下ろさない物：吊り橋・綱・灯の列・蓮の葉・舟台の上の舟・物の上に載った物。"""
+import sys,os,json,glob,math,collections; import numpy as np
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[os.path.dirname(HERE),HERE]; ROOT=os.path.abspath(HERE+'/../..'); REG=ROOT+'/design/regions/'
+def save(p,J): json.dump(J,open(p+'.t','w'),ensure_ascii=False,separators=(',',':')); os.replace(p+'.t',p)
+def kasanari(R=200,mx=2):
+    F={f:json.load(open(f)) for f in sorted(glob.glob(REG+'*_yuku_ume.json'))}; g=collections.defaultdict(list); out=collections.Counter()
+    for f,J in F.items():
+        for q in J['sites']: g[q['sc']].append((f,q))
+    for k,L in g.items():
+        while L:
+            c=[sum(math.hypot(a['x']-b['x'],a['z']-b['z'])<R for _,b in L) for _,a in L]; i=max(range(len(L)),key=lambda i:c[i])
+            if c[i]<=mx: break
+            f,q=L.pop(i); F[f]['sites'].remove(q); out[k]+=1
+    if out: [save(f,J) for f,J in F.items()]
+    print('同じ仕事の重なり　外した',sum(out.values()),dict(out))
+TSURU=('bridge','lily_pads','lantern_string','rope','chain_line','boat','beacon_mark','cliff_','hang','net_','line')
+def uki(h=None,lim=.3,write=1):
+    import fill; from scipy.spatial import cKDTree
+    if h is None: h=np.load(ROOT+'/build/world_tsugi.npz')['h']
+    K=json.load(open(ROOT+'/design/kit.json'))['modules']
+    def H(x,z): u,v=np.clip((np.asarray(x)+2560)/2,0,2559.99),np.clip((np.asarray(z)+2560)/2,0,2559.99); i,j=u.astype(int),v.astype(int); f,g=u-i,v-j; return (h[j,i]*(1-f)+h[j,i+1]*f)*(1-g)+(h[j+1,i]*(1-f)+h[j+1,i+1]*f)*g
+    J={f:json.load(open(f)) for f in sorted(glob.glob(REG+'*_ume.json'))}; P=[]; gu,gv=np.meshgrid([-1,-.5,0,.5,1],[-1,-.5,0,.5,1])
+    for f,j in J.items():
+        for s in j['sites']:
+            y0=float(H(s['x'],s['z']))
+            for b in s.get('build') or []:
+                z=(K.get(b['m']) or {}).get('size')
+                if not z: continue
+                k,a=b.get('s',1),b.get('a',0); x,q=s['x']+b['x'],s['z']+b['z']; w,d=z[0]*k*.42,z[2]*k*.42; u,v=gu*w,gv*d; X,Z=x+u*math.cos(a)+v*math.sin(a),q-u*math.sin(a)+v*math.cos(a); Y=(y0+b['y'] if b.get('y') is not None else float(H(x,q))-b.get('sink',0))+u*math.tan(b.get('rz',0))-v*math.tan(b.get('rx',0)); P.append((x,q,float((Y-H(X,Z)).min()),float(Y.mean()),max(w,d),z[1]*k,b,s,f))
+    if not P: print('浮いた物　調べる部品が無い'); return 0
+    T=cKDTree(np.array([p[:2] for p in P])); L=[]
+    for i,p in enumerate(P):
+        if p[2]<lim or p[6].get('y') is None or any(t in p[6]['m'] for t in TSURU): continue
+        if any(j!=i and P[j][4]+.6>math.hypot(P[j][0]-p[0],P[j][1]-p[1]) and P[j][3]-.3<p[3]<=P[j][3]+P[j][5]+.5 and P[j][5]>p[2]*.5 for j in T.query_ball_point(p[:2],18)): continue
+        L.append(p)
+    for p in L: p[6]['y']=round(p[6]['y']-p[2]-.02,2)
+    if L and write: [save(f,J[f]) for f in {p[8] for p in L}]
+    print('浮いた物　下ろした',len(L),[(p[6]['m'],p[7]['id'],round(p[2],2)) for p in sorted(L,key=lambda p:-p[2])[:8]]); return len(L)
+if __name__=='__main__': {'kasanari':kasanari,'uki':uki}[sys.argv[1]]()

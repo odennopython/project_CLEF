@@ -199,4 +199,5 @@ if __name__=='__main__':
             p=f'{ROOT}/design/regions/{r}_yuku_ume.json'
             if os.path.exists(p): os.remove(p)
         def go(r): o=subprocess.run([sys.executable,__file__,r],capture_output=True,text=True); print(o.stdout+(o.stderr[-1500:] if o.returncode else ''),flush=True); return o.returncode
-        with ThreadPoolExecutor(3) as e: sys.exit(max(e.map(go,L)))
+        with ThreadPoolExecutor(3) as e: rc=max(e.map(go,L))
+        import teire; teire.kasanari(); sys.exit(rc)

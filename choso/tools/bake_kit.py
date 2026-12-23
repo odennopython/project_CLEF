@@ -7168,6 +7168,7 @@ def tana_(m,x,y,z,a,w,d,seed,rail=1,mat=None):
         for i in range(n):
             if r.random()<.10 and 0<i<n-1: continue
             m.box((r.uniform(-.05,.05),-.03,d*(i+.5)/n),(w/2*r.uniform(.94,1.05),.030,d/n/2-.012),('greywood','plank','greywood','tarwood')[int(r.integers(4))],ry=r.normal(0,.012),j=.01)
+        m.box((0,-.115,d/2),(w/2-.05,.055,d/2-.04),'tarwood',j=.006)   # 根太の間の下板：遠くの形でも、棚が消えずに残る厚み
         for s in((-1,1) if w<2.6 else (-1,0,1)): q=s*(w/2-.22); m.beam((q,-.16,-.45),(q,-.15,d+.06),.15,.17,'tarwood',j=.008); m.beam((q,-1.15,-.05),(q,-.24,d*.82),.10,.12,'greywood',j=.008)
         if rail:
             for s in(-1,1): m.tube([(s*(w/2-.08),-.1,d-.04),(s*(w/2-.10),1.0,d+.02)],[.05,.04],5,'greywood',rough=.05)
@@ -7175,7 +7176,7 @@ def tana_(m,x,y,z,a,w,d,seed,rail=1,mat=None):
     m.S.pop(); s_,c_=math.sin(a),math.cos(a); return P(round(x+s_*d/2,3),round(z+c_*d/2,3),round(w/2,3),round(d/2,3),round(y+.01,3),a=round(a,4))
 def kaze_(m,x,y,z,h,seed,ln=2.2):
     """頂の風の印：竿と、裂けた長い布。飛び立つ所のしるし"""
-    r=rng(seed); m.tube([(x,y-.3,z),(x+.03,y+h*.5,z),(x+.10,y+h,z)],[.07,.06,.04],4 if LO else 6,'greywood',rough=.04)
+    r=rng(seed); m.tube([(x,y-.3,z),(x+.03,y+h*.5,z),(x+.10,y+h,z)],[.105,.095,.075],4,'greywood',rough=.03)
     m.sheet(lambda u,v: A([x+.08+u*ln,y+h-.05-.55*v-.30*u*u+.08*math.sin(u*7),z+.16*math.sin(u*6+v)*min(1,u*2)]),7,2,'linen',.012,lambda u,v: u<.82+.18*math.sin(v*11))
 def TAKA(n,extra,col):
     """もとの塔へ棚を足し、当たりを形に合わせて置き直す。extra(m) は立つ面の列を返す"""

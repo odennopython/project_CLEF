@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""画と同じ数え方（utsusu.py で写して数える）。便3の本編の画20枚・敵51体と突き合わせて決めた線を使う。
+  python tools/fill/kotae.py <焼いた根> [地方…] [--n 120] [--seed 21] [--sekkei 設計の根]     便の後の答え合わせ。--sekkei を付けると、地面と部品は焼いた物、敵と灯は焼く前の設計で数える
+読める敵：遊ぶ画（844×390）で70画素以上。空を背にするか、灯・旗が6m以内なら38画素から。黒砂の暗い地面では160画素から（灯があれば70）。座る・眠る・掘る者は背を低くして写す。
+読める形：高さ4m以上の部品が、画の高さの8%以上・600画素以上で写り、上の端が空か150m先に抜ける。
+組：読める形から14m以内に、読める敵が2体以上、同じ画の中に居る。"""
+import sys,os,json,math,collections; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.dirname(HERE)]; import numpy as np, utsusu
+from scipy.spatial import cKDTree
+LOW=dict(sit=.62,sleep=.28,dig=.8,loot=.6,net=.62,cairn=.7,watch=1.,chop=.95); LITP={'banner','banner_c','torch','campfire','firepan','lantern_post','lantern_post_b','lantern_string','signal_fire','wind_mark','wind_mark_b','wind_mark_c'}
+def prep(R,sekkei=None):
+    """敵の背（仕事の姿勢）と、灯・旗の場所。sekkei に設計の根を渡すと、敵と灯だけを、焼く前の設計（*_ume.json と手置き）から取る"""
+    import glob
+    F=[];G=[]; Y={q['id']:q['y'] for q in R.I['sites']}
+    S=R.I['sites'] if sekkei is None else [q for f in sorted(glob.glob(sekkei+'/design/regions/*.json')) for q in (lambda J:J.get('sites',[]) if isinstance(J,dict) else [])(json.load(open(f)))]
+    for q in S:
+        y0=Y.get(q['id'],None) if sekkei is not None else q['y']
+        for e in q['foes'] if isinstance(q.get('foes'),list) else []:
+            if e['k'].startswith('boss') or e.get('room'): continue
+            if y0 is None: y0=R.H(q['x'],q['z'])
+            j=e.get('job'); j=j.get('k') if isinstance(j,dict) else j; h=utsusu.TALL.get(e['k'],1.78)*LOW.get(j,1.); F.append((q['x']+e.get('x',0),y0+e['y'] if e.get('y') is not None else None,q['z']+e.get('z',0),h,e['k'],q['id']))
+        G+=[(q['x']+l['x'],q['z']+l['z']) for l in q.get('life') or [] if l.get('k') in('flag',) and 'x' in l]
+        if sekkei is not None: G+=[(q['x']+b['x'],q['z']+b['z']) for b in q.get('build') or [] if b['m'] in LITP]
+    R.F=F; R.kF=cKDTree(np.array([(a[0],a[2]) for a in F])); i=np.nonzero(np.isin(R.k,[k for k,n in enumerate(R.kn) if n in LITP]))[0]; G+=[tuple(p) for p in R.C[i][:,[0,2]]]; R.kG=cKDTree(np.array(G)); R.lit=np.array([bool(q) for q in R.kG.query_ball_point(np.array([(a[0],a[2]) for a in F]),6)])
+def look(R,x,z,yaw,dark):
+    g=R.view(x,z,yaw,.05,w=422,h=195); fo=[]
+    for f in g['foes']:
+        px=f['px']*4; lit=R.lit[f['i']]; need=(70 if lit else 160) if dark else (38 if lit or f['空']>.4 else 70)
+        if px>=need: fo.append(f)
+    ID=g['ID']; h,w=ID.shape; u,c=np.unique(ID[(ID>=0)&(ID<g['base'])],return_counts=True); fm=[]
+    for j,n in zip(u,c):
+        if n*4<600 or R.hh[j]<4 or R.rr[j]>30: continue
+        d=math.hypot(R.C[j,0]-x,R.C[j,2]-z)
+        if not 8<d<75: continue
+        m=ID==j; ys,xs=np.nonzero(m)
+        if (ys.max()-ys.min())<.08*h: continue
+        top=ys.min(); xt=xs[ys<=top+2]; up=ID[max(0,top-2),xt]; zz=g['Z'][max(0,top-2),xt]
+        if top>2 and not ((up==-1)|((zz>0)&(zz<1/150.))).mean()>.4: continue
+        fm.append((int(j),d))
+    ku=None
+    for j,d in fm:
+        near=[f for f in fo if math.hypot(R.F[f['i']][0]-R.C[j,0],R.F[f['i']][2]-R.C[j,2])<14+R.rr[j]*.5]
+        if len(near)>=2 and (ku is None or len(near)>ku[2]): ku=(R.kn[R.k[j]],round(d),len(near))
+    return g,fo,fm,ku
+def points(regs,n,seed):
+    import mieru,fill; W=fill.World(fill.ROOT+'/game',False); return {r:mieru.points(W,r,n,seed) for r in regs}
+def run(root,regs,n,seed,sekkei=None):
+    P=points(regs,n,seed); R=utsusu.Sekai(root); prep(R,sekkei); out={}
+    for r in regs:
+        X,Z=P[r]; rng=np.random.default_rng(seed); A=[]
+        for x,z in zip(X,Z):
+            y0=rng.uniform(0,math.pi/2); v=[look(R,x,z,y0+k*math.pi/2,r=='kuro') for k in range(4)]; A.append((sum(bool(q[1]) for q in v),sum(bool(q[2]) for q in v),sum(bool(q[3]) for q in v),max((len(q[2]) for q in v),default=0)))
+        A=np.array(A); h=len(A)//2; p=lambda m:f'{m.mean()*100:.0f}%（道{m[:h].mean()*100:.0f} 野{m[h:].mean()*100:.0f}）'; out[r]=[float((A[:,2]>0).mean()),float((A[:,0]>0).mean()),float((A[:,1]>0).mean())]
+        print(f'{r:5s} 組が読める点 {p(A[:,2]>0)}　敵が一体でも読める点 {p(A[:,0]>0)}　4方向のうち敵が読める向き {A[:,0].mean():.1f}　大きな形が読める点 {p(A[:,1]>0)}　何も読めない点 {((A[:,0]==0)&(A[:,1]==0)).mean()*100:.0f}%　一画面に形4つ以上 {(A[:,3]>=4).mean()*100:.0f}%',flush=True)
+    return out
+if __name__=='__main__':
+    a=sys.argv[1:]; g=lambda k,d:next((b for q,b in zip(a,a[1:]) if q==k),d); regs=[r for r in a if r in('shio','ashi','oto','kuro','sake','shimo')] or ['shio','ashi','oto','kuro','sake','shimo']; run(a[0],regs,int(g('--n',120)),int(g('--seed',21)),g('--sekkei',None))

@@ -1,0 +1,4 @@
+"""焼いた世界から、名前と世界座標で一つだけ外す：nuku1.py <根> 名 x z"""
+import sys,json,os,zlib; import numpy as np; R,NM,x,z=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]); sys.argv=['x',R]
+g={}; exec(open('/home/user/project_CLEF/choso/design/regions/shima_src/mura/ukimi.py').read().split("fl=np.nonzero(gap>.12)")[0],g); W=g['W']; bad=(g['kd']==g['K'].index(NM))&(np.hypot(g['X']-x,g['Z']-z)<.4); assert bad.sum()==1,bad.sum()
+d=bytes(g['d']); off=np.frombuffer(d,'<u4',401); n=int(off[-1]); r=np.frombuffer(d,np.uint8,n*20,1604).reshape(n,20); assert len(bad)==n; T=np.repeat(np.arange(400),np.diff(off)); keep=~bad; o2=np.r_[0,np.cumsum(np.bincount(T[keep],minlength=400))].astype('<u4'); c=zlib.compressobj(9,zlib.DEFLATED,-15); b=c.compress(o2.tobytes()+r[keep].tobytes())+c.flush(); open(W+'inst.bin.t','wb').write(b); os.replace(W+'inst.bin.t',W+'inst.bin'); print('外した',NM,'残り',int(keep.sum()))
