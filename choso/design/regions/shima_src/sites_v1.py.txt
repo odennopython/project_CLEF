@@ -113,7 +113,7 @@ S('seki','浮き堰','field',-14,46,15,hook='村へ上がる切り通しを塞�
  story='格子の刃は村の側を向く。外から来る者でなく、村から出る者を止めていた',
  beats=[dict(sec=0,at='岬の鐘から北へ',see='切り通しの格子と、左の窪みへ下りる鎖',hear='鎖の軋み',feel='力では開かない',decide='鎖をたどるか、鐘へ戻るか'),dict(at='山場',sec=20,see='舟が持ち上がり、格子の刃が目の高さを越える',hear='鎖が鳴り、遅れて水音',feel='海が扉を開けた',decide='村へ入るか、窪みが沈む前に中を覗くか')])
 mech('sluice',-14,46,a=0,w=1.75,l=.3,h=3.4,y_low=-.1,y_high=3.2)
-mech('floatship',-27.4,43.4,m='boat',a=1.1,s=1.25,w=1.,l=3.2,base=.1,deck=.3,draft=-.35)
+mech('floatship',-27.4,43.4,m='hulk',a=1.1,s=.62,w=1.1,l=3.7,base=.35,deck=.12,draft=-.1)
 b('wallb',-10.2,46,0,.62,sink=.4); b('wallb',-16.55,46,PI/2,.2,sink=.1); C['build'].pop()
 b('pier',-16.3,46,.2,.55,sink=.4); b('pier',-11.7,46.3,1.2,.42,sink=.3)
 C['gates'].append(dict(id='shima_g_seki',x=-18.1,z=46,a=0,w=2.5,open='inside'))

@@ -5,7 +5,7 @@
    "k": "area",
    "name": "歩ける広さ km2",
    "er": "約15（別の集計で26.4）",
-   "target": 15,
+   "target": 27,
    "src": "https://www.pcgamer.com/games/rpg/elden-ring-geographer-tests-rigorous-calculation-against-weed-fueled-horse-math-to-determine-the-exact-size-of-the-lands-between/"
   },
   {
@@ -115,10 +115,10 @@
   },
   {
    "k": "sites",
-   "name": "拠点・発見（意味のある物）",
-   "er": "未確認",
-   "target": 620,
-   "src": ""
+   "name": "見つかる物（地図に載る物）",
+   "er": "4,801〜4,879（数え方で約1,500〜18,656）",
+   "target": 5000,
+   "src": "https://eldenring-helper.woofy.blog/en-US/map/"
   },
   {
    "k": "elites",

@@ -1,0 +1,478 @@
+{
+"axe_stump": [
+[
+"flat_ita",
+5.8,
+110.6
+]
+],
+"basket": [
+[
+"beach_fune_ie",
+-18.8,
+200.8
+],
+[
+"flat_hi",
+-12.8,
+108.0
+]
+],
+"bed": [
+[
+"flat_senin",
+26.4,
+152.8
+],
+[
+"dan_ami",
+-13.4,
+64.0
+]
+],
+"bed_small": [
+[
+"dan_ami",
+-12.2,
+63.6
+]
+],
+"bell_rope": [
+[
+"dan_futari",
+-6.6,
+68.2
+]
+],
+"boat_toy": [
+[
+"flat_nami",
+7.0,
+151.2
+],
+[
+"dan_okuri",
+-1.0,
+60.9
+]
+],
+"chain_line": [
+[
+"flat_ikari",
+22.4,
+120.8
+]
+],
+"coffin_lid": [
+[
+"beach_hitotsu",
+9.7,
+221.8
+]
+],
+"coffin_stand": [
+[
+"flat_kazoe",
+11.8,
+99.2
+]
+],
+"cradle": [
+[
+"dan_ami",
+-12.8,
+62.8
+]
+],
+"flag_folded": [
+[
+"beach_ban",
+10.0,
+204.7
+]
+],
+"flower_shell": [
+[
+"beach_meoto",
+-12.3,
+214.0
+],
+[
+"kojima_kai",
+33.0,
+170.0
+],
+[
+"dan_okuri",
+0.0,
+59.8
+]
+],
+"fumidai": [
+[
+"dan_futari",
+-5.7,
+68.8
+]
+],
+"hatch": [
+[
+"flat_senin",
+28.0,
+155.0
+]
+],
+"height_post": [
+[
+"dan_sei",
+2.2,
+80.0
+]
+],
+"isu_small": [
+[
+"kojima_kai",
+30.6,
+172.2
+]
+],
+"kai": [
+[
+"kojima_tsuna",
+39.6,
+178.0
+],
+[
+"kojima_hara",
+29.6,
+186.6
+]
+],
+"kai_small": [
+[
+"flat_nami",
+8.1,
+149.4
+]
+],
+"kanaduchi": [
+[
+"beach_teko",
+17.0,
+213.8
+]
+],
+"kanna": [
+[
+"flat_ho_ita",
+12.1,
+132.0
+]
+],
+"kugi": [
+[
+"beach_hitotsu",
+10.1,
+222.3
+]
+],
+"kutsu": [
+[
+"beach_fune_ie",
+-16.6,
+198.8
+],
+[
+"kojima_hara",
+26.4,
+182.8
+],
+[
+"flat_fuchi",
+-16.1,
+136.4
+]
+],
+"kutsu_small": [
+[
+"flat_nami",
+2.2,
+149.6
+],
+[
+"dan_sei",
+1.2,
+80.2
+]
+],
+"lamp_hand": [
+[
+"beach_ban",
+10.6,
+205.8
+],
+[
+"kojima_isu",
+33.5,
+179.4
+],
+[
+"flat_to",
+-34.0,
+151.0
+],
+[
+"dan_futari",
+-5.0,
+68.8
+]
+],
+"mast_fallen": [
+[
+"beach_ho",
+-25.0,
+223.0
+],
+[
+"flat_senin",
+27.0,
+144.0
+]
+],
+"mooring_post": [
+[
+"beach_teko",
+20.4,
+215.2
+],
+[
+"kojima_tsuna",
+43.6,
+176.6
+],
+[
+"flat_ago",
+1.8,
+90.4
+]
+],
+"moufu": [
+[
+"kojima_isu",
+34.8,
+179.6
+]
+],
+"net_mend": [
+[
+"beach_fune_ie",
+-13.4,
+200.6
+]
+],
+"nokogiri": [
+[
+"flat_senin",
+19.8,
+148.4
+]
+],
+"nomi": [
+[
+"flat_ho_ita",
+11.8,
+132.4
+]
+],
+"obi": [
+[
+"flat_fuchi",
+-16.7,
+137.0
+]
+],
+"oil_jar": [
+[
+"beach_ban",
+9.0,
+206.0
+],
+[
+"kojima_isu",
+35.5,
+174.4
+]
+],
+"plank_single": [
+[
+"flat_sando",
+5.2,
+161.0
+]
+],
+"plank_stack": [
+[
+"flat_senin",
+19.0,
+149.0
+],
+[
+"flat_ita",
+8.6,
+114.6
+],
+[
+"flat_kazoe",
+9.6,
+102.6
+]
+],
+"pot": [
+[
+"beach_fune_ie",
+-15.4,
+199.6
+],
+[
+"flat_hi",
+-10.4,
+107.4
+]
+],
+"rope_coil": [
+[
+"beach_hitotsu",
+7.7,
+220.2
+],
+[
+"kojima_tsuna",
+40.4,
+178.8
+],
+[
+"flat_fuchi",
+-13.6,
+135.0
+]
+],
+"rope_line": [
+[
+"beach_katawa",
+-3.8,
+205.2
+],
+[
+"flat_to",
+-33.4,
+150.0
+],
+[
+"flat_ikari",
+19.4,
+121.8
+],
+[
+"flat_ago",
+-5.6,
+90.4
+]
+],
+"sail_shed": [
+[
+"beach_ho",
+-19.6,
+222.0
+]
+],
+"sawhorse": [
+[
+"flat_ho_ita",
+9.6,
+131.0
+],
+[
+"flat_ita",
+6.8,
+113.2
+]
+],
+"shavings": [
+[
+"flat_ho_ita",
+9.8,
+131.6
+],
+[
+"flat_ita",
+6.6,
+112.4
+]
+],
+"shovel": [
+[
+"beach_ishidan",
+2.2,
+184.8
+]
+],
+"spear_leaning": [
+[
+"beach_saku",
+15.3,
+193.0
+]
+],
+"stone_carry": [
+[
+"beach_ishidan",
+7.4,
+182.6
+],
+[
+"flat_sando",
+-0.6,
+171.4
+]
+],
+"tally_board": [
+[
+"beach_saku",
+15.0,
+192.9
+]
+],
+"tally_post": [
+[
+"flat_kazoe",
+7.4,
+103.2
+]
+],
+"wan": [
+[
+"flat_hi",
+-9.4,
+106.6
+],
+[
+"flat_hi",
+-9.2,
+108.0
+]
+],
+"wan_fuse": [
+[
+"flat_hi",
+-11.4,
+108.7
+]
+],
+"wheel": [
+[
+"beach_katawa",
+-5.2,
+208.2
+]
+]
+}
