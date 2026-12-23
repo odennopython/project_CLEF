@@ -100,9 +100,10 @@ def nv(p,scale,beta=1.8,seed=0,ax=(1,1,1),off=0.):
     """p(N,3) → 標準偏差1の雑音。scale: 箱一辺の長さ(m)"""
     n=128; q=(p*np.asarray(ax)/scale+off)*n; return map_coordinates(vol(beta,n,seed),q.T%n,order=1,mode='wrap')
 _sc={}
+PXM=[1.] # 画素が粗い画像では、写真素材も同じだけ粗くしてから拾う（ちらつきと模様の化けを防ぐ）
 def scan(n,ch,size,px=.00045):
     """写真素材を一辺 size(m) の布見本として、px(m) の細かさへ縮めて返す（色は線形）"""
-    k=(n,ch,size,px)
+    px=px*max(1.,round(PXM[0]*4)/4); k=(n,ch,size,px)
     if k not in _sc:
         s=int(np.clip(size/px,64,2048)); im=Image.open(f'{SC}/{n}_{ch}.jpg').convert('RGB' if ch in 'dn' else 'L').resize((s,s),Image.LANCZOS); a=np.asarray(im).astype(np.float32)/255; _sc[k]=a**2.2 if ch=='d' else a
     return _sc[k]
@@ -152,7 +153,7 @@ def compose(K,R,cfg,T):
     from mats import MAT
     for m in np.unique(mat[inside]):
         ii=np.nonzero(inside&(mat==m)); p=Px(); p.p=R['pos'][ii].astype(np.float32); w=R['wn'][ii].astype(np.float32); p.n=w/np.maximum(np.linalg.norm(w,axis=1,keepdims=True),1e-6); cv=R['cv'][ii].astype(np.float32); p.c1,p.c2=cv[:,0],cv[:,1]; p.s,p.t=st[...,0][ii],st[...,1][ii]; p.part=part[ii]; p.r=rngp[p.part].astype(np.float32); p.ao=ao[ii]; p.name=np.array([d['name'] for d in K.p]); p.cfg=cfg
-        c,r,k,h,a=MAT[MATS[m]](p); col[ii]=np.clip(c,0,1); rou[ii]=np.clip(r,.08,1); met[ii]=np.clip(k,0,1); hgt[ii]=h; aox[ii]=a
+        PXM[0]=float(np.median(R['mpt'][np.unique(p.part)])/T/.0009) if cfg.get('pack') else 1.; c,r,k,h,a=MAT[MATS[m]](p); PXM[0]=1.; col[ii]=np.clip(c,0,1); rou[ii]=np.clip(r,.08,1); met[ii]=np.clip(k,0,1); hgt[ii]=h; aox[ii]=a
         print('  ',MATS[m],len(ii[0]),round(time.time()-t0,1),flush=True)
     # 細かな高さ → 法線
     if True:
@@ -162,11 +163,11 @@ def compose(K,R,cfg,T):
     A=np.clip(ao,0,1)**1.1*aox
     for a in(col,rou,met,A,n): a[~inside]=a[i[0][~inside],i[1][~inside]]
     return col,np.stack([A,rou,met],-1),n
-def save(col,orm,n,out,T=2048):
+def save(col,orm,n,out,T=2048,Q=(88,86,90)):
     f=col.shape[0]//T
     dn=lambda a:a if f<=1 else a.reshape(T,f,T,f,-1).mean((1,3))
     c=dn(col); c=np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-6,None)**(1/2.4)-.055); m=dn(n); l=np.linalg.norm(m,axis=-1,keepdims=True); o=dn(orm); o[...,1]=np.sqrt(np.clip(o[...,1]**2+np.clip(1-l[...,0],0,.5)*.35,0,1)); m=m/np.maximum(l,1e-6)*.5+.5; by=0
-    for k,a,q in(('color',c,88),('orm',o,86),('normal',m,90)): Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'{out}_{k}.webp',quality=q,method=6); by+=os.path.getsize(f'{out}_{k}.webp')
+    for k,a,q in(('color',c,Q[0]),('orm',o,Q[1]),('normal',m,Q[2])): Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'{out}_{k}.webp',quality=q,method=6); by+=os.path.getsize(f'{out}_{k}.webp')
     return by
 def weights(d,P):
     w=d['w']
@@ -176,12 +177,18 @@ def weights(d,P):
     if isinstance(w,dict) and d.get('lw') is None:
         for k,x in w.items(): W[:,BONES.index(k)]=x
     return W
-def export(K,R,name,OUT,var=None,tex=None):
+DET=dict(linen=0,quilt=0,brocade=0,rope=0,wool=1,crust=1,flesh=2,skin=2,leather=2,boot=2,sole=2) # 共用の細かい目の段（detail.webp の赤・緑・青）
+DTILE=(.115,.150,.060) # 一枚ぶんの長さ(m)
+def detcode(mat,mpt):
+    """法線の4つ目の値へ、段と繰り返しの細かさを詰める：段×32＋6×log2(画像一枚の長さ÷目の一枚の長さ)。無しは -1"""
+    if mat not in DET: return -1
+    k=DET[mat]; return k*32+int(np.clip(np.round(6*np.log2(max(mpt/DTILE[k],1.))),0,31))
+def export(K,R,name,OUT,var=None,tex=None,pack=False):
     """char.js の並び：pos f32×3, uv f32×2, normal i8×4, joints u8×4, weights u8×4, index u32"""
     o=0; F=R['uv']; info={}; off=[]
-    for d in K.p: off.append(o); o+=len(d['lq'])
+    for i_,d in enumerate(K.p): off.append(o); o+=len(d['lq']); d['_i']=i_
     for lod in(0,1,2):
-        P=[];U=[];N=[];S=[];Wt=[];I=[];base=0; prt={}
+        P=[];U=[];N=[];S=[];Wt=[];I=[];Dc=[];base=0; prt={}
         for d,of in sorted(zip(K.p,off),key=lambda x:x[0].get('part') or ''): # 切り替える部品は後ろへまとめる
             if var and d.get('var') and var not in d['var']: continue
             uvf=F[of:of+len(d['lq'])]; q=d['lq']; v=d['lv']; nn=weld_normals(v,q); W=weights(d,v)
@@ -199,12 +206,15 @@ def export(K,R,name,OUT,var=None,tex=None):
             p=v[vi]; w=W[vi]; w=w/np.maximum(w.sum(1,keepdims=True),1e-9); j=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,j,1); ww/=ww.sum(1,keepdims=True); w8=np.round(ww*255).astype(int); w8[:,0]+=255-w8.sum(1); j[w8==0]=0
             tr=split(p,Q)[0]; x=p[tr]; tr=tr[np.linalg.norm(np.cross(x[:,1]-x[:,0],x[:,2]-x[:,0]),axis=1)>1e-10]
             if d.get('part'): x_=prt.setdefault(d['part'],[sum(len(t) for t in I)*3,0]); x_[1]+=len(tr)*3
-            P.append(p);U.append(uu);N.append(nn[vi]);S.append(j);Wt.append(w8);I.append(tr+base); base+=len(p)
-        P,U,N,S,Wt,I=[np.concatenate(x) for x in(P,U,N,S,Wt,I)]; n8=np.zeros((len(P),4),np.int8); n8[:,:3]=np.round(N*127); suf='' if lod==0 else f'_l{lod}'
-        open(f'{OUT}/{name}{suf}.bin','wb').write(b''.join([P.astype('<f4').tobytes(),U.astype('<f4').tobytes(),n8.tobytes(),S.astype(np.uint8).tobytes(),Wt.astype(np.uint8).tobytes(),I.astype('<u4').tobytes()]))
+            Dc.append(np.full(len(p),detcode(d['mat'],R['mpt'][d['_i']]))); P.append(p);U.append(uu);N.append(nn[vi]);S.append(j);Wt.append(w8);I.append(tr+base); base+=len(p)
+        P,U,N,S,Wt,I=[np.concatenate(x) for x in(P,U,N,S,Wt,I)]; n8=np.zeros((len(P),4),np.int8); n8[:,:3]=np.round(N*127); n8[:,3]=np.concatenate(Dc) if pack else 0; suf='' if lod==0 else f'_l{lod}'
+        lo_,sz_=P.min(0)-1e-4,np.ptp(P,axis=0)+2e-4
+        if pack: assert len(P)<65536; p4=np.zeros((len(P),4),'<u2'); p4[:,:3]=np.round((P-lo_)/sz_*65535); open(f'{OUT}/{name}{suf}.bin','wb').write(b''.join([p4.tobytes(),np.round(np.clip(U,0,1)*65535).astype('<u2').tobytes(),n8.tobytes(),S.astype(np.uint8).tobytes(),Wt.astype(np.uint8).tobytes(),I.astype('<u2').tobytes()]))
+        else: open(f'{OUT}/{name}{suf}.bin','wb').write(b''.join([P.astype('<f4').tobytes(),U.astype('<f4').tobytes(),n8.tobytes(),S.astype(np.uint8).tobytes(),Wt.astype(np.uint8).tobytes(),I.astype('<u4').tobytes()]))
         js=dict(verts=len(P),index=int(I.size),bones=BONES,joints={k:[round(float(x),5) for x in K.J[k]] for k in BONES}); 
         if lod or tex: js['tex']=tex or name
         if prt: js['parts']=prt
+        if pack: js['fmt']=2; js['lo']=[round(float(x),6) for x in lo_]; js['sz']=[round(float(x),6) for x in sz_]
         json.dump(js,open(f'{OUT}/{name}{suf}.json','w')); info[lod]=(len(P),len(I),os.path.getsize(f'{OUT}/{name}{suf}.bin')); print(name+suf,'verts',len(P),'tris',len(I),info[lod][2])
     return info
 def org_lod(d,uvf,W,ratio):

@@ -17,6 +17,8 @@ def vor(x,z,k,s):
         for b in(-1,0,1):
             cu,cv=iu+a,iv+b; du=cu+.12+.76*h21(cu,cv)-u; dv=cv+.12+.76*h21(cu+37,cv+17)-v; d=np.hypot(du,dv); r=h21(cu+5,cv+71); n=d<f1; f2=np.where(n,f1,np.minimum(f2,d)); id_=np.where(n,r,id_); f1=np.where(n,d,f1)
     return id_,f2-f1
+def vn(x,z,s,k=0):
+    u,v=x/s+k*13.7,z/s+k*7.1; i,j=np.floor(u),np.floor(v); f,g=u-i,v-j; f=f*f*(3-2*f); g=g*g*(3-2*g); return (h21(i,j)*(1-f)+h21(i+1,j)*f)*(1-g)+(h21(i,j+1)*(1-f)+h21(i+1,j+1)*f)*g
 class Cliff:
     def __init__(s,root,hq,path,W,KIT,log=print):
         s.log=log; s.hq=hq.astype(np.float64); N=hq.shape[0]; s.N=N; guard=path>.12
@@ -43,8 +45,9 @@ class Cliff:
     def carve(s,x,z):
         """(x,z) の新しい高さと、混ぜる重み"""
         w=s.at(s.W,x,z); gx,gz,sl=s.at(s.gx,x,z),s.at(s.gz,x,z),s.at(s.sl,x,z)+1e-6; tx,tz=-gz/sl,gx/sl; T=np.linspace(-9,9,13); K=np.exp(-(T/5.5)**2); K/=K.sum(); b=sum(k*s.at(s.hq,x+tx*t,z+tz*t) for t,k in zip(T,K))   # 等高線に沿ってならし、縦の襞を消す
-        g=np.minimum(sl,3.4); k0=np.floor(phase(x,b,z)); d,e=vor(x,z,k0,6.8); d2,e2=vor(x,z,k0+50,2.9); b=b+g*((d-.5)*2.1+(d2-.5)*.75)-g*(.95*(1-np.clip(e/.13,0,1))+.32*(1-np.clip(e2/.2,0,1)))
-        f=phase(x,b,z); k=np.floor(f); t=f-k; r=.26+.20*h21(k+3,np.floor(x/23)+np.floor(z/23)*7)*1.; S=np.where(t<r,t/r*.08,.08+.92*(1-(1-np.clip((t-r)/(1-r),0,1))**1.15)); m=.70+.30*np.clip(np.sin(x*.06+k*2.1)*np.sin(z*.05+k)*2+.7,0,1); y=np.interp(k+t*(1-m)+S*m,_P,_Y)-bed(x,z)
+        g=np.minimum(sl,3.4); b=b+g*((vn(x,z,17)-.5)*5.+(vn(x,z,8,3)-.5)*1.6)   # 張り出した岩の柱と、その間の沢
+        k0=np.floor(phase(x,b,z)); d,e=vor(x,z,k0,6.8); d2,e2=vor(x,z,k0+50,2.9); b=b+g*((d-.5)*2.1+(d2-.5)*.75)-g*(.95*(1-np.clip(e/.13,0,1))+.32*(1-np.clip(e2/.2,0,1)))
+        f=phase(x,b,z); k=np.floor(f); t=f-k; r=.26+.20*h21(k+3,np.floor(x/23)+np.floor(z/23)*7)*1.; S=np.where(t<r,t/r*.08,.08+.92*(1-(1-np.clip((t-r)/(1-r),0,1))**1.15)); m=np.clip((vn(x,z,21,k)*.7+vn(x,z,9,k+4)*.3-.22)/.32,.12,1)   # 棚は所々で途切れ、上下の層が一枚の壁につながる; y=np.interp(k+t*(1-m)+S*m,_P,_Y)-bed(x,z)
         return y,w
     def tiles(s,acc,coarse,S=65,T=32):
         """Fine の貯まり acc へ、崖のタイルを足す。人が描いた所（性質の番号があるか、全域地形と違う高さ）には触らない"""

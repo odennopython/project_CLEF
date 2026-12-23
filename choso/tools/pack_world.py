@@ -66,7 +66,7 @@ for g in files:
         for L in s.get('lights',[]): x,zz_=loc(s,L); lights.append([round(v,2) for v in(x,float(raw(x,zz_))+L.get('y',2),zz_,*L.get('c',WARM),L.get('r',9))])
         for b in([s['bell']] if isinstance(s.get('bell'),dict) else s.get('bell') or []):
             x,zz_=loc(s,b); y=y0+b['y'] if b.get('y') is not None else float(raw(x,zz_)); bells.append(dict(id=b.get('id',s['id']),x=x,y=round(y,2),z=zz_,a=b.get('a',0),name=b.get('name',s['name']),region=g.get('name',g['id']),site=s['id'])); add('shrine',x,y,zz_,b.get('a',0))
-        for k in s.get('gates',[]): x,zz_=loc(s,k); gates.append(dict(id=k['id'],x=x,z=zz_,y=round(y0+k['y'] if k.get('y') is not None else float(raw(x,zz_)),2),a=k.get('a',0),w=k.get('w',3),open=k.get('open','inside'),site=s['id']))
+        for k in s.get('gates',[]): x,zz_=loc(s,k); gates.append(dict(id=k['id'],x=x,z=zz_,y=round(y0+k['y'] if k.get('y') is not None else float(raw(x,zz_)),2),a=k.get('a',0),w=k.get('w',3),open=k.get('open','inside'),site=s['id'],**{q:k[q] for q in('leaf','hinge','swing','bar','h','t') if q in k}))
     for n_,v in enumerate(g.get('scatter',[])):
         m,x,zz_,a,s,sink,rx,rz=v[:8]; sw={'rock1':(['boulder_a','boulder_b','boulder_e'],.8),'rock2':(['boulder_c','boulder_d','boulder_a'],1.05),'rock3':(['greyrock_%d'%k for k in range(1,8)],.75),'tree':(['tree_a','tree_b','tree_c'],.95),'stack':(['stack_a'],.8)}.get(m)
         if sw and all(k in MOD for k in sw[0]): m=sw[0][n_%len(sw[0])]; s*=sw[1]

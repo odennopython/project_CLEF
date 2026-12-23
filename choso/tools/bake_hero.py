@@ -18,8 +18,8 @@ def guard(gb):
     threading.Thread(target=f,daemon=True).start(); return pk
 def main():
     a=sys.argv[1:]; opt=lambda k,d:a[a.index(k)+1] if k in a else d
-    name=a[0]; T=int(opt('--tex','2048')); AA=int(opt('--aa','2')); mem=guard(float(opt('--gb','4'))); OUT=opt('--out',H+'/out'); os.makedirs(OUT,exist_ok=True); t0=time.time(); pk=H+f'/c/kit_{name}.pkl'
-    bpy.ops.wm.read_factory_settings(use_empty=True); mod=importlib.import_module(name)
+    name=a[0]; T=0; AA=int(opt('--aa','2')); mem=guard(float(opt('--gb','4'))); OUT=opt('--out',H+'/out'); os.makedirs(OUT,exist_ok=True); t0=time.time(); pk=H+f'/c/kit_{name}.pkl'
+    bpy.ops.wm.read_factory_settings(use_empty=True); mod=importlib.import_module(name); T=int(opt('--tex',getattr(mod,'TEX',2048))); PK=getattr(mod,'PACK',False)
     if ('--mats' in a or '--pass' in a) and os.path.exists(pk): K=pickle.load(open(pk,'rb'))
     else:
         K=mod.make(); [d.pop('P',None) for d in K.p]; bad=[d['name'] for d in K.p if not np.isfinite(d['hv']).all() or not np.isfinite(d['lv']).all()]
@@ -36,11 +36,11 @@ def main():
     get=lambda j:bake(K,name,T,force=old(j),j=j,ao=None if j==0 else np.load(bakef(name,T,0))['ao'])
     if '--pass' in a: get(int(opt('--pass','0'))); return say('光線')
     R=get(0); VR=getattr(mod,'VAR',None)
-    if VR: [export(K,R,n2,OUT,var=v,tex=name) for v,n2 in VR.items()]
-    else: export(K,R,name,OUT)
+    if VR: [export(K,R,n2,OUT,var=v,tex=name,pack=PK) for v,n2 in VR.items()]
+    else: export(K,R,name,OUT,pack=PK)
     acc=None
     for j in range(AA): # ずらして焼いた組を一つずつ重ね、平均する（粗さは二乗で）
         if j: R=get(j)
         x=list(compose(K,R,getattr(K,'cfg',None) or mod.CFG,T)); x[1][...,1]**=2; del R; acc=x if acc is None else [p+q for p,q in zip(acc,x)]; del x
-    col,orm,nr=[x/AA for x in acc]; orm[...,1]=np.sqrt(orm[...,1]); by=save(col,orm,nr,f'{OUT}/{name}',min(T,2048)); print(name,'質感',by,'byte'); say('書き出し')
+    col,orm,nr=[x/AA for x in acc]; orm[...,1]=np.sqrt(orm[...,1]); by=save(col,orm,nr,f'{OUT}/{name}',min(T,2048),**(dict(Q=(80,76,84)) if PK else {})); print(name,'質感',by,'byte'); say('書き出し')
 if __name__=='__main__': main()
