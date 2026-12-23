@@ -25,19 +25,22 @@ def vm(pat):  # VSCO 2 CE の雑多な打音・擦り音
     import glob as g; f = sorted(g.glob(glob_(W + '/vsco/VSCO-2-CE-master/Miscellania Raw/Misc 1/') + pat + '.wav')); SRC.add('VSCO 2 CE / VCSL: ' + pat); return [rd(x) for x in f]
 def glob_(p): return p.replace('[', '[[]')
 BFH = '75-cc0-breaking-falling-hit-sfx'
-def WOOD(): return [decay(x, .5, .05) for x in quiet(ss(BFH, '*wood_breaking*') + ss(BFH, '*wood_falling*') + ss('80-cc0-rpg-sfx', 'wood_0*'))]
+SH = '68-workshop-sounds'
+def hits(name, k=6, dur=.8): x = s(SH, 'workshop - ' + name); return [fade(y, None, .15) for y in strikes(x, gap=.2, dur=dur, k=2.)[:k]]  # 工房の実録から一打ずつ
+def WOOD(): return [decay(x, .5, .05) for x in hits('wood on wood thuds', 6) + hits('wood hammering', 8) + hits('wood on concrete', 3) + ss(SH, '*wood cl*') + quiet(ss(BFH, '*wood_breaking*') + ss(BFH, '*wood_falling*') + ss('80-cc0-rpg-sfx', 'wood_0*'))]
 def WHIT(): return ss(BFH, '*wood_hit*') + ss('80-cc0-rpg-sfx', 'item_wood*') + [orc('logd', i) for i in range(3)]
 _pan = None
 def PAN():  # 鉄の当たり：VSCO の金物打音・制動輪・金床、rubberduck の金属、Kenney の鍋
     global _pan
     if _pan is None: _pan = [x for t in zip(vm('metal_hit*'), [orc('brakeh', i) for i in range(8)] + [orc('anv', i) for i in range(5)]) for x in t] + ss(BFH, '*metal_hit*') + ss('50-rpg-sound-effects', 'metalPot*')
+    if len(_pan) < 40: W1 = [x for n in ('metal hammering 2', 'metal hammering 3', 'metal hammering 5_2', 'metal hammering 6', 'metal hammering') for x in hits(n, 3, 1.)]; R1 = [x for n in ('01', '04', '05', '06', '07', '09', '10', '12') for x in ss('100-cc0-sfx', 'metal_' + n)]; _pan = [x for t in zip(R1 * 3, W1, _pan) for x in t] + _pan  # 重い鉄は rubberduck の実録、硬い鉄は工房の実録、間に管弦の金物
     SRC.update(['VSCO 2 CE / VCSL: metal_hit*', 'VSCO 2 CE / VCSL: brakeh', 'VSCO 2 CE / VCSL: anv', BFH, '50-rpg-sound-effects']); return [x.copy() for x in _pan]
 def PING(): return [eq(ps(head(x), 3), hp=1800) for x in sorted(ss(VEH, 'sword-knife-clash-*'), key=len)[4:9]]
-def KEYS(): return ss('50-rpg-sound-effects', 'handleCoins*') + ss('80-cc0-rpg-sfx', 'lock_0*')
+def KEYS(): return ss(SH, '*jingle*') + ss(SH, '*tool clatter*') + ss('50-rpg-sound-effects', 'handleCoins*') + ss('80-cc0-rpg-sfx', 'lock_0*')
 def CHAIN():  # 鎖：VSCO の鎖の擦りを区切った物と rubberduck の鎖
     o = []
     for x in vm('chain*'): x = clean(x, .4); o += [fade(x[a:a + int(1.8 * SR)], None, .25, .05) for a in range(0, max(1, len(x) - int(1.8 * SR)), int(1.8 * SR))]
-    return [x for x in o if len(x) > SR][:9] + ss('80-cc0-rpg-sfx', 'chain_0*')
+    return [x for x in o if len(x) > SR][:6] + [fade(x, 1.8, .3) for x in ss(SH, '*jingle*') if len(x) > SR] + ss('80-cc0-rpg-sfx', 'chain_0*')
 def BONE(): return [eq(ps(head(x)[:int(.25 * SR)], -4), hp=90, lp=4200) for x in WOOD()]
 def HISS(rng, sec, f=2600): t = np.arange(int(sec * SR)) / SR; return (eq(noise(rng, sec), hp=f * .4, lp=f * 3, o=1) * np.minimum(1, t / .04) * np.exp(-t / (sec * .35)) * (1 + .25 * np.interp(t * 30, np.arange(int(sec * 30) + 2), rng.standard_normal(int(sec * 30) + 2)))).astype(np.float32)
 def RUSTLE(): return [eq(ps(x, st), hp=250, lp=9500) for st in (-4, -7) for x in ss('50-rpg-sound-effects', 'bookFlip*') + ss('80-cc0-rpg-sfx', 'book_0*')]
@@ -51,36 +54,40 @@ def CREAK(a, d):  # 軋み：Kenney と rubberduck の短い軋みを、低く�
     SRC.add('50-rpg-sound-effects'); return fade(_cr[int(a * SR):int((a + d) * SR)], None, .1, .03)
 def DRIP(rng, f, k=1.):  # 滴：水に閉じた泡の鳴り（ミナートの共鳴。縮むほど高くなる）＋小さな飛沫
     t = np.arange(int(.22 * SR)) / SR; fr = f * (1 + 1.6 * np.clip(t - .012, 0, 1) / .12 * k); y = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t / .028) * np.minimum(1, t / .002); z = eq(noise(rng, .22), hp=2500) * np.exp(-t / .006) * .25; return (y + z).astype(np.float32)
-def WAVES():  # 実録の波から、一つずつの寄せを切り出す
-    x = eq(rd(find('aporee_61695_70974', 'rec')[0]), hp=60); SRC.add('aporee_61695_70974'); from scipy.ndimage import uniform_filter1d as u; from scipy.signal import find_peaks; e = u(np.abs(x), int(.6 * SR))[::SR // 10]; q, _ = find_peaks(e, distance=60, prominence=np.std(e) * .5); q = sorted(q, key=lambda i: -e[i])[2:10]; return [fade(x[max(0, int((i / 10 - 1.4) * SR)):int((i / 10 + 2.6) * SR)], None, 1.6, 1.) for i in q]
+def WAVES():  # 一つずつの波（計算。実録は許諾の都合で外した：docs/16 の欠陥一覧）に、実録の川の寄せを薄く足す
+    from nature import wave; r = np.random.default_rng(21); L = eq(rd(find('sea-and-river-wave-sounds')[0]), hp=250); SRC.add('sea-and-river-wave-sounds'); o = []
+    for i in range(8): w = wave(r, .6 + .12 * i, 1., 5.).mean(1); a = int((20 + 31 * i) * SR); o.append(lay((norm(w), 0), (norm(L[a:a + int(4.5 * SR)]) * np.hanning(int(4.5 * SR)).astype(np.float32), -9, .3)))
+    return o
+def FIRE(sec, seed=0):
+    from nature import fire; r = np.random.default_rng(31 + seed); x = fire(r, sec).mean(1); sp = ss('80-cc0-rpg-sfx', 'spell_fire_0*'); return lay((norm(x), 0), *[(norm(eq(ps(sp[(seed + k) % len(sp)], -9), lp=1500)), -14, 1.2 * k) for k in range(int(sec / 1.6))])[:int(sec * SR)]
 
 def step():
     boots = [one(clean(x, .6)) for p in ('step-*', 'jump-0[13]') for x in ss(VEH, 'boots-leather-' + p)]; ken = ss('50-rpg-sound-effects', 'footstep0*'); sand = eq(s('water-splash-and-sand-footsteps', 'sand_footsteps*'), hp=140); sev = strikes(sand, gap=.3, dur=.42, k=2.5); print('sand', len(sev))
-    B = lambda i, st=0: head(ps(pick(boots, i), st)); K = lambda i, st=0: head(ps(pick(ken, i), st)); snow = sorted(ss('41-snow-shoe-steps', '*Snow_Shoes*'), key=lambda x: -np.abs(x).max())[:14]; gr0 = sorted(ss('42-snow-and-gravel-footsteps', '*gravel_and*'), key=lambda x: -np.abs(x).max())[:12]; gl = GLASS()
+    B = lambda i, st=0: head(ps(pick(boots, i), st)); K = lambda i, st=0: head(ps(pick(ken, i), st)); snow = sorted(ss('41-snow-shoe-steps', '*Snow_Shoes*'), key=lambda x: -np.abs(x).max())[:14]; dry = [clean(x, .6) for x in ss('4-dry-snow-steps')]; gr0 = sorted(ss('42-snow-and-gravel-footsteps', '*gravel_and*'), key=lambda x: -np.abs(x).max())[:12]; gl = GLASS(); wt = ss('9-wet-snow-steps')
     grit = lambda i, h: eq(clean(head(pick(sev, i)), .6), hp=h)
     put('step', 'stone', [lay((norm(K(i, 1)), 0), (norm(B(i, 1)), -3), (norm(grit(i, 2200)), -13, .003), (norm(eq(head(pick(gr0, i)), hp=2600)), -17, .02)) for i in range(10)], -20, .36)
     put('step', 'sand', [lay((norm(eq(clean(head(pick(sev, i)), .7), shelf=(5000, -4))), 0), (norm(eq(head(pick(gr0, i + 5)), hp=600, lp=5500)), -9, .015), (norm(B(i, -2)), -9)) for i in range(10)], -22, .42)
-    put('step', 'salt', [lay((norm(eq(ps(head(pick(snow, i)), 5), hp=350)), -1), (norm(ps(head(pick(gr0, i)), 4 + i % 3)), -4, .008), (norm(eq(ps(head(pick(gl, i)), -2 + i % 3), hp=2500, lp=11000)[:int(.09 * SR)]), -20, .03 + .01 * (i % 4)), (norm(B(i, -1)), -8)) for i in range(8)], -21, .46)
+    put('step', 'salt', [lay((norm(eq(ps(head(pick(snow, i)), 5), hp=350)), -1), (norm(ps(head(pick(gr0, i)), 4 + i % 3)), -5, .008), (norm(clean(head(pick(wt, i), .25), .9)), -5), (norm(eq(ps(head(pick(gl, i)), -2 + i % 3), hp=2500, lp=11000)[:int(.09 * SR)]), -20, .03 + .01 * (i % 4)), (norm(B(i, -1)), -8)) for i in range(8)], -21, .46)
     mud = [head(x) for n in (3, 4, 5, 8, 12, 14, 17, 24) for x in ss('25-cc0-mud-sfx', f'mud_{n:02d}')]
     put('step', 'mud', [lay((eq(ps(pick(mud, i), -2), lp=7000), -3), (B(i, -3), -2), (eq(ps(pick(mud, i + 3), 1), hp=700, lp=9000), -11, .11)) for i in range(8)], -21, .5)
     gr = gr0
     put('step', 'gravel', [lay((eq(clean(head(pick(gr, i), .3), .8), shelf=(2500, 5)), 0), (B(i, -1), -7)) for i in range(8)], -20, .46)
     wd = ss('75-cc0-breaking-falling-hit-sfx', '*wood_hit*'); wk = WHIT(); ck = ss('50-rpg-sound-effects', 'creak*')
     put('step', 'wood', [lay((eq(ps(head(pick(wd, i)), [0, 2, -2, 1][i % 4]), lp=5000), 2), (B(i), -4), (eq(ps(head(pick(wk, i)), -4), hp=120, lp=3000), -9), *([(eq(ps(pick(ck, i), -4), lp=3500), -27, .05)] if i % 4 == 3 else [])) for i in range(8)], -20, .5)
-    put('step', 'snow', [lay((eq(clean(head(pick(snow, i), .3), .5), shelf=(2500, 7)), 0), (B(i, -4), -4)) for i in range(8)], -22, .62)
+    put('step', 'snow', [lay((norm(eq(clean(head(pick(snow, i), .3), .5), shelf=(2500, 7))), 0), (norm(head(pick(dry, i), .3)), -5), (norm(clean(head(pick(wt, i), .25), .9)), -9), (B(i, -4), -4)) for i in range(8)], -22, .62)
     ru = RUSTLE()
     put('step', 'grass', [lay((norm(fade(eq(ps(head(pick(ru, i)), -4), lp=7500), .3, .15)), 0), (norm(fade(eq(ps(head(pick(ru, i + 7)), -7), lp=5000), .3, .15)), -4, .03), (norm(B(i, -2)), -4)) for i in range(8)], -24, .42)
     pan = PAN(); met = [decay(ps(x, -7), .12) for x in pan[1:9:2]]
     put('step', 'iron', [lay((B(i, 1), 0), (decay(eq(ps(head(pick(pan, i)), -9), hp=140, lp=3800), .22), -9), (ps(head(pick(met, i)), 0), 0)) for i in range(6)], -20, .4)
     sp = [ps(head(x), st) for n, st in ((6, -2), (9, 0), (10, 0), (15, -3), (14, -4), (12, -5)) for x in ss('40-cc0-water-splash-slime-sfx', f'splash_{n:02d}')]; ws = [x for n in (3, 8, 5, 1) for x in ss('40-cc0-water-splash-slime-sfx', f'splash_{n:02d}')]
     put('step', 'wet', [lay((eq(pick(sp, i), hp=350, shelf=(6000, -6)), 0), (eq(head(pick(ws, i)), hp=900, shelf=(5000, -8)), -8, .01)) for i in range(6)], -22, .42)
-    big = [head(s('water-splash-and-sand-footsteps', 'splash1_0')), head(s('water-splash-and-sand-footsteps', 'splash2_0'))]; wv = [head(x, .3) for x in WAVES()]
+    big = [head(s('water-splash-and-sand-footsteps', 'splash1_0')), head(s('water-splash-and-sand-footsteps', 'splash2_0')), head(s('skippy-fish-water-sound-collection', 'swim'))]; wv = [head(x, .3) for x in WAVES()]
     put('step', 'wade', [lay((eq(ps(pick(big, i), [-3, -1, -5, 1, -4, -2][i]), shelf=(4000, -5)), -2), (ps(head(pick(wv, i)), 2)[:int(.9 * SR)], -6, .06), (eq(ps(pick(sp, i), -7), lp=3500), -4)) for i in range(6)], -20, .95, .3)
     put('step', 'land', [lay((B(i, -4), 0), (K(i, -4), -2), (thump(R, 85, 42, .3, .22), -7)) for i in range(4)], -17, .5)
     put('step', 'scuff', [lay((grit(i + 4, 400), 0), (eq(ps(pick(boots, i), 2), hp=300), -8)) for i in range(5)], -26, .3, .12)
 
 def foley():
-    bk = ss('80-cc0-rpg-sfx', 'lock_0*') + ss(VEH, 'belt-buckle*') + ss(VEH, 'sheath-buckle*'); pan = sorted(PAN(), key=len); cloc = sorted(ss(VEH, 'sword-knife-clash-*'), key=len)[:14]
+    bk = KEYS()[:7] + ss('80-cc0-rpg-sfx', 'lock_0*') + ss(VEH, 'belt-buckle*') + ss(VEH, 'sheath-buckle*'); pan = sorted(PAN(), key=len); cloc = sorted(ss(VEH, 'sword-knife-clash-*'), key=len)[:14]
     dull = lambda x, st, t: decay(eq(ps(head(x), st), hp=180, lp=5200), t)
     put('foley', 'plate', [lay((dull(pick(pan, i * 2), -5 + i % 5, .10), -3), (decay(ps(head(pick(bk, i)), -7 + i % 4), .14), -6, .003), (decay(eq(ps(head(pick(cloc, i)), -8), lp=7000), .07), -10, .012 * (i % 3))) for i in range(12)], -29, .22)
     put('foley', 'plate_big', [lay((dull(pick(pan, i * 3 + 1), -8 + i, .2), 0), (dull(pick(pan, i * 3 + 4), -4, .13), -4, .045), (ps(head(pick(bk, i)), -5), -10, .02), (dull(pick(pan, i + 9), -2, .1), -8, .11 + .02 * i)) for i in range(6)], -23, .34, .1)
@@ -148,7 +155,7 @@ def water():
     drown = s('water-splash-and-sand-footsteps', 'drowning_0'); b = [head(s('water-splash-and-sand-footsteps', 'splash1_0')), head(s('water-splash-and-sand-footsteps', 'splash2_0')), head(s('40-cc0-water-splash-slime-sfx', 'splash_05'))]; bub = ss('40-cc0-water-splash-slime-sfx', 'bubble*'); lb = s('40-cc0-water-splash-slime-sfx', 'loop_bubbles_02'); wv = WAVES(); dv = [DRIP(R, f, k) for f, k in ((620, 1), (840, .8), (1150, 1.2), (480, .7), (980, 1), (720, 1.4))]
     put('water', 'plunge', [lay((ps(b[i], -4), 0), (ps(b[(i + 1) % 3], -8), -3, .03), (thump(R, 60, 30, .5, .4), -6), (ps(lb, -4)[int(i * SR):int((i + 2) * SR)] * np.linspace(0, 1, 2 * SR), -14, .3)) for i in range(3)], -12, 2.6, 1.2)
     put('water', 'emerge', [lay((ps(b[i], -1) * 1., 0), (eq(ps(wv[i], 2), hp=250), -4, .1), (eq(ps(b[(i + 1) % 3], 3), hp=1500), -9, .35)) for i in range(3)], -13, 2.2, 1.)
-    put('water', 'bubble', [ps(x, k) for x in bub for k in (-4, 0)], -26, .7, .2); put('water', 'drip', [eq(clean(x), hp=250) for x in dv[:8]] or [bub[0]], -30, 1.0, .3)
+    put('water', 'bubble', [ps(x, k) for x in bub + [s('skippy-fish-water-sound-collection', 'bubbles')] for k in (-4, 0)], -26, .7, .2); put('water', 'drip', [eq(clean(x), hp=250) for x in dv[:8]] or [bub[0]], -30, 1.0, .3)
     put('water', 'wave', [clean(x, .35) for x in wv], -24, 4.0, 1.4, keep=True); put('water', 'splash', [lay((x, 0), (eq(b[i % 3], hp=600), -7)) for i, x in enumerate(ss('40-cc0-water-splash-slime-sfx', 'splash_*')[:6])], -17, 1.2, .5)
     put('water', 'choke', [fade(drown[int(a * SR):int((a + 2.4) * SR)], None, .6, .15) for a in (.0, 2.4, 4.8)], -18, 2.4, .5, keep=True)
 
@@ -166,7 +173,7 @@ def world():
     put('world', 'bow_loose', [lay((modal(118 + 8 * i, [(1, 1, .16), (2.02, .5, .1), (3.1, .3, .06), (5.2, .15, .04)], .3), 0), (norm(ps(head(sw[i]), 5)), -4, .004), (norm(head(fe[i % 3])), -12)) for i in range(4)], -15, .45, .1)
     put('world', 'arrow_by', [lay((norm(eq(ps(sw[i], 9), hp=900)), 0), (norm(eq(ps(fe[i % 3], 2), hp=2500)), -8, .02)) for i in range(4)], -20, .3, .1, keep=True)
     put('world', 'arrow_hit', [lay((norm(ps(head(im[0]), 4 + i)), 0), (modal(210 + 30 * i, [(1, 1, .18), (2.7, .4, .1)], .4), -10, .004), (norm(head(fe[i % 3])), -14, .01)) for i in range(4)], -14, .5, .15)
-    fp = s('aporee_18640_21643', 'rec'); put('world', 'fire', [fade(eq(fp[int(a * SR):int((a + 7) * SR)], hp=60), None, .8, .8) for a in (12, 40, 75, 120)], -28, 7., .8, keep=True)
+    put('world', 'fire', [fade(FIRE(7., i), None, .8, .8) for i in range(4)], -28, 7., .8, keep=True)
     put('world', 'drink', [lay((eq(ps(bub_(), 2), lp=5000), 0, .0), (eq(ps(bub_(1), 3), lp=5000), -1, .22), (eq(ps(bub_(), 4), lp=5000), -2, .43), (norm(ss('50-rpg-sound-effects', 'metalClick')[0]), -14, .7))], -22, 1.2, .2)
     # 残響を得る／拾う：硝子の縁を擦った音（VCSL）と遠い鐘
     gl = [orc('glass_s', i) for i in range(4)]; put('world', 'echo_gain', [lay((norm(ps(fade(gl[i][int(.5 * SR):int(2.3 * SR)], None, 1.2, .25), [0, 2, -3][i])), 0), (modal(880 * [1, 1.122, .749][i], [(1, .5, 1.4), (2.01, .2, .8)], 1.6), -10, .05)) for i in range(3)], -26, 1.9, 1., keep=True)

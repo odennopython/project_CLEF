@@ -10,7 +10,7 @@ def helm(x): y = eq(x, hp=280, lp=3800); return y + .7 * eq(x, hp=750, lp=1250) 
 def size(x, st):  # 体の大きさ。重ねて厚みを出す
     a, b = ps(x, st), ps(x, st - 5); return lay((norm(a), 0), (norm(eq(b, lp=1800)), -5, .012))
 Zb = lambda i: s('zombies-sound-pack', f'zombie-{i}'); MO = lambda i: s('monster-sound-pack-volume-1', f'[Mm]onster-{i}'); CR = lambda n: s('80-cc0-creature-sfx', n); C2 = lambda n: s('80-cc0-creture-sfx-2', n); SW = lambda i: s('swish-bamboo-stick-weapon-swhoshes', f'swosh-{i:02d}')
-scr = lambda i: clean(s(VEH, f'sword-thermos-scrape-0{i}'), .6); leg = lambda i: clean(s(VEH, f'sword-table-leg-scrape-0{i}'), .6); creak = CREAK; winch = lambda i: CHAIN()[i]
+scr = lambda i: clean(s(VEH, f'sword-thermos-scrape-0{i}'), .6); leg = lambda i: clean(s(VEH, f'sword-table-leg-scrape-0{i}'), .6); drag = lambda a, d: seg(clean(s(SH, 'workshop - dragging metal'), .5), a, d); creak = CREAK; winch = lambda i: CHAIN()[i]
 seg = lambda x, a, d, i=.03, o=.08: fade(x[int(a * SR):int((a + d) * SR)], None, o, i)
 pan_ = lambda i: PAN()[i]
 _j = np.random.default_rng(77)
@@ -23,7 +23,7 @@ def common(p, st, alert, hurt, die, idle, f=lambda x: x, t=-17):
 def soldier():
     common('v_soldier', -2, [Zb(23), Zb(19), Zb(1)], [Zb(24), Zb(13), Zb(3), Zb(7)], [Zb(15), Zb(2), Zb(22)], [Zb(18), Zb(17), Zb(20)], lambda x: wet(x, .5))
     tell('v_soldier', 's_chop', (norm(wet(glide(Zb(6), -4, 3), .3)), 0), (norm(eq(ps(creak(.3, .5), 2), hp=200)), -10, .02), t=-16)           # 上がる声＋柄のきしみ
-    tell('v_soldier', 's_wide', (norm(wet(glide(Zb(20), -3, -7), .6)), -2), (norm(eq(ps(seg(leg(3), .5, .7), -4), hp=300, lp=5000)), -4, .0), t=-16)  # 低く下がる声＋刃を引きずる
+    tell('v_soldier', 's_wide', (norm(wet(glide(Zb(20), -3, -7), .6)), -2), (norm(eq(ps(drag(1.0, .8), -1), hp=200)), -3, .0), t=-16)  # 低く下がる声＋刃を引きずる
     tell('v_soldier', 's_thrust', (norm(eq(MO(12), hp=900)), 0), (norm(ps(head(s('impact', '*Wood*')), 3)) [:int(.2 * SR)], -6, .16), (norm(ps(head(s('impact', '*Wood*')), 5))[:int(.2 * SR)], -8, .02), t=-17)  # 息を吐く＋柄を二度握る
 def knight():
     hv = [s('15-vocal-male-strainhurtpainjump-sounds', f'slightscream-{i:02d}') for i in (1, 3, 8, 11, 14, 6, 12)]; f = lambda x: helm(x)
@@ -76,7 +76,7 @@ def oldrek():
     low = lambda x: lay((norm(x), 0), (norm(eq(ps(x, -12), lp=900)), -4))
     put('v_oldrek', 'roar', [lay((norm(low(ps(s('cc0-deep-monster-roar', '*'), 0))), 0), (norm(glide(size(RR(5), -5), -2, -7)), -3), (norm(ch(58.3, 2.2, 'a')), -6, .1), (norm(ps(winch(3), -7)), -10, .2))], -8, 5.5, 1.5)
     common('v_oldrek', -7, [RR(6)], [C2('grunt_06'), C2('monster_09'), CR('grunt_03')], [s('cc0-deep-monster-roar', '*')], [CR('monster_04'), ch(58.3, 2., 'u')], f, -12)
-    tell('v_oldrek', 'b_sweep', (norm(ps(stretch(winch(3), .8), -8)), 0), (norm(eq(ps(seg(leg(1), .3, 1.4), -12), lp=2500)), -3), (norm(size(CR('grunt_01'), -8)), -5, .1), t=-11, dur=1.3)
+    tell('v_oldrek', 'b_sweep', (norm(ps(stretch(winch(3), .8), -8)), 0), (norm(eq(ps(drag(4.5, 1.3), -7), lp=3500)), -3), (norm(size(CR('grunt_01'), -8)), -5, .1), t=-11, dur=1.3)
     tell('v_oldrek', 'b_back', (norm(ps(head(winch(1)), -4)[:int(.4 * SR)]), 0), (norm(size(C2('grunt_08'), -6)), -2), t=-12, dur=.7)
     tell('v_oldrek', 'b_slam', (norm(glide(size(RR(4), -6), -5, 5)), 0), *[(norm(ps(head(winch(4)), -3 + 2 * i)[:int(.16 * SR)]), -7, .16 * i) for i in range(4)], t=-10, dur=1.3)
     tell('v_oldrek', 'b_thrust', (norm(seg(scr(5), .2, .9, .5, .1)), -3), (norm(eq(ch(116.5, .5, 'e'), hp=200)), 0), t=-13, dur=1.0)
@@ -84,7 +84,7 @@ def oldrek():
     tell('v_oldrek', 'b_wave', (norm(ch(58.3, 1.5, 'o', 7)), 0), (norm(ch(87.4, 1.5, 'o', 5)), -4), (norm(modal_bell(np.random.default_rng(5), 116.5, 1.8, .3, 6.).mean(1)), -3, .3), t=-11, dur=1.7)
 def salt():
     from orch import voice
-    RR = lambda i: C2(f'roar_0{i}'); fire = s('aporee_18640_21643', 'rec')[20 * SR:40 * SR]; ice = lambda i: GLASS()[i]; mast = lambda a, d, st: ps(creak(a, d), st); gl = [orc('glass_s', i) for i in range(4)]
+    RR = lambda i: C2(f'roar_0{i}'); fire = FIRE(12.); ice = lambda i: GLASS()[i]; mast = lambda a, d, st: ps(creak(a, d), st); gl = [orc('glass_s', i) for i in range(4)]
     flame = lambda d, st=0: seg(eq(ps(fire, st), hp=60), 3., d, d * .7, .08); H = lambda x: eq(size(x, -6), hp=90) # 灯の中で反響する、胸の空いた声
     put('v_salt', 'roar', [lay((norm(H(glide(RR(5), 0, -6))), 0), (norm(ps(s('cc0-deep-monster-roar', '*'), 3)), -4), (norm(flame(2.6, -6)), -3), (norm(eq(ps(gl[2][SR:SR * 4], -12), hp=200)), -11))], -8, 5., 1.4)
     common('v_salt', -5, [RR(4)], [CR('troll_01'), CR('troll_02'), C2('grunt_07')], [s('cc0-deep-monster-roar', '*')], [CR('monster_03'), CR('ooh')], lambda x: eq(x, hp=80), -12)

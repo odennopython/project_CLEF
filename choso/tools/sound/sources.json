@@ -1,22 +1,20 @@
 [
  {
-  "slug": "100-cc0-metal-and-wood-sfx",
-  "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
-  "title": "100 CC0 metal and wood SFX",
+  "slug": "100-cc0-sfx",
+  "url": "https://opengameart.org/content/100-cc0-sfx",
+  "title": "100 CC0 SFX",
   "author": "rubberduck",
   "author_url": "https://opengameart.org/users/rubberduck",
   "licences": [
    "CC0"
   ],
-  "desc": "This sfx pack contains 100 metal and wood sounds including: metal: metal door opening, hammer sound, keys, lock open and close, hit, sheets, falling, spring, slam, misc and tools wood: breaking, door closing, cracking, falling, wood hammer, hit, misc, slam and squeaking wood Note: the preview does not contain all sound effects.",
+  "desc": "my first sound effect pack ever including 100 effects, recorded with an android device... Note: the preview does not contain all sounds includes: 3x bell 4x dishes 2x door squeak 4x door close 1x door open 1x explosion 5x glass 2x \"gong\" sound 4x hit sound 2x key open 3x machine loop 12x metal 2x microwave door close / open 2x noise 7x other 4x paper 2x \"plop\" sound 2x pot 2x shot 7x slam 2x splash 9x spring 2x switch 2x toilet flushing 5x tools 5x weird 1x wooden door open 3x wooden effect",
   "attribution": "",
   "files": [
-   "100-CC0-wood-metal-SFX.zip"
+   "100-CC0-SFX_0.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "15-vocal-male-strainhurtpainjump-sounds",
@@ -32,30 +30,10 @@
   "files": [
    "slightscreams.7z"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_breath.py",
    "build_voice.py"
-  ]
- },
- {
-  "slug": "20-rustles-dry-leaves",
-  "url": "https://opengameart.org/content/20-rustles-dry-leaves",
-  "title": "20 Rustles of dry leaves",
-  "author": "qubodup",
-  "author_url": "https://opengameart.org/users/qubodup",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "20 sounds as .flac, 24bit/96k sample rate, stereo. Recorded in the kitchen.",
-  "attribution": "",
-  "files": [
-   "qubodup-rustle.7z"
-  ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_amb.py",
-   "build_sfx.py"
   ]
  },
  {
@@ -73,7 +51,7 @@
    "sword_-_starninjas_1.zip",
    "sword_clash_-_starninjas_0.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py"
   ]
@@ -92,88 +70,44 @@
   "files": [
    "25-CC0-mud-sfx.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py"
   ]
  },
  {
-  "slug": "31-pings-and-metal-filing-sounds",
-  "url": "https://opengameart.org/content/31-pings-and-metal-filing-sounds",
-  "title": "31 pings and metal filing sounds",
-  "author": "bart",
-  "author_url": "https://opengameart.org/users/bart",
+  "slug": "30-cc0-sfx-loops",
+  "url": "https://opengameart.org/content/30-cc0-sfx-loops",
+  "title": "30 CC0 SFX loops",
+  "author": "rubberduck",
+  "author_url": "https://opengameart.org/users/rubberduck",
   "licences": [
    "CC0"
   ],
-  "desc": "Attribution appreciated. :)",
+  "desc": "I created 30 different SFX loops including: 3x alarm 3x ambient 11x machine 3x noise 2x water pump 1x rain 1x rolling sound 1x hand saw 1x boiling water 1x flowing water 3x weird Note: most loops are much longer than in the preview - up to 8 seconds",
   "attribution": "",
   "files": [
-   "pings_and_scrapes.7z"
+   "sfx_loops.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py",
-   "build_voice.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
-  "slug": "33-metal-clang-sounds-cast-iron-pans",
-  "url": "https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans",
-  "title": "33 metal clang sounds from cast iron pans",
-  "author": "bart",
-  "author_url": "https://opengameart.org/users/bart",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Cast iron pots, mostly.",
-  "attribution": "",
-  "files": [
-   "cast_iron_clangs.7z"
-  ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py",
-   "build_voice.py"
-  ]
- },
- {
-  "slug": "35-wooden-crackshitsdestructions",
-  "url": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
-  "title": "35 wooden cracks/hits/destructions",
+  "slug": "4-dry-snow-steps",
+  "url": "https://opengameart.org/content/4-dry-snow-steps",
+  "title": "4 dry snow steps",
   "author": "qubodup",
   "author_url": "https://opengameart.org/users/qubodup",
   "licences": [
    "CC0"
   ],
-  "desc": "crunch",
+  "desc": "Recorded by Iwan \"qubodup\" Gabovitch some lousy winter 2008/2009 in Berlin, Germany. Cut into sounds by the same for opengameart.org and parpg.net in August 2009. These sounds are very quiet and you will have to normalize them using for example Audacity < http://www.audacity.sf.net/> or Sox < http://sox.sf.net> (for Sox see \"Sox script for normalizing and converting mp3 & wav files to an Asterisk friendly format\" < http://www.voip-info.org/wiki/view/sox> ) Also note that the sounds have a sample rate of 44100. Do what you want with them or see the license as \"Public Domain Dedication\" or \"CC0\".",
   "attribution": "",
   "files": [
-   "independent_nu_ljudbank-wood_crack_hit_destruction.7z"
+   "qubodup-snow_steps_dry_0.7z"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "37-hitspunches",
-  "url": "https://opengameart.org/content/37-hitspunches",
-  "title": "37 hits/punches",
-  "author": "qubodup",
-  "author_url": "https://opengameart.org/users/qubodup",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Game menus, in-game terminals and buttons.. cool stuff!",
-  "attribution": "",
-  "files": [
-   "independent_nu_ljudbank-hits_and_punches.7z"
-  ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "40-cc0-water-splash-slime-sfx",
@@ -189,7 +123,7 @@
   "files": [
    "water-splash-slime-sfx.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py",
    "build_voice.py"
@@ -209,7 +143,7 @@
   "files": [
    "corsica_s-snow_shoes.7z"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py"
   ]
@@ -228,7 +162,7 @@
   "files": [
    "corsica_s-walking_in_snow.7z"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py"
   ]
@@ -247,30 +181,28 @@
   "files": [
    "RPGsounds_Kenney.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py",
    "build_voice.py"
   ]
  },
  {
-  "slug": "6-short-water-splashes",
-  "url": "https://opengameart.org/content/6-short-water-splashes",
-  "title": "6 Short water splashes",
-  "author": "qubodup",
-  "author_url": "https://opengameart.org/users/qubodup",
+  "slug": "68-workshop-sounds",
+  "url": "https://opengameart.org/content/68-workshop-sounds",
+  "title": "68 Workshop Sounds",
+  "author": "bart",
+  "author_url": "https://opengameart.org/users/bart",
   "licences": [
    "CC0"
   ],
-  "desc": "Water Splashes",
+  "desc": "Recorded in my garage with various tools. Credit appreciated. :)",
   "attribution": "",
   "files": [
-   "ezwa-water_splash.7z"
+   "workshop.7z"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "75-cc0-breaking-falling-hit-sfx",
@@ -286,30 +218,11 @@
   "files": [
    "sfx_breaking_and_falling.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_amb.py",
    "build_sfx.py",
    "build_voice.py"
-  ]
- },
- {
-  "slug": "8-wet-squish-slurp-impacts",
-  "url": "https://opengameart.org/content/8-wet-squish-slurp-impacts",
-  "title": "8 wet squish, slurp impacts",
-  "author": "qubodup",
-  "author_url": "https://opengameart.org/users/qubodup",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "sluarschp to find out more, read/translate https://web.archive.org/web/20100307021017/http://www.johannespinter.com/inu/ljudbank.htm",
-  "attribution": "",
-  "files": [
-   "independent_nu_ljudbank-wet_squish_slurp_impacts.7z"
-  ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
   ]
  },
  {
@@ -326,8 +239,9 @@
   "files": [
    "80-CC0-creature-SFX_0.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
+   "build_breath.py",
    "build_voice.py"
   ]
  },
@@ -345,8 +259,9 @@
   "files": [
    "80-CC0-creature-sfx-2.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
+   "build_breath.py",
    "build_voice.py"
   ]
  },
@@ -364,90 +279,44 @@
   "files": [
    "80-CC0-RPG-SFX_0.zip"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py"
   ]
  },
  {
-  "slug": "beach-ocean-waves",
-  "url": "https://opengameart.org/content/beach-ocean-waves",
-  "title": "Beach Ocean Waves",
+  "slug": "9-wet-snow-steps",
+  "url": "https://opengameart.org/content/9-wet-snow-steps",
+  "title": "9 wet snow steps",
   "author": "qubodup",
   "author_url": "https://opengameart.org/users/qubodup",
   "licences": [
    "CC0"
   ],
-  "desc": "Extracted from http://www.freesound.org/people/jasinski/sounds/18363/",
+  "desc": "Recorded by Iwan \"qubodup\" Gabovitch some lousy winter 2008/2009 in Berlin, Germany. Cut into sounds by the same for opengameart.org and parpg.net in August 2009. These sounds are very quiet and you will have to normalize them using for example Audacity < http://www.audacity.sf.net/> or Sox < http://sox.sf.net> (for Sox see \"Sox script for normalizing and converting mp3 & wav files to an Asterisk friendly format\" < http://www.voip-info.org/wiki/view/sox> ) Also note that the sounds have a sample rate of 96000, this might cause problems with some soundcards and should be cut down to 44100 I guess. Do what you want with them or see the license as \"Public Domain Dedication\" or \"CC0\".",
   "attribution": "",
   "files": [
-   "wave_01_cc0-18363__jasinski__alkaibeach.flac",
-   "wave_02_cc0-18363__jasinski__alkaibeach.flac",
-   "wave_03_cc0-18363__jasinski__alkaibeach.flac",
-   "wave_04_cc0-18363__jasinski__alkaibeach.flac"
+   "qubodup-wet_snow_steps.7z"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_amb.py",
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
-  "slug": "bear-growls",
-  "url": "https://opengameart.org/content/bear-growls",
-  "title": "Bear Growls",
-  "author": "AntumDeluge",
-  "author_url": "https://opengameart.org/users/antumdeluge",
+  "slug": "cave-in",
+  "url": "https://opengameart.org/content/cave-in",
+  "title": "Cave In",
+  "author": "StarNinjas",
+  "author_url": "https://opengameart.org/users/starninjas",
   "licences": [
    "CC0"
   ],
-  "desc": "Description: Bear growls from the U.S. Fish & Wildlife Service . Details: Format: FLAC (lossless) OGG/Vorbis Bit rate (OGG): 96k Sample rate: 44100Hz Channels: 1 Licensing: Creative Commons Zero (CC0) Canonical link: https://opengameart.org/node/132772",
+  "desc": "This is a simple cave in sound effect I made by pouring lentils into a cooking pot, then editing the sound by slowing it down and changing it's bass and treble in Audacity. Enjoy! Youtube channel: https://www.youtube.com/channel/UCxLPx862bQqxGUOkfZOtvZA Discord: https://discord.gg/nKUAtJmtKj",
   "attribution": "",
   "files": [
-   "bear.zip"
+   "cave_in_-_starninjas_0.ogg"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_voice.py"
-  ]
- },
- {
-  "slug": "breaking-rock",
-  "url": "https://opengameart.org/content/breaking-rock",
-  "title": "Breaking Rock",
-  "author": "themightyglider",
-  "author_url": "https://opengameart.org/users/themightyglider",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Sound of breaklng rock. Derivated from: https://freesound.org/people/SoundCollectah/sounds/109360/",
-  "attribution": "",
-  "files": [
-   "rock_break_0.ogg"
-  ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "breathing-tired",
-  "url": "https://opengameart.org/content/breathing-tired",
-  "title": "Breathing Tired",
-  "author": "mikeask",
-  "author_url": "https://opengameart.org/users/mikeask",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Some person breathing tired later of running",
-  "attribution": "",
-  "files": [
-   "breathing%20tired.wav"
-  ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_breath.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "cc0-deep-monster-roar",
@@ -463,68 +332,46 @@
   "files": [
    "monster_roar.wav"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_voice.py"
   ]
  },
  {
-  "slug": "chain-winch-sounds",
-  "url": "https://opengameart.org/content/chain-winch-sounds",
-  "title": "Chain winch sounds",
-  "author": "bart",
-  "author_url": "https://opengameart.org/users/bart",
+  "slug": "cicada-sounds",
+  "url": "https://opengameart.org/content/cicada-sounds",
+  "title": "cicada sounds",
+  "author": "syncopika",
+  "author_url": "https://opengameart.org/users/syncopika",
   "licences": [
    "CC0"
   ],
-  "desc": "Not perfect, but they work well enough as background sounds. Credit appreciated. :)",
+  "desc": "I collected some cicada sounds (I'm pretty sure they're cicadas? feel free to correct me) recently with my Samsung Galaxy A17 (around 8/25/26). hope these samples are helpful!",
   "attribution": "",
   "files": [
-   "winch.zip"
+   "082526-cicadasounds2_0.ogg",
+   "082526-cicadasounds_0.ogg"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py",
-   "build_voice.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
-  "slug": "deep-bone-crackbreak-sfx",
-  "url": "https://opengameart.org/content/deep-bone-crackbreak-sfx",
-  "title": "Deep Bone Crack/Break SFX",
-  "author": "Zane Little Music",
-  "author_url": "https://opengameart.org/users/zane-little-music",
+  "slug": "cricket-sounds",
+  "url": "https://opengameart.org/content/cricket-sounds",
+  "title": "cricket sounds",
+  "author": "syncopika",
+  "author_url": "https://opengameart.org/users/syncopika",
   "licences": [
    "CC0"
   ],
-  "desc": "Here are 10 free-to-use bone cracks! Some nice variation in each sound. Deep, visceral, possibly relieving (?), and poppy. Feel free to use these however you like!",
+  "desc": "captured fresh from my backyard! recorded straight to Audacity via a built-in mic in my Toshiba NB505 netbook. quality is not so great, but I think it blends well with music. here's an example: https://soundcloud.com/syncopika/backyardsounds1 hope this is helpful! :D",
   "attribution": "",
   "files": [
-   "deep_breaks.zip"
+   "cricketsounds090613.wav",
+   "cricketsounds090613_0.mp3"
   ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "different-steps-on-wood-stone-leaves-gravel-and-mud",
-  "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
-  "title": "Different steps on wood, stone, leaves, gravel and mud",
-  "author": "TinyWorlds",
-  "author_url": "https://opengameart.org/users/tinyworlds",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "The zip includes 8 different sounds, which can be for example used as steps in a RPG or platformer, or as building sounds in a Minecraft-like game.",
-  "attribution": "",
-  "files": [
-   "%5Bkdd%5DDifferentSteps_0.zip"
-  ],
-  "checked": "2026-12-23T00:53Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "dog-snarl-grunt-grumble",
@@ -540,48 +387,27 @@
   "files": [
    "dog_0.7z"
   ],
-  "checked": "2026-12-23T00:53Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_voice.py"
   ]
  },
  {
-  "slug": "dog-sounds",
-  "url": "https://opengameart.org/content/dog-sounds",
-  "title": "Dog sounds",
-  "author": "pauliuw",
-  "author_url": "https://opengameart.org/users/pauliuw",
+  "slug": "door-open-door-close",
+  "url": "https://opengameart.org/content/door-open-door-close",
+  "title": "Door open, door close",
+  "author": "qubodup",
+  "author_url": "https://opengameart.org/users/qubodup",
   "licences": [
    "CC0"
   ],
-  "desc": "9 dog sounds(barking, growling, squalling). Some of the sounds are recordced through mp3 player.",
+  "desc": "I recorded opening and closing of my room's door. There are nine files all together.",
   "attribution": "",
   "files": [
-   "dog.7z"
+   "door.7z"
   ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_voice.py"
-  ]
- },
- {
-  "slug": "equipment-clicks-ii",
-  "url": "https://opengameart.org/content/equipment-clicks-ii",
-  "title": "Equipment Clicks II",
-  "author": "LFA",
-  "author_url": "https://opengameart.org/users/lfa",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "More equipment clicks, handy base sounds for creating things like reloading weapons, picking up items, dropping items, or combining objects sound effects another one of my equipment sounds is here . Credit is appreciated but not required. www.lfa.com",
-  "attribution": "",
-  "files": [
-   "equipmentclicks.wav"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "fantasy-weapons-and-apparel-sfx-library",
@@ -597,129 +423,49 @@
   "files": [
    "weapons-apparel.zip"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py"
   ]
  },
  {
-  "slug": "fantozzis-footsteps-grasssand-stone",
-  "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
-  "author": "qubodup",
-  "author_url": "https://opengameart.org/users/qubodup",
+  "slug": "footsteps-0",
+  "url": "https://opengameart.org/content/footsteps-0",
+  "title": "Footsteps",
+  "author": "GboxMikeFozzy",
+  "author_url": "https://opengameart.org/users/gboxmikefozzy",
   "licences": [
    "CC0"
   ],
-  "desc": "These are 12 single steps for use in games. They were taken from http://www.freesound.org/people/Fantozzi/packs/10338/ under CC0, where you can get even more steps (but will have to slice them up - please upload them here too!) 16bit 44100Hz Flac and OGG Vorbis file versions available in the 7z archive. \"Sand\" sounds like grass too. \"Stone\" could be most hard surfaces",
+  "desc": "The other night I was out walking and decided to record myself going through a subway, put the sound file into audacity, normalised it and reduced noise, hopefully someone can use these if they're clear enough for you :) Someone might be able to even clear them up better I'm not an expert so I've done my best haha",
   "attribution": "",
   "files": [
-   "Fantozzi-footsteps.7z"
+   "01-footstep_0.ogg",
+   "02-footstep.ogg",
+   "03-footstep.ogg",
+   "04-footstep.ogg",
+   "05-footstep.ogg",
+   "06-footstep.ogg"
   ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
-  "slug": "fire-crackling",
-  "url": "https://opengameart.org/content/fire-crackling",
-  "title": "Fire Crackling",
-  "author": "AntumDeluge",
-  "author_url": "https://opengameart.org/users/antumdeluge",
+  "slug": "horse-trotting",
+  "url": "https://opengameart.org/content/horse-trotting",
+  "title": "Horse Trotting",
+  "author": "EZduzziteh",
+  "author_url": "https://opengameart.org/users/ezduzziteh",
   "licences": [
    "CC0"
   ],
-  "desc": "A popping and crackling fireplace. Details: Format: Vorbis Container: OGG Bit rate: 46k Sample rate: 44100Hz Channels: 1 Format: PCM/WAV (uncompressed) Licensing: Creative Commons Zero (CC0) Permanent link: https://opengameart.org/node/16327",
+  "desc": "I needed a horse trot sound and couldnt find one on the site so here you go(sorry im not an audio engineer haha) made using a jacket on top of a water bottle and my hands.",
   "attribution": "",
   "files": [
-   "fire-1.wav",
-   "fire-1_0.ogg"
+   "Trot.ogg"
   ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "fireplace-sound-loop",
-  "url": "https://opengameart.org/content/fireplace-sound-loop",
-  "title": "Fireplace Sound loop",
-  "author": "PagDev",
-  "author_url": "https://opengameart.org/users/pagdev",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Wood-Burning on Fireplace Sound Effect loop",
-  "attribution": "",
-  "files": [
-   "fire.wav"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py",
-   "build_voice.py"
-  ]
- },
- {
-  "slug": "footsteps-leather-cloth-armor",
-  "url": "https://opengameart.org/content/footsteps-leather-cloth-armor",
-  "title": "Footsteps Leather, Cloth, Armor",
-  "author": "HaelDB",
-  "author_url": "https://opengameart.org/users/haeldb",
-  "licences": [
-   "OGA-BY 3.0",
-   "CC0"
-  ],
-  "desc": "These are 4 foot steps each of someone wearing leather, cloth and armor 12. They are very quick and very subtle but played in session They should go together to make a collective sound. The noise floor, is pretty low, so they should be fine when turned up or compressed. They are soft in gain in order to not bring too much attention to them.",
-  "attribution": "",
-  "files": [
-   "footsteps.zip"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "heartbeat-single-sound",
-  "url": "https://opengameart.org/content/heartbeat-single-sound",
-  "title": "Heartbeat (single sound)",
-  "author": "qubodup",
-  "author_url": "https://opengameart.org/users/qubodup",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Bum bum.",
-  "attribution": "",
-  "files": [
-   "heartbeat.mp3_.flac"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_breath.py"
-  ]
- },
- {
-  "slug": "ice-breakingshattering",
-  "url": "https://opengameart.org/content/ice-breakingshattering",
-  "title": "Ice breaking/shattering",
-  "author": "IgnasD",
-  "author_url": "https://opengameart.org/users/ignasd",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "--- Brightening the video games industry. 🙏☀️ www.crystalgames.space",
-  "attribution": "",
-  "files": [
-   "IceShatters_0.zip"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py",
-   "build_sfx.py",
-   "build_voice.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "impact",
@@ -735,29 +481,10 @@
   "files": [
    "qubodupImpact.7z"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py",
    "build_voice.py"
-  ]
- },
- {
-  "slug": "iron-door",
-  "url": "https://opengameart.org/content/iron-door",
-  "title": "Iron Door",
-  "author": "themightyglider",
-  "author_url": "https://opengameart.org/users/themightyglider",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Just a simple sound of opening an iron door/gate. Derivated from: https://freesound.org/people/forseti1121/sounds/319324/",
-  "attribution": "",
-  "files": [
-   "iron_door_0.ogg"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
   ]
  },
  {
@@ -774,10 +501,27 @@
   "files": [
    "qubodup-bottle-and-drink-sounds.7z"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py"
   ]
+ },
+ {
+  "slug": "low-rumbling",
+  "url": "https://opengameart.org/content/low-rumbling",
+  "title": "Low Rumbling",
+  "author": "Musheran",
+  "author_url": "https://opengameart.org/users/musheran",
+  "licences": [
+   "CC0"
+  ],
+  "desc": "I couldn't find one that had the exact feeling I wanted, so I made it myself.",
+  "attribution": "",
+  "files": [
+   "low-rumbling-176033.mp3"
+  ],
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "monster-sound-pack-volume-1",
@@ -793,90 +537,32 @@
   "files": [
    "monster-sounds-volume-2.zip"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_voice.py"
   ]
  },
  {
-  "slug": "moving-boulder",
-  "url": "https://opengameart.org/content/moving-boulder",
-  "title": "Moving Boulder",
-  "author": "themightyglider",
-  "author_url": "https://opengameart.org/users/themightyglider",
+  "slug": "random-sounds-samples",
+  "url": "https://opengameart.org/content/random-sounds-samples",
+  "title": "Random Sounds Samples",
+  "author": "HaelDB",
+  "author_url": "https://opengameart.org/users/haeldb",
   "licences": [
+   "OGA-BY 3.0",
    "CC0"
   ],
-  "desc": "Just two short sounds for moving around a boulder or any other object made of stone. Derivated from: https://freesound.org/people/IDLauncher/sounds/513236/ and https://freesound.org/people/magnuswaker/sounds/522099/",
+  "desc": "I just got my new mic and I was messing around with it so I uploaded some sounds that I recorded, Eqed, and made into stereo. 1. Cricket Ambience 2. Dog Barking 3. Footstep x2 5. Footsteps 6. Leaves rustling",
   "attribution": "",
   "files": [
-   "boulder_drop_0.ogg",
-   "move_boulder_0.ogg"
+   "cricket%20ambienc276.ogg",
+   "dog%20barking.ogg",
+   "foot%20left%20stereo.ogg",
+   "full%20steps%20stereo.ogg",
+   "moving%20leaves%20stereo.ogg"
   ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py",
-   "build_sfx.py",
-   "build_voice.py"
-  ]
- },
- {
-  "slug": "object-dropping-into-water-0",
-  "url": "https://opengameart.org/content/object-dropping-into-water-0",
-  "title": "Object Dropping into Water",
-  "author": "angeloyazar",
-  "author_url": "https://opengameart.org/users/angeloyazar",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "A short clip of an object dropping into water",
-  "attribution": "",
-  "files": [
-   "water_drops_1.ogg"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py",
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "ocean-splash",
-  "url": "https://opengameart.org/content/ocean-splash",
-  "title": "Ocean splash",
-  "author": "Thimras",
-  "author_url": "https://opengameart.org/users/thimras",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Object hits the ocean surface with a fat splash.",
-  "attribution": "",
-  "files": [
-   "cannon_miss_0.ogg"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "ripping-into-meat",
-  "url": "https://opengameart.org/content/ripping-into-meat",
-  "title": "Ripping Into Meat",
-  "author": "Eldritch Grim",
-  "author_url": "https://opengameart.org/users/eldritch-grim",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Say \"bye bye\" to that meat pile. Please enjoy!",
-  "attribution": "",
-  "files": [
-   "rippingintomeat_0.mp3"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "sea-and-river-wave-sounds",
@@ -893,88 +579,44 @@
    "Vistula.zip",
    "VistulaShort_0.mp3"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_amb.py"
   ]
  },
  {
-  "slug": "solo-seagull-sound-effects",
-  "url": "https://opengameart.org/content/solo-seagull-sound-effects",
-  "title": "Solo Seagull Sound Effects",
-  "author": "Rango Mango",
-  "author_url": "https://opengameart.org/users/rango-mango",
+  "slug": "skippy-fish-water-sound-collection",
+  "url": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+  "title": "Skippy Fish Water Sound Collection",
+  "author": "jcpmcdonald",
+  "author_url": "https://opengameart.org/users/jcpmcdonald",
   "licences": [
    "CC0"
   ],
-  "desc": "Individually cut sounds of single gulls creating noise. Labeled for: Struck (Hit by projectile/attacked) Death Ambient And 'big.' (My game has a rarer larger seagull so a few sound effects are labeled 'big' as they are meant to alert the player one is nearby.) Would work for a critical. All sounds come from this video with full permission to share, commercial free use, no attribution required: https://www.youtube.com/watch?v=Nm4gg6GBBcc&t=126s [There is no area to specify an author and I couldn't upload without hitting 'this is my own work.'] There is no ambient noise or mic reduction, but there are some fade ins/outs to make some sounds cleaner.",
+  "desc": "Here's a collection of all the sound effects used in my game Skippy Fish. I made these with a glass of water, a straw, some popsicle sticks, and my own voice.",
   "attribution": "",
   "files": [
-   "Seaguall%20Hit%201.wav",
-   "Seagull%20Ambient%201.wav",
-   "Seagull%20Ambient%202.wav",
-   "Seagull%20Ambient%203.wav",
-   "Seagull%20Ambient%204.wav",
-   "Seagull%20Ambient%205.wav",
-   "Seagull%20Ambient%206.wav",
-   "Seagull%20Ambient%207.wav",
-   "Seagull%20Big%20Ambient%202.wav",
-   "Seagull%20Big%20Ambient.wav",
-   "Seagull%20Big%20Hit%202.wav",
-   "Seagull%20Big%20Hit.wav",
-   "Seagull%20Death%201.wav",
-   "Seagull%20Death%202.wav",
-   "Seagull%20Death%203.wav",
-   "Seagull%20Death%204.wav",
-   "Seagull%20Hit%202.wav",
-   "Seagull%20Hit%203.wav",
-   "Seagull%20Hit%204.wav",
-   "Seagull%20Hit%205.wav",
-   "Seagull%20Hit%205_0.wav"
+   "bubbles.ogg",
+   "bubbles.wav",
+   "bubbles_0.mp3",
+   "eating.mp3",
+   "eating.ogg",
+   "eating.wav",
+   "scream.mp3",
+   "scream.ogg",
+   "scream.wav",
+   "swim.mp3",
+   "swim.ogg",
+   "swim.wav",
+   "water.mp3",
+   "water.ogg",
+   "water.wav",
+   "waterReentry.mp3",
+   "waterReentry.ogg",
+   "waterReentry.wav"
   ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py"
-  ]
- },
- {
-  "slug": "steam-release-sounds",
-  "url": "https://opengameart.org/content/steam-release-sounds",
-  "title": "Steam release sounds",
-  "author": "bart",
-  "author_url": "https://opengameart.org/users/bart",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Attribution appreciated :)",
-  "attribution": "",
-  "files": [
-   "steam_hisses.zip"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "stone-door",
-  "url": "https://opengameart.org/content/stone-door",
-  "title": "Stone Door",
-  "author": "bonebrah",
-  "author_url": "https://opengameart.org/users/bonebrah",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "I couldn't find any good stone door type sounds on OGA, so I uploaded one. This would be good for a stone door, a hidden room etc in an RPG or adventure game. I modified another CC0 stone sound to be shorter and deeper using audacity.",
-  "attribution": "",
-  "files": [
-   "stone_door.ogg"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py",
-   "build_voice.py"
-  ]
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "storm-arwen-2022",
@@ -990,10 +632,29 @@
   "files": [
    "storm_arwen_2022.flac"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_amb.py"
   ]
+ },
+ {
+  "slug": "swamp-environment-audio",
+  "url": "https://opengameart.org/content/swamp-environment-audio",
+  "title": "Swamp Environment Audio",
+  "author": "LokiF",
+  "author_url": "https://opengameart.org/users/lokif",
+  "licences": [
+   "CC0"
+  ],
+  "desc": "Not sure if the contest is still going on, but gave it a shot anyway. There are plenty of bugs, some filler/atmosphere sound, some bubbling/gurgling sounds, and a whole bunch of other little things here and there. All sounds, with the exception of the bubbling, is purely digital. OGG, 48kbps.",
+  "attribution": "",
+  "files": [
+   "swamp.ogg",
+   "swamp_low_quality.wav",
+   "swamp_sounds.zip"
+  ],
+  "checked": "2026-12-23T01:08Z",
+  "used_in": []
  },
  {
   "slug": "swish-bamboo-stick-weapon-swhoshes",
@@ -1009,51 +670,10 @@
   "files": [
    "swoshes.7z"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_sfx.py",
    "build_voice.py"
-  ]
- },
- {
-  "slug": "tree-creaking",
-  "url": "https://opengameart.org/content/tree-creaking",
-  "title": "Tree Creaking",
-  "author": "AntumDeluge",
-  "author_url": "https://opengameart.org/users/antumdeluge",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Description: Tree creaking sound by Department64 . Cleaned up & normalized to -6db max amplitude. Details: Format: FLAC (lossless) OGG/Vorbis Bit rate (OGG): 96k Sample rate: 44100Hz Channels: 1 Licensing: Creative Commons Zero (CC0) Canonical link: https://opengameart.org/node/132362",
-  "attribution": "",
-  "files": [
-   "tree_creak.flac",
-   "tree_creak_0.ogg"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py",
-   "build_sfx.py",
-   "build_voice.py"
-  ]
- },
- {
-  "slug": "walking-on-snow-sound",
-  "url": "https://opengameart.org/content/walking-on-snow-sound",
-  "title": "Walking on snow sound",
-  "author": "IgnasD",
-  "author_url": "https://opengameart.org/users/ignasd",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "--- Brightening the video games industry. 🙏☀️ www.crystalgames.space",
-  "attribution": "",
-  "files": [
-   "SnowWalk.zip"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_sfx.py"
   ]
  },
  {
@@ -1073,31 +693,8 @@
    "splash1_0.wav",
    "splash2_0.wav"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
-   "build_sfx.py"
-  ]
- },
- {
-  "slug": "water-waves",
-  "url": "https://opengameart.org/content/water-waves",
-  "title": "Water Waves",
-  "author": "qubodup",
-  "author_url": "https://opengameart.org/users/qubodup",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "Extracted from http://www.freesound.org/people/transitking/sounds/11505/",
-  "attribution": "",
-  "files": [
-   "wave_01_cc0-11505__transitking__wavesound.flac",
-   "wave_02_cc0-11505__transitking__wavesound.flac",
-   "wave_03_cc0-11505__transitking__wavesound.flac",
-   "wave_04_cc0-11505__transitking__wavesound.flac"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py",
    "build_sfx.py"
   ]
  },
@@ -1115,28 +712,9 @@
   "files": [
    "waterflow.mp3"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_voice.py"
-  ]
- },
- {
-  "slug": "wind",
-  "url": "https://opengameart.org/content/wind",
-  "title": "Wind",
-  "author": "IgnasD",
-  "author_url": "https://opengameart.org/users/ignasd",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "--- Brightening the video games industry. 🙏☀️ www.crystalgames.space",
-  "attribution": "",
-  "files": [
-   "wind.zip"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py"
   ]
  },
  {
@@ -1157,26 +735,7 @@
    "wind4.wav",
    "wind5.wav"
   ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py"
-  ]
- },
- {
-  "slug": "windy-ambient-noise",
-  "url": "https://opengameart.org/content/windy-ambient-noise",
-  "title": "windy ambient noise",
-  "author": "Some Weirdo",
-  "author_url": "https://opengameart.org/users/some-weirdo",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "best if played quietly. Windy with some atonal notes. Probably needs put through an equalizer but there'd be a million ways to do it, so you're getting it raw.",
-  "attribution": "",
-  "files": [
-   "windy_ambiance_0.ogg"
-  ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_amb.py"
   ]
@@ -1195,29 +754,9 @@
   "files": [
    "zombies.zip"
   ],
-  "checked": "2026-12-23T00:54Z",
+  "checked": "2026-12-23T01:08Z",
   "used_in": [
    "build_voice.py"
-  ]
- },
- {
-  "slug": "cc0-nature-rain-water-ambiences-11-long-field-recordings-%C2%B7-52-min",
-  "url": "https://opengameart.org/content/cc0-nature-rain-water-ambiences-11-long-field-recordings-%C2%B7-52-min",
-  "title": "CC0 Nature, Rain & Water Ambiences (11 Long Field Recordings · 52 min)",
-  "author": "yorgen",
-  "author_url": "https://opengameart.org/users/yorgen",
-  "licences": [
-   "CC0"
-  ],
-  "desc": "hey everyone, it's been a while. i'm making organic electronic music and sound design as yörgen now, and curating australwaves — an open archive of real field recordings. this pack is a selection of ambiences i pulled from my own tracks. if you're making games or music, try layering them and setting the drums aside for a moment — let the textures carry the space and movement instead. chop them, squash them, repack them, turn them into anything you need. included (11 tracks · ~52 min · stereo): rain, flowing river, coastal & tropical rainforest, ocean surf, sea cavern waves, fire after rain, autumn forest, night river crickets & frogs, plus sand & forest footsteps. everything here is cc0 / pu",
-  "attribution": "",
-  "files": [
-   "australwaves_cc0_ambience_pack.zip"
-  ],
-  "checked": "2026-12-23T00:54Z",
-  "used_in": [
-   "build_amb.py",
-   "build_sfx.py"
   ]
  }
 ]

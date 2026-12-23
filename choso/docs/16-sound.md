@@ -2,6 +2,28 @@
 
 **状態（2026-12-23）：人はまだ一度も聴いていない。作った側は音を聴けないので、良し悪しは何一つ確かめられていない。** 数値と画像で見られるのは、割れ・継ぎ目・立ち上がり・大きさ・帯域だけ。人が聴いて通すまで、すべて「未解決」。
 
+## 未解決の欠陥（出典の都合で外した録音の代わりが、質で劣る所）
+
+どれも「解決」と判断していない。直し方は、作者本人が録ったと明示した CC0 の録音を足すか、自分たちで録ること。
+
+| # | 失った物 | いま鳴っている物 | 何が悪いか |
+|---|---|---|---|
+| S1 | 海と波打ち際の実録（メキシコの浜） | 計算の波（`nature.py`）＋ヴィスワ川の岸の実録 | 計算の泡は粒が揃いすぎる恐れ。川の寄せは海より小さく、8kHz より上が無い |
+| S2 | 洞に鳴る波の実録（ピコ島） | 計算の波を計算の響きへ通した物 | 大裂け目の土地の音が、ほぼ全部計算になった |
+| S3 | 夜の森と海辺の森の実録 | 裏庭の虫の実録＋計算の蛙 | 生き物の種類が少なく、遠近が作り物 |
+| S4 | 焚き火の実録 | 計算の爆ぜ＋短い効果音 | 薪の崩れや息づかいが無い |
+| S5 | 鴎 | **無い** | 浜に鳥の声が一つも無い。docs/19 §4 の「潮を鳥の声で知らせる」ができない |
+| S6 | 荒い息の実録 | 1秒未満の息の録音2本から響きを測り、雑音で作った息 | 最優先の「自分の体」の芯。吸う息と吐く息の実物が足りない |
+| S7 | 心音 | 計算 | 胸の中の響きが無い |
+| S8 | 石の足音の専用の実録 | 靴の実録＋汎用の足音 | 石の種類（濡れ石・敷石・瓦礫）を分けられない |
+| S9 | 砂の足音 | 一人が安い機材で録った約10歩 | 高い音が荒く、変化が少ない |
+| S10 | 肉を打つ・裂く実録 | 泥とスライムの実録を低くした物＋打撃 | 斬った手応えの湿りが別物 |
+| S11 | 木の軋み（帆柱・大樹・氷） | 扉の短い軋みを引き伸ばした物 | 引き伸ばしの濁りが出る恐れ。主の予告音にも使っている |
+| S12 | 石扉・大岩・鉄扉の実録 | 煉瓦の擦り1本を伸ばした物、工房と楽器の金物 | 大扉の重さが1本の録音に頼る |
+| S13 | 氷の割れ | 硝子の割れを低くした物 | 氷と硝子は割れ方が違う |
+| S14 | 犬の吠え声の種類 | 2種類 | 猟犬の声の変化が足りない |
+| S15 | 音楽の合唱 | 計算の声 | CC0 の合唱の録音が見つかっていない。言葉（子音）が無い |
+
 ## 出典と許諾
 
 - 規則：許諾が CC0 または公有で、投稿者が自分で録った・作ったと頁に書いてある物、または許諾の書類が中身を覆っている物だけを使う（商品に入るため、ディレクターの決定 2026-12-23）。他人の録音を載せ直した物は、元の頁で許諾を確かめられない限り使わない。
@@ -12,32 +34,47 @@
 <!--出典-->
 ### 使う：OpenGameArt（許諾を確かめた場所＝各頁の License 欄。どれも `CC0`）
 
-| 素材 | 録った人・作った人 | 許諾 | 本人の物と読んだ根拠 | 確かめた時刻 |
+| 素材 | 録った人・作った人 | 許諾 | 根拠にした頁の一文（原文） | 確かめた時刻 |
 |---|---|---|---|---|
-| [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | CC0 | 本人の声（説明文） | 2026-12-23T00:53Z |
-| [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | CC0 | 本人がナイフ二本で録音（説明文） | 2026-12-23T00:53Z |
-| [25 CC0 mud sfx](https://opengameart.org/content/25-cc0-mud-sfx) | rubberduck | CC0 | 本人が泥で録音（説明文） | 2026-12-23T00:53Z |
-| [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | CC0 | 本人が制作（説明文） | 2026-12-23T00:53Z |
-| [41 snow shoe steps](https://opengameart.org/content/41-snow-shoe-steps) | qubodup | CC0 | 録音者 Corsica_S から CC0 で出す許可を得たと頁と同梱 readme に明記 | 2026-12-23T00:53Z |
-| [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) | qubodup | CC0 | 録音者 Corsica_S から CC0 で出す許可を得たと頁と同梱 readme に明記 | 2026-12-23T00:53Z |
-| [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney | CC0 | 同梱 license.txt に CC0 | 2026-12-23T00:53Z |
-| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | 本人が制作（説明文） | 2026-12-23T00:53Z |
-| [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 | 本人が制作（説明文） | 2026-12-23T00:53Z |
-| [80 CC0 creture SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | 本人が制作（説明文） | 2026-12-23T00:53Z |
-| [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | 本人が制作（説明文） | 2026-12-23T00:53Z |
-| [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 | CC0 | 本人が制作（説明文） | 2026-12-23T00:53Z |
-| [Dog Snarl Grunt Grumble](https://opengameart.org/content/dog-snarl-grunt-grumble) | qubodup | CC0 | 本人の録音（本人の freesound 122183） | 2026-12-23T00:53Z |
-| [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle | CC0 | 同梱 readme に CC0 と作者名 | 2026-12-23T00:54Z |
-| [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | 本人の素材（本人の freesound 54849・127449）から制作 | 2026-12-23T00:54Z |
-| [Liquid Bottle Drink Set](https://opengameart.org/content/liquid-bottle-drink-set) | qubodup | CC0 | 本人の録音（説明文） | 2026-12-23T00:54Z |
-| [Monster Sound Pack, Volume 1](https://opengameart.org/content/monster-sound-pack-volume-1) | Ogrebane | CC0 | 本人が制作（説明文） | 2026-12-23T00:54Z |
-| [Sea and river wave sounds](https://opengameart.org/content/sea-and-river-wave-sounds) | RandomMind | CC0 | 本人がヴィスワ川で録音（説明文） | 2026-12-23T00:54Z |
-| [Storm Arwen 2022](https://opengameart.org/content/storm-arwen-2022) | Tsorthan Grove | CC0 | 本人の録音（説明文） | 2026-12-23T00:54Z |
-| [Swish - bamboo stick weapon swhoshes](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes) | qubodup | CC0 | 本人の録音（説明文） | 2026-12-23T00:54Z |
-| [Water Splash and sand footsteps](https://opengameart.org/content/water-splash-and-sand-footsteps) | Peludo | CC0 | 本人の録音（説明文） | 2026-12-23T00:54Z |
-| [Waterflow Sound](https://opengameart.org/content/waterflow-sound) | TyberiusGames | CC0 | 本人の録音（説明文） | 2026-12-23T00:54Z |
-| [wind1](https://opengameart.org/content/wind1) | Luke.RUSTLTD | CC0 | 本人が PureData で合成（説明文） | 2026-12-23T00:54Z |
-| [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | artisticdude | CC0 | 本人が制作（説明文） | 2026-12-23T00:54Z |
+| [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | my first sound effect pack ever including 100 effects, recorded with an android device | 2026-12-23T01:08Z |
+| [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | CC0 | Me recording verbally straining myself? | 2026-12-23T01:08Z |
+| [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | CC0 | I created these by moving two knives against each other, then editing them a bit in Audacity. | 2026-12-23T01:08Z |
+| [25 CC0 mud sfx](https://opengameart.org/content/25-cc0-mud-sfx) | rubberduck | CC0 | I recorded me making noises in the mud... | 2026-12-23T01:08Z |
+| [30 CC0 SFX loops](https://opengameart.org/content/30-cc0-sfx-loops) | rubberduck | CC0 | I created 30 different SFX loops | 2026-12-23T01:08Z |
+| [4 dry snow steps](https://opengameart.org/content/4-dry-snow-steps) | qubodup | CC0 | Recorded by Iwan "qubodup" Gabovitch some lousy winter 2008/2009 in Berlin, Germany. | 2026-12-23T01:08Z |
+| [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | CC0 | I created some water, splash and slime sounds | 2026-12-23T01:08Z |
+| [41 snow shoe steps](https://opengameart.org/content/41-snow-shoe-steps) | qubodup | CC0 | Permission was given to extract the sounds and release them under cc0 | 2026-12-23T01:08Z |
+| [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) | qubodup | CC0 | Permission was given to extract the sounds and release them under cc0 | 2026-12-23T01:08Z |
+| [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney | CC0 | 同梱 RPGsounds_Kenney/license.txt「RPG sounds by Kenney Vleugels … License (CC0)」 | 2026-12-23T01:08Z |
+| [68 Workshop Sounds](https://opengameart.org/content/68-workshop-sounds) | bart | CC0 | Recorded in my garage with various tools. | 2026-12-23T01:08Z |
+| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | i made 75 breaking, falling and hit sounds | 2026-12-23T01:08Z |
+| [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 | i created 80 creature sound effects | 2026-12-23T01:08Z |
+| [80 CC0 creture SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | I made an extension pack of my older creature sfx pack | 2026-12-23T01:08Z |
+| [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | I created 80 sound effects for fantasy / rpg games | 2026-12-23T01:08Z |
+| [9 wet snow steps](https://opengameart.org/content/9-wet-snow-steps) | qubodup | CC0 | Recorded by Iwan "qubodup" Gabovitch some lousy winter 2008/2009 in Berlin, Germany. | 2026-12-23T01:08Z |
+| [Cave In](https://opengameart.org/content/cave-in) | StarNinjas | CC0 | This is a simple cave in sound effect I made by pouring lentils into a cooking pot | 2026-12-23T01:08Z |
+| [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 | CC0 | I made this sound to be used for a giant sandworm or another monster. | 2026-12-23T01:08Z |
+| [cicada sounds](https://opengameart.org/content/cicada-sounds) | syncopika | CC0 | I collected some cicada sounds | 2026-12-23T01:08Z |
+| [cricket sounds](https://opengameart.org/content/cricket-sounds) | syncopika | CC0 | captured fresh from my backyard! recorded straight to Audacity | 2026-12-23T01:08Z |
+| [Dog Snarl Grunt Grumble](https://opengameart.org/content/dog-snarl-grunt-grumble) | qubodup | CC0 | Playing with the dog. Source file seen here: http://www.freesound.org/people/qubodup/sounds/122183/ | 2026-12-23T01:08Z |
+| [Door open, door close](https://opengameart.org/content/door-open-door-close) | qubodup | CC0 | I recorded opening and closing of my room's door. | 2026-12-23T01:08Z |
+| [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle | CC0 | 同梱 weapons-apparel/readme.txt「Distributed under Creative Commons Zero」 | 2026-12-23T01:08Z |
+| [Footsteps](https://opengameart.org/content/footsteps-0) | GboxMikeFozzy | CC0 | decided to record myself going through a subway | 2026-12-23T01:08Z |
+| [Horse Trotting](https://opengameart.org/content/horse-trotting) | EZduzziteh | CC0 | made using a jacket on top of a water bottle and my hands. | 2026-12-23T01:08Z |
+| [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | Impact sounds made for http://lipsofsuna.org/wiki/audio-tasks based on http://freesound.org/people/qubodup/sounds/54849/ | 2026-12-23T01:08Z |
+| [Liquid Bottle Drink Set](https://opengameart.org/content/liquid-bottle-drink-set) | qubodup | CC0 | Me + a bottle of Arizona Iced Tea. | 2026-12-23T01:08Z |
+| [Low Rumbling](https://opengameart.org/content/low-rumbling) | Musheran | CC0 | so I made it myself. | 2026-12-23T01:08Z |
+| [Monster Sound Pack, Volume 1](https://opengameart.org/content/monster-sound-pack-volume-1) | Ogrebane | CC0 | Monster growls, grunts, and death sounds in the .wav format, created for the FOSS RPG Summoning Wars. | 2026-12-23T01:08Z |
+| [Random Sounds Samples](https://opengameart.org/content/random-sounds-samples) | HaelDB | OGA-BY 3.0・CC0 | I uploaded some sounds that I recorded | 2026-12-23T01:08Z |
+| [Sea and river wave sounds](https://opengameart.org/content/sea-and-river-wave-sounds) | RandomMind | CC0 | Sound of waves I recorded on the Vistula river. | 2026-12-23T01:08Z |
+| [Skippy Fish Water Sound Collection](https://opengameart.org/content/skippy-fish-water-sound-collection) | jcpmcdonald | CC0 | I made these with a glass of water, a straw, some popsicle sticks, and my own voice. | 2026-12-23T01:08Z |
+| [Storm Arwen 2022](https://opengameart.org/content/storm-arwen-2022) | Tsorthan Grove | CC0 | I painstakingly cut the original recordings up and then using my DAW managed to piece them together as a complete looping scene. | 2026-12-23T01:08Z |
+| [Swamp Environment Audio](https://opengameart.org/content/swamp-environment-audio) | LokiF | CC0 | All sounds, with the exception of the bubbling, is purely digital. | 2026-12-23T01:08Z |
+| [Swish - bamboo stick weapon swhoshes](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes) | qubodup | CC0 | I waved my bamboo stick in front of the mic. | 2026-12-23T01:08Z |
+| [Water Splash and sand footsteps](https://opengameart.org/content/water-splash-and-sand-footsteps) | Peludo | CC0 | Made by a Trust webcam, bucket of water, and a tapioca bag | 2026-12-23T01:08Z |
+| [Waterflow Sound](https://opengameart.org/content/waterflow-sound) | TyberiusGames | CC0 | Waterflow sound, self sampled | 2026-12-23T01:08Z |
+| [wind1](https://opengameart.org/content/wind1) | Luke.RUSTLTD | CC0 | five 1 minute long synthesized wind sounds created using PureData | 2026-12-23T01:08Z |
+| [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | artisticdude | CC0 | 24 zombie sounds in the .wav format, created for the FOSS RPG Summoning Wars | 2026-12-23T01:08Z |
 
 ### 使う：楽器の録音
 
@@ -45,18 +82,6 @@
 |---|---|---|---|
 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios（録音 Sam Gossner・Simon Dalzell、切り出し Elan Hickler） | CC0 1.0 | リポジトリの [LICENSE](https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/LICENSE) 全文 |
 | [VCSL](https://github.com/sgossner/VCSL) | Versilian Studios と寄稿者 | CC0 1.0 | リポジトリの [LICENSE](https://raw.githubusercontent.com/sgossner/VCSL/master/LICENSE) 全文と README の「Essentially it's Public Domain… even make commercial software」 |
-
-### 使う：野外録音（radio aporee／archive.org。録音者が一件ごとに公有を選んだ物）
-
-許諾は archive.org の各頁の `licenseurl`（Public Domain Mark 1.0）で確かめた。CC0 ではなく「公有の印」である。録音者本人の投稿だが、印は法的な放棄の文書ではない点が CC0 と違う。音の実体は OpenGameArt の編集盤の写しで、中の札から元の頁を特定した（`tools/sound/aporee.py`）。
-
-| 素材（元の頁） | 録った人 | 許諾 | 元の頁を特定した手がかり | 使い道 | 確かめた時刻 |
-|---|---|---|---|---|---|
-| [Coastal Forest, Atiu Cookinseln - Coastal Rain Forest at night, no rain.](https://archive.org/details/aporee_54114_61850) | matthias.feuersenger | [publicdomain/mark/1.0/](https://creativecommons.org/publicdomain/mark/1.0/) | 札の題と録音者（編集盤の 03_Coastal_Rain_Forest_Night.mp3） | 夜の海辺の森（虫・蛙） | 2026-12-23T01:03Z |
-| [Peten, Guatemala - Rainforest by night](https://archive.org/details/aporee_31997_36745) | Anon6116 | [publicdomain/mark/1.0/](http://creativecommons.org/publicdomain/mark/1.0/) | 札の題と録音者（編集盤の 04_Rainforest_Night_Guatemala.mp3） | 夜の森（沈み森） | 2026-12-23T01:03Z |
-| [Ocean Waves C. 5 274, Bufeo, 97336 Chuburná, Yuc., Mexico - Ocean Waves](https://archive.org/details/aporee_61695_70974) | Josue Amador | [publicdomain/mark/1.0/](https://creativecommons.org/publicdomain/mark/1.0/) | 札の archive.org の番号（編集盤の 05_Ocean_Surf_Chuburna.mp3） | 海・波打ち際・潮 | 2026-12-23T01:03Z |
-| [a do Pico, 9950 Cachorro, Portugal - Ocean waves rumbling through vulcanic caves](https://archive.org/details/aporee_61033_70158) | Carlos Santos | [publicdomain/mark/1.0/](https://creativecommons.org/publicdomain/mark/1.0/) | 札の archive.org の番号（編集盤の 06_Cavern_Waves_Pico.mp3） | 洞に鳴る波（大裂け目） | 2026-12-23T01:03Z |
-| [Sasino, forest - fire after rain](https://archive.org/details/aporee_18640_21643) | maciej janasik | [publicdomain/mark/1.0/](http://creativecommons.org/publicdomain/mark/1.0/) | 札の題と録音者（編集盤の 07_Fire_After_Rain_Forest.mp3） | 焚き火の爆ぜ（実際は雨上がりの森の滴。録音者も「焚き火のように爆ぜる」と書いている） | 2026-12-23T01:03Z |
 
 ### 使わない（調べて外した物）
 
@@ -91,13 +116,21 @@
 | [moving-boulder](https://opengameart.org/content/moving-boulder) | freesound 513236・522099 の加工。元の頁を開けない |
 | [object-dropping-into-water-0](https://opengameart.org/content/object-dropping-into-water-0) | 録音者の記載が無い |
 | [ocean-splash](https://opengameart.org/content/ocean-splash) | 録音者の記載が無い |
+| [park-ambiences](https://opengameart.org/content/park-ambiences) | 「公園で録った」とあるが、投稿者が録ったとの明言が無い |
+| [rain-loopable](https://opengameart.org/content/rain-loopable) | 使っていない |
 | [ripping-into-meat](https://opengameart.org/content/ripping-into-meat) | 録音者の記載が無い |
 | [solo-seagull-sound-effects](https://opengameart.org/content/solo-seagull-sound-effects) | 「切り出した」とあり、録音者が分からない |
 | [steam-release-sounds](https://opengameart.org/content/steam-release-sounds) | 投稿者が自分で録った・作ったとの明言が頁に無い |
 | [stone-door](https://opengameart.org/content/stone-door) | 「別の CC0 の石の音を加工した」とあるが、元が書かれていない |
 | [tree-creaking](https://opengameart.org/content/tree-creaking) | Department64 の録音の載せ直し。元の頁を開けない |
+| [underwater-or-space-engine-rumble](https://opengameart.org/content/underwater-or-space-engine-rumble) | 「風の強い日の海の録音」とあるが、投稿者が録ったとの明言が無い |
 | [walking-on-snow-sound](https://opengameart.org/content/walking-on-snow-sound) | 録音者の記載が無い |
 | [water-waves](https://opengameart.org/content/water-waves) | freesound 11505（transitking）の切り出し。元の頁を開けない |
 | [wind](https://opengameart.org/content/wind) | 録音者の記載が無い |
 | [windy-ambient-noise](https://opengameart.org/content/windy-ambient-noise) | 「未加工で渡す」とだけあり、誰が録ったかの明言が無い |
+| [aporee_54114_61850](https://archive.org/details/aporee_54114_61850)（matthias.feuersenger） | Public Domain Mark 1.0。表示であって権利の放棄ではない。手本としてだけ使い、製品に入れない |
+| [aporee_31997_36745](https://archive.org/details/aporee_31997_36745)（Anon6116） | Public Domain Mark 1.0。表示であって権利の放棄ではない。手本としてだけ使い、製品に入れない |
+| [aporee_61695_70974](https://archive.org/details/aporee_61695_70974)（Josue Amador） | Public Domain Mark 1.0。表示であって権利の放棄ではない。手本としてだけ使い、製品に入れない |
+| [aporee_61033_70158](https://archive.org/details/aporee_61033_70158)（Carlos Santos） | Public Domain Mark 1.0。表示であって権利の放棄ではない。手本としてだけ使い、製品に入れない |
+| [aporee_18640_21643](https://archive.org/details/aporee_18640_21643)（maciej janasik） | Public Domain Mark 1.0。表示であって権利の放棄ではない。手本としてだけ使い、製品に入れない |
 <!--/出典-->
