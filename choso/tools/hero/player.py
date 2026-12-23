@@ -151,7 +151,7 @@ def belts(K,b,T,st):
         def P(u,v): a=(u*2*np.pi); lat=(v-.5)*np.pi*.998; ca,sa=np.cos(a),np.sin(a); sq=lambda c,p:np.sign(c)*np.abs(c)**p; cl=np.cos(lat)**.38; return c+x*(sq(ca,.42)*cl*W_/2)[...,None]+n*(sq(sa,.42)*cl*D_/2*(1+.18*np.sin(lat*-1)))[...,None]+y*(sq(np.sin(lat),.55)*H_/2)[...,None]
         fl=lambda u,v,S,T_,X:.0012*fbm(X,70,3,seed)-.0014*g((X-c)@y-(.004-.012*(((X-c)@x)/(W_/2))**2),.0012)*((X-c)@n>0)+.0015*((X-c)@y>(.004-.012*(((X-c)@x)/(W_/2))**2))*((X-c)@n>0)
         e=1e-2; h=np.array(.27); m=np.array(.5); nn=np.cross(P(h+e,m)-P(h-e,m),P(h,m+e)-P(h,m-e)); d=sheet(K,name,mat,P,13,7,hp,closed=True,rims=(),disp=fl,flip=nn@(P(h,m)-c)<0); return d
-    for nam,ang_,y,s in(('pouch',101,1.045,(.085,.090,.045)),('pouch2',-101,1.045,(.070,.080,.042))):
+    for nam,ang_,y,s in(('pouch',66,1.050,(.074,.082,.036)),('pouch2',-68,1.050,(.060,.072,.034))):
         c=tt.P(ty(y),ang_*D2,off+.032); n=nz(c*V(1,0,1)); box(nam,c,n,s,seed=int(ang_)%50); q=c+n*(s[2]/2+.001)-V(0,.006,0); buckle(K,nam+'b',q,n,V(0,1,0),hp,(.018,.018),.0016,nl=8); 
         for sx in(-1,1): x=nz(np.cross(V(0,1,0),n))*sx*s[0]*.28; strap(K,f'{nam}l{sx}',[c+x-n*.012+V(0,s[1]/2-.004,0),c+x-n*.010+V(0,s[1]/2+.018,0),c+x*1.-n*.016+V(0,s[1]/2+.036,0)],n,.013,hp,nv=4,t=.0022)
 CFG=dict(wool=np.array([.150,.036,.030],np.float32),woolf=np.array([.215,.090,.070],np.float32),rust=.42,tarn=.8,salt=.0,saltk=.30,wet=.6,water=.34)

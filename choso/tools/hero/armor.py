@@ -38,8 +38,8 @@ def spaulder(K,T,n,st):
     B=st.get('big',1.); o0=st['pad']; c=T.at(K.J['arm'+n])[0][0]; e=T.at(K.J['fore'+n])[0][0]; arm={'arm'+n:1.}; seed=st['seed']+(n=='L'); rr=st['roll']
     ridge=lambda f,k=.004:k*g(f/D2-8,7)
     # 肩山
-    t0,t1=c-.085,c+.058*B
-    plate(K,'cop'+n,T,lambda v:-88-14*v,lambda v:84+16*v,lambda u:t0+.012*(2*u-1)**2,lambda u:t1+.018*np.sin(np.pi*u),lambda u,v,t,f:o0+.007*np.sin(np.pi*np.clip(v*.62+.2,0,1))*B+.004*v**6+ridge(f)*v+.0035,arm,13,8,roll=dict(v1=rr,u0=rr*.8,u1=rr*.8),disp=dents(seed,etch=st['etch']),rope=st.get('rope',0))
+    t0,t1=c-.058,c+.058*B
+    plate(K,'cop'+n,T,lambda v:-88-14*v,lambda v:84+16*v,lambda u:t0+.012*(2*u-1)**2,lambda u:t1+.018*np.sin(np.pi*u),lambda u,v,t,f:o0+.007*np.sin(np.pi*np.clip(v*.62+.2,0,1))*B+.004*v**6+ridge(f)*v+.0035-.010*(1-v)**2.5,arm,13,8,roll=dict(v1=rr,u0=rr*.8,u1=rr*.8),disp=dents(seed,etch=st['etch']),rope=st.get('rope',0))
     # 重なる小札
     N=st['lames']; a=t1-.010; h=(e-.115-a)/N
     for i in range(N):

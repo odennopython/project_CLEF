@@ -52,7 +52,7 @@ def cloth(p,src,size,col0,fade,k=1.,fuzz=0.):
     rough=.93-.22*hem*c.get('wet',.6)+.03*h; return col,rough,0*rough,.00016*h*k+.00006*p.gr,1-.2*p.cav
 def wool(p):
     """縮絨した毛織：細かな綾目と毛羽、擦れた所だけ粗い織りが出る"""
-    c,r,m,h,a=cloth(p,'poly_wool_herringbone' if p.cfg.get('herring') else 'caban',.42,p.cfg.get('wool',f3(.185,.038,.030)),p.cfg.get('woolf',f3(.255,.092,.068)),1.); q=smp('hessian_230','h',.25,p.s+p.r[:,0],p.t+p.r[:,1]); q=(q-q.mean())/(q.std()+1e-6); k=.35+.65*sm(-.2,1.4,p.mid+.4*p.fin); return c*(1+.10*q*k)[:,None],r,m,h+.00013*q*k,a
+    c,r,m,h,a=cloth(p,'poly_wool_herringbone' if p.cfg.get('herring') else 'caban',.42,p.cfg.get('wool',f3(.185,.038,.030)),p.cfg.get('woolf',f3(.255,.092,.068)),1.); q=smp('hessian_230','h',.25,p.s+p.r[:,0],p.t+p.r[:,1]); q=(q-q.mean())/(q.std()+1e-6); k=.35+.65*sm(-.2,1.4,p.mid+.4*p.fin); return c*(1+.06*q*k)[:,None],r,m,h+.00008*q*k,a
 def linen(p): return cloth(p,'hessian_230',.34,p.cfg.get('linen',f3(.18,.158,.118)),p.cfg.get('linenf',f3(.27,.245,.195)),1.3)
 def quilt(p): return cloth(p,'rough_linen',.36,p.cfg.get('quilt',f3(.12,.10,.075)),f3(.20,.175,.135),1.)
 def brocade(p):

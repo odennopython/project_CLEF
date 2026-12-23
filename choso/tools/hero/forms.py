@@ -116,7 +116,7 @@ def coral_mesh(P,par,r,h=.0017,k=.006,seed=0,extra=None,pad=.03):
     F=Field(P.min(0)-pad,P.max(0)+pad,h); d=np.full(F.n,.05,np.float32); G=[F.lo[c]+np.arange(F.n[c])*h for c in range(3)]
     for i,p in enumerate(par):
         if p<0: continue
-        a,b=P[p],P[i]; ra,rb=r[p],r[i]; m=max(ra,rb)+.013; lo=np.minimum(a,b)-m; hi=np.maximum(a,b)+m; s=[slice(max(0,int((lo[c]-F.lo[c])/h)),min(F.n[c],int((hi[c]-F.lo[c])/h)+2)) for c in range(3)]; X=np.stack(np.meshgrid(*[G[c][s[c]] for c in range(3)],indexing='ij'),-1); ab=b-a; t=np.clip(((X-a)@ab)/(ab@ab),0,1); e=np.linalg.norm(X-a-t[...,None]*ab,axis=-1)-(ra+(rb-ra)*t); d[tuple(s)]=smin(d[tuple(s)],e,k)
+        a,b=P[p],P[i]; ra,rb=r[p],r[i]; m=max(ra,rb)+.013; lo=np.minimum(a,b)-m; hi=np.maximum(a,b)+m; s=[slice(max(0,int((lo[c]-F.lo[c])/h)),min(F.n[c],int((hi[c]-F.lo[c])/h)+2)) for c in range(3)]; X=np.stack(np.meshgrid(*[G[c][s[c]] for c in range(3)],indexing='ij'),-1); ab=b-a; t=np.clip(((X-a)@ab)/(ab@ab+1e-12),0,1); e=np.linalg.norm(X-a-t[...,None]*ab,axis=-1)-(ra+(rb-ra)*t); d[tuple(s)]=smin(d[tuple(s)],e,k)
     if extra is not None: d=smin(d,extra(F.grid()),k)
     v,q=F.mesh(gaussian_filter(d,.7)); n=normals(v,q); rg=np.random.default_rng(seed) # 莢（珊瑚の小さな口）
     v=v+n*(.0012*fbm(v,95,3,seed))[:,None]; T=cKDTree(v); keep=[]; used=np.zeros(len(v),bool)
