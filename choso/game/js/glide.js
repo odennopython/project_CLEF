@@ -5,8 +5,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(M
 export const G = { open: .25, cost0: 5, cost: 9.2, v: 8.2, fast: 10.6, slow: 5.4, sink: 1.55, turn: 1.55, min: 1.6 };
 export class Glide {
   constructor(W, scene) { this.W = W; this.on = null; this.mesh = sail(); this.mesh.visible = false; scene.add(this.mesh); }
-  can(P) { return !this.on && (P.inAir || P.slv > 0) && !P.dead && P.stm > G.cost0 + 3 && (P.slv > 0 || P.pos.y - this.W.ground(P.pos.x, P.pos.z, P.pos.y) > G.min); }
-  open(P) { const hop = P.slv > 0; this.on = { t: 0, open: 0, bank: 0, pitch: 0, v: clamp((P.sp ?? 0) + 3, 4, 8), vy: hop ? 4.6 : Math.max(-3.2, Math.min(0, P.yv ?? 0) * .35) }; P.gl = this.on; P.stm -= G.cost0; P.slv = 0; P.yv = 0; P.inAir = 1; P.fy = undefined; }
+  can(P) { if (!this.on && !P.dead && !P.inAir && !(P.slv > 0) && P.stm > G.cost0 + 3 && (this.W.updraft?.(P.pos) ?? 0) > 0) return 'up'; return !this.on && (P.inAir || P.slv > 0) && !P.dead && P.stm > G.cost0 + 3 && (P.slv > 0 || P.pos.y - this.W.ground(P.pos.x, P.pos.z, P.pos.y) > G.min); }
+  open(P, lift) { const hop = P.slv > 0 || lift; this.on = { t: 0, open: 0, bank: 0, pitch: 0, v: clamp((P.sp ?? 0) + 3, 4, 8), vy: hop ? 4.6 : Math.max(-3.2, Math.min(0, P.yv ?? 0) * .35) }; P.gl = this.on; P.stm -= G.cost0; P.slv = 0; P.yv = 0; P.inAir = 1; P.fy = undefined; }
   close(P) { if (!this.on) return; this.on = null; P.gl = null; P.yv = 0; P.fy = P.pos.y; P.glT = 0; }
   // 一コマ。返り値：'' 飛んでいる ／ 'land' 降りた ／ 'tired' 息切れ ／ 'wall' ぶつかった ／ 'wet' 水
   step(P, IN, d, dt, water) {
@@ -14,8 +14,8 @@ export class Glide {
     const fwd = d ? Math.cos(wrap(d.a - P.face)) * d.m : 0, sd = d ? clamp(wrap(d.a - P.face) / 1.1, -1, 1) * d.m : 0, up = W.updraft?.(p) ?? 0;
     g.bank += (sd - g.bank) * damp(4.5, dt); g.pitch += ((d ? clamp(fwd, -1, 1) : 0) - g.pitch) * damp(4, dt); P.face = wrap(P.face + g.bank * G.turn * dt * g.open);
     const vt = g.pitch > 0 ? G.v + (G.fast - G.v) * g.pitch : G.v + (G.v - G.slow) * g.pitch, sk = G.sink * (1 + Math.max(0, g.pitch) * .75 + Math.max(0, -g.pitch) * .35 + Math.abs(g.bank) * .45); g.v += (vt - g.v) * damp(1.6, dt); g.vy += ((up > 0 ? up : -sk) - g.vy) * damp(3.2 * g.open + .3, dt);
-    P.stm -= G.cost * dt; P.stW = .5; const x0 = p.x, z0 = p.z, s = Math.sin(P.face), c = Math.cos(P.face); W.move(p, s * g.v * dt, c * g.v * dt, P.r); p.y += g.vy * dt; const gone = ((p.x - x0) * s + (p.z - z0) * c) / dt; P.sp = g.v; P.vx = 0; P.vz = g.v;
-    const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .12) { p.y = gy; this.close(P); P.fy = undefined; P.inAir = 0; P.sp = Math.min(5, g.v * .6); return 'land'; } if (water !== undefined && p.y < water + .3) { this.close(P); P.fy = undefined; return 'wet'; }
+    P.stm -= G.cost * (up > 0 ? .25 : 1) * dt; P.stW = .5; g.up = up > 0; const x0 = p.x, z0 = p.z, s = Math.sin(P.face), c = Math.cos(P.face); W.move(p, s * g.v * dt, c * g.v * dt, P.r); p.y += g.vy * dt; const gone = ((p.x - x0) * s + (p.z - z0) * c) / dt; P.sp = g.v; P.vx = 0; P.vz = g.v;
+    const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .12 && g.vy > 0 && g.t < .6) p.y = Math.max(p.y, gy + .02); else if (p.y <= gy + .12) { p.y = gy; this.close(P); P.fy = undefined; P.inAir = 0; P.sp = Math.min(5, g.v * .6); return 'land'; } if (water !== undefined && p.y < water + .3) { this.close(P); P.fy = undefined; return 'wet'; }
     g.hit = g.t > .3 && gone < g.v * .35 ? (g.hit ?? 0) + dt : 0; if (g.hit > .12) { this.close(P); return 'wall'; } if (P.stm <= 0) { P.stm = -6; this.close(P); return 'tired'; } return '';
   }
   // 帆を手の上へ。畳む時は 0.18 秒で消える

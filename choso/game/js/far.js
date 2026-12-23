@@ -8,7 +8,7 @@ export class Far {
   }
   // ---- 煙の柱：拠点の火ごとに一本。近く（70m 以内）は life.js の煙に任せて消える ----
   _smoke(scene, U) {
-    const L = []; this.W.sites.forEach((s, i) => { const f = (s.life ?? []).find(d => d.k === 'fire' || d.k === 'smoke'); if (!f || (f.k === 'fire' && h1(i) > .42)) return; const x = s.x + (f.x ?? 0), z = s.z + (f.z ?? 0); L.push(x, this.W.raw(x, z) + 1.2, z, h1(i + 3)); }); this.columns = L.length / 4;
+    const L = []; this.W.sites.forEach((s, i) => { const f = (s.life ?? []).find(d => d.k === 'fire' || d.k === 'smoke'); if (!f || (f.k === 'fire' && h1(i) > .42)) return; const x = s.x + (f.x ?? 0), z = s.z + (f.z ?? 0); L.push(x, this.W.raw(x, z) + 1.2, z, h1(i + 3)); }); this.columns = L.length / 4; this.at = L;   // 昇れる煙（guide.js）は、この柱と必ず同じ
     const N = 12, g = new THREE.InstancedBufferGeometry(), P = [], I = []; for (let i = 0; i <= N; i++) P.push(-1, i / N, 0, 1, i / N, 0); for (let i = 0; i < N; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('A', new THREE.InstancedBufferAttribute(new Float32Array(L), 4)); g.instanceCount = this.columns;
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: U,
       vertexShader: `attribute vec4 A; ${HEAD} varying vec3 w; varying vec4 q; void main(){ float k=position.y, D=distance(A.xz,cameraPosition.xz), H=34.+44.*A.w; q=vec4(position.x,k,A.w,smoothstep(130.,260.,D)*smoothstep(3000.,1800.,D));
