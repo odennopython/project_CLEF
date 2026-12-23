@@ -609,7 +609,7 @@
       cred(UI4 ? '画像' : '画像の読み込み', 'ktx-parse', 'Copyright (c) 2020 Don McCurdy. MIT License。', 'ktx-parse') +
       (NATIVE || Q.has('credall') ? cred(UI4 ? 'アプリ' : 'アプリの土台', 'Capacitor 8', 'Copyright (c) 2017-present Drifty Co. MIT License。保存の部品（@capacitor/preferences）と触覚の部品（@capacitor/haptics。許諾の文は preferences と同じ）は Copyright 2020-present Ionic. MIT License。', 'capacitor,capacitor-preferences') +
         cred('App 内課金', 'capacitor-plugin-cdv-purchase 13.20', 'MIT License。配布元は j3k0/cordova-plugin-purchase です。', 'mit') : '') +
-      (/[?&]body=new(&|$)/.test(location.search) ? cred('人物のモデル', 'VRoid HairSample・千駄ヶ谷渋・桜田史利矢', 'VRoid Project が CC0 1.0 で公開したモデルをもとに、髪・瞳・服を作り替えています。') : cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。')) +
+      (window.KZBODY ? cred('人物のモデル', 'VRoid HairSample・千駄ヶ谷渋・桜田史利矢', 'VRoid Project が CC0 1.0 で公開したモデルをもとに、髪・瞳・服を作り替えています。') : cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。')) +
       '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>';
     { let pr = ''; body.querySelectorAll('.c').forEach((c) => { const r = c.querySelector('.r'), t = r ? r.textContent : ''; if (t && t === pr) c.classList.add('same'); pr = t; }); }   // 同じ役割が続く時は、見出しを 1 度だけ（docs/125 §6）
     body.querySelectorAll('[data-legal]').forEach((b) => press(b, () => openLegal(b.dataset.title, b.dataset.legal.split(',')), { snd: 'ui_move' }));

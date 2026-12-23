@@ -2,7 +2,7 @@
 
 オーナーの指示「代わりの体を作り始めて」。発売を止めていたのは、体の元にした pixiv の見本 AvatarSample A・B・C の利用条件（有料・課金のあるアプリに同梱してよいかが本文から読み切れない。docs/114 §9.2）。その体を使わずに出せる形を作った。
 
-**いまの状態**：3 体が動く。`?body=new` で切り替わる。既定はまだ前の体（オーナーが見てから替える）。
+**いまの状態**：3 体が動く。`?body=new` で切り替わる（タブを閉じるまで続く。`?body=old` で戻る）。既定はまだ前の体（オーナーが見てから替える）。
 
 ## 1. なぜこの道か
 
@@ -67,7 +67,7 @@ X="&body=new" VDIR=assets/body node tools/hull_bake.js 1,2,3,4,5,6,7  # 線の�
 
 ## 6. 既定にする時の手順
 
-1. `js/bodysrc.js` の `BODY_NEW` を「`?body=old` でない時」にする。`js/home.js` の権利の表示と、`index.html` の影絵の切替も同じ向きにする。
+1. `index.html` の頭の `window.KZBODY` を `v!=='old'` にする。体・権利の表示・題字の影絵は、全部この値を見ている。
 2. `app/scripts/copy-web.mjs` の SKIP を `assets/body/` から `assets/vrm/` へ替える。`tools/swlist.js` の一覧も同じく替える。
 3. 店の画 32 枚と App Preview を撮り直す（docs/182。今の物は前の体が写っている）。
 4. docs/187 の 1（pixiv への問い合わせ）を消し、CC0 の一覧の確認に替える。
