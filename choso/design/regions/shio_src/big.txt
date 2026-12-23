@@ -1,0 +1,117 @@
+小拠点の場所 31 最小間隔 159
+== toll 塩税の砦 部品 66 地面 3.6
+   ○ 門の外 both 引閉/引開/満閉/満開 [3, 3, 3, 3]
+   ○ 塩袋の小部屋 both 引閉/引開/満閉/満開 [38, 30, 38, 30]
+   × 北の崩れ low 引閉/引開/満閉/満開 [58, 58, 86, 58]
+   ○ 中庭 both 引閉/引開/満閉/満開 [63, 47, 63, 47]
+   ○ 角笛の台 both 引閉/引開/満閉/満開 [95, 71, 98, 71]
+   ○ 東門 both 引閉/引開/満閉/満開 [88, 71, 88, 71]
+   ○ 南の階段 low 引閉/引開/満閉/満開 [88, 85, None, None]
+   品 ledger lore ['low', 'high']
+   品 horn charm ['low', 'high']
+   品 echo echo ['low', 'high']
+   品 halberd weapon ['low', 'high']
+   3s
+== whale 鯨の胎 部品 47 地面 -0.2
+   ○ 西の土手 both 引閉/引開/満閉/満開 [23, 23, 23, 23]
+   ○ 肋骨の回廊 low 引閉/引開/満閉/満開 [57, 57, None, None]
+   ○ 胃の袋 low 引閉/引開/満閉/満開 [94, 94, None, None]
+   ○ 東の土手 low 引閉/引開/満閉/満開 [110, 110, None, None]
+   ○ 頭の島 high 引閉/引開/満閉/満開 [None, None, 114, 114]
+   品 name charm ['high']
+   品 belly flask ['low']
+   品 line lore ['low', 'high']
+   品 echo echo ['low']
+   3s
+== pit 逆さの塩坑 部品 53 地面 3.6
+   ○ 縁 both 引閉/引開/満閉/満開 [34, 34, 34, 34]
+   ○ 二段目 both 引閉/引開/満閉/満開 [50, 50, 50, 50]
+   ○ 三段目 both 引閉/引開/満閉/満開 [96, 96, 96, 96]
+   ○ 底 low 引閉/引開/満閉/満開 [92, 92, None, None]
+   ○ 塩柱の上 high 引閉/引開/満閉/満開 [None, None, 80, 80]
+   ○ 排水溝 low 引閉/引開/満閉/満開 [138, 138, None, None]
+   品 lens charm ['high']
+   品 spoon lore ['low']
+   品 pick weapon ['low', 'high']
+   品 echo echo ['low', 'high']
+   品 echo2 echo ['low']
+   15s
+== saltworks 煮塩の窯場 部品 71 地面 8.0
+   ○ 中庭 both 引閉/引開/満閉/満開 [36, 36, 36, 36]
+   ○ 渡りの起点 both 引閉/引開/満閉/満開 [57, 57, 57, 57]
+   ○ 高い渡り both 引閉/引開/満閉/満開 [80, 80, 80, 80]
+   ○ 東の囲い both 引閉/引開/満閉/満開 [112, 87, 112, 87]
+   ○ 窯の中 both 引閉/引開/満閉/満開 [144, 55, 144, 55]
+   ○ 南の囲い both 引閉/引開/満閉/満開 [140, 48, 140, 48]
+   ○ 取水溝 low 引閉/引開/満閉/満開 [154, 154, None, None]
+   品 ladle weapon ['low', 'high']
+   品 bed lore ['low', 'high']
+   品 ember charm ['low', 'high']
+   品 echo echo ['low', 'high']
+   品 flask flask ['low', 'high']
+   11s
+== pans 格子の塩田 部品 15 地面 0.4
+   品 red charm ['low']
+   品 echo echo ['low', 'high']
+   1s
+== stair 塩の階 部品 8 地面 3.6
+   品 pair charm ['low', 'high']
+   品 lore lore ['low']
+   3s
+== market 干潟の市 部品 20 地面 0.6
+   品 scale lore ['low']
+   品 coin echo ['low']
+   品 ring charm ['low', 'high']
+   0s
+== slipway 竜骨の船台 部品 16 地面 0.5
+   × 敵に届かない archer -12 -18
+   品 adze weapon ['low']
+   品 echo echo ['low']
+   1s
+== scale 罪の秤 部品 7 地面 2.3
+   品 verdict charm ['low']
+   品 lore lore ['low']
+   0s
+== ferry 待つ渡し守 部品 8 地面 3.4
+   品 tag lore ['low', 'high']
+   1s
+== lighthouse 倒れ灯台と白舌の沈み港 部品 303 地面 3.6
+   ○ 門前 both 引閉/引開/満閉/満開 [0, 0, 0, 0]
+   ○ 塩倉通り both 引閉/引開/満閉/満開 [45, 45, 45, 45]
+   ○ 秤の広場 both 引閉/引開/満閉/満開 [258, 138, 370, 138]
+   ○ 塩蔵の大屋 both 引閉/引開/満閉/満開 [224, 138, 340, 138]
+   × 塩の裏庭 high 引閉/引開/満閉/満開 [None, 156, 345, 156]
+   ○ 塩田 both 引閉/引開/満閉/満開 [244, 170, 308, 170]
+   ○ 塩田の浅瀬道 both 引閉/引開/満閉/満開 [178, 178, 192, 192]
+   ○ 岸壁 both 引閉/引開/満閉/満開 [344, 224, 438, 224]
+   ○ 泊地の西底 low 引閉/引開/満閉/満開 [324, 204, None, None]
+   ○ 折れ船の腹 low 引閉/引開/満閉/満開 [366, 246, None, None]
+   ○ 網小屋の島 high 引閉/引開/満閉/満開 [None, None, 458, 250]
+   ○ 税関の広間 low 引閉/引開/満閉/満開 [422, 302, None, None]
+   ○ 税関通り both 引閉/引開/満閉/満開 [434, 314, 522, 314]
+   ○ 外の桟橋 both 引閉/引開/満閉/満開 [347, 347, 555, 347]
+   ○ 西堤 both 引閉/引開/満閉/満開 [298, 178, 386, 178]
+   ○ 堤の切れ目 high 引閉/引開/満閉/満開 [None, None, 486, 278]
+   ○ 中堤 both 引閉/引開/満閉/満開 [472, 348, 521, 313]
+   ○ 水門の底 low 引閉/引開/満閉/満開 [452, 332, None, None]
+   ○ 水門の橋 both 引閉/引開/満閉/満開 [454, 334, 543, 335]
+   ○ 外港の底 low 引閉/引開/満閉/満開 [452, 332, None, None]
+   ○ 折れ橋の先の堤 both 引閉/引開/満閉/満開 [452, 402, 588, 380]
+   ○ 灯守の庭 both 引閉/引開/満閉/満開 [519, 400, 666, 446]
+   ○ 灯台の台 both 引閉/引開/満閉/満開 [547, 428, 688, 454]
+   ○ 灯室の下の間 both 引閉/引開/満閉/満開 [None, 442, None, 468]
+   ○ 静けさの間 both 引閉/引開/満閉/満開 [542, 422, 693, 422]
+   ○ 落ちた灯室 both 引閉/引開/満閉/満開 [572, 408, 723, 408]
+   ○ 堤道 after 引閉/引開/満閉/満開 [None, 322, None, 322]
+   品 echo1 echo ['low', 'high']
+   品 flask flask ['low', 'high']
+   品 lampkey key ['low']
+   品 net weapon ['high']
+   品 ship charm ['low']
+   品 tab lore ['low', 'high']
+   品 echo2 echo ×届かない
+   品 lamp charm ['low', 'high']
+   品 lore2 lore ['low', 'high']
+   品 echo3 echo ['low', 'high']
+   品 flint echo ['low']
+   36s

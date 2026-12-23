@@ -1,12 +1,12 @@
 // 画像を受け取り、縮小版を作り、端末の GPU がそのまま読める圧縮形式（ASTC 4x4 / EAC RG11）へ変える。二度目からは保存した結果を使う
-let X, mem; const VER = 3;
+let X, mem; const VER = 4;
 const ready = fetch('../assets/texpack.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(m => { X = m.instance.exports; mem = X.memory; }).catch(() => { });
 const pixels = async (u, W) => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), w = W || b.width, h = W || b.height, c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); c.drawImage(b, 0, 0, w, h); b.close(); return { d: c.getImageData(0, 0, w, h).data, w, h }; };
 const grow = n => { const need = n - mem.buffer.byteLength; if (need > 0) mem.grow(Math.ceil(need / 65536)); return new Uint8Array(mem.buffer); };
 // kind: c=色 n=法線xy r=粗さ(と覆い)。src から成分 a,b を取り出す
 function levels(d, w, h, kind, a, b, comp, lin) {
   const p = X ? X.heap() : 0, out = []; if (!X) return null; const n = w * h * 4, o = p + n, q = o + n; let m = grow(q + n + 64); m.set(d, p); let s = p, t = q;
-  for (let W = w, H = h; ; W = Math.max(1, W >> 1), H = Math.max(1, H >> 1)) { const bw = (W + 3) >> 2, bh = (H + 3) >> 2, B = bw * bh * 16; m = new Uint8Array(mem.buffer); if (comp) { kind === 'c' ? X.astc(s, W, H, o) : X.eac(s, W, H, a, b, o); out.push(m.slice(o, o + B)); } else if (kind === 'c') out.push(m.slice(s, s + W * H * 4)); else { const v = new Uint8Array(W * H * 2); for (let i = 0; i < W * H; i++) { v[i * 2] = m[s + i * 4 + a]; v[i * 2 + 1] = m[s + i * 4 + b]; } out.push(v); } if (W < 2 || H < 2) break; X.half(s, W, H, t, kind === 'c' && !lin ? 1 : 0); [s, t] = [t, s]; }
+  for (let W = w, H = h; ; W = Math.max(1, W >> 1), H = Math.max(1, H >> 1)) { const bw = (W + 3) >> 2, bh = (H + 3) >> 2, B = bw * bh * (kind === 'r' ? 8 : 16); m = new Uint8Array(mem.buffer); if (comp) { kind === 'c' ? X.astc(s, W, H, o) : kind === 'r' ? X.eacr(s, W, H, a, o) : X.eac(s, W, H, a, b, o); out.push(m.slice(o, o + B)); } else if (kind === 'c') out.push(m.slice(s, s + W * H * 4)); else if (kind === 'r') { const v = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) v[i] = m[s + i * 4 + a]; out.push(v); } else { const v = new Uint8Array(W * H * 2); for (let i = 0; i < W * H; i++) { v[i * 2] = m[s + i * 4 + a]; v[i * 2 + 1] = m[s + i * 4 + b]; } out.push(v); } if (W < 2 || H < 2) break; X.half(s, W, H, t, kind === 'c' && !lin ? 1 : 0); [s, t] = [t, s]; }
   return out;
 }
 onmessage = async ({ data: { id, jobs, comp, size } }) => {

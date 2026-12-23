@@ -9,21 +9,21 @@
 | 歩ける広さ km2 | [約15（別の集計で26.4）](https://www.pcgamer.com/games/rpg/elden-ring-geographer-tests-rigorous-calculation-against-weed-fueled-horse-math-to-determine-the-exact-size-of-the-lands-between/) | 15 | 14.9 | 0.2 | 1% |
 | 武器 | [308](https://finalboss.io/elden-ring-guide) | 310 | 320 | 1 | 0% |
 | 武器種（固有の動き） | 未確認 | 32 | 32 | 1 | 3% |
-| 防具一式 | [191（DLC込み）](https://game-checklists.com/elden-ring/) | 192 | 0 | 0 | 0% |
-| 術（魔術＋祈祷） | [171](https://finalboss.io/elden-ring-guide) | 172 | 0 | 0 | 0% |
-| 戦技 | [91](https://eldenring.fandom.com/wiki/Ashes_of_War) | 92 | 0 | 0 | 0% |
-| 護符 | [96〜116](https://game-checklists.com/elden-ring/all-talismans/) | 116 | 0 | 0 | 0% |
-| 呼び出せる霊 | [約64（逆算）](https://finalboss.io/elden-ring-guide) | 64 | 0 | 0 | 0% |
-| ボス（名のある主） | [165](https://www.thegamer.com/elden-ring-how-many-bosses-total/) | 166 | 4 | 1 | 1% |
-| 固有の設計のボス | [約112](https://www.destructoid.com/how-many-bosses-are-there-in-elden-ring-total-boss-count/) | 113 | 4 | 1 | 1% |
-| 大迷宮 | [6](https://segmentnext.com/elden-ring/dungeons) | 7 | 8 | 1 | 14% |
-| 迷宮（大迷宮を含む） | [51〜69](https://segmentnext.com/elden-ring/dungeons) | 70 | 13 | 1 | 1% |
-| 復帰点 | [309](https://eldenringinteractivemap.com/) | 310 | 17 | 2 | 1% |
-| 敵の種類 | 未確認 | 120 | 9 | 2 | 2% |
-| 物語を持つ人物 | 未確認 | 40 | 3 | 0 | 0% |
+| 防具一式 | [191（DLC込み）](https://game-checklists.com/elden-ring/) | 192 | 194 | 0 | 0% |
+| 術（魔術＋祈祷） | [171](https://finalboss.io/elden-ring-guide) | 172 | 173 | 0 | 0% |
+| 戦技 | [91](https://eldenring.fandom.com/wiki/Ashes_of_War) | 92 | 93 | 0 | 0% |
+| 護符 | [96〜116](https://game-checklists.com/elden-ring/all-talismans/) | 116 | 118 | 0 | 0% |
+| 呼び出せる霊 | [約64（逆算）](https://finalboss.io/elden-ring-guide) | 64 | 66 | 0 | 0% |
+| ボス（名のある主） | [165](https://www.thegamer.com/elden-ring-how-many-bosses-total/) | 166 | 180 | 1 | 1% |
+| 固有の設計のボス | [約112](https://www.destructoid.com/how-many-bosses-are-there-in-elden-ring-total-boss-count/) | 113 | 180 | 1 | 1% |
+| 大迷宮 | [6](https://segmentnext.com/elden-ring/dungeons) | 7 | 12 | 1 | 14% |
+| 迷宮（大迷宮を含む） | [51〜69](https://segmentnext.com/elden-ring/dungeons) | 70 | 87 | 1 | 1% |
+| 復帰点 | [309](https://eldenringinteractivemap.com/) | 310 | 331 | 2 | 1% |
+| 敵の種類 | 未確認 | 120 | 142 | 2 | 2% |
+| 物語を持つ人物 | 未確認 | 40 | 51 | 0 | 0% |
 | 音楽（分） | [203（67曲）](https://eldenring.fandom.com/wiki/Elden_Ring_Original_Soundtrack) | 205 | 0.0 | 0.0 | 0% |
-| 拠点・発見（意味のある物） | 未確認 | 620 | 105 | 0 | 0% |
-| 名のある強敵（主とは別） | 未確認 | 50 | 0 | 0 | 0% |
+| 拠点・発見（意味のある物） | 未確認 | 620 | 986 | 0 | 0% |
+| 名のある強敵（主とは別） | 未確認 | 50 | 94 | 0 | 0% |
 
 ## 質の目標（数では測れないもの）
 

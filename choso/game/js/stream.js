@@ -15,14 +15,14 @@ export class Grid {
   drop(keys, own) { for (const k of new Set(keys)) { const c = this.m.get(k); if (!c) continue; c.c = c.c.filter(o => o.own !== own); c.p = c.p.filter(o => o.own !== own); if (!c.c.length && !c.p.length) this.m.delete(k); } }
 }
 export class Tiles {
-  constructor(data, env, grid) {
-    const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds;
+  constructor(data, grid) {
+    const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
     const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); this.rec = new Array(n); this.tiles = [];
     for (let t = 0; t < NT * NT; t++) {
       const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;
       for (let i = off[t]; i < off[t + 1]; i++) {
         const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb, sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.rec[i] = { x: T.x + x, y, z: T.z + z, s: sc, k, fl, m: m.elements.slice(0, 12) };
-        const e = env(this.kinds[k]); if (!e) continue; const c = e.g.boundingSphere, r = c.radius * sc, off2 = c.center.length() * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
+        this.count[k]++; const e = this.kit[this.kinds[k]] ?? {}, r = (e.r ?? 1.5) * sc, off2 = (e.cl ?? 1) * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
         if (!b || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
       }
       for (const b of T.B) { b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; b.z = (b.z0 + b.z1) / 2; b.R = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2 + b.r; b.see = see(this.kinds[b.k], b.sz); T.see = Math.max(T.see, b.see); T.y0 = Math.min(T.y0, b.y0 - b.r); T.y1 = Math.max(T.y1, b.y1 + b.r); }
@@ -44,5 +44,5 @@ export class Tiles {
     if (!want.length) return 0; want.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, t] of want) { if (!this.wake(t, t0 + ms)) break; n++; if (performance.now() - t0 > ms) break; } return want.length - n;
   }
 }
-const NAT = new Set(['mangrove', 'willow', 'tree', 'pine_dead', 'rock1', 'rock2', 'rock3', 'salt_pillar', 'basalt', 'slag', 'coral_a', 'coral_b', 'ice_spire', 'grave', 'bones']);
-export const see = (k, r) => NAT.has(k) ? Math.min(620, Math.max(48, r * 85)) : Math.min(6500, Math.max(55, r * 95));
+const NAT = /^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$/;
+export const see = (k, r) => NAT.test(k) ? Math.min(620, Math.max(48, r * 85)) : Math.min(6500, Math.max(55, r * 95));

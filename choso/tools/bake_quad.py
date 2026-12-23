@@ -333,12 +333,14 @@ class Kit:
     def uv(s, band, u, d):
         y0, y1, H, T = BAND[band]; return np.stack([u/T, 1-(y0+1.5+np.clip(d/H,0,1)*(y1-y0-3))/1024], 1)
     def cell(s, i, x, y): return np.stack([(i*128+64+np.clip(x,-1,1)*61)/2048, 1-(960+np.clip(y,-1,1)*61)/1024], 1)
-    def strap(s, pts, w=.024, off=.0015, th=.0042, step=.042, bone='body', smooth=False, proj=True, field=None, wear=.5, tint=1., closed=False):
-        C = crom(pts, step); f = field if field is not None else (s.fs if smooth else s.f)
+    def strap(s, pts, w=.024, off=.0015, th=.0042, step=.042, bone='body', smooth=False, proj=True, field=None, wear=.5, tint=1., closed=False, hang=False):
+        C = crom(pts, step); C0 = C.copy(); f = field if field is not None else (s.fs if smooth else s.f)
         if proj:
             C, n = project(f, s.g, C, off)
             for _ in range(2): C[1:-1] = C[1:-1]*.5+(C[:-2]+C[2:])*.25
             C, n = project(f, s.g, C, off)
+            if hang:                                            # 体から離れて垂れる所は、描いた線のまま
+                _q, gn = project(f, s.g, C0, off, 1); fr = ((C0-_q)*gn).sum(1) > .0004; C = np.where(fr[:,None],C0,C); n = np.where(fr[:,None],gn,n)
         else: n = np.array(proj_n(pts, C))
         t = np.gradient(C, axis=0)
         if closed: t[0] = t[-1] = C[1]-C[-2]
@@ -346,7 +348,7 @@ class Kit:
         X = np.array([-.5,-.46,0,.46,.5]); Hh = np.array([-.35,.92,1.08,.92,-.35]); D = np.array([0,.05,.5,.95,1])
         for x, h, d in zip(X, Hh, D):
             q = C+sd*(x*w)
-            if proj: q2, _ = project(f, s.g, q, off, 5); q = q+n*((q2-q)*n).sum(1,keepdims=True)*.85
+            if proj and not hang: q2, _ = project(f, s.g, q, off, 5); q = q+n*((q2-q)*n).sum(1,keepdims=True)*.85
             R.append(q+n*(h*th)); V.append(np.full(m,d))
         P = np.stack(R,1).reshape(-1,3); k = .030/w; UV = s.uv('strap', np.repeat(L_*k,5)+.37*len(s.parts), np.tile(D,m)*.030); F = []
         for i in range(m-1):
@@ -437,12 +439,12 @@ def tack_horse(k, g):
     # ---- 頭絡 ----
     ck = across([W(0,.055,-.012),W(.040,.040,-.012),W(.068,-.005,.005),W(.082,-.055,.055),W(.082,-.085,.130),W(.076,-.092,.22),W(.070,-.090,.31),W(.062,-.088,.40),W(.060,-.092,.470)]); q = k.strap(ck,.019,step=.036,bone='head'); k.buckle(q,.12,.019,'head'); k.buckle(q,.88,.019,'head')
     k.strap(across([W(0,.060,.060),W(.035,.046,.058),W(.066,.010,.058),W(.082,-.040,.066)]),.017,step=.034,bone='head'); a = np.linspace(0,2*np.pi,15); nb = k.strap([W(np.sin(t)*.075,-.060+np.cos(t)*.10,.375+.010*np.cos(t)) for t in a],.021,step=.030,bone='head',closed=True); k.buckle(nb,.36,.021,'head')
-    th = k.strap(across([W(0,.056,-.022),W(.046,.030,-.018),W(.076,-.030,.012),W(.082,-.085,.045),W(.076,-.140,.078),W(.050,-.195,.105),W(.015,-.220,.115)]),.014,.0025,step=.030,bone='head'); k.buckle(th,.76,.014,'head')
+    th = k.strap(across([W(0,.056,-.022),W(.046,.030,-.018),W(.076,-.030,.012),(.090,1.850,1.050),(.086,1.785,1.075),(.070,1.725,1.100),(.044,1.688,1.118),(.012,1.672,1.124)]),.014,.0025,step=.028,bone={'head':.6,'neck3':.4},hang=True); k.buckle(th,.76,.014,{'head':.6,'neck3':.4})
     for s in (1,-1): c = np.array(W(s*.072,-.098,.492)); e1 = np.array(W(0,1,0))-np.array(W(0,0,0)); e2 = np.array(W(0,0,1))-np.array(W(0,0,0)); k.tube([c+(e1*np.sin(t)+e2*np.cos(t))*.030 for t in np.linspace(0,2*np.pi,14,endpoint=False)],.0042,5,'head',6,True,2,up=[1,0,0])
     k.tube([W(-.074,-.098,.489),W(-.03,-.096,.497),W(.03,-.096,.497),W(.074,-.098,.489)],.0065,5,'head',6,w=2)
     # ---- 面甲 ----
     wd = lambda s: np.interp(s,[.085,.13,.186,.25,.33,.42,.485],[.044,.046,.044,.050,.045,.036,.024]); rel = lambda u,v: .006*gau(u-.5,.07)*ss(0,.1,v)+.0022*np.sin(v*9+u*5)
-    i0 = len(k.parts); k.patch(lambda u,v: W((u*2-1)*wd(.485-.40*v), .13, .485-.40*v), 12, .40, 'plate', .0045, .0045, 'head', 10, field=f, relief=rel); mask = [i0]
+    i0 = len(k.parts); k.patch(lambda u,v: W((u*2-1)*wd(.485-.40*v), .045, .485-.40*v), 12, .40, 'plate', .0045, .0045, 'head', 10, field=f, relief=rel); mask = [i0]
     # ---- 胸甲 ----
     pl = []
     for i in range(3):
@@ -453,9 +455,9 @@ def tack_horse(k, g):
     k.strap([(0,.985,.80),(0,.90,.66),(0,.86,.50),(0,.835,.32),(0,.83,.22)],.030,.006); a = np.linspace(-2.15,2.15,23); q = k.strap([(np.sin(t)*.26,1.19-np.cos(t)*.42,.205) for t in a],.058,.006,.006,step=.05); k.buckle(q,.27,.040); k.buckle(q,.73,.040)
     # ---- 敷布・あおり・鞍 ----
     for s in (1,-1):
-        sd = 3 if s > 0 else 11; hem = lambda u: 1.98-.10*np.abs(np.sin(u*7.3+sd))-.16*gau(u-(.30 if s > 0 else .72),.07)-.05*np.sin(u*31+sd); fold = lambda u,v: (.007*(1+np.sin(u*21+sd+2*v))+.004*(1+np.sin(u*43+1)))*(1-v)**1.3+.002
+        sd = 3 if s > 0 else 11; hem = lambda u: 1.98-.10*np.abs(np.sin(u*7.3+sd))-.16*gau(u-(.30 if s > 0 else .72),.07)-.05*np.sin(u*31+sd); fold = lambda u,v: (.007*(1+np.sin(u*21+sd+2*v))+.004*(1+np.sin(u*43+1)))*(.30+.70*ss(.15,.27,np.abs(u-.64)))*(1-v)**1.3+.002
         k.patch(lambda u,v: (s*np.sin(hem(u)*(1-v))*.33, 1.24+np.cos(hem(u)*(1-v))*.38, -.305+.625*u+.02*np.sin(v*5+sd)), 20, .56, 'cloth', .0065, .0045, 'body', 9, relief=fold)
-        zc = lambda v: .115-.05*v; wv = lambda v: .235*np.minimum(1,.62+2.6*v-0*v)**.5; fp = k.patch(lambda u,v: (s*np.sin(1.86-1.30*v)*.33, 1.24+np.cos(1.86-1.30*v)*.38, zc(v)+(u-.5)*wv(v)), 10, .42, 'panel', .0300, .0050, 'body', 9, relief=lambda u,v: .003*np.sin(v*6+u*3)); G = fp['G']; ed = np.vstack([G[0,::-1][2:],G[1:-1,0],G[-1,:-2]]); k.strap(ed[::1],.013,-.0005,.0040,step=.040,proj=False) if False else None
+        zc = lambda v: .115-.05*v; wv = lambda v: .235*np.minimum(1,.62+2.6*v-0*v)**.5; fp = k.patch(lambda u,v: (s*np.sin(1.86-1.30*v)*.33, 1.24+np.cos(1.86-1.30*v)*.38, zc(v)+(u-.5)*wv(v)), 10, .42, 'panel', .0310, .0050, 'body', 9, relief=lambda u,v: .003*np.sin(v*6+u*3)); G = fp['G']; ed = np.vstack([G[0,::-1][2:],G[1:-1,0],G[-1,:-2]]); k.strap(ed[::1],.013,-.0005,.0040,step=.040,proj=False) if False else None
         k.tube(np.vstack([G[0,::-1][1::2],G[2:-1:2,0],G[-1,1::2]]), .0036, 0, 'body', 4) if False else None
     pr = np.array([(-.290,1.51,.185,.085),(-.283,1.575,.188,.100),(-.268,1.632,.184,.100),(-.246,1.655,.178,.094),(-.222,1.645,.172,.086),(-.185,1.605,.164,.072),(-.120,1.578,.156,.064),(-.030,1.565,.146,.062),(.070,1.567,.132,.064),(.145,1.588,.112,.076),(.195,1.632,.092,.104),(.224,1.682,.074,.130),(.250,1.700,.066,.142),(.276,1.678,.072,.142),(.292,1.610,.094,.120),(.302,1.545,.114,.090)]); Lp = np.r_[0,np.cumsum(np.hypot(*np.diff(pr[:,:2],axis=0).T))]; Lp /= Lp[-1]; it = lambda v,c: np.interp(v,Lp,pr[:,c])
     def seat(u,v): x = (u*2-1); w = it(v,2); return (np.sin(x*1.25)/np.sin(1.25)*w, it(v,1)-it(v,3)*np.abs(x)**2.3*1.25, it(v,0)+0*x)
@@ -486,7 +488,7 @@ def fringe_horse(k, g, P, N):
     jw = N@vec((0,-1,0)); put((y > 1.4)&(hs > .05)&(hs < .42)&(jw > .45), 60, (0,-1,-.45), .034,.016,1,5,.28,.85,2); put((y > 1.4)&(hs > .50)&(q[1] < -.055), 16, (0,-1,.5), .042,.007,2,6,.80,.5,2,.12)
     put((y < .96)&(y > .80)&(z > -.35)&(z < .75)&(np.abs(x) < .16)&(N[:,1] < -.5), 90, (0,-.5,-.9), .034,.018,1,7,.28,.8,2); put((np.abs(y-.94) < .10)&(z > .26)&(z < .42)&(N[:,2] < -.3), 40, (0,-1,-.4), .034,.016,1,8,.28,.8,2); put((y > .82)&(y < 1.22)&(z < -.60)&(N[:,2] < -.5), 60, (0,-1,-.1), .036,.016,1,9,.16,.85,2)
     put((q[1] > .030)&(q[1] < .10)&(np.abs(hs) < .06)&(np.abs(x) > .025)&(N@vec((0,0,1)) > .45), 30, vec((0,1,.30)), .026,.008,1,10,.35,.7,2,.03)
-    T = np.array([[0,1.590,.47],[0,1.750,.648],[0,1.905,.86],[0,1.985,.985],[0,2.012,1.055]]); c = crom(T[1:],.0085); c, n = project(k.f,g,c,-.002); side = r.choice([1,1,1,-1],len(c)); k.cards(c+np.stack([side*r.uniform(0,.012,len(c)),0*side,0*side],1), n*.6+np.stack([side*.8,0*side,0*side],1), np.stack([side*1.,-.25+0*side,-.25+r.normal(0,.2,len(c))],1), .095,.030,0,12,.58,1.,3,.95,(.13,.122,.104))     # たてがみの根元
+    T = np.array([[0,1.590,.47],[0,1.750,.648],[0,1.905,.86],[0,1.985,.985],[0,2.012,1.055]]); c = np.repeat(crom(T[1:],.0085),2,0); c, n = project(k.f,g,c,-.002); side = r.choice([1,1,-1],len(c)); k.cards(c+np.stack([side*r.uniform(0,.012,len(c)),0*side,0*side],1), n*.6+np.stack([side*.8,0*side,0*side],1), np.stack([side*1.,-.25+0*side,-.25+r.normal(0,.2,len(c))],1), .105,.026,1,12,.66,1.,3,1.05,(.13,.122,.104))     # たてがみの根元
     for s in (1,-1):
         L_ = [np.array(g.W(s*(.0790-.004*abs(t)),-.001-.004*t*t,.186+.019*t)) for t in np.linspace(-1,1,7)]; n = np.tile([s*1.,.15,.0],(7,1)); k.cards(L_,n,np.tile(vec((0,-.75,.25)),(7,1)),.020,.0065,2,11,.72,.10,2,.25)
 
@@ -582,8 +584,8 @@ def smooth_weights(W, un, P, f, soft, it=10):
 
 # ============================================================ Blender
 def Y2B(v): return np.stack([v[:,0],-v[:,2],v[:,1]],1)
-def mkmesh(bpy, name, v, f):
-    me = bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set('co',Y2B(v).astype(np.float32).ravel()); me.loops.add(len(f)*3); me.loops.foreach_set('vertex_index',f.astype(np.int32).ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start',np.arange(0,len(f)*3,3,dtype=np.int32)); me.update(); me.validate()
+def mkmesh(bpy, name, v, f, check=True):
+    me = bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set('co',Y2B(v).astype(np.float32).ravel()); me.loops.add(len(f)*3); me.loops.foreach_set('vertex_index',f.astype(np.int32).ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start',np.arange(0,len(f)*3,3,dtype=np.int32)); me.update(); check and me.validate()
     me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool)); ob = bpy.data.objects.new(name,me); bpy.context.collection.objects.link(ob); return ob
 def attrs(ob, mats, col, salt, wet, fur):
     me = ob.data
@@ -693,7 +695,7 @@ def build(name):
         z = np.load(f'{TMP}/_{name}_w.npz'); g = frame(name); g.d = np.load(dc); assemble(name, cfg, g, z['P'], z['F3'], z['uv'], z['NN'], z['W'], bones(), v, col, kk, t0); return
     hi = mkmesh(bpy,'hi',v,f); attrs(hi,mats,col,salt,wet,fur); m, mode = material(bpy, kk); hi.data.materials.append(m)
     if LOOK: mode('look'); render(bpy,name,'look'); print(round(time.time()-t0,1)); return
-    if only and '--fresh' not in sys.argv and os.path.exists(cache): z = np.load(cache); lo = mkmesh(bpy,'lo',z['v'],z['f']); lo.data.uv_layers.new(name='uv').data.foreach_set('uv',z['uv'].astype(np.float32).ravel())
+    if only and '--fresh' not in sys.argv and os.path.exists(cache): z = np.load(cache); lo = mkmesh(bpy,'lo',z['v'],z['f'],False); lo.data.uv_layers.new(name='uv').data.foreach_set('uv',z['uv'].astype(np.float32).ravel())
     else:
         lo = hi.copy(); lo.data = hi.data.copy(); lo.name = 'lo'; bpy.context.collection.objects.link(lo); lo.data.materials.clear(); bpy.context.view_layer.objects.active = lo; bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True)
         vg = lo.vertex_groups.new(name='d'); dens = globals()['dens_'+name](v, pid, g)

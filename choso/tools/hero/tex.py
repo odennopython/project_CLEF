@@ -14,7 +14,8 @@ def layout(K,T=2048,margin=3.):
     """全部品の展開を一枚へ詰める。戻り値：面ごとの uv(0..1) と、部品ごとの 1画素の長さ(m)"""
     import pv
     v,q,I,ex=joined(K,False); uv=np.concatenate([d['luv']*np.sqrt(d['dens']) for d in K.p]); o=pv.tomesh('lay',v+ex[I],q); me=o.data; me.uv_layers.new(name='u'); L=len(me.loops); t=q[:,2]==q[:,3]; m=np.ones(q.shape,bool); m[t,3]=False
-    if L!=m.sum(): raise SystemExit(f'面が落ちた {L} {m.sum()}')
+    if L!=m.sum():
+        bad=[d['name'] for d in K.p if len(set(map(tuple,np.sort(d['lq'],1).tolist())))!=len(d['lq']) or ((lambda a:(a[:,0]==a[:,1])|(a[:,1]==a[:,2])|(a[:,0]==a[:,2])|(a[:,0]==a[:,3]))(d['lq'])).any()]; raise SystemExit(f'面が落ちた {L} {m.sum()} {bad[:20]}')
     u=uv[m]; u=u/ (np.abs(u).max()*1.0001); 
     # 部品どうしの uv が重なっていても島は面のつながりで決まるよう、部品ごとにずらす
     pi=np.repeat(I[q[:,0]][:,None],4,1)[m]; mm=np.zeros((len(K.p),2)); np.minimum.at(mm,pi,u); u=u-mm[pi]; W_=np.zeros(len(K.p)); np.maximum.at(W_,pi,u[:,0]); off=np.r_[0,np.cumsum(W_+.01)[:-1]]; u[:,0]+=off[pi]
@@ -30,36 +31,49 @@ def curv(v,q,its=(1,6)):
         x=D@x; k+=1
         if k in its: R.append(((v-x)*N).sum(1))
     return N,R
+def split(p,q):
+    """四角を短い対角で三角に。戻り値：(三角の頂点, 元の面番号, 元の隅番号)。書き出しと焼きで同じ割り方を使う"""
+    a,b,c,e=p[q[:,0]],p[q[:,1]],p[q[:,2]],p[q[:,3]]; sh=np.linalg.norm(a-c,axis=1)<=np.linalg.norm(b-e,axis=1)+1e-9; t=q[:,2]==q[:,3]; c1=np.where((sh|t)[:,None],[[0,1,2]],[[0,1,3]]); c2=np.where(sh[:,None],[[0,2,3]],[[1,2,3]])[~t]; f=np.r_[np.arange(len(q)),np.nonzero(~t)[0]]; cc=np.r_[c1,c2]; return q[f[:,None],cc],f,cc
+def raster(uv,T):
+    """uv(M,3,2) → 画素ごとの三角番号と重心座標。縁は約0.7画素ぶん広げる"""
+    idx=np.full((T,T),-1,np.int32); bary=np.zeros((T,T,2),np.float32); bd=np.full((T,T),-9.,np.float32); P=uv*T-.5; lo=np.maximum(np.floor(P.min(1)-1).astype(int),0); hi=np.minimum(np.ceil(P.max(1)+1).astype(int),T-1); A=P[:,0]; e1=P[:,1]-A; e2=P[:,2]-A; D=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]; L=np.stack([np.linalg.norm(P[:,2]-P[:,1],axis=1),np.linalg.norm(e2,axis=1),np.linalg.norm(e1,axis=1)],1); X=np.arange(T,dtype=np.float32)
+    for k in range(len(P)):
+        d=D[k]
+        if abs(d)<1e-7: continue
+        x=X[lo[k,0]:hi[k,0]+1]-A[k,0]; y=(X[lo[k,1]:hi[k,1]+1]-A[k,1])[:,None]; u=(x*e2[k,1]-y*e2[k,0])/d; v=(e1[k,0]*y-e1[k,1]*x)/d; w=1-u-v; h=abs(d)/L[k]; m=np.minimum(np.minimum(w*h[0],u*h[1]),v*h[2]); s=(slice(lo[k,1],hi[k,1]+1),slice(lo[k,0],hi[k,0]+1)); b=bd[s]; z=(m>-.75)&(m>b)&((b<0)|(m>=0))
+        if z.any(): b[z]=np.minimum(m[z],0) if 0 else m[z]; idx[s][z]=k; bb=bary[s]; bb[...,0][z]=u[z]; bb[...,1][z]=v[z]
+    return idx[::-1],bary[::-1]
 def bake(K,name,T,force=False):
-    """→ dict: nrm(接線), pos, wn, mat, cvx, st, part, ao"""
+    """高密度の形へ光線を一度だけ飛ばし、当たった所の値を数値側で引く → nrm(接線), pos, wn, mat, cv, st, ao"""
     import pv
     f=H+f'/c/bk_{name}_{T}.npz'
     if os.path.exists(f) and not force: return dict(np.load(f))
-    t0=time.time(); uv,mpt=layout(K); print(' 展開',round(time.time()-t0,1),flush=True)
+    t0=time.time(); lay=H+f'/c/lay_{name}.npz'; sig=np.array([len(K.p),sum(len(d['lq']) for d in K.p),float(sum(d['luv'].sum()*d['dens'] for d in K.p))])
+    if os.path.exists(lay) and np.allclose(np.load(lay)['sig'],sig): z=np.load(lay); uv,mpt=z['uv'],z['mpt']
+    else: uv,mpt=layout(K); np.savez(lay,uv=uv,mpt=mpt,sig=sig)
+    print(' 展開',round(time.time()-t0,1),flush=True)
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    lv,lq,lI,ex=joined(K,False); hv,hq,hI,_=joined(K,True); hm=np.concatenate([d['hm'] for d in K.p])
-    N=np.zeros_like(hv); c1=np.zeros(len(hv)); c2=np.zeros(len(hv)); o=0
-    for d in K.p: n=len(d['hv']); N[o:o+n],(c1[o:o+n],c2[o:o+n])=curv(d['hv'],d['hq']); o+=n
-    hi=pv.tomesh('hi',hv+ex[hI],hq); lo=pv.tomesh('lo',lv+ex[lI],lq); s=bpy.context.scene; s.render.engine='CYCLES'; s.render.threads_mode='FIXED'; s.render.threads=4; s.cycles.use_denoising=False
-    nn=np.concatenate([weld_normals(d['lv'],d['lq']) for d in K.p]); lo.data.normals_split_custom_set_from_vertices(np.stack([nn[:,0],-nn[:,2],nn[:,1]],1).astype(np.float32))
-    def vat(o,k,x): a=o.data.attributes.new(k,'FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',x.astype(np.float32).ravel())
-    vat(hi,'pos',hv); vat(hi,'wn',N); vat(hi,'cv',np.stack([c1*1000,c2*1000,0*c1],1)); a=hi.data.attributes.new('mat','FLOAT','FACE'); assert len(hi.data.polygons)==len(hm),'hi faces'; a.data.foreach_set('value',hm.astype(np.float32))
-    t=lq[:,2]==lq[:,3]; m=np.ones(lq.shape,bool); m[t,3]=False; lo.data.uv_layers.new(name='u'); lo.data.uv_layers[0].data.foreach_set('uv',uv[m].astype(np.float32).ravel())
-    st=np.concatenate([d['luv'] for d in K.p])[m]; a=lo.data.attributes.new('st','FLOAT_VECTOR','CORNER'); a.data.foreach_set('vector',np.c_[st,lI[lq[:,0]][:,None].repeat(4,1)[m]].astype(np.float32).ravel())
-    mh=bpy.data.materials.new('h'); mh.use_nodes=True; nt=mh.node_tree; nt.nodes.clear(); at=nt.nodes.new('ShaderNodeAttribute'); em=nt.nodes.new('ShaderNodeEmission'); out=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0],out.inputs[0]); hi.data.materials.append(mh)
-    ml=bpy.data.materials.new('l'); ml.use_nodes=True; n2=ml.node_tree; n2.nodes.clear(); tn=n2.nodes.new('ShaderNodeTexImage'); n2.nodes.active=tn; at2=n2.nodes.new('ShaderNodeAttribute'); at2.attribute_name='st'; e2=n2.nodes.new('ShaderNodeEmission'); o2=n2.nodes.new('ShaderNodeOutputMaterial'); n2.links.new(e2.outputs[0],o2.inputs[0]); n2.links.new(at2.outputs['Vector'],e2.inputs[0]); lo.data.materials.append(ml)
-    b=s.render.bake; b.cage_extrusion=.0065; b.max_ray_distance=.018; b.margin=0; R={}
-    def run(kind,T,sel,sm=1,**k):
-        img=bpy.data.images.new('b',T,T,float_buffer=True); img.colorspace_settings.name='Non-Color'; tn.image=img; s.cycles.samples=sm; b.use_selected_to_active=sel; bpy.ops.object.select_all(action='DESELECT'); hi.hide_render=not sel; hi.select_set(sel); lo.select_set(True); bpy.context.view_layer.objects.active=lo; bpy.ops.object.bake(type=kind,**k); px=np.empty(T*T*4,np.float32); img.pixels.foreach_get(px); bpy.data.images.remove(img); return px.reshape(T,T,4)[::-1]
-    R['st']=run('EMIT',T,False)[...,:3]; print(' 座標',round(time.time()-t0,1),flush=True)
-    for k in('pos','wn','cv'): at.attribute_name=k; nt.links.new(at.outputs['Vector'],em.inputs[0]); R[k]=run('EMIT',T,True)[...,:3]; print(' ',k,round(time.time()-t0,1),flush=True)
-    at.attribute_name='mat'; nt.links.new(at.outputs['Fac'],em.inputs[0]); x=run('EMIT',T,True); R['mat']=x[...,0]
-    em.inputs[0].links and nt.links.remove(em.inputs[0].links[0]); df=nt.nodes.new('ShaderNodeBsdfDiffuse'); nt.links.new(df.outputs[0],out.inputs[0]); R['nrm']=run('NORMAL',T,True,normal_space='TANGENT')[...,:3]; print('  normal',round(time.time()-t0,1),flush=True)
-    # 遮蔽は組み上がった姿で
-    lo.data.vertices.foreach_set('co',np.stack([lv[:,0],-lv[:,2],lv[:,1]],1).astype(np.float32).ravel()); lo.data.update(); w=bpy.data.worlds.new('w') if not s.world else s.world; s.world=w; w.light_settings.distance=.16; ta=min(T,2048)//(2 if T<2048 else 1); R['ao']=run('AO',ta,False,sm=20)[...,0]; print('  ao',round(time.time()-t0,1),flush=True)
-    R={k:v.astype(np.float16 if k not in('pos','st') else np.float32) for k,v in R.items()}; R['uv']=uv; R['mpt']=mpt; np.savez(f,**R)
-    for o in (hi,lo): bpy.data.objects.remove(o)
-    return R
+    lv,lq,lI,ex=joined(K,False); hv,hq,hI,_=joined(K,True); hm=np.concatenate([d['hm'] for d in K.p]); N=np.zeros(hv.shape,np.float32); cv=np.zeros((len(hv),2),np.float32); o=0
+    for d in K.p: n=len(d['hv']); N[o:o+n],(cv[o:o+n,0],cv[o:o+n,1])=curv(d['hv'],d['hq']); o+=n
+    cv*=1000; vm=np.zeros(len(hv),np.int16); vm[hq.ravel()]=np.repeat(hm,4); nn=np.concatenate([weld_normals(d['lv'],d['lq']) for d in K.p]); tr,fi,cc=split(lv,lq); tuv=uv[fi[:,None],cc]
+    lo=pv.tomesh('lo',lv+ex[lI],np.c_[tr,tr[:,2]]); hi=pv.tomesh('hi',hv+ex[hI],hq); assert len(lo.data.polygons)==len(tr); s=bpy.context.scene; s.render.engine='CYCLES'; s.render.threads_mode='FIXED'; s.render.threads=4; s.cycles.use_denoising=False; print(' 用意',round(time.time()-t0,1),flush=True)
+    lo.data.normals_split_custom_set_from_vertices(np.stack([nn[:,0],-nn[:,2],nn[:,1]],1).astype(np.float32)); lo.data.uv_layers.new(name='u'); lo.data.uv_layers[0].data.foreach_set('uv',tuv.astype(np.float32).ravel())
+    mh=bpy.data.materials.new('h'); mh.use_nodes=True; nt=mh.node_tree; nt.nodes.clear(); ge=nt.nodes.new('ShaderNodeNewGeometry'); em=nt.nodes.new('ShaderNodeEmission'); ou=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0],ou.inputs[0]); nt.links.new(ge.outputs['Position'],em.inputs[0]); hi.data.materials.append(mh)
+    ml=bpy.data.materials.new('l'); ml.use_nodes=True; n2=ml.node_tree; tn=n2.nodes.new('ShaderNodeTexImage'); n2.nodes.active=tn; lo.data.materials.append(ml); b=s.render.bake; b.cage_extrusion=.0068; b.max_ray_distance=.018; b.margin=0
+    def run(kind,T,sel,sm=1):
+        img=bpy.data.images.new('b',T,T,alpha=True,float_buffer=True); img.colorspace_settings.name='Non-Color'; tn.image=img; s.cycles.samples=sm; b.use_selected_to_active=sel; bpy.ops.object.select_all(action='DESELECT'); hi.hide_render=not sel; hi.select_set(sel); lo.select_set(True); bpy.context.view_layer.objects.active=lo; bpy.ops.object.bake(type=kind); px=np.empty(T*T*4,np.float32); img.pixels.foreach_get(px); bpy.data.images.remove(img); return px.reshape(T,T,4)[::-1]
+    h=run('EMIT',T,True)[...,:3]; bpy.data.objects.remove(hi); print(' 光線',round(time.time()-t0,1),flush=True)
+    lo.data.vertices.foreach_set('co',np.stack([lv[:,0],-lv[:,2],lv[:,1]],1).astype(np.float32).ravel()); lo.data.update(); w=s.world or bpy.data.worlds.new('w'); s.world=w; w.light_settings.distance=.16; R={}; hi=lo; ta=min(T//2,2048); R['ao']=_run_ao(lo,tn,s,b,ta); print(' 遮蔽',round(time.time()-t0,1),flush=True); bpy.data.objects.remove(lo)
+    idx,ba=raster(tuv,T); ins=idx>=0; ii=np.nonzero(ins); k=idx[ii]; u=ba[ii]; w3=np.stack([1-u[:,0]-u[:,1],u[:,0],u[:,1]],1); print(' 走査',round(time.time()-t0,1),flush=True)
+    im=lambda a:np.einsum('ij,ijk->ik',w3,a.astype(np.float32)); lp=(lv+ex[lI])[tr]; P=np.stack([h[...,0],h[...,2],-h[...,1]],-1)[ii]; Q=im(lp[k]) if 0 else np.einsum('ij,ijk->ik',w3,lp[k]).astype(np.float32); hit=(np.abs(P).sum(1)>1e-6)&(np.linalg.norm(P-Q,axis=1)<.022)
+    D,I=cKDTree(hv+ex[hI]).query(np.where(hit[:,None],P,Q),k=3,workers=3); W=1/(D+2e-5); W/=W.sum(1,keepdims=True); W=W.astype(np.float32); at=lambda a:(a[I]*W[...,None]).sum(1); print(' 外れ %.2f%%'%(100*(~hit).mean()),round(time.time()-t0,1),flush=True)
+    def put(x,dt=np.float16): r=np.zeros((T,T)+x.shape[1:],dt); r[ii]=x; return r
+    n_=nz(at(N)).astype(np.float32); R['pos']=put(at(hv.astype(np.float32)),np.float32); R['wn']=put(n_); R['cv']=put(at(cv)); R['mat']=put(vm[I[:,0]]); st=np.concatenate([d['luv'] for d in K.p])[fi[:,None],cc]; R['st']=put(np.c_[np.einsum('ij,ijk->ik',w3,st[k]),lI[tr[k,0]]].astype(np.float32),np.float32)
+    # three.js と同じ接線の組で、狙った法線になる値を逆に解く
+    q=lv[tr]; e1=(q[:,1]-q[:,0]).astype(np.float32); e2=(q[:,2]-q[:,0]).astype(np.float32); d1=(tuv[:,1]-tuv[:,0]).astype(np.float32); d2=(tuv[:,2]-tuv[:,0]).astype(np.float32); Nn=nz(np.einsum('ij,ijk->ik',w3,nn[tr[k]])).astype(np.float32); a=np.cross(e2[k],Nn); c=np.cross(Nn,e1[k]); Tn=a*d1[k,:1]+c*d2[k,:1]; Bn=a*d1[k,1:]+c*d2[k,1:]; sc=1/np.sqrt(np.maximum(np.maximum((Tn**2).sum(1),(Bn**2).sum(1)),1e-20))[:,None]; Tn*=sc; Bn*=sc
+    det=np.einsum('ij,ij->i',Tn,np.cross(Bn,Nn)); det=np.where(np.abs(det)<1e-3,1e-3,det); x=np.einsum('ij,ij->i',n_,np.cross(Bn,Nn))/det; y=np.einsum('ij,ij->i',n_,np.cross(Nn,Tn))/det; z=np.einsum('ij,ij->i',n_,np.cross(Tn,Bn))/det; m=nz(np.stack([np.clip(x,-3,3),np.clip(y,-3,3),np.maximum(z,.12)],1)); R['nrm']=put(m*.5+.5); R['ins']=ins; R['uv']=uv; R['mpt']=mpt; np.savez(f,**R); print(' 済',round(time.time()-t0,1),flush=True); return R
+def _run_ao(lo,tn,s,b,T):
+    img=bpy.data.images.new('a',T,T,float_buffer=True); img.colorspace_settings.name='Non-Color'; tn.image=img; s.cycles.samples=24; b.use_selected_to_active=False; b.margin=4; bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True); bpy.context.view_layer.objects.active=lo; bpy.ops.object.bake(type='AO'); px=np.empty(T*T*4,np.float32); img.pixels.foreach_get(px); bpy.data.images.remove(img); a=px.reshape(T,T,4)[::-1,:,0]; return gaussian_filter(a,.7).astype(np.float16)
 # ── 雑音の箱（繰り返し） ──
 _vol={}
 def vol(beta=1.8,n=128,seed=0):
@@ -87,10 +101,12 @@ def tri(n,ch,size,p,wn,px=.00045,off=(0,0)):
     for i,(a,b) in enumerate(((2,1),(0,2),(0,1))): x=smp(n,ch,size,p[:,a],p[:,b],off,px); r=r+(x*w[:,i:i+1] if x.ndim==2 else x*w[:,i])
     return r
 lum=lambda c:c@np.array([.3,.6,.1],np.float32)
-def mix(a,b,t): t=np.clip(t,0,1); t=t[...,None] if np.ndim(a)>np.ndim(t) or np.ndim(b)>np.ndim(t) and np.ndim(t) else t; return a*(1-t)+b*t
+def mix(a,b,t):
+    """a,b は色(…,3)か値。t は画素ごと"""
+    t=np.clip(t,0,1); c=np.ndim(a)==2 or np.ndim(b)==2 or np.shape(a)==(3,) or np.shape(b)==(3,); t=t[...,None] if c and np.ndim(t) else t; return a*(1-t)+b*t
 sm=lambda a,b,x:ss(a,b,x).astype(np.float32)
 _ring={}
-def ringtile(px=.0004,P_=.0092,wire=.00078,rad=.0040):
+def ringtile(px=.0004,P_=.0106,wire=.00092,rad=.0046):
     """四つ通しの鎖：本物の環（円環体）を並べて真上から測った高さ・遮蔽。1周期 = P_ × P_*.78"""
     if _ring: return _ring['a']
     W=P_; Hh=P_*.80; n=12; nx,ny=int(W/px)*n//4,int(Hh/px)*n//4; x,y=np.meshgrid((np.arange(nx)+.5)/nx*W,(np.arange(ny)+.5)/ny*Hh); z=np.full(x.shape,-.0022)
@@ -115,12 +131,8 @@ class Px:
 def compose(K,R,cfg,T):
     t0=time.time(); st=R['st']; valid=np.zeros((T,T),bool); part=np.round(st[...,2]).astype(int); pos=R['pos']; uv=R['uv']
     # 島の中か：座標の焼きが当たった所（st は 0 起点なので、位置の焼きと合わせて判定）
-    hit=(np.abs(pos).sum(-1)>1e-6); inside=hit|(np.abs(st[...,:2]).sum(-1)>1e-7); ao=R['ao'].astype(np.float32); 
-    if ao.shape[0]!=T: ao=zoom(np.where(ao>0,ao,0),T/ao.shape[0],order=1)
-    if (~hit&inside).any():
-        i=distance_transform_edt(~hit,return_distances=False,return_indices=True)
-        miss=~hit&inside; print(' 焼き外れ %.3f%%'%(miss.sum()/inside.sum()*100))
-        for k in('pos','wn','cv','mat','nrm'): R[k][miss]=R[k][i[0][miss],i[1][miss]]
+    inside=R['ins'] if 'ins' in R else (np.abs(pos).sum(-1)>1e-6)|(np.abs(st[...,:2]).sum(-1)>1e-7); ao=R['ao'].astype(np.float32)
+    if ao.shape[0]!=T: ao=zoom(ao,T/ao.shape[0],order=1)
     col=np.zeros((T,T,3),np.float32); rou=np.full((T,T),.8,np.float32); met=np.zeros((T,T),np.float32); hgt=np.zeros((T,T),np.float32); aox=np.ones((T,T),np.float32); mat=np.round(R['mat'].astype(np.float32)).astype(int); rngp=np.random.default_rng(5).uniform(0,1,(len(K.p),4))
     from mats import MAT
     for m in np.unique(mat[inside]):
@@ -169,7 +181,7 @@ def export(K,R,name,OUT):
                 if lod: Q=d['lods'][lod-1] if 'lods' in d else Q
                 use=np.unique(Q); re=np.full(len(vi),-1); re[use]=np.arange(len(use)); Q=re[Q]; vi=vi[use]; uu=uu[use]
             p=v[vi]; w=W[vi]; w=w/np.maximum(w.sum(1,keepdims=True),1e-9); j=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,j,1); ww/=ww.sum(1,keepdims=True); w8=np.round(ww*255).astype(int); w8[:,0]+=255-w8.sum(1); j[w8==0]=0
-            a,b,c,e=p[Q[:,0]],p[Q[:,1]],p[Q[:,2]],p[Q[:,3]]; short=np.linalg.norm(a-c,axis=1)<=np.linalg.norm(b-e,axis=1); isT=Q[:,2]==Q[:,3]; t1=np.where((short|isT)[:,None],Q[:,[0,1,2]],Q[:,[0,1,3]]); t2=np.where(short[:,None],Q[:,[0,2,3]],Q[:,[1,2,3]])[~isT]; tr=np.r_[t1,t2]; x=p[tr]; tr=tr[np.linalg.norm(np.cross(x[:,1]-x[:,0],x[:,2]-x[:,0]),axis=1)>1e-10]
+            tr=split(p,Q)[0]; x=p[tr]; tr=tr[np.linalg.norm(np.cross(x[:,1]-x[:,0],x[:,2]-x[:,0]),axis=1)>1e-10]
             P.append(p);U.append(uu);N.append(nn[vi]);S.append(j);Wt.append(w8);I.append(tr+base); base+=len(p)
         P,U,N,S,Wt,I=[np.concatenate(x) for x in(P,U,N,S,Wt,I)]; n8=np.zeros((len(P),4),np.int8); n8[:,:3]=np.round(N*127); suf='' if lod==0 else f'_l{lod}'
         open(f'{OUT}/{name}{suf}.bin','wb').write(b''.join([P.astype('<f4').tobytes(),U.astype('<f4').tobytes(),n8.tobytes(),S.astype(np.uint8).tobytes(),Wt.astype(np.uint8).tobytes(),I.astype('<u4').tobytes()]))

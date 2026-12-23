@@ -67,7 +67,11 @@ class Stamp:
         o = np.array(o, float); o = o * ((-1, 1, 1) if mirror else 1); w = (c - o) * k @ R.T + np.array(t); return w.min(0), w.max(0)
 
 class Sculpt(Grid):
-    """名札つきの彫刻。part(名, 材, 骨) は Grid と同じ。add の k でなじませる"""
+    """名札つきの彫刻。part(名, 材, 骨) は Grid と同じ。add の k でなじませる。
+    別々に動く物は sub() で層を分ける（くっついて彫ると、動いた時に面が伸びる）"""
+    def __init__(s, lo, hi, h, parts=None): super().__init__(lo, hi, h); s.layers = [s]; s.lay = np.zeros(1); s.parts = s.parts if parts is None else parts; s.own = set()
+    def sub(s, *pts, r=.12, h=None): lo, hi = bb(*pts, r=r); q = Sculpt(lo, hi, h or s.h, s.parts); s.layers.append(q); return q
+    def add(s, pid, f, lo, hi, k=0): s.own.add(pid); super().add(pid, f, lo, hi, k)
     def put(s, pid, st, t, R=None, k=1., o=(0, 0, 0), mirror=False, blend=0, clip=None):
         f = st.f(t, R, k, o, mirror); lo, hi = st.box(t, R, k, o, mirror); s.add(pid, (lambda p: smax(f(p), clip(p), .01)) if clip else f, lo, hi, blend)
     def bump(s, fn, lo, hi, only=None):
@@ -142,6 +146,16 @@ def _tri(D, Q):
         x = min(max(Q[i, 0], 0.), a - 1.001); y = min(max(Q[i, 1], 0.), b - 1.001); z = min(max(Q[i, 2], 0.), c - 1.001); X = int(x); Y = int(y); Z = int(z); x -= X; y -= Y; z -= Z
         o[i] = ((D[X, Y, Z] * (1 - x) + D[X + 1, Y, Z] * x) * (1 - y) + (D[X, Y + 1, Z] * (1 - x) + D[X + 1, Y + 1, Z] * x) * y) * (1 - z) + ((D[X, Y, Z + 1] * (1 - x) + D[X + 1, Y, Z + 1] * x) * (1 - y) + (D[X, Y + 1, Z + 1] * (1 - x) + D[X + 1, Y + 1, Z + 1] * x) * y) * z
     return o
+@njit(parallel=True, fastmath=True, cache=True)
+def _ext(D, lo, h, P, out, far):
+    """層の距離。箱の外は、箱までの長さを足す。far より遠い箱は飛ばして今までの最小を残す（far<0 なら必ず書く）"""
+    a, b, c = D.shape
+    for i in prange(len(P)):
+        x = (P[i, 0] - lo[0]) / h; y = (P[i, 1] - lo[1]) / h; z = (P[i, 2] - lo[2]) / h; cx = min(max(x, 0.), a - 1.002); cy = min(max(y, 0.), b - 1.002); cz = min(max(z, 0.), c - 1.002); e = ((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) ** .5 * h
+        if far >= 0 and e >= min(far, out[i]): continue
+        X = int(cx); Y = int(cy); Z = int(cz); x = cx - X; y = cy - Y; z = cz - Z
+        v = ((D[X, Y, Z] * (1 - x) + D[X + 1, Y, Z] * x) * (1 - y) + (D[X, Y + 1, Z] * (1 - x) + D[X + 1, Y + 1, Z] * x) * y) * (1 - z) + ((D[X, Y, Z + 1] * (1 - x) + D[X + 1, Y, Z + 1] * x) * (1 - y) + (D[X, Y + 1, Z + 1] * (1 - x) + D[X + 1, Y + 1, Z + 1] * x) * y) * z + e
+        out[i] = v if far < 0 else min(out[i], v)
 @njit(cache=True)
 def _raster(uv, tri, T):
     ti = np.full((T, T), -1, np.int32); ba = np.zeros((T, T, 2), np.float32); far = np.full((T, T), 1e9, np.float32)
@@ -192,6 +206,7 @@ def auto_weights(P, F, lp, parts, J, par, tails, bones, sharp=7., smooth=3):
         for b in bs:
             a = np.array(J[b], float); e = np.array(tails[b], float); d = e - a; t = np.clip(((p - a) @ d) / max(d @ d, 1e-9), 0, 1); D.append(np.linalg.norm(p - a - t[:, None] * d, axis=1))
         D = np.stack(D, 1); m = D.min(1, keepdims=True); w = np.exp(-(D - m) / (m * .5 + .012 * SC[0]) * sharp / 4); W[np.ix_(np.flatnonzero(M), [B[b] for b in bs])] = w / w.sum(1, keepdims=True)
+    if W.shape[1] < 4: W = np.pad(W, ((0, 0), (0, 4 - W.shape[1])))
     if soft.any() and smooth:
         E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]]); deg = np.maximum(np.bincount(E[:, 0], minlength=len(P)), 1)[:, None]
         for _ in range(smooth):
@@ -200,30 +215,52 @@ def auto_weights(P, F, lp, parts, J, par, tails, bones, sharp=7., smooth=3):
 SC = [1.]
 def bake(name, d, out, draft=False):
     """d: g 彫刻, J 骨の位置, par 親, tails 骨の先, paint(tx), tris, tex, alias, weights?"""
-    t0 = time.time(); g = d['g']; SC[0] = d.get('sc', 1.); v, f, pid = g.mesh(); f = f[:, ::-1] if np.sum(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f[:, 0]] - v.mean(0))) < 0 else f
+    t0 = time.time(); g = d['g']; SC[0] = d.get('sc', 1.); LY = [q for q in g.layers if (q.d < 0).any()]; vs, fs, ps, ls, o0 = [], [], [], [], 0
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    _, lb = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v),) * 2), directed=False); c = np.bincount(lb); keep = c[lb] > max(60, len(v) * d.get('crumb', .0004)); f = f[keep[f[:, 0]]]
-    lv, lf = simplify(v, f, d['tris'] // (2 if draft else 1)); lv, lf = clean(lv, lf); print(f'{name}: 彫り {len(f)//1000}k面 → {len(lf)}面 {time.time()-t0:.1f}s', flush=True)
+    for li, q in enumerate(LY):
+        v, f, pid = q.mesh(); f = f[:, ::-1] if np.einsum('ij,ij->', np.cross(v[f[:, 0]], v[f[:, 1]]), v[f[:, 2]]) < 0 else f
+        _, lb = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v),) * 2), directed=False); c = np.bincount(lb); keep = c[lb] > min(max(40, len(v) * d.get('crumb', .0004)), c.max() * .5); f = f[keep[f[:, 0]]]; u, i = np.unique(f, return_inverse=True); v = v[u]; f = i.reshape(-1, 3); vs.append(v); fs.append(f + o0); ps.append(pid[u]); ls.append(np.full(len(v), li)); o0 += len(v)
+    v, f, pid, vl = np.concatenate(vs), np.concatenate(fs), np.concatenate(ps), np.concatenate(ls)
+    # 層ごとに面を減らす：広さの0.75乗で配り、目や口のような小さい物に多めに残す（q.dens）
+    ar = np.array([np.linalg.norm(np.cross(vs[i][fs[i][:, 1] - o] - vs[i][fs[i][:, 0] - o], vs[i][fs[i][:, 2] - o] - vs[i][fs[i][:, 0] - o]), axis=1).sum() / 2 for i, o in enumerate(np.r_[0, np.cumsum([len(q) for q in vs])[:-1]])]); bw = ar ** .75 * np.array([getattr(q, 'dens', 1.) for q in LY]); bw = bw / bw.sum() * (d['tris'] // (2 if draft else 1)); LV, LF, LP, LL, o1, oh = [], [], [], [], 0, 0
+    from scipy.spatial import cKDTree
+    for i in range(len(vs)):
+        a_, b_ = clean(*simplify(vs[i], fs[i] - oh, max(48, int(bw[i])))); LP.append(ps[i][cKDTree(vs[i]).query(a_)[1]]); LV.append(a_); LF.append(b_ + o1); LL.append(np.full(len(a_), i)); o1 += len(a_); oh += len(vs[i])
+    lv, lf, lp, ll = np.concatenate(LV), np.concatenate(LF).astype(np.int32), np.concatenate(LP), np.concatenate(LL); print(f'{name}: 彫り {len(f)//1000}k面 → {len(lf)}面 {time.time()-t0:.1f}s', flush=True)
     import xatlas; at = xatlas.Atlas(); at.add_mesh(lv.astype(np.float32), lf.astype(np.uint32), vnorm(lv, lf).astype(np.float32)); co = xatlas.ChartOptions(); co.max_iterations = 1; co.normal_deviation_weight = 1.2; co.max_cost = 3.; po = xatlas.PackOptions(); T = (512 if draft else d.get('tex', 1024)); po.resolution = T; po.padding = 3; po.bilinear = True; at.generate(co, po); vm, tri, uv = at[0]; vm = vm.astype(np.int64); tri = tri.astype(np.int32); uv = np.asarray(uv, np.float64)
     if uv.max() > 1.001: uv = uv / uv.max()
     P0 = lv[vm]; N0 = vnorm(lv, lf)[vm]; print(f'  展開 {len(vm)}点 {time.time()-t0:.1f}s', flush=True)
-    ti, ba = _raster(uv, tri, T); M = ti >= 0; k = ti[M]; b = ba[M].astype(np.float64); b = np.stack([1 - b.sum(1), b[:, 0], b[:, 1]], 1); t = tri[k]; P = (P0[t] * b[..., None]).sum(1); Nl = nrm((N0[t] * b[..., None]).sum(1)); D = g.d.astype(np.float32); S = lambda p: _tri(D, ((p - g.lo) / g.h).astype(np.float32)); e = g.h * .9
-    def grad(p, e=e): return nrm(np.stack([S(p + np.eye(3)[i] * e) - S(p - np.eye(3)[i] * e) for i in range(3)], 1) + 1e-9)
-    Q = P.copy()
-    for _ in range(3): G = grad(Q); st = np.clip(S(Q), -g.h * 4, g.h * 4); Q = Q - G * st[:, None]
-    far = np.linalg.norm(Q - P, axis=1) > g.h * 7; Q[far] = P[far]; N = grad(Q, g.h * .75); bad = (N * Nl).sum(1) < .05; N[bad] = Nl[bad]
-    r = np.ones(len(Q)); zz = d.get('sc', 1.)
-    for s, w in ((.010, .30), (.026, .38), (.065, .42), (.15, .42)): s = s * zz; r *= 1 - w * np.clip(1 - S(Q + N * s) / s, 0, 1) ** 1.2
-    ao = np.clip(r * 1.08, 0, 1).astype(np.float32); lap = lambda e: sum(S(Q + np.eye(3)[i] * e) + S(Q - np.eye(3)[i] * e) for i in range(3)) / e - 6 * S(Q) / e; cav = np.clip(-lap(g.h * 2.2) * .5, -1, 1); cav2 = np.clip(-lap(g.h * 5) * .4, -1, 1)
-    ix = np.clip(np.round((Q - N * g.h * .6 - g.lo) / g.h).astype(int), 0, g.n - 1); tx = Tx(P=Q, N=N, Nl=Nl, ao=ao, cav=cav.astype(np.float32), cav2=cav2.astype(np.float32), pid=g.id[ix[:, 0], ix[:, 1], ix[:, 2]], parts=g.parts, S=S, g=g); d['paint'](tx)
+    ti, ba = _raster(uv, tri, T); M = ti >= 0; k = ti[M]; EY = np.eye(3, dtype=np.float32); zz = d.get('sc', 1.); DD = [(np.ascontiguousarray(q.d.astype(np.float32)), q.lo.astype(np.float32), np.float32(q.h)) for q in LY]
+    from scipy.spatial import cKDTree
+    TL = ll[vm][tri[:, 0]]; yy, xx = np.nonzero(M); nT = len(k); P = np.empty((nT, 3), np.float32); Nl, Q, N = P.copy(), P.copy(), P.copy(); ao = np.ones(nT, np.float32); cav, cav2 = ao * 0, ao * 0; TP = np.zeros(nT, np.int32); order = np.argsort(TL[k], kind='stable'); ba2 = ba[M]; hv = (yy % 2 == 0) & (xx % 2 == 0) if T > 1024 else np.ones(nT, bool)
+    # 層ごとに、少しずつ焼く（記憶を使い過ぎない）
+    lay = TL[k][order]; cut = np.flatnonzero(np.diff(lay)) + 1
+    for grp in np.split(order, cut):
+        li = TL[k[grp[0]]]; D, lo, h = DD[li]; q = LY[li]
+        def S(p): o = np.empty(len(p), np.float32); _ext(D, lo, h, p.astype(np.float32), o, np.float32(-1)); return o
+        def grad(p, c): e = h * c; return nrm(np.stack([S(p + EY[i] * e) - S(p - EY[i] * e) for i in range(3)], 1) + 1e-9)
+        for w in np.array_split(grp, max(1, len(grp) // 260000)):
+            t = tri[k[w]]; bw = ba2[w].astype(np.float64); bw = np.stack([1 - bw.sum(1), bw[:, 0], bw[:, 1]], 1)[..., None]; p = (P0[t] * bw).sum(1).astype(np.float32); nl = nrm((N0[t] * bw).sum(1)); qq = p.copy()
+            for _ in range(3): qq = (qq - grad(qq, .9) * np.clip(S(qq), -h * 4, h * 4)[:, None]).astype(np.float32)
+            far = np.linalg.norm(qq - p, axis=1) > h * 7; qq[far] = p[far]; n = grad(qq, .75); bad = (n * nl).sum(1) < .05; n[bad] = nl[bad]; s0 = S(qq); lap = lambda c: (sum(S(qq + EY[i] * h * c) + S(qq - EY[i] * h * c) for i in range(3)) - 6 * s0) / (h * c)
+            cav[w] = np.clip(-lap(2.2) * .5, -1, 1); cav2[w] = np.clip(-lap(5) * .4, -1, 1); P[w] = p; Nl[w] = nl; Q[w] = qq; N[w] = n; ix = np.clip(np.round((qq - n * h * .6 - lo) / h).astype(int), 0, q.n - 1); TP[w] = q.id[ix[:, 0], ix[:, 1], ix[:, 2]]
+    hi = np.flatnonzero(hv); r = np.ones(len(hi), np.float32)
+    for s, w in ((.010, .30), (.026, .38), (.065, .42), (.15, .42)):
+        s = np.float32(s * zz); pp = (Q[hi] + N[hi] * s).astype(np.float32); o = np.full(len(hi), 9., np.float32)
+        for D, lo, h in DD: _ext(D, lo, h, pp, o, s)
+        r *= 1 - w * np.clip(1 - o / s, 0, 1) ** 1.2
+    ao[hi] = np.clip(r * 1.08, 0, 1)
+    if T > 1024: im = np.full((T // 2 + 1, T // 2 + 1), -1., np.float32); im[yy[hi] // 2, xx[hi] // 2] = ao[hi]; from scipy.ndimage import distance_transform_edt as edt0; ii = edt0(im < 0, return_distances=False, return_indices=True); im = im[ii[0], ii[1]]; ao = im[yy // 2, xx // 2]
+    print(f'  幾何 {time.time()-t0:.1f}s', flush=True); S = None; t = tri[k]
+    tx = Tx(P=Q, N=N, Nl=Nl, ao=ao, cav=cav, cav2=cav2, pid=TP, parts=g.parts, S=S, g=g); d['paint'](tx)
     H = np.zeros((T, T), np.float32); H[M] = tx.h
     # 写真の高さ(m)を細かい法線へ：貼った面の上で差を取る
     e1 = P0[tri[:, 1]] - P0[tri[:, 0]]; e2 = P0[tri[:, 2]] - P0[tri[:, 0]]; du1 = uv[tri[:, 1]] - uv[tri[:, 0]]; du2 = uv[tri[:, 2]] - uv[tri[:, 0]]; det = du1[:, 0] * du2[:, 1] - du2[:, 0] * du1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)[:, None]; tu = (e1 * du2[:, 1:] - e2 * du1[:, 1:]) / det; tv = (e2 * du1[:, :1] - e1 * du2[:, :1]) / det
-    Tu, Tv = tu[k], tv[k]; yy, xx = np.nonzero(M); hx = (H[yy, np.minimum(xx + 1, T - 1)] - H[yy, np.maximum(xx - 1, 0)]); hy = (H[np.minimum(yy + 1, T - 1), xx] - H[np.maximum(yy - 1, 0), xx]); edge = ~(M[yy, np.minimum(xx + 1, T - 1)] & M[yy, np.maximum(xx - 1, 0)] & M[np.minimum(yy + 1, T - 1), xx] & M[np.maximum(yy - 1, 0), xx]); hx[edge] = hy[edge] = 0
+    tu, tv = tu.astype(np.float32), tv.astype(np.float32); Tu, Tv = tu[k], tv[k]; hx = (H[yy, np.minimum(xx + 1, T - 1)] - H[yy, np.maximum(xx - 1, 0)]); hy = (H[np.minimum(yy + 1, T - 1), xx] - H[np.maximum(yy - 1, 0), xx]); edge = ~(M[yy, np.minimum(xx + 1, T - 1)] & M[yy, np.maximum(xx - 1, 0)] & M[np.minimum(yy + 1, T - 1), xx] & M[np.maximum(yy - 1, 0), xx]); hx[edge] = hy[edge] = 0
     lu = np.maximum((Tu ** 2).sum(1), 1e-9); lv2 = np.maximum((Tv ** 2).sum(1), 1e-9); gr = Tu * (hx * T / 2 / lu)[:, None] + Tv * (hy * T / 2 / lv2)[:, None]; gl = np.linalg.norm(gr, axis=1, keepdims=True); gr *= np.minimum(1, 1.6 / np.maximum(gl, 1e-6)); N2 = nrm(N - gr + N * (gr * N).sum(1, keepdims=True))
     # three.js の接線の作り方に合わせる（画面微分）
     hand = np.sign((np.cross(tu[k], tv[k]) * Nl).sum(1))[:, None]
-    Tt = np.cross(tv[k], Nl) * hand; Bt = np.cross(Nl, tu[k]) * hand; ln = np.maximum(np.linalg.norm(Tt, axis=1), np.linalg.norm(Bt, axis=1))[:, None]; Tt /= np.maximum(ln, 1e-9); Bt /= np.maximum(ln, 1e-9); m3 = np.stack([Tt, Bt, Nl], 2); n3 = np.linalg.solve(m3 + np.eye(3) * 1e-7, N2[..., None])[..., 0]; n3[:, 2] = np.maximum(n3[:, 2], .08); n3 = nrm(n3)
+    Tt = np.cross(tv[k], Nl) * hand; Bt = np.cross(Nl, tu[k]) * hand; ln = np.maximum(np.linalg.norm(Tt, axis=1), np.linalg.norm(Bt, axis=1))[:, None]; Tt /= np.maximum(ln, 1e-9); Bt /= np.maximum(ln, 1e-9); cx = np.cross(Bt, Nl); dt = (Tt * cx).sum(1, keepdims=True); dt = np.where(np.abs(dt) < 1e-6, 1e-6, dt); n3 = np.concatenate([(N2 * cx).sum(1, keepdims=True), (N2 * np.cross(Nl, Tt)).sum(1, keepdims=True), (N2 * np.cross(Tt, Bt)).sum(1, keepdims=True)], 1) / dt; n3[:, 2] = np.maximum(n3[:, 2], .08); n3 = nrm(n3)
     from PIL import Image; from scipy.ndimage import distance_transform_edt as edt
     near = edt(~M, return_distances=False, return_indices=True)
     def save(a, s, q): im = np.zeros((T, T, 3), np.float32); im[M] = a; im = im[near[0], near[1]][::-1]; im = im.reshape(T // 2, 2, T // 2, 2, 3).mean((1, 3)) if s == 'orm' and T > 1024 else im; Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/{name}_{s}.webp', quality=q, method=4)
@@ -231,8 +268,7 @@ def bake(name, d, out, draft=False):
     bones = list(d['J']); tl = {b: d.get('tails', {}).get(b) for b in bones}
     for b in bones:
         if tl[b] is None: ch = [c for c in bones if d['par'].get(c) == b]; tl[b] = np.mean([d['J'][c] for c in ch], 0) if ch else np.array(d['J'][b], float) + (0, .02, 0)
-    from scipy.spatial import cKDTree
-    lp = pid[cKDTree(v).query(lv)[1]]; si, sw = d['weights'](lv, lf, lp, g.parts, bones) if 'weights' in d else auto_weights(lv, lf, lp, g.parts, d['J'], d['par'], tl, bones, d.get('sharp', 7.), d.get('smooth', 3)); q = vm; w8 = np.round(sw[q] * 255).astype(np.int32); w8[:, 0] += 255 - w8.sum(1); n8 = np.zeros((len(q), 4), np.int8); n8[:, :3] = np.round(N0 * 127)
+    si, sw = d['weights'](lv, lf, lp, g.parts, bones) if 'weights' in d else auto_weights(lv, lf, lp, g.parts, d['J'], d['par'], tl, bones, d.get('sharp', 7.), d.get('smooth', 3)); q = vm; w8 = np.round(sw[q] * 255).astype(np.int32); w8[:, 0] += 255 - w8.sum(1); n8 = np.zeros((len(q), 4), np.int8); n8[:, :3] = np.round(N0 * 127)
     open(f'{out}/{name}.bin', 'wb').write(b''.join([P0.astype('<f4').tobytes(), uv.astype('<f4').tobytes(), n8.tobytes(), si[q].tobytes(), w8.astype(np.uint8).tobytes(), tri.astype('<u4').tobytes()]))
     json.dump(dict(verts=len(q), index=tri.size, bones=bones, joints={b: [round(float(x), 4) for x in d['J'][b]] for b in bones}, tails={b: [round(float(x), 4) for x in tl[b]] for b in bones}, par=d['par'], alias=d.get('alias', {}), info=d.get('info', {})), open(f'{out}/{name}.json', 'w')); print(f'  {name} 点{len(q)} 面{len(tri)} 埋まり{M.mean():.0%} {time.time()-t0:.1f}s', flush=True)
 def clean(v, f):

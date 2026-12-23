@@ -14,27 +14,38 @@ def tex(n):
 def geo():
     out={}
     for f in('env','kit'):
-        try: j=json.load(open(f'{ROOT}/game/assets/{f}.json')); b=open(f'{ROOT}/game/assets/{f}.bin','rb').read()
+        try: j=json.load(open(f'{ROOT}/game/assets/{f}.json'))
         except Exception: continue
+        B={}
         for k,e in j.items():
-            sz=16+(4 if e.get('uv') else 0)
+            sz=20 if e.get('uv') else 16; n=e.get('f',f+'.bin')
+            if n not in B:
+                try: B[n]=open(f'{ROOT}/game/assets/{n}','rb').read()
+                except OSError: B[n]=b''
+            b=B[n]
             if e['o']+e['v']*sz+e['i']*2>len(b): continue
             P=np.frombuffer(b,'<f4',e['v']*3,e['o']).reshape(-1,3); I=np.frombuffer(b,'<u2',e['i'],e['o']+e['v']*sz).reshape(-1,3); out[k]=(P,I,e)
     return out
 def run(h,shade,reg,builds,mats,log=print):
-    G=geo(); ta={}; t0=time.time(); al={k:tex((mats.get(k) or {}).get('tex',k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark'])
+    G=geo(); ta={}; t0=time.time(); al={k:tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark'])
     src=open(HERE+'/gi.c','rb').read(); key=hashlib.md5(src+open(__file__,'rb').read()+h[::3,::3].round(2).tobytes()+repr([(v[0],*np.round(v[1:8],2)) for v in builds]).encode()+repr(sorted((k,len(v[1])) for k,v in G.items())).encode()).hexdigest()[:12]; cache=f'{ROOT}/build/gi_{key}.npz'
     if os.path.exists(cache): log('照り返し（保存済み）'); return np.load(cache)['g']
     so=f'{ROOT}/build/gi_{hashlib.md5(src).hexdigest()[:8]}.so'
     if not os.path.exists(so): subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',so,HERE+'/gi.c','-lpthread','-lm'])
+    SL={}
+    def slim(m):   # 光を遮る形は 20cm の目でまとめる。部屋の壁と戸口は残り、細かな彫りだけが消える
+        if m in SL: return SL[m]
+        P,I,e=G[m]; c=np.broadcast_to(al.get(e['mat'],al['rock']),(len(I),3)).astype(np.float32).copy()
+        for mt,o,n in e.get('g',[]): c[o//3:(o+n)//3]=al.get(mt,al['rock'])
+        if len(I)>1200:
+            g=np.round(P/.2).astype(np.int64)+512; key=(g[:,0]*4096+g[:,1])*4096+g[:,2]; u,inv=np.unique(key,return_inverse=True); inv=inv.ravel(); n=np.bincount(inv); Q=np.stack([np.bincount(inv,P[:,k])/n for k in range(3)],-1).astype(np.float32); J=inv[I.astype(np.int64)]; ok=(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2]); q=np.sort(J,1); _,k=np.unique((q[:,0]*2000003+q[:,1])*2000003+q[:,2],return_index=True); w=np.zeros(len(J),bool); w[k]=1; ok&=w; P,I,c=Q,J[ok],c[ok]
+        SL[m]=(P,I,e,c); return SL[m]
     T=[];C=[]; near=np.zeros((M,M),bool)
     for m,x,y,z,a,s,rx,rz in [v[:8] for v in builds]:
         if m not in G: continue
-        P,I,e=G[m]; r=np.linalg.norm(P,axis=1).max()*s
+        P,I,e,c0=slim(m); r=np.linalg.norm(P,axis=1).max()*s
         if r<1.5: continue
-        W=(Rotation.from_euler('YXZ',[a,rx,rz]).as_matrix().astype(np.float32)@(P.T*s)).T+np.array([x,y,z],np.float32); T.append(W[I].reshape(-1,9)); c=np.broadcast_to(al.get(e['mat'],al['rock']),(len(I),3)).astype(np.float32).copy()
-        for mt,o,n in e.get('g',[]): c[o//3:(o+n)//3]=al.get(mt,al['rock'])
-        C.append(c); k=int(r/4)+4; i,j=int(round((x+H0)/4)),int(round((z+H0)/4)); near[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
+        W=(Rotation.from_euler('YXZ',[a,rx,rz]).as_matrix().astype(np.float32)@(P.T*s)).T+np.array([x,y,z],np.float32); T.append(W[I].reshape(-1,9)); C.append(c0); k=int(r/4)+4; i,j=int(round((x+H0)/4)),int(round((z+H0)/4)); near[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
     T=np.concatenate(T).astype(np.float32) if T else np.zeros((0,9),np.float32); C=np.concatenate(C).astype(np.float32) if C else np.zeros((0,3),np.float32); log('光を遮る三角形',len(T),'細かく焼く所',int(near.sum()))
     # 地面の色（8m）
     n8=641; h8=h[::4,::4]; rg=reg[::4,::4].astype(np.float32); base=np.array([tex('salt')*.55+tex('mud')*.45,tex('peat')*.6+tex('turf')*.4,tex('turf')*.7+tex('cobble')*.3,tex('blacksand'),tex('mud')*.8,tex('snow')*.92]); al8=(rg/np.maximum(rg.sum(-1,keepdims=True),1e-6))@base; wet=(h8<2.0)&(rg.argmax(-1)!=0); al8[wet]*=.6; al8=(np.clip(al8,0,1)*255).astype(np.uint8).copy()

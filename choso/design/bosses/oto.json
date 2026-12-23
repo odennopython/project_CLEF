@@ -1,2355 +1,3364 @@
 {
  "region": "oto",
- "note": "主と、この土地だけの敵の案。図鑑班が design/bestiary.json へ取り込む。base は出来上がるまでの代わりの体",
+ "note": "段々の王都の主。名は仕事と場所から付けた。すべて紙の上の設計で、動く物はまだ無い。書式は _system.json",
  "bosses": [
   {
    "id": "boss_oto_kokumori",
-   "name": "壺負いの刻守り ヴォーム",
-   "place": [
-    "oto_boss_koku"
-   ],
-   "tide": null,
-   "height": 4.6,
-   "body": "背骨に沿って大壺を革帯で負った老いた巨躯。右腕に水時計の針。足首は水に浸かりすぎて白い",
+   "name": "壺負いの刻番",
+   "site": "oto_boss_koku",
+   "unique": true,
+   "body": "giant",
+   "form": "背骨に沿って大壺を革帯で負った老いた巨躯。右腕に水時計の針。足首は水に浸かりすぎて白い",
+   "size": 4.6,
    "silhouette": "人の上に丸い壺が乗り、壺の傾きがそのまま次の一撃の向き",
-   "question": "どちらの重さの相手と戦うかを、自分で選んだか",
-   "moves": [
+   "asks": "どちらの重さの相手と戦うかを、自分で選んだか",
+   "signature": {
+    "name": "満ち壺の傾け",
+    "verb": "weight",
+    "desc": "背の壺に満ちた水を片側へ寄せ、その重さで体ごと倒れ込む。壺の口が向いた側だけが安全",
+    "answer": "壺の口の真下へ入る"
+   },
+   "attacks": [
     {
      "name": "払い三連",
-     "windup": 1.0,
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "壺が左右に揺れる",
      "answer": "奥へ二度潜り三打目は離れる",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "跳び込み",
-     "windup": 1.15,
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "壺が後ろへ傾き膝が沈む",
      "answer": "着地点の手前で止まる",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "針の突き",
-     "windup": 0.9,
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "針が水平に揃う",
      "answer": "横へ一歩",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "大叩き",
-     "windup": 1.25,
+     "type": "strike",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 40,
      "tell": "壺が真上まで上がる",
      "answer": "背へ回る",
-     "opening": 2.3
+     "chain": false
     },
     {
      "name": "壺こぼし",
-     "windup": 1.1,
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "口が前を向き水が覗く",
      "answer": "扇の外へ離れる",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "押し歩き",
-     "windup": 0.95,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "肩が下がり足音が重くなる",
      "answer": "柱を挟まず横へ",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "割れ壺の振り回し",
-     "windup": 1.2,
+     "type": "sweep",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "破片が背で広がる",
      "answer": "内側へ入る",
-     "opening": 1.8
-    },
-    {
-     "name": "踏み鳴らし",
-     "windup": 1.05,
-     "tell": "水面が先に凹む",
-     "answer": "波の切れ目を前転で抜ける",
-     "opening": 2.2
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮は壺が空で速い。満ち潮は満ちて重い。傷が半ばを過ぎると壺が割れ、以後は床の水0.3mで両方が混ざる",
-   "reward": "時割りの腕針（武器）と、刻守りの裏階段",
-   "story_object": "割れた壺の内側に、満ち引きの線。最後の線だけ指で消してある",
-   "arena": {
-    "x": 0.0,
-    "z": 0.0,
-    "w": 17,
-    "l": 15
-   }
+   "phase2": "割れた壺の水が庭に張り、速い型と重い型が交互に来る",
+   "arena": "34×30mの日時計の庭。円い擦れ跡が、踏み鳴らしの波の届く輪と一致する",
+   "tide": "引き潮は壺が空で速い。満ち潮は満ちて重い。傷が半ばを過ぎると壺が割れ、以後は床の水0.3mで両方が混ざる",
+   "appears": "both",
+   "window": "大叩きを背へ回って外すと、壺を起こすまで2.3秒",
+   "prelude": {
+    "text": "水番棚の槍（突き）と、軸を押す大男（叩き）",
+    "foe": "giant"
+   },
+   "story": "割れた壺の内側に、満ち引きの線。最後の線だけ指で消してある",
+   "drops": [
+    "時割りの腕針"
+   ],
+   "reward": "時割りの腕針（武器）と、刻守りの裏階段"
   },
   {
    "id": "boss_oto_shitahime",
-   "name": "鐘の舌 王妃イサラ",
-   "place": [
-    "oto_boss_shita"
-   ],
-   "tide": null,
-   "height": 3.2,
-   "body": "髪を鎖に編み込まれて吊られた、痩せた長身。両足は布で一つに巻かれ、舌の形になっている",
+   "name": "鐘の舌にされた歌い手",
+   "site": "oto_boss_shita",
+   "unique": true,
+   "body": "humanoid",
+   "form": "髪を鎖に編み込まれて吊られた、痩せた長身。両足は布で一つに巻かれ、舌の形になっている",
+   "size": 3.0,
    "silhouette": "天から下りる一本の線の先に人。振れ幅が大きいほど細く長く見える",
-   "question": "近づくほど安全だと、いつ信じられるか",
-   "moves": [
+   "asks": "近づくほど安全だと、いつ信じられるか",
+   "signature": {
+    "name": "独り鳴り",
+    "verb": "rhythm",
+    "desc": "振り子が止まり、上の大鐘が一度だけ自分で鳴る。音の輪は外から内へ閉じる",
+    "answer": "音の消えた一拍のうちに、鎖の真下へ走る"
+   },
+   "attacks": [
     {
      "name": "小振り",
-     "windup": 0.85,
+     "type": "sweep",
+     "wind": 0.85,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "振れ幅が狭い",
      "answer": "弧の内へ入る",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "大振り",
-     "windup": 1.3,
+     "type": "sweep",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 40,
      "tell": "端で一瞬止まる",
      "answer": "戻りの内側で待つ",
-     "opening": 2.2
+     "chain": false
     },
     {
      "name": "逆手の払い",
-     "windup": 0.95,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "肩が先に回る",
      "answer": "奥へ潜る",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "落とし突き",
-     "windup": 1.05,
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "鎖が緩む音",
      "answer": "真下を離れる",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "鎖の線",
-     "windup": 1.2,
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "水面に線が残る",
      "answer": "線の外で三拍待つ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "独り鳴り",
-     "windup": 1.3,
+     "type": "ring",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.4,
+     "dmg": 40,
      "tell": "大鐘が震え音が消える",
      "answer": "弧の真下へ入る",
-     "opening": 2.4
+     "chain": false
     },
     {
      "name": "布解き",
-     "windup": 1.0,
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "足の布が開く",
      "answer": "離れて初めの一打を見る",
-     "opening": 1.5
-    },
-    {
-     "name": "引きずり歩き",
-     "windup": 0.9,
-     "tell": "鎖が張る",
-     "answer": "張った側の反対へ",
-     "opening": 1.4
+     "chain": false
     }
    ],
-   "tide_rule": "前半は乾いた床で振り子。後半は鎖が切れ、床に0.3mの水。東西の浮き鎖を引くと一度だけ潮が抜け、鎖が溝に噛む",
-   "reward": "王妃の髪鎖（武器）。世界の潮が一度止まる",
-   "story_object": "左右の大きさが違う靴。片方だけが履かれている",
-   "arena": {
-    "x": 0.0,
-    "z": 0.0,
-    "w": 25,
-    "l": 19
-   }
+   "phase2": "鎖が切れ、振り子が歩みに変わる。引いた鎖の線が三拍遅れて水面から立つ",
+   "arena": "大アーチの前、50×38m。東西に浮き鎖。壁は低く、王都の段が見える",
+   "tide": "前半は乾いた床で振り子。後半は鎖が切れ、床に0.3mの水。東西の浮き鎖を引くと一度だけ潮が抜け、鎖が溝に噛む",
+   "appears": "both",
+   "window": "大振りの戻りの内側で2.2秒。浮き鎖を引いた時に一度だけ4秒",
+   "prelude": {
+    "text": "手燭持ちの廊の吊り燭（拍で落ちる灯）",
+    "foe": "chandelier"
+   },
+   "story": "左右の大きさが違う靴。片方だけが履かれている",
+   "drops": [
+    "歌い手の髪鎖"
+   ],
+   "reward": "歌い手の髪鎖（武器）。世界の潮が一度止まる"
   },
   {
    "id": "boss_oto_tsuchimori",
-   "name": "槌守り ドグ",
-   "place": [
-    "oto_tsuchi"
-   ],
-   "tide": "low",
-   "height": 5.2,
-   "body": "片脚を床に鎖で繋がれた、背の曲がった巨人。両手は槌の柄の形に固まる",
+   "name": "槌の下の番人",
+   "site": "oto_tsuchi",
+   "unique": true,
+   "body": "giant",
+   "form": "片脚を床に鎖で繋がれた、背の曲がった大男。両手は槌の柄の形に固まる",
+   "size": 5.2,
    "silhouette": "前に倒れそうな三角形。頭上に、落ちてこない槌",
-   "question": "相手の届かない場所は、鎖の長さで分かるか",
-   "moves": [
+   "asks": "相手の届かない場所は、鎖の長さで分かるか",
+   "signature": {
+    "name": "槌を呼ぶ",
+    "verb": "bind",
+    "desc": "天井の槌へ手を伸ばし、鎖の長さいっぱいまで体を反らす。伸びきった一瞬だけ、鎖が床から浮く",
+    "answer": "浮いた鎖の下をくぐって背へ抜ける"
+   },
+   "attacks": [
     {
      "name": "両拳落とし",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 40,
      "tell": "肩が槌の高さまで上がる",
      "answer": "横へ離れる",
-     "opening": 2.1
+     "chain": false
     },
     {
      "name": "鎖払い",
-     "windup": 1.05,
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "繋がれた脚を引く",
      "answer": "鎖を前転で越える",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "掴み投げ",
-     "windup": 1.1,
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "掌が開いて止まる",
      "answer": "後ろへ跳ぶ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "床割り",
-     "windup": 1.3,
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.3,
+     "dmg": 40,
      "tell": "両肘が床に付く",
      "answer": "ひびの間へ移る",
-     "opening": 2.3
+     "chain": false
     },
     {
      "name": "横たおし",
-     "windup": 1.0,
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "体が片側へ傾く",
      "answer": "傾いた側へ潜る",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "槌呼び",
-     "windup": 1.25,
+     "type": "call",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 10,
      "tell": "天井を見上げる",
      "answer": "槌の影から出る",
-     "opening": 2.2
+     "chain": false
     },
     {
      "name": "息止め",
-     "windup": 0.95,
+     "type": "ring",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "拍が消える",
      "answer": "次の拍まで打つ",
-     "opening": 1.2
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮だけ現れる。戦いの間に鐘を打つと水が来て、守り手は台の上へ退き、鎖が張りきって膝をつく",
-   "reward": "槌守りの拍（護符）",
-   "story_object": "鎖の錠の鍵穴に、内側から折った鍵",
-   "arena": {
-    "x": 0.0,
-    "z": 3.0,
-    "w": 15,
-    "l": 12
-   }
+   "phase2": "繋がれた脚の床板が割れ、鎖の届く輪が一歩ぶん広がる",
+   "arena": "30×24mの坑の底。輪の外は安全だが、扉も籠も輪の中にある",
+   "tide": "引き潮だけ現れる。戦いの間に鐘を打つと水が来て、守り手は台の上へ退き、鎖が張りきって膝をつく",
+   "appears": "low",
+   "window": "床割りの後、肘が抜けるまで2.3秒",
+   "prelude": {
+    "text": "船着きの槍衾（届く長さを測る）",
+    "foe": "pikewall"
+   },
+   "story": "鎖の錠の鍵穴に、内側から折った鍵",
+   "drops": [
+    "槌守りの拍"
+   ],
+   "reward": "槌守りの拍（護符）"
   },
   {
    "id": "boss_oto_mizukatsugi",
-   "name": "椅子へ注ぐ者 オルム",
-   "place": [
-    "oto_higashi"
-   ],
-   "tide": "high",
-   "height": 4.8,
-   "body": "天秤棒に水桶を二つ担ぐ大男。首に子どもの前掛けを巻く",
+   "name": "椅子へ水を注ぐ人",
+   "site": "oto_higashi",
+   "unique": true,
+   "body": "giant",
+   "form": "天秤棒に水桶を二つ担ぐ大男。首に子どもの前掛けを巻く",
+   "size": 4.8,
    "silhouette": "横に長い棒と二つの丸。左右の桶の高さで重心が読める",
-   "question": "注ぎ終わるのを、待てるか",
-   "moves": [
+   "asks": "注ぎ終わるのを、待てるか",
+   "signature": {
+    "name": "椅子に注ぐ",
+    "verb": "mercy",
+    "desc": "戦いの途中で背を向け、空の椅子に水を注ぐ。注ぎ終わるまで振り向かない",
+    "answer": "打たずに待つと、棒を下ろして隣の椅子を引く"
+   },
+   "attacks": [
     {
      "name": "棒回し",
-     "windup": 1.0,
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "桶が外へ開く",
      "answer": "棒の下へ潜る",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "桶落とし",
-     "windup": 1.15,
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "片方の桶が上がる",
      "answer": "上がった側から離れる",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "水撒き",
-     "windup": 1.05,
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "桶が前へ傾く",
      "answer": "乾いた床へ移る",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "椅子投げ",
-     "windup": 0.95,
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "片手が椅子にかかる",
      "answer": "横へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "肩当て",
-     "windup": 1.0,
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "棒が背に回る",
      "answer": "椅子の列に逃げ込む",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "注ぎ",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.6,
+     "dmg": 10,
      "tell": "椅子の前で膝をつく",
      "answer": "打つか待つか選ぶ",
-     "opening": 2.6
+     "chain": false
     },
     {
      "name": "両桶落とし",
-     "windup": 1.25,
+     "type": "strike",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 40,
      "tell": "棒が真上に来る",
      "answer": "懐へ",
-     "opening": 2.2
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮だけ現れる。桶が空になるたび噴水へ汲みに戻る。汲ませないと軽く速くなる",
-   "reward": "前掛けの紐（護符）と、椅子の一つに座る事",
-   "story_object": "一番前の椅子に、注がれた水が溢れずに残る",
-   "arena": {
-    "x": 0.0,
-    "z": 0.0,
-    "w": 12,
-    "l": 12
-   }
+   "phase2": "片方の桶を割られると棒が軽くなり、回る速さが上がる",
+   "arena": "24×24m、長椅子の列。椅子は壊れるが、壊した数だけ相手が荒くなる",
+   "tide": "満ち潮だけ現れる。桶が空になるたび噴水へ汲みに戻る。汲ませないと軽く速くなる",
+   "appears": "high",
+   "window": "注ぎの間2.6秒。打てば戦いが続き、待てば終わる",
+   "prelude": {
+    "text": "段の物乞い（斬らずに通る）",
+    "foe": "beggar"
+   },
+   "story": "一番前の椅子に、注がれた水が溢れずに残る",
+   "drops": [
+    "前掛けの紐"
+   ],
+   "reward": "前掛けの紐（護符）と、椅子の一つに座る事"
   },
   {
    "id": "boss_oto_hakarite",
-   "name": "天秤の量り手 スカール",
-   "place": [
-    "oto_r_m2"
-   ],
-   "tide": null,
-   "height": 2.6,
-   "body": "細い体に大きな分銅の鎖。片目を布で覆い、常に水平に立つ",
+   "name": "天秤の量り手",
+   "site": "oto_r_m2",
+   "unique": true,
+   "body": "humanoid",
+   "form": "細い体に大きな分銅の鎖。片目を布で覆い、常に水平に立つ",
+   "size": 2.6,
    "silhouette": "皿の縁に立つ、傾かない一本の線。鎖の先だけが重い",
-   "question": "重い側と軽い側、どちらに立つか",
-   "moves": [
+   "asks": "逃げたい側へ、逃げずにいられるか",
+   "signature": {
+    "name": "傾けて転がす",
+    "verb": "carry",
+    "desc": "床の端を踏み、高くなった側から桶と灯と荷を転がす。転がる物は量り手の側からも動かせない",
+    "answer": "低い側へ逃げず、転がる物の間を横へ抜ける"
+   },
+   "attacks": [
     {
      "name": "鎖の直打ち",
-     "windup": 0.9,
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "分銅が後ろに下がる",
      "answer": "横へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "鎖の半月",
-     "windup": 1.1,
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "手首が裏返る",
      "answer": "奥へ詰める",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "皿踏み",
-     "windup": 1.15,
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "片足が上がる",
      "answer": "床の高い側へ走る",
-     "opening": 1.8
+     "chain": false
     },
     {
-     "name": "量り跳び",
-     "windup": 1.0,
-     "tell": "目線が反対の皿へ動く",
-     "answer": "荷の影で待つ",
-     "opening": 1.5
+     "name": "桶流し",
+     "type": "shot",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "高い側の桶が揺れる",
+     "answer": "桶と桶の間に立つ",
+     "chain": false
     },
     {
      "name": "分銅呼び戻し",
-     "windup": 0.95,
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "鎖が弛む",
      "answer": "戻る線から外れる",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "釣り合い",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 10,
      "tell": "両腕が開いて止まる",
-     "answer": "重い側で構えて返す",
-     "opening": 2.3
+     "answer": "転がった荷を軽い側へ寄せる",
+     "chain": false
     },
     {
-     "name": "値切り",
-     "windup": 1.05,
-     "tell": "自分の腕を一つ下げる",
-     "answer": "離れて次を見る",
-     "opening": 1.4
+     "name": "灯流し",
+     "type": "shot",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
+     "tell": "灯の台に鎖が掛かる",
+     "answer": "油の線を跨がない",
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮は床が傾いて足が変わる。満ち潮は皿が崖の上にあり、量り手は水平な床で間合いを長く取る",
-   "reward": "量り手の分銅（武器）",
-   "story_object": "皿に残った靴の左右が、別の子の物",
-   "arena": {
-    "x": 0.0,
-    "z": 0.0,
-    "w": 13.5,
-    "l": 12.5
-   }
+   "phase2": "床が元に戻らなくなり、転がる物が往復し始める",
+   "arena": "27×25mの広場。荷を皿へ落とせる場所が四つ",
+   "tide": "引き潮は床が乾いて荷がよく転がる。満ち潮は荷が浮き、ゆっくり同じ所へ集まる",
+   "appears": "both",
+   "window": "分銅を床に噛ませると、引き抜くまで2.3秒",
+   "prelude": {
+    "text": "鎖蚯蚓（張った側と緩んだ側）",
+    "foe": "chainworm"
+   },
+   "story": "皿に残った靴の左右が、別の子の物",
+   "drops": [
+    "量り手の分銅"
+   ],
+   "reward": "量り手の分銅（武器）"
   },
   {
    "id": "boss_oto_sakasa",
-   "name": "逆さ埋めの墓守 ニド",
-   "place": [
-    "oto_sakasa"
-   ],
-   "tide": "high",
-   "height": 3.0,
-   "body": "泥を頭からかぶり、天地を逆に鎧を着た墓守。兜が膝に、脛当てが肩に付く",
-   "silhouette": "頭の低い、上下の逆な人影。足が頭より高く見える瞬間がある",
-   "question": "見えている頭は、本当に頭か",
-   "moves": [
+   "name": "逆さ埋めの墓掘り",
+   "site": "oto_sakasa",
+   "unique": true,
+   "body": "humanoid",
+   "form": "泥を頭からかぶり、天地を逆に鎧を着た墓掘り。兜が膝に、脛当てが肩に付く",
+   "size": 3.0,
+   "silhouette": "逆さに立ち、足の先に兜を載せた影",
+   "asks": "上から来る足と、下を払う手を、逆に数えられるか",
+   "signature": {
+    "name": "天地返し",
+    "verb": "climb",
+    "desc": "両手で立ち、脚を上から鎌のように下ろす。上段が足、下段が手になる",
+    "answer": "地面すれすれを潜り、立っている手を払う"
+   },
+   "attacks": [
     {
      "name": "円匙の突き上げ",
-     "windup": 0.95,
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "肩が地面に付く",
-     "answer": "上でなく横へ",
-     "opening": 1.3
+     "answer": "横へ",
+     "chain": false
     },
     {
      "name": "墓石返し",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 32,
      "tell": "両手が石の根を掴む",
      "answer": "倒れる向きの脇へ",
-     "opening": 1.9
+     "chain": false
     },
     {
-     "name": "逆立ち蹴り",
-     "windup": 1.05,
-     "tell": "兜の位置が下がる",
-     "answer": "一歩離れる",
-     "opening": 1.6
+     "name": "踵落とし",
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "足が頭の高さを越える",
+     "answer": "前へ潜る",
+     "chain": false
     },
     {
      "name": "潜り",
-     "windup": 1.0,
+     "type": "area",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "足から土に入る",
-     "answer": "影の立つ墓標から離れる",
-     "opening": 1.5
+     "answer": "土の盛り上がりから離れる",
+     "chain": false
     },
     {
-     "name": "影起こし",
-     "windup": 1.25,
-     "tell": "水面の影が先に立つ",
-     "answer": "影でなく本人を見る",
-     "opening": 2.0
+     "name": "手払い",
+     "type": "sweep",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "手の指が開く",
+     "answer": "一歩だけ跳び退く",
+     "chain": false
     },
     {
      "name": "泥投げ",
-     "windup": 0.9,
+     "type": "shot",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "掌が後ろに回る",
      "answer": "前へ詰める",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "名呼び",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 10,
      "tell": "墓標に耳を当てる",
-     "answer": "呼ばれた石の反対へ",
-     "opening": 2.3
+     "answer": "背へ回って打つ",
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮だけ現れる。水に映る姿は上下が正しく、映った方の頭が本当の急所",
-   "reward": "正しい向きの墓標（近道の記憶）と、墓守の円匙（武器）",
-   "story_object": "逆さの兜の中に、押し花が一枚",
-   "arena": {
-    "x": 0.0,
-    "z": 0.0,
-    "w": 13.5,
-    "l": 12
-   }
+   "phase2": "墓標がすべて倒れ、倒れた石を手の足場にして、より高い所から足が来る",
+   "arena": "27×24m、逆さの墓標が八つ。土は柔らかく、水は足首まで",
+   "tide": "満ち潮だけ現れる。濡れた土で手が滑り、立ち方を変える時に一拍止まる",
+   "appears": "high",
+   "window": "名呼びで墓標に耳を当てる2.3秒",
+   "prelude": {
+    "text": "兜宿り（頭だと思った物が違う）",
+    "foe": "crabhelm"
+   },
+   "story": "逆さの兜の中に、押し花が一枚",
+   "drops": [
+    "墓掘りの円匙"
+   ],
+   "reward": "正しい向きの墓標（近道の記憶）と、墓掘りの円匙（武器）"
   },
   {
    "id": "boss_oto_kamaban",
-   "name": "煮釜の火番 カマド",
-   "place": [
-    "oto_some"
-   ],
-   "tide": "low",
-   "height": 3.1,
-   "body": "前掛けと面で全身を覆い、腕だけが藍に染まる太った男。長柄の杓を使う",
+   "name": "煮釜の火番",
+   "site": "oto_some",
+   "unique": true,
+   "body": "giant",
+   "form": "前掛けと面で全身を覆い、腕だけが藍に染まる太った男。長柄の杓を使う",
+   "size": 3.4,
    "silhouette": "円い体に細長い杓。青い腕が先に動く",
-   "question": "色の付いた床と付いていない床の、どちらが安全か",
-   "moves": [
+   "asks": "色の付いた床と付いていない床の、どちらが安全か",
+   "signature": {
+    "name": "色を掛ける",
+    "verb": "light",
+    "desc": "前掛けを絞り、床に藍の円を残す。藍の上に居る者だけを、次の杓が追う",
+    "answer": "色の付かない白い布の下へ入る"
+   },
+   "attacks": [
     {
      "name": "杓の横払い",
-     "windup": 1.0,
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "青い腕が肩まで上がる",
      "answer": "奥へ潜る",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "熱滴",
-     "windup": 1.1,
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "杓の皿が上を向く",
      "answer": "前へ詰める",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "釜叩き",
-     "windup": 1.2,
+     "type": "ring",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.9,
+     "dmg": 32,
      "tell": "釜の縁に杓を当てる",
      "answer": "音の後に離れる",
-     "opening": 1.9
+     "chain": false
     },
     {
      "name": "染め掛け",
-     "windup": 1.05,
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "前掛けの裾を掴む",
      "answer": "色の無い側へ",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "布呼び",
-     "windup": 1.25,
+     "type": "call",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 10,
      "tell": "煙突を見上げる",
      "answer": "布の揺れと逆へ動く",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "釜転がし",
-     "windup": 1.15,
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 40,
      "tell": "背で釜を押す",
      "answer": "転がる線を横切らない",
-     "opening": 2.2
+     "chain": false
     },
     {
      "name": "両手打ち",
-     "windup": 1.3,
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 40,
      "tell": "杓が背の後ろに隠れる",
      "answer": "懐へ入る",
-     "opening": 2.2
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮だけ現れる。戦いの間に満ちると釜が噴き、場の半分が蒸気になって互いに見えない",
-   "reward": "煮釜の長柄杓（武器）",
-   "story_object": "白い布に付いた、白い手の跡",
-   "arena": {
-    "x": 0.0,
-    "z": 0.0,
-    "w": 14.5,
-    "l": 12.5
-   }
+   "phase2": "釜が噴き、藍の円が蒸気で見えなくなる。足の裏の濡れる音だけが残る",
+   "arena": "29×25m、大煙突と二つの釜。吊り布が三枚",
+   "tide": "引き潮だけ現れる。戦いの間に満ちると釜が噴き、場の半分が蒸気になって互いに見えない",
+   "appears": "low",
+   "window": "杓が背に隠れる両手打ちの後2.2秒",
+   "prelude": {
+    "text": "洗い女の濡れ布（濡れる長さを見る）",
+    "foe": "laundress"
+   },
+   "story": "白い布に付いた、白い手の跡",
+   "drops": [
+    "煮釜の長柄杓"
+   ],
+   "reward": "煮釜の長柄杓（武器）"
   },
   {
    "id": "boss_oto_mizukagami",
-   "name": "水鏡の対 レトとレテ",
-   "place": [
-    "oto_naien"
-   ],
-   "tide": "high",
-   "height": 2.3,
-   "body": "同じ鎧の騎士。一人は水の上、一人は水に映った側にだけ居る",
+   "name": "水鏡の縁を守る二人",
+   "site": "oto_naien",
+   "unique": true,
+   "body": "twin",
+   "form": "同じ鎧の盾番。一人は水の上、一人は水に映った側にだけ居る",
+   "size": 2.3,
    "silhouette": "一人なのに影が二つの向きへ伸びる",
-   "question": "今斬っているのは、どちらか",
-   "moves": [
+   "asks": "今斬っているのは、どちらか",
+   "signature": {
+    "name": "入れ替わり",
+    "verb": "mirror",
+    "desc": "二つの姿が重なって止まり、水の上と下が替わる。替わった後は、こちらの影の無い側が本物",
+    "answer": "自分の影を見て、影と重ならない方を斬る"
+   },
+   "attacks": [
     {
      "name": "合わせ薙ぎ",
-     "windup": 0.95,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "水の側が先に動く",
      "answer": "映った剣の逆へ",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "水面突き",
-     "windup": 1.0,
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "足もとの輪が細くなる",
      "answer": "輪から出る",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "入れ替わり",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 32,
      "tell": "二つの姿が重なって止まる",
      "answer": "止まった所から離れる",
-     "opening": 1.9
+     "chain": false
     },
     {
      "name": "跳び落ち",
-     "windup": 1.15,
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "映った側だけが見上げる",
      "answer": "影の濃い所を避ける",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "鏡返し",
-     "windup": 1.05,
+     "type": "call",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 10,
      "tell": "剣が水平で止まる",
      "answer": "打たずに待つ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "対の三手",
-     "windup": 0.9,
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "左右の足が同時に出る",
      "answer": "三手目の後に返す",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "割れ鏡",
-     "windup": 1.3,
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.3,
+     "dmg": 40,
      "tell": "水面にひびの輪",
      "answer": "水の浅い縁へ",
-     "opening": 2.3
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮だけ現れる。鐘で水を抜くと、映った側が底の石の顔に変わって動けない。残った一人は速くなる",
-   "reward": "揃いの籠手（防具の証）と、欠けた像の手",
-   "story_object": "像の台に、二人分の名と一人分の没年",
-   "arena": {
-    "x": 0.0,
-    "z": 0.0,
-    "w": 20,
-    "l": 12
-   }
+   "phase2": "片方が割れ鏡になり、残った一人が二人分の手数で来る",
+   "arena": "40×24mの水鏡。浅い縁が一周",
+   "tide": "満ち潮だけ現れる。鐘で水を抜くと、映った側が底の石の顔に変わって動けない。残った一人は速くなる",
+   "appears": "high",
+   "window": "割れ鏡の輪が広がる2.3秒",
+   "prelude": {
+    "text": "礼をする貴人（同時に動く手）",
+    "foe": "noble"
+   },
+   "story": "像の台に、二人分の名と一人分の没年",
+   "drops": [
+    "揃いの籠手"
+   ],
+   "reward": "揃いの籠手（防具の証）と、欠けた像の手"
   },
   {
    "id": "boss_oto_igatamori",
-   "name": "鋳型守 モル",
-   "place": [
-    "oto_n_foundry"
-   ],
-   "tide": "low",
-   "height": 3.6,
-   "body": "焼き土の殻を着た大男。殻の内側から光が漏れ、割れるほど動きが軽くなる",
-   "silhouette": "継ぎ目に光の走る、丸い土の塊",
-   "question": "殻を割り切る前に、止まれるか",
-   "moves": [
+   "name": "鋳型を抱く人",
+   "site": "oto_n_foundry",
+   "unique": true,
+   "body": "giant",
+   "form": "焼き土の殻を着た大男。殻の内側から光が漏れ、割れるほど動きが軽くなる",
+   "size": 3.6,
+   "silhouette": "継ぎ目で三つに分かれた、丸い土の塊",
+   "asks": "どこから割るかを、決めて割れるか",
+   "signature": {
+    "name": "割った所の技が消える",
+    "verb": "break",
+    "desc": "殻は腕・胸・脚で別れている。腕を割れば押し固めが、脚を割れば輪打ちが、胸を割れば赤い息が、もう来ない",
+    "answer": "困っている技の所から割る"
+   },
+   "attacks": [
     {
      "name": "型落とし",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.0,
+     "dmg": 32,
      "tell": "両腕が頭上で輪になる",
      "answer": "輪の外へ",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "土壁",
-     "windup": 1.0,
+     "type": "call",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 10,
      "tell": "掌が地面に付く",
      "answer": "壁の生える前に横へ",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "赤い息",
-     "windup": 1.15,
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "継ぎ目が明るくなる",
      "answer": "背へ回る",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "押し固め",
-     "windup": 1.1,
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "両腕が広がる",
      "answer": "前転で脇へ",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "輪打ち",
-     "windup": 1.05,
+     "type": "ring",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "床の輪が鳴る",
      "answer": "低い音の輪へ移る",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "殻割れ",
-     "windup": 1.3,
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.2,
+     "dmg": 40,
      "tell": "光が一度消える",
      "answer": "距離を取る",
-     "opening": 2.2
+     "chain": false
     },
     {
      "name": "裸の三連",
-     "windup": 0.9,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "腕の光が三つに分かれる",
      "answer": "三つ目の後に返す",
-     "opening": 1.6
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。型が乾いていて殻が厚い。戦いの間に満ちると殻が急に冷え、一度だけ全身が割れる",
-   "reward": "鋳鐘の柄杓（武器）",
-   "story_object": "殻の内側に、抱いて守った小さな鐘の跡",
-   "arena": {
-    "x": 0,
-    "z": 2,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "残った殻の技だけを、間を詰めて繰り返す。どの戦いになるかは、割った順で変わる",
+   "arena": "28×26m、床に音の違う輪が三つ",
+   "tide": "引き潮の主。戦いの間に満ちると殻が急に冷え、いちばん傷んだ一か所だけが割れる",
+   "appears": "low",
+   "window": "一か所を割りきった直後2.2秒",
+   "prelude": {
+    "text": "鐘担ぎ（鳴る前に割る）",
+    "foe": "bellback"
+   },
+   "story": "殻の内側に、抱いて守った小さな鐘の跡",
+   "drops": [
+    "鋳鐘の柄杓"
+   ],
+   "reward": "鋳鐘の柄杓（武器）"
   },
   {
    "id": "boss_oto_narisokone",
    "name": "鳴り損ない",
-   "place": [
-    "oto_n_foundry"
-   ],
-   "tide": "high",
-   "height": 4.2,
-   "body": "割れた鐘を寄せ集めた四つ足。口が背にあり、歩くたび違う音が鳴る",
+   "site": "oto_n_foundry",
+   "unique": true,
+   "body": "quadruped",
+   "form": "割れ鐘を足にした四つ足の塊。背に口があり、腹に割れていない小鐘を抱える",
+   "size": 4.2,
    "silhouette": "ひびの入った釣鐘が四つ、互いにずれて動く",
-   "question": "聞くか、見るか",
-   "moves": [
+   "asks": "聞くか、見るか",
+   "signature": {
+    "name": "共鳴",
+    "verb": "sound",
+    "desc": "四つの足の鐘が同じ高さに揃っていく。揃いきると庭全体が打たれる",
+    "answer": "一つだけ高い鐘を打って、揃いを崩す"
+   },
+   "attacks": [
     {
      "name": "口閉じ",
-     "windup": 1.1,
+     "type": "bite",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "音が低くなる",
      "answer": "離れる",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "破片吐き",
-     "windup": 1.0,
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "背の口が開く",
      "answer": "腹の下へ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "横転がり",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 32,
      "tell": "音が一つだけ残る",
      "answer": "残った音の側へ",
-     "opening": 1.9
+     "chain": false
     },
     {
      "name": "共鳴",
-     "windup": 1.3,
+     "type": "ring",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.4,
+     "dmg": 40,
      "tell": "四つの音が揃い始める",
      "answer": "揃う前に一つを打つ",
-     "opening": 2.4
+     "chain": false
     },
     {
      "name": "足落とし",
-     "windup": 0.95,
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "足の一つが鳴らない",
      "answer": "鳴らない足から離れる",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "鳴り止み",
-     "windup": 1.15,
+     "type": "call",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.0,
+     "dmg": 10,
      "tell": "完全に黙る",
      "answer": "動かずにいる",
-     "opening": 2.0
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水が鐘の中の音を消し、鳴らない足が増えるほど読みにくいが動きは遅い",
-   "reward": "鳴らない音叉（護符）",
-   "story_object": "いちばん小さな鐘だけが、割れずに腹の中にある",
-   "arena": {
-    "x": 0,
-    "z": 2,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "足の鐘が一つ割れ、歩みに欠けた拍ができる。欠けた拍で必ず向きを変える",
+   "arena": "28×26m。膝下の水が音を伝える輪になる",
+   "tide": "満ち潮の主。水が鐘の中の音を消し、鳴らない足が増えるほど読みにくいが動きは遅い",
+   "appears": "high",
+   "window": "揃いを崩した後2.4秒",
+   "prelude": {
+    "text": "鈴振り（鳴り終わる前に届く）",
+    "foe": "ringer"
+   },
+   "story": "いちばん小さな鐘だけが、割れずに腹の中にある",
+   "drops": [
+    "鳴らない音叉"
+   ],
+   "reward": "鳴らない音叉（護符）"
   },
   {
    "id": "boss_oto_ishikudaki",
-   "name": "石工頭 バルド",
-   "place": [
-    "oto_n_quarry"
-   ],
-   "tide": "low",
-   "height": 3.4,
-   "body": "石板を盾に、割り槌を持つ頭。片耳に石の粉が詰まっている",
+   "name": "石切り場の親方",
+   "site": "oto_n_quarry",
+   "unique": true,
+   "body": "giant",
+   "form": "石板を盾に、割り槌を持つ頭。片耳に石の粉が詰まっている",
+   "size": 3.4,
    "silhouette": "四角い板が歩いてくる。板の上に目だけ",
-   "question": "最後の遮る物を、どこに残すか",
-   "moves": [
+   "asks": "最後の遮る物を、どこに残すか",
+   "signature": {
+    "name": "最後の一枚",
+    "verb": "break",
+    "desc": "残った石柱へ板を当てて止まり、石の向こうの気配を聞く。割ると二人の間に何も無くなる",
+    "answer": "石柱を回り、割らせずに板だけを当てさせる"
+   },
+   "attacks": [
     {
      "name": "板突進",
-     "windup": 1.1,
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 40,
      "tell": "板が地面を擦る",
      "answer": "石柱に当てさせる",
-     "opening": 2.2
+     "chain": false
     },
     {
      "name": "槌落とし",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "槌が板の上に出る",
      "answer": "板の側へ回る",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "楔打ち",
-     "windup": 0.95,
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "小さな槌に持ち替える",
      "answer": "ひびの線から出る",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "板投げ",
-     "windup": 1.25,
+     "type": "shot",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.0,
+     "dmg": 32,
      "tell": "板が背中へ回る",
      "answer": "前へ詰める",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "割り拾い",
-     "windup": 1.0,
+     "type": "call",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 10,
      "tell": "片膝をつく",
      "answer": "拾う前に打つ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "石積み",
-     "windup": 1.15,
+     "type": "call",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 10,
      "tell": "両腕が石を抱く",
      "answer": "積む間に背へ",
-     "opening": 1.9
+     "chain": false
     },
     {
      "name": "三つ割り",
-     "windup": 0.9,
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "槌が短く三度鳴る",
      "answer": "三度目を待つ",
-     "opening": 1.6
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。石柱が三本あり、割れるほど隠れる所が無くなる。満ちると割れた石が水に沈んで足場が荒れる",
-   "reward": "石割りの楔槌（武器）",
-   "story_object": "切りかけの石の、消された住む人の名",
-   "arena": {
-    "x": 0,
-    "z": 2,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "石が尽き、板の欠片を両手に持つ。遮る物は二人の体だけ",
+   "arena": "28×26mの石切り場の底。石柱が三本",
+   "tide": "引き潮の主。石柱が三本あり、割れるほど隠れる所が無くなる。満ちると割れた石が水に沈んで足場が荒れる",
+   "appears": "low",
+   "window": "板が石に食い込んだ後2.2秒",
+   "prelude": {
+    "text": "起重機蜘蛛（落ちる場所を選ぶ）",
+    "foe": "cranespider"
+   },
+   "story": "切りかけの石の、消された住む人の名",
+   "drops": [
+    "石割りの楔槌"
+   ],
+   "reward": "石割りの楔槌（武器）"
   },
   {
    "id": "boss_oto_migakare",
    "name": "磨かれた像",
-   "place": [
-    "oto_n_quarry"
-   ],
-   "tide": "high",
-   "height": 3.8,
-   "body": "水に千年磨かれ、顔の無くなった女の石像。関節から水が落ちる",
-   "silhouette": "滑らかで、縁の無い白い人影",
-   "question": "形が見えない物の、どこを見るか",
-   "moves": [
+   "site": "oto_n_quarry",
+   "unique": true,
+   "body": "blob",
+   "form": "水そのもの。磨り減った石像の形を借りて立ち、関節が無い",
+   "size": 3.8,
+   "silhouette": "石像の形をした水。向こうが透ける",
+   "asks": "止める瞬間を、待てるか",
+   "signature": {
+    "name": "水を抜く時を選ぶ",
+    "verb": "tide",
+    "desc": "水が像の形で立ち、腕や頭を伸ばして打つ。鐘で水を抜くと、その瞬間の姿のまま固まる",
+    "answer": "腕の伸びきった時に打つ。縮んだ姿で固めると、割れない玉になる"
+   },
+   "attacks": [
     {
      "name": "水袖",
-     "windup": 1.0,
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "腕の水が止まる",
      "answer": "止まった側の反対へ",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "滑り寄り",
-     "windup": 1.15,
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "足もとの輪が消える",
      "answer": "横へ二歩",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "抱え込み",
-     "windup": 1.1,
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "両腕が開いて水が落ちる",
      "answer": "後ろへ跳ぶ",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "頭落とし",
-     "windup": 1.3,
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 40,
      "tell": "首が後ろへ倒れる",
      "answer": "懐に居続けない",
-     "opening": 2.3
+     "chain": false
     },
     {
      "name": "手形押し",
-     "windup": 0.95,
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "掌がこちらを向く",
      "answer": "掌の線から外れる",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "立ち像",
-     "windup": 1.2,
+     "type": "call",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 10,
      "tell": "完全に止まる",
      "answer": "背から打つ",
-     "opening": 2.2
+     "chain": false
     },
     {
      "name": "雨だれ",
-     "windup": 1.05,
+     "type": "shot",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "水が指へ集まる",
      "answer": "離れて数える",
-     "opening": 1.5
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水がある間は傷が塞がる。鐘で水を抜くと塞がらず、代わりに縁が欠けて鋭くなる",
-   "reward": "顔の無い護り（護符）",
-   "story_object": "足の裏にだけ、最初の鑿の跡",
-   "arena": {
-    "x": 0,
-    "z": 2,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "一度固まった所は戻らず、欠けた形のまま動く。どこを欠けさせたかで、来なくなる技が決まる",
+   "arena": "28×26m、浅い水。場の端に、水を抜く小さな鐘",
+   "tide": "満ち潮の主。場の端の鐘を遊び手が打つと、十秒だけ水が抜ける。打てるのは三度",
+   "appears": "high",
+   "window": "鐘で水を抜くと、借りた形のまま固まって2.5秒",
+   "prelude": {
+    "text": "樋の獣（水のある間だけ吐く）",
+    "foe": "gutterbeast"
+   },
+   "story": "足の裏にだけ、最初の鑿の跡",
+   "drops": [
+    "顔の無い護り"
+   ],
+   "reward": "顔の無い護り（護符）"
   },
   {
    "id": "boss_oto_hanjite",
-   "name": "判じ手 ウルズ",
-   "place": [
-    "oto_n_court"
-   ],
-   "tide": "low",
-   "height": 3.3,
-   "body": "高い椅子ごと動く、長い法衣の痩せた老人。両手に大小の木槌",
-   "silhouette": "椅子の背が高く、人の二倍の影になる",
-   "question": "音の数を、最後まで聞けるか",
-   "moves": [
+   "name": "椅子ごと動く判じ手",
+   "site": "oto_n_court",
+   "unique": true,
+   "body": "manyarm",
+   "form": "高い椅子と一体になった老人。裁いた者から取った腕を六本使う",
+   "size": 3.3,
+   "silhouette": "高い椅子から六本の腕。二本だけが木槌を持つ",
+   "asks": "音の数を、最後まで聞けるか",
+   "signature": {
+    "name": "三つの槌",
+    "verb": "count",
+    "desc": "音を一つ、二つ、三つと置く。置いた数だけ、床の席の列が動く",
+    "answer": "三つ目の後、動かなかった一列に立つ"
+   },
+   "attacks": [
     {
      "name": "一の槌",
-     "windup": 0.95,
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "大きな槌だけ上がる",
      "answer": "前へ潜る",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "二の槌",
-     "windup": 1.05,
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "小さな槌が先に鳴る",
      "answer": "左右どちらかへ一度",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "三の槌",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.0,
+     "dmg": 32,
      "tell": "二つが重なって止まる",
      "answer": "椅子の真下へ",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "呼び上げ",
-     "windup": 1.1,
+     "type": "call",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 10,
      "tell": "廷吏の席を見る",
      "answer": "廷吏を先に黙らせる",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "席替え",
-     "windup": 1.25,
+     "type": "area",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "床の列が鳴る",
      "answer": "動く席の内側へ",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "法衣払い",
-     "windup": 1.0,
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "裾が広がる",
      "answer": "裾の届かない椅子の背へ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "判決",
-     "windup": 1.3,
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.6,
+     "dmg": 40,
      "tell": "立ち上がり影が縮む",
      "answer": "離れず背へ回る",
-     "opening": 2.6
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。席は固定で逃げ道が決まっている。満ちると席が浮き、本人は台から降りられない",
-   "reward": "裁きの木槌（武器）",
-   "story_object": "署名の無い判決文の束。日付は明日",
-   "arena": {
-    "x": 0,
-    "z": 4,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "椅子を降り、腕で歩く。音の数が逆さになり、三つが一打になる",
+   "arena": "28×26m、向かい合う長椅子の列",
+   "tide": "引き潮の主。席は固定で逃げ道が決まっている。満ちると席が浮き、本人は台から降りられない",
+   "appears": "low",
+   "window": "判決の後、椅子へ戻るまで2.6秒",
+   "prelude": {
+    "text": "起重機の荷降ろし（合図の数）",
+    "foe": "ringer"
+   },
+   "story": "署名の無い判決文の束。日付は明日",
+   "drops": [
+    "裁きの木槌"
+   ],
+   "reward": "裁きの木槌（武器）"
   },
   {
    "id": "boss_oto_hikoku",
    "name": "座り直した被告",
-   "place": [
-    "oto_n_court"
-   ],
-   "tide": "high",
-   "height": 2.4,
-   "body": "縄の跡のある両手を前で揃えた、裸足の若者。縄の端が武器になる",
+   "site": "oto_n_court",
+   "unique": true,
+   "body": "humanoid",
+   "form": "縄の跡のある両手を前で揃えた、裸足の若者。縄の端が武器になる",
+   "size": 2.4,
    "silhouette": "手首で結ばれた、一本の細い影",
-   "question": "縛られているのは、どちらか",
-   "moves": [
+   "asks": "縛られた手を、解けるか",
+   "signature": {
+    "name": "訴え",
+    "verb": "mercy",
+    "desc": "縛られた両手を差し出して座る。縄の端がこちらの足もとに置かれている",
+    "answer": "縄を斬る。斬れば立ち去り、打てば縄が鞭に変わる"
+   },
+   "attacks": [
     {
      "name": "縄鞭",
-     "windup": 0.95,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "両手が片側に寄る",
      "answer": "逆側へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "縄輪",
-     "windup": 1.15,
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "足もとに輪が落ちる",
      "answer": "輪を踏まない",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "引き寄せ",
-     "windup": 1.05,
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "縄がこちらの影に届く",
      "answer": "前転で縄を越える",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "両拳",
-     "windup": 1.0,
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "手が腹の前で重なる",
      "answer": "横へ",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "席蹴り",
-     "windup": 1.1,
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "片足が席にかかる",
      "answer": "浮いた席の陰へ",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "訴え",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 3.0,
+     "dmg": 10,
      "tell": "座って動かなくなる",
      "answer": "打てるが打たずともよい",
-     "opening": 3.0
+     "chain": false
     },
     {
      "name": "縄解き",
-     "windup": 1.2,
+     "type": "sweep",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "手首が離れる",
      "answer": "離れて新しい間合いを見る",
-     "opening": 1.8
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。訴えの間に鐘を打つと席が戻り、若者は傷を負わずに立ち去る。倒さなくても館は開く",
-   "reward": "解いた縄（護符）",
-   "story_object": "席の下に、自分で書いた無罪の札",
-   "arena": {
-    "x": 0,
-    "z": 4,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "縄の片側が解け、間合いが倍になる代わりに守りが無くなる",
+   "arena": "28×26m、水に浮く席",
+   "tide": "満ち潮の主。訴えの間に鐘を打つと席が戻り、若者は傷を負わずに立ち去る。倒さなくても館は開く",
+   "appears": "high",
+   "window": "訴えの3.0秒。打つことも、縄を斬ることもできる",
+   "prelude": {
+    "text": "石段の物乞い（斬らない相手）",
+    "foe": "beggar"
+   },
+   "story": "席の下に、自分で書いた無罪の札",
+   "drops": [
+    "解いた縄"
+   ],
+   "reward": "解いた縄（護符）"
   },
   {
    "id": "boss_oto_menzoroe",
    "name": "三つ面の一座",
-   "place": [
-    "oto_n_theatre"
-   ],
-   "tide": "low",
-   "height": 1.9,
-   "body": "泣き・笑い・白の面を付けた三人。背丈も歩幅も同じ",
-   "silhouette": "同じ影が三つ、面の色だけ違う",
-   "question": "三人のうち、誰が次に動くか",
-   "moves": [
+   "site": "oto_n_theatre",
+   "unique": true,
+   "body": "swarm",
+   "form": "客の外套を着た小さな者たちの群れ。三つに分かれ、面の数だけ役を持つ",
+   "size": 2.2,
+   "silhouette": "黒い衣の塊が三つ、上に面が一つずつ",
+   "asks": "三人のうち、誰が次に動くか",
+   "signature": {
+    "name": "面替え",
+    "verb": "split",
+    "desc": "三つの塊が一つに重なり、面を取り替えて分かれる。分かれる前の足音の数が、次の並び",
+    "answer": "足音の一番遅い塊を追う"
+   },
+   "attacks": [
     {
      "name": "笑いの突き",
-     "windup": 0.9,
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "笑い面が上を向く",
      "answer": "横へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "泣きの足払い",
-     "windup": 0.95,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "泣き面が下を向く",
      "answer": "後ろへ跳ぶ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "白の構え",
-     "windup": 1.2,
+     "type": "call",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 10,
      "tell": "白面が正面で止まる",
      "answer": "打たずに回る",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "三人舞",
-     "windup": 1.15,
+     "type": "sweep",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "背中を合わせて回る",
      "answer": "二人の間を抜ける",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "面替え",
-     "windup": 1.25,
+     "type": "call",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.0,
+     "dmg": 10,
      "tell": "三人が面に手をかける",
      "answer": "替わる前の位置を覚える",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "早変わり",
-     "windup": 1.05,
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "一人が袖に消える",
      "answer": "舞台の外を背にしない",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "見得",
-     "windup": 1.3,
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.4,
+     "dmg": 34,
      "tell": "三人が同時に止まる",
      "answer": "最後に止まった者を打つ",
-     "opening": 2.4
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。面を割るとその役の技が残りの二人から消える。体力は三人で一つ",
-   "reward": "泣き笑いの面（護符）",
-   "story_object": "楽屋に、名札の無い四つ目の鏡",
-   "arena": {
-    "x": 0,
-    "z": 0,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "面が一つ割れ、残る二つの塊が一つの面を取り合う",
+   "arena": "28×26m、半円の客席。高い段から三つの並びが見える",
+   "tide": "引き潮の主。面を割るとその役の技が残りの二人から消える。体力は三人で一つ",
+   "appears": "low",
+   "window": "三つが同時に止まる見得の2.4秒",
+   "prelude": {
+    "text": "仮面の貴人（礼の後の一突き）",
+    "foe": "noble"
+   },
+   "story": "楽屋に、名札の無い四つ目の鏡",
+   "drops": [
+    "泣き笑いの面"
+   ],
+   "reward": "泣き笑いの面（護符）"
   },
   {
    "id": "boss_oto_kuroko",
    "name": "黒子",
-   "place": [
-    "oto_n_theatre"
-   ],
-   "tide": "high",
-   "height": 2.0,
-   "body": "全身黒布の者。三つの面を棒の先に掲げて一人で演じる",
-   "silhouette": "面だけが宙に浮き、本体は背景に溶ける",
-   "question": "面でなく、手を見られるか",
-   "moves": [
+   "site": "oto_n_theatre",
+   "unique": true,
+   "body": "humanoid",
+   "form": "全身黒布の者。三つの面を棒の先に掲げて一人で演じる",
+   "size": 2.0,
+   "silhouette": "宙に浮いた三つの面と、高い所の白い両手",
+   "asks": "面でなく、糸を引く手を見られるか",
+   "signature": {
+    "name": "糸を引く",
+    "verb": "rhythm",
+    "desc": "三つの面を、天井の三本の糸で動かす。面は囮で、刃は糸を引く手の側から出る",
+    "answer": "面を見ず、上の手の高さを見て、手の下へ入る"
+   },
+   "attacks": [
     {
      "name": "面突き",
-     "windup": 0.95,
-     "tell": "面が一つ前に出る",
-     "answer": "面でなく棒の根へ",
-     "opening": 1.3
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
+     "tell": "糸が一本だけ張る",
+     "answer": "張った糸の根もとへ",
+     "chain": false
     },
     {
      "name": "面回し",
-     "windup": 1.1,
-     "tell": "三つが円を描く",
-     "answer": "円の中心へ",
-     "opening": 1.6
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "三本の糸が捻れる",
+     "answer": "捻れの中心へ",
+     "chain": false
     },
     {
      "name": "袖隠れ",
-     "windup": 1.0,
-     "tell": "面が一つ床に落ちる",
-     "answer": "落ちた面から離れる",
-     "opening": 1.4
+     "type": "call",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 10,
+     "tell": "糸が緩んで面が落ちる",
+     "answer": "緩まない糸を追う",
+     "chain": false
     },
     {
-     "name": "糸引き",
-     "windup": 1.15,
-     "tell": "客席の面が動く",
-     "answer": "背後の席を見る",
-     "opening": 1.5
+     "name": "席の糸",
+     "type": "call",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 10,
+     "tell": "客席の布が動く",
+     "answer": "背後の席から離れる",
+     "chain": false
     },
     {
      "name": "幕落とし",
-     "windup": 1.25,
-     "tell": "上を見る",
+     "type": "area",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.0,
+     "dmg": 32,
+     "tell": "手が両方とも上がる",
      "answer": "幕の影から出る",
-     "opening": 2.0
+     "chain": false
     },
     {
-     "name": "素顔",
-     "windup": 1.3,
-     "tell": "面が三つとも下りる",
+     "name": "糸を替える",
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.6,
+     "dmg": 10,
+     "tell": "両手が下がる",
      "answer": "打てる",
-     "opening": 2.6
+     "chain": false
     },
     {
-     "name": "終いの拍手",
-     "windup": 1.05,
-     "tell": "両手が開く",
-     "answer": "離れる",
-     "opening": 1.5
+     "name": "刃の糸",
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "糸が見えなくなる",
+     "answer": "埃の動く高さを潜る",
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。舞台の水に、本体だけがはっきり映る",
-   "reward": "黒子の杖（武器）",
-   "story_object": "舞台裏の椅子。座る面だけが磨り減り、背は新しい",
-   "arena": {
-    "x": 0,
-    "z": 0,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "糸が一本切れ、面が一つ動かなくなる。空いた手に刃を持つ",
+   "arena": "28×26m、天井の梁から糸の下がる舞台",
+   "tide": "満ち潮の主。濡れた糸は重く、張るのが半拍遅れる。水を抜くと糸は速いが、埃で高さが見える",
+   "appears": "high",
+   "window": "糸を持ち替える2.6秒",
+   "prelude": {
+    "text": "吊り燭（光の外から来る手）",
+    "foe": "chandelier"
+   },
+   "story": "舞台裏の椅子。座る面だけが磨り減り、背は新しい",
+   "drops": [
+    "黒子の杖"
+   ],
+   "reward": "黒子の杖（武器）"
   },
   {
    "id": "boss_oto_dokumi",
-   "name": "毒味役 サリィ",
-   "place": [
-    "oto_n_garden"
-   ],
-   "tide": "low",
-   "height": 2.7,
-   "body": "細身の女官。腰に四つの草袋。唇の色が振りと一緒に変わる",
+   "name": "四つ色の毒味役",
+   "site": "oto_n_garden",
+   "unique": true,
+   "body": "humanoid",
+   "form": "細身の毒見の係。腰に四つの草袋。唇の色が振りと一緒に変わる",
+   "size": 2.7,
    "silhouette": "腰の左右に膨らみのある、背の高い細い影",
-   "question": "次の色は、何の色か",
-   "moves": [
+   "asks": "次の色より先に、立つ場所を決められるか",
+   "signature": {
+    "name": "四つ目の袋",
+    "verb": "feed",
+    "desc": "噛む草が四つ混ざり、唇の色が無くなる。床のどの区切りも効かない",
+    "answer": "四つの区切りの真ん中、水の無い井戸の縁に立つ"
+   },
+   "attacks": [
     {
      "name": "青の刺し",
-     "windup": 0.9,
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "唇が青い",
      "answer": "青い区切りへ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "赤の薙ぎ",
-     "windup": 1.05,
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "唇が赤い",
      "answer": "赤い区切りへ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "黒の息",
-     "windup": 1.2,
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "袋を二つ噛む",
      "answer": "風上へ回る",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "白の眠り",
-     "windup": 1.25,
+     "type": "area",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.0,
+     "dmg": 32,
      "tell": "目を閉じる",
      "answer": "足音を立てて近づかない",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "草投げ",
-     "windup": 0.95,
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "袋の口が開く",
      "answer": "煙の前に詰める",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "口移し",
-     "windup": 1.1,
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "両手が顔に伸びる",
      "answer": "後ろへ跳ぶ",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "吐き戻し",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 3.0,
+     "dmg": 10,
      "tell": "体を折る",
      "answer": "最大の機会",
-     "opening": 3.0
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。四つの区切りの色が薬の色と対応する。同じ色の区切りでは効かない",
-   "reward": "毒見の銀匙（護符）",
-   "story_object": "帳面の最後の行。「今日も、無事」の上に別の字",
-   "arena": {
-    "x": 0,
-    "z": 0,
-    "w": 14,
-    "l": 14
-   }
+   "phase2": "同じ色を二度続けて噛めなくなり、次の色が一つ減る",
+   "arena": "28×28m、四つの季節の区切り",
+   "tide": "引き潮の主。四つの区切りの色が薬の色と対応する。同じ色の区切りでは効かない",
+   "appears": "low",
+   "window": "吐き戻しの3.0秒",
+   "prelude": {
+    "text": "王家の蔦（道を開ける手を選ぶ）",
+    "foe": "royalivy"
+   },
+   "story": "帳面の最後の行。「今日も、無事」の上に別の字",
+   "drops": [
+    "毒見の銀匙"
+   ],
+   "reward": "毒見の銀匙（護符）"
   },
   {
    "id": "boss_oto_mizuyari",
-   "name": "水やり女 フェン",
-   "place": [
-    "oto_n_garden"
-   ],
-   "tide": "high",
-   "height": 2.9,
-   "body": "根が足首に絡んだ女。口の長い如雨露を引きずる",
+   "name": "根の張った水やり",
+   "site": "oto_n_garden",
+   "unique": true,
+   "body": "rooted",
+   "form": "足首から根が出て庭に繋がる女。水路の濡れた所だけ、根ごと移れる",
+   "size": 2.9,
    "silhouette": "足もとが広がった鐘の形。歩いた後に影が立ち上がる",
-   "question": "道は、戦いながら残せるか",
-   "moves": [
+   "asks": "道は、戦いながら残せるか",
+   "signature": {
+    "name": "草を立てる",
+    "verb": "build",
+    "desc": "水を引いた線に沿って草が壁になる。壁は消えず、庭が少しずつ狭くなる",
+    "answer": "水路の板を踏んで、線の先を変える"
+   },
+   "attacks": [
     {
      "name": "水打ち",
-     "windup": 0.95,
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "如雨露が上がる",
      "answer": "横へ",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "草立て",
-     "windup": 1.1,
+     "type": "call",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 10,
      "tell": "水の線が走る",
      "answer": "線の始まる側へ",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "根引き",
-     "windup": 1.15,
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "足もとの根が張る",
      "answer": "前転で切る",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "蔓輪",
-     "windup": 1.05,
+     "type": "sweep",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "如雨露を回す",
      "answer": "輪の外へ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "花開き",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 10,
      "tell": "草が一斉に開く",
      "answer": "閉じている草の陰へ",
-     "opening": 2.1
+     "chain": false
     },
     {
      "name": "刈り残し",
-     "windup": 1.0,
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "手で草を撫でる",
      "answer": "撫でた所を通らない",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "枯れ",
-     "windup": 1.25,
+     "type": "call",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.8,
+     "dmg": 10,
      "tell": "如雨露が鳴る",
      "answer": "水の尽きた今",
-     "opening": 2.8
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水路が満ちている限り草が立つ。水を抜くと草は倒れ、本人が枝のように硬くなる",
-   "reward": "口の長い如雨露（武器）",
-   "story_object": "庭の一鉢だけ、水をやった跡が無い",
-   "arena": {
-    "x": 0,
-    "z": 0,
-    "w": 14,
-    "l": 14
-   }
+   "phase2": "庭の半分が草で埋まり、根が別の区切りへ移る",
+   "arena": "28×28m。水路の板が四か所",
+   "tide": "満ち潮の主。水路が満ちている限り草が立つ。水を抜くと草は倒れ、本人が枝のように硬くなる",
+   "appears": "high",
+   "window": "如雨露が空になる2.8秒",
+   "prelude": {
+    "text": "樋の獣（水の来ない所へ誘う）",
+    "foe": "gutterbeast"
+   },
+   "story": "庭の一鉢だけ、水をやった跡が無い",
+   "drops": [
+    "口の長い如雨露"
+   ],
+   "reward": "口の長い如雨露（武器）"
   },
   {
    "id": "boss_oto_honeban",
-   "name": "骨番 トゥグ",
-   "place": [
-    "oto_n_crypt"
-   ],
-   "tide": "low",
-   "height": 3.0,
-   "body": "灯の棒を担ぎ、背に寝台の板を負う番人。骨の数を数える指が長い",
-   "silhouette": "背に長い板、先に灯。灯の位置が体より遠い",
-   "question": "灯を追うか、手を追うか",
-   "moves": [
+   "name": "寝台を負う骨番",
+   "site": "oto_n_crypt",
+   "unique": true,
+   "body": "arthropod",
+   "form": "寝台を甲羅のように背負う、骨を継いだ八本脚。真ん中に番人の上体が埋まる",
+   "size": 3.0,
+   "silhouette": "石の寝台を甲羅にした八本脚。先に灯が一つ",
+   "asks": "灯を追うか、手を追うか",
+   "signature": {
+    "name": "灯を移す",
+    "verb": "light",
+    "desc": "長い脚の先で、灯を一つの寝台から次へ移す。灯の無くなった寝台の主は、眠りに戻る",
+    "answer": "灯を持つ脚を打って、遠い寝台で落とさせる"
+   },
+   "attacks": [
     {
      "name": "灯の突き",
-     "windup": 0.9,
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "灯が真っ直ぐ伸びる",
      "answer": "横へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "板倒し",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.0,
+     "dmg": 32,
      "tell": "背が丸まる",
      "answer": "倒れる幅の外へ",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "灯移し",
-     "windup": 1.15,
+     "type": "call",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 10,
      "tell": "灯が寝台へ向く",
      "answer": "腕を打って止める",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "数え",
-     "windup": 1.0,
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "指が三つ立つ",
      "answer": "三つ数えて三打目の後",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "蓋払い",
-     "windup": 1.1,
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "板が水平になる",
      "answer": "潜る",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "寝かしつけ",
-     "windup": 1.25,
+     "type": "grab",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 32,
      "tell": "両手で押さえる形",
      "answer": "離れる",
-     "opening": 1.9
+     "chain": false
     },
     {
      "name": "消灯",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 10,
      "tell": "灯を口で吹く",
      "answer": "動かずに音を聞く",
-     "opening": 2.3
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。起こせる寝台は灯のある所だけ。満ちると灯が消え、番人は目が利かず音で追う",
-   "reward": "名の無い位牌（護符）",
-   "story_object": "帳面の数は合っている。自分を数えていない",
-   "arena": {
-    "x": 0,
-    "z": 0,
-    "w": 13.5,
-    "l": 12.5
-   }
+   "phase2": "灯が消え、甲羅の寝台から音だけで来る",
+   "arena": "27×25m、寝台が輪に十",
+   "tide": "引き潮の主。起こせる寝台は灯のある所だけ。満ちると灯が消え、番人は目が利かず音で追う",
+   "appears": "low",
+   "window": "甲羅ごとひっくり返った2.4秒",
+   "prelude": {
+    "text": "棺担ぎ（二人の足並み）",
+    "foe": "bearer"
+   },
+   "story": "帳面の数は合っている。自分を数えていない",
+   "drops": [
+    "名の無い位牌"
+   ],
+   "reward": "名の無い位牌（護符）"
   },
   {
    "id": "boss_oto_nayose",
    "name": "名寄せの者",
-   "place": [
-    "oto_n_crypt"
-   ],
-   "tide": "high",
-   "height": 2.5,
-   "body": "口の周りに名札を縫い付けた、目の無い細い者。声だけで呼ぶ",
-   "silhouette": "首から札が無数に垂れ、歩くと影がざわめく",
-   "question": "呼ばれて、返事をしないでいられるか",
-   "moves": [
+   "site": "oto_n_crypt",
+   "unique": true,
+   "body": "serpent",
+   "form": "目の無い頭と、名札の連なった七mの体。声で場所を探る",
+   "size": 7.0,
+   "silhouette": "名札が鱗のように重なる、細く長い体",
+   "asks": "呼ばれて、返事をしないでいられるか",
+   "signature": {
+    "name": "名札を縫う",
+    "verb": "sound",
+    "desc": "口の糸で、こちらの外套に札を一枚ずつ縫い付ける。札の枚数だけ、動くたび音が鳴る",
+    "answer": "縫われた札を、石の寝台の角に擦って落とす"
+   },
+   "attacks": [
     {
      "name": "札投げ",
-     "windup": 0.9,
+     "type": "shot",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "札が一枚光る",
      "answer": "横へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "呼び声",
-     "windup": 1.2,
+     "type": "call",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 10,
      "tell": "口が開き音が遅れる",
-     "answer": "止まる",
-     "opening": 1.8
+     "answer": "止まって返事をしない",
+     "chain": false
     },
     {
      "name": "手探り",
-     "windup": 1.0,
-     "tell": "両手が前に出る",
-     "answer": "足音を消して横へ",
-     "opening": 1.5
+     "type": "bite",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "頭が左右に振れる",
+     "answer": "音の無い側へ一歩",
+     "chain": false
     },
     {
      "name": "札の鎖",
-     "windup": 1.1,
-     "tell": "札が繋がる",
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "札が一列に繋がる",
      "answer": "切れ目を抜ける",
-     "opening": 1.6
+     "chain": false
     },
     {
-     "name": "寝台起こし",
-     "windup": 1.25,
-     "tell": "寝台に口を寄せる",
-     "answer": "寝台との間に立つ",
-     "opening": 1.9
+     "name": "縫い糸",
+     "type": "grab",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 32,
+     "tell": "口に糸をくわえる",
+     "answer": "離れて糸を切る",
+     "chain": false
     },
     {
-     "name": "名食い",
-     "windup": 1.3,
-     "tell": "札を噛む",
-     "answer": "離れて待つ",
-     "opening": 2.4
+     "name": "巻き締め",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "尾が輪を作る",
+     "answer": "輪の開いた側へ",
+     "chain": false
     },
     {
-     "name": "空の札",
-     "windup": 1.05,
-     "tell": "何も書かれない札",
-     "answer": "それは自分の場所を示す。動く",
-     "opening": 1.5
+     "name": "札食い",
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.4,
+     "dmg": 10,
+     "tell": "自分の札を噛む",
+     "answer": "静かに寄って打つ",
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水音で耳が鈍り、止まっていれば見失う。水を抜くと耳は鋭くなるが、起こせる寝台が無くなる",
-   "reward": "白い名札（護符）",
-   "story_object": "札の一枚に、まだ乾かない名",
-   "arena": {
-    "x": 0,
-    "z": 0,
-    "w": 13.5,
-    "l": 12.5
-   }
+   "phase2": "縫われた札が鳴り、止まるだけでは隠れられなくなる。鳴る物を投げて、別の場所を鳴らす",
+   "arena": "27×25m、膝下の水。鳴る物（鈴・桶）が五つ吊られる",
+   "tide": "満ち潮の主。水音で耳が鈍り、足音は隠れる。水を抜くと耳は鋭いが、体が床に擦れて居場所が分かる",
+   "appears": "high",
+   "window": "札を噛んで止まる2.4秒",
+   "prelude": {
+    "text": "三つ首の合唱（歌の切れ目）",
+    "foe": "choirtriad"
+   },
+   "story": "札の一枚に、まだ乾かない名",
+   "drops": [
+    "白い名札"
+   ],
+   "reward": "白い名札（護符）"
   },
   {
    "id": "boss_oto_sokosarai",
    "name": "底さらいの熊手",
-   "place": [
-    "oto_n_cistern"
-   ],
-   "tide": "low",
-   "height": 4.0,
-   "body": "泥で膨れた長い腕の男。腕の先が熊手そのもの",
+   "site": "oto_n_cistern",
+   "unique": true,
+   "body": "manyarm",
+   "form": "泥に浸かった胴から六本の長い腕。先はすべて道具で、手は一つも無い",
+   "size": 4.0,
    "silhouette": "地面に着く二本の櫛。腕が脚より長い",
-   "question": "引かれる先に、何があるか",
-   "moves": [
+   "asks": "引かれる先に、何があるか",
+   "signature": {
+    "name": "掻き寄せ",
+    "verb": "bind",
+    "desc": "六本の熊手を奥へ伸ばし、床にある物を全部手もとへ寄せる。櫛の歯の間だけ、床が動かない",
+    "answer": "歯の間に立ち、寄せられた柱の台へ乗る"
+   },
+   "attacks": [
     {
      "name": "掻き寄せ",
-     "windup": 1.05,
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "熊手が奥へ伸びる",
      "answer": "櫛の間に立つ",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "泥返し",
-     "windup": 1.15,
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "腕が泥に沈む",
      "answer": "盛り上がる線から出る",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "両掻き",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.0,
+     "dmg": 32,
      "tell": "腕が左右に開く",
      "answer": "真ん中を前へ",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "柱掴み",
-     "windup": 1.1,
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "腕が柱に巻く",
      "answer": "柱の反対側へ",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "落とし物",
-     "windup": 0.95,
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "掌に何か光る",
      "answer": "避けて拾うか選ぶ",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "沈み",
-     "windup": 1.25,
+     "type": "call",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 10,
      "tell": "肩まで泥に入る",
      "answer": "柱の台へ",
-     "opening": 1.9
+     "chain": false
     },
     {
      "name": "引き抜き",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.8,
+     "dmg": 10,
      "tell": "腕が抜けなくなる",
      "answer": "今",
-     "opening": 2.8
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。床が泥で櫛が刺さる。戦いの間に満ちると櫛が空を切り、腕の重さで自分が沈む",
-   "reward": "底さらいの長熊手（武器）",
-   "story_object": "掌に、町で落とした十二の靴の留め金",
-   "arena": {
-    "x": 0,
-    "z": 1,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "熊手が一本ずつ泥に残り、体が軽く低くなる",
+   "arena": "28×26m、柱が十六本。台の高さは膝",
+   "tide": "引き潮の主。床が泥で櫛が刺さる。戦いの間に満ちると櫛が空を切り、腕の重さで自分が沈む",
+   "appears": "low",
+   "window": "腕が抜けなくなった2.8秒",
+   "prelude": {
+    "text": "鎖蚯蚓（張った側と緩んだ側）",
+    "foe": "chainworm"
+   },
+   "story": "掌に、町で落とした十二の靴の留め金",
+   "drops": [
+    "底さらいの長熊手"
+   ],
+   "reward": "底さらいの長熊手（武器）"
   },
   {
    "id": "boss_oto_minamo",
-   "name": "水面の番 アメン",
-   "place": [
-    "oto_n_cistern"
-   ],
-   "tide": "high",
-   "height": 2.8,
-   "body": "水の上を歩く、足の無い細い者。体は柱の影でできている",
-   "silhouette": "柱の影の一本だけが、光と違う向きに伸びる",
-   "question": "本物の影は、どの柱の物か",
-   "moves": [
+   "name": "水面の番",
+   "site": "oto_n_cistern",
+   "unique": true,
+   "body": "arthropod",
+   "form": "水面に立つ、脚の長い水の虫。体は薄く、水の凹みでしか重さが見えない",
+   "size": 3.2,
+   "silhouette": "水面に触れる四つの点と、その上の細い影",
+   "asks": "影の向きを、自分で変えられるか",
+   "signature": {
+    "name": "灯で影を回す",
+    "verb": "light",
+    "desc": "細い脚を柱の影に重ねて止まる。柱の台の灯を押して回すと、柱の影だけが動き、脚の影が置き去りになる",
+    "answer": "灯を押し、動かない影の根もとを打つ"
+   },
+   "attacks": [
     {
      "name": "影の刃",
-     "windup": 0.95,
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "影が一つ太くなる",
      "answer": "太い影から出る",
-     "opening": 1.3
+     "chain": false
     },
     {
-     "name": "柱移り",
-     "windup": 1.1,
-     "tell": "影が柱に重なる",
-     "answer": "次の柱の数を数える",
-     "opening": 1.6
+     "name": "柱渡り",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "柱の影が一本増える",
+     "answer": "増えた柱から離れる",
+     "chain": false
     },
     {
      "name": "輪重ね",
-     "windup": 1.15,
-     "tell": "水の輪が二つ",
-     "answer": "重なる前に外へ",
-     "opening": 1.7
+     "type": "ring",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.7,
+     "dmg": 32,
+     "tell": "足の凹みが二つ深くなる",
+     "answer": "輪の重なる前に外へ",
+     "chain": false
     },
     {
-     "name": "逆影",
-     "windup": 1.05,
-     "tell": "影が自分の足に触れる",
-     "answer": "明るい側へ",
-     "opening": 1.5
+     "name": "水弾き",
+     "type": "shot",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "脚が一本上がる",
+     "answer": "横へ",
+     "chain": false
     },
     {
-     "name": "水柱",
-     "windup": 1.25,
-     "tell": "水面が静まる",
-     "answer": "凹んだ所を離れる",
-     "opening": 2.0
+     "name": "落ち掛かり",
+     "type": "strike",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 40,
+     "tell": "凹みが全部消える",
+     "answer": "自分の影が濃くなる所を離れる",
+     "chain": false
     },
     {
-     "name": "散り",
-     "windup": 1.0,
-     "tell": "影が四つに分かれる",
-     "answer": "音の無い一つを打つ",
-     "opening": 1.6
+     "name": "灯を消す",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "脚が灯へ伸びる",
+     "answer": "灯との間に立つ",
+     "chain": false
     },
     {
-     "name": "映し止め",
-     "windup": 1.3,
-     "tell": "水面が完全に止まる",
-     "answer": "本人が現れる",
-     "opening": 2.5
+     "name": "絡まり",
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.5,
+     "dmg": 10,
+     "tell": "脚が柱に挟まる",
+     "answer": "打てる",
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水が無いと影が床に貼り付いて動けず、柱に触れるだけで傷になる",
-   "reward": "影の留め針（武器）",
-   "story_object": "柱の一本に、消された家の名",
-   "arena": {
-    "x": 0,
-    "z": 1,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "灯が一つ消え、回せる影の向きが減る",
+   "arena": "28×26m、膝下の水。灯の台の付いた柱が四本",
+   "tide": "満ち潮の主。水を抜くと足が床に触れ、柱を渡れず、影も一本にまとまる",
+   "appears": "high",
+   "window": "脚が柱に挟まった2.5秒",
+   "prelude": {
+    "text": "舟虫の群れ（水面の輪を読む）",
+    "foe": "funamushi"
+   },
+   "story": "柱の一本に、消された家の名",
+   "drops": [
+    "影の留め針"
+   ],
+   "reward": "影の留め針（武器）"
   },
   {
    "id": "boss_oto_hyoro",
-   "name": "兵糧番 ブロム",
-   "place": [
-    "oto_n_granary"
-   ],
-   "tide": null,
-   "height": 3.7,
-   "body": "空の袋を何十も着込んだ男。潮で腹の重さが変わる",
-   "silhouette": "袋で膨れた丸い塊。歩くと形が変わる",
-   "question": "減っていく物を、いつ使わせるか",
-   "moves": [
+   "name": "空袋を着た倉番",
+   "site": "oto_n_granary",
+   "unique": true,
+   "body": "blob",
+   "form": "空の袋を縫い合わせた塊。中に人の形は残っていない",
+   "size": 3.7,
+   "silhouette": "縫い目だらけの、袋の塊",
+   "asks": "減っていく物を、先に使えるか",
+   "signature": {
+    "name": "どちらが先に使うか",
+    "verb": "feed",
+    "desc": "広場の袋は七つ。食べられれば技になり、こちらが破れば足場や目隠しになる。袋が尽きた時の残り方で終わりが決まる",
+    "answer": "食べる前の袋を一つ破る"
+   },
+   "attacks": [
     {
      "name": "袋打ち",
-     "windup": 0.95,
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "片袖が膨らむ",
      "answer": "横へ",
-     "opening": 1.3
+     "chain": false
     },
     {
-     "name": "尻落とし",
-     "windup": 1.2,
-     "tell": "両足が浮く",
-     "answer": "影から出る",
-     "opening": 2.0
+     "name": "粉吐き",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.9,
+     "dmg": 32,
+     "tell": "頬が膨らむ",
+     "answer": "粉の外へ",
+     "chain": false
     },
     {
      "name": "袋被せ",
-     "windup": 1.1,
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "袋の口が開く",
      "answer": "後ろへ跳ぶ",
-     "opening": 1.6
+     "chain": false
     },
     {
-     "name": "量り乗り",
-     "windup": 1.15,
-     "tell": "量りへ走る",
-     "answer": "開いた戸の側へ",
-     "opening": 1.7
+     "name": "石吐き",
+     "type": "shot",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
+     "tell": "腹が角ばる",
+     "answer": "線から外れる",
+     "chain": false
     },
     {
-     "name": "空撒き",
-     "windup": 1.0,
-     "tell": "袋を裂く",
-     "answer": "粉の外へ",
-     "opening": 1.4
+     "name": "空き腹",
+     "type": "call",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 10,
+     "tell": "腹が鳴る",
+     "answer": "次の袋へ先に走る",
+     "chain": false
     },
     {
      "name": "詰め込み",
-     "windup": 1.25,
+     "type": "call",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.4,
+     "dmg": 10,
      "tell": "口に手を入れる",
      "answer": "打つ機会",
-     "opening": 2.4
-    },
-    {
-     "name": "腹鳴り",
-     "windup": 1.3,
-     "tell": "腹が凹む",
-     "answer": "次の突進の線を読む",
-     "opening": 1.9
+     "chain": false
     },
     {
      "name": "総ざらい",
-     "windup": 1.05,
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "両腕で抱える形",
-     "answer": "抱かれる前に奥へ",
-     "opening": 1.8
+     "answer": "残りの袋を背にしない",
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮は腹が空で突進が多く、満ち潮は水を飲んで重く範囲が広い",
-   "reward": "倉番の空袋（護符）",
-   "story_object": "袋の底に、縫い込まれた一粒の麦",
-   "arena": {
-    "x": 0,
-    "z": 3,
-    "w": 13,
-    "l": 13
-   }
+   "phase2": "袋が残り二つになると、こちらの落とした物まで拾って食べる",
+   "arena": "26×26m、中央に量り、袋が七つ",
+   "tide": "引き潮は袋が乾いて粉が舞い、満ち潮は袋が濡れて破れにくい。破るなら引かせる",
+   "appears": "both",
+   "window": "口に手を入れている2.4秒",
+   "prelude": {
+    "text": "溝鼠の川（高い所を選ぶ）",
+    "foe": "ratflood"
+   },
+   "story": "袋の底に、縫い込まれた一粒の麦",
+   "drops": [
+    "倉番の空袋"
+   ],
+   "reward": "倉番の空袋（護符）"
   },
   {
    "id": "boss_oto_rouban",
-   "name": "牢番 ゲイル",
-   "place": [
-    "oto_n_prison"
-   ],
-   "tide": "low",
-   "height": 3.2,
-   "body": "鍵束を鎖鎧のように着た女。左腕に戸板を括る",
+   "name": "鍵を着た牢番",
+   "site": "oto_n_prison",
+   "unique": true,
+   "body": "humanoid",
+   "form": "鍵束を鎖鎧のように着た女。左腕に戸板を括る",
+   "size": 3.1,
    "silhouette": "片側だけ四角い、鳴る影",
-   "question": "どの戸を、自分のために開けておくか",
-   "moves": [
+   "asks": "どの戸を、自分のために開けておくか",
+   "signature": {
+    "name": "追い込み",
+    "verb": "chase",
+    "desc": "戸を三つ開け、残り一つへ追い立てる。閉まる戸は、入った者の後ろで落ちる",
+    "answer": "自分から戸口を抜け、追ってきた相手の後ろで戸を閉める"
+   },
+   "attacks": [
     {
      "name": "鍵振り",
-     "windup": 0.9,
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "鍵が一つに揃って鳴る",
      "answer": "横へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "戸板打ち",
-     "windup": 1.05,
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "左肩が前に出る",
      "answer": "右へ回る",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "閉じ込め",
-     "windup": 1.2,
+     "type": "call",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 10,
      "tell": "戸へ視線が動く",
      "answer": "戸口から離れる",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "呼び鍵",
-     "windup": 1.1,
+     "type": "call",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 10,
      "tell": "鍵を一本抜く",
      "answer": "開く戸の方を向く",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "鎖引き",
-     "windup": 1.0,
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "腕が後ろへ",
      "answer": "前へ詰める",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "追い込み",
-     "windup": 1.15,
+     "type": "sweep",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.8,
+     "dmg": 40,
      "tell": "両腕が広がる",
      "answer": "自分から戸口を抜けて閉める",
-     "opening": 2.8
+     "chain": false
     },
     {
      "name": "鍵落とし",
-     "windup": 1.3,
+     "type": "ring",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.1,
+     "dmg": 40,
      "tell": "鍵束を地面に打つ",
      "answer": "震えが止むまで離れる",
-     "opening": 2.1
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。戸口へ誘って外から閉めると、長い隙が生まれる。満ちると下の戸が水で開かない",
-   "reward": "牢番の鍵束（武器）",
-   "story_object": "一本だけ、合う戸の無い鍵",
-   "arena": {
-    "x": 0,
-    "z": 2,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "鍵束が切れ、開いた戸を閉められなくなる",
+   "arena": "28×26m、塀の戸が四つ",
+   "tide": "引き潮の主。戸口へ誘って外から閉めると、長い隙が生まれる。満ちると下の戸が水で開かない",
+   "appears": "low",
+   "window": "閉じ込めた2.8秒。戸越しにも届く",
+   "prelude": {
+    "text": "首鳴り（柱へ誘う）",
+    "foe": "headsman"
+   },
+   "story": "一本だけ、合う戸の無い鍵",
+   "drops": [
+    "牢番の鍵束"
+   ],
+   "reward": "牢番の鍵束（武器）"
   },
   {
    "id": "boss_oto_shujin",
-   "name": "戸を背負う囚人",
-   "place": [
-    "oto_n_prison"
-   ],
-   "tide": "high",
-   "height": 3.5,
-   "body": "自分の牢の戸を背から外さない大男。戸に数の線",
-   "silhouette": "背に戸の付いた、振り向けない影",
-   "question": "背中と正面、どちらが守りか",
-   "moves": [
+   "name": "戸の内と外の二人",
+   "site": "oto_n_prison",
+   "unique": true,
+   "body": "twin",
+   "form": "一枚の牢の戸の、内と外にいた二人。戸を挟んで離れられず、互いの顔を知らない",
+   "size": 2.4,
+   "silhouette": "立った戸が一枚。左右から別々の腕と足が出る",
+   "asks": "自分の振る音を、餌にできるか",
+   "signature": {
+    "name": "戸越しに聞く",
+    "verb": "sound",
+    "desc": "戸の向こうの一人は、こちらの振る音だけを聞いて打つ。こちらが振らなければ、打つ所が分からない",
+    "answer": "空振りの音で呼び、戸の端から出た腕を打つ"
+   },
+   "attacks": [
     {
      "name": "戸押し",
-     "windup": 1.0,
-     "tell": "背を向ける",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "戸が手前へ傾く",
      "answer": "横へ回る",
-     "opening": 1.5
+     "chain": false
     },
     {
-     "name": "振り返り打ち",
-     "windup": 1.15,
-     "tell": "片足が軸になる",
-     "answer": "背と反対へ",
-     "opening": 1.7
+     "name": "覗き突き",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
+     "tell": "戸の穴に影が差す",
+     "answer": "穴の高さから外れる",
+     "chain": false
     },
     {
-     "name": "戸落とし",
-     "windup": 1.25,
-     "tell": "戸が頭上へ上がる",
-     "answer": "下を抜ける",
-     "opening": 2.2
+     "name": "戸返し",
+     "type": "call",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 10,
+     "tell": "戸の軸が鳴る",
+     "answer": "前後の二人が替わる。離れる",
+     "chain": false
     },
     {
-     "name": "線引き",
-     "windup": 0.95,
-     "tell": "爪で戸を掻く",
-     "answer": "音の間に詰める",
-     "opening": 1.3
+     "name": "両側打ち",
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
+     "tell": "戸の左右に手が出る",
+     "answer": "戸の正面に立つ",
+     "chain": false
     },
     {
-     "name": "体当て",
-     "windup": 1.1,
-     "tell": "戸の陰に消える",
-     "answer": "戸の端の側へ",
-     "opening": 1.6
+     "name": "戸倒し",
+     "type": "strike",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 40,
+     "tell": "二人の足が揃う",
+     "answer": "倒れる幅の外へ",
+     "chain": false
+    },
+    {
+     "name": "聞き耳",
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.4,
+     "dmg": 10,
+     "tell": "二人とも止まる",
+     "answer": "振らずに待つ",
+     "chain": false
     },
     {
      "name": "戸閉じ",
-     "windup": 1.2,
-     "tell": "戸で自分を隠す",
-     "answer": "待つか回るか",
-     "opening": 1.9
-    },
-    {
-     "name": "戸捨て",
-     "windup": 1.3,
-     "tell": "背から戸が落ちる",
-     "answer": "速くなる前に一撃",
-     "opening": 2.4
-    },
-    {
-     "name": "素手の五つ",
-     "windup": 0.9,
-     "tell": "両手が開く",
-     "answer": "五つ目の後",
-     "opening": 1.7
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "戸が床に立つ",
+     "answer": "角へ追われる前に抜ける",
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水で戸が重く振りが遅い。水を抜くと戸を捨てて速くなる",
-   "reward": "内側の取っ手（護符）",
-   "story_object": "戸の線は、外した日から後も続いている",
-   "arena": {
-    "x": 0,
-    "z": 2,
-    "w": 14,
-    "l": 13
-   }
+   "phase2": "片方が倒れると、残った一人は戸の両側を行き来する。音の来る側が読めなくなる",
+   "arena": "28×26m、水で狭くなった塀の中",
+   "tide": "満ち潮の主。水の中では自分の足音が消え、振る音だけが聞かれる。水を抜くと足音も聞かれる",
+   "appears": "high",
+   "window": "二人とも耳を澄ます2.4秒",
+   "prelude": {
+    "text": "首鳴り（音の大きい斧）",
+    "foe": "headsman"
+   },
+   "story": "戸の線は、外した日から後も続いている",
+   "drops": [
+    "覗き穴の蓋"
+   ],
+   "reward": "内側の取っ手（護符）"
   },
   {
    "id": "boss_oto_funadaiku",
-   "name": "船大工 ヨルン",
-   "place": [
-    "oto_n_shipyard"
-   ],
-   "tide": "low",
-   "height": 3.0,
-   "body": "肋骨の間を手と膝で渡る男。帯に八本の道具",
+   "name": "八つ道具の船大工",
+   "site": "oto_n_shipyard",
+   "unique": true,
+   "body": "manyarm",
+   "form": "八本の腕に一つずつ道具を持ち、船の肋を渡る職人",
+   "size": 3.0,
    "silhouette": "四つ足で高い所を動く、道具の尾を持つ影",
-   "question": "次に落ちてくるのは、どの高さからか",
-   "moves": [
+   "asks": "次に落ちてくるのは、どの高さからか",
+   "signature": {
+    "name": "支えを外す",
+    "verb": "climb",
+    "desc": "船の支えを一本ずつ抜きながら降りてくる。抜いた順に、船の影が動く",
+    "answer": "最後の一本に立ち、抜けないようにする"
+   },
+   "attacks": [
     {
      "name": "手斧落とし",
-     "windup": 1.0,
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "上で木を二度叩く",
      "answer": "二度目の後に横へ",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "飛び降り",
-     "windup": 1.15,
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "綱が鳴る",
      "answer": "綱の下から離れる",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "削り",
-     "windup": 0.95,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "低く構えて引く",
      "answer": "前転で越える",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "釘打ち",
-     "windup": 1.05,
+     "type": "shot",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "口に釘をくわえる",
      "answer": "横へ三度",
-     "opening": 1.4
-    },
-    {
-     "name": "綱渡り",
-     "windup": 1.1,
-     "tell": "肋の影が動く",
-     "answer": "影の先回りをしない",
-     "opening": 1.5
-    },
-    {
-     "name": "支え外し",
-     "windup": 1.25,
-     "tell": "木が細く鳴く",
-     "answer": "鳴いた側の反対へ",
-     "opening": 2.0
+     "chain": false
     },
     {
      "name": "槌納め",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 10,
      "tell": "道具を一つ帯に戻す",
      "answer": "その技はもう来ない。詰める",
-     "opening": 2.3
+     "chain": false
+    },
+    {
+     "name": "支え外し",
+     "type": "area",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 2.0,
+     "dmg": 32,
+     "tell": "木が細く鳴く",
+     "answer": "鳴いた側の反対へ",
+     "chain": false
+    },
+    {
+     "name": "綱渡り",
+     "type": "call",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 10,
+     "tell": "肋の影が動く",
+     "answer": "影の先回りをしない",
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。使った道具は戻さず、技が一つずつ減る。満ちると船が動き、高い所へ逃げられない",
-   "reward": "船大工の手斧（武器）",
-   "story_object": "帯の道具差しに、子ども用の小さな槌",
-   "arena": {
-    "x": 0,
-    "z": 4,
-    "w": 13.5,
-    "l": 13
-   }
+   "phase2": "腕の道具が半分になり、床へ降りて戦う",
+   "arena": "27×26m、竜骨の下。肋に登れる足場が二つ",
+   "tide": "引き潮の主。使った道具は戻さず、技が一つずつ減る。満ちると船が動き、高い所へ逃げられない",
+   "appears": "low",
+   "window": "道具を帯に戻す2.3秒",
+   "prelude": {
+    "text": "起重機蜘蛛（吊られた後を選ぶ）",
+    "foe": "cranespider"
+   },
+   "story": "帯の道具差しに、子ども用の小さな槌",
+   "drops": [
+    "船大工の手斧"
+   ],
+   "reward": "船大工の手斧（武器）"
   },
   {
    "id": "boss_oto_senshu",
-   "name": "進水した船首像 エレ",
-   "place": [
-    "oto_n_shipyard"
-   ],
-   "tide": "high",
-   "height": 4.4,
-   "body": "船首から剥がれた木の女。下半身は竜骨のまま、床を擦って進む",
+   "name": "進水を待つ船首像",
+   "site": "oto_n_shipyard",
+   "unique": true,
+   "body": "serpent",
+   "form": "木の女の上体と、九mの竜骨の尾。床を擦って蛇のように進む",
+   "size": 9.0,
    "silhouette": "上は人、下は舟。曲がるのに大きな弧がいる",
-   "question": "まっすぐな力を、どちらへ逸らすか",
-   "moves": [
+   "asks": "まっすぐな力を、どちらへ逸らすか",
+   "signature": {
+    "name": "波に乗る",
+    "verb": "tide",
+    "desc": "床の水が沖へ引き、戻る波に竜骨ごと乗って場を端から端まで滑る",
+    "answer": "水が引いた時に横へ出て、乗り上げた腹へ回る"
+   },
+   "attacks": [
     {
      "name": "突き進み",
-     "windup": 1.15,
+     "type": "thrust",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "胸が反る",
      "answer": "弧の内へ",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "舵切り",
-     "windup": 1.1,
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "尾が片側へ",
      "answer": "尾の反対へ",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "腕薙ぎ",
-     "windup": 0.95,
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "木目が軋む",
      "answer": "奥へ潜る",
-     "opening": 1.3
+     "chain": false
     },
     {
      "name": "綱投げ",
-     "windup": 1.0,
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "髪の綱が張る",
      "answer": "横へ",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "乗り上げ",
-     "windup": 1.25,
+     "type": "strike",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 40,
      "tell": "船底が浮く",
      "answer": "横腹へ回る",
-     "opening": 2.3
+     "chain": false
     },
     {
      "name": "波押し",
-     "windup": 1.2,
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "床の水が引く",
      "answer": "台の上へ",
-     "opening": 1.8
-    },
-    {
-     "name": "祝い水",
-     "windup": 1.3,
-     "tell": "両手を高く上げる",
-     "answer": "離れるか、背に乗る傾きを待つ",
-     "opening": 2.4
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水を抜くと竜骨が床に刺さり、腕だけで戦う",
-   "reward": "船首像の片腕（武器）",
-   "story_object": "胸の名札だけが、削られずに残る。乗る子らの名",
-   "arena": {
-    "x": 0,
-    "z": 4,
-    "w": 13.5,
-    "l": 13
-   }
+   "phase2": "竜骨が割れ、曲がれるようになる代わりに腹が開く",
+   "arena": "27×26m、船台の坂。水の深さ0.3m",
+   "tide": "満ち潮の主。水を抜くと竜骨が床に刺さり、腕だけで戦う",
+   "appears": "high",
+   "window": "乗り上げた後2.3秒",
+   "prelude": {
+    "text": "船底を打つ槍衾（真っ直ぐの力）",
+    "foe": "pikewall"
+   },
+   "story": "胸の名札だけが、削られずに残る。乗る子らの名",
+   "drops": [
+    "船首像の片腕"
+   ],
+   "reward": "船首像の片腕（武器）"
   },
   {
    "id": "boss_oto_shironuno",
-   "name": "白布の医師 ハーン",
-   "place": [
-    "oto_n_hospice"
-   ],
-   "tide": "low",
-   "height": 2.6,
-   "body": "顔に布を何枚も重ねた長身。長い針と、赤と白の布を持つ",
+   "name": "白布の医師",
+   "site": "oto_n_hospice",
+   "unique": true,
+   "body": "humanoid",
+   "form": "顔に布を何枚も重ねた長身。長い針と、赤と白の布を持つ",
+   "size": 2.6,
    "silhouette": "白く長い三角。手に赤が点く",
-   "question": "赤い点を、増やさせないでいられるか",
-   "moves": [
+   "asks": "赤い点を、増やさせないでいられるか",
+   "signature": {
+    "name": "布を返す",
+    "verb": "feed",
+    "desc": "幕の白い布を赤へ裏返す。赤い幕から出た者を手当てし、倒した分だけ自分が癒える",
+    "answer": "裏返す布を先に斬り、白を残す"
+   },
+   "attacks": [
     {
      "name": "針刺し",
-     "windup": 0.9,
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "針が光る",
      "answer": "横へ",
-     "opening": 1.2
+     "chain": false
     },
     {
      "name": "布返し",
-     "windup": 1.15,
+     "type": "call",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 10,
      "tell": "布の裏を見せる",
      "answer": "布を斬る",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "包み",
-     "windup": 1.1,
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "両手で布を広げる",
      "answer": "下を潜る",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "血抜き",
-     "windup": 1.05,
+     "type": "area",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.5,
+     "dmg": 32,
      "tell": "管を引く",
      "answer": "離れて管を見る",
-     "opening": 1.5
+     "chain": false
     },
     {
      "name": "脈取り",
-     "windup": 1.2,
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "手首を取る形",
      "answer": "後ろへ跳ぶ",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "幕渡り",
-     "windup": 1.0,
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "幕の口が揺れる",
      "answer": "揺れの先でなく奥を見る",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "看取り",
-     "windup": 1.3,
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.8,
+     "dmg": 10,
      "tell": "膝をつき目を閉じる",
      "answer": "打てる",
-     "opening": 2.8
+     "chain": false
     }
    ],
-   "tide_rule": "引き潮の主。赤い布の幕から人が出る。布を白に戻すと眠る。満ちると幕がすべて開く",
-   "reward": "医師の長針（武器）",
-   "story_object": "顔の布の一番下に、自分の名前の赤い布",
-   "arena": {
-    "x": 0,
-    "z": 3,
-    "w": 13,
-    "l": 12.5
-   }
+   "phase2": "赤い布が尽き、自分の顔の布を一枚ずつ使う",
+   "arena": "26×25m、口の開く幕が六つ",
+   "tide": "引き潮の主。赤い布の幕から人が出る。布を白に戻すと眠る。満ちると幕がすべて開く",
+   "appears": "low",
+   "window": "目を閉じて看取る2.8秒",
+   "prelude": {
+    "text": "弔い女（癒しの手を止める）",
+    "foe": "mourner"
+   },
+   "story": "顔の布の一番下に、自分の名前の赤い布",
+   "drops": [
+    "医師の長針"
+   ],
+   "reward": "医師の長針（武器）"
   },
   {
    "id": "boss_oto_netsugyou",
    "name": "熱の行列",
-   "place": [
-    "oto_n_hospice"
-   ],
-   "tide": "high",
-   "height": 1.8,
-   "body": "手をつないだ七人。先頭が転ぶと次の者が先頭になる",
+   "site": "oto_n_hospice",
+   "unique": true,
+   "body": "swarm",
+   "form": "手をつないだ七人の列。体力は列で一つ。水を抜けば熱が下がり、座り込んで終わる",
+   "size": 1.8,
    "silhouette": "低く長い、うねる列。頭が入れ替わる",
-   "question": "先頭を倒し続けるか、列を切るか",
-   "moves": [
+   "asks": "倒さずに、熱を下げられるか",
+   "signature": {
+    "name": "繋ぎ直し",
+    "verb": "split",
+    "desc": "切れた列が、最も近い二つの手を探してつながる。つながった所が新しい頭になる",
+    "answer": "切れ目に立ち、手と手の間を塞ぐ"
+   },
+   "attacks": [
     {
      "name": "巻き込み",
-     "windup": 1.1,
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 32,
      "tell": "列が弧を描く",
      "answer": "弧の外へ",
-     "opening": 1.6
+     "chain": false
     },
     {
      "name": "手つなぎ打ち",
-     "windup": 1.0,
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 32,
      "tell": "つないだ手が上がる",
      "answer": "手の下を潜る",
-     "opening": 1.4
+     "chain": false
     },
     {
      "name": "押し寄せ",
-     "windup": 1.2,
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 32,
      "tell": "足踏みが揃う",
      "answer": "横へ大きく",
-     "opening": 1.8
+     "chain": false
     },
     {
      "name": "熱息",
-     "windup": 1.15,
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.7,
+     "dmg": 32,
      "tell": "全員の口が開く",
      "answer": "列の尾へ",
-     "opening": 1.7
+     "chain": false
     },
     {
      "name": "繋ぎ直し",
-     "windup": 1.05,
+     "type": "call",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 10,
      "tell": "倒れた隙間が閉じる",
      "answer": "閉じる前に間へ",
-     "opening": 2.2
+     "chain": false
     },
     {
      "name": "輪踊り",
-     "windup": 1.25,
+     "type": "ring",
+     "wind": 1.25,
+     "aim": 0.26,
+     "act": 0.24,
+     "rec": 1.9,
+     "dmg": 32,
      "tell": "先頭と尾がつながる",
      "answer": "輪の外で待つ",
-     "opening": 1.9
-    },
-    {
-     "name": "解散",
-     "windup": 1.3,
-     "tell": "手が離れる",
-     "answer": "一人ずつ",
-     "opening": 2.4
+     "chain": false
     }
    ],
-   "tide_rule": "満ち潮の主。水で足が揃わず列が乱れる。水を抜くと熱が下がって座り込み、戦いは終わる",
-   "reward": "つないだ手の布（護符）",
-   "story_object": "最後の一人の手が、空のまま誰かの手の形",
-   "arena": {
-    "x": 0,
-    "z": 3,
-    "w": 13,
-    "l": 12.5
-   }
+   "phase2": "七人が三人ずつに分かれ、二つの列が反対に回る",
+   "arena": "26×25m、膝下の水が熱を冷ます場所が三つ",
+   "tide": "満ち潮の主。水で足が揃わず列が乱れる。水を抜くと熱が下がって座り込み、戦いは終わる",
+   "appears": "high",
+   "window": "列の頭と尾が迷う2.2秒",
+   "prelude": {
+    "text": "洗い女（つながる布）",
+    "foe": "laundress"
+   },
+   "story": "最後の一人の手が、空のまま誰かの手の形",
+   "drops": [
+    "つないだ手の布"
+   ],
+   "reward": "つないだ手の布（護符）"
   }
  ],
- "foes": [
-  {
-   "k": "oto_suikatsugi",
-   "name": "水担ぎ",
-   "base": "elite",
-   "hp": 120,
-   "poise": 55,
-   "hit": 28,
-   "height": 2.2,
-   "silhouette": "肩の横棒と二つの桶",
-   "asks": "桶が満ちている側から来る。空の側へ回る",
-   "tells": [
-    "桶が外へ開く→横に広い払い",
-    "棒を立てる→真上から"
-   ],
-   "tide": "満ちると桶が重く遅いが、こぼした床で足が鈍る",
-   "native": "oto"
-  },
-  {
-   "k": "oto_shasei",
-   "name": "写字生",
-   "base": "monk",
-   "hp": 45,
-   "poise": 15,
-   "hit": 20,
-   "height": 1.6,
-   "silhouette": "机ごと丸まった背",
-   "asks": "墨の輪が閉じる前に筆の手を払う",
-   "tells": [
-    "筆が床に下りる→輪の罠",
-    "紙を撒く→足音が消える"
-   ],
-   "tide": "満ちると墨が流れ、輪が作れず筆で突く",
-   "native": "oto"
-  },
-  {
-   "k": "oto_teshoku",
-   "name": "手燭の侍女",
-   "base": "axe",
-   "hp": 60,
-   "poise": 20,
-   "hit": 26,
-   "height": 1.7,
-   "silhouette": "低い灯と長い裾。灯が消えると輪郭も消える",
-   "asks": "灯が消える前に位置を覚え、消えたら背を壁に付ける",
-   "tells": [
-    "灯に手をかざす→闇からの一刺し",
-    "裾を引く→間を詰める"
-   ],
-   "tide": "満ちると灯が水に映り、二つ見える",
-   "native": "oto"
-  },
-  {
-   "k": "oto_kagomori",
-   "name": "籠守り",
-   "base": "elite",
-   "hp": 150,
-   "poise": 70,
-   "hit": 32,
-   "height": 2.3,
-   "silhouette": "肩に鎖を巻き、先に鉤",
-   "asks": "鉤が伸びた瞬間に前へ。引かれる前に懐へ入る",
-   "tells": [
-    "鎖を頭上で回す→横の鉤",
-    "片足で鎖を踏む→引き寄せ"
-   ],
-   "tide": "満ちると籠の鎖を盾に使い、崖側へ引く",
-   "native": "oto"
-  },
-  {
-   "k": "oto_somete",
-   "name": "染め手",
-   "base": "spear",
-   "hp": 70,
-   "poise": 22,
-   "hit": 18,
-   "height": 1.75,
-   "silhouette": "両腕の間に濡れた布",
-   "asks": "布を斬って開けるか、布の色の無い側へ抜ける",
-   "tells": [
-    "布を絞る→目隠し",
-    "布を足もとへ→足取られ"
-   ],
-   "tide": "乾いた布は軽く遠くへ、濡れた布は重く近くで長く残る",
-   "native": "oto"
-  },
-  {
-   "k": "oto_katsugite",
-   "name": "葬列の担ぎ手",
-   "base": "knight",
-   "hp": 95,
-   "poise": 45,
-   "hit": 26,
-   "height": 1.9,
-   "silhouette": "二人一組。間に見えない長い物",
-   "asks": "足並みがずれた方を打つと、二人とも膝をつく",
-   "tells": [
-    "二人が同時に下ろす→地響き",
-    "片方が前へ出る→見えない棺で突く"
-   ],
-   "tide": "満ちると一人が水を掻き、足並みが勝手にずれる",
-   "native": "oto"
-  },
-  {
-   "k": "oto_bunrei",
-   "name": "量り売り",
-   "base": "axe",
-   "hp": 75,
-   "poise": 30,
-   "hit": 24,
-   "height": 1.8,
-   "silhouette": "片手に皿、片手に重り",
-   "asks": "重りが皿に当たる音の後だけ来る。音の無い振りは誘い",
-   "tells": [
-    "皿を鳴らす→重りの円",
-    "皿を置く→両手で叩く"
-   ],
-   "tide": "満ちると重りが水を引き、戻りが遅い",
-   "native": "oto"
-  },
-  {
-   "k": "oto_niwashi",
-   "name": "剪定人",
-   "base": "elite",
-   "hp": 130,
-   "poise": 50,
-   "hit": 34,
-   "height": 2.1,
-   "silhouette": "人の丈の鋏",
-   "asks": "止まっている者を木と見る。鋏が開いたら動かないか、懐へ",
-   "tells": [
-    "鋏が開く→横一線",
-    "鋏を立てる→突き"
-   ],
-   "tide": "満ちると鋏が錆の音を立て、位置が分かる",
-   "native": "oto"
-  },
-  {
-   "k": "oto_shumoku",
-   "name": "撞木持ち",
-   "base": "elite",
-   "hp": 140,
-   "poise": 80,
-   "hit": 34,
-   "height": 2.2,
-   "silhouette": "丸太を腰に吊る",
-   "asks": "丸太が揺れ始めた列に敵を並べる",
-   "tells": [
-    "丸太を引く→一直線の突き",
-    "丸太を立てる→周りの動きが止まる一打"
-   ],
-   "tide": "満ちると丸太が浮き、上下に読みがずれる",
-   "native": "oto"
-  },
-  {
-   "k": "oto_tomori",
-   "name": "灯守り",
-   "base": "axe",
-   "hp": 55,
-   "poise": 18,
-   "hit": 20,
-   "height": 1.7,
-   "silhouette": "座って灯を抱く低い影",
-   "asks": "灯の側を歩けば立たない。灯が消えると立つ",
-   "tells": [
-    "灯を下ろす→低い払い",
-    "灯を差し出す→通してくれる"
-   ],
-   "tide": "満ちると灯が消え、最初から立っている",
-   "native": "oto"
-  },
-  {
-   "k": "oto_okeinu",
-   "name": "桶犬",
-   "base": "hound",
-   "hp": 50,
-   "poise": 20,
-   "hit": 20,
-   "height": 1.0,
-   "silhouette": "頭に桶の嵌まった犬",
-   "asks": "目が見えず、足音で来る。止まれば外す。桶を割ると普通の犬になる",
-   "tells": [
-    "桶が地面を打つ→向きを決めた",
-    "桶が上がる→跳び込み"
-   ],
-   "tide": "水の中の足音は大きく聞こえ、遠くから来る",
-   "native": "oto"
-  },
-  {
-   "k": "oto_ishiku",
-   "name": "石工",
-   "base": "knight",
-   "hp": 125,
-   "poise": 75,
-   "hit": 30,
-   "height": 2.0,
-   "silhouette": "石板の前掛けと短い槌",
-   "asks": "石板は打つたび小さくなる。割り切るか、背の空きへ",
-   "tells": [
-    "板を地面に立てる→突進",
-    "槌を短く二度→三度目が本命"
-   ],
-   "tide": "満ちると板を捨て、軽く速い",
-   "native": "oto"
-  },
-  {
-   "k": "oto_tsuji",
-   "name": "廷吏",
-   "base": "spear",
-   "hp": 65,
-   "poise": 22,
-   "hit": 20,
-   "height": 2.0,
-   "silhouette": "長い札を掲げた細い影",
-   "asks": "札が上がりきる前に落とす。読み上げが終わると周りが速くなる",
-   "tells": [
-    "息を吸う→呼び上げ",
-    "札を下げる→突き"
-   ],
-   "tide": "満ちると声が水に消え、札で叩くだけになる",
-   "native": "oto"
-  },
-  {
-   "k": "oto_menya",
-   "name": "面役者",
-   "base": "elite",
-   "hp": 105,
-   "poise": 35,
-   "hit": 28,
-   "height": 1.8,
-   "silhouette": "面と体の向きが違う",
-   "asks": "自分の直前の避け方を真似て来る。同じ避け方を二度しない",
-   "tells": [
-    "面を替える→次の一手がこちらの前の動き",
-    "礼をする→誘い"
-   ],
-   "tide": "水に映る面が本当の向き",
-   "native": "oto"
-  }
- ]
+ "native_foes": []
 }

@@ -38,7 +38,7 @@ def helm(K,b,st):
             for e0,h in((-15,3.4),(-25,3.4)): m|=(((np.abs(az)-a0+.25*(el-e0))/1.05)**4+((el-e0)/h)**4)<1
         return m
     def dv(u,v,S,T_,X): return dents(sd+1,.0006,seedn=7,etch=[])(u,v,S,T_,X)-.0030*slot(u,v)
-    d=sheet(K,'visor','steel',Pl,17,9,hd,U=U,V=np.r_[np.linspace(0,.86,7),.94,1],roll=dict(v0=rr*.8,v1=rr*.75,u0=rr*.6,u1=rr*.6),disp=dv,mask=(slot,'dark'),dens=1.5,lip=.006); rivets(d,[(.05,.5),(.95,.5),(.10,.12),(.90,.12)],.0036,.0023,'brass')
+    d=sheet(K,'visor','steel',Pl,17,9,hd,U=U,V=np.r_[np.linspace(0,.86,7),.94,1],roll=dict(v0=rr*.8,v1=rr*.75,u0=rr*.6,u1=rr*.6),disp=dv,mask=(slot,'dark'),dens=1.5,lip=.006,res=.0007); rivets(d,[(.05,.5),(.95,.5),(.10,.12),(.90,.12)],.0036,.0023,'brass')
     for s in(1,-1): a=s*79*D2; c=sph(a,3*D2,Rv(a,3*D2)+.003); stud(K,f'piv{s}',c,nz(c-C0),.0125,.0065,hd)
     # 兜の中の闇
     def Pi(u,v): az=(u*2-1)*105*D2; el=(-46+75*v)*D2; return sph(az,el,R(az,el)-.012)
@@ -49,33 +49,34 @@ def gorget(K,T,st):
         def P(u,v): a=(u*360-180)*D2; r=r0*(1-v)+r1*v; y=y0*(1-v)+y1*v+.022*np.cos(a)*(1-v)*-1; return np.stack([np.sin(a)*r*1.02,y,np.cos(a)*r*1.0+z0*(1-v)+z1*v],-1)
         return P
     for i,(p,w) in enumerate(((mk(1.462,1.525,.128,.094,-.012,-.008),{'chest':1.}),(mk(1.505,1.560,.0925,.0895,-.010,-.004),{'chest':.5,'neck':.5}),(mk(1.545,1.596,.0865,.0855,-.004,.002),{'neck':1.}))): sheet(K,f'gor{i}','steel',p,18,3,w,closed=True,roll=dict(v1=rr*.8,v0=rr*.5),disp=dents(st['seed']+340+i,.0004,seedn=4))
-def hood_grid(b,off=.030,nu=90,nv=70,open_=(.074,.118),full=1.10,hem=1.375,seed=0,hemf=None,sh=.225,crest=0.):
+def hood_grid(b,off=.030,nu=112,nv=84,open_=(.074,.118),full=1.10,hem=1.415,seed=0,hemf=None,sh=.245,crest=0.):
     """頭巾の型紙：左右二枚を頂と前で縫い合わせた形。v: 裾→頂、u: 左前→背→右前"""
     s=np.linspace(0,1,41)
     def half(y,hx,zf,zb,xf,yb=None,n=2.3):
         a=np.arctan2(xf/hx,1)*1. ; t=s*np.pi/2*2; th0=np.arcsin(np.clip(xf/hx,0,1))
         th=th0+(np.pi-th0)*s; x=hx*np.abs(np.sin(th))**(2/n); c=np.cos(th); zc=(zf+zb)/2; hz=(zf-zb)/2; z=zc+hz*np.sign(c)*np.abs(c)**(2/n); yy=np.full_like(s,y) if yb is None else y+(yb-y)*ss(0,1,s); return np.stack([x,yy,z],1)
     o=off; hx,hy=open_
-    K=[(0,half(hem,sh,.150,-.165,0,hem-.01)),(.16,half(1.455,.205,.150,-.150,0)),(.27,half(1.505,.150,.140,-.135,0)),(.37,half(1.555,.110,.130,-.118,0)),
-       (.46,half(1.60,.108,.142,-.118,.030)),(.56,half(1.655,.122,.128,-.132,hx*.94)),(.70,half(1.73,.132,.106,-.145,hx*1.0)),(.84,half(1.795,.112,.098,-.142,hx*.72)),(.94,half(1.835,.060,.092,-.118,hx*.34,1.815))]
-    cz=np.linspace(.088,-.128,41); cy=1.848-.9*np.clip(np.abs(cz+.012)-.045,0,1)**1.45*4.+crest*0; K.append((1.,np.stack([0*cz,np.maximum(cy,1.74),cz],1)))
+    side=lambda c,y0,y1:np.where(1,np.c_[c[:,0],y0+(y1-y0)*np.clip(np.abs(c[:,0])/np.abs(c[:,0]).max(),0,1)**1.6,c[:,2]],c)
+    K=[(0,side(half(0,sh,.215,-.225,0),hem,hem+.085)),(.13,side(half(0,sh*.86,.185,-.190,0),hem+.055,hem+.110)),(.25,side(half(0,.150,.150,-.145,0),1.500,1.535)),(.36,half(1.553,.112,.126,-.116,0)),
+       (.46,half(1.60,.112,.140,-.120,.030)),(.56,half(1.655,.126,.126,-.136,hx*.98)),(.70,half(1.73,.136,.108,-.150,hx*1.06)),(.84,half(1.795,.116,.102,-.146,hx*.80)),(.94,half(1.838,.064,.096,-.122,hx*.40,1.820))]
+    cz=np.linspace(.088,-.128,41); cy=1.856-.9*np.clip(np.abs(cz+.012)-.045,0,1)**1.45*4.+crest*0; K.append((1.,np.stack([0*cz,np.maximum(cy,1.74),cz],1)))
     from scipy.interpolate import PchipInterpolator as PC
     f=PC([k for k,_ in K],np.stack([c for _,c in K]),axis=0); v=np.linspace(0,1,nv); H_=f(v) # nv×41×3
     u=np.linspace(0,1,nu); G=np.zeros((nv,nu,3))
     for i,x in enumerate(u):
         sd=1 if x<=.5 else -1; w=(x if x<=.5 else 1-x)*2*40; a=int(min(np.floor(w),39)); p=H_[:,a]*(1-(w-a))+H_[:,a+1]*(w-a); G[:,i]=p*V(sd,1,1)
-    a=np.arctan2(G[...,0],G[...,2]+.01); vv=v[:,None]; c=V(0,0,-.005); h=nz(np.stack([G[...,0],0*a,G[...,2]+.005],-1)); w=ss(.42,.05,vv)*.013*np.sin(a*7+1.3+2*noise(np.stack([a,vv*2+0*a,0*a],-1),1.2,seed))+ss(.30,.5,vv)*ss(.98,.8,vv)*.005*np.sin(vv*42+3*np.cos(a)); G=G+h*w[...,None]; G[...,0]*=1+(full-1)*ss(.55,.35,vv); 
-    if hemf is not None: G[...,1]+=hemf(u)[None]*ss(.22,0,vv); 
-    m=np.arange(nu*nv).reshape(nv,nu); sew=[(m[j,0],m[j,-1]) for j in range(nv) if v[j]<.40]; 
+    a=np.arctan2(G[...,0],G[...,2]+.01); vv=v[:,None]; c=V(0,0,-.005); h=nz(np.stack([G[...,0],0*a,G[...,2]+.005],-1)); w=ss(.40,.05,vv)*.016*np.sin(a*9+1.3+2*noise(np.stack([a,vv*2+0*a,0*a],-1),1.2,seed))+ss(.30,.5,vv)*ss(.98,.8,vv)*.005*np.sin(vv*42+3*np.cos(a)); G=G+h*w[...,None]; G[...,0]*=1+(full-1)*ss(.55,.35,vv); 
+    if hemf is not None: G=G+(nz(G*V(1,0,1))*-hemf(u)[None,:,None])*ss(.22,0,vv)[...,None]; 
+    m=np.arange(nu*nv).reshape(nv,nu); sew=[(m[j,0],m[j,-1]) for j in range(nv) if v[j]<.455]; 
     for j,_ in enumerate(v):
-        if v[j]<.40: G[j,0]=G[j,-1]=(G[j,0]+G[j,-1])/2
+        if v[j]<.455: G[j,0]=G[j,-1]=(G[j,0]+G[j,-1])/2
     sew+=[(m[-1,i],m[-1,nu-1-i]) for i in range(nu//2)]
     for i in range(nu//2): G[-1,i]=G[-1,nu-1-i]=(G[-1,i]+G[-1,nu-1-i])/2
     return G,sew,v,u
 def hood_w(P):
-    W=np.zeros((len(P),len(BONES)),np.float32); B=BONES.index; h=ss(1.525,1.64,P[:,1]); x=P[:,0]; o=ss(.11,.21,np.abs(x))*(1-h); W[:,B('head')]=h*.9; W[:,B('neck')]=h*.1+(1-h)*ss(1.47,1.54,P[:,1])*.5; r=1-W.sum(1)
+    W=np.zeros((len(P),len(BONES)),np.float32); B=BONES.index; h=ss(1.525,1.64,P[:,1]); x=P[:,0]; o=ss(.145,.235,np.abs(x))*(1-h)*ss(1.40,1.455,P[:,1]); W[:,B('head')]=h*.9; W[:,B('neck')]=h*.1+(1-h)*ss(1.47,1.54,P[:,1])*.5; r=1-W.sum(1)
     W[:,B('chest')]=r*(1-o*.55)
-    for n,s in(('L',1),('R',-1)): k=(s*x>0); W[k,B('arm'+n)]=(r*o*.35)[k]; W[k,B('clav'+n)]=(r*o*.20)[k]
+    for n,s in(('L',1),('R',-1)): k=(s*x>0); W[k,B('arm'+n)]=(r*o*.42)[k]; W[k,B('clav'+n)]=(r*o*.13)[k]
     return W
 def cols(K,b,names,body=True,yr=(0,2)):
     r=[]; v=[];q=[];o=0
@@ -102,7 +103,7 @@ def build(b):
         k=np.ones(len(v),bool); a=G[:,BONES.index('foreL')]+G[:,BONES.index('foreR')]; 
         for n in 'LR':
             t,f=T['arm'+n].at(v); e=T['arm'+n].at(J['fore'+n])[0][0]; onarm=(G[:,BONES.index('arm'+n)]+G[:,BONES.index('fore'+n)])>.6; k&=~(onarm&(t>e+.105)); k&=~(onarm&(t>e-.155)&(t<e-.075))
-        r=np.hypot(v[:,0],v[:,2]); k&=~((v[:,1]>1.12)&(v[:,1]<1.42)&(np.abs(v[:,0])<.13)); k&=~((np.abs(v[:,0])<.10)&(v[:,1]>1.0)&(v[:,1]<1.44)); return k
+        r=np.hypot(v[:,0],v[:,2]); k&=v[:,1]<1.495; k&=~((v[:,1]>1.12)&(v[:,1]<1.42)&(np.abs(v[:,0])<.13)); k&=~((np.abs(v[:,0])<.10)&(v[:,1]>1.0)&(v[:,1]<1.44)); return k
     def c1(v,G):
         k=np.ones(len(v),bool)
         for n in 'LR':
@@ -114,15 +115,18 @@ def build(b):
     helm(K,b,st); gorget(K,T,st)
     return K,T
 def cloths(K,b,T):
-    J=K.J; co=cols(K,b,('cop','lam','breast','back','skull','visor','brow','gor','piv'),False)
-    hf=lambda u:-.055*np.exp(-((u-.5)/.20)**2)+.012*np.sin(u*37)+.010*np.sin(u*91+1)-.035*np.exp(-((np.minimum(u,1-u))/.07)**2)
-    G,sew,v,u=hood_grid(b,hemf=hf); pin=np.zeros(G.shape[:2]); e=np.minimum(u,1-u); pin[:]=(ss(.80,.97,v)[:,None]*ss(.12,0,e)[None])*.6
-    G=drape(G,co,pin,frames=55,sew=sew,mass=.5,tension=22,bend=2.2,gap=.0045,tag='h1')
-    d=sheet(K,'hood','wool',None,45,33,hood_w,G=G,roll=dict(u0=.0022,u1=.0022),rims=('v0','u0','u1'),t=.0026,lip=.02,disp=cloth_disp(5),V=np.r_[np.linspace(0,1,33)],dens=1.1)
+    J=K.J; co=cols(K,b,('cop','lam','breast','back','skull','visor','brow','gor','piv'),True,(1.2,1.9))
+    hf=lambda u:-.030*np.exp(-((u-.5)/.20)**2)+.013*np.sin(u*37)+.012*np.sin(u*91+1)+.009*np.sin(u*173+2)-.020*np.exp(-((np.minimum(u,1-u))/.05)**2)
+    G,sew,v,u=hood_grid(b,hemf=hf); pin=np.zeros(G.shape[:2]); e=np.minimum(u,1-u); pin[:]=np.maximum((ss(.80,.97,v)[:,None]*ss(.12,0,e)[None])*.6,.45*(ss(.28,.36,v)*ss(.60,.50,v))[:,None]*(.45+.55*ss(.16,.03,e))[None])
+    G=drape(G,co,pin,sew=sew,bend=1.9,gap=.0105,tag='h3')
+    d=sheet(K,'hood','wool',None,45,33,hood_w,G=G,roll=dict(u0=.0022,u1=.0022),rims=('v0','u0','u1'),t=.0026,lip=.02,disp=cloth_disp(5),V=np.r_[np.linspace(0,1,33)],dens=1.2)
+    # 鎖の裾
+    G,u,v=skirt_grid(T['tor'],1.05,.80,.0095,.036,0,0,97,28,lambda u:.03*np.sin(u*17),waves=8,amp=.007,seed=1); G[:,-1]=G[:,0]
+    sheet(K,'mskirt','mail',None,33,6,lambda P:skirt_w(P,1.03,.85),G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),flip=False,dens=.55)
     # 腰から下の布（前は開く、背と脇に裂け目）
-    co=cols(K,b,('cuis','pol','pl','grv','fau3','kw'),True,(.3,1.05))
+    co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))
     hem=lambda u:.05*np.sin(u*9+1)+.07*np.sin(u*23)*.5+.05*np.sin(u*57+2)*.6-.10*np.exp(-(np.minimum(u,1-u)/.05)**2)
-    G,u,v=skirt_grid(T['tor'],1.035,.44,.0185,.115,13,27,132,64,hem,seed=2); m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2]); 
+    G,u,v=skirt_grid(T['tor'],1.012,.50,.0150,.170,9,21,132,62,hem,waves=13,amp=.024,seed=2); m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2]); 
     for i,vt in((34,.52),(66,.42),(97,.58)): # 裂け目
         G[:,i+1]=G[:,i]
     sew=[(m[j,i],m[j,i+1]) for i,vt in((34,.52),(66,.42),(97,.58)) for j in range(len(v)) if v[j]<vt]
@@ -130,13 +134,10 @@ def cloths(K,b,T):
         for j in range(len(v)):
             if v[j]>=vt: G[j,i]-=.002*nz(G[j,i+3]-G[j,i-3]); G[j,i+1]+=.002*nz(G[j,i+3]-G[j,i-3])
     pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.8
-    S_=drape(G,co,pin,frames=55,sew=sew,mass=.45,tension=20,bend=1.6,gap=.005,tag='s1')
+    S_=drape(G,co,pin,sew=sew,bend=1.3,gap=.006,tag='s3')
     # 裂け目ごとに別の布片として書き出す
     ed=[0,35,67,98,132]
     for k in range(4): g_=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/3.4)); sheet(K,f'skirt{k}','wool',None,n,15,lambda P:skirt_w(P),G=g_,roll=dict(u0=.0016,u1=.0016,v1=.0018),rims=('u0','u1','v1'),t=.0024,lip=.012,disp=cloth_disp(9+k),flip=False)
-    # 鎖の裾
-    G,u,v=skirt_grid(T['tor'],1.05,.78,.0125,.050,0,0,97,28,lambda u:.03*np.sin(u*17),waves=8,amp=.009,seed=1); G[:,-1]=G[:,0]
-    sheet(K,'mskirt','mail',None,33,6,lambda P:skirt_w(P,1.03,.85),G=G,closed=True,rims=('v1',),t=.0015,roll=dict(v1=.0012),flip=False)
 def belts(K,b,T,st):
     hp={'hips':1.}; tt=T['tor']; off=st['pad']*1.1+.0215; a=np.linspace(-180,180,37)
     def bp(y,o,w,name,tilt,wd): 
@@ -150,9 +151,9 @@ def belts(K,b,T,st):
         def P(u,v): a=(u*2*np.pi); lat=(v-.5)*np.pi*.998; ca,sa=np.cos(a),np.sin(a); sq=lambda c,p:np.sign(c)*np.abs(c)**p; cl=np.cos(lat)**.38; return c+x*(sq(ca,.42)*cl*W_/2)[...,None]+n*(sq(sa,.42)*cl*D_/2*(1+.18*np.sin(lat*-1)))[...,None]+y*(sq(np.sin(lat),.55)*H_/2)[...,None]
         fl=lambda u,v,S,T_,X:.0012*fbm(X,70,3,seed)-.0014*g((X-c)@y-(.004-.012*(((X-c)@x)/(W_/2))**2),.0012)*((X-c)@n>0)+.0015*((X-c)@y>(.004-.012*(((X-c)@x)/(W_/2))**2))*((X-c)@n>0)
         e=1e-2; h=np.array(.27); m=np.array(.5); nn=np.cross(P(h+e,m)-P(h-e,m),P(h,m+e)-P(h,m-e)); d=sheet(K,name,mat,P,13,7,hp,closed=True,rims=(),disp=fl,flip=nn@(P(h,m)-c)<0); return d
-    for nam,ang_,y,s in(('pouch',118,1.045,(.085,.090,.045)),('pouch2',-138,1.045,(.070,.080,.042))):
+    for nam,ang_,y,s in(('pouch',101,1.045,(.085,.090,.045)),('pouch2',-101,1.045,(.070,.080,.042))):
         c=tt.P(ty(y),ang_*D2,off+.032); n=nz(c*V(1,0,1)); box(nam,c,n,s,seed=int(ang_)%50); q=c+n*(s[2]/2+.001)-V(0,.006,0); buckle(K,nam+'b',q,n,V(0,1,0),hp,(.018,.018),.0016,nl=8); 
         for sx in(-1,1): x=nz(np.cross(V(0,1,0),n))*sx*s[0]*.28; strap(K,f'{nam}l{sx}',[c+x-n*.012+V(0,s[1]/2-.004,0),c+x-n*.010+V(0,s[1]/2+.018,0),c+x*1.-n*.016+V(0,s[1]/2+.036,0)],n,.013,hp,nv=4,t=.0022)
-CFG=dict(rust=.42,tarn=.8,salt=.0,saltk=.30,wet=.6,water=.34)
+CFG=dict(wool=np.array([.150,.036,.030],np.float32),woolf=np.array([.215,.090,.070],np.float32),rust=.42,tarn=.8,salt=.0,saltk=.30,wet=.6,water=.34)
 def make():
     b=pose_body(grip=(.0225,.0225),lv=1); K,T=build(b); cloths(K,b,T); belts(K,b,T,ST); return K

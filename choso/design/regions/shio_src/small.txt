@@ -1,0 +1,16 @@
+sackcamp 地面3.5 [('echo', ['low']), ('salve', ['low'])] ｜ low hound が部品の中 (-6,-1) ／ high hound が部品の中 (-6,-1)
+procession 地面0.8 [('nail', ['low']), ('veil', ['low'])] ｜ high elite 水深1.6
+hornridge 地面7.5 [('echo', ['low', 'high']), ('mouth', ['low', 'high'])] ｜ low axe が部品の中 (-1,6.5) ／ high axe が部品の中 (-1,6.5)
+blackgate 地面3.8 [('sand', ['low', 'high']), ('echo', ['low', 'high'])] ｜ low spear が部品の中 (-3,-8) ／ high spear が部品の中 (-3,-8)
+b_netmother 地面2.7 [('knot', ['low', 'high'])] ｜ low boss_shio_netmother が部品の中 (0,-8) ／ high boss_shio_netmother が部品の中 (0,-8)
+b_bellgiant 地面1.0 [('clapper', ['low'])] ｜ high boss_shio_bellgiant 水深1.8
+m_customs 地面0.3 [('hold', ['low'])] ｜ low 出られない 11格子 中心(3,4) y0.3
+m_tidehouse 地面0.5 [('floor', ['low'])] ｜ low axe が部品の中 (0.6,0.6)
+m_y_ladderwreck 地面0.6 [('shade', ['low'])] ｜ low gull が部品の中 (-6,-6) ／ high gull が部品の中 (-6,-6)
+m_c_gulls 地面0.6 [('perch', ['low'])] ｜ low gull が部品の中 (-7,0.6) ／ low gull が部品の中 (-3.4,-0.6) ／ low gull が部品の中 (3.4,-0.6) ／ high gull が部品の中 (-7,0.6) ／ high gull が部品の中 (-3.4,-0.6) ／ high gull が部品の中 (3.4,-0.6)
+m_p_steps 地面-2.6 [('coin', ['low'])] ｜ low diver へ歩けない
+指摘のある拠点 11
+
+real	1m34.900s
+user	0m31.119s
+sys	0m0.690s

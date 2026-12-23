@@ -1,0 +1,7411 @@
+{
+"items": [
+{
+"id": "hyouchakusha",
+"name": "漂着者の衣",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.126,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [],
+"look": {
+"head": "hood",
+"body": "cuir",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "long",
+"cl": "wine",
+"mt": "dull"
+},
+"region": "shima",
+"source": "漂着の島・目を覚ました時に着ていた",
+"text": "名の縫い取りがほどかれている。ほどいた糸は、丁寧に内側へ畳んで縫い込んであった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hamanochi",
+"name": "浜の寝巻き",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.069,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "rollcost",
+"v": -0.1
+}
+],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "bare",
+"legs": "wrap",
+"cloak": "none",
+"cl": "bone"
+},
+"region": "shima",
+"source": "漂着の島・流木の寝床",
+"text": "潮で縮んだ麻の一枚。寝ている間に海が来た村では、これが死に装束になった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "amiuchi",
+"name": "網打ちの上着",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "rootres",
+"v": 0.5
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "wader",
+"cloak": "net",
+"cl": "moss"
+},
+"region": "shima",
+"source": "漂着の島・番屋の壁",
+"text": "網を肩に掛けたまま縫い付けてある。外すと運が逃げると、三代が信じた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaihori",
+"name": "貝掘りの前掛け",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "pickup",
+"v": 1
+}
+],
+"look": {
+"head": "basket",
+"body": "apron",
+"arms": "bare",
+"legs": "wader",
+"cloak": "none",
+"cl": "sand"
+},
+"region": "shima",
+"source": "漂着の島・浜の物干し",
+"text": "前掛けの隠しに、割れた貝がまだ入っている。粒の大きさは、娘へ残すつもりの物だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "bannya",
+"name": "番屋の合羽",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.126,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "def",
+"v": 0.1,
+"if": "wet"
+}
+],
+"look": {
+"head": "cowl",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"cl": "oil"
+},
+"region": "shima",
+"source": "漂着の島・火の消えた番屋",
+"text": "魚の油を引いた合羽。水は弾くが、涙の跡だけは残る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sougi",
+"name": "葬い手の白装束",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "kill",
+"ops": [
+{
+"o": "heal",
+"v": 0.02
+}
+]
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "long",
+"cl": "white"
+},
+"region": "shima",
+"source": "漂着の島・葬い手の家",
+"text": "葬いの後は燃やす決まりなのに、九枚も重ねて畳んであった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ikarikatsugi",
+"name": "錨担ぎの祭服",
+"weight": 7,
+"defense": {
+"slash": 0.239,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.145,
+"frost": 0.145,
+"bell": 0.239
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "poise",
+"v": 25
+}
+],
+"look": {
+"head": "cowl",
+"body": "robe",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "long",
+"mt": "brass",
+"cl": "ink",
+"ex": "barn,anchorchain"
+},
+"region": "shima",
+"source": "漂着の島・錨の司教を鎮める",
+"text": "裾に縫い込まれた鉛は七つ。沈むための衣であって、祈るための衣ではない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nuresojin",
+"name": "溺れ兵の鎧",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "rust",
+"ex": "barn"
+},
+"region": "shima",
+"source": "漂着の島・溺れ兵",
+"text": "内側から錆びている。海水ではなく、着ていた者の息が錆びさせた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "haregi",
+"name": "忘れ村の晴れ着",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.069
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "gain",
+"v": 0.08
+}
+],
+"look": {
+"head": "bald",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "short",
+"cl": "red"
+},
+"region": "shima",
+"source": "漂着の島・祝いの箱",
+"text": "祝いは一つだけ、誰も流されなかった年の終わり。袖を通した跡は二度しかない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "torimo",
+"name": "海鳥の喪服",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "fallsafe",
+"v": 1
+}
+],
+"look": {
+"head": "mask",
+"body": "wrap",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "feather",
+"cl": "black"
+},
+"region": "shima",
+"source": "漂着の島・海猫の集まる岩",
+"text": "羽根は拾ったものだけを使う。抜いた羽根を混ぜると、鳥が顔を覚えて待ち伏せる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "takibi",
+"name": "焚き火守の外套",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "heal",
+"v": 1,
+"if": "still"
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "fur",
+"cl": "brown"
+},
+"region": "shima",
+"source": "漂着の島・岬の篝台",
+"text": "背中だけが焦げている。火に背を向け、海を見ていた者の衣だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hyouryuu",
+"name": "漂流者の継ぎ衣",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "flag",
+"cl": "mix"
+},
+"region": "shima",
+"source": "漂着の島・主のいない舟",
+"text": "帆、旗、袋、他人の袖。継ぎ目の数は、漂った日数より三つ多い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shiobanyoroi",
+"name": "塩番の鎧",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "salt",
+"v": 4
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "glove",
+"legs": "plate",
+"cloak": "none",
+"mt": "salt",
+"cl": "white"
+},
+"region": "shio",
+"source": "白塩の原・塩番の詰所",
+"text": "塩が鎧の穴を塞いで一枚の板になった。脱ぐには割るしかなく、割れた者は少ない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shiokaki_s",
+"name": "塩掻きの野良着",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [],
+"look": {
+"head": "basket",
+"body": "apron",
+"arms": "wrap",
+"legs": "wader",
+"cloak": "none",
+"cl": "sand"
+},
+"region": "shio",
+"source": "白塩の原・塩掻き小屋",
+"text": "膝当てが左だけ三枚重ねてある。掻き手は皆、左膝から先に塩になった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "junrei_s",
+"name": "塩の巡礼衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "manaregen",
+"v": 1
+}
+],
+"look": {
+"head": "cowl",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "long",
+"cl": "ash"
+},
+"region": "shio",
+"source": "白塩の原・立ったまま祈る像",
+"text": "裾に歩いた里数を結ぶ。結び目の途中で、色の違う糸に変わっている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hanayome",
+"name": "塩の花嫁",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "spiritdur",
+"v": 0.25
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "ivory",
+"mt": "silver"
+},
+"region": "shio",
+"source": "白塩の原・花嫁の像",
+"text": "塩の民の嫁入りは一生に一度、葬いも同じ衣で済ませる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kyuukonsha",
+"name": "求婚者の軽鎧",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "run",
+"v": 0.05
+}
+],
+"look": {
+"head": "helm",
+"body": "scale",
+"arms": "plate",
+"legs": "boot",
+"cloak": "flag",
+"mt": "silver",
+"cl": "blue"
+},
+"region": "shio",
+"source": "白塩の原・塩湖の決闘場",
+"text": "胸に相手の布を結んで駆ける。負けた側の布が、裏にまだ三枚残っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hiboshi",
+"name": "日干し人の皮衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "stamregen",
+"v": 0.08
+}
+],
+"look": {
+"head": "hood",
+"body": "wrap",
+"arms": "bare",
+"legs": "boot",
+"cloak": "none",
+"cl": "leather"
+},
+"region": "shio",
+"source": "白塩の原・天日干しの棚",
+"text": "人の皮ではないと、売り手が三度も言った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "haka_ban",
+"name": "像の番人",
+"weight": 6,
+"defense": {
+"slash": 0.128,
+"blunt": 0.211,
+"pierce": 0.128,
+"tide": 0.211,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "def",
+"v": 0.12,
+"if": "still"
+}
+],
+"look": {
+"head": "mask",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "short",
+"mt": "salt",
+"cl": "grey"
+},
+"region": "shio",
+"source": "白塩の原・祈る像の列",
+"text": "像に紛れて立つための鎧。交代の時刻に、像の方が動いたことがある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suisha_shi",
+"name": "風車番の長衣",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"cl": "green"
+},
+"region": "shio",
+"source": "白塩の原・止まった風車",
+"text": "右肩だけが日に焼けていない。羽根の影が、一日に四度そこを通った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shio_shonin",
+"name": "塩商人の絹",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "gain",
+"v": 0.15
+},
+{
+"k": "def",
+"v": -0.05
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "gold"
+},
+"region": "shio",
+"source": "白塩の原・塩商人の眠る宿",
+"text": "襟に塩の粒を縫い留めて富を示した。雨の日は、誰よりも早く家へ帰った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kago_kaki",
+"name": "塩橇の曳き手",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.154,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.154,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "stamcost",
+"v": -0.05
+}
+],
+"look": {
+"head": "basket",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "fur",
+"cl": "brown"
+},
+"region": "shio",
+"source": "白塩の原・横倒しの大橇",
+"text": "胸に革帯の跡が深い。曳き手は死ぬまで、寝ても前屈みのままだった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nakiginu",
+"name": "泣き女の喪服",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.069
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "heal",
+"v": 1,
+"if": "hplow"
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "black"
+},
+"region": "shio",
+"source": "白塩の原・泣き女の墓",
+"text": "目もとの布だけが白く固まる。洗えば半日ぶんの塩が取れた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tenpi",
+"name": "天日番の片袖",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.182,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "atk",
+"v": 0.08,
+"if": "dry"
+}
+],
+"look": {
+"head": "cowl",
+"body": "cuir",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "short",
+"mt": "brass",
+"cl": "ochre"
+},
+"region": "shio",
+"source": "白塩の原・日時計の無い村",
+"text": "日の当たる側の袖だけを落とす。影の出来る場所を、誰より先に探す番だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kabane_shio",
+"name": "塩漬けの骸衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "resist",
+"v": 0.2
+}
+],
+"look": {
+"head": "skull",
+"body": "rib",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "none",
+"mt": "salt",
+"cl": "ash"
+},
+"region": "shio",
+"source": "白塩の原・塩に埋もれた骨",
+"text": "百年腐らなかった衣。着ると、自分も少しだけ腐らなくなる気がする。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "todai",
+"name": "灯台守の厚着",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.154,
+"frost": 0.154,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "light",
+"v": 1
+}
+],
+"look": {
+"head": "cowl",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "fur",
+"cl": "navy"
+},
+"region": "shio",
+"source": "白塩の原・鴎の巣のある灯台",
+"text": "隠しから、出さなかった手紙が十七通。どれも書き出しは天気の話だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "karasu",
+"name": "塩野の盗人",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "nofoe",
+"v": 0.12
+}
+],
+"look": {
+"head": "mask",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "short",
+"cl": "dust"
+},
+"region": "shio",
+"source": "白塩の原・関所の裏道",
+"text": "靴底が前後逆に打ってある。追う者は、いつも反対の町へ着いた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hakuja",
+"name": "白蛇の鱗着",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"on": "dodge",
+"cd": 8,
+"ops": [
+{
+"o": "heal",
+"v": 0.03
+}
+]
+}
+],
+"look": {
+"head": "helm",
+"body": "scale",
+"arms": "scale",
+"legs": "plate",
+"cloak": "none",
+"mt": "pearl",
+"cl": "white"
+},
+"region": "shio",
+"source": "白塩の原・雨の降った窪地",
+"text": "雨の日にだけ現れる蛇の皮。干すと縮むので、着たまま死ぬまで着る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ashi_hei",
+"name": "葦の編み胴",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.126,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [],
+"look": {
+"head": "basket",
+"body": "scale",
+"arms": "wrap",
+"legs": "wader",
+"cloak": "none",
+"mt": "reed",
+"cl": "green"
+},
+"region": "ashi",
+"source": "葦の沈み森・葦の茂み",
+"text": "葦を編んで泥で固めた。濡れるほど締まり、乾くと着ている者ごと縮む。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "unagi_tori",
+"name": "鰻採りの胴長",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "wetwalk",
+"v": 1
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "wader",
+"cloak": "none",
+"cl": "oil"
+},
+"region": "ashi",
+"source": "葦の沈み森・鰻小屋",
+"text": "胸まである革の袴。破れを繕う糸は、必ず採った者の髪を使った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "watashi_shu",
+"name": "渡し守の蓑",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "pushup",
+"v": 0.2
+}
+],
+"look": {
+"head": "basket",
+"body": "wrap",
+"arms": "wrap",
+"legs": "wader",
+"cloak": "seaweed",
+"cl": "straw"
+},
+"region": "ashi",
+"source": "葦の沈み森・渡し場の杭",
+"text": "蓑の中に銅貨が一枚だけ縫ってある。自分が渡る時のための賃だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "numa_miko",
+"name": "沼の宮仕え",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "mana",
+"v": 10
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "seaweed",
+"cl": "moss"
+},
+"region": "ashi",
+"source": "葦の沈み森・水没した社",
+"text": "髪飾りは水に挿したまま供える。取り上げると、社の水位が指一本ぶん下がる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaeru",
+"name": "大蛙の皮",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.154,
+"pierce": 0.093,
+"tide": 0.154,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "jumpatk",
+"v": 0.12
+}
+],
+"look": {
+"head": "cowl",
+"body": "shell",
+"arms": "glove",
+"legs": "wader",
+"cloak": "none",
+"cl": "green"
+},
+"region": "ashi",
+"source": "葦の沈み森・大蛙の淵",
+"text": "雨の前に鳴く皮。着た者は天気だけは外さなくなり、友を減らす。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "doro_mushi",
+"name": "泥虫の殻着",
+"weight": 7,
+"defense": {
+"slash": 0.239,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.145,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "poise",
+"v": 30
+},
+{
+"k": "run",
+"v": -0.06
+}
+],
+"look": {
+"head": "shell",
+"body": "shell",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "bone",
+"cl": "mud"
+},
+"region": "ashi",
+"source": "葦の沈み森・沼底の殻の山",
+"text": "虫が脱ぎ捨てた七枚目の殻。八枚目を見た者は、虫の方を見ていない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kasumi_ami",
+"name": "霞網の衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.069,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "parrytime",
+"v": 0.1
+}
+],
+"look": {
+"head": "hood",
+"body": "wrap",
+"arms": "bare",
+"legs": "wrap",
+"cloak": "net",
+"cl": "mist"
+},
+"region": "ashi",
+"source": "葦の沈み森・鳥の渡る水路",
+"text": "見えないほど細い網を重ねる。鳥は、掛かってからも飛んでいるつもりでいる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "funadaiku",
+"name": "舟大工の仕事着",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "break",
+"v": 0.1
+}
+],
+"look": {
+"head": "basket",
+"body": "apron",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "wood"
+},
+"region": "ashi",
+"source": "葦の沈み森・造りかけの舟",
+"text": "耳に挟む墨筆の跡が頬まで続く。棺の日と舟の日で、帯の結びを変えた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shizuku",
+"name": "淵の雫鱗",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "mana",
+"v": 8
+}
+],
+"look": {
+"head": "helm",
+"body": "scale",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "glass",
+"cl": "teal"
+},
+"region": "ashi",
+"source": "葦の沈み森・祀られた淵",
+"text": "水を固めた鱗。触れる指の方が、いつも先に濡れていると気づく。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "mushitori",
+"name": "虫除けの紗",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "resist",
+"v": 0.25
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "sleeve",
+"legs": "wader",
+"cloak": "long",
+"cl": "ash"
+},
+"region": "ashi",
+"source": "葦の沈み森・編み手の墓",
+"text": "目の細かさは、蚊より小さな何かを防ぐためのものだと編み手は言った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kakashi_s",
+"name": "案山子の着古し",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "nofoe",
+"v": 0.18
+},
+{
+"k": "def",
+"v": -0.1
+}
+],
+"look": {
+"head": "basket",
+"body": "wrap",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "flag",
+"cl": "mix"
+},
+"region": "ashi",
+"source": "葦の沈み森・刈り残した葦原",
+"text": "烏は騙せないが、人はよく騙される。腕を下ろすと必ず見つかる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hebi_gami",
+"name": "蛇守の革帯",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.154,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "spinatk",
+"v": 0.12
+}
+],
+"look": {
+"head": "mask",
+"body": "wrap",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "none",
+"cl": "scale"
+},
+"region": "ashi",
+"source": "葦の沈み森・祠の底の水",
+"text": "四十の革帯を重ねて巻く。解く順を間違えると、最後の一本が締まる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "miyamori",
+"name": "宮守の素襖",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "castspd",
+"v": 0.08
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "indigo"
+},
+"region": "ashi",
+"source": "葦の沈み森・注連の切れた森",
+"text": "背に大きく家の名が染めてある。名の持ち主は、皆もう下にいる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yanagi",
+"name": "柳守の寝衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.069,
+"bell": 0.069
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "manaregen",
+"v": 1,
+"if": "still"
+}
+],
+"look": {
+"head": "bald",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "leaf"
+},
+"region": "ashi",
+"source": "葦の沈み森・枝の垂れる井戸",
+"text": "枝が風も無く揺れる夜、井戸守はこれ一枚で外へ出る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suichuuka",
+"name": "水中花の礼服",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "spell",
+"v": 0.06,
+"if": "wet"
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "rose"
+},
+"region": "ashi",
+"source": "葦の沈み森・手鞠の沈む池",
+"text": "水に入れると花が開く。池の底では、毎晩だれかが着飾っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kawa_gari",
+"name": "川狩りの魚革",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "crit",
+"v": 0.08
+}
+],
+"look": {
+"head": "hood",
+"body": "cuir",
+"arms": "glove",
+"legs": "wader",
+"cloak": "short",
+"cl": "leather"
+},
+"region": "ashi",
+"source": "葦の沈み森・川漁師の小屋",
+"text": "獣の革でなく、魚の革を二十枚重ねた。雨の夜には、衣の方が川へ行きたがる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "eiji_yoroi",
+"name": "門番の胴",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.211,
+"pierce": 0.211,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "short",
+"mt": "brass",
+"cl": "red"
+},
+"region": "oto",
+"source": "段々の王都・外門の衛士",
+"text": "胸に門の紋。五つの門の者は五つの紋を持ち、六つ目の紋の胴が一領だけある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yubaban",
+"name": "弓場番の銀胴",
+"weight": 7,
+"defense": {
+"slash": 0.239,
+"blunt": 0.239,
+"pierce": 0.239,
+"tide": 0.145,
+"ember": 0.145,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "def",
+"v": 0.06,
+"if": "crowd"
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "long",
+"mt": "silver",
+"cl": "white"
+},
+"region": "oto",
+"source": "段々の王都・近衛の弓場",
+"text": "王の顔が映るまで磨く決まり。最後の日、映っていたのは背中だったという。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "gokuri",
+"name": "獄吏の頭巾",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.154,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "exec",
+"v": 0.05
+}
+],
+"look": {
+"head": "cage",
+"body": "cuir",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "none",
+"mt": "iron",
+"cl": "black"
+},
+"region": "oto",
+"source": "段々の王都・地下牢の台",
+"text": "目の穴が左右で高さが違う。名を呼ばれた時に振り向かないため、耳は縫ってある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shoki_s",
+"name": "書記の墨衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "manacost",
+"v": -0.08
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "glove",
+"legs": "skirt",
+"cloak": "long",
+"cl": "ink"
+},
+"region": "oto",
+"source": "段々の王都・焼けた書庫",
+"text": "袖の内に、清書しなかった文がびっしりと書いてある。すべて同じ人への詫びだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "odoriko_s",
+"name": "水上舞台の衣装",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.069
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "rollcost",
+"v": -0.18
+},
+{
+"k": "def",
+"v": -0.06
+}
+],
+"look": {
+"head": "veil",
+"body": "wrap",
+"arms": "bare",
+"legs": "skirt",
+"cloak": "long",
+"mt": "gold",
+"cl": "red"
+},
+"region": "oto",
+"source": "段々の王都・衣装部屋",
+"text": "鈴は百あり、鳴らさずに舞える者にだけ百一個目が渡された。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "gakushi",
+"name": "楽師の正装",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "beathit",
+"v": 0.08
+}
+],
+"look": {
+"head": "crown",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "short",
+"cl": "purple"
+},
+"region": "oto",
+"source": "段々の王都・楽師の控えの間",
+"text": "左胸に小さな音叉。止まった時は、隣の者がそれを鳴らして始めた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "isha",
+"name": "施療院の白衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "drinkheal",
+"v": 0.12
+}
+],
+"look": {
+"head": "mask",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "white"
+},
+"region": "oto",
+"source": "段々の王都・施療院の廊下",
+"text": "衣の裏の赤い糸は、救えなかった者の数だけ刺してある。裏の方がずっと重い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "koyomishi",
+"name": "暦師の星衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "spell",
+"v": 0.05
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "gold",
+"cl": "night"
+},
+"region": "oto",
+"source": "段々の王都・天文の間",
+"text": "星の位置は死ぬ日の空。暦師は自分の衣を仕立てる時だけ、目を閉じて針を刺した。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "gaisen",
+"name": "凱旋の張り子",
+"weight": 8,
+"defense": {
+"slash": 0.267,
+"blunt": 0.267,
+"pierce": 0.267,
+"tide": 0.162,
+"ember": 0.162,
+"frost": 0.162,
+"bell": 0.162
+},
+"poise": 31,
+"roll": 1.2,
+"noise": 0.92,
+"fx": [
+{
+"k": "headless",
+"v": 1
+},
+{
+"k": "rollcost",
+"v": 0.12
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "flag",
+"mt": "steel",
+"cl": "crimson"
+},
+"region": "oto",
+"source": "段々の王都・戦勝門の下",
+"text": "門をくぐるには一寸高すぎる兜。勝った日、着ていた者は初めて兜を脱いだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ishiku",
+"name": "石工の革前掛け",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.154,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "break",
+"v": 0.12
+}
+],
+"look": {
+"head": "basket",
+"body": "apron",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "stone"
+},
+"region": "oto",
+"source": "段々の王都・閉じた回廊",
+"text": "前掛けの石の粉は、鐘楼のどの段で付いたかまで仲間には分かる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kinpaku_s",
+"name": "金箔師の薄衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.069
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "gain",
+"v": 0.12
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "none",
+"mt": "gold",
+"cl": "gold"
+},
+"region": "oto",
+"source": "段々の王都・金箔師の窓",
+"text": "息で飛ぶ金を逃がさぬよう、袖口が三重に閉じる。金より軽い物は、他に一つしか扱わない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nise_ou",
+"name": "影武者の晴れ姿",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.093,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.154
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "decoydur",
+"v": 0.2
+}
+],
+"look": {
+"head": "crown",
+"body": "cuir",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "gold",
+"cl": "royal"
+},
+"region": "oto",
+"source": "段々の王都・二重の寝室",
+"text": "本物より上等に仕立ててある。影の方が王らしいと、皆が知っていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "oukan_y",
+"name": "王無しの正装",
+"weight": 8,
+"defense": {
+"slash": 0.267,
+"blunt": 0.267,
+"pierce": 0.162,
+"tide": 0.162,
+"ember": 0.162,
+"frost": 0.162,
+"bell": 0.267
+},
+"poise": 31,
+"roll": 1.2,
+"noise": 0.92,
+"fx": [
+{
+"k": "def",
+"v": 0.08
+}
+],
+"look": {
+"head": "crown",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "long",
+"mt": "gold",
+"cl": "black"
+},
+"region": "oto",
+"source": "段々の王都・空の玉座",
+"text": "座った跡の無い衣。背に、玉座の彫りと合う窪みが彫られている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "zange",
+"name": "懺悔者の鉄衣",
+"weight": 6,
+"defense": {
+"slash": 0.128,
+"blunt": 0.211,
+"pierce": 0.128,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.211
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "atk",
+"v": 0.12,
+"if": "hplow"
+}
+],
+"look": {
+"head": "cage",
+"body": "mail",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "none",
+"mt": "rust",
+"cl": "ash"
+},
+"region": "oto",
+"source": "段々の王都・懺悔の回廊",
+"text": "内向きの鋲が十二本。罪が軽くなるたびに一本抜くはずが、足されている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hakamori_s",
+"name": "墓守の外套",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"on": "kill",
+"ops": [
+{
+"o": "mana",
+"v": 6
+}
+]
+}
+],
+"look": {
+"head": "cowl",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"cl": "earth"
+},
+"region": "oto",
+"source": "段々の王都・墓守の小屋",
+"text": "裾の泥は層になっていて、いちばん下の層の土は、この国のものではない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kagami_shi",
+"name": "鏡職人の胸当て",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "reflect",
+"v": 0.15
+}
+],
+"look": {
+"head": "mask",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "glass",
+"cl": "silver"
+},
+"region": "oto",
+"source": "段々の王都・鏡の回廊",
+"text": "磨き残しが一つだけある。そこに映る者だけは、職人も見たくなかった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hiyokemi",
+"name": "火除けの刺子",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.154,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "emberres",
+"v": 0.5
+}
+],
+"look": {
+"head": "cowl",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "indigo"
+},
+"region": "oto",
+"source": "段々の王都・火の見櫓",
+"text": "刺子を水に漬けて火へ入る。裏には派手な絵があり、火が消えた時だけ裏返して帰る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shuujin",
+"name": "囚人の縞",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "stamregen",
+"v": 0.14
+},
+{
+"k": "def",
+"v": -0.12
+}
+],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "bare",
+"legs": "wrap",
+"cloak": "none",
+"cl": "stripe"
+},
+"region": "oto",
+"source": "段々の王都・水牢",
+"text": "縞の数は残りの年。最後の一本だけ、自分で描き足した跡がある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kengyou",
+"name": "盲目の調律師",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "seecharge",
+"v": 1
+}
+],
+"look": {
+"head": "mask",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "umber"
+},
+"region": "oto",
+"source": "段々の王都・調律師の耳骨",
+"text": "目の布に鈴が一つ。鳴れば壁、鳴らなければ人がいる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "douke",
+"name": "道化の縫い合わせ",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "alt",
+"v": 0.1
+}
+],
+"look": {
+"head": "crown",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "short",
+"cl": "motley"
+},
+"region": "oto",
+"source": "段々の王都・道化の墓",
+"text": "笑わせた回数だけ布を足す。最後の一枚は黒で、誰が笑ったのか分からない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yoroi_shi",
+"name": "鎧師の試し胴",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.211,
+"pierce": 0.128,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "metalguard",
+"v": 1
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "mixed",
+"cl": "grey"
+},
+"region": "oto",
+"source": "段々の王都・鎧師の床",
+"text": "左右も継ぎも違う。悪い所を全部集めたら、いちばん丈夫になった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "chouritsu",
+"name": "鐘守の寝衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "beatmax",
+"v": 1
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "none",
+"cl": "cream"
+},
+"region": "oto",
+"source": "段々の王都・鐘守の寝室",
+"text": "鐘守は一生、二刻より長く眠ったことがない。枕の側だけ布が新しい。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "maihime",
+"name": "舞台下の忘れ衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "dodge",
+"cd": 7,
+"ops": [
+{
+"o": "buff",
+"k": "speed",
+"v": 0.15,
+"dur": 3
+}
+]
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "bare",
+"legs": "skirt",
+"cloak": "long",
+"cl": "mist"
+},
+"region": "oto",
+"source": "段々の王都・水上舞台の下",
+"text": "裾は床に触れない。触れた跡が、天井の方に残っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tokage",
+"name": "密偵の革",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.126,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "backstab",
+"v": 0.15
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "short",
+"cl": "shade"
+},
+"region": "oto",
+"source": "段々の王都・密偵の墓",
+"text": "隠しの数は二十三、持ち主が数えたら二十二だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kabe_nuri",
+"name": "壁画師の仕事着",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "statusk",
+"v": 0.08
+}
+],
+"look": {
+"head": "basket",
+"body": "apron",
+"arms": "sleeve",
+"legs": "boot",
+"cloak": "none",
+"cl": "paint"
+},
+"region": "oto",
+"source": "段々の王都・剥がれた天井画",
+"text": "仰向けで描くので背の方が鮮やかだ。背を並べると、聖人の足もとの絵になる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "okurishi",
+"name": "送り手の法衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "spiritdmg",
+"v": 0.12
+}
+],
+"look": {
+"head": "cowl",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "silver",
+"cl": "violet"
+},
+"region": "oto",
+"source": "段々の王都・葬いの鐘楼",
+"text": "死者一人につき衿を一針詰める。最後の送り手の衿は、もう首が通らない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "taikoban",
+"name": "太鼓番の半纏",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.126,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"on": "combo4",
+"ops": [
+{
+"o": "buff",
+"k": "haste",
+"v": 0.08,
+"dur": 3
+}
+]
+}
+],
+"look": {
+"head": "bald",
+"body": "coat",
+"arms": "bare",
+"legs": "boot",
+"cloak": "short",
+"cl": "red"
+},
+"region": "oto",
+"source": "段々の王都・山車蔵",
+"text": "背の字は「待」。鳴らさない間の方が難しいと、太鼓番は知っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suirou",
+"name": "水牢番の胴長",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "rootres",
+"v": 0.4
+}
+],
+"look": {
+"head": "cage",
+"body": "cuir",
+"arms": "plate",
+"legs": "wader",
+"cloak": "none",
+"mt": "iron",
+"cl": "slate"
+},
+"region": "oto",
+"source": "段々の王都・水牢",
+"text": "鍵は持たない。首から下げた管で、息の数だけを数えていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "jikeiban",
+"name": "時計番の作業着",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "beatwin",
+"v": 0.02
+}
+],
+"look": {
+"head": "hood",
+"body": "apron",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"mt": "brass",
+"cl": "olive"
+},
+"region": "oto",
+"source": "段々の王都・大時計の裏",
+"text": "胸の懐中時計は、大時計と一刻ずれている。直さなかった理由は裏蓋に書いてある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tosho",
+"name": "書庫番の長衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "cast3",
+"ops": [
+{
+"o": "mana",
+"v": 8
+}
+]
+}
+],
+"look": {
+"head": "mask",
+"body": "robe",
+"arms": "glove",
+"legs": "skirt",
+"cloak": "long",
+"cl": "parchment"
+},
+"region": "oto",
+"source": "段々の王都・文書庫",
+"text": "声を出さぬよう口に栞を挟む。栞には、最後に読んだ行だけが写してある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kyuuji",
+"name": "給仕の黒服",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "drinkspd",
+"v": 0.12
+}
+],
+"look": {
+"head": "bald",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "black"
+},
+"region": "oto",
+"source": "段々の王都・宴の最後の席",
+"text": "銀の盆を持つ角度のまま、左の袖だけが曲がらない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ikarigumi",
+"name": "鋳工の厚革",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.182,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "ember",
+"v": 3
+}
+],
+"look": {
+"head": "mask",
+"body": "apron",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "char"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・鋳込み場",
+"text": "胸の丸い焦げは勲章、背の焦げは恥とされた。これには背にしか無い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ro_oya",
+"name": "炉の親方の胴着",
+"weight": 8,
+"defense": {
+"slash": 0.162,
+"blunt": 0.267,
+"pierce": 0.162,
+"tide": 0.162,
+"ember": 0.267,
+"frost": 0.162,
+"bell": 0.162
+},
+"poise": 31,
+"roll": 1.2,
+"noise": 0.92,
+"fx": [
+{
+"k": "poise",
+"v": 30
+},
+{
+"k": "stamregen",
+"v": -0.08
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "basalt",
+"cl": "ember"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・大竈の前",
+"text": "冷えることが無い。脱いだ日、親方は初めて寒いと言って、そのまま死んだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sunakaki",
+"name": "砂掻きの日除け",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [],
+"look": {
+"head": "veil",
+"body": "wrap",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "long",
+"cl": "sand"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・型場の砂箱",
+"text": "目の所だけが白い。鋳物の光は、見た時間だけ後から目を取り立てに来る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yakiinshi",
+"name": "焼き印師の装束",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.154,
+"frost": 0.093,
+"bell": 0.154
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "statusk",
+"v": 0.12
+}
+],
+"look": {
+"head": "mask",
+"body": "cuir",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"mt": "iron",
+"cl": "rust"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・焼き印の台",
+"text": "自分の印を自分の衣の裏に押してある。逃げた時に、誰の物か分かるように。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kurosuna",
+"name": "黒砂の外套",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [],
+"look": {
+"head": "cowl",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"cl": "black"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・砂丘の柱",
+"text": "払っても砂が落ちる。持ち主の歩いた所には、低い砂の壁が続いていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "garasu",
+"name": "硝子砂の衣",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"on": "hurt",
+"cd": 9,
+"ops": [
+{
+"o": "bolt",
+"n": 6,
+"sp": 3.14,
+"v": 10,
+"d": 0.25,
+"life": 0.5,
+"look": "salt"
+}
+]
+}
+],
+"look": {
+"head": "helm",
+"body": "scale",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "glass",
+"cl": "black"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・硝子の巣",
+"text": "割れるほど鋭くなる。最初の一着は、着せる側の指を三本落とした。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "himatsuri_s",
+"name": "鬼面の装束",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.154,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "atk",
+"v": 0.1,
+"if": "crowd"
+}
+],
+"look": {
+"head": "mask",
+"body": "robe",
+"arms": "bare",
+"legs": "boot",
+"cloak": "fur",
+"mt": "gold",
+"cl": "red"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・鬼面の蔵",
+"text": "面は着けた者の声を変える。家の者には、必ず声でばれた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kemuri",
+"name": "煙突掃除の煤着",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "nofoe",
+"v": 0.1
+}
+],
+"look": {
+"head": "hood",
+"body": "wrap",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "none",
+"cl": "soot"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・煙突の底",
+"text": "子どもの丈だが、よく伸びる。中で育ってしまった子のために。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yake_ato",
+"name": "焼け跡の外套",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "emberspread",
+"v": 1
+}
+],
+"look": {
+"head": "cowl",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "long",
+"cl": "ash"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・焼け野の畑",
+"text": "裾は今も端から少しずつ燃えている。三年かけて指一本ぶん短くなった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hikeshi",
+"name": "溶岩番の鉄衣",
+"weight": 8,
+"defense": {
+"slash": 0.267,
+"blunt": 0.267,
+"pierce": 0.162,
+"tide": 0.162,
+"ember": 0.267,
+"frost": 0.162,
+"bell": 0.162
+},
+"poise": 31,
+"roll": 1.2,
+"noise": 0.92,
+"fx": [
+{
+"k": "run",
+"v": -0.08
+},
+{
+"k": "emberres",
+"v": 0.8
+}
+],
+"look": {
+"head": "helm",
+"body": "mail",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "iron",
+"cl": "red"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・火口の縁",
+"text": "足の裏だけが四寸厚い。流れの上を十七歩まで歩けた者がいて、十八歩目は無かった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sumi_yaki",
+"name": "炭焼きの綿入れ",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "stamregen",
+"v": 0.1,
+"if": "still"
+}
+],
+"look": {
+"head": "basket",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "fur",
+"cl": "char"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・炭焼きの窯",
+"text": "山を下りない者の衣。袖に、下りようとした日の印が三つある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kajiya",
+"name": "鍛冶見習いの前掛け",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "break",
+"v": 0.08
+}
+],
+"look": {
+"head": "bald",
+"body": "apron",
+"arms": "bare",
+"legs": "boot",
+"cloak": "none",
+"cl": "brown"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・鍛冶見習いの寝台",
+"text": "槌の跡がすべて同じ所にある。見習いは、同じ失敗だけを上手にした。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tetsu_uo",
+"name": "鉄魚の鱗着",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.128,
+"pierce": 0.128,
+"tide": 0.211,
+"ember": 0.211,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "def",
+"v": 0.1,
+"if": "wet"
+}
+],
+"look": {
+"head": "fish",
+"body": "scale",
+"arms": "scale",
+"legs": "plate",
+"cloak": "none",
+"mt": "iron",
+"cl": "rust"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・熱い浅瀬",
+"text": "鉄を食う魚の鱗。磁石のように、北を向くと少しだけ軽くなる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hibachi",
+"name": "火守りの祭衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "auraember",
+"v": 2
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "brass",
+"cl": "orange"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・炉祭りの面",
+"text": "炉に礼をする時、必ず先に頭を下げるのは炉の方だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "haigara",
+"name": "灰配りの袈裟",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "kill",
+"ops": [
+{
+"o": "field",
+"r": 2,
+"dur": 3,
+"blind": 1,
+"look": "ash"
+}
+]
+}
+],
+"look": {
+"head": "cowl",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "long",
+"cl": "ash"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・灰配りの列",
+"text": "肩の袋には、まだ配り先の決まらない灰が一人ぶん入っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "happa",
+"name": "発破師の綿胴",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.182,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"on": "hurt",
+"cd": 10,
+"ops": [
+{
+"o": "burst",
+"r": 2.6,
+"d": 0.8,
+"push": 2,
+"look": "ember"
+}
+]
+}
+],
+"look": {
+"head": "helm",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "mustard"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・発破場の壁",
+"text": "綿は十二枚、指は七本。どちらも、減らさぬようにと親方が笑った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "roshin",
+"name": "炉帰りの衣",
+"weight": 6,
+"defense": {
+"slash": 0.128,
+"blunt": 0.128,
+"pierce": 0.128,
+"tide": 0.128,
+"ember": 0.211,
+"frost": 0.128,
+"bell": 0.211
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "emberwet",
+"v": 1
+}
+],
+"look": {
+"head": "bell",
+"body": "robe",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "long",
+"mt": "basalt",
+"cl": "ember"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・大炉の祝詞",
+"text": "炉に入って出てきた者の衣。火傷は無いが、影が薄くなったという。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ama",
+"name": "海女の磯着",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.069,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "deep",
+"v": 1
+}
+],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "bare",
+"legs": "wrap",
+"cloak": "none",
+"cl": "white"
+},
+"region": "sake",
+"source": "大裂け目・降り口の縄",
+"text": "額の布に星と格子の印。星は戻るため、格子は、見ている者を迷わせるため。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ama_osa",
+"name": "海女長の衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "deep",
+"v": 1
+},
+{
+"k": "mana",
+"v": 8
+}
+],
+"look": {
+"head": "crown",
+"body": "wrap",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "net",
+"mt": "pearl",
+"cl": "white"
+},
+"region": "sake",
+"source": "大裂け目・海女長の座",
+"text": "首の真珠は、上がれなかった者が最後に握っていた物だけを繋いである。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sensui",
+"name": "潜水鐘の甲",
+"weight": 9,
+"defense": {
+"slash": 0.18,
+"blunt": 0.296,
+"pierce": 0.296,
+"tide": 0.296,
+"ember": 0.18,
+"frost": 0.18,
+"bell": 0.18
+},
+"poise": 35,
+"roll": 1.25,
+"noise": 1.01,
+"fx": [
+{
+"k": "deep",
+"v": 1
+},
+{
+"k": "run",
+"v": -0.12
+},
+{
+"k": "poise",
+"v": 40
+}
+],
+"look": {
+"head": "bell",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "brass",
+"cl": "verd"
+},
+"region": "sake",
+"source": "大裂け目・潰れた潜水鐘",
+"text": "覗き窓に、内側から付いた手の跡。拭いても、翌朝には戻っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kujira_hone",
+"name": "鯨骨の胴",
+"weight": 7,
+"defense": {
+"slash": 0.239,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.145,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "poise",
+"v": 25
+}
+],
+"look": {
+"head": "skull",
+"body": "rib",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "bone",
+"cl": "ivory"
+},
+"region": "sake",
+"source": "大裂け目・鯨の胸の中",
+"text": "肋を二十四本、ばらさずに着る。夜、横になると、胸がゆっくり膨らむ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "fuka",
+"name": "鮫皮の装束",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "bleed",
+"v": 0.1
+}
+],
+"look": {
+"head": "fish",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "short",
+"cl": "slate"
+},
+"region": "sake",
+"source": "大裂け目・鮫の墓場",
+"text": "撫でる向きが決まっている。逆に撫でる者は、向きでなく手を直された。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ankou",
+"name": "底魚の提灯",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.111,
+"pierce": 0.111,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.182
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "light",
+"v": 1
+},
+{
+"k": "foenotice",
+"v": 0.05
+}
+],
+"look": {
+"head": "lantern",
+"body": "shell",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"mt": "glow",
+"cl": "abyss"
+},
+"region": "sake",
+"source": "大裂け目・底の暗がり",
+"text": "額の灯は持ち主の眠る間も点く。誰に見せているのかは、灯の方が知っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sango_y",
+"name": "珊瑚の胴",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.211,
+"pierce": 0.128,
+"tide": 0.211,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"on": "hurt",
+"cd": 8,
+"ops": [
+{
+"o": "heal",
+"v": 0.03
+}
+]
+}
+],
+"look": {
+"head": "crown",
+"body": "shell",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "coral",
+"cl": "pink"
+},
+"region": "sake",
+"source": "大裂け目・白い森",
+"text": "生きているので、傷を付けても塞がる。直した分だけ、着る者が痩せる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tako_s",
+"name": "墨染めの衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "dodge",
+"cd": 9,
+"ops": [
+{
+"o": "field",
+"r": 2.2,
+"dur": 3,
+"blind": 1,
+"look": "ink"
+}
+]
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "seaweed",
+"cl": "ink"
+},
+"region": "sake",
+"source": "大裂け目・墨壺を抱く骸",
+"text": "黒ではなく、見ている者の背後の色になる。だから、背後の無い所では透ける。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ken_mizu",
+"name": "沈んだ隊列の胴",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "crit",
+"v": 0.06
+}
+],
+"look": {
+"head": "helm",
+"body": "mail",
+"arms": "plate",
+"legs": "boot",
+"cloak": "none",
+"mt": "dark",
+"cl": "teal"
+},
+"region": "sake",
+"source": "大裂け目・王の軍が沈んだ場所",
+"text": "隊列を組んだまま立っている。中身は、皆それぞれ別の岸に着いた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kagami_nagi",
+"name": "凪の鏡着",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.128,
+"pierce": 0.211,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.211
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "reflect",
+"v": 0.2
+}
+],
+"look": {
+"head": "mask",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "mirror",
+"cl": "silver"
+},
+"region": "sake",
+"source": "大裂け目・凪の部屋",
+"text": "波の立たない水を着る。揺れて見えるのは、いつも見ている方だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ei_mant",
+"name": "鱏の外套",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.126,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "dash",
+"v": 0.1
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "wader",
+"cloak": "long",
+"cl": "sand"
+},
+"region": "sake",
+"source": "大裂け目・砂に埋もれた棘",
+"text": "裾が広く、泳ぐように遅れて付いてくる。尾の付け根だけは、縫わずに空けてある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shinkai",
+"name": "深みの喪装",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "spell",
+"v": 0.06
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "glove",
+"legs": "skirt",
+"cloak": "long",
+"cl": "abyss"
+},
+"region": "sake",
+"source": "大裂け目・光の届かぬ祭壇",
+"text": "底の弔いは色を着ない。上から見えないなら、着ていないのと同じだからだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kanisou",
+"name": "大蟹の甲",
+"weight": 8,
+"defense": {
+"slash": 0.267,
+"blunt": 0.267,
+"pierce": 0.162,
+"tide": 0.162,
+"ember": 0.162,
+"frost": 0.162,
+"bell": 0.162
+},
+"poise": 31,
+"roll": 1.2,
+"noise": 0.92,
+"fx": [
+{
+"k": "def",
+"v": 0.1,
+"if": "still"
+},
+{
+"k": "rollcost",
+"v": 0.1
+}
+],
+"look": {
+"head": "shell",
+"body": "shell",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "shell",
+"cl": "red"
+},
+"region": "sake",
+"source": "大裂け目・大蟹の殻の中",
+"text": "左の籠手だけが大きい。元の持ち主は、ずっと右を差し出していた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nami_no_miko",
+"name": "波寄せの八人衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "spell",
+"v": 0.08,
+"if": "high"
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "silver",
+"cl": "foam"
+},
+"region": "sake",
+"source": "大裂け目・八人の巫女",
+"text": "八着で一枚の波の絵になる。七着まで揃えた者は、八着目が自分の寸法だと気づく。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "fune_kuzure",
+"name": "沈船の釘衣",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "thorn",
+"v": 0.12
+}
+],
+"look": {
+"head": "bald",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"mt": "nail",
+"cl": "wood"
+},
+"region": "sake",
+"source": "大裂け目・船の墓場",
+"text": "船の釘を表へ向けて打った。抱き合えない衣だと、作った者は後から知った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "oubune",
+"name": "王の舟の衣",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.111,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.182
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "flipdef",
+"v": 0.1
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "long",
+"mt": "gold",
+"cl": "seafoam"
+},
+"region": "sake",
+"source": "大裂け目・王の舟の舳先",
+"text": "潮に浸した方が色が戻る。王の衣は、満ち潮の間だけ王の物だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shimo_hei",
+"name": "船団の防寒着",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.154,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.154,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [],
+"look": {
+"head": "cowl",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "fur",
+"cl": "navy"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・船団の兵",
+"text": "隣の者と背中を縫い合わせるための輪が付いている。朝、糸を切る役は一番若い者だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kantoku",
+"name": "艦長の外套",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.182,
+"bell": 0.182
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "poise",
+"v": 15
+}
+],
+"look": {
+"head": "crown",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"mt": "gold",
+"cl": "navy"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・旗艦の羅針盤台",
+"text": "勲章の代わりに、沈めなかった船の名を縫い込んである。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kori_yoroi",
+"name": "氷張りの胴",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.128,
+"pierce": 0.128,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.211,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "frost",
+"v": 3
+},
+{
+"k": "emberweak",
+"v": 0.2
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "ice",
+"cl": "pale"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・氷に閉じた船室",
+"text": "水を掛けて一晩外に立つ。鎧ができるか、像ができるかは、朝に分かる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "senjo",
+"name": "船縫いの綿衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "heal",
+"v": 1,
+"if": "still"
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "cream"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・帆の繕い場",
+"text": "糸は帆と同じ。破れたら帆を裂き、帆が破れたら衣を裂いた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hoshimi_s",
+"name": "星見の袖",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "spell",
+"v": 0.05
+},
+{
+"on": "cast3",
+"ops": [
+{
+"o": "bolt",
+"n": 2,
+"from": "sky",
+"sc": 1,
+"at": "aim",
+"v": 24,
+"d": 0.4,
+"look": "frost"
+}
+]
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "sleeve",
+"legs": "boot",
+"cloak": "long",
+"mt": "silver",
+"cl": "night"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・星見の甲板",
+"text": "裾に穴で星を開け、床に落ちる光で船の向きを測った。向きは三十年変わらない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kemono",
+"name": "橇引きの毛皮",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.126,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "run",
+"v": 0.06
+}
+],
+"look": {
+"head": "hood",
+"body": "wrap",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "fur",
+"cl": "grey"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・橇を引く獣の首",
+"text": "死んだ獣の皮を着ると、残りの獣が付いてきた。鞭は要らなくなった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yuki_onna",
+"name": "雪婚の白衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.069,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "frost",
+"v": 3
+},
+{
+"k": "hp",
+"v": -0.05
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "bare",
+"legs": "skirt",
+"cloak": "long",
+"cl": "snow"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・雪洞の跡",
+"text": "雪の中で待つ間に縫い上げる。遅れて来た者は、溶けるまで隣に座った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hyouheki",
+"name": "氷壁登りの装具",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.126,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "fallsafe",
+"v": 1
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "rope",
+"cl": "orange"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・氷壁の楔",
+"text": "腰の綱は切り口が斜めだ。急いだ切り口ではない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kokan",
+"name": "砲術長の鉄胸",
+"weight": 7,
+"defense": {
+"slash": 0.145,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.239,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "jumpatk",
+"v": 0.08
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "boot",
+"cloak": "none",
+"mt": "iron",
+"cl": "powder"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・旗艦の砲列",
+"text": "左の耳当てが無い。命じる声より、命じられる声の方が小さかったからだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "minato",
+"name": "流氷渡りの鋲靴",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.111,
+"pierce": 0.111,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.182,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "dash",
+"v": 0.12
+}
+],
+"look": {
+"head": "helm",
+"body": "mail",
+"arms": "glove",
+"legs": "plate",
+"cloak": "none",
+"mt": "steel",
+"cl": "blue"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・押し潰された桟橋",
+"text": "靴底の鋲が九十本。氷の上を九十歩で渡れなかった者は、九十一本目を欲しがった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kuma",
+"name": "白熊の頭衣",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.182,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "killstack",
+"v": 0.02
+}
+],
+"look": {
+"head": "beast",
+"body": "wrap",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "fur",
+"cl": "snow"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・氷原の穴",
+"text": "頭は兜の上に載せる。目は抜かずに残し、後ろを見張らせた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suihei",
+"name": "甲板水夫の縞",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "rollcost",
+"v": -0.08
+}
+],
+"look": {
+"head": "bald",
+"body": "coat",
+"arms": "bare",
+"legs": "boot",
+"cloak": "none",
+"cl": "stripe"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・寝棚の下",
+"text": "縞は二十一本、落ちた者を引き上げる時の目印だった。引き上げてから数え直した。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kurai",
+"name": "灯の消えた船の衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "atk",
+"v": 0.1,
+"if": "afterdodge"
+}
+],
+"look": {
+"head": "cowl",
+"body": "robe",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "long",
+"cl": "dark"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・帰らぬ船",
+"text": "順に灯が消えた船の、最後の一隻の物。懐に、まだ温かい芯が入っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "toketa",
+"name": "雪解けの晴れ着",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.111,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.182,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "flipdef",
+"v": 0.1
+}
+],
+"look": {
+"head": "helm",
+"body": "scale",
+"arms": "plate",
+"legs": "boot",
+"cloak": "flag",
+"mt": "steel",
+"cl": "spring"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・雪解けの小川",
+"text": "春を見た者が一人だけいた。胴の内に、緑の物が一枚挟んである。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ryuuhei",
+"name": "流刑人の軽装",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "stamcost",
+"v": -0.04
+}
+],
+"look": {
+"head": "hood",
+"body": "wrap",
+"arms": "glove",
+"legs": "boot",
+"cloak": "short",
+"cl": "dust"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・氷原の杭",
+"text": "背の番号は四桁。流刑地には三桁しか人がいなかった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "karite",
+"name": "刈り手の長衣",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "exec",
+"v": 0.06
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "long",
+"cl": "black"
+},
+"region": "ashi",
+"source": "葦の沈み森・刈り場の端",
+"text": "鎌を研ぐ音に似た衣擦れがする。刈り手は死神と呼ばれるのを、迷惑がっていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hane",
+"name": "海燕の軽衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "jumpatk",
+"v": 0.06
+},
+{
+"k": "fallsafe",
+"v": 1
+}
+],
+"look": {
+"head": "mask",
+"body": "wrap",
+"arms": "glove",
+"legs": "boot",
+"cloak": "feather",
+"cl": "steel"
+},
+"region": "shio",
+"source": "白塩の原・燕の岩棚",
+"text": "嵐の前にだけ風が通る縫い方。晴れの日は、息が詰まるほど重い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tsurushi",
+"name": "吊り鐘被り",
+"weight": 8,
+"defense": {
+"slash": 0.162,
+"blunt": 0.267,
+"pierce": 0.162,
+"tide": 0.162,
+"ember": 0.162,
+"frost": 0.162,
+"bell": 0.267
+},
+"poise": 31,
+"roll": 1.2,
+"noise": 0.92,
+"fx": [
+{
+"k": "bellring",
+"v": 0.2
+},
+{
+"k": "run",
+"v": -0.08
+}
+],
+"look": {
+"head": "bell",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "bronze",
+"cl": "green"
+},
+"region": "oto",
+"source": "段々の王都・落ちた中鐘",
+"text": "被った者は、一打ごとに自分の年を一つ忘れる。外した時、赤子のように泣いたという。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "haiyuu",
+"name": "仮面座の衣装",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "decoydur",
+"v": 0.4
+}
+],
+"look": {
+"head": "mask",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "crimson"
+},
+"region": "oto",
+"source": "段々の王都・舞台の奥の壁",
+"text": "一人で七役を演じた。七枚の面のうち、素顔に近い物が一枚もない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "orihime",
+"name": "織り姫の余り布",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.069
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "spiritdur",
+"v": 0.15
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "net",
+"cl": "rainbow"
+},
+"region": "ashi",
+"source": "葦の沈み森・織り姫の廃屋",
+"text": "織りかけを着た。糸の先は、まだどこかの機に繋がっている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tetsuzukin",
+"name": "鉄頭巾の聴き手",
+"weight": 6,
+"defense": {
+"slash": 0.128,
+"blunt": 0.211,
+"pierce": 0.128,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.211
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "atk",
+"v": -0.06
+},
+{
+"k": "def",
+"v": 0.1
+}
+],
+"look": {
+"head": "cage",
+"body": "robe",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "none",
+"mt": "iron",
+"cl": "grey"
+},
+"region": "oto",
+"source": "段々の王都・封じられた礼拝堂",
+"text": "鍵穴は後頭部にある。鍵は、向かい合った聴き手が互いに持つ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "harikoji",
+"name": "針鼠の衣",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "thorn",
+"v": 0.2
+}
+],
+"look": {
+"head": "helm",
+"body": "coat",
+"arms": "plate",
+"legs": "boot",
+"cloak": "none",
+"mt": "needle",
+"cl": "brown"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・からくり屋",
+"text": "針は四百八十本。着せ替え人形のために作ったと、からくり屋は最後まで言い張った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "funazoko",
+"name": "船底洗いの褌",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "wetwalk",
+"v": 1
+},
+{
+"k": "def",
+"v": -0.15
+},
+{
+"k": "stamregen",
+"v": 0.12
+}
+],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "bare",
+"legs": "bare",
+"cloak": "none",
+"cl": "bone"
+},
+"region": "shima",
+"source": "漂着の島・桟橋の下",
+"text": "貝を落とす間、背中だけを波が見ている。恥ずかしがる者は、浜では一人もいなかった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hyouhon",
+"name": "標本師の硝子衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "resist",
+"v": 0.3
+}
+],
+"look": {
+"head": "mask",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"mt": "glass",
+"cl": "clear"
+},
+"region": "sake",
+"source": "大裂け目・瓶詰めの棚",
+"text": "標本師は最後に自分を瓶に入れた。蓋を閉めた者の名は、札に無い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaza_ana",
+"name": "風穴守の帆衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "jumpatk",
+"v": 0.1
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "long",
+"cl": "sail"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・風穴の口",
+"text": "風で膨らみ、低く飛べる。戻る風の日を待てなかった者の帆が、谷に掛かっている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "genma",
+"name": "幻燈師の夜会服",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "decoydur",
+"v": 0.3
+},
+{
+"k": "light",
+"v": 1
+}
+],
+"look": {
+"head": "crown",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"cl": "lamp"
+},
+"region": "oto",
+"source": "段々の王都・幻燈の間",
+"text": "胸の灯で、壁に昔の客を映す。客は年々、こちらを見る時間が長くなった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shuto",
+"name": "酒盗人の樽着",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.154,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.154,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "drinkheal",
+"v": 0.1
+},
+{
+"k": "run",
+"v": -0.04
+}
+],
+"look": {
+"head": "basket",
+"body": "shell",
+"arms": "bare",
+"legs": "boot",
+"cloak": "none",
+"mt": "hoop",
+"cl": "wood"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・酒蔵の焼け跡",
+"text": "底を抜いた樽を着る。火事の夜、これを着ていた者だけが助かり、皆に理由を訊かれた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nemuri",
+"name": "眠り番の寝袋",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "restlong",
+"v": 1
+}
+],
+"look": {
+"head": "hood",
+"body": "shell",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "none",
+"cl": "quilt"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・寝棚の下",
+"text": "起きている者の代わりに眠る役がいた。夢の報告は、日誌の一番上に書かれた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kanetsugi",
+"name": "鐘継ぎの胴",
+"weight": 7,
+"defense": {
+"slash": 0.239,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.239,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "break",
+"v": 0.1
+},
+{
+"k": "metalguard",
+"v": 1
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "weld",
+"cl": "grey"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・不良鐘の山",
+"text": "鳴らない鐘を切って継いだ。歩くと、どの鐘にも無い音が鳴る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hashi_ban",
+"name": "橋番の鎖着",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.128,
+"pierce": 0.211,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "pushup",
+"v": 0.3
+}
+],
+"look": {
+"head": "helm",
+"body": "mail",
+"arms": "plate",
+"legs": "boot",
+"cloak": "short",
+"mt": "steel",
+"cl": "green"
+},
+"region": "oto",
+"source": "段々の王都・涸れた運河の橋",
+"text": "渡し銭を入れる穴が籠手に空いている。中に一枚、受け取らなかった銭がある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "umigame",
+"name": "老亀の背負い甲",
+"weight": 7,
+"defense": {
+"slash": 0.145,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.239,
+"ember": 0.145,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "backguard",
+"v": 0.4
+},
+{
+"k": "run",
+"v": -0.1
+}
+],
+"look": {
+"head": "bald",
+"body": "shell",
+"arms": "wrap",
+"legs": "wader",
+"cloak": "none",
+"mt": "turtle",
+"cl": "olive"
+},
+"region": "ashi",
+"source": "葦の沈み森・苔むした甲羅",
+"text": "背からの傷を防ぐ。亀は一度も振り返らなかったので、甲の裏を知らない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shirasagi",
+"name": "白鷺の舞装束",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "perfectstam",
+"v": 0.1
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "boot",
+"cloak": "feather",
+"cl": "white"
+},
+"region": "ashi",
+"source": "葦の沈み森・鷺の立つ浅瀬",
+"text": "半日立ち、一度だけ動く舞。見物は寝てしまい、誰もその一度を見ていない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kurogo",
+"name": "黒子の衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "nofoe",
+"v": 0.15
+},
+{
+"on": "dodge",
+"cd": 10,
+"ops": [
+{
+"o": "decoy",
+"dur": 2
+}
+]
+}
+],
+"look": {
+"head": "veil",
+"body": "wrap",
+"arms": "glove",
+"legs": "wrap",
+"cloak": "none",
+"cl": "black"
+},
+"region": "oto",
+"source": "段々の王都・舞台の奥",
+"text": "見えない約束の衣。約束を知らない敵には、もちろん見える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hebikawa",
+"name": "双首蛇の対衣",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.154,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "alt",
+"v": 0.12
+}
+],
+"look": {
+"head": "mask",
+"body": "scale",
+"arms": "scale",
+"legs": "boot",
+"cloak": "none",
+"mt": "snake",
+"cl": "jade"
+},
+"region": "ashi",
+"source": "葦の沈み森・祠の底の水",
+"text": "左右で脱いだ年が違う皮。先に脱いだ方が、少しだけ相手を恨んでいる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "mino_mushi",
+"name": "蓑虫の塚衣",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "def",
+"v": 0.15,
+"if": "still"
+}
+],
+"look": {
+"head": "cowl",
+"body": "shell",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "none",
+"mt": "twig",
+"cl": "twig"
+},
+"region": "ashi",
+"source": "葦の沈み森・風に耐えた木",
+"text": "小枝を一本ずつ糸で留める。春に出てくるつもりで、扉は作らなかった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "honekazari",
+"name": "骨飾りの衣",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.126,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "killstack",
+"v": 0.02
+}
+],
+"look": {
+"head": "skull",
+"body": "wrap",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "short",
+"mt": "bone",
+"cl": "red"
+},
+"region": "sake",
+"source": "大裂け目・肋骨の橋",
+"text": "見送った相手の骨を一つだけ貰う。くれなかった相手の分は、自分のを使った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "fukai",
+"name": "瘤縫いの衣",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.182,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.182
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "mana",
+"v": 12
+},
+{
+"k": "run",
+"v": -0.04
+}
+],
+"look": {
+"head": "cowl",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "seaweed",
+"ex": "barn",
+"cl": "slime"
+},
+"region": "sake",
+"source": "大裂け目・手形だらけの壁",
+"text": "瘤の一つずつに小さな祈りが封じてある。潰すと、知らない言葉で礼を言う。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shiryaku",
+"name": "私掠船の上着",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.093,
+"ember": 0.154,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "gain",
+"v": 0.1
+},
+{
+"k": "swapbuff",
+"v": 0.1
+}
+],
+"look": {
+"head": "crown",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"mt": "gold",
+"cl": "plum"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・捕らえた船の船長室",
+"text": "左右の袖の釦が違う。片方は奪った物、片方は、奪い返された時の残り。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kourou",
+"name": "香炉持ちの緋衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "drink",
+"ops": [
+{
+"o": "field",
+"r": 2.5,
+"dur": 4,
+"heal": 0.01,
+"look": "mist"
+}
+]
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "brass",
+"cl": "scarlet"
+},
+"region": "oto",
+"source": "段々の王都・大聖堂の天井",
+"text": "香の匂いは七年抜けない。香炉持ちは、猫にだけは必ず見つかった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kobiki",
+"name": "木挽きの胴巻き",
+"weight": 3,
+"defense": {
+"slash": 0.126,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "spinatk",
+"v": 0.08
+}
+],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "bark"
+},
+"region": "ashi",
+"source": "葦の沈み森・倒れた木の根",
+"text": "鋸屑が縫い目に詰まっている。同じ木の屑だけで、一生着られた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "gensoku",
+"name": "舷側守の板胴",
+"weight": 7,
+"defense": {
+"slash": 0.239,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.145,
+"frost": 0.239,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "def",
+"v": 0.12,
+"if": "crowd"
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "plank",
+"cl": "hull"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・舷側",
+"text": "船の外板をそのまま着た。穴が空いたら、まず自分で塞ぐ癖が抜けない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kakurega",
+"name": "洞住みの岩衣",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.211,
+"pierce": 0.128,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "poise",
+"v": 20
+}
+],
+"look": {
+"head": "hood",
+"body": "shell",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "none",
+"mt": "rock",
+"cl": "moss"
+},
+"region": "shima",
+"source": "漂着の島・逃げ込んだ洞",
+"text": "苔が左にしか生えない。三年、同じ向きで隠れていた者の衣だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "mokutou",
+"name": "黙祷の下衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.069
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "castspd",
+"v": 0.06
+}
+],
+"look": {
+"head": "bald",
+"body": "robe",
+"arms": "bare",
+"legs": "skirt",
+"cloak": "none",
+"cl": "saffron"
+},
+"region": "oto",
+"source": "段々の王都・黙祷の間",
+"text": "膝の布だけ替えがある。祈りの長さは、膝が覚えている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hoko",
+"name": "行列の矛持ち",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.128,
+"pierce": 0.211,
+"tide": 0.128,
+"ember": 0.128,
+"frost": 0.128,
+"bell": 0.211
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "reach",
+"v": 0.03
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "skirt",
+"cloak": "flag",
+"mt": "gold",
+"cl": "blue"
+},
+"region": "oto",
+"source": "段々の王都・葬列の石畳",
+"text": "行列の順番が背に書いてある。一番の者がいつも、最後に帰った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ryoushuu",
+"name": "狩小屋の主の装束",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "markfoe",
+"v": 1
+}
+],
+"look": {
+"head": "crown",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "fur",
+"cl": "forest"
+},
+"region": "ashi",
+"source": "葦の沈み森・領主の狩小屋",
+"text": "獲物の名を先に帳面へ書いてから出る。最後の頁は人の名だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tegami",
+"name": "手紙運びの防水着",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "run",
+"v": 0.08
+},
+{
+"k": "def",
+"v": -0.04
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "short",
+"cl": "wax"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・橇の道",
+"text": "手紙は濡らさず、人は濡れてよい。裏地には宛先不明の物だけが溜まる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "fukigarasu",
+"name": "硝子吹きの籠手",
+"weight": 5,
+"defense": {
+"slash": 0.111,
+"blunt": 0.111,
+"pierce": 0.182,
+"tide": 0.111,
+"ember": 0.182,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "ember",
+"v": 2
+}
+],
+"look": {
+"head": "mask",
+"body": "apron",
+"arms": "plate",
+"legs": "boot",
+"cloak": "none",
+"mt": "glass",
+"cl": "smoke"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・硝子の砂丘",
+"text": "吹く息の長さで身分が決まる。親方の胸当てだけ、紐が一つ多く緩めてある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nobushi",
+"name": "葦原の座り番",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "back",
+"ops": [
+{
+"o": "buff",
+"k": "veil",
+"v": 1,
+"dur": 1.2
+}
+]
+}
+],
+"look": {
+"head": "basket",
+"body": "wrap",
+"arms": "wrap",
+"legs": "wader",
+"cloak": "seaweed",
+"cl": "reed"
+},
+"region": "ashi",
+"source": "葦の沈み森・葦の束の中",
+"text": "座り続けて根が生えた者がいる。衣の裾から、本当に芽が出ている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "juunin",
+"name": "十人隊の寄せ胴",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.182,
+"pierce": 0.182,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "spiritdmg",
+"v": 0.08
+},
+{
+"k": "def",
+"v": 0.05,
+"if": "crowd"
+}
+],
+"look": {
+"head": "helm",
+"body": "mail",
+"arms": "plate",
+"legs": "boot",
+"cloak": "short",
+"mt": "mixed",
+"cl": "ten"
+},
+"region": "oto",
+"source": "段々の王都・十人の墓",
+"text": "十人で一領を直しながら使った。今は、一人で十人ぶんの名を着ている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tenkai",
+"name": "天蓋の青布",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.093,
+"bell": 0.154
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "castguard",
+"v": 1
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "gold",
+"cl": "sky"
+},
+"region": "oto",
+"source": "段々の王都・崩れた丸屋根",
+"text": "空の色を写した布。屋根が落ちてから、色が合わないと気づかれた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "gensui",
+"name": "元帥の飾り胴",
+"weight": 9,
+"defense": {
+"slash": 0.296,
+"blunt": 0.296,
+"pierce": 0.296,
+"tide": 0.18,
+"ember": 0.18,
+"frost": 0.18,
+"bell": 0.296
+},
+"poise": 35,
+"roll": 1.25,
+"noise": 1.01,
+"fx": [
+{
+"k": "poise",
+"v": 35
+},
+{
+"k": "rollcost",
+"v": 0.15
+},
+{
+"k": "def",
+"v": 0.05
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "long",
+"mt": "gold",
+"cl": "white"
+},
+"region": "oto",
+"source": "段々の王都・作戦の間",
+"text": "一度も戦場に出なかった鎧。最も重い理由は、降りた命令の数だと言われた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kuroneko",
+"name": "鐘楼猫の外套",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "fallsafe",
+"v": 1
+},
+{
+"k": "nofoe",
+"v": 0.08
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"cl": "black"
+},
+"region": "oto",
+"source": "段々の王都・鐘楼の軒下",
+"text": "鐘楼に住む者は皆、猫のように落ちる。落ちなかった者は、最初から住まない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nuigurumi",
+"name": "泣き人形の布衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "hurt",
+"cd": 12,
+"ops": [
+{
+"o": "decoy",
+"dur": 4
+}
+]
+}
+],
+"look": {
+"head": "mask",
+"body": "shell",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "none",
+"mt": "button",
+"cl": "patch"
+},
+"region": "oto",
+"source": "段々の王都・孤児院の屋根裏",
+"text": "綿の代わりに手紙が詰まる。どれも、迎えに行く、で終わっている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kakera",
+"name": "千片の寄木胴",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.182,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.111
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "def",
+"v": 0.02
+}
+],
+"look": {
+"head": "helm",
+"body": "scale",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "wood",
+"cl": "marquetry"
+},
+"region": "ashi",
+"source": "葦の沈み森・職人の村",
+"text": "一片ごとに違う木で、鳴る音が違う。歩けば、村の一日の歌になる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "oni_gawara",
+"name": "鬼瓦の面胴",
+"weight": 7,
+"defense": {
+"slash": 0.145,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.239,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "foefear",
+"v": 0.1
+}
+],
+"look": {
+"head": "mask",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "tile",
+"cl": "kiln"
+},
+"region": "oto",
+"source": "段々の王都・崩れた屋根の上",
+"text": "屋根で百年、雨を睨んだ瓦を使う。睨む相手がいないと、少し間が抜けて見える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suiren",
+"name": "睡蓮の浮き衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.069,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "nodrown",
+"v": 1
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "bare",
+"legs": "skirt",
+"cloak": "none",
+"cl": "lotus"
+},
+"region": "ashi",
+"source": "葦の沈み森・蓮の葉の庵",
+"text": "昼は開き、夜は閉じる。着たまま寝ると、朝まで出られない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sasori",
+"name": "黒砂の虫殻",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.128,
+"pierce": 0.211,
+"tide": 0.128,
+"ember": 0.211,
+"frost": 0.128,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "crit",
+"v": 0.1
+},
+{
+"k": "emberres",
+"v": 0.3
+}
+],
+"look": {
+"head": "shell",
+"body": "shell",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "chitin",
+"cl": "jet"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・黒砂の巣穴",
+"text": "節は十一。数えている間は刺さないと、虫取りは子に教えた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "aranami",
+"name": "荒磯行者の衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.126,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "heal",
+"v": 1,
+"if": "wet"
+}
+],
+"look": {
+"head": "bald",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "none",
+"cl": "brine"
+},
+"region": "shima",
+"source": "漂着の島・西の崖道の祠",
+"text": "波に打たれて座る行。波の方が先に数を間違えると、行者は笑った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "umineko_y",
+"name": "海猫の産着",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.042,
+"frost": 0.069,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "foenotice",
+"v": -0.05
+},
+{
+"k": "hp",
+"v": -0.04
+}
+],
+"look": {
+"head": "veil",
+"body": "wrap",
+"arms": "bare",
+"legs": "wrap",
+"cloak": "feather",
+"cl": "down"
+},
+"region": "shima",
+"source": "漂着の島・海猫の集まる岩",
+"text": "人の子に着せた羽の産着。海猫は、数が合わなくても数え直さない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ishidatami",
+"name": "敷石の胸当て",
+"weight": 7,
+"defense": {
+"slash": 0.145,
+"blunt": 0.239,
+"pierce": 0.145,
+"tide": 0.145,
+"ember": 0.145,
+"frost": 0.145,
+"bell": 0.145
+},
+"poise": 28,
+"roll": 1.15,
+"noise": 0.83,
+"fx": [
+{
+"k": "frontguard",
+"v": 0.1
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"mt": "stone",
+"cl": "pave"
+},
+"region": "oto",
+"source": "段々の王都・崩れた参道",
+"text": "千人が踏んだ石を胸に着る。踏まれた跡が、心臓の所だけ深い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "fune_hata",
+"name": "旗手の晴れ着",
+"weight": 5,
+"defense": {
+"slash": 0.182,
+"blunt": 0.111,
+"pierce": 0.111,
+"tide": 0.111,
+"ember": 0.111,
+"frost": 0.111,
+"bell": 0.182
+},
+"poise": 21,
+"roll": 1.05,
+"noise": 0.65,
+"fx": [
+{
+"k": "share",
+"v": 0.15
+},
+{
+"k": "foenotice",
+"v": 0.05
+}
+],
+"look": {
+"head": "helm",
+"body": "cuir",
+"arms": "plate",
+"legs": "boot",
+"cloak": "flag",
+"mt": "silver",
+"cl": "azure"
+},
+"region": "sake",
+"source": "大裂け目・旗の立つ潮目",
+"text": "旗を倒した者は斬られ、支えた者も斬られた。旗だけが、隊の名を覚えている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hanabishi",
+"name": "花火師の焦げ衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.097,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "charge",
+"ops": [
+{
+"o": "bolt",
+"n": 6,
+"sp": 3.1,
+"v": 6,
+"up": 5,
+"g": 10,
+"d": 0.2,
+"look": "bell"
+}
+]
+}
+],
+"look": {
+"head": "hood",
+"body": "apron",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"cl": "spark"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・祭りの焼け跡",
+"text": "胸の隠しに、火を点けなかった一発。誰の年のためか、書き忘れたままだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kasa_kaburi",
+"name": "傘被りの旅装",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "arroward",
+"v": 0.2
+}
+],
+"look": {
+"head": "basket",
+"body": "robe",
+"arms": "sleeve",
+"legs": "boot",
+"cloak": "long",
+"cl": "rain"
+},
+"region": "ashi",
+"source": "葦の沈み森・船寄せの柱",
+"text": "傘の骨は四十八。破れた所から、一本ずつ旅先の雨が漏れる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "amefurashi",
+"name": "雨呼びの羽衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"on": "cast3",
+"ops": [
+{
+"o": "tide",
+"dur": 4
+}
+]
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "bare",
+"legs": "skirt",
+"cloak": "long",
+"mt": "glass",
+"cl": "violet"
+},
+"region": "shio",
+"source": "白塩の原・割れた雨壺",
+"text": "塩の民が雨乞いを頼むのは、敵の国へ降らせる時だけだった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nokori_bi",
+"name": "種火持ちの胴衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.126,
+"bell": 0.076
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "light",
+"v": 1
+},
+{
+"k": "frostres",
+"v": 0.3
+}
+],
+"look": {
+"head": "cowl",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "none",
+"mt": "lamp",
+"cl": "coal"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・夜番の腰",
+"text": "胸に火種を抱く。眠ると火が潰れるので、この衣の者は皆、横向きに死んだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sougen",
+"name": "師弟の道着",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.097,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "alt",
+"v": 0.08
+},
+{
+"k": "stamcost",
+"v": -0.05
+}
+],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "none",
+"cl": "halfhalf"
+},
+"region": "oto",
+"source": "段々の王都・看板の無い道場",
+"text": "右半分は弟子、左半分は師の縫い目。帯だけは、どちらも縫っていない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "gyokuza",
+"name": "玉座番の石衣",
+"weight": 9,
+"defense": {
+"slash": 0.296,
+"blunt": 0.296,
+"pierce": 0.18,
+"tide": 0.18,
+"ember": 0.18,
+"frost": 0.18,
+"bell": 0.296
+},
+"poise": 35,
+"roll": 1.25,
+"noise": 1.01,
+"fx": [
+{
+"k": "def",
+"v": 0.18,
+"if": "still"
+},
+{
+"k": "run",
+"v": -0.1
+}
+],
+"look": {
+"head": "crown",
+"body": "cuir",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "marble",
+"cl": "white"
+},
+"region": "oto",
+"source": "段々の王都・空の玉座の背",
+"text": "守る王がいないことに、番は気づいている。気づいていないふりが、いちばん重い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "funayurei",
+"name": "柄杓乞いの濡れ衣",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "atk",
+"v": 0.08,
+"if": "wet"
+},
+{
+"k": "emberweak",
+"v": 0.1
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "seaweed",
+"cl": "drown"
+},
+"region": "sake",
+"source": "大裂け目・船の墓場",
+"text": "柄杓を一つ、いつも差し出している。底を抜いた柄杓を返すのが礼儀だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kage_tsuna",
+"name": "綱渡りの胸当て",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.097,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "rollcost",
+"v": -0.1
+},
+{
+"k": "fallsafe",
+"v": 1
+}
+],
+"look": {
+"head": "crown",
+"body": "wrap",
+"arms": "bare",
+"legs": "boot",
+"cloak": "none",
+"cl": "circus"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・曲芸の天幕",
+"text": "落ちた回数は零、渡り切った回数も零と、天幕の看板に書いてある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "mori_ko",
+"name": "森の子の葉衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.069,
+"ember": 0.042,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "heal",
+"v": 1,
+"if": "still"
+},
+{
+"k": "def",
+"v": -0.08
+}
+],
+"look": {
+"head": "crown",
+"body": "wrap",
+"arms": "bare",
+"legs": "bare",
+"cloak": "seaweed",
+"cl": "fern"
+},
+"region": "ashi",
+"source": "葦の沈み森・木のうろ",
+"text": "森で育った子に、森が着せた。脱いで村へ帰った日、葉は一斉に枯れた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kanshi",
+"name": "見張り台の重衣",
+"weight": 4,
+"defense": {
+"slash": 0.093,
+"blunt": 0.093,
+"pierce": 0.154,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.154,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "farstart",
+"v": 0.1
+}
+],
+"look": {
+"head": "hood",
+"body": "coat",
+"arms": "glove",
+"legs": "boot",
+"cloak": "long",
+"cl": "khaki"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・見張り台の雪の中",
+"text": "九年ぶんの日誌は、異常なし、と三千回。最後の一行だけ、字が違う。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yakusoku",
+"name": "約束の片袖",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "share",
+"v": 0.2
+},
+{
+"k": "alt",
+"v": 0.05
+}
+],
+"look": {
+"head": "bald",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "short",
+"cl": "couple"
+},
+"region": "shio",
+"source": "白塩の原・婚礼の塩柱",
+"text": "片袖しか無い対の衣。二人で並ぶと、ようやく一着になる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nadare",
+"name": "雪崩避けの箱着",
+"weight": 8,
+"defense": {
+"slash": 0.162,
+"blunt": 0.267,
+"pierce": 0.162,
+"tide": 0.162,
+"ember": 0.162,
+"frost": 0.267,
+"bell": 0.162
+},
+"poise": 31,
+"roll": 1.2,
+"noise": 0.92,
+"fx": [
+{
+"k": "def",
+"v": 0.12,
+"if": "hplow"
+},
+{
+"k": "run",
+"v": -0.08
+}
+],
+"look": {
+"head": "helm",
+"body": "shell",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "plank",
+"cl": "snow"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・押し流された村",
+"text": "中に三日ぶんの干し肉と笛が一つ。笛は、掘る側が聞くまで吹く。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "akari",
+"name": "誘蛾灯の番着",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.126,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "foenotice",
+"v": 0.2
+},
+{
+"k": "def",
+"v": 0.08
+}
+],
+"look": {
+"head": "lantern",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "glow",
+"cl": "amber"
+},
+"region": "ashi",
+"source": "葦の沈み森・水辺の籠",
+"text": "敵を引き寄せる灯を頭に掲げる。寄ってくる物の全部が、敵とは限らなかった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kiri_hito",
+"name": "霧編みの衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.069,
+"ember": 0.042,
+"frost": 0.069,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"on": "dodge",
+"cd": 6,
+"ops": [
+{
+"o": "buff",
+"k": "veil",
+"v": 1,
+"dur": 1
+}
+]
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "bare",
+"legs": "skirt",
+"cloak": "long",
+"cl": "fog"
+},
+"region": "ashi",
+"source": "葦の沈み森・霧の渡し場",
+"text": "霧を糸に縒って織る。晴れた日に着ると、裸だと子に笑われる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "utage",
+"name": "宴の主の裳裾",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"on": "drink",
+"ops": [
+{
+"o": "buff",
+"k": "atk",
+"v": 0.12,
+"dur": 8
+}
+]
+}
+],
+"look": {
+"head": "crown",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"mt": "ruby",
+"cl": "wine"
+},
+"region": "oto",
+"source": "段々の王都・宴の最後の席",
+"text": "葡萄酒の染みは、最後の夜の客の座り順を正確に残している。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ruri",
+"name": "瑠璃鱗の衣",
+"weight": 6,
+"defense": {
+"slash": 0.211,
+"blunt": 0.128,
+"pierce": 0.128,
+"tide": 0.211,
+"ember": 0.128,
+"frost": 0.211,
+"bell": 0.128
+},
+"poise": 24,
+"roll": 1.1,
+"noise": 0.74,
+"fx": [
+{
+"k": "spell",
+"v": 0.05
+},
+{
+"k": "def",
+"v": 0.05,
+"if": "high"
+}
+],
+"look": {
+"head": "helm",
+"body": "scale",
+"arms": "plate",
+"legs": "plate",
+"cloak": "none",
+"mt": "lapis",
+"cl": "lapis"
+},
+"region": "sake",
+"source": "大裂け目・銀の群れ",
+"text": "魚の群れと同じ向きに光る。群れが曲がると、着た者の足も曲がりたがる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hai_kaburi",
+"name": "灰被りの下働き着",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.069,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "gain",
+"v": 0.1
+},
+{
+"k": "hp",
+"v": -0.05
+}
+],
+"look": {
+"head": "hood",
+"body": "apron",
+"arms": "bare",
+"legs": "wrap",
+"cloak": "none",
+"cl": "cinder"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・大竈の裏",
+"text": "隠しに片方だけの硝子の靴。もう片方を持つ者は、まだ迎えに来ない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "senbazuru",
+"name": "千羽の胴",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.097,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "heal",
+"v": 2,
+"if": "hplow"
+}
+],
+"look": {
+"head": "crown",
+"body": "shell",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "none",
+"mt": "paper",
+"cl": "crane"
+},
+"region": "oto",
+"source": "段々の王都・施療院の廊下",
+"text": "九百九十九羽で折る者が死んだ。残りの一羽は、着る者が折ることになっている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kugutsu",
+"name": "傀儡師の糸衣",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.076,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "spiritdmg",
+"v": 0.1
+}
+],
+"look": {
+"head": "hood",
+"body": "robe",
+"arms": "glove",
+"legs": "skirt",
+"cloak": "net",
+"mt": "thread",
+"cl": "puppet"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・からくり屋",
+"text": "指から糸が七本。操っているのは人形の方だと、弟子だけが知っていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "owari",
+"name": "終わりの着物",
+"weight": 2,
+"defense": {
+"slash": 0.059,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.097
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "onehp",
+"v": 1
+},
+{
+"k": "def",
+"v": -0.1
+}
+],
+"look": {
+"head": "bald",
+"body": "robe",
+"arms": "sleeve",
+"legs": "skirt",
+"cloak": "long",
+"cl": "void"
+},
+"region": "shima",
+"source": "漂着の島・流し雛の溜まり",
+"text": "左前に合わせて着る。着せる者の手が震えるので、合わせは必ず少しずれる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaimaki",
+"name": "貝巻きの夜着",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.097,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "parrytime",
+"v": 0.1
+},
+{
+"k": "poise",
+"v": -10
+}
+],
+"look": {
+"head": "hood",
+"body": "shell",
+"arms": "wrap",
+"legs": "wrap",
+"cloak": "long",
+"mt": "shell",
+"cl": "pearl"
+},
+"region": "shima",
+"source": "漂着の島・漁師小屋の梁",
+"text": "小さな貝を千二百枚、夜なべで縫い付けた。寝返りの音で、家の者は夢の善し悪しを聞いた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nawanai",
+"name": "縄綯いの諸肌",
+"weight": 2,
+"defense": {
+"slash": 0.097,
+"blunt": 0.059,
+"pierce": 0.059,
+"tide": 0.059,
+"ember": 0.059,
+"frost": 0.059,
+"bell": 0.059
+},
+"poise": 11,
+"roll": 1.0,
+"noise": 0.38,
+"fx": [
+{
+"k": "reach",
+"v": 0.04
+},
+{
+"k": "def",
+"v": -0.05
+}
+],
+"look": {
+"head": "bald",
+"body": "wrap",
+"arms": "wrap",
+"legs": "boot",
+"cloak": "none",
+"cl": "hemp"
+},
+"region": "ashi",
+"source": "葦の沈み森・縄小屋",
+"text": "掌の皮だけが他人より一枚多い。綯った縄の長さは、島を九周して一尋足りない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shiodoki",
+"name": "潮時番の二重羽織",
+"weight": 3,
+"defense": {
+"slash": 0.076,
+"blunt": 0.076,
+"pierce": 0.076,
+"tide": 0.126,
+"ember": 0.076,
+"frost": 0.076,
+"bell": 0.126
+},
+"poise": 14,
+"roll": 1.0,
+"noise": 0.47,
+"fx": [
+{
+"k": "flipdef",
+"v": 0.12
+}
+],
+"look": {
+"head": "crown",
+"body": "coat",
+"arms": "glove",
+"legs": "skirt",
+"cloak": "long",
+"cl": "twotone"
+},
+"region": "oto",
+"source": "段々の王都・水位を測る石段",
+"text": "表が藍、裏が白。潮が替わるたびに裏返し、遠くの畑へ時を知らせた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suna_abi",
+"name": "砂浴びの麻衣",
+"weight": 1,
+"defense": {
+"slash": 0.042,
+"blunt": 0.042,
+"pierce": 0.042,
+"tide": 0.042,
+"ember": 0.069,
+"frost": 0.042,
+"bell": 0.042
+},
+"poise": 7,
+"roll": 1.0,
+"noise": 0.29,
+"fx": [
+{
+"k": "emberres",
+"v": 0.4
+},
+{
+"k": "def",
+"v": -0.04
+}
+],
+"look": {
+"head": "veil",
+"body": "robe",
+"arms": "wrap",
+"legs": "skirt",
+"cloak": "none",
+"cl": "sand"
+},
+"region": "kuro",
+"source": "黒砂の炉浜・熱い砂の湯治場",
+"text": "病人を首まで砂に埋める時の衣。掘り出す順番を書いた札が、今も襟に付いている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kooritori",
+"name": "氷切り出しの前掛け",
+"weight": 4,
+"defense": {
+"slash": 0.154,
+"blunt": 0.093,
+"pierce": 0.093,
+"tide": 0.093,
+"ember": 0.093,
+"frost": 0.154,
+"bell": 0.093
+},
+"poise": 18,
+"roll": 1.0,
+"noise": 0.56,
+"fx": [
+{
+"k": "break",
+"v": 0.06
+},
+{
+"k": "frostres",
+"v": 0.4
+}
+],
+"look": {
+"head": "basket",
+"body": "apron",
+"arms": "glove",
+"legs": "boot",
+"cloak": "fur",
+"cl": "pale"
+},
+"region": "shimo",
+"source": "霜鳴きの嶺・氷室の入口",
+"text": "切り出した氷は夏の都へ運ばれた。届く頃には半分になるので、いつも倍の値を付けた。",
+"ready": false,
+"state": "design"
+}
+]
+}

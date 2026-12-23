@@ -25,3 +25,4 @@ static void eac1(const short*v,u8*o){int lo=9999,hi=-1;for(int i=0;i<16;i++){if(
  u64 S=0;int st=bm?bm*8:1;for(int i=0;i<16;i++){int b=1<<30,s=0;for(int k=0;k<8;k++){int r=bb*8+4+MD[bt][k]*st;r=r<0?0:r>2047?2047:r;int d=v[i]-r;d=d<0?-d:d;if(d<b){b=d;s=k;}}int x=i&3,y=i>>2;S|=(u64)s<<(45-(x*4+y)*3);}
  o[0]=bb;o[1]=bm<<4|bt;for(int i=0;i<6;i++)o[2+i]=S>>(40-i*8);}
 void eac(const u8*s,int w,int h,int a,int c,u8*out){int bw=(w+3)/4,bh=(h+3)/4;for(int by=0;by<bh;by++)for(int bx=0;bx<bw;bx++){u8 b[64];short v[16];blk(s,w,h,bx,by,b);u8*o=out+(by*bw+bx)*16;for(int i=0;i<16;i++)v[i]=(b[i*4+a]*2047+127)/255;eac1(v,o);for(int i=0;i<16;i++)v[i]=(b[i*4+c]*2047+127)/255;eac1(v,o+8);}}
+void eacr(const u8*s,int w,int h,int a,u8*out){int bw=(w+3)/4,bh=(h+3)/4;for(int by=0;by<bh;by++)for(int bx=0;bx<bw;bx++){u8 b[64];short v[16];blk(s,w,h,bx,by,b);for(int i=0;i<16;i++)v[i]=(b[i*4+a]*2047+127)/255;eac1(v,out+(by*bw+bx)*8);}}

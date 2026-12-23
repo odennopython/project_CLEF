@@ -49,6 +49,9 @@ def clump(d,cs,n,sp,seed):
     for (u,v) in cs:
         for _ in range(n): a,b=np.clip([u+r.normal(0,sp[0]),v+r.normal(0,sp[1])],.02,.98); p,nr=surf(d,np.array(a),np.array(b)); o.append((p,nr))
     return o
+def envelope(T,y0,y1,off,nu=41,nv=13):
+    """布の計算用の、なめらかな当たり面。重なる板の段に布が引っ掛かって突き抜けるのを防ぐ"""
+    y=np.linspace(y0,y1,nv); f=np.linspace(-180,180,nu)*D2; G=np.stack([T['tor'].P(ty(np.full(nu,a)),f,np.full(nu,off(a))) for a in y]); q=quads(nu,nv); v=G.reshape(-1,3); n=normals(v,q); q=q if ((v-np.r_[0,1.,0])*V(1,0,1)*n).sum()>0 else q[:,::-1]; return v,q
 def kelp(K,name,p,out,L,wd,w,seed=0,nv=9,mat='weed'):
     """昆布の葉：根元は細い茎、葉は波打つ縁を持って垂れる"""
     r=np.random.default_rng(seed); p=V(*p); out=nz(V(*out)*V(1,.15,1)); sd=np.cross(V(0,1,0),out); a1,a2,a3=r.uniform(0,6,3); lean=r.normal(0,.10,2)
@@ -78,17 +81,6 @@ def pv_reset():
         pv._r0=pv.reset
         def r(): pv._r0(); bpy.context.scene.cycles.samples=10; bpy.context.scene.render.threads=2
         pv.reset=r
-def staged_tex(name,T):
-    """人物班の tex.py を読み、焼きの一枚ごとに結果を置いて、続きから再開できるようにする（形を変えたら WORK/bk_* を消す）"""
-    import types, tex
-    p=tex.__file__; s=open(p).read(); a='uv,mpt=layout(K)'; b='    def run(kind,T,sel,sm=1,**k):\n'; assert a in s and b in s,'tex.py の形が変わった'
-    s=s.replace(a,'uv,mpt=_keep("lay",lambda:layout(K))').replace(b,'    def run(kind,T,sel,sm=1,**k):\n        _n[0]+=1; return _keep(f"{_n[0]}{kind}",lambda:_run(kind,T,sel,sm,**k))\n    def _run(kind,T,sel,sm=1,**k):\n')
-    m=types.ModuleType('tex_staged'); m.__file__=p; m._n=[0]
-    def keep(k,f):
-        q=f'{WORK}/bk_{name}_{T}_{k}.npz'
-        if os.path.exists(q): z=np.load(q); r=[z[x] for x in z.files]; return r[0] if len(r)==1 else tuple(r)
-        r=f(); np.savez(q,*(r if isinstance(r,tuple) else (r,))); print('  済',k,flush=True); return r
-    m._keep=keep; exec(compile(s,p,'exec'),m.__dict__); return m
 # ---------- 段階に分けて進める（1回の処理を1分以内に収めるため、途中を置いておく） ----------
 WORK=os.environ.get('FOE_WORK',H+'/../foes/work'); os.makedirs(WORK,exist_ok=True)
 def wmat(d,P):
@@ -121,9 +113,9 @@ def stage(name,body,build,cloths,dress,views):
         x=a.split(':'); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_')]); v=views[int(x[1])]; look(K,f"{os.environ['FOE_OUT']}/{name}_v{x[1]}.png",v[0],hi='hi' in x,**(v[1] if len(v)>1 else {}))
     elif a.startswith('bake:') or a.startswith('make:'):
         import tex; T=int(a[5:]); K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_')]); 
-        if a[0]=='b': staged_tex(name,T).bake(K,name,T)
+        if a[0]=='b': tex.bake(K,name,T)   # 途中で切れても、tex.py が続きから再開する
         else:
-            R=tex.bake(K,name,T); m=sys.modules['__main__']; c,o,n=tex.compose(K,R,getattr(m,'CFG',{}),T); O=os.environ.get('CHOSO_OUT',WORK+'/out'); os.makedirs(O,exist_ok=True); print('画像',tex.save(c,o,n,f'{O}/{name}',T)); tex.export(K,R,name,O)
+            R=tex.bake(K,name,T); m=sys.modules['__main__']; c,o,n=tex.compose(K,R,getattr(m,'CFG',{}),T); O=os.environ.get('CHOSO_OUT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../game/assets/chars')); print('画像',tex.save(c,o,n,f'{O}/{name}',T)); tex.export(K,R,name,O)
     elif a=='tris':
         K=load(*[f[:-4] for f in sorted(os.listdir(WORK)) if f.startswith(name+'_')]); r=geo.tris(K); print(sum(r.values()),sorted(r.items(),key=lambda x:-x[1])[:15])
     print(a,round(time.time()-t,1),'秒')

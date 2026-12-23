@@ -1,0 +1,194 @@
+hyouchakusha|漂着者の衣|3|SP|-|hood cuir plate skirt long cl=wine mt=dull|shima/目を覚ました時に着ていた|名の縫い取りがほどかれている。ほどいた糸は、丁寧に内側へ畳んで縫い込んであった。
+hamanochi|浜の寝巻き|1|T|rollcost-.1|bald wrap bare wrap none cl=bone|shima/流木の寝床|潮で縮んだ麻の一枚。寝ている間に海が来た村では、これが死に装束になった。
+amiuchi|網打ちの上着|2|P|rootres.5|hood coat glove wader net cl=moss|shima/番屋の壁|網を肩に掛けたまま縫い付けてある。外すと運が逃げると、三代が信じた。
+kaihori|貝掘りの前掛け|2|ST|pickup1|basket apron bare wader none cl=sand|shima/浜の物干し|前掛けの隠しに、割れた貝がまだ入っている。粒の大きさは、娘へ残すつもりの物だった。
+bannya|番屋の合羽|3|FT|def.1?wet|cowl coat glove boot long cl=oil|shima/火の消えた番屋|魚の油を引いた合羽。水は弾くが、涙の跡だけは残る。
+sougi|葬い手の白装束|2|N|kill> heal v.02|veil robe wrap skirt long cl=white|shima/葬い手の家|葬いの後は燃やす決まりなのに、九枚も重ねて畳んであった。
+ikarikatsugi|錨担ぎの祭服|7|SBN|poise25|cowl robe plate skirt long mt=brass cl=ink ex=barn,anchorchain|shima/錨の司教を鎮める|裾に縫い込まれた鉛は七つ。沈むための衣であって、祈るための衣ではない。
+nuresojin|溺れ兵の鎧|5|SB|-|helm cuir plate plate none mt=rust ex=barn|shima/溺れ兵|内側から錆びている。海水ではなく、着ていた者の息が錆びさせた。
+haregi|忘れ村の晴れ着|1|N|gain.08|bald robe sleeve skirt short cl=red|shima/祝いの箱|祝いは一つだけ、誰も流されなかった年の終わり。袖を通した跡は二度しかない。
+torimo|海鳥の喪服|2|PN|fallsafe1|mask wrap wrap boot feather cl=black|shima/海猫の集まる岩|羽根は拾ったものだけを使う。抜いた羽根を混ぜると、鳥が顔を覚えて待ち伏せる。
+takibi|焚き火守の外套|3|FC|heal1?still|hood coat glove boot fur cl=brown|shima/岬の篝台|背中だけが焦げている。火に背を向け、海を見ていた者の衣だ。
+hyouryuu|漂流者の継ぎ衣|2|SPT|-|bald wrap wrap wrap flag cl=mix|shima/主のいない舟|帆、旗、袋、他人の袖。継ぎ目の数は、漂った日数より三つ多い。
+shiobanyoroi|塩番の鎧|5|SBT|salt4|helm cuir glove plate none mt=salt cl=white|shio/塩番の詰所|塩が鎧の穴を塞いで一枚の板になった。脱ぐには割るしかなく、割れた者は少ない。
+shiokaki_s|塩掻きの野良着|2|ST|-|basket apron wrap wader none cl=sand|shio/塩掻き小屋|膝当てが左だけ三枚重ねてある。掻き手は皆、左膝から先に塩になった。
+junrei_s|塩の巡礼衣|2|TN|manaregen1|cowl robe wrap skirt long cl=ash|shio/立ったまま祈る像|裾に歩いた里数を結ぶ。結び目の途中で、色の違う糸に変わっている。
+hanayome|塩の花嫁|3|NT|spiritdur.25|veil robe sleeve skirt long cl=ivory mt=silver|shio/花嫁の像|塩の民の嫁入りは一生に一度、葬いも同じ衣で済ませる。
+kyuukonsha|求婚者の軽鎧|4|SP|run.05|helm scale plate boot flag mt=silver cl=blue|shio/塩湖の決闘場|胸に相手の布を結んで駆ける。負けた側の布が、裏にまだ三枚残っている。
+hiboshi|日干し人の皮衣|2|F|stamregen.08|hood wrap bare boot none cl=leather|shio/天日干しの棚|人の皮ではないと、売り手が三度も言った。
+haka_ban|像の番人|6|BT|def.12?still|mask cuir plate plate short mt=salt cl=grey|shio/祈る像の列|像に紛れて立つための鎧。交代の時刻に、像の方が動いたことがある。
+suisha_shi|風車番の長衣|3|SC|-|hood coat glove boot long cl=green|shio/止まった風車|右肩だけが日に焼けていない。羽根の影が、一日に四度そこを通った。
+shio_shonin|塩商人の絹|2|N|gain.15;def-.05|crown robe sleeve skirt long cl=gold|shio/塩商人の眠る宿|襟に塩の粒を縫い留めて富を示した。雨の日は、誰よりも早く家へ帰った。
+kago_kaki|塩橇の曳き手|4|BC|stamcost-.05|basket coat glove boot fur cl=brown|shio/横倒しの大橇|胸に革帯の跡が深い。曳き手は死ぬまで、寝ても前屈みのままだった。
+nakiginu|泣き女の喪服|1|N|heal1?hplow|veil robe sleeve skirt long cl=black|shio/泣き女の墓|目もとの布だけが白く固まる。洗えば半日ぶんの塩が取れた。
+tenpi|天日番の片袖|5|FB|atk.08?dry|cowl cuir plate skirt short mt=brass cl=ochre|shio/日時計の無い村|日の当たる側の袖だけを落とす。影の出来る場所を、誰より先に探す番だった。
+kabane_shio|塩漬けの骸衣|3|TC|resist.2|skull rib wrap wrap none mt=salt cl=ash|shio/塩に埋もれた骨|百年腐らなかった衣。着ると、自分も少しだけ腐らなくなる気がする。
+todai|灯台守の厚着|4|CF|light1|cowl coat glove boot fur cl=navy|shio/鴎の巣のある灯台|隠しから、出さなかった手紙が十七通。どれも書き出しは天気の話だ。
+karasu|塩野の盗人|2|P|nofoe.12|mask coat glove boot short cl=dust|shio/関所の裏道|靴底が前後逆に打ってある。追う者は、いつも反対の町へ着いた。
+hakuja|白蛇の鱗着|5|SPT|dodge/8> heal v.03|helm scale scale plate none mt=pearl cl=white|shio/雨の降った窪地|雨の日にだけ現れる蛇の皮。干すと縮むので、着たまま死ぬまで着る。
+ashi_hei|葦の編み胴|3|SP|-|basket scale wrap wader none mt=reed cl=green|ashi/葦の茂み|葦を編んで泥で固めた。濡れるほど締まり、乾くと着ている者ごと縮む。
+unagi_tori|鰻採りの胴長|3|T|wetwalk1|hood coat glove wader none cl=oil|ashi/鰻小屋|胸まである革の袴。破れを繕う糸は、必ず採った者の髪を使った。
+watashi_shu|渡し守の蓑|3|TC|pushup.2|basket wrap wrap wader seaweed cl=straw|ashi/渡し場の杭|蓑の中に銅貨が一枚だけ縫ってある。自分が渡る時のための賃だ。
+numa_miko|沼の宮仕え|2|TN|mana10|veil robe sleeve skirt seaweed cl=moss|ashi/水没した社|髪飾りは水に挿したまま供える。取り上げると、社の水位が指一本ぶん下がる。
+kaeru|大蛙の皮|4|BT|jumpatk.12|cowl shell glove wader none cl=green|ashi/大蛙の淵|雨の前に鳴く皮。着た者は天気だけは外さなくなり、友を減らす。
+doro_mushi|泥虫の殻着|7|SB|poise30;run-.06|shell shell plate plate none mt=bone cl=mud|ashi/沼底の殻の山|虫が脱ぎ捨てた七枚目の殻。八枚目を見た者は、虫の方を見ていない。
+kasumi_ami|霞網の衣|1|P|parrytime.1|hood wrap bare wrap net cl=mist|ashi/鳥の渡る水路|見えないほど細い網を重ねる。鳥は、掛かってからも飛んでいるつもりでいる。
+funadaiku|舟大工の仕事着|3|S|break.1|basket apron glove boot none cl=wood|ashi/造りかけの舟|耳に挟む墨筆の跡が頬まで続く。棺の日と舟の日で、帯の結びを変えた。
+shizuku|淵の雫鱗|5|TP|mana8|helm scale plate plate none mt=glass cl=teal|ashi/祀られた淵|水を固めた鱗。触れる指の方が、いつも先に濡れていると気づく。
+mushitori|虫除けの紗|2|C|resist.25|veil robe sleeve wader long cl=ash|ashi/編み手の墓|目の細かさは、蚊より小さな何かを防ぐためのものだと編み手は言った。
+kakashi_s|案山子の着古し|1|-|nofoe.18;def-.1|basket wrap wrap wrap flag cl=mix|ashi/刈り残した葦原|烏は騙せないが、人はよく騙される。腕を下ろすと必ず見つかる。
+hebi_gami|蛇守の革帯|4|PT|spinatk.12|mask wrap wrap boot none cl=scale|ashi/祠の底の水|四十の革帯を重ねて巻く。解く順を間違えると、最後の一本が締まる。
+miyamori|宮守の素襖|3|N|castspd.08|crown robe sleeve skirt long cl=indigo|ashi/注連の切れた森|背に大きく家の名が染めてある。名の持ち主は、皆もう下にいる。
+yanagi|柳守の寝衣|1|NC|manaregen1?still|bald robe sleeve skirt long cl=leaf|ashi/枝の垂れる井戸|枝が風も無く揺れる夜、井戸守はこれ一枚で外へ出る。
+suichuuka|水中花の礼服|2|T|spell.06?wet|crown robe sleeve skirt long cl=rose|ashi/手鞠の沈む池|水に入れると花が開く。池の底では、毎晩だれかが着飾っている。
+kawa_gari|川狩りの魚革|4|SP|crit.08|hood cuir glove wader short cl=leather|ashi/川漁師の小屋|獣の革でなく、魚の革を二十枚重ねた。雨の夜には、衣の方が川へ行きたがる。
+eiji_yoroi|門番の胴|6|SBP|-|helm cuir plate plate short mt=brass cl=red|oto/外門の衛士|胸に門の紋。五つの門の者は五つの紋を持ち、六つ目の紋の胴が一領だけある。
+yubaban|弓場番の銀胴|7|SBP|def.06?crowd|helm cuir plate plate long mt=silver cl=white|oto/近衛の弓場|王の顔が映るまで磨く決まり。最後の日、映っていたのは背中だったという。
+gokuri|獄吏の頭巾|4|SB|exec.05|cage cuir plate skirt none mt=iron cl=black|oto/地下牢の台|目の穴が左右で高さが違う。名を呼ばれた時に振り向かないため、耳は縫ってある。
+shoki_s|書記の墨衣|2|N|manacost-.08|hood robe glove skirt long cl=ink|oto/焼けた書庫|袖の内に、清書しなかった文がびっしりと書いてある。すべて同じ人への詫びだ。
+odoriko_s|水上舞台の衣装|1|N|rollcost-.18;def-.06|veil wrap bare skirt long mt=gold cl=red|oto/衣装部屋|鈴は百あり、鳴らさずに舞える者にだけ百一個目が渡された。
+gakushi|楽師の正装|2|N|beathit.08|crown coat glove boot short cl=purple|oto/楽師の控えの間|左胸に小さな音叉。止まった時は、隣の者がそれを鳴らして始めた。
+isha|施療院の白衣|2|TC|drinkheal.12|mask coat glove boot none cl=white|oto/施療院の廊下|衣の裏の赤い糸は、救えなかった者の数だけ刺してある。裏の方がずっと重い。
+koyomishi|暦師の星衣|2|CN|spell.05|crown robe sleeve skirt long mt=gold cl=night|oto/天文の間|星の位置は死ぬ日の空。暦師は自分の衣を仕立てる時だけ、目を閉じて針を刺した。
+gaisen|凱旋の張り子|8|SBP|headless1;rollcost.12|helm cuir plate plate flag mt=steel cl=crimson|oto/戦勝門の下|門をくぐるには一寸高すぎる兜。勝った日、着ていた者は初めて兜を脱いだ。
+ishiku|石工の革前掛け|4|B|break.12|basket apron glove boot none cl=stone|oto/閉じた回廊|前掛けの石の粉は、鐘楼のどの段で付いたかまで仲間には分かる。
+kinpaku_s|金箔師の薄衣|1|N|gain.12|veil robe sleeve skirt none mt=gold cl=gold|oto/金箔師の窓|息で飛ぶ金を逃がさぬよう、袖口が三重に閉じる。金より軽い物は、他に一つしか扱わない。
+nise_ou|影武者の晴れ姿|4|SN|decoydur.2|crown cuir sleeve skirt long mt=gold cl=royal|oto/二重の寝室|本物より上等に仕立ててある。影の方が王らしいと、皆が知っていた。
+oukan_y|王無しの正装|8|SBN|def.08|crown cuir plate plate long mt=gold cl=black|oto/空の玉座|座った跡の無い衣。背に、玉座の彫りと合う窪みが彫られている。
+zange|懺悔者の鉄衣|6|BN|atk.12?hplow|cage mail wrap skirt none mt=rust cl=ash|oto/懺悔の回廊|内向きの鋲が十二本。罪が軽くなるたびに一本抜くはずが、足されている。
+hakamori_s|墓守の外套|3|CN|kill> mana v6|cowl coat glove boot long cl=earth|oto/墓守の小屋|裾の泥は層になっていて、いちばん下の層の土は、この国のものではない。
+kagami_shi|鏡職人の胸当て|5|SPT|reflect.15|mask cuir plate plate none mt=glass cl=silver|oto/鏡の回廊|磨き残しが一つだけある。そこに映る者だけは、職人も見たくなかった。
+hiyokemi|火除けの刺子|4|F|emberres.5|cowl coat glove boot none cl=indigo|oto/火の見櫓|刺子を水に漬けて火へ入る。裏には派手な絵があり、火が消えた時だけ裏返して帰る。
+shuujin|囚人の縞|1|-|stamregen.14;def-.12|bald wrap bare wrap none cl=stripe|oto/水牢|縞の数は残りの年。最後の一本だけ、自分で描き足した跡がある。
+kengyou|盲目の調律師|2|N|seecharge1|mask robe sleeve skirt long cl=umber|oto/調律師の耳骨|目の布に鈴が一つ。鳴れば壁、鳴らなければ人がいる。
+douke|道化の縫い合わせ|2|SP|alt.1|crown coat glove boot short cl=motley|oto/道化の墓|笑わせた回数だけ布を足す。最後の一枚は黒で、誰が笑ったのか分からない。
+yoroi_shi|鎧師の試し胴|6|SB|metalguard1|helm cuir plate plate none mt=mixed cl=grey|oto/鎧師の床|左右も継ぎも違う。悪い所を全部集めたら、いちばん丈夫になった。
+chouritsu|鐘守の寝衣|2|N|beatmax1|hood robe sleeve skirt none cl=cream|oto/鐘守の寝室|鐘守は一生、二刻より長く眠ったことがない。枕の側だけ布が新しい。
+maihime|舞台下の忘れ衣|2|NC|dodge/7> buff k=speed v.15 dur3|veil robe bare skirt long cl=mist|oto/水上舞台の下|裾は床に触れない。触れた跡が、天井の方に残っている。
+tokage|密偵の革|3|P|backstab.15|hood coat glove boot short cl=shade|oto/密偵の墓|隠しの数は二十三、持ち主が数えたら二十二だった。
+kabe_nuri|壁画師の仕事着|2|T|statusk.08|basket apron sleeve boot none cl=paint|oto/剥がれた天井画|仰向けで描くので背の方が鮮やかだ。背を並べると、聖人の足もとの絵になる。
+okurishi|送り手の法衣|3|N|spiritdmg.12|cowl robe sleeve skirt long mt=silver cl=violet|oto/葬いの鐘楼|死者一人につき衿を一針詰める。最後の送り手の衿は、もう首が通らない。
+taikoban|太鼓番の半纏|3|B|combo4> buff k=haste v.08 dur3|bald coat bare boot short cl=red|oto/山車蔵|背の字は「待」。鳴らさない間の方が難しいと、太鼓番は知っている。
+suirou|水牢番の胴長|5|TB|rootres.4|cage cuir plate wader none mt=iron cl=slate|oto/水牢|鍵は持たない。首から下げた管で、息の数だけを数えていた。
+jikeiban|時計番の作業着|3|SF|beatwin.02|hood apron glove boot none mt=brass cl=olive|oto/大時計の裏|胸の懐中時計は、大時計と一刻ずれている。直さなかった理由は裏蓋に書いてある。
+tosho|書庫番の長衣|2|NF|cast3> mana v8|mask robe glove skirt long cl=parchment|oto/文書庫|声を出さぬよう口に栞を挟む。栞には、最後に読んだ行だけが写してある。
+kyuuji|給仕の黒服|2|S|drinkspd.12|bald coat glove boot none cl=black|oto/宴の最後の席|銀の盆を持つ角度のまま、左の袖だけが曲がらない。
+ikarigumi|鋳工の厚革|5|FB|ember3|mask apron glove boot none cl=char|kuro/鋳込み場|胸の丸い焦げは勲章、背の焦げは恥とされた。これには背にしか無い。
+ro_oya|炉の親方の胴着|8|FB|poise30;stamregen-.08|helm cuir plate plate none mt=basalt cl=ember|kuro/大竈の前|冷えることが無い。脱いだ日、親方は初めて寒いと言って、そのまま死んだ。
+sunakaki|砂掻きの日除け|2|F|-|veil wrap wrap boot long cl=sand|kuro/型場の砂箱|目の所だけが白い。鋳物の光は、見た時間だけ後から目を取り立てに来る。
+yakiinshi|焼き印師の装束|4|FN|statusk.12|mask cuir glove boot none mt=iron cl=rust|kuro/焼き印の台|自分の印を自分の衣の裏に押してある。逃げた時に、誰の物か分かるように。
+kurosuna|黒砂の外套|3|SF|-|cowl coat glove boot long cl=black|kuro/砂丘の柱|払っても砂が落ちる。持ち主の歩いた所には、低い砂の壁が続いていた。
+garasu|硝子砂の衣|5|SP|hurt/9> bolt n6 sp3.14 v10 d.25 life.5 look=salt|helm scale plate plate none mt=glass cl=black|kuro/硝子の巣|割れるほど鋭くなる。最初の一着は、着せる側の指を三本落とした。
+himatsuri_s|鬼面の装束|4|F|atk.1?crowd|mask robe bare boot fur mt=gold cl=red|kuro/鬼面の蔵|面は着けた者の声を変える。家の者には、必ず声でばれた。
+kemuri|煙突掃除の煤着|2|FP|nofoe.1|hood wrap wrap wrap none cl=soot|kuro/煙突の底|子どもの丈だが、よく伸びる。中で育ってしまった子のために。
+yake_ato|焼け跡の外套|3|F|emberspread1|cowl robe wrap skirt long cl=ash|kuro/焼け野の畑|裾は今も端から少しずつ燃えている。三年かけて指一本ぶん短くなった。
+hikeshi|溶岩番の鉄衣|8|FBS|run-.08;emberres.8|helm mail plate plate none mt=iron cl=red|kuro/火口の縁|足の裏だけが四寸厚い。流れの上を十七歩まで歩けた者がいて、十八歩目は無かった。
+sumi_yaki|炭焼きの綿入れ|3|FC|stamregen.1?still|basket coat glove boot fur cl=char|kuro/炭焼きの窯|山を下りない者の衣。袖に、下りようとした日の印が三つある。
+kajiya|鍛冶見習いの前掛け|2|F|break.08|bald apron bare boot none cl=brown|kuro/鍛冶見習いの寝台|槌の跡がすべて同じ所にある。見習いは、同じ失敗だけを上手にした。
+tetsu_uo|鉄魚の鱗着|6|SFT|def.1?wet|fish scale scale plate none mt=iron cl=rust|kuro/熱い浅瀬|鉄を食う魚の鱗。磁石のように、北を向くと少しだけ軽くなる。
+hibachi|火守りの祭衣|3|FN|auraember2|crown robe sleeve skirt long mt=brass cl=orange|kuro/炉祭りの面|炉に礼をする時、必ず先に頭を下げるのは炉の方だった。
+haigara|灰配りの袈裟|2|FN|kill> field r2 dur3 blind1 look=ash|cowl robe wrap skirt long cl=ash|kuro/灰配りの列|肩の袋には、まだ配り先の決まらない灰が一人ぶん入っている。
+happa|発破師の綿胴|5|BF|hurt/10> burst r2.6 d.8 push2 look=ember|helm coat glove boot none cl=mustard|kuro/発破場の壁|綿は十二枚、指は七本。どちらも、減らさぬようにと親方が笑った。
+roshin|炉帰りの衣|6|FN|emberwet1|bell robe plate skirt long mt=basalt cl=ember|kuro/大炉の祝詞|炉に入って出てきた者の衣。火傷は無いが、影が薄くなったという。
+ama|海女の磯着|1|T|deep1|bald wrap bare wrap none cl=white|sake/降り口の縄|額の布に星と格子の印。星は戻るため、格子は、見ている者を迷わせるため。
+ama_osa|海女長の衣|3|TN|deep1;mana8|crown wrap wrap skirt net mt=pearl cl=white|sake/海女長の座|首の真珠は、上がれなかった者が最後に握っていた物だけを繋いである。
+sensui|潜水鐘の甲|9|BTP|deep1;run-.12;poise40|bell cuir plate plate none mt=brass cl=verd|sake/潰れた潜水鐘|覗き窓に、内側から付いた手の跡。拭いても、翌朝には戻っている。
+kujira_hone|鯨骨の胴|7|SB|poise25|skull rib plate plate none mt=bone cl=ivory|sake/鯨の胸の中|肋を二十四本、ばらさずに着る。夜、横になると、胸がゆっくり膨らむ。
+fuka|鮫皮の装束|4|SP|bleed.1|fish coat glove boot short cl=slate|sake/鮫の墓場|撫でる向きが決まっている。逆に撫でる者は、向きでなく手を直された。
+ankou|底魚の提灯|5|TN|light1;foenotice.05|lantern shell glove boot none mt=glow cl=abyss|sake/底の暗がり|額の灯は持ち主の眠る間も点く。誰に見せているのかは、灯の方が知っている。
+sango_y|珊瑚の胴|6|SBT|hurt/8> heal v.03|crown shell plate plate none mt=coral cl=pink|sake/白い森|生きているので、傷を付けても塞がる。直した分だけ、着る者が痩せる。
+tako_s|墨染めの衣|2|T|dodge/9> field r2.2 dur3 blind1 look=ink|hood robe sleeve skirt seaweed cl=ink|sake/墨壺を抱く骸|黒ではなく、見ている者の背後の色になる。だから、背後の無い所では透ける。
+ken_mizu|沈んだ隊列の胴|5|SP|crit.06|helm mail plate boot none mt=dark cl=teal|sake/王の軍が沈んだ場所|隊列を組んだまま立っている。中身は、皆それぞれ別の岸に着いた。
+kagami_nagi|凪の鏡着|6|SPN|reflect.2|mask cuir plate plate none mt=mirror cl=silver|sake/凪の部屋|波の立たない水を着る。揺れて見えるのは、いつも見ている方だ。
+ei_mant|鱏の外套|3|TP|dash.1|hood coat glove wader long cl=sand|sake/砂に埋もれた棘|裾が広く、泳ぐように遅れて付いてくる。尾の付け根だけは、縫わずに空けてある。
+shinkai|深みの喪装|3|TN|spell.06|veil robe glove skirt long cl=abyss|sake/光の届かぬ祭壇|底の弔いは色を着ない。上から見えないなら、着ていないのと同じだからだ。
+kanisou|大蟹の甲|8|SB|def.1?still;rollcost.1|shell shell plate plate none mt=shell cl=red|sake/大蟹の殻の中|左の籠手だけが大きい。元の持ち主は、ずっと右を差し出していた。
+nami_no_miko|波寄せの八人衣|2|T|spell.08?high|crown robe sleeve skirt long mt=silver cl=foam|sake/八人の巫女|八着で一枚の波の絵になる。七着まで揃えた者は、八着目が自分の寸法だと気づく。
+fune_kuzure|沈船の釘衣|5|SP|thorn.12|bald coat glove boot none mt=nail cl=wood|sake/船の墓場|船の釘を表へ向けて打った。抱き合えない衣だと、作った者は後から知った。
+oubune|王の舟の衣|5|SNT|flipdef.1|crown robe plate skirt long mt=gold cl=seafoam|sake/王の舟の舳先|潮に浸した方が色が戻る。王の衣は、満ち潮の間だけ王の物だった。
+shimo_hei|船団の防寒着|4|CB|-|cowl coat glove boot fur cl=navy|shimo/船団の兵|隣の者と背中を縫い合わせるための輪が付いている。朝、糸を切る役は一番若い者だった。
+kantoku|艦長の外套|5|CSN|poise15|crown coat glove boot long mt=gold cl=navy|shimo/旗艦の羅針盤台|勲章の代わりに、沈めなかった船の名を縫い込んである。
+kori_yoroi|氷張りの胴|6|CS|frost3;emberweak.2|helm cuir plate plate none mt=ice cl=pale|shimo/氷に閉じた船室|水を掛けて一晩外に立つ。鎧ができるか、像ができるかは、朝に分かる。
+senjo|船縫いの綿衣|2|C|heal1?still|hood robe glove boot none cl=cream|shimo/帆の繕い場|糸は帆と同じ。破れたら帆を裂き、帆が破れたら衣を裂いた。
+hoshimi_s|星見の袖|2|CN|spell.05;cast3> bolt n2 from=sky sc1 at=aim v24 d.4 look=frost|hood robe sleeve boot long mt=silver cl=night|shimo/星見の甲板|裾に穴で星を開け、床に落ちる光で船の向きを測った。向きは三十年変わらない。
+kemono|橇引きの毛皮|3|CB|run.06|hood wrap wrap boot fur cl=grey|shimo/橇を引く獣の首|死んだ獣の皮を着ると、残りの獣が付いてきた。鞭は要らなくなった。
+yuki_onna|雪婚の白衣|1|C|frost3;hp-.05|veil robe bare skirt long cl=snow|shimo/雪洞の跡|雪の中で待つ間に縫い上げる。遅れて来た者は、溶けるまで隣に座った。
+hyouheki|氷壁登りの装具|3|CP|fallsafe1|hood coat glove boot rope cl=orange|shimo/氷壁の楔|腰の綱は切り口が斜めだ。急いだ切り口ではない。
+kokan|砲術長の鉄胸|7|BF|jumpatk.08|helm cuir plate boot none mt=iron cl=powder|shimo/旗艦の砲列|左の耳当てが無い。命じる声より、命じられる声の方が小さかったからだ。
+minato|流氷渡りの鋲靴|5|CT|dash.12|helm mail glove plate none mt=steel cl=blue|shimo/押し潰された桟橋|靴底の鋲が九十本。氷の上を九十歩で渡れなかった者は、九十一本目を欲しがった。
+kuma|白熊の頭衣|5|CB|killstack.02|beast wrap wrap boot fur cl=snow|shimo/氷原の穴|頭は兜の上に載せる。目は抜かずに残し、後ろを見張らせた。
+suihei|甲板水夫の縞|2|CP|rollcost-.08|bald coat bare boot none cl=stripe|shimo/寝棚の下|縞は二十一本、落ちた者を引き上げる時の目印だった。引き上げてから数え直した。
+kurai|灯の消えた船の衣|3|CN|atk.1?afterdodge|cowl robe wrap boot long cl=dark|shimo/帰らぬ船|順に灯が消えた船の、最後の一隻の物。懐に、まだ温かい芯が入っている。
+toketa|雪解けの晴れ着|5|CTS|flipdef.1|helm scale plate boot flag mt=steel cl=spring|shimo/雪解けの小川|春を見た者が一人だけいた。胴の内に、緑の物が一枚挟んである。
+ryuuhei|流刑人の軽装|3|SC|stamcost-.04|hood wrap glove boot short cl=dust|shimo/氷原の杭|背の番号は四桁。流刑地には三桁しか人がいなかった。
+karite|刈り手の長衣|3|SN|exec.06|hood robe wrap skirt long cl=black|ashi/刈り場の端|鎌を研ぐ音に似た衣擦れがする。刈り手は死神と呼ばれるのを、迷惑がっていた。
+hane|海燕の軽衣|2|PC|jumpatk.06;fallsafe1|mask wrap glove boot feather cl=steel|shio/燕の岩棚|嵐の前にだけ風が通る縫い方。晴れの日は、息が詰まるほど重い。
+tsurushi|吊り鐘被り|8|BN|bellring.2;run-.08|bell cuir plate plate none mt=bronze cl=green|oto/落ちた中鐘|被った者は、一打ごとに自分の年を一つ忘れる。外した時、赤子のように泣いたという。
+haiyuu|仮面座の衣装|2|N|decoydur.4|mask robe sleeve skirt long cl=crimson|oto/舞台の奥の壁|一人で七役を演じた。七枚の面のうち、素顔に近い物が一枚もない。
+orihime|織り姫の余り布|1|N|spiritdur.15|veil robe sleeve skirt net cl=rainbow|ashi/織り姫の廃屋|織りかけを着た。糸の先は、まだどこかの機に繋がっている。
+tetsuzukin|鉄頭巾の聴き手|6|BN|atk-.06;def.1|cage robe plate skirt none mt=iron cl=grey|oto/封じられた礼拝堂|鍵穴は後頭部にある。鍵は、向かい合った聴き手が互いに持つ。
+harikoji|針鼠の衣|5|SP|thorn.2|helm coat plate boot none mt=needle cl=brown|kuro/からくり屋|針は四百八十本。着せ替え人形のために作ったと、からくり屋は最後まで言い張った。
+funazoko|船底洗いの褌|1|-|wetwalk1;def-.15;stamregen.12|bald wrap bare bare none cl=bone|shima/桟橋の下|貝を落とす間、背中だけを波が見ている。恥ずかしがる者は、浜では一人もいなかった。
+hyouhon|標本師の硝子衣|3|T|resist.3|mask coat glove boot none mt=glass cl=clear|sake/瓶詰めの棚|標本師は最後に自分を瓶に入れた。蓋を閉めた者の名は、札に無い。
+kaza_ana|風穴守の帆衣|3|FC|jumpatk.1|hood robe wrap boot long cl=sail|kuro/風穴の口|風で膨らみ、低く飛べる。戻る風の日を待てなかった者の帆が、谷に掛かっている。
+genma|幻燈師の夜会服|2|N|decoydur.3;light1|crown coat glove boot long cl=lamp|oto/幻燈の間|胸の灯で、壁に昔の客を映す。客は年々、こちらを見る時間が長くなった。
+shuto|酒盗人の樽着|4|BF|drinkheal.1;run-.04|basket shell bare boot none mt=hoop cl=wood|kuro/酒蔵の焼け跡|底を抜いた樽を着る。火事の夜、これを着ていた者だけが助かり、皆に理由を訊かれた。
+nemuri|眠り番の寝袋|2|C|restlong1|hood shell wrap wrap none cl=quilt|shimo/寝棚の下|起きている者の代わりに眠る役がいた。夢の報告は、日誌の一番上に書かれた。
+kanetsugi|鐘継ぎの胴|7|BFS|break.1;metalguard1|helm cuir plate plate none mt=weld cl=grey|kuro/不良鐘の山|鳴らない鐘を切って継いだ。歩くと、どの鐘にも無い音が鳴る。
+hashi_ban|橋番の鎖着|6|SP|pushup.3|helm mail plate boot short mt=steel cl=green|oto/涸れた運河の橋|渡し銭を入れる穴が籠手に空いている。中に一枚、受け取らなかった銭がある。
+umigame|老亀の背負い甲|7|BT|backguard.4;run-.1|bald shell wrap wader none mt=turtle cl=olive|ashi/苔むした甲羅|背からの傷を防ぐ。亀は一度も振り返らなかったので、甲の裏を知らない。
+shirasagi|白鷺の舞装束|2|P|perfectstam.1|crown robe sleeve boot feather cl=white|ashi/鷺の立つ浅瀬|半日立ち、一度だけ動く舞。見物は寝てしまい、誰もその一度を見ていない。
+kurogo|黒子の衣|1|-|nofoe.15;dodge/10> decoy dur2|veil wrap glove wrap none cl=black|oto/舞台の奥|見えない約束の衣。約束を知らない敵には、もちろん見える。
+hebikawa|双首蛇の対衣|4|PT|alt.12|mask scale scale boot none mt=snake cl=jade|ashi/祠の底の水|左右で脱いだ年が違う皮。先に脱いだ方が、少しだけ相手を恨んでいる。
+mino_mushi|蓑虫の塚衣|3|SC|def.15?still|cowl shell wrap wrap none mt=twig cl=twig|ashi/風に耐えた木|小枝を一本ずつ糸で留める。春に出てくるつもりで、扉は作らなかった。
+honekazari|骨飾りの衣|3|SP|killstack.02|skull wrap wrap boot short mt=bone cl=red|sake/肋骨の橋|見送った相手の骨を一つだけ貰う。くれなかった相手の分は、自分のを使った。
+fukai|瘤縫いの衣|5|TBN|mana12;run-.04|cowl robe wrap skirt seaweed ex=barn cl=slime|sake/手形だらけの壁|瘤の一つずつに小さな祈りが封じてある。潰すと、知らない言葉で礼を言う。
+shiryaku|私掠船の上着|4|SPF|gain.1;swapbuff.1|crown coat glove boot long mt=gold cl=plum|shimo/捕らえた船の船長室|左右の袖の釦が違う。片方は奪った物、片方は、奪い返された時の残り。
+kourou|香炉持ちの緋衣|2|FN|drink> field r2.5 dur4 heal.01 look=mist|hood robe sleeve skirt long mt=brass cl=scarlet|oto/大聖堂の天井|香の匂いは七年抜けない。香炉持ちは、猫にだけは必ず見つかった。
+kobiki|木挽きの胴巻き|3|S|spinatk.08|bald wrap glove boot none cl=bark|ashi/倒れた木の根|鋸屑が縫い目に詰まっている。同じ木の屑だけで、一生着られた。
+gensoku|舷側守の板胴|7|BSC|def.12?crowd|helm cuir plate plate none mt=plank cl=hull|shimo/舷側|船の外板をそのまま着た。穴が空いたら、まず自分で塞ぐ癖が抜けない。
+kakurega|洞住みの岩衣|6|BS|poise20|hood shell wrap boot none mt=rock cl=moss|shima/逃げ込んだ洞|苔が左にしか生えない。三年、同じ向きで隠れていた者の衣だ。
+mokutou|黙祷の下衣|1|N|castspd.06|bald robe bare skirt none cl=saffron|oto/黙祷の間|膝の布だけ替えがある。祈りの長さは、膝が覚えている。
+hoko|行列の矛持ち|6|SPN|reach.03|helm cuir plate skirt flag mt=gold cl=blue|oto/葬列の石畳|行列の順番が背に書いてある。一番の者がいつも、最後に帰った。
+ryoushuu|狩小屋の主の装束|4|SP|markfoe1|crown coat glove boot fur cl=forest|ashi/領主の狩小屋|獲物の名を先に帳面へ書いてから出る。最後の頁は人の名だった。
+tegami|手紙運びの防水着|3|TC|run.08;def-.04|hood coat glove boot short cl=wax|shimo/橇の道|手紙は濡らさず、人は濡れてよい。裏地には宛先不明の物だけが溜まる。
+fukigarasu|硝子吹きの籠手|5|FP|ember2|mask apron plate boot none mt=glass cl=smoke|kuro/硝子の砂丘|吹く息の長さで身分が決まる。親方の胸当てだけ、紐が一つ多く緩めてある。
+nobushi|葦原の座り番|2|SP|back> buff k=veil v1 dur1.2|basket wrap wrap wader seaweed cl=reed|ashi/葦の束の中|座り続けて根が生えた者がいる。衣の裾から、本当に芽が出ている。
+juunin|十人隊の寄せ胴|5|SBP|spiritdmg.08;def.05?crowd|helm mail plate boot short mt=mixed cl=ten|oto/十人の墓|十人で一領を直しながら使った。今は、一人で十人ぶんの名を着ている。
+tenkai|天蓋の青布|4|N|castguard1|crown robe sleeve skirt long mt=gold cl=sky|oto/崩れた丸屋根|空の色を写した布。屋根が落ちてから、色が合わないと気づかれた。
+gensui|元帥の飾り胴|9|SBPN|poise35;rollcost.15;def.05|helm cuir plate plate long mt=gold cl=white|oto/作戦の間|一度も戦場に出なかった鎧。最も重い理由は、降りた命令の数だと言われた。
+kuroneko|鐘楼猫の外套|2|P|fallsafe1;nofoe.08|hood coat glove boot long cl=black|oto/鐘楼の軒下|鐘楼に住む者は皆、猫のように落ちる。落ちなかった者は、最初から住まない。
+nuigurumi|泣き人形の布衣|2|C|hurt/12> decoy dur4|mask shell wrap wrap none mt=button cl=patch|oto/孤児院の屋根裏|綿の代わりに手紙が詰まる。どれも、迎えに行く、で終わっている。
+kakera|千片の寄木胴|5|SB|def.02|helm scale plate plate none mt=wood cl=marquetry|ashi/職人の村|一片ごとに違う木で、鳴る音が違う。歩けば、村の一日の歌になる。
+oni_gawara|鬼瓦の面胴|7|BF|foefear.1|mask cuir plate plate none mt=tile cl=kiln|oto/崩れた屋根の上|屋根で百年、雨を睨んだ瓦を使う。睨む相手がいないと、少し間が抜けて見える。
+suiren|睡蓮の浮き衣|1|T|nodrown1|crown robe bare skirt none cl=lotus|ashi/蓮の葉の庵|昼は開き、夜は閉じる。着たまま寝ると、朝まで出られない。
+sasori|黒砂の虫殻|6|SPF|crit.1;emberres.3|shell shell plate plate none mt=chitin cl=jet|kuro/黒砂の巣穴|節は十一。数えている間は刺さないと、虫取りは子に教えた。
+aranami|荒磯行者の衣|3|BT|heal1?wet|bald robe wrap skirt none cl=brine|shima/西の崖道の祠|波に打たれて座る行。波の方が先に数を間違えると、行者は笑った。
+umineko_y|海猫の産着|1|C|foenotice-.05;hp-.04|veil wrap bare wrap feather cl=down|shima/海猫の集まる岩|人の子に着せた羽の産着。海猫は、数が合わなくても数え直さない。
+ishidatami|敷石の胸当て|7|B|frontguard.1|helm cuir glove boot none mt=stone cl=pave|oto/崩れた参道|千人が踏んだ石を胸に着る。踏まれた跡が、心臓の所だけ深い。
+fune_hata|旗手の晴れ着|5|SN|share.15;foenotice.05|helm cuir plate boot flag mt=silver cl=azure|sake/旗の立つ潮目|旗を倒した者は斬られ、支えた者も斬られた。旗だけが、隊の名を覚えている。
+hanabishi|花火師の焦げ衣|2|F|charge> bolt n6 sp3.1 v6 up5 g10 d.2 look=bell|hood apron glove boot none cl=spark|kuro/祭りの焼け跡|胸の隠しに、火を点けなかった一発。誰の年のためか、書き忘れたままだ。
+kasa_kaburi|傘被りの旅装|2|T|arroward.2|basket robe sleeve boot long cl=rain|ashi/船寄せの柱|傘の骨は四十八。破れた所から、一本ずつ旅先の雨が漏れる。
+amefurashi|雨呼びの羽衣|2|T|cast3> tide dur4|veil robe bare skirt long mt=glass cl=violet|shio/割れた雨壺|塩の民が雨乞いを頼むのは、敵の国へ降らせる時だけだった。
+nokori_bi|種火持ちの胴衣|3|FC|light1;frostres.3|cowl coat glove boot none mt=lamp cl=coal|kuro/夜番の腰|胸に火種を抱く。眠ると火が潰れるので、この衣の者は皆、横向きに死んだ。
+sougen|師弟の道着|2|SB|alt.08;stamcost-.05|bald wrap wrap skirt none cl=halfhalf|oto/看板の無い道場|右半分は弟子、左半分は師の縫い目。帯だけは、どちらも縫っていない。
+gyokuza|玉座番の石衣|9|SBN|def.18?still;run-.1|crown cuir plate plate none mt=marble cl=white|oto/空の玉座の背|守る王がいないことに、番は気づいている。気づいていないふりが、いちばん重い。
+funayurei|柄杓乞いの濡れ衣|2|TN|atk.08?wet;emberweak.1|veil robe wrap wrap seaweed cl=drown|sake/船の墓場|柄杓を一つ、いつも差し出している。底を抜いた柄杓を返すのが礼儀だ。
+kage_tsuna|綱渡りの胸当て|2|P|rollcost-.1;fallsafe1|crown wrap bare boot none cl=circus|kuro/曲芸の天幕|落ちた回数は零、渡り切った回数も零と、天幕の看板に書いてある。
+mori_ko|森の子の葉衣|1|T|heal1?still;def-.08|crown wrap bare bare seaweed cl=fern|ashi/木のうろ|森で育った子に、森が着せた。脱いで村へ帰った日、葉は一斉に枯れた。
+kanshi|見張り台の重衣|4|CP|farstart.1|hood coat glove boot long cl=khaki|shimo/見張り台の雪の中|九年ぶんの日誌は、異常なし、と三千回。最後の一行だけ、字が違う。
+yakusoku|約束の片袖|2|N|share.2;alt.05|bald robe sleeve skirt short cl=couple|shio/婚礼の塩柱|片袖しか無い対の衣。二人で並ぶと、ようやく一着になる。
+nadare|雪崩避けの箱着|8|BC|def.12?hplow;run-.08|helm shell plate plate none mt=plank cl=snow|shimo/押し流された村|中に三日ぶんの干し肉と笛が一つ。笛は、掘る側が聞くまで吹く。
+akari|誘蛾灯の番着|3|FN|foenotice.2;def.08|lantern robe sleeve skirt long mt=glow cl=amber|ashi/水辺の籠|敵を引き寄せる灯を頭に掲げる。寄ってくる物の全部が、敵とは限らなかった。
+kiri_hito|霧編みの衣|1|TC|dodge/6> buff k=veil v1 dur1|hood robe bare skirt long cl=fog|ashi/霧の渡し場|霧を糸に縒って織る。晴れた日に着ると、裸だと子に笑われる。
+utage|宴の主の裳裾|3|N|drink> buff k=atk v.12 dur8|crown robe sleeve skirt long mt=ruby cl=wine|oto/宴の最後の席|葡萄酒の染みは、最後の夜の客の座り順を正確に残している。
+ruri|瑠璃鱗の衣|6|STC|spell.05;def.05?high|helm scale plate plate none mt=lapis cl=lapis|sake/銀の群れ|魚の群れと同じ向きに光る。群れが曲がると、着た者の足も曲がりたがる。
+hai_kaburi|灰被りの下働き着|1|F|gain.1;hp-.05|hood apron bare wrap none cl=cinder|kuro/大竈の裏|隠しに片方だけの硝子の靴。もう片方を持つ者は、まだ迎えに来ない。
+senbazuru|千羽の胴|2|NC|heal2?hplow|crown shell sleeve skirt none mt=paper cl=crane|oto/施療院の廊下|九百九十九羽で折る者が死んだ。残りの一羽は、着る者が折ることになっている。
+kugutsu|傀儡師の糸衣|3|N|spiritdmg.1|hood robe glove skirt net mt=thread cl=puppet|kuro/からくり屋|指から糸が七本。操っているのは人形の方だと、弟子だけが知っていた。
+owari|終わりの着物|2|N|onehp1;def-.1|bald robe sleeve skirt long cl=void|shima/流し雛の溜まり|左前に合わせて着る。着せる者の手が震えるので、合わせは必ず少しずれる。
+kaimaki|貝巻きの夜着|2|TS|parrytime.1;poise-10|hood shell wrap wrap long mt=shell cl=pearl|shima/漁師小屋の梁|小さな貝を千二百枚、夜なべで縫い付けた。寝返りの音で、家の者は夢の善し悪しを聞いた。
+nawanai|縄綯いの諸肌|2|S|reach.04;def-.05|bald wrap wrap boot none cl=hemp|ashi/縄小屋|掌の皮だけが他人より一枚多い。綯った縄の長さは、島を九周して一尋足りない。
+shiodoki|潮時番の二重羽織|3|TN|flipdef.12|crown coat glove skirt long cl=twotone|oto/水位を測る石段|表が藍、裏が白。潮が替わるたびに裏返し、遠くの畑へ時を知らせた。
+suna_abi|砂浴びの麻衣|1|F|emberres.4;def-.04|veil robe wrap skirt none cl=sand|kuro/熱い砂の湯治場|病人を首まで砂に埋める時の衣。掘り出す順番を書いた札が、今も襟に付いている。
+kooritori|氷切り出しの前掛け|4|CS|break.06;frostres.4|basket apron glove boot fur cl=pale|shimo/氷室の入口|切り出した氷は夏の都へ運ばれた。届く頃には半分になるので、いつも倍の値を付けた。

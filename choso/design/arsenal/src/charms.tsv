@@ -1,0 +1,118 @@
+sakanabone|魚骨の守り|roll> wave w1.6 v7 l4 d.35|shima/焚き火の灰|前転の跡に低い波を残す。骨を火に入れる前に、浜の者は必ず海の方を向く。
+kaigara_fue|貝笛|dodge/6> heal v.07|shima/子らの隠れ家|引きつけて避けると傷が塞がる。笛を吹くと、忘れ村の犬だけが返事をした。
+nureta_himo|濡れ紐|atk.18?wet;def-.1?dry|ashi/舫い場|水の中で力が増し、乾いた所では脆い。紐は乾いたことがなく、乾いた時にどうなるかは誰も言わない。
+hiagarimi|干し実|atk.15?dry;manacost.3|shio/天日干しの棚|乾いた所で力が増すが、潮術が重くなる。噛むと、去年の雨の味がする。
+kagami_no_kakera|鏡の欠片|dodge/4> buff k=next v.6 dur2.5|sake/割れた化粧台|引きつけて避けると、次の一撃が重くなる。欠片に映る顔は、割れる前の日の顔だ。
+namari_dama|鉛玉|poise35;rollcost.35|kuro/弾溶かしの皿|怯まなくなるが、前転が重い。鉛玉は敵のためでなく、溺れたくない者が懐に入れた。
+hane_kazari|羽飾り|rollcost-.35;poise-20|shio/鴎の巣|前転が軽く、怯みやすくなる。鴎の羽は海に落ちても、しばらく空の方を向いている。
+shinu_mae|今際の一口|lethal> heal v.3|oto/毒見役の杯|休むまでに一度だけ、死を拒む。毒見役は最後の一口を、必ず自分のために残した。
+oikaze|追い風の札|run.12;stamregen-.12|shimo/帆の繕い場|足が速くなり、息が戻りにくい。札は、行きの船にだけ貼る。
+nuke_gara|抜け殻|drink> decoy dur5|ashi/脱皮の沼|杯を飲むと写しが残る。沼の虫は、飲み食いする間が一番食われると知っている。
+kie_ashi|消え足|kill/5> buff k=veil v1 dur3|oto/密偵の墓|倒すと三秒、姿が薄れる。墓には名も日付も無く、花だけが毎週替わる。
+hi_no_shita|火の舌|drink> burst r3.2 d.7 st=ember:16 look=ember|kuro/酒蔵の焼け跡|杯を飲むと火を吹く。酒蔵の主は、燃える酒ほど高く売った。
+yukidoke|雪解け|heal2?wet;atk-.08|shimo/雪解けの小川|水の中で少しずつ傷が塞がる。雪解けの小川は、嶺で年に九日だけ流れた。
+sangokuchi|珊瑚の口|hurt/7> pillar n6 circle1.8 gap.02 r.7 d.4 push2 look=shell|sake/白い森|打たれると棘を立てる。森の珊瑚は、触れた者が離れるまで怒り続ける。
+suna_bukuro|砂袋|back> bolt n8 sp.7 v10 d.05 life.4 blind1 look=sand|kuro/風除けの壁|後ろ跳びで砂を撒く。風除けの袋の砂は、旅人が一握りずつ足していく。
+koori_no_me|氷の目|crit.3;speed-.05|shimo/片目の見張り|崩した相手への一撃が深くなる。見張りは凍った方の目で、来ないものを見ていた。
+kanatsuchi|小さな金槌|break.4|kuro/見習いの道具袋|体勢を崩す力が増す。見習いは一年目、釘でなく自分の指の名を覚える。
+hibi_no_kutsu|罅の靴|fall> ring r3.5 v9 d.6 ps1.5|oto/落ちた石像の足|着地の衝撃が輪になる。石像は落ちる日まで、片足を浮かせて立っていた。
+kumo_ito|蜘蛛の糸巻き|combo4/5> bolt n1 v12 d.1 ex1.6 root1.2 look=rope|ashi/織り姫の廃屋|四度続けて当てると糸が絡む。織り姫は蜘蛛に教わり、代わりに歌を教えた。
+kawaki_no_iwa|渇きの岩|killmana14;mana-20|shio/巡礼の口の中|倒すたびに潮気を奪う。巡礼は岩を舐めて渇きを忘れ、そのまま忘れきった。
+fukai_iki|深い息|deep1;stam-.1|sake/息継ぎの岩|深みに沈んでも十二秒は死なない。岩には、息の長さを競った爪の筋が並ぶ。
+omori|海女の錘|wetwalk1;run-.05|sake/降り口の縄|水の中でも足が鈍らない。錘の石は、降りる海女が嫁いだ日に拾ったもの。
+hitotsume|一つ目の貝|reveal1;def-.06|sake/見つめる棚|隠れた敵と罠が見える。貝は、開けた者の方をいつまでも見ている。
+fue_no_ne|鳥追い笛|parrytime.4|ashi/刈り入れの小屋|受けて返せる間が長くなる。鳥追いは、鳥が飛ぶ一つ前の音を吹く。
+sumi_no_te|墨の手形|combo5/6> field r2.4 dur3 blind1 at=aim look=ink|sake/手形の壁|五度続けて当てると墨が散る。壁の手形のうち一つは、訪れるたびに濡れている。
+uruwashi|麗しの櫛|gain.25?hpfull|oto/踊り子の鏡台|傷の無い間、残響を多く得る。踊り子は血を流した晩、櫛を通さなかった。
+kizuato|傷痕の帯|atk.28?hplow|oto/闘技場の控え|傷つくほど力が増す。帯には、巻いた者の負けた数だけ折り目がある。
+kutsuhimo|解けた靴紐|afterroll.3|shima/浜の足跡の終わり|前転の直後の一打が重くなる。足跡は靴紐を結び直した所で終わっていた。
+hanabira|落ちた花弁|charge> bolt n5 sp.5 v15 d.3 look=blood|oto/処刑台の植え込み|溜めきって放つと花弁が飛ぶ。花弁は雨でも石畳に張り付かない。
+tameiki|溜め息|chargewalk1;chargespd-.12|oto/告解室|溜めながら歩ける。告解室の壁には、言葉より多くの溜め息が染みている。
+senaka|背中合わせ|atk.2?crowd;def.1?crowd|shio/二体の塩の像|三体以上に囲まれると強くなる。像の背の間には、手紙が一通挟まっている。
+hitori|独り者の椀|atk.16?alone|ashi/一膳だけの庵|一対一で力が増す。庵の主は、客の来ぬ日にも椀を二つ洗った。
+hidarite|左手の約束|alt.25|oto/婚礼の手袋|違う攻めを続けると強くなる。左手だけの手袋は、右手の相手を待っている。
+kubi_no_kaze|首筋の風|backstab.4|oto/断頭台の台座|背後からの一撃が深くなる。台座に首を置くと、いつも後ろから風が吹く。
+omoide|思い出の釘|lasthit.5|shima/棺の蓋|続きの最後の一打が重くなる。棺の最後の釘だけは、遺族が打つ決まりだった。
+kawaita_chi|乾いた血|hpcast1|oto/写経僧の筆|潮気が足りない分を命で払って唱える。写経僧の最後の巻は、朱が途中から濃くなる。
+hoshi_no_kakera|星の欠片|cast3> bolt n3 from=sky sc1.5 at=aim gap.1 v24 d.5 look=frost|shimo/丸い穴の底|三度唱えるごとに星が落ちる。穴の底は冬でも凍らず、覗くと少しだけ懐かしい。
+akebono|曙の珠|beatmax2;beatstart3|oto/朝を待つ窓|拍を多く貯め、始めから三つ持つ。窓は東を向くが、日はもう何年もそこへ来ない。
+wasure_gane|忘れ鐘|beatkeep1;manacost.2|oto/忘れ物の棚|打たれても拍を失わない。棚の札には、忘れた物ではなく忘れた人の名がある。
+shizuku_ishi|雫石|manaregen2;hp-.08|ashi/洞の天井|潮気が少しずつ戻る。洞の石は百年で一滴を落とし、一滴ごとに名を変える。
+umi_no_mimi|海の耳|spell.18?high;spell-.1?lowtide|sake/耳の形の貝塚|満ち潮で術が深まる。耳は遠くの雨を、三日前から聞いている。
+shio_no_mimi|塩の耳|spell.18?lowtide;spell-.1?high|shio/片耳の像|引き潮で術が深まる。像の耳へ願いを言うと、言い終わる前に風が消す。
+kowareta_yubiwa|割れた指輪|spiritdur.5;hp-.06|shima/手だけの漂着物|呼んだ霊が長く留まる。指輪は、外そうとした時にだけ冷たい。
+futari_no_kagi|二人の鍵|spirit2;spiritdmg-.3|oto/二重の寝室|霊を二体呼べるが、力は弱まる。寝室の錠は、二人が同時に回さないと開かない。
+tamagushi|魂串|spiritkill> heal v.05|ashi/祭りの串焼き|霊が敵を倒すと傷が塞がる。祭りの串の最後の一つは、焼いたまま誰も食べない。
+wakare|別れの手布|spiritend> burst r4 d1.2 look=bell|shima/桟橋の柱|霊が消えるとき大きく弾ける。桟橋の手布は、振った回数だけ端がほつれる。
+hinotane|火種の筒|statusk.25;emberspread1|kuro/夜番の腰|火が隣の敵へ移る。夜番の筒は、三代のあいだ消えていない。
+shimobi|霜火|frostnova1|shimo/青い火の炉|凍った敵が砕けると冷気が広がる。嶺の炉の火は青く、近づくほど寒い。
+shio_no_hana|塩の華|saltburst1|shio/夜明け前の塩田|塩で固まった敵を打つと結晶が弾ける。華は触れると消えるので、摘んだと言う者は嘘つきだ。
+hibiki_no_kakera|響きの欠片|tollspread1|oto/割れた大鐘の下|鐘の印が弾けると、隣へ印が移る。欠片は、今も撞かれた瞬間のまま震えている。
+nagai_mayu|長い眉|seecharge1|oto/老剣士の人相書き|敵の攻めの起こりが光って見える。老剣士は目を悪くしてから、負けなくなった。
+kobushi|握り飯|stam.15?still|ashi/弁当箱|立ち止まっている間、息が早く戻る。包みには、急ぐな、とだけ書いてある。
+sokonashi|底無しの杯|flask2;drinkheal-.3|oto/宴の最後の席|杯が二つ増え、一口の癒しは減る。最後の席に着いた者は、いつまでも宴を終えられない。
+ookina_kuchi|大きな口|drinkheal.35;drinkspd-.25|sake/鯨の顎の骨|一口で多く癒すが、飲むのが遅い。顎の骨の下では、大人が立ったまま雨宿りできる。
+hayanomi|早飲みの縄|drinkspd.3;drinkheal-.15|shimo/凍る前の酒場|素早く飲める。嶺の酒場では、凍る前に飲み干せない者は勘定を二倍払う。
+wakachi|分かち杯|drink> buff k=share v.5 dur8;drinkheal-.05|shio/婚礼の杯|杯を飲むと、霊の傷も塞がる。二人で一つの杯を持つと、必ずどちらかの手が震えた。
+nokorika|残り香|drink> field r3 dur6 heal.015 look=mist|oto/香炉の灰|飲んだ所に癒しの香りが残る。香炉の灰は、焚いた者が死んだ後も七日匂う。
+kaze_no_ko|風の子|jumpatk.4|shimo/凧の絡んだ檣|跳び込む攻めが重くなる。檣の凧は、糸を握る手が無くなっても降りてこない。
+ishi_no_kao|石の顔|def.25?still;run-.06|oto/回廊の像の列|動かずにいると固くなる。像の列は、数えるたびに一体多い。
+yaki_in|焼き印|ember6;def-.08|kuro/家畜小屋の柱|打つたびに火が残る。小屋の柱には、家畜の印と並んで人の名がある。
+kooritsuita_namida|凍りついた涙|frost6;stamregen-.08|shimo/泣き顔の像|打つたびに冷気が残る。像の涙は、春になると本物の水になって足もとを濡らす。
+shiomomi|塩揉み|salt6;manacost.15|shio/漬物石|打つたびに塩が残る。漬物石の裏には、家ごとの塩加減が彫ってある。
+narasu_yubi|鳴らす指|toll5;hush1|oto/指揮者の台|打つたびに鐘の響きが残る。指揮者は音の無い所でだけ、指を鳴らした。
+ukiwa|浮き輪草|nodrown1;poise-10|ashi/子らの水遊び|深みで沈まず、水面に浮く。水遊びの子は必ず奇数で来て、偶数で帰る。
+hashigo|縄梯子|reach.08;atk-.05|shimo/舷側|武器の届く先が伸びる。舷側の梯子は、下から登る者のためだけに垂れている。
+futatsu_no_kokoro|二つの心臓|twolives1;hp-.35|sake/大蛸の胸|命が短い代わりに、尽きても一度だけ半分で戻る。蛸の心臓は三つあり、一つは泳ぐと止まる。
+osore|恐れ知らず|atk.4;def-.4|oto/無敗の剣士の墓|与える傷も受ける傷も四割増す。墓碑には、一度だけ負けた、と小さく書いてある。
+wataboushi|綿帽子|def.3;atk-.3|shio/花嫁の塩像|受ける傷も与える傷も三割減る。花嫁の像だけは、二百年経っても角が欠けない。
+kake_goe|掛け声|combo3> buff k=haste v.12 dur3|kuro/鞴の踏み板|三度続けて当てると振りが速くなる。踏み板の掛け声は、意味を忘れてからの方が揃った。
+ondori|止まり木|finish> ring r3 v9 d.4 ps1|ashi/鳥小屋|続きの最後の一打に輪が付く。止まり木の端は、いつも同じ一羽の場所だった。
+nejire_gi|捩れ木|spinatk.3|ashi/風に耐えた木|回る攻めが重くなる。木は風の吹いた年の数だけ捩れ、捩れた方へ倒れた。
+kamisori|剃刀の月|tipdmg.2|shimo/床屋の革砥|刃の先で当てると深く斬れる。床屋は、凍った髭は月の晩に剃れと言った。
+nurete|濡れ手|perfectstam.4|shima/泡の岩|拍に合わせて攻めると息が戻る。泡の岩で手を洗うと、悪い事を一つ忘れる。
+otoko_ie|空き家の表札|nofoe.3|shima/忘れ村の空き家|敵に気づかれにくい。表札の名は、村の者の誰も知らない。
+yami_ni_saku|闇に咲く|backatk.35?veil|sake/光の無い棚|姿を隠した後の一撃が重くなる。棚の花には色が無く、見た者は必ず違う色を言う。
+shirushi|道標の欠片|markfoe1|shio/折れた道標|一度打った敵が壁越しに見える。道標は、もう無い町の方だけを指している。
+nagori_no_kutsu|名残の沓|echosafe.5|oto/棺の足もと|倒れても残響の半分を失わない。棺に入れる沓は、左右を逆に揃える。
+kaimodoshi|買い戻しの札|deathmark1|oto/質屋の帳場|落とした残響の場所が光の柱で分かる。札の期限は、すべて明日になっている。
+gyofu|漁符|gain.2;atk-.08|shima/網元の神棚|残響を多く得る。符は大漁の年に燃やし、不漁の年に新しく書く。
+hakaishi|墓石の欠片|killstack.04|shima/崩れた墓地|倒すたびに力が増し、休むと消える。欠片を持ち出した者の家には、名の無い墓が一つ増える。
+suisou|水葬の鎖|onehp1;atk.3?hplow|shima/沈鐘の大聖堂|瀕死で受ける一撃では死なない。ただし十秒に一度だけ。鎖の先は、いつも誰かの足首だった。
+hoshi_no_michi|星の道|castwalk1|shimo/星見の橋|唱えながら歩ける。橋は途中で途切れ、星見はその先を歩いて記録を付けた。
+kuchi_no_naka|口の中の石|cast> buff k=veil v1 dur1.1;castspd.2|oto/黙祷の間|唱えるのが速く、その間は姿が薄れる。黙祷の石は、終わったら必ず飲み込まねばならない。
+warai_men|笑い面|castguard1|kuro/鬼面の蔵|唱えている間は怯まない。面の内側は泣いている。
+futae_no_uta|二重の歌|chord.1|oto/掛け合いの聖歌隊席|違う鐘詠を続けた時の重なりが深まる。席は向かい合い、互いの口の動きだけが見える。
+nami_no_ashi|波の足|dash.4;atk-.05|shima/一直線の足跡|技や術で滑る距離が伸びる。足跡は波打ち際を越えて、沖へ続いていた。
+kagami_ita|鏡板|reflect.35|oto/舞台の奥の壁|矢や術の傷の三分の一を返す。舞台の松は、客席より一年早く枯れた。
+kabuto_no_o|兜の緒|headless1;poise15|oto/戦勝門の下|大きく弾き飛ばされなくなる。緒は勝った日に締めよと言うが、締めたまま死ぬ者が多い。
+umi_no_shita_no_hi|海の下の火|emberwet1;atk.1?wet|sake/燃える裂け目|水の中でも火が消えない。裂け目の火は、海が冷ましきれなかった昼の残りだという。
+sakasa_kane|逆さ鐘|lowbell1|oto/逆さに吊られた鐘|傷つくほど鐘詠の代が安くなる。逆さの鐘は、撞かれるのではなく、注がれるために吊ってある。
+hoshii_mono|欲しがりの手|kill> beats v2|shima/供え物の台|倒すたびに拍を余分に掴む。台の供え物は、置いた瞬間に一つ減る。
+kieta_te|消えた手袋|swap> buff k=haste v.22 dur4|oto/手品師の舞台|武器を持ち替えると、しばらく振りが速くなる。手品師は最後の晩、客の前で自分を消した。
+sen_no_hari|千人針|def.12;hurt/10> buff k=saltarmor v.3 dur4|shio/出征の駅|打たれるとしばらく固くなる。千人目の針を刺す者は、必ず待つ側の者だった。
+utsusemi|空蝉|dodge/8> decoy dur3|ashi/夏の終わりの木|引きつけて避けると写しが残る。木に残った殻は、どれも同じ方を向いている。
+hayashi|囃子の鼓|beathit.2|kuro/山車の上|拍に合わせた一打がさらに重くなる。鼓の皮は、祭りの最後に鳴らなくなった者の物だという。
+nagai_yoru|長い夜|afterkill.3|shimo/日の昇らぬ小屋|倒した直後の一打が重くなる。小屋の暦は同じ日付が四十枚続き、その次が無い。
+kaerimichi|帰り道|low/60> buff k=veil v1 dur4;low/60> buff k=speed v.35 dur5|shima/漂着の浜の結び目|深手を負うと、しばらく姿が薄れて足が速くなる。結び目は、帰る者がほどいてよい。
+hotaru|蛍籠|light1;foenotice.1|ashi/水辺の籠|足もとを照らすが、敵に見つかりやすい。蛍は、死んだ年の数だけ光って消える。
+kuruma|水車の軸|spinstam1|ashi/壊れた水車|回る攻めで息が減らない。軸は折れた後も、水の音がする方へ少しずつ回る。
+nami_makura|波枕|restlong1|shima/流木の寝床|休んだ後の三分、傷と息が増える。流木の枕で寝た者は、必ず同じ島の夢を見る。
+furui_kagi|古い錠前|def.3?guardhold|oto/開かない蔵|溜めている間の傷を減らす。蔵の錠は鍵を替えても開かず、名を呼ぶと一度だけ鳴る。
+hikari_mushi|光虫の瓶|castlight> bolt n1 v16 d.35 home1 look=pearl|sake/瓶詰めの棚|術のたびに光虫が一匹飛ぶ。瓶の虫は、外が明るいほど暗く光る。
+nejikugi|螺子釘|backstephit.3|kuro/からくり屋|後ろ跳びの直後の一打が重くなる。からくり屋の人形は、下がる時だけ人に見えた。
+tsuna|命綱|fallsafe1|shimo/氷壁の楔|深みに沈むと、一度だけ最後に立っていた岸へ引き戻される。綱の切れ端は、いつも上の側だけが見つかる。
+migawari_ningyou|身代わり人形|summonhurt.3|ashi/流し雛の溜まり|霊がいる間、受ける傷の三割を霊が負う。人形の首は、必ず少しだけ持ち主に似る。
+ito_guruma|糸車の歌|linkhit.12|shio/機織り小屋|隣り合う敵にも傷が少し伝わる。糸車の歌は二人で歌い、片方が死ぬと糸が細くなる。
+chi_no_kane|血の鐘|leech.03;hp-.1|oto/赤く錆びた鐘楼|打つたびに命を汲む。赤い鐘は雨でも錆が流れず、舐めた者は鉄ではなく人の味がしたと言う。
+tachi_machi|立待ちの月|chargefull.25|shimo/月見の甲板|溜めきった一撃がさらに深くなる。月を立って待った者は、座って待った者より先に凍った。
+kage_fumi|影踏み|slowhit.12|oto/子らの石畳|打った敵の足が鈍る。影踏みの石畳には、踏まれすぎて剥がれない影が一つある。
+watarigarasu|渡り鴉の羽|farstart.35|kuro/灰の降る枯れ木|戦いの最初の一打が重くなる。鴉は戦の前の日に来て、当日には居ない。
+kusari_katabira|鎖の輪一つ|def.08;metalguard1|oto/鎧師の床|鎧ごと斬られても、傷の深さが揃う。鎧師は一着につき一つ、必ず輪を余らせた。
+kame_no_toshi|亀の歳|hp.15;run-.08|ashi/苔むした甲羅|命が増え、足が少し重い。亀の歳を数え終えた者は、村で一番の年寄りになっていた。
+otoshimono|落とし物|swapbuff.25|shima/主のいない舟|武器を持ち替えた直後の一打が重くなる。舟には櫂が一本と、別の舟の櫂が一本ある。
+kaze_yomi|風読みの布|arroward.4|shimo/檣の先|矢や術を受ける傷を減らす。布は風が無い日に、一番よく揺れた。
+yowasa|弱虫の印|flee.3|ashi/逃げ道の壁|敵に背を向けて走る間、傷を大きく減らす。逃げ道の印は、戻ってくる者にしか見えない所にある。
+wadatsumi|海神の爪|high_all.12|sake/爪痕の残る岩|満ち潮の間、すべてが少しずつ強くなる。爪痕は一晩で付き、岩は千年立っていた。
+tsuchigami|土神の歯|low_all.12|shio/干上がった海の底|引き潮の間、すべてが少しずつ強くなる。歯は、海がまだ陸だった頃の物だ。
+munashi|空の器|nocharm.1|oto/空の聖遺物箱|空いている護符の数だけ力が増す。箱を開けた聖職者は全員、中を見たと言って嘘をついた。

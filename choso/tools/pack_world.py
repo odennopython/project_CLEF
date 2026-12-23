@@ -57,8 +57,10 @@ for g in files:
         for b in([s['bell']] if isinstance(s.get('bell'),dict) else s.get('bell') or []):
             x,zz_=loc(s,b); y=y0+b['y'] if b.get('y') is not None else float(raw(x,zz_)); bells.append(dict(id=b.get('id',s['id']),x=x,y=round(y,2),z=zz_,a=b.get('a',0),name=b.get('name',s['name']),region=g.get('name',g['id']),site=s['id'])); add('shrine',x,y,zz_,b.get('a',0))
         for k in s.get('gates',[]): x,zz_=loc(s,k); gates.append(dict(id=k['id'],x=x,z=zz_,y=round(y0+k['y'] if k.get('y') is not None else float(raw(x,zz_)),2),a=k.get('a',0),w=k.get('w',3),open=k.get('open','inside'),site=s['id']))
-    for v in g.get('scatter',[]):
-        m,x,zz_,a,s,sink,rx,rz=v[:8]; add(m,x,v[8] if len(v)>8 else float(raw(x,zz_))-sink,zz_,a,s,rx,rz)
+    for n_,v in enumerate(g.get('scatter',[])):
+        m,x,zz_,a,s,sink,rx,rz=v[:8]; sw={'rock1':(['boulder_a','boulder_b','boulder_e'],.8),'rock2':(['boulder_c','boulder_d','boulder_a'],1.05),'rock3':(['greyrock_%d'%k for k in range(1,8)],.75),'tree':(['tree_a','tree_b','tree_c'],.95),'stack':(['stack_a'],.8)}.get(m)
+        if sw and all(k in MOD for k in sw[0]): m=sw[0][n_%len(sw[0])]; s*=sw[1]
+        add(m,x,v[8] if len(v)>8 else float(raw(x,zz_))-sink,zz_,a,s,rx,rz)
 if warn: log('知らない部品',warn)
 if not bells: bells=[dict(id='start',x=-60,y=round(float(raw(-60,700)),2),z=700,a=0,name='南の門の鐘',region='',site='')]; add('shrine',-60,bells[0]['y'],700)
 nb=len(I); log('拠点',len(sites),'鐘',len(bells),'門',len(gates),'灯',len(lights),'部品',nb)
@@ -72,23 +74,53 @@ def noise(f,seed):
     g=np.random.default_rng(seed).random((64,64)).astype(np.float32); u=(np.arange(N)*2*f)%63; k=u.astype(int); t=u-k; t=t*t*(3-2*t); a=g[:,k]*(1-t)+g[:,k+1]*t; return a[k]*(1-t[:,None])+a[k+1]*t[:,None]
 n1=noise(1/70,5); n2=noise(1/190,6)
 #   地方, 部品, 1haあたり, 高さの下限と上限, 傾き(ny)の下限と上限, 倍率, 埋め込み, 群れ(0一様〜1), 傾ける
-SC=[('shio','salt_pillar',.9,1.2,9,.93,1,(.5,1.35),.3,1,.05),('shio','rock3',9,-.3,60,.8,1,(.35,1.3),.12,.6,.2),('shio','rock1',1.6,2,60,.0,.93,(.6,1.9),.5,.3,.3),('shio','tree',1.0,4,60,.9,1,(.7,1.3),.15,.7,.1),
- ('ashi','mangrove',13,-1.2,3.2,.86,1,(.7,1.25),.1,.7,.04),('ashi','willow',12,2.6,14,.86,1,(.75,1.3),.15,.8,.05),('ashi','tree',10,5,70,.82,1,(.8,1.5),.15,.7,.1),('ashi','rock3',6,0,70,.7,1,(.4,1.2),.15,.4,.2),('ashi','rock1',1.6,1,90,.0,.9,(.7,2.),.5,.2,.3),
- ('oto','rock3',10,2,200,.75,1,(.4,1.4),.12,.6,.2),('oto','rock1',3,2,200,.0,.86,(.7,2.1),.5,.2,.3),('oto','stub',.5,3,200,.93,1,(.7,1.),.5,.8,.12),('oto','tree',.8,3,200,.93,1,(.7,1.2),.15,.8,.1),
- ('kuro','basalt',1.8,1,220,.55,.96,(.6,1.7),.6,.8,.05),('kuro','slag',1.6,3,220,.8,1,(.7,1.9),.2,.7,.05),('kuro','rock3',7,0,220,.7,1,(.4,1.4),.15,.5,.2),
- ('sake','coral_a',5,-60,-6,.85,1,(.6,1.7),.1,.9,.06),('sake','coral_b',6,-60,-6,.8,1,(.6,1.8),.1,.8,.06),('sake','rock1',3,-60,60,.0,.88,(.7,2.2),.5,.2,.3),('sake','rock3',7,-60,60,.7,1,(.4,1.5),.12,.4,.2),
- ('shimo','rock2',2.2,3,600,.0,.88,(.8,2.6),.6,.3,.3),('shimo','rock1',2.,3,600,.5,.93,(.6,1.8),.4,.4,.3),('shimo','ice_spire',.5,3,600,.8,1,(.5,1.3),.5,.95,.1),('shimo','pine_dead',5,8,190,.8,1,(.7,1.3),.2,.85,.05)]
+BO=['boulder_a','boulder_b','boulder_c','boulder_d','boulder_e','slab_a']; GR=['greyrock_%d'%k for k in range(1,8)]; MO=['mossrock_%d'%k for k in range(1,7)]; TR=['tree_a','tree_b','tree_c']; BR=['branch_1','branch_2','branch_3']; LG=['log_a','log_b','stump_a','stump_b']
+SC=[('shio','salt_pillar',.9,1.2,9,.93,1,(.5,1.35),.3,1,.05),('shio',GR,16,-.3,60,.8,1,(.3,1.3),.25,.6,.25),('shio',BO,2.4,1.2,60,.0,.96,(.5,2.),.35,.4,.25),('shio',TR,1.2,4,60,.9,1,(.7,1.2),.15,.7,.05),('shio',BR,5,-.3,30,.85,1,(.7,1.8),.05,.7,.1),
+ ('ashi','mangrove',13,-1.2,3.2,.86,1,(.7,1.25),.1,.7,.04),('ashi','willow',11,2.6,14,.86,1,(.75,1.3),.15,.8,.05),('ashi',TR,13,5,70,.82,1,(.75,1.5),.15,.7,.07),('ashi',MO,16,0,90,.6,1,(.5,2.2),.25,.45,.25),('ashi',LG,5,.6,70,.85,1,(.8,1.6),.1,.6,.05),('ashi','roots_a',3,1,70,.7,.95,(.8,1.7),.2,.6,.1),('ashi',BR,14,.2,70,.8,1,(.8,2.),.05,.5,.1),
+ ('oto',GR,14,2,200,.75,1,(.4,1.6),.25,.6,.25),('oto',BO,3.5,2,200,.0,.92,(.6,2.1),.35,.3,.25),('oto','stub',.5,3,200,.93,1,(.7,1.),.5,.8,.12),('oto',TR,1.6,3,200,.93,1,(.7,1.2),.15,.8,.05),('oto',MO,4,2,60,.8,1,(.5,1.6),.25,.7,.2),
+ ('kuro','basalt',2.2,1,220,.55,.96,(.6,1.7),.6,.8,.05),('kuro','slag',2.2,3,220,.8,1,(.7,1.9),.2,.7,.05),('kuro',GR,12,0,220,.7,1,(.4,1.6),.25,.5,.25),
+ ('sake','coral_a',7,-60,-6,.85,1,(.6,1.7),.1,.9,.06),('sake','coral_b',9,-60,-6,.8,1,(.6,1.8),.1,.8,.06),('sake',BO,5,-60,60,.0,.93,(.7,2.4),.35,.3,.3),('sake',GR,14,-60,60,.7,1,(.4,1.7),.25,.4,.25),
+ ('shimo',BO,6,3,600,.0,.93,(.7,3.),.4,.35,.3),('shimo',GR,8,3,600,.6,1,(.5,1.8),.3,.4,.25),('shimo','ice_spire',.6,3,600,.8,1,(.5,1.3),.5,.95,.1),('shimo','pine_dead',7,8,190,.8,1,(.7,1.3),.2,.85,.04)]
+# 新しい走査の形が無いあいだは元の形で代える
+def pickm(m): return [k for k in (m if isinstance(m,list) else [m]) if k in MOD]
 cnt={}
 for rid,m,den,y0,y1,n0,n1_,sr,sink,cl,tilt in SC:
-    if rid not in order or m not in MOD: continue
+    ms=pickm(m)
+    if rid not in order or not ms: continue
+    m=ms[0]
     M=(rg==order[rid])&(hq>y0)&(hq<y1)&(ny>=n0)&(ny<=n1_)&(path<.04)&~busy; hs=int.from_bytes(m.encode(),'little')%97; f=np.clip((np.roll(n1,hs*13,0)*.6+np.roll(n2,hs*7,1)*.4-.5*cl)/(1-.5*cl),0,1)**(1+2*cl)*M; tot=M.sum()*4/1e4*den; s=f.sum()
     if s<=0 or tot<1: continue
     k=np.nonzero(R.random((N,N),np.float32)<f*(tot/s))
     for j,i in zip(*k):
         x=i*2-H0+R.uniform(-1,1); zz_=j*2-H0+R.uniform(-1,1); sc=R.uniform(*sr)
         if max(abs(x),abs(zz_))>2540: continue
-        add(m,x,float(raw(x,zz_))-sink*sc,zz_,R.uniform(0,6.283),sc,R.uniform(-tilt,tilt),R.uniform(-tilt,tilt))
+        add(ms[int(R.integers(len(ms)))],x,float(raw(x,zz_))-sink*sc,zz_,R.uniform(0,6.283),sc,R.uniform(-tilt,tilt),R.uniform(-tilt,tilt))
     cnt[m]=cnt.get(m,0)+len(k[0])
+# 崖：急な斜面に、走査した岩肌を斜面の向きへ立てて埋める
+CL=[k for k in('cliff_a','face_a','face_b','cliff_b') if k in MOD]
+if CL:
+    foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
+    for v in I[:nb]:
+        c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
+    st=(ny<.66)&(hq>-50)&(path<.02)&~foot; f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//5+1,N//5+1),bool); jj,ii=np.nonzero(R.random((N,N),np.float32)<f*.22); o=R.permutation(len(jj)); keep=[]
+    for t in o:
+        if not cell[jj[t]//5,ii[t]//5]: cell[jj[t]//5,ii[t]//5]=1; keep.append(t)
+    from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); best=np.full(n_,-1e9); sel=[None]*n_; res=np.zeros((n_,7))
+    # 斜面に沿わせ、表の面の7割が地面から出て、縁が宙に浮かない置き方だけを採る（表の点と地面の差を数えて決める）
+    for m in CL:
+        P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[R.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0])
+        for _k in range(2):
+            sc=R.uniform(.9,1.9,n_); a=a0+R.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=R.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
+            for _i in range(5):
+                C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,28,axis=1),-3,3)
+            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; ok=(out>.55)&(ed<1.5)&(hi<4.2)&(s>best); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
+            best[ok]=s[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
+            for u in np.nonzero(ok)[0]: sel[u]=m
+    nc=0
+    for u in range(n_):
+        if sel[u]: x,y,zz_,a,sc,lean,rz=res[u]; add(sel[u],x,y,zz_,a,sc,lean,rz,2); nc+=1
+    log('崖の候補',n_,'採用',nc)
+    cnt['崖']=nc
 log('散らし',len(I)-nb,cnt)
 # ---- 置き物を 256m タイル → 32m セル → 種類 の順に
 kinds=sorted({v[0] for v in I}); ki={k:n for n,k in enumerate(kinds)}; A=np.array([v[1:10] for v in I],np.float64); K=np.array([ki[v[0]] for v in I]); tx=np.clip((A[:,0]+H0)//256,0,19).astype(int); tz=np.clip((A[:,2]+H0)//256,0,19).astype(int); cx=np.clip((A[:,0]+H0-tx*256)//32,0,7).astype(int); cz=np.clip((A[:,2]+H0-tz*256)//32,0,7).astype(int); tile=tz*20+tx
@@ -112,7 +144,7 @@ def sweep(T):
     return S
 E=[np.clip(np.round((gaussian_filter(sweep(T),.7)[::2,::2]-YB)/YR*65535),0,65535).astype(np.uint16) for T in(h,top)]; d0=E[0].astype(np.int32); d1=np.minimum(E[1].astype(np.int32)-d0,65535).clip(0); dd=np.diff(d0,axis=1,prepend=0)&65535
 put('shade.bin',b''.join(v.astype(np.uint8).tobytes() for v in(dd&255,dd>>8,d1&255,d1>>8)))
-g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones')],KIT.get('materials',{}),log); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log)); _=np.pad(g.astype(np.int16),((0,0),(1,0),(1,0),(0,0))); gd=((_[:,1:,1:]-_[:,1:,:-1]-_[:,:-1,1:]+_[:,:-1,:-1])&255).astype(np.uint8)   # 層, z, x, 成分
+g0=bake_gi.run(h,E[1].astype(np.float32)/65535*YR+YB,reg,[v for v in I[:nb] if v[0] not in('rock3','grave','bones') and not v[0].startswith(('greyrock','mossrock','branch','boulder'))],KIT.get('materials',{}),log); g=bake_gi.pack(g0); import bake_hlod; put('hlod.bin',bake_hlod.run(I,tile,KIT.get('materials',{}),h,E[1].astype(np.float32)/65535*YR+YB,g0,YB,YR,log)); _=np.pad(g.astype(np.int16),((0,0),(1,0),(1,0),(0,0))); gd=((_[:,1:,1:]-_[:,1:,:-1]-_[:,:-1,1:]+_[:,:-1,:-1])&255).astype(np.uint8)   # 層, z, x, 成分
 put('gi.bin',np.moveaxis(gd,-1,1)[[0,1,3,4]].tobytes()+np.moveaxis(gd,-1,1)[[2,5],:2].tobytes())
 land=h>W['tide']['low']; log('日陰の陸 %.0f%%'%(100*(land[::2,::2]&(E[0]/65535.*YR+YB>h[::2,::2]+.8)).sum()/land[::2,::2].sum()))
 # ---- 道と遮蔽
@@ -120,7 +152,9 @@ _=np.maximum((gaussian_filter(h,2.5)-h)*.16+(gaussian_filter(h,7)-h)*.06,0); occ
 # ---- 地方の重みと水域
 b8=reg[::4,::4]; w8=np.round(b8/np.maximum(b8.sum(-1,keepdims=True),1e-6)*255).astype(np.uint8); rift=(low<-30).astype(np.uint8)*255; assert rift.shape==(641,641); r8=[w8[...,n] if n<w8.shape[-1] else np.zeros((641,641),np.uint8) for n in range(6)]; put('region.bin',b''.join(v.tobytes() for v in r8+[rift,rift*0]))
 rl=float(low[low<-30].max()) if (low<-30).any() else -60; rh=float(high[low<-30].max()) if (low<-30).any() else -14
-used={k:MOD[k] for k in MOD}
+used={k:dict(MOD[k]) for k in MOD}
+for k,(P,J,e) in bake_gi.geo().items():
+    if k in used: c=(P.min(0)+P.max(0))/2; used[k].update(r=round(float(np.linalg.norm(P-c,axis=1).max()),2),cl=round(float(np.linalg.norm(c)),2))
 idx=dict(v=2,yb=YB,yr=YR,tide=W['tide'],basins=[dict(low=W['tide']['low'],high=W['tide']['high'],rate=.62),dict(low=rl,high=rh,time=14)],origin=[isl['x'],isl['z']],regions=[dict(id=r['id'],name=r['name'],level=r['level'],c=r['c'],r=r['r']) for r in W['regions']],sites=sites,bells=bells,gates=gates,lights=lights,kinds=kinds,kit=used,materials=KIT.get('materials',{}))
 s=json.dumps(idx,ensure_ascii=False,separators=(',',':')); DONE['index.json']=s.encode()
 for k,d in DONE.items(): open(f'{OUT}/.{k}','wb').write(d)

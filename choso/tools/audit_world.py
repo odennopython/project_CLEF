@@ -438,9 +438,16 @@ def fan(x,z,y):
     v=vis(x,z,y,[o[0]['x'] for o in out],[o[0]['z'] for o in out],[o[2] for o in out]); return [(o[0],o[1]) for o,k in zip(out,v) if k]
 wide=lambda F: any(abs(math.remainder(a[1]-b[1],2*math.pi))>=math.pi/3 for a in F for b in F)
 # ---------- 密度の関門（docs/17）。一つでも外れたら、その地方は未完成
-TABLE=[]; COLT=['歩ける km²','拠点/km²','最寄り 中央/95%/最大 m','敵/km²','敵の種類','固有の敵','主','名のある強敵/km²','見える物の無い方角','数合わせ']
+TABLE=[]; COLT=['歩ける km²','拠点/km²','最寄り 中央/95%/最大 m','敵/km²','敵の種類','固有の敵','主','名のある強敵/km²','見える物の無い方角','数合わせ','紙だけの敵と主']
 isb=lambda f: str(f.get('k')).startswith('boss_'); named=lambda f: bool(f.get('named')) and not isb(f)
 KSET={r_:{f.get('k') for s in BY[r_] for f in s['foes'] if not isb(f)} for r_ in have}
+# 設計の紙にあるだけで、まだ動く物が無い敵。数の関門を紙で満たしても、遊ぶ人の前には居ない（docs/17 規則6）
+_bs=load('design/bestiary.json',False) or {}; PST={f['id']:f.get('state') for f in _bs.get('foes',[])}
+for _f in sorted(glob.glob(ROOT+'/design/bosses/[a-z]*.json')):
+    try: PST.update({x['id']:x.get('state') or 'paper' for x in json.load(open(_f)).get('bosses',[])})
+    except Exception as e: find('高',None,'読めない',None,os.path.basename(_f),str(e)[:80],'JSON','直す')
+PST.update({k:'candidate' for k in('boss_oldrek','boss_salt')}); OLDK={'axe','spear','elite','knight','archer','monk','diver','giant','hound'}
+paper=lambda k: PST.get(k,'candidate' if k in OLDK else 'paper')=='paper'
 def gate(r_,m,v,scope,fix,show=None,at_=None):
     ok=metric(m,v,scope,note='密度の関門'); 
     if not ok: find('止める',apid(m),'密度の関門：'+AP[m]['check'].get('label',m),r_,None,show or f'{v:g}',lim(m,scope),fix,at_)
@@ -518,6 +525,8 @@ if Z is not None and regm is not None and 'nearest_thing_max' in AP:
         if k_.any(): a_=ARC[k_]; q_=np.where(k_)[0][int(a_.argmax())]; bad_=float((a_>=30).mean()); okk.append(gate(r_,'horizon_gap_max',float(a_.max()),r_,f'歩ける所の {bad_*100:.0f}% で、何も見えない方角が30度以上ある。右の座標がいちばんひどい',f'{a_.max():.0f}度',(PX[q_],PY[q_]))); row.append(f'{a_.max():.0f}度（{bad_*100:.0f}%の地点）')
         else: okk.append(False); row.append('測れない')
         np_=sum(1 for s in BY[r_] if s['id'] in PAD); okk.append(gate(r_,'padding_sites',np_,r_,'下の「数合わせ」の一件ずつを作り直す',f'{np_}箇所') if BY[r_] else False); row.append(str(np_) if BY[r_] else '拠点なし')
+        ALLF=[f for s in BY[r_] for f in s['foes']]; pp=[str(f.get('k')) for f in ALLF if paper(str(f.get('k')))]; pk=sorted(set(pp)); okk.append(not pp and bool(ALLF)); row.append(f'{len(pp)}/{len(ALLF)}体（{len(pk)}種）')
+        if pp: find('止める','AP-49','密度の関門：紙だけの敵と主',r_,None,f"{len(pp)}/{len(ALLF)}体・{len(pk)}種（{'・'.join(pk[:6])}…）",'0体','形・動き・音・解き方を作って動かす。`design/bestiary.json` と `design/bosses/` の state が paper の物は、数を満たしたことにならない')
         if r_ not in have: find('止める',apid('region_site_density'),'未提出の地方',r_,None,f'design/regions/{r_}.json が無い','全地方','地方を書く。未提出は不合格')
         TABLE.append((r_,row,okk))
     allb=[f['k'] for s in S for f in s['foes'] if isb(f)]; tot_ok=[gate(None,'boss_total',len(allb),'全体',f'主があと {max(0,166-len(allb))} 体足りない',f'{len(allb)}体'),gate(None,'boss_designs',len(set(allb)),'全体',f'固有の設計があと {max(0,113-len(set(allb)))} 足りない',f'{len(set(allb))}種')]

@@ -53,11 +53,11 @@ def colony(K,name,host,center,ext,count,sizes,seed=0,up=None,big=.0085,spread=1.
     pr=np.exp(-2.2*dst[ix]**2); pr/=pr.sum()
     for t in range(count*14):
         if len(P)>=count: break
-        i=rg.choice(ix,p=pr); u=dst[i]; r=(sizes[0]+(sizes[1]-sizes[0])*rg.beta(1.1,2.2+2.5*u))*(1-.35*u); p=V_[i]
+        i=rg.choice(ix,p=pr); u=dst[i]; r=(sizes[0]+(sizes[1]-sizes[0])*rg.beta(1.15,1.7+2.6*u))*(1-.35*u); p=V_[i]
         if P:
             D=np.linalg.norm(np.array(P)-p,axis=1); lim=np.array(R)+r
             if (D<lim*.80).any(): continue
-        P.append(p); R.append(r); n=nz(N[i]+rg.normal(0,.13,3)); h=r*rg.uniform(.62,1.05); d=hs[di[i]]; st=rg.bit_generator.state; v,q,_=barnacle(p-n*r*.05,n,r,h,rg,na=44 if r>.004 else 26)
+        P.append(p); R.append(r); n=nz(N[i]+rg.normal(0,.13,3)); h=r*rg.uniform(.62,1.05); h=h if r>=big else min(h,.0056); d=hs[di[i]]; st=rg.bit_generator.state; v,q,_=barnacle(p-n*r*.05,n,r,h,rg,na=44 if r>.004 else 26)
         if r>=big:
             rg2=np.random.default_rng(0); rg2.bit_generator.state=st; lv,lq,(L,na,rr)=barnacle(p-n*r*.05,n,r,h,rg2,na=7,hi=False); Hv.append(v); Hq.append(q+oh); oh+=len(v); nr=len(lv)//na; uv=np.zeros((len(lq),4,2)); per=2*np.pi*r*.72
             for e,qq in enumerate(lq): a=e%na; b=e//na; uv[e]=[(a/na*per,L[b]),((a+1)/na*per,L[b]),((a+1)/na*per,L[b+1]),(a/na*per,L[b+1])]
@@ -78,7 +78,7 @@ def weed(K,name,host,start,length,width,seed=0,out=(0,0,1),n=26,nl=8,twist=.5,ma
     for d in hs: V_.append(d['lv']); Q.append(d['lq']+o); o+=len(d['lv'])
     V_=np.concatenate(V_); Q=np.concatenate(Q)
     if body is not None: Q=np.r_[Q,body[1]+len(V_)]; V_=np.r_[V_,body[0]]
-    bv=BVHTree.FromPolygons([tuple(x) for x in V_],[tuple(x) if x[2]!=x[3] else tuple(x[:3]) for x in Q.tolist()]); out=nz(np.array(out,float)); p=np.array(start,float); P=[p.copy()]; N=[out]; st=length/(n-1); vel=nz(np.array([0,-1.,0])+out*.2)
+    bv=BVHTree.FromPolygons([tuple(x) for x in V_],[tuple(x) if x[2]!=x[3] else tuple(x[:3]) for x in Q.tolist()]); out=nz(np.array(out,float)); p=np.array(start,float); c0,n0,_,_=bv.find_nearest(tuple(p)); p=np.array(c0)+out*.003; P=[p.copy()]; N=[out]; st=length/(n-1); vel=nz(np.array([0,-1.,0])+out*.2)
     for i in range(1,n):
         vel=nz(vel*.45+np.array([0,-1.,0])*.75+rg.normal(0,.10,3)); q=p+vel*st; c,nn,_,D=bv.find_nearest(tuple(q)); c=np.array(c); nn=np.array(nn); s=np.dot(q-c,nn)
         if np.dot(nn,out)<-.3 and s<0: nn=-nn; s=-s
@@ -91,3 +91,36 @@ def weed(K,name,host,start,length,width,seed=0,out=(0,0,1),n=26,nl=8,twist=.5,ma
     d=sheet(K,name,mat,S,3,nl,lambda P_:np.tile(_hw(hs[0],np.array(start)),(len(P_),1)) if stiff else np.stack([_hw(min(hs,key=lambda h:((h['lv']-x)**2).sum(1).min()),x) for x in P_]),rims=(),disp=lambda u,v,S_,T_,X:.0008*g_(u-.5,.05)+.0003*fbm(X,150,2,seed),res=.0011,flip=True); d['drop']=2; return d
 def strand_rope(K,name,path,r,w,nl=20,closed=False,lay=.026,dens=1.,mat='rope'):
     return tube(K,name,mat,path,r,w,nl=nl,nc=6,closed=closed,hc=26,dens=dens,disp=lambda s,f,u:r*.24*(np.abs(np.cos((f*3+s/lay*2*np.pi*1.)/2))-.62)+r*.05*np.sin(f*13+s/lay*40))
+# ── 枝珊瑚：空間の取り合いで伸ばし、太さは枝の合流で決める ──
+def grow(roots,att,step=.009,di=.075,dk=.020,up=.18,maxit=70,seed=0,dirs=None):
+    rg=np.random.default_rng(seed); N=[np.array(r,float) for r in roots]; Pn=[-1]*len(N); Dn=[nz(d) for d in dirs]; A=np.array(att,float)
+    for it in range(maxit):
+        if len(A)==0: break
+        X=np.array(N); d,i=cKDTree(X).query(A); k=d<di
+        if not k.any(): di*=1.3; continue
+        new=[]
+        for n in np.unique(i[k]):
+            v=nz(A[k&(i==n)]-X[n]).sum(0); v=nz(nz(v)+Dn[n]*.55+V(0,up,0)+rg.normal(0,.13,3)); q=X[n]+v*step
+            if np.linalg.norm(X-q,axis=1).min()>step*.55: new.append((q,n,v))
+        if not new: break
+        for q,n,v in new: N.append(q); Pn.append(n); Dn.append(v)
+        A=A[cKDTree(np.array(N)).query(A)[0]>dk]
+    return np.array(N),np.array(Pn)
+def pipe(P,par,tip=.0042,ex=2.45,cap=.017):
+    r=np.zeros(len(P)); ch=[[] for _ in P]
+    for i,p in enumerate(par):
+        if p>=0: ch[p].append(i)
+    for i in range(len(P)-1,-1,-1): r[i]=tip if not ch[i] else min(cap,sum((r[c]*1.010)**ex for c in ch[i])**(1/ex))
+    return r,ch
+def coral_mesh(P,par,r,h=.0017,k=.006,seed=0,extra=None,pad=.03):
+    F=Field(P.min(0)-pad,P.max(0)+pad,h); d=np.full(F.n,.05,np.float32); G=[F.lo[c]+np.arange(F.n[c])*h for c in range(3)]
+    for i,p in enumerate(par):
+        if p<0: continue
+        a,b=P[p],P[i]; ra,rb=r[p],r[i]; m=max(ra,rb)+.013; lo=np.minimum(a,b)-m; hi=np.maximum(a,b)+m; s=[slice(max(0,int((lo[c]-F.lo[c])/h)),min(F.n[c],int((hi[c]-F.lo[c])/h)+2)) for c in range(3)]; X=np.stack(np.meshgrid(*[G[c][s[c]] for c in range(3)],indexing='ij'),-1); ab=b-a; t=np.clip(((X-a)@ab)/(ab@ab),0,1); e=np.linalg.norm(X-a-t[...,None]*ab,axis=-1)-(ra+(rb-ra)*t); d[tuple(s)]=smin(d[tuple(s)],e,k)
+    if extra is not None: d=smin(d,extra(F.grid()),k)
+    v,q=F.mesh(gaussian_filter(d,.7)); n=normals(v,q); rg=np.random.default_rng(seed) # 莢（珊瑚の小さな口）
+    v=v+n*(.0012*fbm(v,95,3,seed))[:,None]; T=cKDTree(v); keep=[]; used=np.zeros(len(v),bool)
+    for i in rg.permutation(len(v)):
+        if used[i]: continue
+        used[T.query_ball_point(v[i],.0050*rg.uniform(.85,1.35))]=True; keep.append(i)
+    D,_=cKDTree(v[keep]).query(v); v=v+n*(.00135*g_(D-.0014,.0007)-.0009*g_(D,.0008))[:,None]; return v,q

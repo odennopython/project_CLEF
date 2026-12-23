@@ -1,0 +1,93 @@
+suzunagi|裾凪ぎ|12|hR|wave w3 v9 l7 d.8|低く払い、膝の高さの波を送る。葦刈りが沼の蛇を先に払う手つきから生まれた。
+kasane|重ね波|18|hR,hL,hR|wave w2.4 v8 l6 d.5;@.42 wave w2.8 v9 l7 d.6;@.86 wave w3.4 v10 l9 d.8|三度払い、三つの波を追いつかせる。塩田の水番は三つ目の波で堰が切れると教える。
+umiwari|海割り|26|ov|wave w1.2 v16 l16 d1.6 push2|打ち下ろした線に沿って水が割れる。王都の水路は、この一太刀の跡を広げたものだと石工は言う。
+tatsumaki|渦足|20|spin|field r3 dur1.2 tick.2 d.22 pull3|回りながら周りを引き込む。大裂け目の底では、死んだ鯨の周りにだけ渦が立つ。
+shioburi|塩振り|10|uR|bolt n9 sp.9 v13 d.16 r.25 life.5 st=salt:14 look=salt|刃先で塩を撒き、傷に擦り込む。塩番は盗人の足跡にも同じことをした。
+shirahashira|白柱|24|stab|pillar n5 line1 gap.12 step1.5 r.9 d.55 st=salt:12 look=salt|突き立てた先へ塩の柱が並ぶ。白塩の原の道標は、二百年前の一突きが残ったもの。
+nakigara|泣き殻|16|ov|ring r5 v8 d.5 st=salt:24 look=salt|殻を割るように叩き、塩の破片を輪に散らす。貝塚の子らはこれを花火と呼ぶ。
+kaeshinami|返し波|14|c:guard|buff k=parry v1 dur.55;buff k=riposte v1.2 dur2.2|受けた一撃の重さを刃に預け、次の一打で返す。港の荷揚げ人が揺り戻しで樽を積む理屈と同じ。
+fuminagare|踏み流れ|8|dash|dash d4.2 t.28 inv1|滑るように前へ抜ける。干潟の漁師は泥に足を取られる前に次の足を出す。
+kuguri|潜り|10|dash|dash d3.6 t.34 inv1;buff k=back v.6 dur2|相手の脇をくぐって背へ抜け、二秒のあいだ背後への一撃を重くする。鰻採りの子が最初に習う身のこなし。
+hikishio|引き潮|14|c:pull|pull r9 f6 d.2|刃を引き、九歩の内の敵をまとめて手前へ寄せる。溺れた者を寄せる鉤の合図が元になった。
+oshishio|満ち潮|14|bash|push r5 f6 d.6 ps1.5|肩で水ごと押し、囲みを破る。渡し守は舟を出す前に、岸の亡者をこうして離した。
+kanetsuki|鐘撞き|20|th|burst r1.6 dl0 d1.3 at=aim ps2;@.18 ring r4 v10 d.3 look=bell|撞木の突きで芯を鳴らす。鳴らなかった敵はもう死んでいる、と撞き手は言う。
+warekane|割れ鐘|22|ov|ring r7 v11 d.6 ps1.4 look=bell;buff k=hush v1 dur3|ひびの入った鐘の音で周りの手を鈍らせる。炉浜では割れ鐘を叱るために鳴らした。
+nokoribi|残り火|16|dR|buff k=ember v12 dur18|刃を炉の残り火で撫で、しばらく火を宿す。炉浜の夜番は、火種を剣で運んだ。
+okibi|熾踏み|18|stab|field r2.6 dur6 tick.5 d.18 st=ember:8 look=ember|足もとに熾を広げ、六秒のあいだ焼く。鋳込みの前、床を乾かす作法。
+yudama|湯玉|20|uL|bolt n5 sp.7 v9 up4 g9 d.4 ex1.3 st=ember:10 look=ember|溶けた青銅の飛沫を跳ね上げる。鋳工の腕に残る丸い火傷は勲章だった。
+kazaana|風穴|24|uR|field r2.2 dur3 tick.25 d.16 lift1 at=aim look=ember|熱い風を一点に吹き上げる。黒砂の炉浜では、この風で砂丘が一晩に家二軒ぶん動く。
+shimobashira|霜柱|20|stab|pillar n9 cone1 gap.04 step1.1 r.7 d.4 st=frost:14 look=frost|扇形に霜の柱を立てる。嶺の船員は甲板に水を撒き、忍び込む者を転ばせた。
+kooriwatari|氷渡り|16|dash|dash d5 t.4 inv0 trail1 st=frost:16 look=frost|滑った跡を凍らせる。氷に閉じた船団では、伝令がこうして船から船へ走った。
+hibiware|罅割れ|18|ov|burst r1.8 at=aim d.7 shatter1 look=frost|凍った相手を砕き、破片で周りも裂く。凍傷の足を落とす船医の手順に似ている。
+kujirabone|鯨骨立て|26|stab|pillar n6 circle3 gap.05 r.8 d.6 ps1.5 look=bone|周りに肋骨を立てて囲いを作る。大裂け目の村は、鯨の肋を柱にして屋根を張った。
+shinju|真珠放ち|18|hL|orbit n4 dur10 d.45 r1.6 v3 look=pearl|四つの真珠がめぐり、触れた敵を打つ。海女は息を止めた数だけ真珠を首に足した。
+kurozumi|墨流し|14|back|field r3.4 dur5 blind1 look=ink;buff k=veil v1 dur4|墨を吐いて退き、敵の目を奪う。裂け目の蛸は、死んだ海女の髪に棲む。
+rengeki|連れ引き|16|dR,dL,dR,dL|cutx k1.0|左右に四度、息を継がずに斬る。綱引き歌の四拍で足を運ぶ。
+sandanzuki|三段突き|18|th,th,tl|cutx k1.05|喉、胸、膝の順に突く。王都の衛兵は階段の上から順に突けと教わる。
+kiriage|浪返し|16|uR,ov|lift1;@.45 burst r1.4 at=aim d.9|掬い上げ、浮いた相手を叩き落とす。鰹を船へ跳ね上げる手と同じ。
+nukiuchi|抜き潮|22|drw|wave w2.2 v22 l12 d1.5|納めた刃を抜き、線の上のすべてを斬る。引き潮の速さに憧れた剣士は、足だけが岸に残っていたという。
+tobikoe|舟越え|18|jump|burst r2.2 d1.2 ps1.6|跳び越えて叩きつける。渡し舟が沈むとき、最後の客は岸へ跳ぶしかない。
+kabuto|兜割り|24|ov|burst r1 at=aim d1.9 ps2.5 pierce1|両手で一点を割る。鎧ごと葬られた騎士を、葬り直すための一打。
+mitsuba|三つ刃|16|hR|bolt n3 sp.35 v15 d.45 r.4 look=tide|払った軌跡から三枚の水の刃が飛ぶ。段々の王都の子は、雨樋の水を指で切って遊ぶ。
+hitoha|一葉|12|dL|bolt n1 v20 d.9 r.6 pierce1 look=tide|一枚の水の刃がまっすぐ貫く。葦の葉は、濡れているときが一番よく切れる。
+okuribi|送り火|20|c:raise|bolt n6 sp3.1 v3 home1 gap.15 d.32 life5 st=ember:5 look=ember|六つの小さな火が敵を探す。潮へ流した亡骸には、六つの灯を添える決まりがあった。
+mukaebi|迎え火|16|c:raise|heal v.06 over4;buff k=reveal v1 dur10|火を立てて隠れた敵を照らし、傷を少し塞ぐ。帰らぬ船のために岬で焚いた火。
+ikinuki|息継ぎ|0|c:pray|buff k=stamregen v1.6 dur8|深く吸い、しばらく息の戻りを早める。海女の笛のような吐息は、半里先まで届いたという。
+chinomichi|血の道|0|dR|cost hp.12;buff k=atk v.35 dur12|自分の血を刃に引く。沈鐘の聖堂では、錆びた鐘にも血を塗って鳴らした。
+kusarinage|鎖投げ|14|throw|bolt n1 v24 d.3 r.5 reel1 life.6 look=iron|鎖を投げて引き寄せる。大きすぎる相手には、自分の足が浮く。
+ikarioroshi|錨下ろし|26|stab|field r3.6 dur5 slow.6 look=iron;buff k=poise v80 dur5|その場に錨を下ろし、五秒のあいだ倒れない。嵐の船長は、船より先に自分を縛った。
+hobashira|帆柱倒し|30|ov|pillar n8 line1 gap.03 step1.1 r1 d.7 ps1.6 look=wood|長い影が倒れる線をまとめて叩く。難破の夜、帆柱は三人を殺して一人を岸へ渡した。
+uzushio|渦潮|28|spin|field r4.5 dur4 tick.4 d.24 pull2.2 at=aim look=tide|離れた場所に渦を残す。鳴る渦の下には、必ず沈んだ鐘がある。
+tsunami|大寄せ|40|ov|@.25 wave w9 v7 l20 d1.4 push5 h2|人の背の高さの波を一度だけ呼ぶ。古い暦には、この波の来た日に印が無い。書く者がいなかった。
+shiokaze|潮風|10|hL|buff k=speed v.18 dur14|向かい風を裂いて足を軽くする。凪の三日目、船乗りは帆に唾を吐いて風を呼んだ。
+magaibuki|禍息吹|20|c:breath|beam l6 w1.4 dur1.4 d.16 cone1 st=ember:6 look=ember|炉の口のように火を吐く。鋳工は一日に樽一つの水を飲んだ。
+hyoumu|氷霧|18|c:breath|beam l5 w1.8 dur1.6 d.10 cone1 st=frost:7 look=frost|吐いた息が凍って敵を包む。嶺では葬列の祈りがそのまま霜になって落ちる。
+nishin|二心|18|dR|twin dur9 d.4|半拍遅れて動く水の影が、九秒のあいだ同じ太刀を振る。双子の片方だけを潮へ葬ると現れるという。
+mizukagami|水鏡|16|c:guard|decoy dur6;buff k=veil v1 dur1.5|自分の写しを水面に残して敵を欺く。凪いだ干潟で写しが先に動いたら、その日は漁に出ない。
+tsuranuki|貫き銛|22|throw|bolt n1 v30 d1.6 r.4 pierce1 look=iron|投げた銛が列を貫く。銛打ちは、鯨ではなく鯨の行く先を狙う。
+amigata|投げ網|14|throw|bolt n1 v13 g6 d.1 r1.4 root2.2 look=rope|網を投げ、二秒ほど足を縛る。葦の森の網は人の髪を撚り込んであり、切れない。
+suna|砂かけ|8|uL|bolt n12 sp.7 v11 d.05 life.4 blind1 look=sand|砂を蹴り上げて目を潰す。黒砂は瞼の裏で赤く光るという。
+tetsunoiki|鉄の息|16|c:guard|buff k=poise v45 dur14;buff k=slowself v.12 dur14|肺を固め、怯みにくくなる代わりに足が重い。炉浜では、赤子にも鉄の匙を握らせる。
+fukitobi|吹き飛び|14|bash|dash d5 t.3 inv0 hit1.1 ps1.8|肩から突っ込んで弾き飛ばす。氷の船団では舷側を破るのに人を使った。
+kubikari|首刈り|24|hR|burst r2.4 d.9 exec.22 look=blood|残りわずかな命をまとめて刈り取る。刈り入れの歌は、葬いの歌と節が同じ。
+inochigari|命刈り|22|hL|burst r2.8 d.6 leech.35 look=blood|払った傷から命を汲む。飢えた年、王都の医師は蛭を貨幣の代わりにした。
+kasanegane|重ね鐘|18|ov,ov|ring r3.5 v9 d.4 look=bell;@.5 ring r6 v11 d.7 look=bell|二度叩き、二つ目の輪を大きくする。訃報の鐘は二度、祝いの鐘は一度。
+otonashi|音無し|12|c:pray|buff k=silent v1 dur15|足音と鎧の音を消す。潮葬の参列者は、履物を脱いで舌に小石を載せた。
+kodama|谺|20|th|echo n3 gap.35 d.45 at=aim look=bell|刺した場所で音が三度返る。大裂け目では、名を呼ぶと底から三度目だけ違う声で返る。
+nagashibina|流し雛|18|c:raise|decoy dur8 n2;pull r6 f2|二体の紙人形を流して敵の目を引く。雛の裏には、代わりに沈む者の名を書く。
+kaigara|貝合わせ|16|c:guard|shield v60 dur12 look=pearl|貝の殻を張って一度だけ大きく防ぐ。割れた片割れは、海の向こうで誰かが持っている。
+todome|止め|20|ov|burst r1.2 at=aim d1.0 stagx3|崩れた相手にだけ三倍の重さで落ちる。介錯の役は、町で一番涙もろい者が選ばれた。
+yaburegasa|破れ傘|16|spin|bolt n14 sp3.14 v12 d.22 life.7 look=tide|回って雫の刃を全方位へ散らす。王都の雨は三日に一度、必ず夕方に降る。
+namamon|水門|24|c:raise|wall w4 dur8|水の壁を立てて矢と敵を遮る。水門番は、開ける前に必ず下流へ三度叫ぶ。
+suigin|水銀走り|18|dash|dash d3 t.2 inv1;@.3 dash d3 t.2 inv1;@.6 dash d3 t.2 inv1 hit.7|三度続けて滑り、最後に斬る。割れた気圧計の銀は、床の低い方へ走って集まる。
+kanaami|鉄網|18|hR|field r2.6 dur8 tick.8 d.2 slow.35 look=iron|鉤の付いた網を敷く。塩番の倉は、錠よりこの網で守られていた。
+sakasajio|逆潮|20|uL|tide dur14|十四秒だけ自分の周りに満ち潮を呼び、潮の武器と術を目覚めさせる。鐘を打たずに海を動かす者は、王都では縛り首だった。
+hiagari|干上がり|18|stab|dry dur14;burst r3 d.6 st=salt:20 look=salt|周りの水気を奪い、引き潮の性質を起こす。塩田では、最後の一寸の水が一番重い。
+tsurane|連ね突き|20|th,th,th,th|cutx k.62 fast1.5|同じ一点を四度突く。壁の一つの穴から水が漏れ、やがて砦が落ちる。
+okurifune|送り舟|26|bash|bolt n1 v7 d1.1 r1.4 life2.5 push6 look=wood|小舟の影を押し出し、敵を載せて運ぶ。送り舟の底には、必ず穴が一つ空けてある。
+hoshiyomi|星読み|20|c:raise|bolt n8 from=sky sc3 at=aim gap.12 v22 d.38 ex1 look=frost|空から霜の針を落とす。氷の船団は動かないのに、航海士は今も毎晩星を測る。
+ennetsu|炎熱|22|c:guard|buff k=aura_ember v6 dur12|身から熱を立て、近い敵を焼き続ける。鋳込みの日の炉の前では、蝋燭が三歩先で溶けた。
+hiyayaka|冷やか|22|c:guard|buff k=aura_frost v6 dur12|冷気をまとい、近い敵の動きを鈍らせる。凍った船長の肩に手を置いた者は、指を置いて帰る。
+shiogama|塩釜|22|c:guard|buff k=saltarmor v.35 dur14|塩で身を固めて傷を減らす。殴った側の手が塩に裂ける。塩番の死骸は百年腐らない。
+gyakute|逆手取り|14|uR,uL|cutx k1.1;buff k=back v.4 dur4|逆手で二度斬り上げ、背を狙いやすくする。鰻裂きは背から、人は腹からというのが市場の決まり。
+hayate|早手|16|hL|buff k=haste v.22 dur8|八秒のあいだ振りを速める。早手の雲は、下から見ると錨の形をしている。
+yoribito|寄り人|24|c:raise|summon k=drowned n2 dur14|溺れ人を二人、しばらくの味方に起こす。浜に着いた亡骸は、七日のあいだ客として扱う。
+kagura|鎮め舞|26|spin,hR,hL|field r3.5 dur3 tick.3 d.2 heal.01 look=bell|舞いながら傷を塞ぎ、周りを鎮める。王都の舞い手は、鐘の重さと同じ衣装を着た。
+hizakuzushi|膝崩し|12|tl|burst r1.3 at=aim d.7 ps3|低く突いて体勢だけを大きく削る。葦の兵は泥に立つ敵の膝しか狙わない。
+kabekowashi|壁壊し|28|bash|burst r2.4 at=aim d1.1 ps3 breakw1|石積みごと打ち抜く。盾も構えも意味を失う。鐘楼を建てた石工だけが、どの石を抜けば倒れるか知っていた。
+togeyoroi|棘鎧|16|c:guard|buff k=thorn v.6 dur14|触れた者を刺し返す。海胆の棘は、折れてからが痛い。
+hangetsu|半月|20|hR|arc r4.2 a2.4 d1.1 look=tide|半月形に水を走らせ、前方をまとめて斬る。潮の満ち引きは半月の日が一番静か。
+shingetsu|新月|22|c:pray|buff k=next v1.4 dur10|目を閉じ、次の一撃だけを二倍半ほどにする。新月の晩に産まれた子は、泳ぎを教えなくても沈まない。
+kanenaki|鐘鳴き|18|ov|mark dl2.6 d1.7 ex2.4 look=bell|相手に鐘の印を付け、少し遅れて鳴り砕く。撞いた者には、鳴るまでの間が一番長い。
+hamon|波紋|14|stab|ring r3 v5 d.3;@.4 ring r4.5 v5 d.3;@.8 ring r6 v5 d.3|三つの輪を続けて広げる。水面に落ちた一滴で、葦の番人は客の人数を当てた。
+isobe|磯踏み|18|jump|trap n3 r1.3 d.8 dur20 look=salt|跳び退きながら磯の棘を三つ置く。裸足の者は、海に借りがないと踏まないという。
+magatsuhi|曲がつ日|24|c:raise|curse r6 v.25 dur10|周りの敵の守りを十秒弱める。暦師は、縁起の悪い日を売って暮らした。
+tomobiki|友引き|22|hR|link n4 r7 d.5 dur8|敵どうしを糸で結び、一体の傷を皆に分ける。同じ舟で流した亡骸は、同じ浜に着く。
+urameshi|恨み返し|20|c:guard|buff k=grudge v1 dur8|八秒のあいだ受けた傷を溜め、最後にまとめて放つ。訴状は三年寝かせてから出せ、と王都の代書人は言う。
+sunadokei|砂時計|30|c:raise|slowall r9 v.55 dur5|周りの時を五秒だけ重くする。炉浜の砂は黒いのに、落ちる時だけ白く見える。
+kakehashi|架け橋|16|dash|dash d6.5 t.45 inv0 hover1|水の上を短く渡る。橋の無い川では、死者だけが歩いて渡れるとされた。
+hanabi|浜花|22|jump|bolt n10 sp3.14 v7 up5 g10 d.3 ex.9 look=bell|跳び上がって火花の花を撒く。浜の祝いは一つだけ、誰も流されなかった年の終わり。
+oboro|朧|20|c:pray|buff k=phantom v3 dur12|次の三度の被弾を霧に変えて抜ける。干潟の霧は、測るたびに深さが違う。
+kuchinawa|朽ち縄|16|dL|tether r6 dur5 d.12|相手と縄でつながり、離れようとするほど傷を負わせる。係留索が切れる音は、人の悲鳴に似る。
+hachimaki|荒布巻き|10|c:guard|cleanse 1;buff k=resist v.5 dur20|布を巻き直して身の異常を払う。荒布は乾くと締まるので、死者の顎を縛るのに使う。
+tenchi|天地返し|28|uR,ov,spin|cutx k1.15;@.9 ring r5 v9 d.6|掬い、落とし、回す三つの太刀。田を鋤き返すように敵の並びを入れ替える。

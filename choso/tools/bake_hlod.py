@@ -3,13 +3,14 @@
 import numpy as np, time
 from scipy.spatial.transform import Rotation
 import bake_gi as B
-NAT={'mangrove','willow','tree','pine_dead','rock1','rock2','rock3','salt_pillar','basalt','slag','coral_a','coral_b','ice_spire','grave','bones','cliff','stack'}
+import re
+NAT=re.compile(r'^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$')   # world.js の HNAT と同じ
 def simplify(P,I,C,N,cell):
     ax=np.abs(N).argmax(1); f=ax*2+(N[np.arange(len(N)),ax]<0); lo=P.min(0); g=((P-lo)/cell).astype(np.int64); key=(((g[:,0]*4096+g[:,1])*4096+g[:,2])*8)+f; u,inv,cnt=np.unique(key,return_inverse=True,return_counts=True); inv=inv.ravel()
     av=lambda a:np.stack([np.bincount(inv,a[:,k],len(u)) for k in range(3)],-1)/cnt[:,None]
     J=inv[I]; ok=(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2]); J=J[ok]; s=np.sort(J,1); _,k=np.unique(s[:,0]*(1<<42)+s[:,1]*(1<<21)+s[:,2],return_index=True); n=av(N); return av(P),J[k],av(C),n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-6)
-def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=6000):
-    t0=time.time(); G=B.geo(); al={k:B.tex((mats.get(k) or {}).get('tex',k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark']); src={}
+def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=8000):
+    t0=time.time(); G=B.geo(); al={k:B.tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark']); src={}
     def mesh(m):
         if m in src: return src[m]
         k=m+'@far' if m+'@far' in G else m; P,J,e=G[k]; J=J.astype(np.int64); r=np.linalg.norm(P,axis=1).max(); c=np.broadcast_to(al.get(e['mat'],al['rock']),(len(P),3)).astype(np.float64).copy()
@@ -21,7 +22,7 @@ def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=6000):
         src[m]=(P,J,c,N,r); return src[m]
     out=[];off=[]; pos=0; nt=0
     for t in range(400):
-        L=[i for i in np.nonzero(tile==t)[0] if I[i][0] not in NAT and I[i][0] in G and I[i][8]==0]; Ps=[];Js=[];Cs=[];Ns=[];n=0
+        L=[i for i in np.nonzero(tile==t)[0] if not NAT.match(I[i][0]) and I[i][0] in G and I[i][8]==0]; Ps=[];Js=[];Cs=[];Ns=[];n=0
         for i in L:
             m,x,y,z,a,s,rx,rz=I[i][:8]; P,J,c,N,r=mesh(m)
             if r*s<1.5: continue

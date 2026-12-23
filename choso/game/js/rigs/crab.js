@@ -1,6 +1,6 @@
 // 節足：足先を世界に留める多脚。脚ごとに 腿・脛・爪、前に鋏。横へも前へも同じ解き方で歩く
 import { V3, Q, v, cl, lerp, ss, dmp, X, Y, Z, PI, TAU, eul, axa, basis, Rig, Lang, Steps, Spring, restLimb, solve2 } from './core.js';
-export const CL = new Lang(['hx', 'hy', 'hz', 'pit', 'yaw', 'rol', 'Rx', 'Ry', 'Rz', 'Ru', 'Rs', 'Ro', 'Lx', 'Ly', 'Lz', 'Lu', 'Ls', 'Lo', 'kx', 'ky', 'kz', 'kw', 'spr', 'mx', 'eye', 'tuck'], { H: ['hx', 'hy', 'hz'], R: ['Rx', 'Ry', 'Rz'], L: ['Lx', 'Ly', 'Lz'], K: ['kx', 'ky', 'kz'] });
+export const CL = new Lang(['hx', 'hy', 'hz', 'pit', 'yaw', 'rol', 'Rx', 'Ry', 'Rz', 'Ru', 'Rs', 'Ro', 'Lx', 'Ly', 'Lz', 'Lu', 'Ls', 'Lo', 'kx', 'ky', 'kz', 'kw', 'spr', 'mx', 'eye', 'tuck', 'curl', 'roll'], { H: ['hx', 'hy', 'hz'], R: ['Rx', 'Ry', 'Rz'], L: ['Lx', 'Ly', 'Lz'], K: ['kx', 'ky', 'kz'] });
 const I = CL.I, UP = v(0, 1, 0);
 export class CrabBody extends Rig {
   constructor(name, scene, scale, o = {}) {
@@ -13,13 +13,14 @@ export class CrabBody extends Rig {
   pickLeg(w) { let b = 0, d = 1e9; for (const f of this.steps.f) { const q = Math.hypot(f.w.x - w.x, f.w.z - w.z); if (q < d) { d = q; b = f.i; } } return this.kl = b; }
   apply(p0, pos, face, ground, dt, st = {}) {
     const re = this.begin(pos, face, dt), J = this.J, S = this.scale, g = ground ?? (() => pos.y), p = this.sp.step(p0, this.dt), G = k => p[I[k]]; if (re) { this.steps.reset(g); } const h = this.dt; this.br += h * (st.br ?? 1.6);
-    const kw = G('kw'), sprd = 1 + G('spr'), tk = G('tuck'), F = this.steps.step(g, i => kw > .05 && i === this.kl ? s0.set(G('kx'), G('ky'), G('kz')) : null); const pl = this.steps.plane(), kk = dmp(12, h); this.py += (pl.y - this.py) * kk; this.pp0 += (cl(pl.pit, -.5, .5) - this.pp0) * kk; this.pr0 += (cl(pl.rol, -.5, .5) - this.pr0) * kk;
+    const kw = G('kw'), sprd = 1 + G('spr'), tk = G('tuck'), F = this.steps.step(g, i => kw > .05 && i === this.kl ? s0.set(G('kx') * (this.legs[i].home.x > 0 ? 1 : -1), G('ky'), G('kz')) : null); const pl = this.steps.plane(), kk = dmp(12, h); this.py += (pl.y - this.py) * kk; this.pp0 += (cl(pl.pit, -.5, .5) - this.pp0) * kk; this.pr0 += (cl(pl.rol, -.5, .5) - this.pr0) * kk;
     // 体：足の拍に合わせて沈み、進む側へ少し傾く
     let lift = 0; for (const f of F) if (!f.on) lift += Math.sin(Math.min(1, f.t) * PI); lift /= F.length; const c = Math.cos(face), s = Math.sin(face), lv = (this.vel.x * c - this.vel.z * s) / S, lz = (this.vel.x * s + this.vel.z * c) / S; this.lean[0] += (cl(lv * .035, -.10, .10) - this.lean[0]) * kk; this.lean[1] += (cl(lz * .03, -.08, .08) - this.lean[1]) * kk; const bz = Math.sin(this.br);
     const bq = this.w.body.q; eul(G('pit') + this.pp0 + this.lean[1] + bz * .008, G('yaw'), G('rol') + this.pr0 - this.lean[0] + Math.sin(this.br * .5) * .010, bq); this.w.body.p.set(J.body.x + G('hx'), J.body.y + G('hy') + this.py * .9 - lift * .05 + bz * this.o.bob * .5, J.body.z + G('hz'));
+    this.pre?.(p, st);
     // 脚
     for (const L of this.legs) {
-      const f = F[L.i]; this.toLocal(f.w, tg); if (tk > .01) { ho.copy(L.home).multiplyScalar(.52); ho.y = .30; tg.lerp(this.at('body', ho, tw), tk); } const hip = this.at('body', J[L.a], hp), out = ot.set(tg.x - hip.x, 0, tg.z - hip.z); const D = out.length(); out.normalize(); if (D < .15) out.copy(L.out).applyQuaternion(bq).setY(0).normalize();
+      const f = F[L.i]; this.toLocal(f.w, tg); if (tk > .01) { ho.copy(L.home).multiplyScalar(this.o.tuckR ?? .52); ho.y = this.o.tuckY ?? .30; tg.lerp(this.at(this.par[L.a], ho, tw), tk); } const hip = this.at(this.par[L.a], J[L.a], hp), out = ot.set(tg.x - hip.x, 0, tg.z - hip.z); const D = out.length(); out.normalize(); if (D < .15) out.copy(L.out).applyQuaternion(bq).setY(0).normalize();
       // 爪は、近ければ立ち、遠ければ寝る
       const rch = cl(D / (L.home.clone().sub(J[L.a]).setY(0).length()), .4, 1.5); const usr = f.usr && L.i === this.kl; const ti = usr ? 1.15 : cl(L.tilt + (1 - rch) * .55 + (f.on ? 0 : Math.sin(Math.min(1, f.t) * PI) * .35), .75, 1.85); dn.copy(out).multiplyScalar(Math.cos(ti)); dn.y = -Math.sin(ti); if (usr) { dn.copy(tg).sub(hip).normalize(); dn.y -= .5; dn.normalize(); } const an = ak.copy(tg).addScaledVector(dn, -L.dl);
       solve2(this, L.a, L.b, L.r, hip, an, po.copy(UP).addScaledVector(out, .18)); const e = this.w[L.b], cw = this.w[L.c]; cw.p.copy(J[L.c]).sub(J[L.b]).applyQuaternion(e.q).add(e.p); ot2.subVectors(tg, cw.p); basis(ot2, cr.crossVectors(UP, out), cw.q).multiply(L.dq);
@@ -34,4 +35,15 @@ export class CrabBody extends Rig {
   }
   seg0 = v(); seg1 = v();
 }
+/** 大具足：背板の列を丸める・転がす。curl 0..1、roll は転がった角 */
+export class RollerBody extends CrabBody {
+  pre(p) {
+    const J = this.J, W = this.w, B = W.body, c = p[I.curl], roll = p[I.roll], pl = this.info.plates, zc = J.body.z, tot = 1.62, k = Math.max(1e-3, c * 2 * PI / tot * .93), R = 1 / k, up = c * .06; const put = n => { const s = J[n].z - zc, th = s * k; q0.setFromAxisAngle(X, th); t1.set(0, (Math.cos(th) - 1) * R, Math.sin(th) * R); if (roll) { const cy = -Math.min(R, .30) * ss(.5, 1, c); t1.y -= cy; q1.setFromAxisAngle(X, roll); t1.applyQuaternion(q1); t1.y += cy; q0.premultiply(q1); } t1.y += up + J[n].y - J.body.y; t1.applyQuaternion(B.q).add(B.p); const w = W[n]; w.p.copy(t1); w.q.copy(B.q).multiply(q0); };
+    for (const n of pl) put(n); put('head'); put('tail');
+  }
+}
+/** 腹が後ろに別にある体（蜘蛛）と、背に鐘を負う体 */
+export class SpiderBody extends CrabBody { pre(p, st) { this.rel('abd', eul(-.10 - p[I.pit] * .6 + Math.sin(this.br * .8) * .03, Math.sin(this.br * .4) * .05, 0, q0)); } }
+export class BellBody extends CrabBody { pre(p, st) { this.bs = (this.bs ?? 0) * Math.exp(-3.2 * this.dt); this.rel('bell', eul(Math.sin(this.br * 23) * this.bs * .10, 0, Math.sin(this.br * 29) * this.bs * .08, q0)); this.b.bell.scale.setScalar(this.nobell ? .0001 : 1); } }
+const q0 = new Q(), q1 = new Q(), t1 = v();
 const s0 = v(), tg = v(), ho = v(), tw = v(), hp = v(), ot = v(), ot2 = v(), dn = v(), ak = v(), po = v(), cr = v(), tq = new Q(), tq2 = new Q();

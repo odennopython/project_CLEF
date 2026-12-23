@@ -1,0 +1,144 @@
+ushio_no_hyakudo|rock3 -7 5.2 20 .3; rock3 -6.2 6.4 80 .3; stub 7 -2 0 .5; lantern_post 6 1 200 .8; crates -8.5 3 0 .5; pew -3.5 6.5 150 .7; banner 6.5 -5 200 .5; grave 8 3 240 .6
+naki_onna|crates 4 -4 60 .7; net_rack -7 1 95 .8; bones 5 7 20 .6; pew -1 5 0 .7; crates -3.5 -6 30 .6; barricade 6 -3 70 .7; stub 9 3 0 .4
+karazao_ba|crates 0 -8 0 .8; net_rack 5 1 90 .8
+fune_no_mori|boat 9 1 20 .75 rx=-80 y=.9; boat -2 7 140 .8 rx=-79 y=1; lantern_post -7 -1 80 .9; grave 5 -7 20 .7; bones -5 7 90 .7
+nogiku_no_bansho|torch 1 -7 0; pew 1.5 2 200 .7; net_rack -9 -4 100 .8
+anago_biku|stub -2 5 0 .35; stub 2 4 0 .35; stub -4 1 0 .35; stub 4 2 0 .35; boat 8 7 120 .8; crates -8 -2 40 .5; net_rack 9 -4 80 .8; bones -1 -6 0 .4
+kemono_no_hashi|bones 6 7 30 .5; rock3 -5 4 60; rock3 4 -4 10; mangrove -3 -9 0 .8; stub 9 0 0 .5; rock2 11 -6 0 .8; grave -11 2 80 .6
+tsuka_no_fuchi|stub -5 -4 0 .6; stub 5 4 0 .6; crates -15 5 20 .7; bones 9 -8 40 .6; net_rack 14 3 100; rock3 -9 9 0; pew -13 -1 90 .7
+suna_dokei|bones -2 -4 60 .4; stub 5 -2 0 .35; stub -4 3 0 .35; crates -9 8 40 .5; rock3 1 7 0; rock3 -5 -6 30; lantern_post 9 0 260; net_rack -11 0 85 .8
+wataribune|crates 11 5 20 .8; stub -2 -3 0 .5; stub 2 -3.5 0 .5; pew -13 0 90 .8; barricade 15 2 90 .8
+hibari_no_dan|spear 8.6 1 20; sword 9.4 1.6 70
+kiri_kudari|crates -5 8 30 .7; stub -2 -7 0 .5; stub 3 -7 0 .5; cart 8 -2 160 .9; rock3 -3 1 0 .8; torch 4 11 0
+ukiki_no_shiro|pine_dead 1 -1 60 .4 rx=74 y=.4; pine_dead -1 -2 300 .4 rx=70 y=.7; pine_dead 2 -2 180 .4 rx=78 y=.5; bones 5 -1 0 .5; bones -4 -3 40 .4; stub 4 7 0 .5; rock3 -9 6 0; mangrove 9 9 0 .8
+kai_age_ba|pew 0 -8 0 .7; crates -9 2 30 .5; stub 5 -7 0 .5; banner -6 -6 40 .6
+kago_no_michi|stub -4 6.5 0 .5; stub 4 6 0 .5; crates -9 0 20 .6; pew -11 4 90 .7; bones 6 -8 30 .5; reedhut -12 -3 80 .8; grave 10 -2 260 .7; rock2 2 -8 0 .8
+mannaka_no_ki|bell 0 .4 0 .6 y=3.4 rz=40; crates 6 9 30 .7; rock3 -4 5 0; rock3 4 -6 40; banner -5 -4 120 .7; stub -8 -3 0 .5; grave 7 -1 270 .7
+oyakodori|bones -2 2 80 .5; rock3 1 4 0 .35; rock3 -1.4 3.6 40 .3; stub 7 -4 0 .5; pine_dead -8 -5 0 .8; bones 9 7 20 .8; spear 3 -4 70 .9 rx=60
+kai_no_taki|stub 1 -5 0 .5; rock3 -6 1 0; rock3 6 6 30 .8; spear 8 -4 40 rx=40; net_rack 9 2 95 .8; bones -2 6 0 .4; lantern_post -7 -6 60; pine_dead 10 -7 0 .7
+nikata_no_niwa|stub -8 -7 0 .6; bones -9 -10 0 .5; crates -7 6 10 .6; rock3 6 2 0; lantern_post -4 -10 20 .8; cart 11 -5 250 .8
+oto_no_kakera|stub 0 1 0 .4; stub 5 -1 100 .4; stub -5 0 40 .4; bell -3 -1.8 70 .7 rz=70 sink=.4; crates 8 -3 0 .7; pew -9 -2 90 .7
+tsurizao|crates 3 2 10 .5; bones -3 2 0 .4
+mizu_no_hitotsume|bones 2 -5 20 1.4; crates -4 7 30 .7; pew 2 3 200 .7
+nemuri_mochi|pew -3 3 60 .7; crates 7 0 90 .6; rock3 -8 1 0; boat 9 6 40 .7; stub -5 -8 0 .5; net_rack -9 -2 80 .8; bones 5 -9 0 .4
+hashigeta_no_koe|stub 3 1 0 .4; crates -8 2 60 .5; pew -4 .5 40 .7; rock3 -2 4 0 .6
+kawatsura|bones 4 6 0 .4
+hoshi_nemuri|crates 1 6 20 .6; stub 6 -7 0 .5; bones 5 -5 30 .4
+doukutsu_no_niwa|crates 6 -3 0 .5; stub -7 .5 0 .4; stub 7 1 0 .4; net_rack -9 6 40 .8; pine_dead -8 -7 0 .8
+kumo_no_su_michi|stub -5 -4 0 .5; stub 5 -3 0 .5; stub -2 3 0 .5; crates 8 -5 0 .6; tent 4 -12 10 .8; campfire 0 -11 0 .8; bones -6 2 0 .5; rock3 9 6 0
+kaeshi_nami|rock3 -3 5 0; rock3 4 -5 40; stub 2 8 0 .5; crates 8 5 30 .6; bones -8 2 90 .5; rock2 -11 -4 0 .9; boat 11 6 60 .8; grave -7 -6 40 .6
+nemuranu_hatake|crates -3 4 0 .5; crates -5 6 40 .5; crates 6 -4 20 .5; pew 0 4 180 .7; barricade 3 -9 0; stub -10 2 0 .4; banner 9 6 200 .6
+kaburi_no_saka|bell -1 4 60 .5 rz=80 sink=.3; bell 1.4 3.2 200 .45 rz=95 sink=.3; stub -9 2 0 .5; stub 9 0 0 .5; rock3 0 -6 0; rock3 -3 -6 50 .8; bones 5 7 0 .6; grave 8 -5 280 .7
+nagare_boshi|stub -.8 1.4 80 .6; crates -7 -2 40 .5; lantern_post 1 4 180 .5; lantern_post 3 5 200 .5; lantern_post 7 5 230 .5; mangrove 12 -3 0 .8; bones -3 -6 0 .4
+kani_no_kai|rock3 1.8 -4 40 .6; rock3 -2 -4 0 .7; stub 8 2 0 .5; crates 5 2 60 .5
+hari_no_michi|stub 8.6 .6 30 .4 rz=30; stub -9 .2 0 .5; crates 8 -3 0 .6; grave -4 7 20 .6; bones 7 3 90 .4; barricade -9 -4 60
+uki_doko|rock3 4 1 0 .7; rock3 -3 -4 40 .8; stub -7 -1 0 .4; stub 7 1 0 .4; bones 1 -7 20 .5; crates -10 6 0 .5; coral_b -1 4 60 .5; mangrove -11 8 0 .8
+shizumi_ishi|stub -4 -3 0 .6; stub 4 -3 0 .6; bones 2 6 30 .5; boat 8 -7 40 .8; crates -8 2 0 .6; net_rack 10 1 95 .8; rock3 -2 7 0
+karasu_no_kazoe|boat 7 9 60 .8; bones -1 3 0 .5; net_rack -9 -5 40 .8; crates 10 2 0 .6; stub -7 2 0 .6; lantern_post 4 7 200; rock2 11 -7 0
+ishi_no_haka|net_rack 3 -4 60 .7; net_rack -4 -3 120 .7; spear -2 2.4 30 .8 rx=70; stub 8 1 0 .4; crates 9 6 10 .6; cart 11 9 200 .8; willow 9 -8 0 .9; rock3 -8 6 0
+umi_no_ie|crates -5 -6 0 .6; door_leaf 7 0 80; bones -8 2 40 .5; rock2 11 1 0; banner -10 -5 90 .6; net_rack 4 -9 0 .8
+yabu_kago|crates 1 2 0 .6; crates -3 2 50 .6; stub 7 5 0 .5; net_rack -9 1 90 .8; bones 5 6 30 .5; pew -1 -2 180 .6; rock3 10 5 0
+shio_no_doki|bones 4 -5 20 .5; stub 6 6 0 .5; stub -4 6 0 .5; boat -9 1 80 .8; net_rack 9 -2 80 .8; rock3 -6 -6 0; crates 9 6 0 .6
+tamago_iwa|rock3 1.2 -.4 100 .4; rock3 -.4 1.3 60 .4; stub 3 3 0 .5; net_rack -4 -2 110 .8; bones 7 -4 0 .6; rock2 11 6 0; crates -8 1 0 .5
+higashi_ferry|crates -12 5 20 .8; chain_post -14 2 0 .7; stub -3 -3 0 .7; stub 3 3 0 .7; bones 2 9 40 .5; banner 15 5 270 .7
+mugi_no_kao|torch -7 0 0; banner 0 -2.6 0 .5
+numa_ko|coral_b 2 -4 30 .5; coral_b 6 5 90 .5; stub -6 1 0 .4; net_rack 13 1 80 .8; pew 11 9 200 .7; mangrove 4 -8 0 .8; rock3 -9 8 0
+kaki_no_tane|crates -1 -4.6 0 .5; crates 2 -4.4 40 .5; pew -2 6 180 .7; net_rack -9 -2 85 .8; torch 7 -2 0
+furuido_bata|stub -5 5 0 .4; stub 5 -5 0 .4; crates -8 6 30 .7; bones 6 6 0 .5; reedhut 11 8 230 .9; gantry -11 -2 0 .7
+yumi_no_matsu|spear -7 5 60 .7 rx=70; bones 5 7 20 .7; crates 7 3 0 .7
+asahi_no_dorobune|stub -7 -1 0 .5; stub 3 2 0 .5; lantern_post -9 1 90; net_rack -11 4 80 .8; bones 6 -7 0 .5; reedhut 11 -10 230 .9; pew -6 7 170 .7; rock3 2 -6 0
+ebi_no_tani|net_rack 7 5 100 .9; barricade 9 1 70 .8; crates -8 1 30 .6; stub -2 5 0 .5; lantern_post -5 -5 60; rock3 1 7 0; bones 7 7 0 .5
+numa_no_ishikabe|stub -2 4 0 .4; stub 3 -3 0 .4; crates 6 6 20 .6; boat -7 8 50 .8; gantry 9 -9 40 .7; bones -6 -3 0 .5; rock3 1 7 0; net_rack -10 -2 80 .8; pew 6 9 200 .7
+koushi_mise|pew 0 -3 90 .8; stub 7 -3 0 .5; crates -6 6 0 .6; torch 3 -7 0; net_rack 10 -4 80
+tokimori_no_suna|rock3 1.6 -1 0 .5; rock3 -1.4 -1.2 60 .5; stub -7 -1 0 .4; stub 8 -1 0 .4; crates -5 8 30 .6; lantern_post 0 -7 0; bones 3 4 20 .4; pew -3 6 160 .7
+kemuri_no_yado|crates -8 5 0 .7; bones 9 6 30 .4; torch 3 2 0
+suzu_yaki|crucible 3 -6 0 .5; bell 2 0 60 .4 rz=100 sink=.2; bell -1 4 0 .35 rz=80 sink=.2; bell 4 5 120 .4 rz=95 sink=.2; stub -6 6 0 .4; net_rack -9 -4 70 .8; pew 5 -1 240 .7
+nureginu|cart -4 8 100 .9; crates -7 -6 20 .6; stub 7 6 0 .4
+fune_hiki|spear -5 5 0 1; spear 1 6 5 1; spear 5 4.6 -4 1; crates -6 0 0 .5
+kago_fuse|crates -8 1 90 .8; crates 8 1 20 .8; bones -1 3 0 .4
+mahou_no_niwa|stub -8 2 0 .4; stub 8 2 0 .4; rock3 -4 -7.5 0 .5; rock3 4 -7.5 40 .5; sword 1.5 -8 0; crates 9 9 0 .6
+umeki_no_dote|coffin -3 -3 80 .9; coffin -6.4 -2.6 95 .9; grave 9 .3 0 .8; crates -8 5 0 .6; spear 1 -3 40 .8; net_rack 11 -3 90 .8
+komori_no_iwaya|crates 4 2 0 .6; pew -4 3 90 .7; bones 2 6 0 .6; torch 1.8 -4 0; barricade -7 2 40 .8; campfire 6 1 0 .8
+nishi_no_chimata|crates -2 -8.6 20 .7; stub 8 2 0 .5; bones -8 6 0 .5; rock2 -11 -4 0; banner 8 7 200 .8
+uta_no_hatake|stub -8 4 0 .6; stub 2 -4 0 .6; crates 8 -4 0 .7; pew -6 -7 160 .7; barricade 5 6 20; bones -2 5 0 .4
+watari_ishi|crates -11 -1 0 .6; bones 1 5 20 .5; stub 3 -5 0 .5; pew 12 3 260 .7; mangrove -9 8 0 .8; net_rack 11 -6 60 .8; rock3 -3 -6 0
+kaisou_hosu|crates -7 -1 0 .6; stub 8 0 0 .5; pew 7 7 200 .7; bones -2 6 0 .4; net_rack 6 1.5 0 1.1; reedhut 11 -3 260 .9; rock3 -10 -5 0
+inochi_zuna|stub 1 3 0 .4; crates 7 -1 60 .5; bones -7 0 0 .4; spear -4 -2 20 .9
+wan_no_oka|coral_b -5 5 60 .35; coral_b 3 -5 0 .35; coral_b 0 -.6 30 .35; pew -7 -2 60 .8; crates 7 1 20 .6; boat 10 5 30 .8; well -10 1 0 .8
+suigyuu|crates 7 7 60 .5; pew 10 0 260 .7; bones -4 7 0 .5; stub 3 6 0 .4
+ne_no_isu|bones 4 -3 0 .5; stub -4 4 0 .4; crates 6 4 30 .5; root_arch -8 0 80 .55; mangrove 1 -8 0 .8; rock3 3 5 0; grave -7 -3 70 .6
+sanjuu_no_ami|stub -8 -4 0 .6; stub 6 -4 0 .6; crates 10 5 0 .7; bones 3 8 0 .7; mangrove 11 -5 0 .9; rock3 -7 9 0
+fune_no_aizu|crates 6 -6 30 .7; stub -6 -4 0 .5; net_rack -9 3 85 .8; bones 4 5 0 .4; pew 9 3 250 .7; rock3 -2 -5 0; lantern_post -8 -2 90 .8
+jakago_no_ishimuro|stub -4 4 90 .7; stub 4 4 90 .7; stub 2 -6.4 0 .7; stub -2 -6.3 0 .7; rock3 6 -3 0; crates -8 -4 0 .6
+shio_kaki|crates 4 -5 20 .6; crates -6 3 0 .5; pew 2 5 180 .7; spear 6 5 0 .9
+hikarimono|stub 1.4 -4 0 .7; stub -6 1 0 .7; rock3 -4 7 0; boat 9 6 60 .8; crates -9 3 0 .5; net_rack 6 -7 20 .8; bones 7 4 40 .4
+nuke_kara|rock3 -3 5 0; rock3 3.4 5.4 40 .8; crates 0 7.6 0 .5; stub -7 -3 0 .5; stub 8 0 0 .5; bones -8 8 20 .7; mangrove 9 -8 0 .9
+katamuki_dana|stub 3 3.4 0 .5; bones 9 1 0 .5; stub -4 -3 0 .5; barricade -10 0 80 .8; crates -7 6 40 .6; net_rack 4 -8 0 .8; rock3 -8 8 0
+ude_kibori|stub -3 4 0 .5; stub 4 -2 0 .5; cart -9 -8 60 .9; pew -2 3 180 .7; bones 7 -8 0 .5; crates 6 7 30 .5; rock3 -6 2 0
+koshi|crates 7 -5 40 .6; pew -5 6 90 .7; stub 6 5 0 .4; bones -7 -4 0 .4; lantern_post -4 -6 40; rock3 1 7 0; net_rack 9 -7 60 .8
+tanishi_no_utage|rock2 7 -5 40; rock3 -4 1 0 .8; stub -8 -2 0 .5; stub 6 5 0 .5; bones 1 3 0 .5; crates 5 7 20 .6; mangrove -10 1 0 .9; boat 9 8 60 .8
+ashiuma|crates 8 6 30 .7; pew 2 5 180 .7
+toushin_batake|torch 6 -1 0 .5; torch -6 5 0 .5; stub -7 -3 0 .4; pew 7 -4 220 .7; crates 9 -2 0 .5
+shiodamari|coral_b 1 2 30 .5; coral_b -2 .6 80 .5; crates 7 -5 0 .5; bones 5 5 0 .4; boat -9 -3 50 .8; rock2 9 -8 0; stub 8 2 0 .4
+hatoba|stub -6 -4 90 .7; stub 6 -4 90 .7; crates 9 4 0 .6; bones 3 6 0 .5; rock2 -10 6 0; net_rack 11 -1 85 .8; rock3 0 9 50 .8
+hanabune|coral_b -2 -3 0 .4; coral_b 4 -3 40 .4; stub -5 3 0 .5; stub 7 3 0 .5; pew -7 1 90 .7; reedhut 3 -9 0 .9; net_rack 10 1 80 .8
+meiyobi|stub 6 3 0 .5; crates 4 5 30 .6; bones -3 -5 0 .5; pew -6 3 120 .7; banner 2 1.6 200 .6; stub 0 5 0 .4; barricade -8 -7 40 .8
+hikizuna|stub 2 3 0 .4; stub 4 6 0 .5; bones -3 -4 0 .5; crates 5 -6 40 .6; net_rack -8 1 90 .8; pew 2 -6 0 .7; lantern_post -2 -3 40; boat -9 7 50 .8
+hitsuji_naya|bones 4 3 0 .4; crates -3 -5 30 .7; barricade -8 5 60 .9; pew -2 5 190 .7; net_rack 9 2 85 .8; well -6 9 0 .9
+usu_hiki|stub 0 -7 0 .5; stub 1 7 0 .5; bones -6 5 20 .4; pew -8 -5 60 .7; crates 7 5 30 .7; barricade 10 -4 85 .8
+tanmono|stub -4 4 0 .4; stub 4 -5 0 .4; crates 6 -8 40 .6; pew 8 -4 230 .7; net_rack 9 -9 60 .9; rock3 -7 -3 0
+subako|bones 1 3 0 .6; rock3 -3 5 0; rock3 4 6 40; crates -6 -7 0 .7
+saotobi|stub -4 -5 0 .7; stub 4 5 0 .7; boat 8 7 30 .8; crates -9 1 0 .5; bones 2 -7 0 .4; rock3 6 -3 0; net_rack -8 -8 40 .8
+onsa_no_oka|stub -4 -4 0 .5; stub 4 -4 0 .5; pew -3 4 160 .7; cairn 6 7 0 .7; crates 3 6 30 .5; bones -8 1 0 .5
+uzumibi|crates -7 -4 20 .7; pew 2 -7 0 .7; stub 7 4 0 .4
+kumade|crates 7 -2 60 .4; crates -7 -3 10 .4; spear 1 9 20 .6 rx=80 y=.2; spear -8 7 5 .6 rx=80 y=.2; spear 4 -6 12 .6 rx=80 y=.2; bones 9 3 0 .4; rock3 -4 -8 0
+b_kakashi|banner -10 -10 40 .8; banner 10 -10 320 .8; banner -14 -1 90 .8; banner 14 0 270 .8; banner -10 10 140 .8; banner 10 10 220 .8; crates -2 -17 0 .5; pew 2 -17.4 0 .8; net_rack -9 -20 10; net_rack 9 -20 350; barricade -22 9 80; barricade 22 -8 100; crates 18 -4 40 .6; torch -3 18.4 0; torch 3 18.4 0
+b_unagi|stub -16 3 0 .8; stub 16 2 0 .8; net_rack -8 -18.4 0; net_rack 9 -18.2 0; chain_post -10 17 0 .7; chain_post 12 17.6 0 .7; crates -5 -20 30 .6; bones 15 -16 0 .8; bones -20 8 40 .7; rock2 -22 -13 0; rock2 22 -4 0; barricade 6 20 10; pew -15 -18 40 .8
+b_usu|crates -20 -4 0 .8; crates -20 8 30 .7; crucible 20 -12 0 .7; crucible 21 3 0 .6; stub 0 18.6 0 .8; stub 6 18 0 .7; pew 10 -19 0 .8; bones -9 19 20 .5; cart -8 -21 80; net_rack -20 14 60; banner 14 -18 0 .8; banner -14 -18 0 .8; rock1 22 14 0; barricade -22 -9 80
+b_amembo|stub 0 18 0 .7; stub -18 9 0 .7; stub 18 4 0 .7; crates -20 -3 0 .6; crates -19 0 40 .5; boat 17 16 50 .9; bones 10 18 0 .6; rock2 -21 5 0 .9; mangrove 7 22 0 .9; mangrove -9 -20 0 .9; pew -14 -16 40 .8; net_rack 20 -7 85 .9; stub 14 -15 0 .6; stub -10 17 0 .6; chain_post 0 -20 0 .6
+b_tsunoshika|bell -12 -15 0 .4 rz=60; bell 13 -14 80 .4 rz=70; bell 15 12 0 .35 rz=80; grave -18 -5 90 .7; grave 18 -6 270 .7; grave -5 -20 0 .7; stub 17 -10 0 .6; stub -18 11 0 .6; pew 0 19 180 .8; crates -14 19 20 .6; pine_dead 22 13 0 .9; pine_dead -23 -3 0 .8; bones 6 19 0 .8; rock3 -9 -18 0; banner 9 -21 0 .6; cairn 20 0 0 .7
+b_ukihitsugi|coffin 15 -15 320; coffin 19 9 80; coffin -18 14 110; coffin 4 20 85; stub -16 3 0 .8; stub 17 -3 0 .8; grave -4 -21 0; grave 3 -21 10; crates -13 -17 0 .6; lantern_post -19 -13 60; lantern_post 19 -14 300; chain_post -11 18 0 .7; rock2 22 14 0; net_rack 9 19 0
+b_kabashira|pew -18.6 -9 90 .8; pew 18.6 9 270 .8; crates 9 -19 0 .6; crates -9 19 30 .6; lantern_post -21 10 100; lantern_post 21 -10 280; bones 19 -6 0 .6; net_rack 0 18 180 1.1; banner -7 -18 0 .7; banner 7 -18 0 .7; mangrove -23 -12 0 .9; reedhut -14 -23 30 .9; campfire -20 -5 0 .7
+b_kame|statue -19 -2 90 .8; statue 19 -2 270 .8; stub -14 -19 0 .7; stub 14 -19 0 .7; crates -5 -20.6 10 .6; crates 4 -21 40 .6; banner -10 -22 0 .8; banner 10 -22 0 .8; bones -20 12 0 .7; rock3 22 -6 0 1.2; rock2 -23 -4 0; pine_dead -10 23 0 .9; pew 12 21 200 .8; cairn -8 21 0 .7
+b_hiuchi|slag 8 18 0 .7; slag -5 -20 30 .7; crates 8 -20.6 20 .8; crates -9 -19 0 .7; bones -18 9 0 .7; barricade 19 8 80; barricade -20 -4 95; pine_dead 21 15 0 .9; pine_dead -21 16 0 .8; torch -18 -3 0; torch 18 -14 0; pew 3 20 180 .8; well 12 21 0 .9; stub 0 -21.6 0 .7
+b_kawa|barricade -17 20 90; barricade 17 27 90; crates -8 -30 0 .8; crates 9 -30.4 30 .7; bones 19 -12 0 .6; bones -19 12 40 .6; net_rack 21 4 90; tent -21 -20 100 .9; torch -16.4 -28 0; torch 16.4 -28 0; pew -19.6 -6 90 .8; stub 0 30 0 .7
+b_nakigo|grave -14 -16 40 .8; grave 14 -16 320 .8; grave -19 -2 90 .8; grave 19 -2 270 .8; grave -15 13 120 .8; crates 0 18.6 0 .5; pew -8 18 170 .8; pew 8 18 190 .8; coral_b -4 -17.6 0 .4; coral_b 5 -17.6 40 .4; banner -6 -21 0 .6; banner 6 -21 0 .6; boat 14 18 60 .5
+b_futakubi|stub 13 14 0 .8; stub -13 15 0 .8; crates 17 1 80 .7; crates -18 2 90 .7; bones 9 18 0 .7; bones -8 19 30 .6; net_rack 7 -20 5; net_rack -8 -20 355; chain_post -20 -9 0 .7; crucible 14 -16 0 .5; rock3 -14 -15 0 1.1; mangrove -23 6 0 .9; pew 17 7 260 .8
+b_mukade|stub -8 -17 0 .8; stub 8 -17 0 .7; stub 0 18.6 0 .8; stub -19 3 0 .7; bones -18 -8 0 .8; bones 19 6 40 .8; pine_dead 14 -18 70 .8 rx=84 y=.5; pine_dead -14 18 200 .8 rx=84 y=.5; pine_dead 23 5 0 .9; crates -10 -20 20 .6; axe 8.8 -16 40; rock1 -23 9 0; cairn 6 20 0 .7
+b_shizumi|stub 14 -14 0 .8; stub 17 -8 0 .8; stub -17 -11 0 .8; jetty 19 13 0; crates 20 -5 30 .7; crates 16 18 0 .7; chain_post 12 18 0 .7; bones -12 18 0 .7; net_rack -18 -2 85; pew 8 19.4 190 .8; barricade -8 -20 10; lantern_post 0 -20 0; mangrove -9 22 0 .9
+b_futamimi|net_rack 0 16.6 0 1; pew 5 -18.6 0 .7; crates -5 -18 20 .5; crucible 17 -2 0 .45; crucible -17 -2 0 .45; stub -18 0 0 .6; stub 18 1 0 .6; bones 13 17 0 .4; lantern_post -8 -18 0; lantern_post 8 -18 0; banner -20 -8 90 .7; banner 20 -8 270 .7; reedhut 0 23 180 .9; rock3 -15 16 0
+b_kama|crates -20 5 0 .9; crates -21 9 60 .8; crates 21 1 20 .9; net_rack -14 11 140 .9; net_rack 14 11 220 .9; net_rack 0 -18 0 .9; spear -18.6 -8 60 rx=60; spear 18.6 -9 300 rx=60; bones -8 19 0 .5; cart -21 -14 60; stub 9 19 0 .6; pew 5 20 190 .8; crates 12 18 0 .6; torch -10 19.6 0
+b_doro|crates -18 -2 0 .7; pew -17 9 100 .8; pew 18 -3 260 .8; boat -16 -14 40 .6; door_leaf 19 -6 80; crucible 13 18 0 .5; coral_b 6 -18 0 .35; coral_b 8 -18.4 40 .35; roof_ruin 22 12 70 .8 sink=1; stub -21 -4 0 .7; bones 18 9 0 .6; rock2 -6 21 0; barricade -20 14 60; net_rack 11 20 10
+b_fukurou|barricade 0 -15 0 .8; stub 4 -26.4 0 .7; stub -4 -26.4 0 .7; spear -7 -13 20 .8 rx=70; spear 7 4 -30 .8 rx=70; spear -5 10 40 .8 rx=70; spear 6 15 10 .8 rx=70; crates -17 18 0 .7; banner -17 0 90 .8; banner 17 0 270 .8; rock1 19 12 0; pine_dead -20 20 0 .9; bones 16 -20 0 .6
+b_fue|whale_rib -10 19 340 .7; stub -20 -13 0 .8; stub 20 -14 0 .8; bones -17 15 0 1; bones 17 16 0 1; rock2 0 22 0 1.1; rock2 -24 0 0; rock3 8 21 0 1.2; banner -19 3 90; banner 20 3 270; pew 8 -20 0 .8; campfire -8 -20.6 0 .8; crates -13 -20 30 .7; cairn 0 -26 0
+b_nure|stub 14 -15 0 .8; stub -10 18 0 .8; boat -20 1 80 .8; crates 12 17 0 .5; crates 5 18.4 30 .5; bones 17 -8 0 .5; coral_b -17 13 0 .7; net_rack -8 -20 10; chain_post -17 -8 0 .7; chain_post 8 -18 0 .6; rock3 20 5 0 1.1; mangrove -22 -7 0 .9; pew -13 -19 30 .8; stub 19 9 0 .7
+k_kakashi|banner 7 -1 270 .6; crates -6 0 30 .5; stub 3 -5 0 .5
+k_naka|stub 6.4 .4 0 .5; net_rack -7 1 80 .8
+k_numa|bell 4.4 -1 60 .5 rz=70 sink=.3; stub -5 -4 0 .5
+k_kiri|cairn -5 5 0 .6; stub 6 1 0 .5; pew -3 -3 40 .7
+k_daki|banner -4 -3 60 .5; crates 5 1 0 .5
+k_kaeru|rock3 -4 -2 60 .5; rock3 4 -1 20 .5; crates -6 2 0 .5
+k_yaki|crates 2.4 -3 60 .7; stub -5 -4 0 .5
+k_minami|stub 4 -4 0 .5; pew 2 4 200 .7
+k_moguri|stub -5 0 0 .5; crates 4 2 20 .5
+k_sagi|coral_a -4 -5 0 .35; stub 5 1 0 .5; crates -5 3 0 .5
+k_hakari|rock3 -4 1.4 0 .4; crates 6 -1 30 .5; pew 1 5 190 .7
+k_tsuna|stub 0 5 0 .5; barricade -8 0 80 .8
+k_koe|crucible -6 1.6 60 .35; pew 2 5 200 .7
+k_kama|crates 2.6 -3 80 .8; spear -3 1 30 .9 rx=20
+k_doro|crates 6.6 -2 40 .5; rock3 -3 -3 0 .5; crucible 7 0 0 .4
+k_fukurou|spear -1 -4.4 0 .7 rx=80 y=1.4; spear 1 -4.4 10 .7 rx=80 y=1.2; stub -6 -2 0 .5
+k_fue|pew 1.6 -2 0 .7; stub -5 1 0 .5; rock3 4 0 0
+k_nure|well -6 -3 0 .8; bones 6 0 0 .4
+k_shizuka|spear 7.4 -4 0 1; pew 6 7 200 .7
+mizukagami_hara|stub -6 4 0 .5; stub 3 -9 0 .5; stub -4 -6 0 .4; crates 12 7 30 .5; pew 1.6 -1.8 10 .6; bones -11 4 0 .4; mangrove -16 7 0 .8; rock3 8 2 0
+hotaru_yado|pew -5 5.4 160 .7; torch 7 -1 0
+ishi_korogashi|rock1 6.4 0 30 .6; stub -6 2 0 .5
+shizuka_na_ichi|crates -9 3 40 .6
+kuchi|rock3 -6 6 0 .6; bones 9 8 0 .5; grave -9 -6 60 .7
+uki|bones 26 -6 0 .5; net_rack 27 7 80
+yanagi|crates 6 4 0 .5; bones -4 5 0 .4; stub 0 -7 0 .5; grave 8 -3 260 .7
+hashigeta_no_koe|net_rack -9 -5 40 .8; bones 6 -4 0 .4; mangrove 9 4 0 .8; stub -2 -6 0 .5
+kai_age_ba|stub 9 1 0 .4
+karazao_ba|stub -4 -8 0 .5
+fune_no_mori|stub 9 -7 0 .5

@@ -1,0 +1,8 @@
+// 遠くで使う粗い形を、主スレッドを止めずに作る（格子でまとめ、面の向きごとに分ける）
+onmessage = ({ data: { id, P: p, N: n, I, g, min: c, r, k } }) => {
+  const m = new Map(), ids = new Uint32Array(p.length / 3), S = [], q = r / k;
+  for (let i = 0; i < ids.length; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], a = n[i * 4], b = n[i * 4 + 1], d = n[i * 4 + 2]; const f = Math.abs(a) > Math.abs(b) ? Math.abs(a) > Math.abs(d) ? a > 0 ? 0 : 1 : d > 0 ? 4 : 5 : Math.abs(b) > Math.abs(d) ? b > 0 ? 2 : 3 : d > 0 ? 4 : 5; const key = ((((x - c[0]) / q | 0) * 256 + ((y - c[1]) / q | 0)) * 256 + ((z - c[2]) / q | 0)) * 8 + f; let e = m.get(key); if (e === undefined) { e = S.length; m.set(key, e); S.push([0, 0, 0, 0, 0, 0, 0, 0]); } const s = S[e]; s[0] += x; s[1] += y; s[2] += z; s[3] += a; s[4] += b; s[5] += d; s[6] += n[i * 4 + 3]; s[7]++; ids[i] = e; }
+  const P = new Float32Array(S.length * 3), N = new Int8Array(S.length * 4), O = [], G = []; S.forEach((s, i) => { P.set([s[0] / s[7], s[1] / s[7], s[2] / s[7]], i * 3); const l = Math.hypot(s[3], s[4], s[5]) || 1; N.set([s[3] / l * 126, s[4] / l * 126, s[5] / l * 126, s[6] / s[7]], i * 4); });
+  const seen = new Set(); for (const [start, count, mi] of g) { const o0 = O.length; for (let i = start; i < start + count; i += 3) { const u = ids[I[i]], v = ids[I[i + 1]], w = ids[I[i + 2]]; if (u === v || v === w || u === w) continue; const mn = Math.min(u, v, w), t = u === mn ? [u, v, w] : v === mn ? [v, w, u] : [w, u, v], key = (t[0] * 65536 + t[1]) * 65536 + t[2]; if (seen.has(key)) continue; seen.add(key); O.push(t[0], t[1], t[2]); } G.push([o0, O.length - o0, mi]); }
+  const J = new Uint16Array(O); postMessage({ id, P, N, I: J, g: G }, [P.buffer, N.buffer, J.buffer]);
+};

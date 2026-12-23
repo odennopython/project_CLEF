@@ -4,10 +4,10 @@ f3=lambda *a:np.array(a,np.float32)
 def common(p):
     """汚れの下地：重力の筋・水線・塩"""
     if hasattr(p,'str'): return
-    P=p.p; p.big=nv(P,.9,2.,3); p.mid=nv(P,.30,1.7,4); p.fin=nv(P,.09,1.35,5); p.gr=nv(P,.034,1.0,6)
+    P=p.p; p.big=nv(P,.9,2.,3); p.mid=nv(P,.36,1.8,4); p.fin=nv(P,.21,1.55,5); p.gr=nv(P,.115,1.15,6)
     p.str=sm(.3,1.6,nv(P,.22,1.5,7,(1,.10,1))+.5*p.big)*sm(.75,.2,p.n[:,1]); y=P[:,1]; c=p.cfg; wl=c.get('water',.36)
     p.low=sm(wl+.18,wl-.12,y+.05*p.mid); p.line=np.exp(-((y-wl-.05*p.mid-.02*p.fin)/.030)**2)
-    p.salt=np.clip(sm(.55,1.5,.8*p.mid+.55*p.fin+.5*p.n[:,1]+1.0*p.line+.35*p.gr-.35+c.get('salt',.0)),0,1)
+    p.salt=np.clip(sm(.35,2.0,.8*p.mid+.55*p.fin+.5*p.n[:,1]+1.0*p.line+.35*p.gr-.35+c.get('salt',.0)),0,1)
     p.cav=np.clip(sm(-.02,-.55,p.c2)*.8+sm(.72,.30,p.ao)*.75,0,1)
 def _scr():
     if tex._scr[0] is None: tex._scr[0]=scratches()
@@ -45,14 +45,16 @@ def sole(p): c,r,m,h,a=leather(p,f3(.045,.031,.021)); return mix(c,f3(.09,.075,.
 def cloth(p,src,size,col0,fade,k=1.,fuzz=0.):
     common(p); c=p.cfg; s,t=p.s+p.r[:,0],p.t+p.r[:,1]; d=lum(smp(src,'d',size,s,t)); d=d/d.mean(); h=smp(src,'h',size,s,t); h=(h-h.mean())/(h.std()+1e-6)
     col=col0*np.clip(d,.25,2.2)[:,None]**.9*(1+.13*h)[:,None]
-    w=sm(-.2,1.6,.7*p.big+.6*p.mid+.7*np.clip(p.n[:,1],0,1)+.35*p.fin); col=mix(col,fade*np.clip(d,.4,1.8)[:,None],w*.55); edge=sm(.05,.40,p.c2); col=mix(col,fade*1.25,edge*.45*sm(-.8,1,p.fin))
+    w=sm(-.6,2.2,.8*p.big+.5*p.mid+.7*np.clip(p.n[:,1],0,1)+.2*p.fin); col=mix(col,fade*np.clip(d,.4,1.8)[:,None],w*.55); edge=sm(.05,.40,p.c2); col=mix(col,fade*1.25,edge*.45*sm(-.8,1,p.fin))
     col=col*(1-.20*sm(.2,1.5,-p.mid+.4*p.fin))[:,None]; col=mix(col,col*.34,p.cav*.85)
-    hem=p.low; col=col*(1-.55*hem*c.get('wet',.6))[:,None]; mud=hem*sm(-.3,1.3,p.fin+.4*p.gr)*.55; col=mix(col,f3(.095,.080,.060),mud)
+    hem=p.low; col=col*(1-.55*hem*c.get('wet',.6))[:,None]; mud=hem*sm(-.8,1.8,p.fin+.4*p.gr+.5*p.mid)*.5; col=mix(col,f3(.095,.080,.060),mud)
     sl=np.clip(p.line*1.0*sm(-1.2,.8,p.fin+.3*p.gr)+p.salt*.55,0,1)*c.get('saltk',.35)*1.35; col=mix(col,f3(.36,.335,.30),np.clip(sl,0,.8))
     rough=.93-.22*hem*c.get('wet',.6)+.03*h; return col,rough,0*rough,.00016*h*k+.00006*p.gr,1-.2*p.cav
-def wool(p): return cloth(p,'hessian_230',.42,p.cfg.get('wool',f3(.150,.031,.025)),p.cfg.get('woolf',f3(.225,.078,.058)),1.5)
-def linen(p): return cloth(p,'hessian_230',.34,p.cfg.get('linen',f3(.135,.118,.088)),f3(.215,.195,.155),1.3)
-def quilt(p): return cloth(p,'rough_linen',.36,p.cfg.get('quilt',f3(.088,.073,.055)),f3(.155,.135,.105),1.)
+def wool(p):
+    """縮絨した毛織：細かな綾目と毛羽、擦れた所だけ粗い織りが出る"""
+    c,r,m,h,a=cloth(p,'poly_wool_herringbone' if p.cfg.get('herring') else 'caban',.42,p.cfg.get('wool',f3(.185,.038,.030)),p.cfg.get('woolf',f3(.255,.092,.068)),1.); q=smp('hessian_230','h',.25,p.s+p.r[:,0],p.t+p.r[:,1]); q=(q-q.mean())/(q.std()+1e-6); k=.35+.65*sm(-.2,1.4,p.mid+.4*p.fin); return c*(1+.10*q*k)[:,None],r,m,h+.00013*q*k,a
+def linen(p): return cloth(p,'hessian_230',.34,p.cfg.get('linen',f3(.18,.158,.118)),p.cfg.get('linenf',f3(.27,.245,.195)),1.3)
+def quilt(p): return cloth(p,'rough_linen',.36,p.cfg.get('quilt',f3(.12,.10,.075)),f3(.20,.175,.135),1.)
 def brocade(p):
     c,r,m,h,a=cloth(p,'rough_linen',.40,p.cfg.get('broc',f3(.040,.052,.054)),p.cfg.get('brocf',f3(.090,.105,.100)),.8); j=lum(smp('floral_jacquard','d',.62,p.s,p.t)); j=sm(.95,1.25,j/j.mean()); g_=j*sm(-1.2,.6,p.mid+.4*p.fin)*(1-.8*p.low); c=mix(c,f3(.30,.205,.085)*(.7+.5*sm(-1,1,p.gr))[:,None],g_*.75); return c,mix(r,.48,g_*.8),g_*.55,h+.00016*j,a
 def mail(p):
@@ -69,7 +71,7 @@ def bone(p):
     common(p); P=p.p; col=mix(f3(.44,.375,.27),f3(.27,.205,.13),sm(-.6,1.4,p.mid+.5*p.fin)); cr=np.exp(-np.abs(nv(P,.10,1.6,31))/.05); col=mix(col,f3(.10,.07,.045),cr*.5); col=mix(col,f3(.045,.030,.020),p.cav*.85); return col,.58+.05*p.gr,0*p.mid,-.0002*cr+.00006*p.gr,1-.3*p.cav
 def teeth(p): common(p); y=nv(p.p,.03,1.4,33); col=mix(f3(.40,.32,.19),f3(.20,.135,.07),sm(-.8,1.4,y)); col=mix(col,f3(.03,.018,.012),p.cav*.9); return col,.34+.06*y,0*y,.00004*p.gr,1-.3*p.cav
 def barnacle(p):
-    common(p); col=mix(f3(.46,.435,.385),f3(.27,.245,.235),sm(-.6,1.4,p.mid+.6*p.gr)); col=mix(col,f3(.20,.19,.125),sm(.4,1.8,p.fin+.4*p.big)*.55); col=mix(col,f3(.55,.53,.49),sm(.12,.6,p.c2)*.6); col=mix(col,f3(.028,.024,.020),np.clip(p.cav*.75+sm(-.10,-.8,p.c2)*.6,0,1)); return col,.86-.05*p.gr*.5,0*p.mid,.00014*p.gr,1-.45*p.cav
+    common(p); col=mix(f3(.62,.59,.53),f3(.40,.365,.345),sm(-.6,1.4,p.mid+.6*p.gr)); col=mix(col,f3(.20,.19,.125),sm(.4,1.8,p.fin+.4*p.big)*.55); col=mix(col,f3(.74,.71,.66),sm(.08,.45,p.c2)*.7); col=mix(col,f3(.028,.024,.020),np.clip(p.cav*.45+sm(-.18,-1.1,p.c2)*.6,0,1)); return col,.86-.05*p.gr*.5,0*p.mid,.00014*p.gr,1-.45*p.cav
 def coral(p):
     common(p); P=p.p; tp=p.cfg.get('coraltip',(1.86,2.16)); y=sm(tp[0],tp[1],P[:,1]+.02*p.mid); col=mix(f3(.235,.135,.105),f3(.50,.375,.30),y); col=mix(col,f3(.60,.55,.47),sm(.10,.55,p.c2)*.75); col=mix(col,f3(.13,.125,.085),sm(.5,1.7,p.fin+.5*p.big)*.6*(1-y)); col=mix(col,f3(.05,.030,.024),p.cav*.8); v=nv(P,.020,.8,41); col=col*(1+.12*v)[:,None]; return col,.84+.04*v,0*y,.00022*np.abs(v),1-.35*p.cav
 def rope(p): 
@@ -79,4 +81,5 @@ def weed(p):
 def dark(p): n=len(p.s); return np.tile(f3(.0035,.0032,.003),(n,1)),np.full(n,.95,np.float32),np.zeros(n,np.float32),np.zeros(n,np.float32),np.full(n,.35,np.float32)
 def hair(p): common(p); s=nv(p.p,.03,1.,61,(1,.12,1)); return mix(f3(.035,.028,.020),f3(.10,.085,.065),sm(-.8,1.4,s)),.6+.1*s,0*s,.0002*s,1-.3*p.cav
 def wood(p): return leather(p,f3(.09,.065,.04))
+def eye(p): common(p); v=nv(p.p,.012,1.4,71); col=mix(f3(.16,.13,.09),f3(.045,.030,.022),sm(-.6,1.2,v)); return mix(col,f3(.012,.008,.006),p.cav*.7),.22+.08*np.abs(v),0*v,.00006*v,1-.2*p.cav
 MAT={n:globals()[n] for n in MATS}

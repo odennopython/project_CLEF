@@ -203,7 +203,7 @@ def ankle_w(P,n):
 def foot_w(P,n):
     W=np.zeros((len(P),len(BONES)),np.float32); z=P[:,2]; y=P[:,1]; t=ss(.082,.132,z); W[:,BONES.index('toe'+n)]=t; W[:,BONES.index('foot'+n)]=1-t; return W
 def skirt_w(P,top=1.02,k=.82):
-    W=np.zeros((len(P),len(BONES)),np.float32); B=BONES.index; t=ss(top,.60,P[:,1])*k; l=ss(-.085,.085,P[:,0]); s=ss(.56,.36,P[:,1])*.35
+    W=np.zeros((len(P),len(BONES)),np.float32); B=BONES.index; t=ss(top,top-.24,P[:,1])*min(k*1.17,1.); l=ss(-.075,.075,P[:,0]); s=ss(.54,.34,P[:,1])*.45
     W[:,B('hips')]=1-t
     for n,a in(('L',l),('R',1-l)): W[:,B('thigh'+n)]=t*a*(1-s); W[:,B('shin'+n)]=t*a*s
     return W

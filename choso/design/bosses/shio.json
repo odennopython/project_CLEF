@@ -1,0 +1,3149 @@
+{
+ "region": "shio",
+ "note": "白塩の原の主。役目と仕事から作った（騎士・司教は使わない）。aim=追尾の終わりから判定まで、rec=判定の後の隙、noncombat=斬らずに終える道（実装が要る）。作者以外の審査は未了",
+ "bosses": [
+  {
+   "id": "boss_salt",
+   "name": "灯守 ハクロ",
+   "site": "shio_lighthouse",
+   "unique": true,
+   "body": "humanoid",
+   "size": 4.8,
+   "silhouette": "左右で太さの違う腕と、頭上の割れた輪。胸に赤い火皿",
+   "asks": "光っている間は近づけない相手へ、いつ背を向けて走り込むか",
+   "signature": {
+    "name": "遮光の一閃",
+    "verb": "light",
+    "desc": "割れた灯室の枠を閉じ、開いた一筋だけが場を回る。光の外は闇",
+    "answer": "光の筋を追い越して、枠の開く側の逆から入る"
+   },
+   "attacks": [
+    {
+     "name": "枠薙ぎ",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 30,
+     "tell": "右腕の枠が腰の後ろへ引かれ、鉄が鳴く",
+     "answer": "内へ前転",
+     "chain": false
+    },
+    {
+     "name": "枠返し",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 30,
+     "tell": "足を踏み替え、枠が逆の肩へ上がる",
+     "answer": "奥へ前転",
+     "chain": false
+    },
+    {
+     "name": "灯の叩き",
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 44,
+     "tell": "火皿が一度暗くなってから腕が真上へ",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "塩の棘列",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 26,
+     "tell": "床の塩が足もとから順に鳴る",
+     "answer": "列と列の間に立つ",
+     "chain": false
+    },
+    {
+     "name": "双つ突き",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "肘が二度沈む",
+     "answer": "斜め前へ",
+     "chain": false
+    },
+    {
+     "name": "裁きの輪",
+     "type": "ring",
+     "wind": 1.2,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.2,
+     "dmg": 38,
+     "tell": "両膝をつき、火皿が白くなる",
+     "answer": "輪の内側へ入る",
+     "chain": false
+    }
+   ],
+   "phase2": "床に足首までの潮が満ち、光の筋が水面で伸びて二本に見える",
+   "arena": "落ちた灯室の床。四隅の倒れた柱だけが光を遮る",
+   "tide": "引き潮で挑めば床は乾き光は一本。満ち潮で挑めば最初から水面が光を返す",
+   "window": "柱の陰で光をやり過ごすと、枠を開き直す間が大きく空く",
+   "prelude": "税関の広間の生え抜きが同じ横薙ぎを半分の幅で見せる",
+   "story": "港を守るために灯を消した。沖の船も、港の者も、同じ闇に置いた",
+   "drops": [
+    "灯室の芯",
+    "遮光板の盾"
+   ],
+   "place": {
+    "site": "shio_lighthouse",
+    "x": 790,
+    "z": 2112,
+    "half": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_toller",
+   "name": "関守 ハカリ",
+   "site": "shio_toll",
+   "unique": true,
+   "body": "humanoid",
+   "size": 2.9,
+   "silhouette": "十字に広がる天秤の竿と、揺れる二つの皿",
+   "asks": "重い皿と軽い皿、どちらが先に来るか",
+   "signature": {
+    "name": "量り直し",
+    "verb": "weight",
+    "desc": "こちらの当てた一撃の重さが皿に乗り、次の攻めの左右が入れ替わる",
+    "answer": "軽い攻撃で片皿だけを下げ、空いた側へ入る"
+   },
+   "attacks": [
+    {
+     "name": "分銅落とし",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 38,
+     "tell": "重い皿が肩より上がる",
+     "answer": "軽い皿の側へ",
+     "chain": false
+    },
+    {
+     "name": "骨皿払い",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "軽い皿が先に鳴る",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "竿の押し",
+     "type": "thrust",
+     "wind": 0.85,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "竿が水平に止まる",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "秤の回し",
+     "type": "sweep",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 2.1,
+     "dmg": 34,
+     "tell": "踵が浮き、両皿が外へ開く",
+     "answer": "竿の下をくぐる",
+     "chain": false
+    },
+    {
+     "name": "塩袋投げ",
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 20,
+     "tell": "皿の袋に手が入る",
+     "answer": "袋の手前で止まる",
+     "chain": false
+    },
+    {
+     "name": "皿寄せ",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "空の皿が地を擦る",
+     "answer": "皿の外へ離れる",
+     "chain": false
+    }
+   ],
+   "phase2": "天秤の糸が一本切れ、片側だけの竿になる。以後は空いた側から攻めが来ない",
+   "arena": "砦の中庭。塩袋の壁を竿で崩せる",
+   "tide": "満ちると壁の塩が溶け、床の水で重い皿が浮いて左右が逆になる",
+   "window": "両皿が水平になった瞬間に当てると膝をつく",
+   "prelude": "門の外の槍持ちが、竿の押しと同じ間で突く",
+   "story": "最後に量ったのは自分の体で、それでも塩が足りなかった",
+   "drops": [
+    "検めの分銅槌"
+   ],
+   "place": {
+    "site": "shio_toll",
+    "x": 567,
+    "z": 1407,
+    "half": [
+     18,
+     12
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_ribwarden",
+   "name": "骨縫い ヌイ",
+   "site": "shio_whale",
+   "unique": true,
+   "body": "manyarm",
+   "size": 3.4,
+   "silhouette": "扇に開く八本の針と、小さな胴",
+   "asks": "張られた糸のどこが、まだ通れるか",
+   "signature": {
+    "name": "糸渡し",
+    "verb": "build",
+    "desc": "針を打つたび場に糸が増え、触れると引かれる。戦うほど道が狭まる",
+    "answer": "針の根もとを斬れば、その糸だけ落ちる"
+   },
+   "attacks": [
+    {
+     "name": "針の縫い付け",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "上の二本が影になって重なる",
+     "answer": "斜め前へ",
+     "chain": false
+    },
+    {
+     "name": "糸渡し",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 18,
+     "tell": "二本の針が左右へ離れる",
+     "answer": "糸の低い所をまたぐ",
+     "chain": false
+    },
+    {
+     "name": "扇開き",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.8,
+     "dmg": 30,
+     "tell": "八本が背で閉じる",
+     "answer": "背へ回る",
+     "chain": false
+    },
+    {
+     "name": "ほどき突き",
+     "type": "thrust",
+     "wind": 0.85,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "一本だけ震える",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "縫い返し",
+     "type": "strike",
+     "wind": 0.9,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "針の糸が張る",
+     "answer": "前に刺した針の側へ",
+     "chain": false
+    },
+    {
+     "name": "巻き取り",
+     "type": "grab",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.3,
+     "dmg": 40,
+     "tell": "全部の糸が一度に鳴る",
+     "answer": "糸の端の針を斬る",
+     "chain": false
+    }
+   ],
+   "phase2": "張った糸の上を渡り、低い所へ降りなくなる。糸を減らせば降りてくる",
+   "arena": "立て直した肋骨の輪。骨が糸の支えになる",
+   "tide": "引き潮だけ現れる。長く戦うと針の穴から水が湧き、立てる砂が減る",
+   "window": "糸が三本以下になると、縫い直すために背を向ける",
+   "prelude": "回廊の肋渡りが、脚の間に立つことを教える",
+   "story": "死んだ鯨を、泳いでいた形に縫い直そうとしている",
+   "drops": [
+    "縫い針の双剣"
+   ],
+   "place": {
+    "site": "shio_whale",
+    "x": -352,
+    "z": 1604,
+    "half": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_spoonman",
+   "name": "匙の坑夫 ホリ",
+   "site": "shio_pit",
+   "unique": true,
+   "body": "humanoid",
+   "size": 2.4,
+   "silhouette": "丸まった背と、地面に長く伸びる匙の柄",
+   "asks": "掘られて減っていく足場を、どう使い切るか",
+   "signature": {
+    "name": "足場すくい",
+    "verb": "break",
+    "desc": "匙ひとすくいごとに床が穴になり、穴には水が溜まる",
+    "answer": "穴の縁に誘うと、自分の掘った穴へ片足を落とす"
+   },
+   "attacks": [
+    {
+     "name": "匙すくい",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "匙が地を擦り、砂が鳴る",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "穴掘り",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.9,
+     "dmg": 24,
+     "tell": "膝が深く沈む",
+     "answer": "離れる",
+     "chain": false
+    },
+    {
+     "name": "塩つぶて",
+     "type": "shot",
+     "wind": 0.85,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 18,
+     "tell": "匙が背へ回る",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "柄の突き",
+     "type": "thrust",
+     "wind": 0.8,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "匙が後ろ手に返る",
+     "answer": "斜め前へ",
+     "chain": false
+    },
+    {
+     "name": "塩柱崩し",
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 42,
+     "tell": "柱に手を当てて押す",
+     "answer": "柱の反対側へ",
+     "chain": false
+    },
+    {
+     "name": "抱え上げ",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.7,
+     "dmg": 30,
+     "tell": "匙を捨てて両手が開く",
+     "answer": "後ろへ跳ぶ",
+     "chain": false
+    }
+   ],
+   "phase2": "匙が折れ、短い柄だけで間合いの内へ入ってくる",
+   "arena": "坑の底。まん中の塩柱が盾になる",
+   "tide": "引き潮の底で戦う。柱の鐘を鳴らせば坑が満ちて休みになり、次の引き潮で同じ傷から続く",
+   "window": "掘った穴に自分で落ちた時",
+   "prelude": "坑の塩掻きが、匙すくいと同じ低さで払う",
+   "story": "塩の中の人の形を、傷つけずに掘り出したかった",
+   "drops": [
+    "塩割りの匙槌"
+   ],
+   "place": {
+    "site": "shio_pit",
+    "x": 86,
+    "z": 1764,
+    "half": [
+     19,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_kilnmaster",
+   "name": "釜焚き ホムラ",
+   "site": "shio_saltworks",
+   "unique": true,
+   "body": "humanoid",
+   "size": 2.9,
+   "silhouette": "背の丸い釜と、片側だけ垂れる長い腕",
+   "asks": "熱い床が冷えるまで、どこで待つか",
+   "signature": {
+    "name": "煮汁まき",
+    "verb": "bind",
+    "desc": "まいた煮汁が線になって固まり、熱い間は越えられない",
+    "answer": "まき終わりの切れ目へ走り、線の内側に入る"
+   },
+   "attacks": [
+    {
+     "name": "煮汁まき",
+     "type": "area",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 20,
+     "tell": "釜の蓋が鳴る",
+     "answer": "まき終わりの側へ",
+     "chain": false
+    },
+    {
+     "name": "大匙叩き",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 40,
+     "tell": "匙が釜の中へ沈む",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "釜の息",
+     "type": "shot",
+     "wind": 1.2,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 2.0,
+     "dmg": 28,
+     "tell": "背が膨らみ、足もとが赤い",
+     "answer": "背へ回る",
+     "chain": false
+    },
+    {
+     "name": "鎖引き",
+     "type": "grab",
+     "wind": 0.9,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "腰の鎖が床で跳ねる",
+     "answer": "前へ転がる",
+     "chain": false
+    },
+    {
+     "name": "踏み鳴らし",
+     "type": "ring",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 24,
+     "tell": "片足が釜の高さまで上がる",
+     "answer": "離れる",
+     "chain": false
+    },
+    {
+     "name": "柄の打ち返し",
+     "type": "sweep",
+     "wind": 0.85,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 24,
+     "tell": "匙の柄だけが後ろへ残る",
+     "answer": "同じ側へ二度",
+     "chain": false
+    }
+   ],
+   "phase2": "釜の火が落ち、冷めるまでの間は速く、焚き直す間は動かない",
+   "arena": "窯場の南の囲い。冷めた床の筋が安全",
+   "tide": "引き潮は取水溝の湿りで床が早く冷え、満ち潮は冷えない代わりに釜の息が短い",
+   "window": "焚き直しに背を向けた時",
+   "prelude": "中庭の塩掻きが、柄の打ち返しを先に見せる",
+   "story": "四つ目の寝床の主を、煙突から出せなかった",
+   "drops": [
+    "火傷の大匙"
+   ],
+   "place": {
+    "site": "shio_saltworks",
+    "x": 914.5,
+    "z": 1126.5,
+    "half": [
+     18.5,
+     13
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_raker",
+   "name": "畔継ぎ サカイ",
+   "site": "shio_pans",
+   "unique": true,
+   "body": "humanoid",
+   "size": 2.7,
+   "silhouette": "地面と平行な長い柄と、丸い笠",
+   "asks": "畔の線をまたぐたび、攻める番が入れ替わると気づけるか",
+   "signature": {
+    "name": "線引き",
+    "verb": "trade",
+    "desc": "地に引いた線を先に越えた方が、次の一手を先に出せる",
+    "answer": "線を越えずに待ち、越えさせてから入る"
+   },
+   "attacks": [
+    {
+     "name": "掻き寄せ",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "柄で地を二度打つ",
+     "answer": "柄の内へ",
+     "chain": false
+    },
+    {
+     "name": "畔走り",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "笠が沈む",
+     "answer": "畔から降りる",
+     "chain": false
+    },
+    {
+     "name": "突き返し",
+     "type": "thrust",
+     "wind": 0.85,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "柄が脇に挟まる",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "水はね",
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 16,
+     "tell": "歯が水に浸かる",
+     "answer": "後ろへ",
+     "chain": false
+    },
+    {
+     "name": "大掻き",
+     "type": "sweep",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 2.1,
+     "dmg": 38,
+     "tell": "柄の端が背の後ろまで回る",
+     "answer": "柄を背に走る",
+     "chain": false
+    },
+    {
+     "name": "笠伏せ",
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.7,
+     "dmg": 28,
+     "tell": "笠を手に取る",
+     "answer": "笠の影の外へ",
+     "chain": false
+    }
+   ],
+   "phase2": "線を引かなくなり、升そのものを踏み崩して広げていく",
+   "arena": "いちばん広い升。四方の畔は低く、上がれば仕切り直せる",
+   "tide": "引き潮だけ。升に残る水の色が、次に掻く方向を先に濁らせる",
+   "window": "線を越えて空振りした時",
+   "prelude": "手前の升の塩掻きが、二度打ってから掻く",
+   "story": "隣との境を一晩に一寸ずつずらし、最後に自分の家を升に入れた",
+   "drops": [
+    "境の塩掻き"
+   ],
+   "place": {
+    "site": "shio_pans",
+    "x": -544,
+    "z": 1380,
+    "half": [
+     14.5,
+     15.5
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_lancer",
+   "name": "荷馬の綱引き オリ",
+   "site": "shio_viaduct",
+   "unique": true,
+   "body": "rider",
+   "size": 4.2,
+   "silhouette": "長い首と、途中で折れた荷棒の二本の斜線",
+   "asks": "助走の距離を、こちらが決められるか",
+   "signature": {
+    "name": "折り返し",
+    "verb": "chase",
+    "desc": "端から端へ駆け、折り返すたび助走が半分に縮む",
+    "answer": "広場のまん中を離れず、助走を作らせない"
+   },
+   "attacks": [
+    {
+     "name": "荷棒突き",
+     "type": "thrust",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 2.2,
+     "dmg": 40,
+     "tell": "馬の首が下がり、棒が水平になる",
+     "answer": "直前に横へ",
+     "chain": false
+    },
+    {
+     "name": "棒払い",
+     "type": "sweep",
+     "wind": 0.85,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "棒が馬の首を越えて反対へ",
+     "answer": "馬の腹の側へ",
+     "chain": false
+    },
+    {
+     "name": "後ろ蹴り",
+     "type": "strike",
+     "wind": 0.8,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 28,
+     "tell": "尾が上がり、尻が沈む",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "欄干越え",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 2.0,
+     "dmg": 32,
+     "tell": "前脚が欄干に掛かる",
+     "answer": "影の外へ",
+     "chain": false
+    },
+    {
+     "name": "石蹴り",
+     "type": "shot",
+     "wind": 0.9,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 16,
+     "tell": "蹄が二度石を掻く",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "輪駆け",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.7,
+     "dmg": 26,
+     "tell": "手綱が内へ引かれる",
+     "answer": "内側の円を走る",
+     "chain": false
+    }
+   ],
+   "phase2": "馬が降ろし、自分は棒を杖にして歩く。馬は逃げず、遠くで見ている",
+   "arena": "橋の上の広場。欄干の外は落ちる",
+   "tide": "満ち潮では橋の下の波が蹄の音を消す。助走の前だけ波音が一拍止む",
+   "window": "助走を三度短くさせると、馬が膝を折る",
+   "prelude": "橋の上の盾役が、一直線を外すことを教える",
+   "story": "橋を落とす合図を出し、荷を捨てて先頭を走った",
+   "drops": [
+    "折れ荷棒の長槍"
+   ],
+   "place": {
+    "site": "shio_viaduct",
+    "x": 272,
+    "z": 1540,
+    "half": [
+     16,
+     15
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_captain",
+   "name": "舵取り フナオサ",
+   "site": "shio_hulks",
+   "unique": true,
+   "body": "giant",
+   "size": 3.9,
+   "silhouette": "抱えた円い舵輪と、垂れる太い鎖",
+   "asks": "円い盾の回る向きを見て、開く側へ回れるか",
+   "signature": {
+    "name": "船崩し",
+    "verb": "break",
+    "desc": "鎖を引くと、囲む七隻のうち一隻が倒れて空き地の形が変わる",
+    "answer": "倒れる船の、折れ口の側へ入る"
+   },
+   "attacks": [
+    {
+     "name": "舵輪押し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "舵輪が回り始める",
+     "answer": "回る向きの逆へ",
+     "chain": false
+    },
+    {
+     "name": "鎖の鞭",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "鎖が砂に輪を描く",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "錨投げ",
+     "type": "strike",
+     "wind": 1.15,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 42,
+     "tell": "錨が背まで振られる",
+     "answer": "鎖をまたいで前へ",
+     "chain": false
+    },
+    {
+     "name": "面舵打ち",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 28,
+     "tell": "舵の柄が右下へ",
+     "answer": "左へ",
+     "chain": false
+    },
+    {
+     "name": "取舵打ち",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 28,
+     "tell": "舵の柄が左下へ",
+     "answer": "右へ",
+     "chain": false
+    },
+    {
+     "name": "点呼",
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.3,
+     "dmg": 0,
+     "tell": "舵輪を置き、胸に手を当てる",
+     "answer": "呼び終わる前に斬る",
+     "chain": false
+    }
+   ],
+   "phase2": "舵輪が割れて鎖だけになり、間合いが倍に伸びる",
+   "arena": "七隻の舳先に囲まれた空き地",
+   "tide": "引き潮だけ。始めた時の船の並びが、終わる頃には変わっている",
+   "window": "点呼のあいだ、船のほうを見て動かない",
+   "prelude": "桟橋の水夫長が、鎖の鞭と同じ拍で払う",
+   "story": "船団を守るため円く集め、誰も帰さなかった",
+   "drops": [
+    "七隻の舵輪盾"
+   ],
+   "place": {
+    "site": "shio_hulks",
+    "x": 1120,
+    "z": 1662,
+    "half": [
+     13,
+     13
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_gatekeeper",
+   "name": "戸番 トビラ",
+   "site": "shio_moat",
+   "unique": true,
+   "body": "giant",
+   "size": 3.6,
+   "silhouette": "背中に外した四角い大扉。前は裸同然",
+   "asks": "背を向けて守る相手に、どうやって振り向かせるか",
+   "signature": {
+    "name": "戸伏せ",
+    "verb": "hide",
+    "desc": "扉を屋根にして伏せ、息を殺す。叩いても響くだけ",
+    "answer": "斬らずに離れると、確かめるために自分から戸を上げる"
+   },
+   "attacks": [
+    {
+     "name": "戸押し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.7,
+     "dmg": 30,
+     "tell": "扉の下に隙間ができる",
+     "answer": "横へ大きく",
+     "chain": false
+    },
+    {
+     "name": "振り向き薙ぎ",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 30,
+     "tell": "扉の縁が先に回る",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "閂突き",
+     "type": "thrust",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "脇から細い棒の先",
+     "answer": "斜め前へ",
+     "chain": false
+    },
+    {
+     "name": "戸返し",
+     "type": "area",
+     "wind": 1.25,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 2.3,
+     "dmg": 46,
+     "tell": "扉が頭より高く立つ",
+     "answer": "倒れる側の外へ",
+     "chain": false
+    },
+    {
+     "name": "引きずり回し",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "扉の角が地を削る",
+     "answer": "同じ向きに内側を走る",
+     "chain": false
+    },
+    {
+     "name": "掌止め",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "空いた手が顔の前へ",
+     "answer": "手の甲の側へ",
+     "chain": false
+    }
+   ],
+   "phase2": "扉の蝶番が外れ、片割れを両手に一枚ずつ持つ",
+   "arena": "囲い堀の内庭。四隅の壁に扉をぶつけられる",
+   "tide": "満ち潮で渡ると床が濡れ、戸押しが長く滑る。止まれずに壁へ当たる",
+   "window": "扉が壁に刺さった時",
+   "prelude": "北の壁の盾役が、背へ回ることを教える",
+   "story": "内側の者を守る戸か、閉じ込める戸か、自分でも忘れた",
+   "drops": [
+    "片割れの扉盾"
+   ],
+   "noncombat": "背を向けて庭を出ると、戸番は戸を立て直して座る。戦わずに通れる",
+   "place": {
+    "site": "shio_moat",
+    "x": -180,
+    "z": 1560,
+    "half": [
+     13,
+     13
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_choir",
+   "name": "送り唄の三人",
+   "site": "shio_halls",
+   "unique": true,
+   "body": "rooted",
+   "size": 3.8,
+   "silhouette": "一つの白い衣から三つの頭。裾は床に根を張る",
+   "asks": "三つの声の、どれが次に息を吸うか",
+   "signature": {
+    "name": "輪唱",
+    "verb": "rhythm",
+    "desc": "同じ節が一拍ずつ遅れて三度重なり、波が三重に来る",
+    "answer": "一人目の息継ぎに合わせて踏み込み、波の間に立つ"
+   },
+   "attacks": [
+    {
+     "name": "低い声",
+     "type": "ring",
+     "wind": 1.1,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.7,
+     "dmg": 28,
+     "tell": "左の頭が顎を引く",
+     "answer": "離れる",
+     "chain": false
+    },
+    {
+     "name": "中の声",
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "正面の頭が息を吸う",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "高い声",
+     "type": "area",
+     "wind": 0.85,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "右の頭が上を向く",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "衣の払い",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "裾の水が引く",
+     "answer": "奥へ",
+     "chain": false
+    },
+    {
+     "name": "裾の根",
+     "type": "bite",
+     "wind": 1.05,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 24,
+     "tell": "床の石が一枚浮く",
+     "answer": "浮いた石から離れる",
+     "chain": false
+    },
+    {
+     "name": "三声",
+     "type": "ring",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.4,
+     "dmg": 40,
+     "tell": "三つとも口を閉じる",
+     "answer": "息継ぎの口の前へ",
+     "chain": false
+    }
+   ],
+   "phase2": "一人が黙り、残る二人の間が広く空く。黙った一人は手を伸ばして袖を引く",
+   "arena": "三つの堂の奥の、水の張った庭",
+   "tide": "引き潮だけ。床の水が声で先に静まり、波の来る場所を教える",
+   "window": "三声の後、三人とも深く息を吸う",
+   "prelude": "一つ目の堂の鈴振りが、鳴る前の三拍を教える",
+   "story": "唄が止むと水が来ると信じ、交代で唄い続けた",
+   "drops": [
+    "三つ口の香炉"
+   ],
+   "place": {
+    "site": "shio_halls",
+    "x": -872,
+    "z": 1146,
+    "half": [
+     15,
+     14
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_melt",
+   "name": "塩固め シロ",
+   "site": "shio_maze",
+   "unique": true,
+   "body": "blob",
+   "size": 2.8,
+   "silhouette": "角ばった白い塊が、動くたびに細い形へ変わる",
+   "asks": "硬く遅い相手と、脆く速い相手の、どちらと戦うかを自分で選んだか",
+   "signature": {
+    "name": "塗り固め",
+    "verb": "feed",
+    "desc": "床の塩を掬って体に塗るほど、硬く重くなる",
+    "answer": "塗る床の塩を先に踏み散らす"
+   },
+   "attacks": [
+    {
+     "name": "塊落とし",
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 42,
+     "tell": "肩の塩が膨らむ",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "欠片の雨",
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 18,
+     "tell": "体が細かく震える",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "薄刃",
+     "type": "sweep",
+     "wind": 0.85,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "塊の端が透ける",
+     "answer": "奥へ",
+     "chain": false
+    },
+    {
+     "name": "脱ぎ捨て",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.8,
+     "dmg": 26,
+     "tell": "体に縦の罅",
+     "answer": "離れる",
+     "chain": false
+    },
+    {
+     "name": "差し違え",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "芯の影が前へ寄る",
+     "answer": "斜め前へ",
+     "chain": false
+    },
+    {
+     "name": "床すくい",
+     "type": "grab",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.4,
+     "dmg": 20,
+     "tell": "腕が両方とも床へ",
+     "answer": "掬う間に斬る",
+     "chain": false
+    }
+   ],
+   "phase2": "塩が尽きると、中の小さな職人が鏝を持って出てくる",
+   "arena": "迷路の奥の広場。床に掬える塩の山が五つ",
+   "tide": "引き潮で挑めば厚く遅く、満ち潮で挑めば薄く速い。鐘で先に選ぶ",
+   "window": "床すくいの両腕が埋まった時",
+   "prelude": "迷路の塩の立像が、溶けた後の形の違いを見せる",
+   "story": "溶けない壁を塗り続け、壁の内側に自分を塗り込んだ",
+   "drops": [
+    "溶け残りの鏝剣"
+   ],
+   "place": {
+    "site": "shio_maze",
+    "x": -202,
+    "z": 1190,
+    "half": [
+     15,
+     15
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_lampbearer",
+   "name": "火継ぎ ヒツギ",
+   "site": "shio_beacon",
+   "unique": true,
+   "body": "humanoid",
+   "size": 2.6,
+   "silhouette": "背中の消えた火籠と、縦に長い弓",
+   "asks": "灯がともった時だけ見える相手を、暗い間どこに置くか",
+   "signature": {
+    "name": "火移し",
+    "verb": "carry",
+    "desc": "四つの火床の火を一つずつ背の籠へ移し、明るい所が動いていく",
+    "answer": "移る先の火床の前に立ち、消える前に火を渡させない"
+   },
+   "attacks": [
+    {
+     "name": "照らし矢",
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "籠に火が入る",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "影矢",
+     "type": "shot",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "火が消える",
+     "answer": "消えた瞬間に前へ",
+     "chain": false
+    },
+    {
+     "name": "火籠の叩き",
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.2,
+     "dmg": 28,
+     "tell": "籠の紐が肩から外れる",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "三の矢",
+     "type": "shot",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.9,
+     "dmg": 28,
+     "tell": "弦が三度鳴る",
+     "answer": "二本目のあとで前へ",
+     "chain": false
+    },
+    {
+     "name": "灯消し",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 16,
+     "tell": "籠に手をかざす",
+     "answer": "足音へ向けて走る",
+     "chain": false
+    },
+    {
+     "name": "弓弦払い",
+     "type": "sweep",
+     "wind": 0.9,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "弓が背へ回る",
+     "answer": "奥へ",
+     "chain": false
+    }
+   ],
+   "phase2": "籠が燃え、本人だけがずっと明るくなる。代わりに場は暗い",
+   "arena": "尾根の先の広場。冷えた火床が一つ",
+   "tide": "満ち潮では海面が光を返し、暗い間も水に影の輪が出る",
+   "window": "火移しで籠を下ろした時",
+   "prelude": "四つの火床の弦の番が、弦の光る合図を教える",
+   "story": "次の者へ火を渡す番が、来ないままだった",
+   "drops": [
+    "火継ぎの弓籠手"
+   ],
+   "noncombat": "四つの火床を消さずに残して来ると、五つ目に火を移すだけで弓を置く",
+   "place": {
+    "site": "shio_beacon",
+    "x": 362,
+    "z": 1978,
+    "half": [
+     15,
+     15
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_ferryman",
+   "name": "渡し守 サオ",
+   "site": "shio_b_ferryman",
+   "unique": true,
+   "body": "humanoid",
+   "size": 3.0,
+   "silhouette": "浅瀬に立つ長い影と、身の丈三つぶんの竿",
+   "asks": "竿の先と手元、どちらが痛いか",
+   "signature": {
+    "name": "客待ち",
+    "verb": "mercy",
+    "desc": "竿を立てて待つ。斬られるまで、こちらが乗るのを待っている",
+    "answer": "竿の根もとまで歩いて行けば、渡し賃を受け取って通す"
+   },
+   "attacks": [
+    {
+     "name": "竿突き",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 32,
+     "tell": "竿の先が水から上がる",
+     "answer": "手元へ走る",
+     "chain": false
+    },
+    {
+     "name": "水面払い",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "水に筋が立つ",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "竿立て",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 38,
+     "tell": "竿がしなり、背が反る",
+     "answer": "倒れる側の逆へ",
+     "chain": false
+    },
+    {
+     "name": "漕ぎ寄せ",
+     "type": "grab",
+     "wind": 0.9,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "竿が地に深く刺さる",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "竿返し",
+     "type": "sweep",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "手元の端が先に動く",
+     "answer": "奥へ",
+     "chain": false
+    },
+    {
+     "name": "棹差し跳び",
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.8,
+     "dmg": 30,
+     "tell": "竿に両足が掛かる",
+     "answer": "影の外へ",
+     "chain": false
+    }
+   ],
+   "phase2": "竿が折れ、短い二本で間合いの内に入ってくる",
+   "arena": "杭の円に囲まれた足首の水",
+   "tide": "引き潮は水の中、満ち潮は船の上。満ち潮には戦う場が無く、舟だけが待つ",
+   "window": "竿が杭に当たって止まった時",
+   "prelude": "原の投網打ちが、間合いの外から来る線を教える",
+   "story": "渡し賃は毎回、客のいちばん小さい持ち物だった",
+   "drops": [
+    "渡しの長竿"
+   ],
+   "noncombat": "竿の根もとで武器を収めて立つと、箱を差し出す。箱に品を一つ入れれば戦いは終わる",
+   "place": {
+    "site": "shio_b_ferryman",
+    "x": -1046,
+    "z": 1508,
+    "half": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_twins",
+   "name": "綱曳きの夫婦石",
+   "site": "shio_b_twins",
+   "unique": true,
+   "body": "twin",
+   "size": 2.9,
+   "silhouette": "一本の綱でつながる二つの影",
+   "asks": "二人の間に立つか、外に立つか",
+   "signature": {
+    "name": "綱巻き",
+    "verb": "bind",
+    "desc": "二人が逆向きに回り、綱の輪が縮む",
+    "answer": "倒れた柱に綱を掛けさせると、片方が動けなくなる"
+   },
+   "attacks": [
+    {
+     "name": "綱引き",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 24,
+     "tell": "綱が地から浮く",
+     "answer": "綱の下をくぐる",
+     "chain": false
+    },
+    {
+     "name": "挟み打ち",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 30,
+     "tell": "二人が同時に膝を沈める",
+     "answer": "外へ抜ける",
+     "chain": false
+    },
+    {
+     "name": "片手突き",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "近い方だけ肩が入る",
+     "answer": "もう一人の側へ",
+     "chain": false
+    },
+    {
+     "name": "回り綱",
+     "type": "sweep",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 2.1,
+     "dmg": 36,
+     "tell": "綱が水平に張る",
+     "answer": "中心へ",
+     "chain": false
+    },
+    {
+     "name": "身代わり",
+     "type": "call",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 0,
+     "tell": "遠い方が前へ出る",
+     "answer": "止まって待つ",
+     "chain": false
+    },
+    {
+     "name": "重ね打ち",
+     "type": "strike",
+     "wind": 1.1,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 1.9,
+     "dmg": 34,
+     "tell": "二人の影が一つになる",
+     "answer": "後ろへ",
+     "chain": false
+    }
+   ],
+   "phase2": "片方が倒れると、もう片方は綱をたぐり、武器を置いて座る",
+   "arena": "街道わきの石畳。両端に倒れた柱",
+   "tide": "満ち潮では片側の石畳が水に浸かり、浸かった一人が遅れて綱が短くなる",
+   "window": "綱が柱に絡んだ時",
+   "prelude": "背合わせの塩引きが、背中の無い相手の斬り所を教える",
+   "story": "綱の両端で、互いを引き上げようとしたまま",
+   "drops": [
+    "二人ぶんの手綱"
+   ],
+   "noncombat": "一人が倒れた後、斬らずに綱を切ると、残った一人は石に戻る",
+   "place": {
+    "site": "shio_b_twins",
+    "x": -104,
+    "z": 1194,
+    "half": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_heron",
+   "name": "塩田の脚長 シロサギ",
+   "site": "shio_b_heron",
+   "unique": true,
+   "body": "winged",
+   "size": 6.5,
+   "silhouette": "二本の線の上の、小さな胴",
+   "asks": "見上げても見えない攻撃を、地面の影で読めるか",
+   "signature": {
+    "name": "影のくちばし",
+    "verb": "light",
+    "desc": "くちばしは必ず自分の影の先へ落ちる。太陽は動かない",
+    "answer": "影の先から一歩だけ外れて、降りた首を斬る"
+   },
+   "attacks": [
+    {
+     "name": "影のくちばし",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.8,
+     "dmg": 34,
+     "tell": "影の首が短く縮む",
+     "answer": "影の先の外へ",
+     "chain": false
+    },
+    {
+     "name": "脚払い",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "膝が外へ折れる",
+     "answer": "脚の間へ",
+     "chain": false
+    },
+    {
+     "name": "羽ばたき",
+     "type": "area",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 20,
+     "tell": "影が一度に広がる",
+     "answer": "前へ低く",
+     "chain": false
+    },
+    {
+     "name": "二つ啄み",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "影の首が二度揺れる",
+     "answer": "同じ側へ二度",
+     "chain": false
+    },
+    {
+     "name": "膝折り",
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 2.4,
+     "dmg": 40,
+     "tell": "片脚が水平に上がる",
+     "answer": "曲がる膝の外へ",
+     "chain": false
+    },
+    {
+     "name": "渡り",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 2.2,
+     "dmg": 36,
+     "tell": "影だけが先に走る",
+     "answer": "降りる影へ走る",
+     "chain": false
+    }
+   ],
+   "phase2": "片脚を傷めると低く構え、影と体の差が小さくなる",
+   "arena": "白い平場。影がくっきり落ちる",
+   "tide": "満ち潮では影が水面で揺れて半歩ずれる。水の輪が正しい場所を示す",
+   "window": "膝を折って首が地に着いた時",
+   "prelude": "原の塩凧が、地面の影だけを見て避けることを教える",
+   "story": "巣は塔の上。雛は石になっている",
+   "drops": [
+    "塩鷺の嘴槍"
+   ],
+   "place": {
+    "site": "shio_b_heron",
+    "x": 736,
+    "z": 1492,
+    "half": [
+     17,
+     17
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_houndmaster",
+   "name": "引き綱の四頭",
+   "site": "shio_b_houndmaster",
+   "unique": true,
+   "body": "quadruped",
+   "size": 2.2,
+   "silhouette": "扇に広がる四本の綱。綱の先に人はいない",
+   "asks": "犬を減らすほど軽くなる綱と、いつ向き合うか",
+   "signature": {
+    "name": "空の綱",
+    "verb": "split",
+    "desc": "四頭は一本の綱の結び目でつながり、離れるほど全員が遅くなる",
+    "answer": "結び目を杭に掛けて、四頭の距離を決める"
+   },
+   "attacks": [
+    {
+     "name": "一頭駆け",
+     "type": "bite",
+     "wind": 0.9,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "一本の綱だけが張る",
+     "answer": "張った綱の側へ",
+     "chain": false
+    },
+    {
+     "name": "綱の輪",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 24,
+     "tell": "四頭が同じ向きに回る",
+     "answer": "綱の下へ",
+     "chain": false
+    },
+    {
+     "name": "引き寄せ",
+     "type": "grab",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 24,
+     "tell": "四頭が一斉に伏せる",
+     "answer": "逆らわず前へ",
+     "chain": false
+    },
+    {
+     "name": "遠吠え",
+     "type": "call",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 2.1,
+     "dmg": 0,
+     "tell": "四つの首が同じ高さになる",
+     "answer": "吠える間に結び目を斬る",
+     "chain": false
+    },
+    {
+     "name": "綱打ち",
+     "type": "sweep",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 20,
+     "tell": "結び目が跳ねる",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "四頭駆け",
+     "type": "bite",
+     "wind": 1.25,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 2.2,
+     "dmg": 38,
+     "tell": "綱が全部ゆるむ",
+     "answer": "扇の外へ",
+     "chain": false
+    }
+   ],
+   "phase2": "結び目が切れ、四頭が別々に動く。二頭はもう襲ってこない",
+   "arena": "杭と柵で四つに区切られた島",
+   "tide": "満ち潮では犬が水を嫌い、島の中だけで回る。引き潮では原まで追ってくる",
+   "window": "綱が杭に絡んだ時",
+   "prelude": "街道の濡れ犬が、跳ぶ前の沈みを教える",
+   "story": "犬は四頭、墓も四つ。綱を持つ人は、とうにいない",
+   "drops": [
+    "四つ割りの綱鞭"
+   ],
+   "noncombat": "天幕の犬笛を拾ってから来ると、四頭は座って待つ",
+   "place": {
+    "site": "shio_b_houndmaster",
+    "x": -432,
+    "z": 1378,
+    "half": [
+     15,
+     15
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_mirage",
+   "name": "逃げ水の日傘",
+   "site": "shio_b_mirage",
+   "unique": true,
+   "body": "swarm",
+   "size": 2.9,
+   "silhouette": "白い日傘の形に集まる羽虫の柱が三つ",
+   "asks": "三つの同じ形から、影を落とすものを選べるか",
+   "signature": {
+    "name": "傘替え",
+    "verb": "hide",
+    "desc": "三つの柱が一度散り、群れの芯だけが別の傘へ移る",
+    "answer": "散る瞬間、いちばん低く飛ぶ塊を目で追う"
+   },
+   "attacks": [
+    {
+     "name": "傘の突き",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 20,
+     "tell": "傘が閉じる",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "三つ払い",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 26,
+     "tell": "三つとも同じ側へ傾く",
+     "answer": "影のある傘の内へ",
+     "chain": false
+    },
+    {
+     "name": "降り傘",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 2.0,
+     "dmg": 30,
+     "tell": "傘だけが高く上がる",
+     "answer": "影の外へ",
+     "chain": false
+    },
+    {
+     "name": "裾の波",
+     "type": "ring",
+     "wind": 0.95,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 20,
+     "tell": "裾が地を這って広がる",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "まとわり",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 18,
+     "tell": "傘の縁がほどける",
+     "answer": "走り抜ける",
+     "chain": false
+    },
+    {
+     "name": "会釈",
+     "type": "call",
+     "wind": 1.4,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.3,
+     "dmg": 0,
+     "tell": "三つとも頭を下げる",
+     "answer": "会釈の間に芯を斬る",
+     "chain": false
+    }
+   ],
+   "phase2": "三つが一つに重なり、影も三重になる。いちばん濃い影だけが本物",
+   "arena": "塩柱の輪。柱の影と見比べられる",
+   "tide": "引き潮は影で、満ち潮は足もとの波紋で見分ける",
+   "window": "会釈の間、芯が動かない",
+   "prelude": "原の塩蠅の柱が、群れを誘うことを教える",
+   "story": "待ち合わせの場所に、三度来て三度とも誰もいなかった",
+   "drops": [
+    "影の無い日傘"
+   ],
+   "place": {
+    "site": "shio_b_mirage",
+    "x": 488,
+    "z": 1284,
+    "half": [
+     17,
+     17
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_anchorite",
+   "name": "錨曳き ナギ",
+   "site": "shio_b_anchorite",
+   "unique": true,
+   "body": "giant",
+   "size": 3.4,
+   "silhouette": "人より大きい錨と、腰から張った鎖",
+   "asks": "錨が動かない間だけ安全な円を、読み続けられるか",
+   "signature": {
+    "name": "錨打ち直し",
+    "verb": "weight",
+    "desc": "投げた錨が新しい円の中心になり、前の円は溝だけが残る",
+    "answer": "古い溝の外へ出ず、次の円の縁を先に踏む"
+   },
+   "attacks": [
+    {
+     "name": "鎖一杯",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "鎖が地から浮いて一直線になる",
+     "answer": "円の外へ",
+     "chain": false
+    },
+    {
+     "name": "錨引き寄せ",
+     "type": "sweep",
+     "wind": 1.2,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 2.1,
+     "dmg": 40,
+     "tell": "両足が溝に掛かる",
+     "answer": "錨の通り道の外へ",
+     "chain": false
+    },
+    {
+     "name": "鎖薙ぎ",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "鎖が弧を描いて地を擦る",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "背負い投げ",
+     "type": "area",
+     "wind": 1.25,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 2.3,
+     "dmg": 44,
+     "tell": "錨が背に乗る",
+     "answer": "投げた先の逆へ",
+     "chain": false
+    },
+    {
+     "name": "手刀",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "鎖から片手が離れる",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "錨乗り",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.8,
+     "dmg": 30,
+     "tell": "錨の腕に足を掛ける",
+     "answer": "背へ",
+     "chain": false
+    }
+   ],
+   "phase2": "鎖が短くなり、円は小さく、投げ直しは速くなる",
+   "arena": "何重もの円い溝が刻まれた原",
+   "tide": "引き潮だけ。溝が乾いている日ほど円がはっきり見える",
+   "window": "錨が古い溝にはまって抜けない時",
+   "prelude": "橋脚の塩負い蟹が、重い物の遅さを教える",
+   "story": "流されたくないと願い、もう一歩も進めなくなった",
+   "drops": [
+    "錨曳きの鎖"
+   ],
+   "place": {
+    "site": "shio_b_anchorite",
+    "x": 308,
+    "z": 1608,
+    "half": [
+     18,
+     18
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_coffinlord",
+   "name": "棺運びの組頭",
+   "site": "shio_b_coffinlord",
+   "unique": true,
+   "body": "giant",
+   "size": 3.5,
+   "silhouette": "背に積み上がる七つの箱",
+   "asks": "棺を壊して手を減らすか、人を斬って早く終えるか",
+   "signature": {
+    "name": "棺下ろし",
+    "verb": "count",
+    "desc": "七つの棺から一つずつ道具が出る。順は毎回、軽い物から重い物へ",
+    "answer": "棺を墓穴へ落とさせると、その道具は二度と出ない"
+   },
+   "attacks": [
+    {
+     "name": "一の棺の斧",
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 30,
+     "tell": "いちばん上の箱が開く",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "二の棺の鎖",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "箱の中で金が鳴る",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "三の棺の矢",
+     "type": "shot",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 20,
+     "tell": "箱の板が外れる",
+     "answer": "棺の陰へ",
+     "chain": false
+    },
+    {
+     "name": "棺下ろし",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 2.2,
+     "dmg": 42,
+     "tell": "膝をついて背を丸める",
+     "answer": "下りる棺の外へ",
+     "chain": false
+    },
+    {
+     "name": "背負い当たり",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.7,
+     "dmg": 30,
+     "tell": "箱が一斉に鳴る",
+     "answer": "斜め前へ",
+     "chain": false
+    },
+    {
+     "name": "空の棺",
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.0,
+     "dmg": 28,
+     "tell": "蓋だけがこちらを向く",
+     "answer": "開いた棺の前から離れる",
+     "chain": false
+    }
+   ],
+   "phase2": "背の棺が無くなり、空の棺を一つ抱えて守りだけになる",
+   "arena": "七つの空の墓穴に囲まれた石の台",
+   "tide": "満ち潮では穴に水がたまり、落とした棺が浮いて戻る",
+   "window": "空の棺を抱えて膝をつく時",
+   "prelude": "棺担ぎの二人組が、棺を落とさせることを教える",
+   "story": "七つ目の棺は、いつも空けてある",
+   "drops": [
+    "背負い棺の盾"
+   ],
+   "noncombat": "七つの棺を全部穴へ落とさせると、最後に自分の札を置いて去る",
+   "place": {
+    "site": "shio_b_coffinlord",
+    "x": -944,
+    "z": 1104,
+    "half": [
+     17,
+     17
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_netmother",
+   "name": "網繕い アミ",
+   "site": "shio_b_netmother",
+   "unique": true,
+   "body": "manyarm",
+   "size": 3.2,
+   "silhouette": "大きく広がる網と、中心の小さな顔",
+   "asks": "網を避けるか、網ごと斬って道を作るか",
+   "signature": {
+    "name": "繕い",
+    "verb": "build",
+    "desc": "破れた所から直していき、直すほど網は強くなる",
+    "answer": "直している手の数だけ、攻める手が減ると数える"
+   },
+   "attacks": [
+    {
+     "name": "投げ網",
+     "type": "grab",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.5,
+     "dmg": 18,
+     "tell": "網の重りが一列に並ぶ",
+     "answer": "網の外へ",
+     "chain": false
+    },
+    {
+     "name": "引き絞り",
+     "type": "sweep",
+     "wind": 1.1,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 2.0,
+     "dmg": 28,
+     "tell": "結び目が白く張る",
+     "answer": "結び目を斬る",
+     "chain": false
+    },
+    {
+     "name": "編み針",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "手が一本だけ引かれる",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "敷き網",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.8,
+     "dmg": 20,
+     "tell": "網が地に寝る",
+     "answer": "重りの間へ",
+     "chain": false
+    },
+    {
+     "name": "八つ手",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 30,
+     "tell": "腕が左右で段になる",
+     "answer": "手前の腕の内へ",
+     "chain": false
+    },
+    {
+     "name": "たぐり",
+     "type": "grab",
+     "wind": 1.35,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.1,
+     "dmg": 34,
+     "tell": "網の端が全部動く",
+     "answer": "網の外側へ走る",
+     "chain": false
+    }
+   ],
+   "phase2": "自分も網に入り、網ごと揺れて低く寄ってくる",
+   "arena": "岩の杭に渡した空いっぱいの網",
+   "tide": "引き潮は網が地を這い、満ち潮は水面に浮いて下をくぐれる",
+   "window": "三本以上の手で繕っている時",
+   "prelude": "原の投網打ちが、開く前に向きを決めることを教える",
+   "story": "繕っている網の目は、子どもの頭の大きさ",
+   "drops": [
+    "網繕いの投網"
+   ],
+   "place": {
+    "site": "shio_b_netmother",
+    "x": 388,
+    "z": 2020,
+    "half": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_salteater",
+   "name": "塩柱かじり",
+   "site": "shio_b_salteater",
+   "unique": true,
+   "body": "quadruped",
+   "size": 3.6,
+   "silhouette": "前だけが膨れる三角の胴",
+   "asks": "相手が食べる前に、こちらで柱を壊せるか",
+   "signature": {
+    "name": "かじり",
+    "verb": "feed",
+    "desc": "柱を一本食べるごとに、頭から順に硬くなる",
+    "answer": "柱へ突進を誘い、食べる前に砕かせる"
+   },
+   "attacks": [
+    {
+     "name": "角押し",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "首の塩が鳴る",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "塩吐き",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.7,
+     "dmg": 22,
+     "tell": "喉が二度動く",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "身震い",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.4,
+     "dmg": 18,
+     "tell": "背の塩が浮く",
+     "answer": "離れる",
+     "chain": false
+    },
+    {
+     "name": "突進",
+     "type": "thrust",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.22,
+     "rec": 2.3,
+     "dmg": 40,
+     "tell": "前脚が三度地を掻く",
+     "answer": "柱の陰へ",
+     "chain": false
+    },
+    {
+     "name": "噛みつき",
+     "type": "bite",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "顎が外れるほど開く",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "反芻",
+     "type": "call",
+     "wind": 1.4,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.4,
+     "dmg": 0,
+     "tell": "首が下がり目が閉じる",
+     "answer": "喉を突く",
+     "chain": false
+    }
+   ],
+   "phase2": "柱が尽きると鎧が割れて落ち、倍の速さで戻ってくる",
+   "arena": "八本の塩柱が立つ台地",
+   "tide": "満ち潮で挑むと柱は溶けて無い。最初から薄く、飢えて速い",
+   "window": "反芻の間、喉だけが柔らかい",
+   "prelude": "原の塩喰い山椒が、開いた口の奥を突くことを教える",
+   "story": "この原で最後まで太っていた生き物",
+   "drops": [
+    "塩柱かじりの肋槌"
+   ],
+   "place": {
+    "site": "shio_b_salteater",
+    "x": 846,
+    "z": 1182,
+    "half": [
+     17,
+     17
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_gullking",
+   "name": "杭番の群れ",
+   "site": "shio_b_gullking",
+   "unique": true,
+   "body": "swarm",
+   "size": 3.2,
+   "silhouette": "揺れて崩れる黒い人影。冠だけが動かない",
+   "asks": "散った群れの中で、冠を見失わないか",
+   "signature": {
+    "name": "集まり直し",
+    "verb": "split",
+    "desc": "散ってから必ずいちばん近い杭に集まり、人の形に戻る",
+    "answer": "空いた杭の前に立ち、集まる場所を先に決める"
+   },
+   "attacks": [
+    {
+     "name": "群れ薙ぎ",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "人影の腕が太くなる",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "散り",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 1.8,
+     "dmg": 20,
+     "tell": "冠だけが高く上がる",
+     "answer": "冠を追う",
+     "chain": false
+    },
+    {
+     "name": "目つつき",
+     "type": "thrust",
+     "wind": 0.9,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 18,
+     "tell": "一羽だけ先に鳴く",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "黒い柱",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.9,
+     "dmg": 30,
+     "tell": "群れが渦になる",
+     "answer": "渦の外へ",
+     "chain": false
+    },
+    {
+     "name": "借り物の刃",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.5,
+     "dmg": 26,
+     "tell": "群れの芯が光る",
+     "answer": "斜め前へ",
+     "chain": false
+    },
+    {
+     "name": "見張り鳴き",
+     "type": "call",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.4,
+     "dmg": 0,
+     "tell": "杭の全部に一羽ずつ止まる",
+     "answer": "冠のある杭へ走る",
+     "chain": false
+    }
+   ],
+   "phase2": "数が半分になると、人の形をやめて鳥の形で来る",
+   "arena": "九本の杭が立つ原",
+   "tide": "引き潮だけ。杭のあいだが乾いている間しか形になれない",
+   "window": "一本の杭に全部が止まった時",
+   "prelude": "街道の骸啄みが、追い払う間を教える",
+   "story": "一羽だけ鳴かない。その一羽を、残りが守っている",
+   "drops": [
+    "杭番の冠"
+   ],
+   "place": {
+    "site": "shio_b_gullking",
+    "x": -552,
+    "z": 1478,
+    "half": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_cragcrab",
+   "name": "門宿り ヨドメ",
+   "site": "shio_b_cragcrab",
+   "unique": true,
+   "body": "arthropod",
+   "size": 4.5,
+   "silhouette": "崩れた城門の形の甲羅と、大きさの違う鋏",
+   "asks": "正面が門の相手を、どちらへ回らせるか",
+   "signature": {
+    "name": "殻伏せ",
+    "verb": "climb",
+    "desc": "門をぴたりと伏せて動かない。上に人が乗ると起き上がる",
+    "answer": "乗ってから降り、起き上がった腹へ入る"
+   },
+   "attacks": [
+    {
+     "name": "大鋏",
+     "type": "strike",
+     "wind": 1.05,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 36,
+     "tell": "大きい鋏が門の上へ",
+     "answer": "小さい鋏の側へ",
+     "chain": false
+    },
+    {
+     "name": "小鋏二つ",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "小さい鋏が二度開く",
+     "answer": "大きい鋏の側へ",
+     "chain": false
+    },
+    {
+     "name": "横走り",
+     "type": "area",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "片側の脚が先に曲がる",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "泡吹き",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.7,
+     "dmg": 18,
+     "tell": "門の隙間が白くなる",
+     "answer": "風上へ",
+     "chain": false
+    },
+    {
+     "name": "挟み上げ",
+     "type": "grab",
+     "wind": 1.15,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.8,
+     "dmg": 34,
+     "tell": "両の鋏が地に着く",
+     "answer": "脚の間へ",
+     "chain": false
+    },
+    {
+     "name": "裏返り",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 2.5,
+     "dmg": 44,
+     "tell": "門が斜めに傾く",
+     "answer": "落ちる殻の外へ",
+     "chain": false
+    }
+   ],
+   "phase2": "門が割れて落ち、裸の体で岩から岩へ走る",
+   "arena": "乗れる岩が一つある平場",
+   "tide": "引き潮では殻が乾いて重く、曲がった後に長く止まる。満ち潮には沈んで現れない",
+   "window": "裏返って脚が空を掻く時",
+   "prelude": "橋の下の塩負い蟹が、背の塩を割ることを教える",
+   "story": "門番が逃げたあと、門の中に入った",
+   "drops": [
+    "門宿りの片鋏"
+   ],
+   "place": {
+    "site": "shio_b_cragcrab",
+    "x": 1262,
+    "z": 1524,
+    "half": [
+     18,
+     18
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_bellgiant",
+   "name": "鐘運び オモリ",
+   "site": "shio_b_bellgiant",
+   "unique": true,
+   "body": "giant",
+   "size": 7.0,
+   "silhouette": "首の無い、大鐘の頭",
+   "asks": "見えない相手に、音で居場所を教えるか隠すか",
+   "signature": {
+    "name": "鳴動",
+    "verb": "sound",
+    "desc": "頭の鐘が鳴るたび、場の水が膝まで来て引く。鳴り終わりに必ず音の方を向く",
+    "answer": "石を鳴らして向きを決め、背へ回る"
+   },
+   "attacks": [
+    {
+     "name": "鐘頭突き",
+     "type": "strike",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 2.1,
+     "dmg": 44,
+     "tell": "鐘の口がこちらを向く",
+     "answer": "音を立てず横へ",
+     "chain": false
+    },
+    {
+     "name": "手探り",
+     "type": "grab",
+     "wind": 1.05,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "両手が地を撫でる",
+     "answer": "腕の下へ",
+     "chain": false
+    },
+    {
+     "name": "足踏み",
+     "type": "ring",
+     "wind": 1.05,
+     "aim": 0.26,
+     "act": 0.2,
+     "rec": 1.6,
+     "dmg": 28,
+     "tell": "膝が鐘に触れて鳴る",
+     "answer": "離れる",
+     "chain": false
+    },
+    {
+     "name": "鳴動",
+     "type": "ring",
+     "wind": 1.3,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 2.2,
+     "dmg": 30,
+     "tell": "鐘の中で息を吸う",
+     "answer": "盛り土へ上がる",
+     "chain": false
+    },
+    {
+     "name": "掴み上げ",
+     "type": "grab",
+     "wind": 1.1,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 2.1,
+     "dmg": 36,
+     "tell": "指が一本ずつ開く",
+     "answer": "後ろへ跳ぶ",
+     "chain": false
+    },
+    {
+     "name": "転倒",
+     "type": "area",
+     "wind": 1.4,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 2.8,
+     "dmg": 50,
+     "tell": "鐘が片側へ傾く",
+     "answer": "倒れる影の外へ",
+     "chain": false
+    }
+   ],
+   "phase2": "鐘に罅が入り、鳴らすたび自分がよろける。鳴る間隔は短くなる",
+   "arena": "盛り土が三つある浅いくぼ地",
+   "tide": "頭の鐘が、この場だけの潮を動かす。盛り土の高さは水より上",
+   "window": "転倒の後、鐘の縁に指を掛けて動けない時",
+   "prelude": "原の背負いが、懐へ潜ることを教える",
+   "story": "運ぶはずの鐘に首を入れて、もう一度だけ鳴らしたかった",
+   "drops": [
+    "割れ鐘の兜"
+   ],
+   "place": {
+    "site": "shio_b_bellgiant",
+    "x": 1222,
+    "z": 1428,
+    "half": [
+     19,
+     19
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_sandray",
+   "name": "原の大鱏",
+   "site": "shio_b_sandray",
+   "unique": true,
+   "body": "winged",
+   "size": 5.0,
+   "silhouette": "地面を走る一枚の帆と、白い筋",
+   "asks": "同じ筋を二度は通らないと気づき、安全な所を増やせるか",
+   "signature": {
+    "name": "帆走り",
+    "verb": "chase",
+    "desc": "通った筋は固まって道になり、二度と通れない",
+    "answer": "筋の交わる所に立ち、残った柔らかい側を待つ"
+   },
+   "attacks": [
+    {
+     "name": "筋走り",
+     "type": "thrust",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 28,
+     "tell": "帆が立ち、砂が盛り上がる",
+     "answer": "固まった筋の上へ",
+     "chain": false
+    },
+    {
+     "name": "跳び伏せ",
+     "type": "area",
+     "wind": 1.15,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 2.1,
+     "dmg": 36,
+     "tell": "帆が消える",
+     "answer": "影の外へ",
+     "chain": false
+    },
+    {
+     "name": "尾の鞭",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 24,
+     "tell": "帆が横へ倒れる",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "砂かけ",
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 16,
+     "tell": "縁が波打つ",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "渦潜り",
+     "type": "grab",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.8,
+     "dmg": 28,
+     "tell": "砂がすり鉢に沈む",
+     "answer": "縁の岩へ",
+     "chain": false
+    },
+    {
+     "name": "腹返し",
+     "type": "area",
+     "wind": 1.4,
+     "aim": 0.24,
+     "act": 0.16,
+     "rec": 2.6,
+     "dmg": 40,
+     "tell": "筋が急に止まる",
+     "answer": "白い腹へ",
+     "chain": false
+    }
+   ],
+   "phase2": "固まった筋を割って出てくる。割れた筋は、また柔らかくなる",
+   "arena": "岩に囲まれた、乾いた円い原",
+   "tide": "引き潮だけ姿が読める。満ち潮では帆の先が水を切るだけで、戦えない",
+   "window": "筋に閉じ込められて跳べない時",
+   "prelude": "原の塩鱏が、水面の皺を避けることを教える",
+   "story": "原が海だった頃から、同じ円を泳いでいる",
+   "drops": [
+    "大鱏の尾鞭"
+   ],
+   "place": {
+    "site": "shio_b_sandray",
+    "x": 424,
+    "z": 1056,
+    "half": [
+     19,
+     19
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_scribe",
+   "name": "帳面方 カゾエ",
+   "site": "shio_b_scribe",
+   "unique": true,
+   "body": "humanoid",
+   "size": 2.4,
+   "silhouette": "地面へ長く垂れる紙と、細い背",
+   "asks": "紙の上で同じ手を続けると、写されて返されると気づけるか",
+   "signature": {
+    "name": "写し書き",
+    "verb": "mirror",
+    "desc": "紙の上で見せた動きを、次の一手でそのまま返す",
+    "answer": "紙の外から斬るか、写させたい動きだけを見せる"
+   },
+   "attacks": [
+    {
+     "name": "筆突き",
+     "type": "thrust",
+     "wind": 0.85,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "筆の先が上を向く",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "巻紙払い",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 24,
+     "tell": "紙が波打つ",
+     "answer": "紙の上へ",
+     "chain": false
+    },
+    {
+     "name": "写し斬り",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.6,
+     "dmg": 30,
+     "tell": "筆が止まり、こちらを見る",
+     "answer": "直前の自分の技を避ける",
+     "chain": false
+    },
+    {
+     "name": "朱入れ",
+     "type": "shot",
+     "wind": 1.1,
+     "aim": 0.28,
+     "act": 0.2,
+     "rec": 1.7,
+     "dmg": 24,
+     "tell": "筆を持ち替える",
+     "answer": "違う動きに替える",
+     "chain": false
+    },
+    {
+     "name": "頁めくり",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 1.5,
+     "dmg": 22,
+     "tell": "紙の端に足が掛かる",
+     "answer": "めくる側へ",
+     "chain": false
+    },
+    {
+     "name": "締め",
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 38,
+     "tell": "紙を巻き取り始める",
+     "answer": "書き終わる前に離れる",
+     "chain": false
+    }
+   ],
+   "phase2": "紙が尽き、床へ直に書き始める。写しは一つ前ではなく二つ前になる",
+   "arena": "長い紙が横切る平場。紙の外は書かれない",
+   "tide": "満ち潮では紙が濡れて文字が流れ、写しが欠ける",
+   "window": "締めの前に巻き取る間",
+   "prelude": "（道中では見せない。写しの規則は、この主の前の空の墓の列が一度だけ示す）",
+   "story": "死んだ者を数え続け、自分を数え忘れた",
+   "drops": [
+    "帳面方の骨筆"
+   ],
+   "noncombat": "名前の彫られた塩板を机に置くと、最後の行を書いて筆を置く",
+   "place": {
+    "site": "shio_b_scribe",
+    "x": 360,
+    "z": 1140,
+    "half": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_saltbull",
+   "name": "橇曳きの牛",
+   "site": "shio_b_saltbull",
+   "unique": true,
+   "body": "quadruped",
+   "size": 3.8,
+   "silhouette": "低い頭と、後ろに長い荷",
+   "asks": "曲がりきれない大きさを、こちらの味方にできるか",
+   "signature": {
+    "name": "内輪",
+    "verb": "weight",
+    "desc": "橇の重みで一定より小さく曲がれない。輪の内側へは決して届かない",
+    "answer": "内側の輪に入り、出る時だけを選ぶ"
+   },
+   "attacks": [
+    {
+     "name": "突進",
+     "type": "thrust",
+     "wind": 1.1,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 2.1,
+     "dmg": 38,
+     "tell": "荷の縄が張る",
+     "answer": "曲がる外側へ",
+     "chain": false
+    },
+    {
+     "name": "橇振り",
+     "type": "sweep",
+     "wind": 1.0,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "荷だけが遅れて動く",
+     "answer": "牛の肩へ",
+     "chain": false
+    },
+    {
+     "name": "角上げ",
+     "type": "strike",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.18,
+     "rec": 1.4,
+     "dmg": 26,
+     "tell": "鼻が地に着く",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "踏み荒らし",
+     "type": "area",
+     "wind": 0.95,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 1.5,
+     "dmg": 24,
+     "tell": "前脚が交互に上がる",
+     "answer": "離れる",
+     "chain": false
+    },
+    {
+     "name": "荷崩し",
+     "type": "area",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.16,
+     "rec": 1.9,
+     "dmg": 30,
+     "tell": "荷の山が傾く",
+     "answer": "崩れた塩の陰へ",
+     "chain": false
+    },
+    {
+     "name": "膝折り",
+     "type": "strike",
+     "wind": 1.3,
+     "aim": 0.24,
+     "act": 0.18,
+     "rec": 2.5,
+     "dmg": 34,
+     "tell": "前脚が滑る",
+     "answer": "首へ",
+     "chain": false
+    }
+   ],
+   "phase2": "橇が外れ、急に小回りになる。輪の跡はもう当てにならない",
+   "arena": "何重もの橇跡が輪を描く原",
+   "tide": "引き潮だけ。白い地面に残る跡の深さが、曲がれる限界を示す",
+   "window": "崩れた荷に足を取られた時",
+   "prelude": "原の塩橇騎りが、綱を狙うことを教える",
+   "story": "橇の荷は、運び手の家族ひとそろい",
+   "drops": [
+    "橇曳きの軛槌"
+   ],
+   "noncombat": "橇の綱を三本とも斬ると、牛は荷を残して岸の草へ歩いていく",
+   "place": {
+    "site": "shio_b_saltbull",
+    "x": -676,
+    "z": 1822,
+    "half": [
+     19,
+     19
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_stiltpair",
+   "name": "竹継ぎの兄妹",
+   "site": "shio_b_stiltpair",
+   "unique": true,
+   "body": "twin",
+   "size": 4.4,
+   "silhouette": "高低二つの影が交差する",
+   "asks": "上と下から来る二つの高さを、一度に見られるか",
+   "signature": {
+    "name": "竹継ぎ",
+    "verb": "climb",
+    "desc": "継ぎ足すほど高くなり、届く所は遠く、足もとは弱くなる",
+    "answer": "継いだばかりの節を斬る"
+   },
+   "attacks": [
+    {
+     "name": "兄の突き下ろし",
+     "type": "thrust",
+     "wind": 1.05,
+     "aim": 0.22,
+     "act": 0.22,
+     "rec": 1.6,
+     "dmg": 32,
+     "tell": "高い影が止まる",
+     "answer": "影の外へ",
+     "chain": false
+    },
+    {
+     "name": "妹の足払い",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.22,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "低い影が先に沈む",
+     "answer": "前へ",
+     "chain": false
+    },
+    {
+     "name": "入れ替わり",
+     "type": "area",
+     "wind": 1.1,
+     "aim": 0.26,
+     "act": 0.16,
+     "rec": 1.7,
+     "dmg": 26,
+     "tell": "二つの影が重なる",
+     "answer": "低い方へ",
+     "chain": false
+    },
+    {
+     "name": "肩車",
+     "type": "strike",
+     "wind": 1.25,
+     "aim": 0.28,
+     "act": 0.18,
+     "rec": 2.3,
+     "dmg": 40,
+     "tell": "低い影が消える",
+     "answer": "倒れる側の逆へ",
+     "chain": false
+    },
+    {
+     "name": "節打ち",
+     "type": "strike",
+     "wind": 1.0,
+     "aim": 0.22,
+     "act": 0.18,
+     "rec": 1.8,
+     "dmg": 26,
+     "tell": "竹が一本鳴る",
+     "answer": "鳴った脚を斬る",
+     "chain": false
+    },
+    {
+     "name": "水蹴り",
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 16,
+     "tell": "竹の先が水に浸かる",
+     "answer": "横へ",
+     "chain": false
+    }
+   ],
+   "phase2": "どちらかの竹が折れると、もう片方が背負って一人ぶんの高さで戦う",
+   "arena": "杭の密な側と空いた側がある平場",
+   "tide": "引き潮だけ。水が残る側では妹の竹が沈み、兄だけが高い",
+   "window": "竹を継いでいる間",
+   "prelude": "兜宿りの行列が、足もとを見ることを教える",
+   "story": "満ち潮のたびに、少しずつ竹を継ぎ足した",
+   "drops": [
+    "継ぎ竹の長棍"
+   ],
+   "place": {
+    "site": "shio_b_stiltpair",
+    "x": -588,
+    "z": 1776,
+    "half": [
+     17,
+     17
+    ]
+   }
+  },
+  {
+   "id": "boss_shio_whalecaller",
+   "name": "鯨待ち ヨビ",
+   "site": "shio_b_whalecaller",
+   "unique": true,
+   "body": "rooted",
+   "size": 3.4,
+   "silhouette": "巻き貝と、風になびく長い袖。足は舞台に根を張る",
+   "asks": "音の来る順番で、次の波の向きが分かるか",
+   "signature": {
+    "name": "呼び声",
+    "verb": "sound",
+    "desc": "呼ぶたび地面が波打ち、返事の間だけ何も起こらない",
+    "answer": "返事の間に、次の壁まで進む"
+   },
+   "attacks": [
+    {
+     "name": "低い呼び声",
+     "type": "ring",
+     "wind": 1.1,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.7,
+     "dmg": 28,
+     "tell": "貝が下を向く",
+     "answer": "波へ向かって前転",
+     "chain": false
+    },
+    {
+     "name": "高い呼び声",
+     "type": "shot",
+     "wind": 0.95,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 1.4,
+     "dmg": 22,
+     "tell": "貝が上を向く",
+     "answer": "横へ",
+     "chain": false
+    },
+    {
+     "name": "袖払い",
+     "type": "sweep",
+     "wind": 0.95,
+     "aim": 0.26,
+     "act": 0.22,
+     "rec": 1.5,
+     "dmg": 22,
+     "tell": "袖が風と逆に動く",
+     "answer": "内へ",
+     "chain": false
+    },
+    {
+     "name": "応え",
+     "type": "area",
+     "wind": 1.3,
+     "aim": 0.28,
+     "act": 0.16,
+     "rec": 2.1,
+     "dmg": 36,
+     "tell": "遠くで同じ音がする",
+     "answer": "地面の膨らみの外へ",
+     "chain": false
+    },
+    {
+     "name": "二度呼び",
+     "type": "ring",
+     "wind": 1.2,
+     "aim": 0.22,
+     "act": 0.2,
+     "rec": 1.9,
+     "dmg": 30,
+     "tell": "息を継がずに構える",
+     "answer": "一度目のあと止まる",
+     "chain": false
+    },
+    {
+     "name": "子守歌",
+     "type": "call",
+     "wind": 1.4,
+     "aim": 0.24,
+     "act": 0.2,
+     "rec": 2.5,
+     "dmg": 0,
+     "tell": "貝を胸に抱く",
+     "answer": "歌の間に近づく",
+     "chain": false
+    }
+   ],
+   "phase2": "声が枯れ、貝を地に打ちつけて鳴らす。返事の間が無くなる",
+   "arena": "海へ向いた石の舞台。低い壁が三つ",
+   "tide": "満ち潮では声が水で遠くまで届き、波が二重になる。代わりに返事の間も倍になる",
+   "window": "子守歌の間は手を下ろしている",
+   "prelude": "塩の寡婦が、泣き止むまでの間を教える",
+   "story": "応えは百年前から無い。まだ、返事の間を空けて吹く",
+   "drops": [
+    "鯨待ちの貝笛"
+   ],
+   "noncombat": "返事の間に岬の鐘を鳴らすと、貝を置いて海を見る。以後は戦わない",
+   "place": {
+    "site": "shio_b_whalecaller",
+    "x": 1500,
+    "z": 1690,
+    "half": [
+     17,
+     17
+    ]
+   }
+  }
+ ],
+ "native_foes": []
+}

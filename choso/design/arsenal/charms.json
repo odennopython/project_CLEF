@@ -1,0 +1,2205 @@
+{
+"items": [
+{
+"id": "sakanabone",
+"name": "魚骨の守り",
+"fx": [
+{
+"on": "roll",
+"ops": [
+{
+"o": "wave",
+"w": 1.6,
+"v": 7,
+"l": 4,
+"d": 0.35
+}
+]
+}
+],
+"region": "shima",
+"source": "漂着の島・焚き火の灰",
+"text": "前転の跡に低い波を残す。骨を火に入れる前に、浜の者は必ず海の方を向く。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaigara_fue",
+"name": "貝笛",
+"fx": [
+{
+"on": "dodge",
+"cd": 6,
+"ops": [
+{
+"o": "heal",
+"v": 0.07
+}
+]
+}
+],
+"region": "shima",
+"source": "漂着の島・子らの隠れ家",
+"text": "引きつけて避けると傷が塞がる。笛を吹くと、忘れ村の犬だけが返事をした。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nureta_himo",
+"name": "濡れ紐",
+"fx": [
+{
+"k": "atk",
+"v": 0.18,
+"if": "wet"
+},
+{
+"k": "def",
+"v": -0.1,
+"if": "dry"
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・舫い場",
+"text": "水の中で力が増し、乾いた所では脆い。紐は乾いたことがなく、乾いた時にどうなるかは誰も言わない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hiagarimi",
+"name": "干し実",
+"fx": [
+{
+"k": "atk",
+"v": 0.15,
+"if": "dry"
+},
+{
+"k": "manacost",
+"v": 0.3
+}
+],
+"region": "shio",
+"source": "白塩の原・天日干しの棚",
+"text": "乾いた所で力が増すが、潮術が重くなる。噛むと、去年の雨の味がする。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kagami_no_kakera",
+"name": "鏡の欠片",
+"fx": [
+{
+"on": "dodge",
+"cd": 4,
+"ops": [
+{
+"o": "buff",
+"k": "next",
+"v": 0.6,
+"dur": 2.5
+}
+]
+}
+],
+"region": "sake",
+"source": "大裂け目・割れた化粧台",
+"text": "引きつけて避けると、次の一撃が重くなる。欠片に映る顔は、割れる前の日の顔だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "namari_dama",
+"name": "鉛玉",
+"fx": [
+{
+"k": "poise",
+"v": 35
+},
+{
+"k": "rollcost",
+"v": 0.35
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・弾溶かしの皿",
+"text": "怯まなくなるが、前転が重い。鉛玉は敵のためでなく、溺れたくない者が懐に入れた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hane_kazari",
+"name": "羽飾り",
+"fx": [
+{
+"k": "rollcost",
+"v": -0.35
+},
+{
+"k": "poise",
+"v": -20
+}
+],
+"region": "shio",
+"source": "白塩の原・鴎の巣",
+"text": "前転が軽く、怯みやすくなる。鴎の羽は海に落ちても、しばらく空の方を向いている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shinu_mae",
+"name": "今際の一口",
+"fx": [
+{
+"on": "lethal",
+"ops": [
+{
+"o": "heal",
+"v": 0.3
+}
+]
+}
+],
+"region": "oto",
+"source": "段々の王都・毒見役の杯",
+"text": "休むまでに一度だけ、死を拒む。毒見役は最後の一口を、必ず自分のために残した。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "oikaze",
+"name": "追い風の札",
+"fx": [
+{
+"k": "run",
+"v": 0.12
+},
+{
+"k": "stamregen",
+"v": -0.12
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・帆の繕い場",
+"text": "足が速くなり、息が戻りにくい。札は、行きの船にだけ貼る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nuke_gara",
+"name": "抜け殻",
+"fx": [
+{
+"on": "drink",
+"ops": [
+{
+"o": "decoy",
+"dur": 5
+}
+]
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・脱皮の沼",
+"text": "杯を飲むと写しが残る。沼の虫は、飲み食いする間が一番食われると知っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kie_ashi",
+"name": "消え足",
+"fx": [
+{
+"on": "kill",
+"cd": 5,
+"ops": [
+{
+"o": "buff",
+"k": "veil",
+"v": 1,
+"dur": 3
+}
+]
+}
+],
+"region": "oto",
+"source": "段々の王都・密偵の墓",
+"text": "倒すと三秒、姿が薄れる。墓には名も日付も無く、花だけが毎週替わる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hi_no_shita",
+"name": "火の舌",
+"fx": [
+{
+"on": "drink",
+"ops": [
+{
+"o": "burst",
+"r": 3.2,
+"d": 0.7,
+"st": [
+"ember",
+16
+],
+"look": "ember"
+}
+]
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・酒蔵の焼け跡",
+"text": "杯を飲むと火を吹く。酒蔵の主は、燃える酒ほど高く売った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yukidoke",
+"name": "雪解け",
+"fx": [
+{
+"k": "heal",
+"v": 2,
+"if": "wet"
+},
+{
+"k": "atk",
+"v": -0.08
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・雪解けの小川",
+"text": "水の中で少しずつ傷が塞がる。雪解けの小川は、嶺で年に九日だけ流れた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sangokuchi",
+"name": "珊瑚の口",
+"fx": [
+{
+"on": "hurt",
+"cd": 7,
+"ops": [
+{
+"o": "pillar",
+"n": 6,
+"circle": 1.8,
+"gap": 0.02,
+"r": 0.7,
+"d": 0.4,
+"push": 2,
+"look": "shell"
+}
+]
+}
+],
+"region": "sake",
+"source": "大裂け目・白い森",
+"text": "打たれると棘を立てる。森の珊瑚は、触れた者が離れるまで怒り続ける。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suna_bukuro",
+"name": "砂袋",
+"fx": [
+{
+"on": "back",
+"ops": [
+{
+"o": "bolt",
+"n": 8,
+"sp": 0.7,
+"v": 10,
+"d": 0.05,
+"life": 0.4,
+"blind": 1,
+"look": "sand"
+}
+]
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・風除けの壁",
+"text": "後ろ跳びで砂を撒く。風除けの袋の砂は、旅人が一握りずつ足していく。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "koori_no_me",
+"name": "氷の目",
+"fx": [
+{
+"k": "crit",
+"v": 0.3
+},
+{
+"k": "speed",
+"v": -0.05
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・片目の見張り",
+"text": "崩した相手への一撃が深くなる。見張りは凍った方の目で、来ないものを見ていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kanatsuchi",
+"name": "小さな金槌",
+"fx": [
+{
+"k": "break",
+"v": 0.4
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・見習いの道具袋",
+"text": "体勢を崩す力が増す。見習いは一年目、釘でなく自分の指の名を覚える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hibi_no_kutsu",
+"name": "罅の靴",
+"fx": [
+{
+"on": "fall",
+"ops": [
+{
+"o": "ring",
+"r": 3.5,
+"v": 9,
+"d": 0.6,
+"ps": 1.5
+}
+]
+}
+],
+"region": "oto",
+"source": "段々の王都・落ちた石像の足",
+"text": "着地の衝撃が輪になる。石像は落ちる日まで、片足を浮かせて立っていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kumo_ito",
+"name": "蜘蛛の糸巻き",
+"fx": [
+{
+"on": "combo4",
+"cd": 5,
+"ops": [
+{
+"o": "bolt",
+"n": 1,
+"v": 12,
+"d": 0.1,
+"ex": 1.6,
+"root": 1.2,
+"look": "rope"
+}
+]
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・織り姫の廃屋",
+"text": "四度続けて当てると糸が絡む。織り姫は蜘蛛に教わり、代わりに歌を教えた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kawaki_no_iwa",
+"name": "渇きの岩",
+"fx": [
+{
+"k": "killmana",
+"v": 14
+},
+{
+"k": "mana",
+"v": -20
+}
+],
+"region": "shio",
+"source": "白塩の原・巡礼の口の中",
+"text": "倒すたびに潮気を奪う。巡礼は岩を舐めて渇きを忘れ、そのまま忘れきった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "fukai_iki",
+"name": "深い息",
+"fx": [
+{
+"k": "deep",
+"v": 1
+},
+{
+"k": "stam",
+"v": -0.1
+}
+],
+"region": "sake",
+"source": "大裂け目・息継ぎの岩",
+"text": "深みに沈んでも十二秒は死なない。岩には、息の長さを競った爪の筋が並ぶ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "omori",
+"name": "海女の錘",
+"fx": [
+{
+"k": "wetwalk",
+"v": 1
+},
+{
+"k": "run",
+"v": -0.05
+}
+],
+"region": "sake",
+"source": "大裂け目・降り口の縄",
+"text": "水の中でも足が鈍らない。錘の石は、降りる海女が嫁いだ日に拾ったもの。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hitotsume",
+"name": "一つ目の貝",
+"fx": [
+{
+"k": "reveal",
+"v": 1
+},
+{
+"k": "def",
+"v": -0.06
+}
+],
+"region": "sake",
+"source": "大裂け目・見つめる棚",
+"text": "隠れた敵と罠が見える。貝は、開けた者の方をいつまでも見ている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "fue_no_ne",
+"name": "鳥追い笛",
+"fx": [
+{
+"k": "parrytime",
+"v": 0.4
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・刈り入れの小屋",
+"text": "受けて返せる間が長くなる。鳥追いは、鳥が飛ぶ一つ前の音を吹く。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sumi_no_te",
+"name": "墨の手形",
+"fx": [
+{
+"on": "combo5",
+"cd": 6,
+"ops": [
+{
+"o": "field",
+"r": 2.4,
+"dur": 3,
+"blind": 1,
+"at": "aim",
+"look": "ink"
+}
+]
+}
+],
+"region": "sake",
+"source": "大裂け目・手形の壁",
+"text": "五度続けて当てると墨が散る。壁の手形のうち一つは、訪れるたびに濡れている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "uruwashi",
+"name": "麗しの櫛",
+"fx": [
+{
+"k": "gain",
+"v": 0.25,
+"if": "hpfull"
+}
+],
+"region": "oto",
+"source": "段々の王都・踊り子の鏡台",
+"text": "傷の無い間、残響を多く得る。踊り子は血を流した晩、櫛を通さなかった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kizuato",
+"name": "傷痕の帯",
+"fx": [
+{
+"k": "atk",
+"v": 0.28,
+"if": "hplow"
+}
+],
+"region": "oto",
+"source": "段々の王都・闘技場の控え",
+"text": "傷つくほど力が増す。帯には、巻いた者の負けた数だけ折り目がある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kutsuhimo",
+"name": "解けた靴紐",
+"fx": [
+{
+"k": "afterroll",
+"v": 0.3
+}
+],
+"region": "shima",
+"source": "漂着の島・浜の足跡の終わり",
+"text": "前転の直後の一打が重くなる。足跡は靴紐を結び直した所で終わっていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hanabira",
+"name": "落ちた花弁",
+"fx": [
+{
+"on": "charge",
+"ops": [
+{
+"o": "bolt",
+"n": 5,
+"sp": 0.5,
+"v": 15,
+"d": 0.3,
+"look": "blood"
+}
+]
+}
+],
+"region": "oto",
+"source": "段々の王都・処刑台の植え込み",
+"text": "溜めきって放つと花弁が飛ぶ。花弁は雨でも石畳に張り付かない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tameiki",
+"name": "溜め息",
+"fx": [
+{
+"k": "chargewalk",
+"v": 1
+},
+{
+"k": "chargespd",
+"v": -0.12
+}
+],
+"region": "oto",
+"source": "段々の王都・告解室",
+"text": "溜めながら歩ける。告解室の壁には、言葉より多くの溜め息が染みている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "senaka",
+"name": "背中合わせ",
+"fx": [
+{
+"k": "atk",
+"v": 0.2,
+"if": "crowd"
+},
+{
+"k": "def",
+"v": 0.1,
+"if": "crowd"
+}
+],
+"region": "shio",
+"source": "白塩の原・二体の塩の像",
+"text": "三体以上に囲まれると強くなる。像の背の間には、手紙が一通挟まっている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hitori",
+"name": "独り者の椀",
+"fx": [
+{
+"k": "atk",
+"v": 0.16,
+"if": "alone"
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・一膳だけの庵",
+"text": "一対一で力が増す。庵の主は、客の来ぬ日にも椀を二つ洗った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hidarite",
+"name": "左手の約束",
+"fx": [
+{
+"k": "alt",
+"v": 0.25
+}
+],
+"region": "oto",
+"source": "段々の王都・婚礼の手袋",
+"text": "違う攻めを続けると強くなる。左手だけの手袋は、右手の相手を待っている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kubi_no_kaze",
+"name": "首筋の風",
+"fx": [
+{
+"k": "backstab",
+"v": 0.4
+}
+],
+"region": "oto",
+"source": "段々の王都・断頭台の台座",
+"text": "背後からの一撃が深くなる。台座に首を置くと、いつも後ろから風が吹く。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "omoide",
+"name": "思い出の釘",
+"fx": [
+{
+"k": "lasthit",
+"v": 0.5
+}
+],
+"region": "shima",
+"source": "漂着の島・棺の蓋",
+"text": "続きの最後の一打が重くなる。棺の最後の釘だけは、遺族が打つ決まりだった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kawaita_chi",
+"name": "乾いた血",
+"fx": [
+{
+"k": "hpcast",
+"v": 1
+}
+],
+"region": "oto",
+"source": "段々の王都・写経僧の筆",
+"text": "潮気が足りない分を命で払って唱える。写経僧の最後の巻は、朱が途中から濃くなる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hoshi_no_kakera",
+"name": "星の欠片",
+"fx": [
+{
+"on": "cast3",
+"ops": [
+{
+"o": "bolt",
+"n": 3,
+"from": "sky",
+"sc": 1.5,
+"at": "aim",
+"gap": 0.1,
+"v": 24,
+"d": 0.5,
+"look": "frost"
+}
+]
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・丸い穴の底",
+"text": "三度唱えるごとに星が落ちる。穴の底は冬でも凍らず、覗くと少しだけ懐かしい。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "akebono",
+"name": "曙の珠",
+"fx": [
+{
+"k": "beatmax",
+"v": 2
+},
+{
+"k": "beatstart",
+"v": 3
+}
+],
+"region": "oto",
+"source": "段々の王都・朝を待つ窓",
+"text": "拍を多く貯め、始めから三つ持つ。窓は東を向くが、日はもう何年もそこへ来ない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "wasure_gane",
+"name": "忘れ鐘",
+"fx": [
+{
+"k": "beatkeep",
+"v": 1
+},
+{
+"k": "manacost",
+"v": 0.2
+}
+],
+"region": "oto",
+"source": "段々の王都・忘れ物の棚",
+"text": "打たれても拍を失わない。棚の札には、忘れた物ではなく忘れた人の名がある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shizuku_ishi",
+"name": "雫石",
+"fx": [
+{
+"k": "manaregen",
+"v": 2
+},
+{
+"k": "hp",
+"v": -0.08
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・洞の天井",
+"text": "潮気が少しずつ戻る。洞の石は百年で一滴を落とし、一滴ごとに名を変える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "umi_no_mimi",
+"name": "海の耳",
+"fx": [
+{
+"k": "spell",
+"v": 0.18,
+"if": "high"
+},
+{
+"k": "spell",
+"v": -0.1,
+"if": "lowtide"
+}
+],
+"region": "sake",
+"source": "大裂け目・耳の形の貝塚",
+"text": "満ち潮で術が深まる。耳は遠くの雨を、三日前から聞いている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shio_no_mimi",
+"name": "塩の耳",
+"fx": [
+{
+"k": "spell",
+"v": 0.18,
+"if": "lowtide"
+},
+{
+"k": "spell",
+"v": -0.1,
+"if": "high"
+}
+],
+"region": "shio",
+"source": "白塩の原・片耳の像",
+"text": "引き潮で術が深まる。像の耳へ願いを言うと、言い終わる前に風が消す。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kowareta_yubiwa",
+"name": "割れた指輪",
+"fx": [
+{
+"k": "spiritdur",
+"v": 0.5
+},
+{
+"k": "hp",
+"v": -0.06
+}
+],
+"region": "shima",
+"source": "漂着の島・手だけの漂着物",
+"text": "呼んだ霊が長く留まる。指輪は、外そうとした時にだけ冷たい。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "futari_no_kagi",
+"name": "二人の鍵",
+"fx": [
+{
+"k": "spirit",
+"v": 2
+},
+{
+"k": "spiritdmg",
+"v": -0.3
+}
+],
+"region": "oto",
+"source": "段々の王都・二重の寝室",
+"text": "霊を二体呼べるが、力は弱まる。寝室の錠は、二人が同時に回さないと開かない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tamagushi",
+"name": "魂串",
+"fx": [
+{
+"on": "spiritkill",
+"ops": [
+{
+"o": "heal",
+"v": 0.05
+}
+]
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・祭りの串焼き",
+"text": "霊が敵を倒すと傷が塞がる。祭りの串の最後の一つは、焼いたまま誰も食べない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "wakare",
+"name": "別れの手布",
+"fx": [
+{
+"on": "spiritend",
+"ops": [
+{
+"o": "burst",
+"r": 4,
+"d": 1.2,
+"look": "bell"
+}
+]
+}
+],
+"region": "shima",
+"source": "漂着の島・桟橋の柱",
+"text": "霊が消えるとき大きく弾ける。桟橋の手布は、振った回数だけ端がほつれる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hinotane",
+"name": "火種の筒",
+"fx": [
+{
+"k": "statusk",
+"v": 0.25
+},
+{
+"k": "emberspread",
+"v": 1
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・夜番の腰",
+"text": "火が隣の敵へ移る。夜番の筒は、三代のあいだ消えていない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shimobi",
+"name": "霜火",
+"fx": [
+{
+"k": "frostnova",
+"v": 1
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・青い火の炉",
+"text": "凍った敵が砕けると冷気が広がる。嶺の炉の火は青く、近づくほど寒い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shio_no_hana",
+"name": "塩の華",
+"fx": [
+{
+"k": "saltburst",
+"v": 1
+}
+],
+"region": "shio",
+"source": "白塩の原・夜明け前の塩田",
+"text": "塩で固まった敵を打つと結晶が弾ける。華は触れると消えるので、摘んだと言う者は嘘つきだ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hibiki_no_kakera",
+"name": "響きの欠片",
+"fx": [
+{
+"k": "tollspread",
+"v": 1
+}
+],
+"region": "oto",
+"source": "段々の王都・割れた大鐘の下",
+"text": "鐘の印が弾けると、隣へ印が移る。欠片は、今も撞かれた瞬間のまま震えている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nagai_mayu",
+"name": "長い眉",
+"fx": [
+{
+"k": "seecharge",
+"v": 1
+}
+],
+"region": "oto",
+"source": "段々の王都・老剣士の人相書き",
+"text": "敵の攻めの起こりが光って見える。老剣士は目を悪くしてから、負けなくなった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kobushi",
+"name": "握り飯",
+"fx": [
+{
+"k": "stam",
+"v": 0.15,
+"if": "still"
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・弁当箱",
+"text": "立ち止まっている間、息が早く戻る。包みには、急ぐな、とだけ書いてある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sokonashi",
+"name": "底無しの杯",
+"fx": [
+{
+"k": "flask",
+"v": 2
+},
+{
+"k": "drinkheal",
+"v": -0.3
+}
+],
+"region": "oto",
+"source": "段々の王都・宴の最後の席",
+"text": "杯が二つ増え、一口の癒しは減る。最後の席に着いた者は、いつまでも宴を終えられない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ookina_kuchi",
+"name": "大きな口",
+"fx": [
+{
+"k": "drinkheal",
+"v": 0.35
+},
+{
+"k": "drinkspd",
+"v": -0.25
+}
+],
+"region": "sake",
+"source": "大裂け目・鯨の顎の骨",
+"text": "一口で多く癒すが、飲むのが遅い。顎の骨の下では、大人が立ったまま雨宿りできる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hayanomi",
+"name": "早飲みの縄",
+"fx": [
+{
+"k": "drinkspd",
+"v": 0.3
+},
+{
+"k": "drinkheal",
+"v": -0.15
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・凍る前の酒場",
+"text": "素早く飲める。嶺の酒場では、凍る前に飲み干せない者は勘定を二倍払う。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "wakachi",
+"name": "分かち杯",
+"fx": [
+{
+"on": "drink",
+"ops": [
+{
+"o": "buff",
+"k": "share",
+"v": 0.5,
+"dur": 8
+}
+]
+},
+{
+"k": "drinkheal",
+"v": -0.05
+}
+],
+"region": "shio",
+"source": "白塩の原・婚礼の杯",
+"text": "杯を飲むと、霊の傷も塞がる。二人で一つの杯を持つと、必ずどちらかの手が震えた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nokorika",
+"name": "残り香",
+"fx": [
+{
+"on": "drink",
+"ops": [
+{
+"o": "field",
+"r": 3,
+"dur": 6,
+"heal": 0.015,
+"look": "mist"
+}
+]
+}
+],
+"region": "oto",
+"source": "段々の王都・香炉の灰",
+"text": "飲んだ所に癒しの香りが残る。香炉の灰は、焚いた者が死んだ後も七日匂う。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaze_no_ko",
+"name": "風の子",
+"fx": [
+{
+"k": "jumpatk",
+"v": 0.4
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・凧の絡んだ檣",
+"text": "跳び込む攻めが重くなる。檣の凧は、糸を握る手が無くなっても降りてこない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ishi_no_kao",
+"name": "石の顔",
+"fx": [
+{
+"k": "def",
+"v": 0.25,
+"if": "still"
+},
+{
+"k": "run",
+"v": -0.06
+}
+],
+"region": "oto",
+"source": "段々の王都・回廊の像の列",
+"text": "動かずにいると固くなる。像の列は、数えるたびに一体多い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yaki_in",
+"name": "焼き印",
+"fx": [
+{
+"k": "ember",
+"v": 6
+},
+{
+"k": "def",
+"v": -0.08
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・家畜小屋の柱",
+"text": "打つたびに火が残る。小屋の柱には、家畜の印と並んで人の名がある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kooritsuita_namida",
+"name": "凍りついた涙",
+"fx": [
+{
+"k": "frost",
+"v": 6
+},
+{
+"k": "stamregen",
+"v": -0.08
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・泣き顔の像",
+"text": "打つたびに冷気が残る。像の涙は、春になると本物の水になって足もとを濡らす。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shiomomi",
+"name": "塩揉み",
+"fx": [
+{
+"k": "salt",
+"v": 6
+},
+{
+"k": "manacost",
+"v": 0.15
+}
+],
+"region": "shio",
+"source": "白塩の原・漬物石",
+"text": "打つたびに塩が残る。漬物石の裏には、家ごとの塩加減が彫ってある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "narasu_yubi",
+"name": "鳴らす指",
+"fx": [
+{
+"k": "toll",
+"v": 5
+},
+{
+"k": "hush",
+"v": 1
+}
+],
+"region": "oto",
+"source": "段々の王都・指揮者の台",
+"text": "打つたびに鐘の響きが残る。指揮者は音の無い所でだけ、指を鳴らした。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ukiwa",
+"name": "浮き輪草",
+"fx": [
+{
+"k": "nodrown",
+"v": 1
+},
+{
+"k": "poise",
+"v": -10
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・子らの水遊び",
+"text": "深みで沈まず、水面に浮く。水遊びの子は必ず奇数で来て、偶数で帰る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hashigo",
+"name": "縄梯子",
+"fx": [
+{
+"k": "reach",
+"v": 0.08
+},
+{
+"k": "atk",
+"v": -0.05
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・舷側",
+"text": "武器の届く先が伸びる。舷側の梯子は、下から登る者のためだけに垂れている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "futatsu_no_kokoro",
+"name": "二つの心臓",
+"fx": [
+{
+"k": "twolives",
+"v": 1
+},
+{
+"k": "hp",
+"v": -0.35
+}
+],
+"region": "sake",
+"source": "大裂け目・大蛸の胸",
+"text": "命が短い代わりに、尽きても一度だけ半分で戻る。蛸の心臓は三つあり、一つは泳ぐと止まる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "osore",
+"name": "恐れ知らず",
+"fx": [
+{
+"k": "atk",
+"v": 0.4
+},
+{
+"k": "def",
+"v": -0.4
+}
+],
+"region": "oto",
+"source": "段々の王都・無敗の剣士の墓",
+"text": "与える傷も受ける傷も四割増す。墓碑には、一度だけ負けた、と小さく書いてある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "wataboushi",
+"name": "綿帽子",
+"fx": [
+{
+"k": "def",
+"v": 0.3
+},
+{
+"k": "atk",
+"v": -0.3
+}
+],
+"region": "shio",
+"source": "白塩の原・花嫁の塩像",
+"text": "受ける傷も与える傷も三割減る。花嫁の像だけは、二百年経っても角が欠けない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kake_goe",
+"name": "掛け声",
+"fx": [
+{
+"on": "combo3",
+"ops": [
+{
+"o": "buff",
+"k": "haste",
+"v": 0.12,
+"dur": 3
+}
+]
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・鞴の踏み板",
+"text": "三度続けて当てると振りが速くなる。踏み板の掛け声は、意味を忘れてからの方が揃った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ondori",
+"name": "止まり木",
+"fx": [
+{
+"on": "finish",
+"ops": [
+{
+"o": "ring",
+"r": 3,
+"v": 9,
+"d": 0.4,
+"ps": 1
+}
+]
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・鳥小屋",
+"text": "続きの最後の一打に輪が付く。止まり木の端は、いつも同じ一羽の場所だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nejire_gi",
+"name": "捩れ木",
+"fx": [
+{
+"k": "spinatk",
+"v": 0.3
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・風に耐えた木",
+"text": "回る攻めが重くなる。木は風の吹いた年の数だけ捩れ、捩れた方へ倒れた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kamisori",
+"name": "剃刀の月",
+"fx": [
+{
+"k": "tipdmg",
+"v": 0.2
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・床屋の革砥",
+"text": "刃の先で当てると深く斬れる。床屋は、凍った髭は月の晩に剃れと言った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nurete",
+"name": "濡れ手",
+"fx": [
+{
+"k": "perfectstam",
+"v": 0.4
+}
+],
+"region": "shima",
+"source": "漂着の島・泡の岩",
+"text": "拍に合わせて攻めると息が戻る。泡の岩で手を洗うと、悪い事を一つ忘れる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "otoko_ie",
+"name": "空き家の表札",
+"fx": [
+{
+"k": "nofoe",
+"v": 0.3
+}
+],
+"region": "shima",
+"source": "漂着の島・忘れ村の空き家",
+"text": "敵に気づかれにくい。表札の名は、村の者の誰も知らない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yami_ni_saku",
+"name": "闇に咲く",
+"fx": [
+{
+"k": "backatk",
+"v": 0.35,
+"if": "veil"
+}
+],
+"region": "sake",
+"source": "大裂け目・光の無い棚",
+"text": "姿を隠した後の一撃が重くなる。棚の花には色が無く、見た者は必ず違う色を言う。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "shirushi",
+"name": "道標の欠片",
+"fx": [
+{
+"k": "markfoe",
+"v": 1
+}
+],
+"region": "shio",
+"source": "白塩の原・折れた道標",
+"text": "一度打った敵が壁越しに見える。道標は、もう無い町の方だけを指している。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nagori_no_kutsu",
+"name": "名残の沓",
+"fx": [
+{
+"k": "echosafe",
+"v": 0.5
+}
+],
+"region": "oto",
+"source": "段々の王都・棺の足もと",
+"text": "倒れても残響の半分を失わない。棺に入れる沓は、左右を逆に揃える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaimodoshi",
+"name": "買い戻しの札",
+"fx": [
+{
+"k": "deathmark",
+"v": 1
+}
+],
+"region": "oto",
+"source": "段々の王都・質屋の帳場",
+"text": "落とした残響の場所が光の柱で分かる。札の期限は、すべて明日になっている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "gyofu",
+"name": "漁符",
+"fx": [
+{
+"k": "gain",
+"v": 0.2
+},
+{
+"k": "atk",
+"v": -0.08
+}
+],
+"region": "shima",
+"source": "漂着の島・網元の神棚",
+"text": "残響を多く得る。符は大漁の年に燃やし、不漁の年に新しく書く。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hakaishi",
+"name": "墓石の欠片",
+"fx": [
+{
+"k": "killstack",
+"v": 0.04
+}
+],
+"region": "shima",
+"source": "漂着の島・崩れた墓地",
+"text": "倒すたびに力が増し、休むと消える。欠片を持ち出した者の家には、名の無い墓が一つ増える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "suisou",
+"name": "水葬の鎖",
+"fx": [
+{
+"k": "onehp",
+"v": 1
+},
+{
+"k": "atk",
+"v": 0.3,
+"if": "hplow"
+}
+],
+"region": "shima",
+"source": "漂着の島・沈鐘の大聖堂",
+"text": "瀕死で受ける一撃では死なない。ただし十秒に一度だけ。鎖の先は、いつも誰かの足首だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hoshi_no_michi",
+"name": "星の道",
+"fx": [
+{
+"k": "castwalk",
+"v": 1
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・星見の橋",
+"text": "唱えながら歩ける。橋は途中で途切れ、星見はその先を歩いて記録を付けた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kuchi_no_naka",
+"name": "口の中の石",
+"fx": [
+{
+"on": "cast",
+"ops": [
+{
+"o": "buff",
+"k": "veil",
+"v": 1,
+"dur": 1.1
+}
+]
+},
+{
+"k": "castspd",
+"v": 0.2
+}
+],
+"region": "oto",
+"source": "段々の王都・黙祷の間",
+"text": "唱えるのが速く、その間は姿が薄れる。黙祷の石は、終わったら必ず飲み込まねばならない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "warai_men",
+"name": "笑い面",
+"fx": [
+{
+"k": "castguard",
+"v": 1
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・鬼面の蔵",
+"text": "唱えている間は怯まない。面の内側は泣いている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "futae_no_uta",
+"name": "二重の歌",
+"fx": [
+{
+"k": "chord",
+"v": 0.1
+}
+],
+"region": "oto",
+"source": "段々の王都・掛け合いの聖歌隊席",
+"text": "違う鐘詠を続けた時の重なりが深まる。席は向かい合い、互いの口の動きだけが見える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nami_no_ashi",
+"name": "波の足",
+"fx": [
+{
+"k": "dash",
+"v": 0.4
+},
+{
+"k": "atk",
+"v": -0.05
+}
+],
+"region": "shima",
+"source": "漂着の島・一直線の足跡",
+"text": "技や術で滑る距離が伸びる。足跡は波打ち際を越えて、沖へ続いていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kagami_ita",
+"name": "鏡板",
+"fx": [
+{
+"k": "reflect",
+"v": 0.35
+}
+],
+"region": "oto",
+"source": "段々の王都・舞台の奥の壁",
+"text": "矢や術の傷の三分の一を返す。舞台の松は、客席より一年早く枯れた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kabuto_no_o",
+"name": "兜の緒",
+"fx": [
+{
+"k": "headless",
+"v": 1
+},
+{
+"k": "poise",
+"v": 15
+}
+],
+"region": "oto",
+"source": "段々の王都・戦勝門の下",
+"text": "大きく弾き飛ばされなくなる。緒は勝った日に締めよと言うが、締めたまま死ぬ者が多い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "umi_no_shita_no_hi",
+"name": "海の下の火",
+"fx": [
+{
+"k": "emberwet",
+"v": 1
+},
+{
+"k": "atk",
+"v": 0.1,
+"if": "wet"
+}
+],
+"region": "sake",
+"source": "大裂け目・燃える裂け目",
+"text": "水の中でも火が消えない。裂け目の火は、海が冷ましきれなかった昼の残りだという。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sakasa_kane",
+"name": "逆さ鐘",
+"fx": [
+{
+"k": "lowbell",
+"v": 1
+}
+],
+"region": "oto",
+"source": "段々の王都・逆さに吊られた鐘",
+"text": "傷つくほど鐘詠の代が安くなる。逆さの鐘は、撞かれるのではなく、注がれるために吊ってある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hoshii_mono",
+"name": "欲しがりの手",
+"fx": [
+{
+"on": "kill",
+"ops": [
+{
+"o": "beats",
+"v": 2
+}
+]
+}
+],
+"region": "shima",
+"source": "漂着の島・供え物の台",
+"text": "倒すたびに拍を余分に掴む。台の供え物は、置いた瞬間に一つ減る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kieta_te",
+"name": "消えた手袋",
+"fx": [
+{
+"on": "swap",
+"ops": [
+{
+"o": "buff",
+"k": "haste",
+"v": 0.22,
+"dur": 4
+}
+]
+}
+],
+"region": "oto",
+"source": "段々の王都・手品師の舞台",
+"text": "武器を持ち替えると、しばらく振りが速くなる。手品師は最後の晩、客の前で自分を消した。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "sen_no_hari",
+"name": "千人針",
+"fx": [
+{
+"k": "def",
+"v": 0.12
+},
+{
+"on": "hurt",
+"cd": 10,
+"ops": [
+{
+"o": "buff",
+"k": "saltarmor",
+"v": 0.3,
+"dur": 4
+}
+]
+}
+],
+"region": "shio",
+"source": "白塩の原・出征の駅",
+"text": "打たれるとしばらく固くなる。千人目の針を刺す者は、必ず待つ側の者だった。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "utsusemi",
+"name": "空蝉",
+"fx": [
+{
+"on": "dodge",
+"cd": 8,
+"ops": [
+{
+"o": "decoy",
+"dur": 3
+}
+]
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・夏の終わりの木",
+"text": "引きつけて避けると写しが残る。木に残った殻は、どれも同じ方を向いている。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hayashi",
+"name": "囃子の鼓",
+"fx": [
+{
+"k": "beathit",
+"v": 0.2
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・山車の上",
+"text": "拍に合わせた一打がさらに重くなる。鼓の皮は、祭りの最後に鳴らなくなった者の物だという。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nagai_yoru",
+"name": "長い夜",
+"fx": [
+{
+"k": "afterkill",
+"v": 0.3
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・日の昇らぬ小屋",
+"text": "倒した直後の一打が重くなる。小屋の暦は同じ日付が四十枚続き、その次が無い。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaerimichi",
+"name": "帰り道",
+"fx": [
+{
+"on": "low",
+"cd": 60,
+"ops": [
+{
+"o": "buff",
+"k": "veil",
+"v": 1,
+"dur": 4
+}
+]
+},
+{
+"on": "low",
+"cd": 60,
+"ops": [
+{
+"o": "buff",
+"k": "speed",
+"v": 0.35,
+"dur": 5
+}
+]
+}
+],
+"region": "shima",
+"source": "漂着の島・漂着の浜の結び目",
+"text": "深手を負うと、しばらく姿が薄れて足が速くなる。結び目は、帰る者がほどいてよい。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hotaru",
+"name": "蛍籠",
+"fx": [
+{
+"k": "light",
+"v": 1
+},
+{
+"k": "foenotice",
+"v": 0.1
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・水辺の籠",
+"text": "足もとを照らすが、敵に見つかりやすい。蛍は、死んだ年の数だけ光って消える。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kuruma",
+"name": "水車の軸",
+"fx": [
+{
+"k": "spinstam",
+"v": 1
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・壊れた水車",
+"text": "回る攻めで息が減らない。軸は折れた後も、水の音がする方へ少しずつ回る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nami_makura",
+"name": "波枕",
+"fx": [
+{
+"k": "restlong",
+"v": 1
+}
+],
+"region": "shima",
+"source": "漂着の島・流木の寝床",
+"text": "休んだ後の三分、傷と息が増える。流木の枕で寝た者は、必ず同じ島の夢を見る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "furui_kagi",
+"name": "古い錠前",
+"fx": [
+{
+"k": "def",
+"v": 0.3,
+"if": "guardhold"
+}
+],
+"region": "oto",
+"source": "段々の王都・開かない蔵",
+"text": "溜めている間の傷を減らす。蔵の錠は鍵を替えても開かず、名を呼ぶと一度だけ鳴る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "hikari_mushi",
+"name": "光虫の瓶",
+"fx": [
+{
+"on": "castlight",
+"ops": [
+{
+"o": "bolt",
+"n": 1,
+"v": 16,
+"d": 0.35,
+"home": 1,
+"look": "pearl"
+}
+]
+}
+],
+"region": "sake",
+"source": "大裂け目・瓶詰めの棚",
+"text": "術のたびに光虫が一匹飛ぶ。瓶の虫は、外が明るいほど暗く光る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "nejikugi",
+"name": "螺子釘",
+"fx": [
+{
+"k": "backstephit",
+"v": 0.3
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・からくり屋",
+"text": "後ろ跳びの直後の一打が重くなる。からくり屋の人形は、下がる時だけ人に見えた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tsuna",
+"name": "命綱",
+"fx": [
+{
+"k": "fallsafe",
+"v": 1
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・氷壁の楔",
+"text": "深みに沈むと、一度だけ最後に立っていた岸へ引き戻される。綱の切れ端は、いつも上の側だけが見つかる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "migawari_ningyou",
+"name": "身代わり人形",
+"fx": [
+{
+"k": "summonhurt",
+"v": 0.3
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・流し雛の溜まり",
+"text": "霊がいる間、受ける傷の三割を霊が負う。人形の首は、必ず少しだけ持ち主に似る。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "ito_guruma",
+"name": "糸車の歌",
+"fx": [
+{
+"k": "linkhit",
+"v": 0.12
+}
+],
+"region": "shio",
+"source": "白塩の原・機織り小屋",
+"text": "隣り合う敵にも傷が少し伝わる。糸車の歌は二人で歌い、片方が死ぬと糸が細くなる。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "chi_no_kane",
+"name": "血の鐘",
+"fx": [
+{
+"k": "leech",
+"v": 0.03
+},
+{
+"k": "hp",
+"v": -0.1
+}
+],
+"region": "oto",
+"source": "段々の王都・赤く錆びた鐘楼",
+"text": "打つたびに命を汲む。赤い鐘は雨でも錆が流れず、舐めた者は鉄ではなく人の味がしたと言う。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tachi_machi",
+"name": "立待ちの月",
+"fx": [
+{
+"k": "chargefull",
+"v": 0.25
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・月見の甲板",
+"text": "溜めきった一撃がさらに深くなる。月を立って待った者は、座って待った者より先に凍った。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kage_fumi",
+"name": "影踏み",
+"fx": [
+{
+"k": "slowhit",
+"v": 0.12
+}
+],
+"region": "oto",
+"source": "段々の王都・子らの石畳",
+"text": "打った敵の足が鈍る。影踏みの石畳には、踏まれすぎて剥がれない影が一つある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "watarigarasu",
+"name": "渡り鴉の羽",
+"fx": [
+{
+"k": "farstart",
+"v": 0.35
+}
+],
+"region": "kuro",
+"source": "黒砂の炉浜・灰の降る枯れ木",
+"text": "戦いの最初の一打が重くなる。鴉は戦の前の日に来て、当日には居ない。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kusari_katabira",
+"name": "鎖の輪一つ",
+"fx": [
+{
+"k": "def",
+"v": 0.08
+},
+{
+"k": "metalguard",
+"v": 1
+}
+],
+"region": "oto",
+"source": "段々の王都・鎧師の床",
+"text": "鎧ごと斬られても、傷の深さが揃う。鎧師は一着につき一つ、必ず輪を余らせた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kame_no_toshi",
+"name": "亀の歳",
+"fx": [
+{
+"k": "hp",
+"v": 0.15
+},
+{
+"k": "run",
+"v": -0.08
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・苔むした甲羅",
+"text": "命が増え、足が少し重い。亀の歳を数え終えた者は、村で一番の年寄りになっていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "otoshimono",
+"name": "落とし物",
+"fx": [
+{
+"k": "swapbuff",
+"v": 0.25
+}
+],
+"region": "shima",
+"source": "漂着の島・主のいない舟",
+"text": "武器を持ち替えた直後の一打が重くなる。舟には櫂が一本と、別の舟の櫂が一本ある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "kaze_yomi",
+"name": "風読みの布",
+"fx": [
+{
+"k": "arroward",
+"v": 0.4
+}
+],
+"region": "shimo",
+"source": "霜鳴きの嶺・檣の先",
+"text": "矢や術を受ける傷を減らす。布は風が無い日に、一番よく揺れた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "yowasa",
+"name": "弱虫の印",
+"fx": [
+{
+"k": "flee",
+"v": 0.3
+}
+],
+"region": "ashi",
+"source": "葦の沈み森・逃げ道の壁",
+"text": "敵に背を向けて走る間、傷を大きく減らす。逃げ道の印は、戻ってくる者にしか見えない所にある。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "wadatsumi",
+"name": "海神の爪",
+"fx": [
+{
+"k": "high_all",
+"v": 0.12
+}
+],
+"region": "sake",
+"source": "大裂け目・爪痕の残る岩",
+"text": "満ち潮の間、すべてが少しずつ強くなる。爪痕は一晩で付き、岩は千年立っていた。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "tsuchigami",
+"name": "土神の歯",
+"fx": [
+{
+"k": "low_all",
+"v": 0.12
+}
+],
+"region": "shio",
+"source": "白塩の原・干上がった海の底",
+"text": "引き潮の間、すべてが少しずつ強くなる。歯は、海がまだ陸だった頃の物だ。",
+"ready": false,
+"state": "design"
+},
+{
+"id": "munashi",
+"name": "空の器",
+"fx": [
+{
+"k": "nocharm",
+"v": 0.1
+}
+],
+"region": "oto",
+"source": "段々の王都・空の聖遺物箱",
+"text": "空いている護符の数だけ力が増す。箱を開けた聖職者は全員、中を見たと言って嘘をついた。",
+"ready": false,
+"state": "design"
+}
+]
+}

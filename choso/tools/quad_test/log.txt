@@ -1,0 +1,85 @@
+== meas horse
+ready 2243
+["horse flat",{"max":1.1,"n":45,"bad":[]}]
+["horse rough",{"max":1.1,"n":45,"bad":[]}]
+done 4857
+== meas hound
+ready 3011
+["hound flat",{"max":1,"n":30,"bad":[]}]
+["hound rough",{"max":0.9,"n":30,"bad":[]}]
+done 3921
+== ux horse
+ready 1974
+["summon→body leaves ground (s)",0.33]
+["summon→in control (s)",0.83]
+["stick→head turns ≥3.4° / first hoof lifts (ms)",[33,50]]
+["rest→2.5 m/s (s)",0.2]
+["rest→5 m/s (s)",0.42]
+["rest→8.9 m/s (s)",0.88]
+["canter→13.5 (s)",0.87]
+["stop from sprint",{"from":13.55,"s":1.12,"m":7.54}]
+["stop from canter",{"from":9,"s":0.73,"m":3.3}]
+["stop from walk",{"from":2.35,"s":0.18,"m":0.21}]
+["turn 90° walk",{"v":2.35,"t10deg":0.17,"t85":0.85,"m":1.81,"vEnd":2.35}]
+["turn 90° trot",{"v":4.91,"t10deg":0.15,"t85":0.75,"m":3.34,"vEnd":4.91}]
+["turn 90° canter",{"v":9,"t10deg":0.2,"t85":0.9,"m":6.91,"vEnd":9}]
+["turn 90° sprint",{"v":14,"t10deg":0.23,"t85":1.1,"m":12.38,"vEnd":14}]
+["steady turn radius walk",{"v":2.35,"r":1.1}]
+["steady turn radius canter",{"v":9,"r":4.58}]
+["steady turn radius sprint",{"v":14,"r":9.87}]
+["sprint lasts (s)",7.82]
+["stamina refills (s)",4.92]
+["jump",{"h":1.05,"s":0.72,"m":6.6}]
+["rider sway fore-aft (deg)",[[-9,60],"side",[-13,10]]]
+["cam canter",{"d":1.71,"fov":3.5,"h":0.76}]
+["cam sprint",{"d":2.5,"fov":10.99,"h":0.68}]
+["dismount (s)",0.42]
+done 4722
+== gh horse
+ready 2064
+gate_horse.jpg
+done 12623
+== gd hound
+ready 1862
+gate_hound.jpg
+done 8735
+== close2 horse
+ready 1918
+close2.jpg
+done 8586
+== g1 horse
+ready 1979
+["walk",{"slipMax":0.001,"slipAvg":0.001,"over":0,"drop":0,"g":0}]
+["trot",{"slipMax":0.001,"slipAvg":0.001,"over":0,"drop":0,"g":1}]
+["canter",{"slipMax":0.001,"slipAvg":0.001,"over":0,"drop":0.022,"g":2}]
+["gallop",{"slipMax":0.002,"slipAvg":0.001,"over":0,"drop":0.008,"g":3}]
+gaits.jpg
+done 12741
+== m1 horse
+ready 1605
+["toggle",true]
+ride.jpg
+done 15457
+== m2 horse
+ready 1945
+rider.jpg
+["ln",0.39756959676742554]
+done 12631
+== d1 hound
+ready 2530
+["stalk",{"slip":0.001,"over":0,"g":0}]
+["trot",{"slip":0.001,"over":0,"g":1}]
+["run",{"slip":0.001,"over":0,"g":2.8938012262135033}]
+hound.jpg
+done 15777
+== x1 horse,hound
+ready 2112
+["turn2.5",[0.003,0]]
+["turn9",[0.003,0]]
+["turn14",[0.002,0]]
+["up",[0.001,0]]
+["up7",[0.001,0]]
+["down",[0.001,0]]
+["down8",[0.001,0]]
+misc.jpg
+done 17647

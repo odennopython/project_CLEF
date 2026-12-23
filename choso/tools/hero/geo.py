@@ -3,7 +3,7 @@ import numpy as np, hashlib, os
 from scipy.ndimage import map_coordinates, gaussian_filter1d, gaussian_filter
 from scipy.spatial import ConvexHull, cKDTree
 from base import *
-MATS=['steel','brass','leather','wool','linen','skin','bone','mail','barnacle','coral','rope','weed','dark','sole','brocade','teeth','quilt','boot','hair','wood']
+MATS=['steel','brass','leather','wool','linen','skin','bone','mail','barnacle','coral','rope','weed','dark','sole','brocade','teeth','quilt','boot','hair','wood','eye']
 M={n:i for i,n in enumerate(MATS)}
 D2=np.pi/180
 RES=float(os.environ.get('CHOSO_RES','1'))  # 下書きのときは大きくして高密度側を粗くする
@@ -193,7 +193,7 @@ def tube(K,name,mat,path,rad,w,nl=12,nc=6,closed=False,hl=None,hc=16,disp=None,r
             for e,o in((0,1),(nl-1,0)):
                 ce=len(v); v=np.r_[v,c[e:e+1]+(-T[e:e+1] if e==0 else T[e:e+1])*rf(u[e:e+1])*.35]; i=e*(nc+1)+np.arange(nc); q2=np.stack([i+1,i,np.full(nc,ce),np.full(nc,ce)] if o else [i,i+1,np.full(nc,ce),np.full(nc,ce)],1); q=np.r_[q,q2]
                 rr=per/(2*np.pi); base=np.array([rr*1.2+ (0 if o else 2.6*rr)-0*per,(-1.6*rr if o else -1.6*rr)]); g=lambda k:base+rr*np.stack([np.cos(k),np.sin(k)],-1); uv=np.concatenate([uv,np.stack([g(f[1:] if o else f[:-1]),g(f[:-1] if o else f[1:]),np.tile(base,(nc,1)),np.tile(base,(nc,1))],1)])
-        return v,q[:, ::-1],uv[:, ::-1]
+        q,uv=q[:, ::-1].copy(),uv[:, ::-1].copy(); c_=q[:,0]==q[:,1]; q[c_]=np.roll(q[c_],2,1); uv[c_]=np.roll(uv[c_],2,1); return v,q,uv
     lv,lq,lu=mk(nl,nc,False); gi=np.arange(nl*(nc+1)).reshape(nl,nc+1); lods=[_sq(gi[np.ix_(_pick(nl,f,mn),_pick(nc+1,f,4))])[:, ::-1] for f,mn in((1.6,4 if closed else 3),(2.6,4 if closed else 3))]; uvv=np.zeros((len(lv),2)); uvv[lq.ravel()]=lu.reshape(-1,2); hl=hl or int(np.clip(s[-1]/.0016/RES,nl*4,900)); hv,hq,_=mk((nl-1)*max(1,round(hl/(nl-1)))+1,hc,True); d=K.add(name,mat,lv,lq,lu,hv,hq,w,dens=dens); d['lods']=lods; d['uvv']=uvv; return d
 def strap(K,name,pts,nrm,width,w,mat='leather',t=.0028,nv=10,nu=2,stitch=True,dens=1.,edge=.0011,seed=0):
     """革帯：pts に沿い、nrm を表とする"""
@@ -221,9 +221,30 @@ def organic(K,name,mat,v,q,tris,W,himat=None,dens=1.,seams=None,angle=1.15,lodsr
         nt=sum(len(p.vertices)-2 for p in o.data.polygons); m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,tris/nt); m.use_symmetry=False; bpy.ops.object.modifier_apply(modifier='d')
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=angle,island_margin=.002,area_weight=.6,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); me=o.data; me.calc_loop_triangles()
         co=np.array([x.co[:] for x in me.vertices]); lv=np.stack([co[:,0],co[:,2],-co[:,1]],1); tr=np.array([t.loops[:] for t in me.loop_triangles]); vi=np.array([l.vertex_index for l in me.loops]); uv=np.array([l.uv[:] for l in me.uv_layers.active.data]); lq=vi[tr]; lq=np.c_[lq,lq[:,2]]; u=uv[tr]; A=np.linalg.norm(np.cross(lv[lq[:,1]]-lv[lq[:,0]],lv[lq[:,2]]-lv[lq[:,0]]),axis=1).sum(); e1,e2=u[:,1]-u[:,0],u[:,2]-u[:,0]; a=np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]).sum(); u=u*np.sqrt(A/a); luv=np.concatenate([u,u[:,2:]],1); bpy.data.objects.remove(o); np.savez(f,v=lv,q=lq,uv=luv)
+    a=np.sort(lq[:,:3],1); ok=(a[:,0]!=a[:,1])&(a[:,1]!=a[:,2]); _,fi=np.unique(a,axis=0,return_index=True); m_=np.zeros(len(lq),bool); m_[fi]=1; lq,luv=lq[ok&m_],luv[ok&m_]
     lw=None
     if not isinstance(W,(str,dict)) and not callable(W): D,I=cKDTree(v).query(lv,k=3); x=1/(D+1e-5); x/=x.sum(1,keepdims=True); lw=(W[I]*x[...,None]).sum(1)
     d=K.add(name,mat,lv,lq,luv,v,q,W,himat=himat,dens=dens,lw=lw); d['org']=True; return d
+def cut_iso(v,q,f,*att):
+    """f>0 の側だけ残し、切り口の頂点を f=0 の線へ寄せる（のこぎり状にしない）"""
+    k=(f[q]>0).any(1); q=q[k]; nb=np.full(len(v),-1); best=np.full(len(v),0.)
+    for a,b in((0,1),(1,2),(2,3),(3,0)):
+        for x,y in((a,b),(b,a)):
+            i,j=q[:,x],q[:,y]; m=(f[i]<=0)&(f[j]>0); o=np.argsort(f[j][m]); I,J_=i[m][o],j[m][o]; nb[I]=J_
+    # 正の隣を持たない負の頂点を含む面は落とす
+    ok=(f>0)|(nb>=0); q=q[ok[q].all(1)]; w=np.where((f<=0)&(nb>=0),f/(f-f[np.maximum(nb,0)]+1e-12),0.); lerp=lambda a:a+(a[np.maximum(nb,0)]-a)*w.reshape((-1,)+(1,)*(a.ndim-1)); V2=lerp(np.asarray(v,float)); A=[lerp(np.asarray(a,float)) for a in att]; u,i=np.unique(q,return_inverse=True); return (V2[u],i.reshape(q.shape),u)+tuple(a[u] for a in A)
+def hemmed(v,q,W,t=.0035,lip=.012,r=.0014):
+    """切り口に厚み（折り返し）を付ける"""
+    E={}
+    for a,b in np.concatenate([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]).tolist():
+        if a!=b: E[(a,b)]=1
+    B_=[(a,b) for a,b in E if (b,a) not in E]
+    if not B_: return v,q,W
+    N=normals(v,q); nx=dict(B_); V_=[v];Q=[q];Wt=[W];o=len(v); idx={}; bv=np.array(sorted({a for a,b in B_}|{b for a,b in B_})); tg=np.zeros((len(v),3))
+    for a,b in B_: d=v[b]-v[a]; tg[a]+=d; tg[b]+=d
+    tg=nz(tg[bv]); n=N[bv]; out=nz(np.cross(tg,n)); rings=[v[bv]+n*r+out*r*.6,v[bv]+out*r*1.4-n*t*.4,v[bv]-n*t,v[bv]-n*t-out*lip]; pos=np.full(len(v),-1); pos[bv]=np.arange(len(bv)); prev=np.array(bv); A=np.array([a for a,b in B_]); C_=np.array([b for a,b in B_])
+    for k,R in enumerate(rings): cur=o+np.arange(len(bv)); V_.append(R); Wt.append(W[bv]); Q.append(np.stack([prev[pos[C_]],prev[pos[A]],cur[pos[A]],cur[pos[C_]]],1)); prev=cur; o+=len(bv)
+    return np.concatenate(V_),np.concatenate(Q),np.concatenate(Wt)
 def sub(v,q,keep):
     """頂点の真偽で面を残す"""
     k=keep[q].all(1); q=q[k]; u,i=np.unique(q,return_inverse=True); return v[u],i.reshape(q.shape),u
@@ -232,32 +253,66 @@ def smooth(v,q,it=5,lam=.5,pin=None):
     E=np.concatenate([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]); E=E[E[:,0]!=E[:,1]]; n=len(v); A=sp.coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(n,n)).tocsr(); A=((A+A.T)>0).astype(float); D=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
     for _ in range(it): x=v+(D@v-v)*lam; v=x if pin is None else np.where(pin[:,None],v,x)
     return v
-def drape(G,cols,pin,frames=70,closed=False,sew=None,mass=.35,tension=18,bend=1.2,shrink=None,gap=.004,self_=True,q=5,grav=1.,wind=None,damp=5.,tag=''):
-    """布の計算（Blender cloth）。G: (nv,nu,3) の型紙＝初期形。pin: (nv,nu) の 0..1。cols: [(v,q)]"""
-    h=hashlib.md5(np.round(G,5).tobytes()+np.round(pin,3).tobytes()+str((frames,closed,mass,tension,bend,gap,self_,q,grav,damp,tag)).encode()+b''.join(np.round(c[0][::97],4).tobytes() for c in cols)).hexdigest()[:14]; f=C+f'sim_{h}.npy'
+def solid_field(cols,lo,hi,h=.0036,close=2):
+    """鎧と体をまとめて一つの塊にした距離場（薄板の隙間は塞ぐ）"""
+    from forms import Field
+    v=[];q=[];o=0
+    for a,b in cols: v.append(a); q.append(np.asarray(b)+o); o+=len(a)
+    F=Field(np.array(lo)-.03,np.array(hi)+.03,h); return F,gaussian_filter(F.solid(np.concatenate(v),np.concatenate(q),close),.8)
+def drape(G,cols,pin,frames=70,closed=False,sew=None,mass=.35,tension=18,bend=1.2,shrink=None,gap=.004,self_=True,q=6,grav=1.,wind=None,damp=5.,tag='',steps=150,its=9,shear=.30,lift=None):
+    """布の計算（位置ベースの拘束。塊の距離場で当たりを取るので突き抜けない）。
+    G: (nv,nu,3) の型紙＝縫い上がりの寸法。pin: 0..1 で留める強さ。bend: 腰の強さ(0..4)。sew: 縫い合わせる点の組"""
+    nv,nu=G.shape[:2]; key=hashlib.md5(np.round(G,5).tobytes()+np.round(pin,3).tobytes()+str(('x5',closed,bend,gap,steps,its,shear,grav,tag,len(sew or ()))).encode()+b''.join(np.round(c[0][::41],4).tobytes() for c in cols)).hexdigest()[:14]; f=C+f'sim_{key}.npy'
     if os.path.exists(f): return np.load(f)
-    import bpy, pv
-    sc=bpy.context.scene; old=list(bpy.data.objects); nv,nu=G.shape[:2]; v=G.reshape(-1,3); qd=quads(nu,nv)
-    if closed: m=np.arange(nu*nv).reshape(nv,nu); m[:,-1]=m[:,0]; qd=m.ravel()[qd]
-    if sew is not None:
-        m=np.arange(nu*nv)
-        for a,b in sew: m[b]=a
-        qd=m[qd]
-    use=np.unique(qd); re=np.full(nu*nv,-1); re[use]=np.arange(len(use)); o=pv.tomesh('cloth',v[use],re[qd]); g=o.vertex_groups.new(name='pin')
-    for i,w in zip(range(len(use)),pin.ravel()[use]):
-        if w>0: g.add([i],float(w),'REPLACE')
-    m=o.modifiers.new('c','CLOTH'); s=m.settings; s.quality=q; s.mass=mass; s.tension_stiffness=s.compression_stiffness=tension; s.shear_stiffness=tension*.6; s.bending_stiffness=bend; s.tension_damping=s.compression_damping=s.shear_damping=damp; s.bending_damping=.6; s.air_damping=1.4; s.vertex_group_mass='pin'; s.pin_stiffness=1.; s.effector_weights.gravity=grav
-    c=m.collision_settings; c.use_collision=True; c.distance_min=gap; c.collision_quality=2; c.use_self_collision=self_; c.self_distance_min=.003; m.point_cache.frame_start=1; m.point_cache.frame_end=frames+1
-    for i,(cv,cq) in enumerate(cols): b=pv.tomesh(f'col{i}',cv,cq); b.modifiers.new('k','COLLISION'); b.collision.thickness_outer=gap*.8; b.collision.cloth_friction=12
-    sc.frame_start=1; sc.frame_end=frames+1
-    for i in range(1,frames+1): sc.frame_set(i)
-    e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me=e.to_mesh(); co=np.array([x.co[:] for x in me.vertices]); co=np.stack([co[:,0],co[:,2],-co[:,1]],1); R=np.zeros_like(v); full=np.arange(nu*nv)
-    if closed: full=full.reshape(nv,nu); full[:,-1]=full[:,0]; full=full.ravel()
-    if sew is not None: full=m_apply(full,sew)
-    R=co[re[full]].reshape(nv,nu,3)
-    for x in list(bpy.data.objects):
-        if x not in old: bpy.data.objects.remove(x)
-    sc.frame_set(1); np.save(f,R); return R
+    X0=G.reshape(-1,3).copy(); lo=X0.min(0)-[.06,.14,.06]; hi=X0.max(0)+[.06,.05,.06]; F,D=solid_field(cols,lo,hi); gr=np.stack(np.gradient(D,F.h),-1).astype(np.float32); ix=np.arange(nu*nv).reshape(nv,nu); P=[]
+    def add(A,B,k,mx):
+        A,B=A.ravel(),B.ravel(); L=np.linalg.norm(X0[A]-X0[B],axis=1); ok=L>1e-6; P.append((A[ok],B[ok],L[ok],k,mx))
+    for o in(0,1):
+        add(ix[:,o:-1:2],ix[:,o+1::2],1.,0) if 1 else 0; add(ix[o:-1:2],ix[o+1::2],1.,0)
+        add(ix[o:-1:2,:-1],ix[o+1::2,1:],shear,0); add(ix[o:-1:2,1:],ix[o+1::2,:-1],shear,0)
+    kb=np.clip(.05+.10*bend,.05,.5)
+    for o in range(4): add(ix[:,o:-2:4],ix[:,o+2::4],kb,1); add(ix[o:-2:4],ix[o+2::4],kb,1)
+    for o in range(8): add(ix[:,o:-4:8],ix[:,o+4::8],kb*.35,1); add(ix[o:-4:8],ix[o+4::8],kb*.35,1)
+    if closed: P.append((ix[:,0],ix[:,-1],np.zeros(nv),1.,0))
+    pw=pin.ravel(); w=np.where(pw>.95,0.,1.); hold=np.where(pw>.95,1.,pw*.12)[:,None]; S=np.array(sew) if sew else None; x=X0.copy(); pv_=x.copy(); vmax=.0032
+    def smpl(a,x): return map_coordinates(a,((x-F.lo)/F.h).T,order=1,mode='nearest')
+    def push(x,ref=None,fr=.55):
+        d=smpl(D,x); k=(d<gap)&(w>0)
+        if k.any():
+            n=nz(np.stack([smpl(gr[...,c],x[k]) for c in range(3)],-1)); x[k]+=n*(gap-d[k])[:,None]*.9
+            if ref is not None: t=x[k]-ref[k]; t-=n*(t*n).sum(1,keepdims=True); x[k]-=t*fr
+        return x
+    tet=None; rs=np.zeros(nu*nv,np.int8)
+    if S is not None:
+        sj=S//nu; si=S%nu
+        for a_,b_ in S[(np.abs(sj[:,0]-sj[:,1])==0)&(np.abs(si[:,0]-si[:,1])>nu*.02)]: j,i=a_//nu,a_%nu; rs.reshape(nv,nu)[max(0,j-4):j+5,max(0,i-4):i+5]=1; j,i=b_//nu,b_%nu; rs.reshape(nv,nu)[max(0,j-4):j+5,max(0,i-4):i+5]=1
+    if (pin[0]>.95).all(): sl=np.r_[np.zeros((1,nu)),np.cumsum(np.linalg.norm(np.diff(G,axis=0),axis=2),0)].ravel(); tet=(np.tile(ix[0],nv),sl*1.012) # 上端からの距離が布の長さを超えない
+    for _ in range(30): x=push(x)
+    pv_=x.copy()
+    for st in range(steps):
+        dv=(x-pv_)*(.985 if st<steps*.7 else .90); dv[:,1]-=9.8*grav*(1/90)**2*(1 if st>6 else .2); l=np.linalg.norm(dv,axis=1,keepdims=True); dv*=np.minimum(1,vmax/np.maximum(l,1e-9)); pv_=x.copy(); x=x+dv*w[:,None]; x=x*(1-hold)+X0*hold
+        for it in range(its):
+            for A,B,L,k,mx in P:
+                d=x[B]-x[A]; l=np.linalg.norm(d,axis=1)+1e-9; e=(l-L)/l
+                if mx: e=np.minimum(e,0)
+                wa,wb=w[A],w[B]; s=k*e/np.maximum(wa+wb,1e-6); d*=s[:,None]; x[A]+=d*wa[:,None]; x[B]-=d*wb[:,None]
+            if S is not None: m=(x[S[:,0]]+x[S[:,1]])*.5; x[S[:,0]]=m; x[S[:,1]]=m
+            if self_ and it==4 and st>12 and st%2==0: # 布どうしのめり込みを防ぐ
+                pr=cKDTree(x).query_pairs(.0085,output_type='ndarray')
+                if len(pr):
+                    A,B=pr[:,0],pr[:,1]; dj=np.abs(A//nu-B//nu); di=np.abs(A%nu-B%nu); di=np.minimum(di,nu-1-di) if (sew is not None or closed) else di; k=(np.maximum(dj,di)>3)&(rs[np.minimum(A,B)*0+A]==0)&(rs[B]==0); A,B=A[k],B[k]
+                    if len(A): d=x[B]-x[A]; l=np.linalg.norm(d,axis=1)+1e-9; s=np.minimum(.0085-l,.0015)*.5/l; np.add.at(x,A,-d*(s*w[A])[:,None]); np.add.at(x,B,d*(s*w[B])[:,None])
+            if tet is not None and it%3==1: d=x-x[tet[0]]; l=np.linalg.norm(d,axis=1)+1e-9; x=x[tet[0]]+d*np.minimum(1,tet[1]/l)[:,None]
+            if it%3==2: x=push(x,pv_)
+    # （布どうしは下の step 内の近接押し戻しで離す）
+    # 仕上げ：格子の細かな折れだけを均す
+    Y=x.reshape(nv,nu,3)
+    for _ in range(2): Z=Y.copy(); Z[1:-1]=Z[1:-1]*.6+.2*(Y[2:]+Y[:-2]); Z2=Z.copy(); Z2[:,1:-1]=Z[:,1:-1]*.6+.2*(Z[:,2:]+Z[:,:-2]); Y=Z2; Y=push(Y.reshape(-1,3)).reshape(nv,nu,3)
+    x=Y.reshape(-1,3)
+    if S is not None: m=(x[S[:,0]]+x[S[:,1]])*.5; x[S[:,0]]=m; x[S[:,1]]=m
+    R=x.reshape(nv,nu,3)
+    if closed: R[:,-1]=R[:,0]
+    np.save(f,R); return R
 def m_apply(full,sew):
     m=np.arange(len(full))
     for a,b in sew: m[b]=a

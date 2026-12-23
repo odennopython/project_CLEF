@@ -1,0 +1,20 @@
+<!doctype html><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><style>body{margin:0}canvas{display:block}</style><canvas id=c></canvas><script type=module>
+import { THREE, Renderer, triMat, texReady, loadEnv, G, loadLayers } from './js/engine.js'; import { Body, Cape, Trail, loadChar, evalClip, gait, ZERO } from './js/char.js'; import { M, ST } from './js/moves.js';
+const V3 = THREE.Vector3, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
+const src = await (await fetch('js/game.js')).text(), cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); return src.slice(i, j); }, Y0 = 20;
+const R = new Renderer(document.getElementById('c')); R.msaa = 4; R.resize(innerWidth, innerHeight, 1);
+const W = { tide: -99, raw: () => Y0, ground: () => Y0, move: () => { }, ray: () => 1 };
+const env = { THREE, V3, R, W, M, ST, evalClip, gait, damp, clamp, wrap, rnd }, mk = (code, name) => new Function(...Object.keys(env), `${code}; return ${name};`)(...Object.values(env));
+const Actor = mk(cut('class Actor {', '\nconst near'), 'Actor');
+const gc = document.createElement('canvas'); gc.width = gc.height = 256; { const x = gc.getContext('2d'); for (let i = 0; i < 9000; i++) { const v = 88 + Math.random() * 40; x.fillStyle = `rgb(${v},${v * .95},${v * .86})`; x.fillRect(Math.random() * 256, Math.random() * 256, 3, 3); } } const gt = new THREE.CanvasTexture(gc); gt.wrapS = gt.wrapT = 1000; gt.repeat.set(160, 160); gt.colorSpace = THREE.SRGBColorSpace;
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: gt, roughness: .95 })); plane.position.y = Y0; plane.receiveShadow = true; R.scene.add(plane);
+const q = new URLSearchParams(location.search), who = q.get('who'), e = await loadEnv(), lod = q.get('lod') ?? ''; await loadChar(who); G.uMidC.value.w = 0;
+const iron = new THREE.MeshStandardMaterial({ color: 0x55504a, metalness: .9, roughness: .5 });
+const f = new Actor({ st: ST[who], sc: who === 'boss' ? 1.95 : 1, x: 0, z: 0, face: 0, r: .34, h: 1.8, ph0: 0 }); f.body = new Body(who, R.scene, R, f.sc); f.pos.y = Y0;
+const wp = { player: [e.sword, 1.2, 1.06], soldier: [e.axe, 1, 1], boss: [e.anchor, 1.02, 1.45] }[who]; if (wp[0]) f.body.arm(wp[0].g, iron, wp[1], wp[2]);
+if (who !== 'soldier' && !q.has('nocape')) f.cape = new Cape(f.body, R.scene, who === 'boss' ? { len: 1.12, w0: .42, w1: 1.05, color: [.035, .043, .043] } : {}); await Promise.race([Promise.all(texReady), new Promise(r => setTimeout(r, 6000))]);
+window.pose = (clip, T, face) => { f.pos.set(0, Y0, 0); f.face = face; f.from.set(f.st); f.buf.set(f.st); f.c = null; f.fl = {}; f.bl = 0; const c = M[clip]; if (c) f.play(clip); else { f.w = clip === 'idle' ? 0 : 1; f.vx = 0; f.vz = clip === 'run' ? 5 : clip === 'idle' ? 0 : 2; }
+  for (let i = 0; i < Math.max(1, Math.round(T * 60)); i++) { if (!c) f.ph = T; f.anim(1 / 60); } if (f.cape) { f.cape.first = true; for (let i = 0; i < 70; i++) f.cape.step(1 / 60, i / 60, () => Y0); } };
+window.shoot = (bone, off, dist, az, el, light, fov = 42) => { const S = f.sc, c = R.cam, t = new V3(); f.body.root.updateMatrixWorld(true); f.body.wp(bone, t); t.x += off[0] * S; t.y += off[1] * S; t.z += off[2] * S; const a = f.face + az; c.near = .03; c.position.set(t.x + Math.sin(a) * Math.cos(el) * dist * S, t.y + Math.sin(el) * dist * S, t.z + Math.cos(a) * Math.cos(el) * dist * S); if (c.position.y < Y0 + .05) c.position.y = Y0 + .05; c.fov = fov; c.updateProjectionMatrix(); c.lookAt(t); R.sun.intensity = light === 'shade' ? 0 : 4.7; R.render(f.pos, .016); R.r.getContext().finish(); return f.body.mesh.geometry.index.count / 3; };
+window.f = f; window.R = R; window.ready = 1;
+</script>

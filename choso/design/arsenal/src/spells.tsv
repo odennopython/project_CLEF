@@ -1,0 +1,175 @@
+#tide
+mizuhari|水針|1|6|point|bolt n1 v26 d.9 r.25|shima/潮溜まりに棲む独居者|潮術の手ほどき。指先の一滴を針にする。海女は、針が指に戻るまで息を止めた。
+mizuhari3|三本水針|2|10|point|bolt n3 sp.22 v26 d.62 r.25|shio/塩番の倉|三滴を扇に放つ。三つ目が必ず逸れるので、弟子は三つ目だけを狙えと教わる。
+amadare|雨垂れ|1|8|point|bolt n6 gap.09 sp.05 v24 d.28 r.2|oto/水路番の詰所|六滴を同じ所へ落とし続ける。石を割る水は、強い水ではなくしつこい水だ。
+ootama|大玉|2|18|raise|bolt n1 v11 d1.9 r.9 ex2.2 orb1|ashi/淵の庵|重い水の玉をゆっくり送る。葦の子は、玉の中に閉じ込めた蛙を逃がして遊んだ。
+owaremizu|追われ水|2|14|raise|bolt n4 sp2.4 v6 d.42 home1 life4|shima/逃げ込んだ洞|四つの水が敵を追う。乾いた者を見つけると、水は自分から寄っていく。
+kaeru_shio|還り潮|3|15|toss|bolt n1 v16 d.8 r.6 back1 pierce1|sake/二枚貝の祠|放った水が手元へ戻り、往きと帰りで二度打つ。貸した水は、必ず塩辛くなって返る。
+hane|水切り|1|9|toss|bolt n1 v18 d.8 g7 bounce4 r.4|shima/子らの石積み|地を跳ねて進む水。浜の子の記録は十七回で、十八回目を数えた子はいない。
+kuzure|崩れ波|1|12|stab|wave w3 v8 l9 d1.0 push2|shima/砂の城|足もとから低い波を押し出す。砂の城が崩れる順番は、いつも王の部屋からだ。
+hiki_nami|引き波|2|14|pull|wave w3.4 v-9 l11 d.7 pull3|ashi/沈んだ舟着き場|遠くに立てた波を手前へ引く。溺れる者は、来る波ではなく帰る波に連れて行かれる。
+kousa|交わり波|3|20|raise|wave w2.6 v9 l10 d.75 n2 sp.9;@.35 wave w2.6 v9 l10 d.75 n2 sp-.9|oto/二つの運河の辻|左右から寄せた波が真ん中で高くなる。交わる所に立つ舟だけが、いつも沈んだ。
+oonami|八重波|4|34|raise|wave w5 v8 l16 d.6 n5 gap.28 push1.5|sake/八人の巫女|五つの波を続けて寄せる。八重と呼ぶのは、残る三つを誰も見ていないからだ。
+uzunome|渦の目|2|18|toss|field r2.8 dur4 tick.4 d.22 pull2 at=aim|sake/渦の岩棚|小さな渦を投げ込む。渦の底に落とした指輪は、いつか必ず別の指に戻る。
+oouzu|大渦|4|36|raise|field r5.5 dur6 tick.4 d.26 pull3.2 at=aim|sake/竜骨の穴|広い渦で軍勢を集める。王の船団は、これに飲まれたのではなく、これを頼んだ。
+mizudama|水牢|3|22|point|bolt n1 v15 d.5 r.6 root2.4|oto/水牢の鍵束|水で包んで動きを止める。王都の水牢に格子は無く、囚人は自分の息を数えて座った。
+sazanami_ha|水刃|1|8|point|arc r3.2 a1.8 d.9|oto/流しの研ぎ師|手を払い、薄い刃を振る。濡れた紙で指を切った研ぎ師が、三十年かけて編んだ。
+nagareba|流れ刃|2|14|raise|arc r3.4 a2 d.6;@.22 arc r3.8 a2 d.6;@.44 arc r4.4 a2.4 d.8|oto/雨樋の屋根裏|三度、返しながら払う。屋根裏の職人は、雨音に合わせて板を削った。
+mizutate|水盾|1|10|guard|shield v35 dur14|shima/割れた甕|一度だけ衝撃を受ける水の膜。甕を割らずに中の水だけ割るのが、入門の試しだった。
+mizukabe|水壁|2|18|raise|wall w4.5 dur10|oto/水門番の机|前に水の壁を立て、矢を止める。王都の夏は、壁の内側に寝台を並べて過ごした。
+suiheki|四方の水|4|30|raise|wall w3 dur9 n4|oto/涼みの間|四方を水で囲む。中の声は外に届かず、王は大事な嘘をここで練習した。
+kirisame|霧雨|1|9|sing|field r5 dur9 veil1 look=mist|shimo/霜の朝の野営地|敵の目を鈍らせる霧を敷く。嶺の霧は凍って鳴るので、目より耳に気をつける。
+kagerou|水陽炎|2|14|guard|decoy dur7;buff k=veil v1 dur2|shio/逃げ水の丘|自分の写しを残す。塩の原では、追いかけた水が先に笑うという。
+shizuku_no_ashi|雫足|1|7|dash|dash d5 t.26 inv1|shima/崖の抜け穴|水になって五歩滑る。間に合わなかった者の衣だけが、濡れて残ることがある。
+minamo|水面渡り|2|10|dash|dash d8 t.5 hover1|ashi/蓮の葉の庵|水の上を走る。葦の森の術者は、足の裏に名を書いて水に覚えさせた。
+kakuremi|潜り影|3|16|dash|dash d7 t.35 inv1 behind1|sake/影の濃い棚|相手の背の水たまりから現れる。裂け目の底では、影の方が先に泳ぐ。
+shiomotome|潮求め|1|0|pray|mana v30;cost hp.08|shima/渇いた巡礼|命を少し渡して潮気を得る。海水を飲んだ者の渇きは、海が代わりに飲んでくれるまで続く。
+amagoi|雨乞い|3|24|raise|tide dur20;field r7 dur20 slow.15 look=mist|shio/割れた雨壺|二十秒だけ周りを濡らし、満ち潮とみなす。塩の民にとって雨は、一年の塩を溶かす敵だった。
+hideri|日照り|3|24|raise|dry dur20;burst r5 d.6 st=salt:24 look=salt|shio/日時計の無い村|周りを干上がらせ、引き潮とみなす。日照りの年に産まれた子は、泣いても涙が出ない。
+shiobuki|塩吹雪|2|16|breath|beam l6 w1.8 dur1.3 d.12 cone1 st=salt:7 look=salt|shio/白い峠|塩の嵐を吹き付ける。峠を越えた者の睫毛は、一生白いまま戻らない。
+shiobashira_s|塩柱立て|2|18|stab|pillar n6 line1 gap.09 step1.4 r.9 d.62 st=salt:12 look=salt|shio/祈る像の足もと|前へ塩の柱を並べる。像の列は、逃げた順ではなく振り返った順に並んでいる。
+shionokori|塩檻|3|24|raise|pillar n10 circle3.2 gap.03 r.8 d.4 at=aim st=salt:10 look=salt; field at=aim r3 dur5 slow.75 tk.8 d.15 look=salt|shio/塩番の牢|敵の周りに塩の柱を立てる。牢番は鍵を持たず、雨の予報だけを持っていた。
+shiokatamari|白彫り|4|28|point|bolt n1 v18 d.7 r.6 st=salt:80 look=salt|shio/彫り師の仕事場|触れた者を塩に変えかける。彫り師は一度も鑿を持たず、客を外に立たせておくだけだった。
+kesshou|結晶舞い|3|22|raise|orbit n6 dur14 d.35 r1.9 v2.6 look=salt|shio/雪の降る塩坑|六つの塩の結晶をまとう。塩坑の奥では、息を吐くと雪が降った。
+shiokiri|塩斬り|2|12|guard|buff k=salt v14 dur24|shio/研ぎ桶|武器に塩を引く。塩で磨いた刃は傷を塞がせず、敵の名も錆びさせる。
+mizukiri|水鏡刃|2|14|guard|buff k=soakw v14 dur24;buff k=atk v.12 dur24|ashi/冷たい泉|武器に水をまとわせる。泉で洗った刃には、次に斬る者の顔が先に映る。
+omoi|重い水|2|15|toss|field r3.2 dur8 slow.5 at=aim|sake/鉛色の淵|歩けないほど重い水を撒く。鉛色の淵では、落とした羽根も沈む。
+fukami|深み|4|34|raise|field r3.4 dur3.4 tick.3 d.42 slow.7 at=aim look=ink|sake/光の届かぬ祭壇|敵の足もとを海の底に変える。底の重さは、象が九頭立っているのと同じだという。
+suiatsu|水圧|3|24|point|burst r1.4 at=aim dl.55 d2.2 ps2.6|sake/潰れた潜水鐘|見えない重みで一点を潰す。引き上げた潜水鐘は、握り拳ほどになっていた。
+kujirauta_s|鯨歌|4|32|sing|ring r9 v7 d.9 ps2 push2|sake/耳骨の祠|腹に響く低い歌で周りを押し返す。歌の届いた船では、寝ている者だけが返事をする。
+tako|墨の手|3|20|stab|pillar n5 circle2.2 gap.06 r1 d.55 at=aim look=ink root1.2|sake/墨壺を抱く骸|足もとから墨色の腕を伸ばして掴む。八本目がどこにあるかは、掴まれた者にも分からない。
+kurosumi|黒墨|1|9|toss|bolt n1 v14 g6 d.2 ex2.6 blind1 look=ink|sake/書記の沈んだ舟|墨の玉で目を潰す。書記は、書いてはならない夜にだけ、この墨を海へ返した。
+kurage_no_ma|海月の間|3|22|raise|bolt n9 sp3.1 v1.4 d.4 life7 home.4 orb1 look=pearl|sake/光る天井|漂う九つの灯が触れた者を刺す。灯は死ぬまで光り、死んでからは少しだけ余計に光る。
+shinjuame|真珠雨|3|26|raise|bolt n12 from=sky sc4 at=aim gap.07 v20 d.32 look=pearl|sake/真珠番の寝床|真珠を降らせる。海女の弔いでは、一生に獲った数の半分を海へ撒いて返す。
+kaika|貝開き|2|15|raise|shield v25 dur10;@.8 ring r4 v9 d.8 look=pearl|sake/開かない大貝|閉じて守り、開いて打つ。大貝が閉じる理由は二つ、敵が来たか、聞いてほしくないか。
+minawa|水泡|1|8|sing|heal v.10 over5|shima/子守の歌碑|泡で傷を包む。浜の子守歌は、泡が弾けるまでに眠れば怖い夢を見ないと歌う。
+ikitsugi|息継ぎの水|2|16|pray|heal v.24 over9|ashi/涸れない井戸|長くゆっくり傷を塞ぐ。井戸の水を飲むには、昨日ついた嘘を一つ井戸に言う。
+inochinomizu|命の水|4|36|pray|heal v.5 over3;cleanse 1|oto/王の水差し|深い傷と身の異常を洗う。王の水差しは空になったことが無く、注ぎ足す役は毎年替わった。
+kawakiwake|渇き分け|3|20|point|beam l9 w.7 dur1.5 d.14 leech.5 look=blood|shio/干からびた兄弟|相手の水を吸い上げて傷を塞ぐ。兄弟は最後の一口を譲り合い、二人とも飲まなかった。
+hirute|蛭手|2|14|point|bolt n1 v12 d.7 r.5 leech.8 home1 look=blood|oto/瀉血師の鞄|触れた傷から血を連れ帰る。王都の瀉血師は、蛭にだけ本名を教えた。
+kooritsubute|氷礫|1|8|point|bolt n5 sp.35 v22 d.26 st=frost:6 look=frost|shimo/雪合戦の跡|氷の粒を散らす。嶺の子の雪玉には、必ず一つだけ石が入っている。
+koorinoyari|氷槍|2|14|point|bolt n1 v28 d1.25 r.35 pierce1 st=frost:16 look=frost|shimo/凍った鯨番|太い氷柱を貫かせる。鯨番は銛が尽きると、息を吐いて作った。
+hyoushou|氷床|2|16|stab|field r4 dur9 slow.35 st=frost:5 look=frost|shimo/氷上の野営|足もとを氷に変える。氷の厚さは、歩いた者の数で測る決まりだった。
+fubuki|吹雪|4|34|raise|field r6 dur7 tick.5 d.18 slow.3 st=frost:7 at=aim look=frost|shimo/帰らぬ斥候の手帳|広く吹雪かせる。手帳の最後の頁には、晴れ、とだけ書いてある。
+yukidomari|雪籠り|3|20|guard|shield v80 dur4;buff k=slowself v.6 dur4;heal v.12 over4|shimo/雪洞の跡|雪に閉じこもって四秒耐える。雪洞で越冬した一家は、春に出てきて一人増えていた。
+hibi|罅|2|12|point|burst r1.6 at=aim d.7 shatter1 look=frost|shimo/割れた湖|凍った相手だけを大きく砕く。湖の罅は、鳴ってから三つ数える間に走りきる。
+tsuraraochi|垂氷落とし|3|24|raise|bolt n7 from=sky sc1.7 r.5 at=aim gap.14 v26 d.48 st=frost:8 look=frost|shimo/鐘楼の軒下|頭上から氷柱を落とす。春の最初の死者は、毎年、軒の下で見つかる。
+ryuuhyou|流氷|4|30|stab|wave w3.6 v4 l14 d1.5 push4 st=frost:20 look=frost|shimo/押し潰された桟橋|重い氷の板をゆっくり押し出す。流氷は歩く速さで来て、誰も逃げなかった村を一つ消した。
+yuge|湯気|1|9|raise|field r4 dur6 veil1 heal.012 look=mist|kuro/炉浜の湯屋|温かい湯気で身を隠し、少し癒す。湯屋では、刀と身分と罪を籠に入れてから入る。
+nettou|煮え湯|2|15|toss|bolt n1 v13 g8 up3 d.7 ex2 st=ember:14 look=mist|kuro/釜茹での丘|煮えた水を投げる。釜の底の文字は、茹でられる側からしか読めない。
+yudan|湯柱|3|22|stab|pillar n5 rand3 gap.18 r1.1 d.7 at=aim st=ember:10 look=mist|kuro/間欠泉の野|地から湯を噴かせる。湯が噴く間隔は、野に住む者の平均の息の長さと同じだという。
+ishizue|礎石|3|22|guard|buff k=poise v70 dur10;buff k=saltarmor v.2 dur10|oto/水に沈む礎|十秒のあいだ怯まない。王都の礎には、工事で死んだ者の数だけ水が封じてある。
+nagareru_te|流し手|2|12|guard|buff k=parry v1 dur.7;push r3 f5 ps1|oto/舟曳きの詰所|敵の力を水に流し、受けた分だけ押し返す。舟曳きは、逆らわずに岸を変えろと言う。
+kasa|傘の水|1|7|guard|buff k=arrowward v1 dur10|ashi/舟守の雨具|矢を弾く薄い水の傘。葦の森では、矢の方が雨より多く降った年がある。
+rousoku|蝋の水|2|12|raise|light dur60;buff k=reveal v1 dur20|sake/光る魚の籠|青い灯を連れ、隠れた敵を照らす。光る魚は、見てくれる者がいないと灯を消す。
+tsuribari|釣り針|2|12|toss|bolt n1 v26 d.3 r.5 reel1|shima/釣り場の番屋|水の針で相手を手前へ引く。大きすぎる獲物には、釣り人の方が海へ入る。
+uotsugi|魚継ぎ|3|24|raise|bolt n7 sp1.2 v13 d.36 home1 gap.1 life3 look=silver|sake/銀の群れ|七匹の銀の魚が敵の間を縫う。先頭の一匹が死ぬと、群れは必ず左へ曲がる。
+kanikama|蟹の列|2|16|toss|trap n5 r1 d.6 dur25 look=shell|shima/赤い磯|五匹の蟹を伏せ、踏んだ者を挟ませる。赤い磯の蟹は、鋏を片方だけ葬いに貸す。
+umihebi|海蛇|4|30|raise|bolt n1 v7 d.5 r.8 home1 pierce1 life8 tick.35 look=ink|ashi/祀られた淵|太い蛇が八秒追い続ける。淵の蛇は、名を呼んだ者を家まで送る。
+rakka|滝落とし|4|32|raise|burst r3 at=aim dl.7 d2 ps2.4;field r3 dur2 slow.5 at=aim|sake/海の中の滝|頭上から滝を落とす。海の中の滝の下に、乾いた椅子が一つ置いてある。
+mizuokuri|水送り|3|24|raise|link n5 r8 d.5 dur10|oto/合同葬の墓所|水の糸で敵どうしをつなぎ、傷を分ける。同じ水で洗った遺体は、同じ夢を見る。
+shimekiri|締切|3|22|point|curse r4 v.3 dur12 at=aim|oto/水利台帳|水の巡りを止め、敵の守りを弱める。台帳の締切の欄には、村の名ではなく人の名がある。
+nagori_shio|名残潮|2|16|raise|field r3 dur14 mana.8 look=tide|shima/波打ち際の椅子|立っている間、潮気が戻る溜まりを残す。椅子の主は、毎日少しずつ椅子を沖へ動かした。
+hisui|引水|1|0|pull|manafoe v14 r6|ashi/取水の石|近くの敵から潮気を引く。葦の村の戦は、いつも水の引き合いから始まった。
+suirin|水輪|2|14|raise|ring r5 v6 d.45;@.5 ring r5 v6 d.45;@1 ring r5 v6 d.45|ashi/雨の池|三つの輪を時間を置いて広げる。雨の池では、輪の数だけ魚が息をしに来る。
+kagami_wari|鏡割り|4|28|guard|buff k=grudge v1.2 dur6;shield v40 dur6|sake/凪の部屋|水の鏡に傷を写し、割って返す。割れた鏡に映った顔は、二度と揃わない。
+tsuki_no_michi|月の道|4|30|point|beam l16 w.9 dur1.6 d.22 look=moon|sake/満月の入江|月の光を帯にして貫く。月の道を歩いて渡った者は、向こう岸で必ず待っている。
+yohaku|白波立て|2|15|stab|pillar n7 circle2.4 gap.02 r.8 d.5 push3|shima/防波堤の端|自分の周りに波を立てて跳ね返す。防波堤の端には、待つ人の足の形の窪みがある。
+inori_no_ami|祈りの網|3|20|toss|bolt n1 v12 g5 d.3 ex3 root2.8 look=rope|ashi/編み手の墓|広い網で群れを縛る。編み手は、目を一つだけ大きく残しておく。逃げる者のために。
+shio_no_me|潮の目|1|6|pray|buff k=reveal v1 dur30;buff k=crit v.25 dur30|oto/見張りの眼帯|三十秒、弱った所が見える。潮の目を読む者は、片目を海に貸している。
+mitsuyo|満夜|4|26|pray|buff k=spellup v.35 dur16;tide dur16|oto/天文方の屋上|潮術を強める。満月と満潮が重なる夜、天文方は必ず鎧戸を下ろした。
+hikinokoshi|引き残し|3|18|raise|trap n1 r2.4 d1.8 dur40 look=tide|shima/取り残された大潮溜まり|大きな潮溜まりを罠に残す。取り残された鮫は、次の満ち潮まで誰も恨まなかった。
+nagare_bune|幽か舟|4|32|raise|bolt n1 v6 d1.6 r1.6 pierce1 push5 life4 look=wood|ashi/墓舟の入江|古い舟が列を押し通る。漕ぎ手は見えないが、櫂の音は二人ぶんある。
+futatsu_ido|二つ井戸|3|14|stab|gate dur30|oto/二軒の古井戸|井戸を置き、三十秒の間もう一度唱えるとそこへ戻る。二軒の井戸は底でつながり、嫁いだ姉妹が桶で便りを送った。
+nurekinu|濡れ衣|2|15|point|charm dur8|oto/冤罪の記録庫|一体の敵を、ほかの敵から狙わせる。記録庫の罪状は、水で書かれているので毎年替わる。
+shiomaneki|潮招き|4|40|raise|wave w12 v6 l24 d1.6 push6 h2.4 dl.9|sake/王の舟の舵座|視界の端から端まで、一枚の波を招く。王が最後に使い、海がまだ返事をしている術。
+soko_no_te|底の手|2|16|stab|field r2.6 dur6 root1 tick1 d.3 at=aim look=ink|sake/手形だらけの壁|底から無数の手が足を掴む。手形はどれも、内側から外へ向いている。
+kawarimi|身代わり雛|3|20|pray|buff k=phantom v2 dur20;decoy dur5|ashi/流し雛の溜まり|二度まで傷を雛に移す。雛の溜まりでは、顔の無い一体を見ても数えてはならない。
+shizumi_uta|沈み歌|3|24|sing|slowall r8 v.5 dur6|sake/歌う海女の岩|聞く者の体を水の中のように重くする。海女は沈む仲間に合わせて、歌を遅くした。
+asanagi|朝凪|4|34|pray|heal v.2 over2;buff k=resist v.5 dur20;buff k=stamregen v.6 dur20|shima/帰った舟の祠|波が一度止まり、息が整う。朝凪に帰った舟は、中が空でも帰ったと数える。
+yurikago|揺り籠|1|8|sing|buff k=silent v1 dur20;buff k=speed v.1 dur20|shima/空の揺り籠|足音を波に紛れさせる。揺り籠は、風の無い夜にも潮の拍で揺れた。
+#bell
+hitotsugane|一つ鐘|1|1|sing|ring r3.4 v12 d.8 ps1.6 look=bell|shima/村の辻堂|鐘詠の最初の一打。近くを打ち、体勢を崩す。祝いも葬いも、始まりの音は同じだ。
+futatsugane|二つ鐘|1|2|sing|ring r3.4 v12 d.6 ps1.2 look=bell;@.45 ring r5 v12 d.8 ps1.6 look=bell|shima/辻堂の撞き手|二度鳴らし、二つ目を遠くまで届ける。二つ目は、一つ目を聞き逃した者のために撞く。
+mitsugane|三つ鐘|3|4|sing|ring r3.4 v12 d.6 look=bell;@.4 ring r5 v12 d.7 look=bell;@.8 ring r7.5 v13 d1.1 ps2.2 look=bell|oto/葬いの鐘楼|三つ鳴らす。三つ目を聞いて立っている者は、もう数に入れられている。
+hayagane|早鐘|2|3|sing|buff k=haste v.16 dur14|oto/火の見櫓|振りを速める。火事の早鐘は、消えたあとも一人だけ撞き続けることがある。
+osogane|遅鐘|2|3|sing|slowall r7 v.4 dur6 look=bell|shio/塩商人の眠る宿|周りの動きを遅くする。塩商人の宿では、朝を遅らせるために鐘を濡らした。
+mamorigane|守り鐘|1|2|sing|buff k=saltarmor v.22 dur18 look=bell|oto/衛士の礼拝所|受ける傷を減らす。衛士は胸当ての内に小さな鐘を縫い付け、鳴り止んだ者から運び出した。
+okuri_no_kotoba|送りの詞|2|3|point|burst r1.6 at=aim dl.3 d1.3 exec.2 look=bell|shima/葬い手の経机|弱った敵を送る。詞は四行あり、三行目は送られる者だけが知っている。
+kane_no_kage|鐘の影|2|2|sing|decoy dur8 look=bell|oto/鐘楼の床|鳴る影を残して敵を引きつける。鐘楼の影は、日が沈んでも床に残る。
+hibikidate|響き盾|2|3|guard|buff k=parry v1 dur.9;ring r3 v10 d.4 ps1.6 look=bell|oto/闘技場の銅鑼|受けた一撃を音に変えて返す。闘技場では、銅鑼の割れた方が負けと決めてあった。
+wabigane|詫び鐘|1|2|pray|heal v.14 over1.5|shima/謝りに来た者の列|一息に傷を塞ぐ。詫びの鐘を鳴らした者には、相手は石を投げてはならない。
+shuukei|終経|3|5|pray|heal v.42 over2|oto/施療院の廊下|大きく癒す。施療院の経は長く、読み終わるまで死ねない規則だった。
+hikari_no_ha|光の葉|1|1|point|bolt n1 v24 d.8 r.3 look=bell|oto/金箔師の窓|小さな光を飛ばす。金箔師は、息を止めて打った一枚だけを神に納めた。
+kinpaku|金箔散らし|2|3|raise|bolt n10 sp.8 v17 d.18 life.8 look=gold|oto/剥がれた天井画|金の箔を扇に吹く。天井画の聖人は、一人だけ顔が剥がれずに笑っている。
+raimei|雷鳴|3|4|point|chain n4 r7 d.75 look=bolt|shimo/折れた檣|音より先に光が走り、四体まで跳ぶ。折れた檣の根元には、いつも靴が揃えてある。
+rakurai|落ち鐘|3|5|raise|burst r2.2 at=aim dl.6 d1.9 ps3 look=bolt|oto/墜ちた大鐘の穴|空の鐘を落とす。穴の底の鐘は、雨の日だけ下から鳴る。
+kanabun|鐘雷の雨|4|7|raise|pillar n9 rand5 gap.14 r1.2 d.75 at=aim look=bolt|shimo/雷に焼けた船団図|広く雷を降らせる。図の×印は落ちた所ではなく、落ちなかった所に付けてある。
+ikazuchi_no_te|雷の手|1|2|point|arc r2.6 a1.2 d1.3 ps1.8 look=bolt|shimo/甲板の焦げ跡|掌で雷を叩きつける。甲板員は、雷に触れた手でだけ舵を握ってよいとされた。
+kaminari_ken|雷を帯びる刃|2|3|guard|buff k=boltw v.35 dur22 look=bolt|shimo/檣の上の剣|武器に雷を宿す。檣の上に結ばれた剣は、誰の物か分かるまで誰も下ろさない。
+hinokagura|火の神楽|2|3|raise|orbit n5 dur12 d.4 r1.7 v3.2 st=ember:4 look=ember|kuro/炉祭りの面|五つの火がめぐる。炉祭りの面は、裏に着けた者の汗で毎年黒くなる。
+hifuda|火札|1|2|toss|bolt n1 v17 d.8 ex1.3 st=ember:12 look=ember|kuro/火除けの札所|燃える札を投げる。火除けの札は、燃えることで役目を果たす。
+rohiraki|炉開き|4|6|breath|beam l8 w1.8 dur1.9 d.2 cone1 st=ember:6 look=ember|kuro/大炉の祝詞|大炉の口を開くように焼く。祝詞は、火を呼ぶためでなく、火に帰ってもらうための物だ。
+sumi_no_michi|炭の道|3|4|dash|dash d6 t.45 trail1 st=ember:14 look=ember|kuro/火渡りの庭|走った跡を燃やす。火渡りの庭では、速い者より、数を数えない者が火傷をしない。
+haibukuro|灰袋|1|2|toss|bolt n1 v13 g7 d.2 ex3 blind1 look=ash|kuro/灰配りの列|灰で目を塞ぐ。灰配りは、遺灰と竈の灰を同じ袋に詰めて平気だった。
+yakigote|焼き鏝の詞|2|3|point|mark dl4 d1.4 ex2 st=ember:20 look=ember|kuro/焼き印の台|印を焼き付け、遅れて爆ぜさせる。焼き印は、四つ数えるまで痛まない。
+nemurigane|眠り鐘|3|4|sing|sleep r5 dur6 look=bell|ashi/沼の宿坊|弱い敵を眠らせる。宿坊の朝の鐘は、起こすためでなく、起きなくてよいと告げる鐘だ。
+kowaigane|怖い鐘|2|3|sing|fear r6 dur5 look=bell|ashi/子捨ての辻|聞いた者を逃がす。辻の鐘の音を真似る鳥がいて、子はそれを聞いて泣きやむ。
+yobigane|呼び鐘|2|3|sing|pull r12 f7 d.2 look=bell|oto/食堂の鐘|遠くの敵を呼び寄せる。食堂の鐘が鳴ると、死んだ者の席にも皿が並んだ。
+kane_no_wa|鐘の輪|3|5|stab|field r3.4 dur10 heal.02 def.2 look=bell|oto/円形の礼拝堂|輪の中で傷が塞がり、守りも固くなる。礼拝堂の床の円は、入る時だけ小さく見える。
+harai|祓い|1|1|sing|cleanse 1;push r3 f4 d.2 look=bell|shima/門口の塩|身の異常を払い、近い敵を押す。門口の塩を踏まずに入る客は、招いた者ではない。
+shizume|鎮めの歌|2|3|sing|field r4 dur8 atkdown.3 look=bell|sake/荒れる海への供物|範囲の敵の威力を下げる。荒れる海へは、一番静かな子を歌わせた。
+hametsu|破滅の数え歌|4|6|raise|mark dl6 d3.2 ex4 ps4 look=ash|oto/封じられた童歌|六つ数えて、大きく砕く。童歌の七番は歌詞が消され、節だけが残る。
+juji|十字鐘|3|4|sing|pillar n4 line1 gap.05 step1.3 r1 d.6 cross1 look=gold|oto/四つ辻の祭壇|四方へ光の柱を伸ばす。四つ辻に埋めた者は、どちらから来たか思い出せない。
+hashirahikari|光の柱|2|4|raise|pillar n1 r1.8 at=aim dl.5 d1.7 look=gold|oto/天窓の下|天窓の光を落とす。一日に一刻だけ陽の当たる椅子を、王都の聖職者は金で売り買いした。
+tenjin|天の目盛り|4|7|raise|beam l20 w1 dur1.8 d.24 sweep.7 look=gold|oto/天文の大梁|梁の影のように光を振る。大梁の目盛りは、世界の終わる日で止まる。
+hikari_ami|光の網|2|3|toss|bolt n1 v16 d.3 ex2.4 root2 look=gold|oto/玻璃職人の床|光で縫い止める。玻璃職人は、割れた色硝子で遺影を作った。
+senkoku|宣告|2|3|point|curse r1.5 v.4 dur14 at=aim look=bell|oto/裁きの写本|一体の守りを大きく崩す。写本の判決は、被告の名を書く前から決まっている。
+chigiri|契りの鐘|2|3|sing|buff k=share v.5 dur25 look=bell|shio/婚礼の塩柱|呼んだ霊と傷を分け合う。塩の民の夫婦は、死んでも同じ柱に固められた。
+kyomei|共鳴|3|4|guard|buff k=resonate v.6 dur16 look=bell|oto/調律師の耳骨|鐘詠を続けて唱えるほど強くする。調律師は、二つの鐘の間に立って初めて黙る。
+genjutsu|幻の鐘|3|4|sing|decoy dur8 n3 look=bell|ashi/霧の渡し場|三つの偽の音で敵を散らす。霧の渡し場では、三度呼ばれるまで答えない。
+hitonokoe|人の声|1|1|point|lure r14 dur6|ashi/空の舟|離れた所で声を立て、敵の気を逸らす。空の舟から聞こえるのは、自分を呼ぶ声と決まっている。
+hone_no_ne|骨の音|2|3|raise|summon k=bones n2 dur16|sake/鳴る骨塚|骨を二体、しばらく立たせる。骨塚に耳を当てると、組み合わせを間違えたと文句を言う。
+senzo|先祖の列|4|7|raise|summon k=elders n4 dur12|shio/立ったまま祈る像|四人の先祖が並んで斬り、塩へ戻る。先祖は必ず歳の順に出て、若い者ほど強い。
+ooinaru_te|大いなる手|3|5|raise|burst r2.8 at=aim dl.8 d1.7 ps3.5 push3 look=gold|oto/巨像の折れた手首|見えない掌で押し潰す。巨像の掌には、線香の灰が今も積もる。
+yurushi|赦し|4|6|pray|buff k=revive v.35 dur40 look=gold|oto/赦免状の束|四十秒のあいだ、一度だけ死から戻る。赦免状には日付の欄だけがなく、いつの罪にも効く。
+kurui_gane|狂い鐘|3|4|sing|charmall r5 dur6 look=bell|oto/割れ鐘の間|近い敵どうしを争わせる。割れ鐘の間を掃除する者は、二人組では入らない。
+toki_no_kane|時の鐘|4|6|sing|slowall r12 v.75 dur3 look=bell|oto/止まった大時計|三秒だけ周りをほとんど止める。大時計の中には、止まった日の埃がそのまま浮いている。
+kaze_no_uta|風の歌|1|2|sing|buff k=speed v.16 dur20 look=wind|shimo/帆を畳む歌|足を軽くする。帆を畳む歌は、畳み終えた船が無いので、まだ終わっていない。
+kaze_no_ha|風の刃|1|2|point|bolt n2 sp.5 v27 d.5 pierce1 look=wind|shimo/見張り台の切り傷|見えない風が両脇を裂く。見張りの頬の傷は、風向きを忘れないために付けた。
+tsumuji|旋風|3|4|raise|field r2.4 dur5 tick.35 d.22 lift1 move3 at=aim look=wind|kuro/砂丘の柱|歩く風の柱を放つ。砂丘の柱が通った後には、まっすぐ立った靴が残る。
+yamabiko|山彦|2|3|point|echo n4 gap.4 d.45 at=aim look=bell|shimo/返事の遅い谷|同じ所を四度打つ。谷の返事は年ごとに遅れ、いまは去年の声が返る。
+chinkon|鎮魂|3|4|sing|burst r4 d.8 undead1 look=bell|shima/忘れ村の墓地|近くを打つ。死んだ者ほど深く効く。忘れ村の墓碑は、村の方が先に忘れたので名が無い。
+hakamori|墓守の詞|2|3|stab|trap n4 r1.4 d.7 dur30 look=bell|shima/墓地の番小屋|四つの小さな鐘を伏せる。墓守は、入る者ではなく、出る者の数を数えた。
+rei_no_fue|霊の笛|2|2|sing|buff k=spiritup v.4 dur25|ashi/笛塚|呼んだ霊を強くする。笛塚には、吹かれなくなった笛が息を溜めている。
+kaneyose|鐘寄せ|1|0|pray|beats v2;cost hp.05|oto/拍を取る石段|命を少し渡して拍を二つ得る。石段の窪みは、待たされた者の踵の跡だ。
+ginnokane|銀の鐘|2|3|guard|buff k=boltward v1 dur14 look=bell|oto/銀細工の工房|術と矢を一定の間はね返す。銀細工師は、鳴らない鐘を一つ作るのに一生をかけた。
+nagai_kane|長い鐘|3|4|sing|buff k=linger v.6 dur24|oto/余韻だけが残る廊下|続く効き目を長くする。廊下の余韻は、撞いた者が死んだ後も止んでいない。
+kagami_kane|写し鐘|4|5|guard|twin dur14 d.5 look=bell|oto/鏡の回廊|影が同じ太刀を振る。回廊の端に着くのは、いつも影の方が先だ。
+kane_no_yaiba|鐘の刃|3|4|raise|orbit n3 dur9 d.7 r2.4 v2.2 look=gold|oto/祭具の剣三振り|三本の光の剣がめぐる。三振りの剣には、右、左、それから遅れて、という名が付く。
+hikari_no_yari|光の槍|4|5|point|bolt n1 v40 d2.1 r.5 pierce1 look=gold|oto/尖塔の避雷針|長い光の槍を投げる。避雷針の先は、雷ではなく誰かの指の跡で溶けている。
+hoshikuzu|星屑|3|5|raise|bolt n14 from=sky sc4.5 at=aim gap.06 v24 d.26 look=gold|shimo/星見の帳面|星を細かく降らせる。帳面の星は、減った数だけ余白に墨の点が打たれている。
+ooyuki_kane|雪鐘|2|3|sing|ring r6 v5 d.5 st=frost:18 look=frost|shimo/凍った鐘楼|冷えた音で周りを凍えさせる。凍った鐘は、春に一冬ぶんをまとめて鳴らす。
+kooru_inori|凍る祈り|3|4|pray|field r3.6 dur8 st=frost:6 slow.35 def.25 look=frost|shimo/霜の祭壇|祈りの息を霜の輪に変えて身を守る。祭壇の供物は、供えた手ごと凍っている。
+kagaribi|篝火|1|1|raise|light dur90;heal v.05 over3|shima/岬の篝台|暖かい灯を連れる。篝の番は、船が帰っても帰らなくても、朝には火を消した。
+asa_no_kane|朝の鐘|4|6|sing|ring r10 v12 d.9 ps2 look=gold;heal v.18 over1;cleanse 1|oto/夜の終わりを告げる塔|広く打ち、自分を整える。王都で最後に朝の鐘が鳴った日から、日は低いままだ。
+yoru_no_kane|夜の鐘|4|6|sing|field r7 dur9 veil1 atkdown.35 look=ink|oto/閉め切った鐘楼|夜を降ろして敵の目と力を奪う。閉め切った鐘楼の窓は、外から打ち付けてある。
+warabe|童の声|2|2|sing|buff k=luck v.4 dur60|ashi/手鞠の沈む池|六十秒、倒した敵の残響を増やす。池の手鞠は、数え歌の続きが聞こえると浮いてくる。
+tsuina|追儺|3|4|raise|bolt n8 sp3.14 v14 d.5 st=ember:6 look=ember|kuro/鬼面の蔵|八方へ火の豆を撒く。追儺の夜、鬼の役は翌朝まで面を外してはならない。
+kiyome_no_hi|清めの火|2|3|guard|buff k=ember v14 dur24|kuro/穢れ物の竈|武器に火を宿す。穢れ物の竈の灰は、町で一番白い。
+netsu_no_koromo|熱の衣|3|4|guard|buff k=aura_ember v8 dur16|kuro/炉番の祭衣|近い敵を焼く熱をまとう。祭衣は濡らして着るので、着た者の周りだけ霧が立つ。
+seijaku|静寂|3|3|sing|silence r8 dur8|oto/舌を抜かれた鐘|術や遠くの攻撃を使えなくする。舌を抜かれた鐘は、代わりに周りの音を食べる。
+inochi_no_o|命の緒|2|3|point|tether r9 dur8 d.1 leech.6 look=gold|shima/へその緒の箱|敵と緒でつながり、命を手繰る。浜の家では、へその緒と舫い綱を同じ箱にしまう。
+hansei|半生の鐘|4|6|pray|buff k=halve v.5 dur12 look=bell|oto/半分だけ鋳た鐘|十二秒、受ける傷も与える傷も半分にし、傷は塞がり続ける。半分だけ鋳た鐘は、残り半分の音を空が鳴らす。
+nanatsu|七つ鐘|4|8|sing|ring r3 v10 d.45 look=bell;@.35 ring r3.8 v10 d.45 look=bell;@.7 ring r4.6 v10 d.5 look=bell;@1.05 ring r5.4 v10 d.55 look=bell;@1.4 ring r6.2 v11 d.6 look=bell;@1.75 ring r7 v11 d.7 look=bell;@2.1 ring r9 v12 d1.4 ps3 look=gold|oto/大鐘楼の頂|七つを撞き切る。途中で打たれれば、そこで絶える。六つで絶えた撞き手の名は、今も頂に刻まれている。
+warau_kane|笑う鐘|2|2|sing|buff k=stamregen v.7 dur16|oto/道化の墓|息の戻りを早める。道化の墓の鐘は、参列者が笑うまで鳴り止まなかった。
+nishi_no_kane|西の鐘|1|2|point|mark dl1.4 d1.1 ex1.4 look=bell|shima/西の崖の小鐘|印を付け、少し遅れて鳴らす。西の小鐘は、日が沈む前に必ず一度だけ自分で鳴った。
+kaneguruma|鐘車|3|4|toss|bolt n1 v9 d.55 r.9 pierce1 tick.3 life3 bounce3 look=gold|oto/山車蔵|転がる鐘が敵を轢く。山車蔵の鐘車は、曳き手がいなくなった年から坂の下で見つかる。
+tomurai_no_retsu|葬列|4|7|raise|wave w3 v4 l16 d.5 n6 gap.4 ps1.2 look=bell|oto/葬列の石畳|六つの足音が前を踏み歩く。葬列とすれ違ったら、親指を握り、振り返らない。
+mukae_no_te|迎えの手|3|4|point|exec r2 at=aim v.28 dl.5 look=gold|shima/迎え火の岬|命の少ない敵を連れて行く。岬で手を振る影に、手を振り返してはならない。
+kagome|籠目|3|4|stab|trap n6 r1.2 d.55 dur24 ring1 root1 look=rope|ashi/竹籠の結界|自分を囲んで六つの罠を結ぶ。籠目の中の子は、後ろに立つ者の名を当てるまで出られない。
+sora_no_mado|空の窓|4|6|raise|field r4 dur8 regenst.5 mana2 beat1 look=gold|oto/崩れた丸屋根|光の落ちる所で息と潮気が戻る。丸屋根が崩れた日、初めて空を見た修道士は謝り続けた。
+owari_no_uta|終わりの歌|4|9|raise|ring r14 v6 d2.4 ps5 look=gold;cost hp.4|oto/歌詞の無い楽譜|命の四割を渡し、見える限りを打つ。楽譜の最後は休符で、そこから先が一番長い。
+mizu_no_kane|水中の鐘|3|4|sing|ring r6 v5 d.6 push1 look=tide;tide dur12|sake/沈んだ礼拝堂|音を水に変え、しばらく周りを満ち潮とみなす。沈んだ礼拝堂の鐘は、魚が通るたびに小さく鳴る。
+akatsuki_no_kane|暁の数珠|2|3|raise|orbit n8 dur16 d.2 r1.4 v4 look=bell|shima/漂着の祠|八つの小さな鐘が身を守って回る。数珠の玉は百八で、祠に残っていたのは百七だった。
+hibiku_ashi|響く足|1|2|dash|dash d4 t.22 inv1;@.22 ring r3 v12 d.6 ps1.4 look=bell|oto/回廊の番兵|滑り込んで音を踏み鳴らす。回廊の番兵は、足音の数で侵入者の身分を言い当てた。

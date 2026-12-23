@@ -1,0 +1,423 @@
+{
+ "note": "音の出来事の表。鳴らし方の実体は game/js/audio.js、触覚の波形は game/js/haptics.js。素材の番号は game/assets/audio/index.json",
+ "events": [
+  {
+   "name": "空振り",
+   "call": "A.swing（frame が自動）",
+   "files": "swing/<武器種>",
+   "haptic": null,
+   "rule": "武器種10。重いほど低く長い"
+  },
+  {
+   "name": "軽い一撃",
+   "call": "A.hit(.85,{p,mat,w})",
+   "files": "impact/<素材>_<武器種>",
+   "haptic": "hit",
+   "rule": "最大の4割まで10ms以内"
+  },
+  {
+   "name": "三段目",
+   "call": "A.hit(.85,{n:3,…})",
+   "files": "同上",
+   "haptic": "hit3",
+   "rule": ""
+  },
+  {
+   "name": "溜め斬り",
+   "call": "A.hit(1.15,…)",
+   "files": "同上＋低い肉",
+   "haptic": "heavy",
+   "rule": ""
+  },
+  {
+   "name": "溜めが満ちた",
+   "call": "A.charged()",
+   "files": "foley/taut",
+   "haptic": "charged",
+   "rule": "張った弦"
+  },
+  {
+   "name": "弾かれた",
+   "call": "A.clang(.4,{p})",
+   "files": "guard/deflect",
+   "haptic": "clang",
+   "rule": ""
+  },
+  {
+   "name": "盾で受ける",
+   "call": "A.guard(p,木か,重いか)",
+   "files": "guard/metal・wood＋foley/plate_big",
+   "haptic": "guard",
+   "rule": "鈍い。鋭さを使わない"
+  },
+  {
+   "name": "弾き",
+   "call": "A.parry(p)",
+   "files": "guard/parry",
+   "haptic": "parry",
+   "rule": "環境と音楽を-11dB。刃の当たり＋D と A の小さな鐘"
+  },
+  {
+   "name": "体勢を崩す",
+   "call": "A.guardBreak(p) / A.clang(1.2)",
+   "files": "guard/break",
+   "haptic": "guardbreak",
+   "rule": ""
+  },
+  {
+   "name": "致命",
+   "call": "A.crit(p,.08)",
+   "files": "impact/crit・crit_out",
+   "haptic": "crit",
+   "rule": "0.08秒の無音のあと"
+  },
+  {
+   "name": "倒した",
+   "call": "A.kill(p,主か)",
+   "files": "water/emerge",
+   "haptic": "kill / bosskill",
+   "rule": "主なら曲が切れ、2.6秒は海だけ"
+  },
+  {
+   "name": "ぎりぎりの回避",
+   "call": "A.nearMiss()",
+   "files": "world/arrow_by を低く",
+   "haptic": "nearmiss",
+   "rule": "環境-6dBを300ms"
+  },
+  {
+   "name": "前転",
+   "call": "A.roll()",
+   "files": "foley/cloth_big→plate_big→step/scuff",
+   "haptic": "dodge",
+   "rule": "触覚は着地"
+  },
+  {
+   "name": "被弾",
+   "call": "A.hurt({big})",
+   "files": "impact/*＋breath/hurt",
+   "haptic": "hurt / down",
+   "rule": "重いと耳鳴り0.6秒"
+  },
+  {
+   "name": "死",
+   "call": "A.die()",
+   "files": "breath/die→曲 death",
+   "haptic": "death",
+   "rule": "高い音から消える"
+  },
+  {
+   "name": "叩きつけ",
+   "call": "A.slam(v,{p})",
+   "files": "impact/suck（0.30秒前から自動）→impact/slam",
+   "haptic": "slam",
+   "rule": ""
+  },
+  {
+   "name": "飲む",
+   "call": "A.drink()",
+   "files": "world/drink→breath/out_soft",
+   "haptic": "drink",
+   "rule": ""
+  },
+  {
+   "name": "杯が空",
+   "call": "A.empty()",
+   "files": "foley/leather・water/drip",
+   "haptic": "deny",
+   "rule": ""
+  },
+  {
+   "name": "持久が尽きた",
+   "call": "A.deny()",
+   "files": "breath/spent",
+   "haptic": "deny",
+   "rule": ""
+  },
+  {
+   "name": "拾う",
+   "call": "A.pickup()",
+   "files": "world/pickup",
+   "haptic": "pickup",
+   "rule": ""
+  },
+  {
+   "name": "鐘を打つ",
+   "call": "A.bell(1,{bell})",
+   "files": "計算の鐘（一つずつ別の声）",
+   "haptic": "bell",
+   "rule": "近隣の鐘4つまでが音速の遅れで応える"
+  },
+  {
+   "name": "鐘の長押し",
+   "call": "A.bellHold(0..1)、離したら -1",
+   "files": "計算の唸り",
+   "haptic": "bell_hold",
+   "rule": ""
+  },
+  {
+   "name": "潮が動く",
+   "call": "自動",
+   "files": "amb/tide_rise・tide_fall（24秒）＋下地 flow",
+   "haptic": "tide",
+   "rule": "水面の速さで量が決まる"
+  },
+  {
+   "name": "扉",
+   "call": "A.gate(p,鉄か)",
+   "files": "world/gate_stone・gate_iron",
+   "haptic": "gate",
+   "rule": ""
+  },
+  {
+   "name": "矢",
+   "call": "A.arrow / arrowBy / arrowHit",
+   "files": "world/bow_loose・arrow_by・arrow_hit",
+   "haptic": null,
+   "rule": ""
+  }
+ ],
+ "surfaces": [
+  "stone",
+  "sand",
+  "salt",
+  "mud",
+  "gravel",
+  "wood",
+  "snow",
+  "grass",
+  "iron"
+ ],
+ "overlays": [
+  "wet",
+  "wade",
+  "land",
+  "scuff"
+ ],
+ "weapons": [
+  "dagger",
+  "straight",
+  "curved",
+  "great",
+  "colossal",
+  "axe",
+  "hammer",
+  "spear",
+  "anchor",
+  "whip"
+ ],
+ "materials": [
+  "flesh",
+  "metal",
+  "stone",
+  "wood"
+ ],
+ "tells": {
+  "s_chop": {
+   "hit": 0.8,
+   "start": 0,
+   "lead": 0.8
+  },
+  "s_wide": {
+   "hit": 0.8,
+   "start": 0,
+   "lead": 0.8
+  },
+  "s_thrust": {
+   "hit": 0.77,
+   "start": 0,
+   "lead": 0.77
+  },
+  "b_sweep": {
+   "hit": 1,
+   "start": 0,
+   "lead": 1
+  },
+  "b_back": {
+   "hit": 0.58,
+   "start": 0,
+   "lead": 0.58
+  },
+  "b_slam": {
+   "hit": 1.17,
+   "start": 0.12,
+   "lead": 1.05
+  },
+  "b_thrust": {
+   "hit": 0.95,
+   "start": 0,
+   "lead": 0.95
+  },
+  "b_leap": {
+   "hit": 1.24,
+   "start": 0.19,
+   "lead": 1.05
+  },
+  "b_wave": {
+   "hit": 1.5,
+   "start": 0.45,
+   "lead": 1.05
+  },
+  "k_slash": {
+   "hit": 0.81,
+   "start": 0.01,
+   "lead": 0.8
+  },
+  "k_thrust": {
+   "hit": 0.8,
+   "start": 0,
+   "lead": 0.8
+  },
+  "k_over": {
+   "hit": 1,
+   "start": 0.2,
+   "lead": 0.8
+  },
+  "k_bash": {
+   "hit": 0.8,
+   "start": 0,
+   "lead": 0.8
+  },
+  "k_follow": {
+   "hit": 0.6,
+   "start": 0,
+   "lead": 0.6
+  },
+  "a_shot": {
+   "hit": 1.25,
+   "start": 0.45,
+   "lead": 0.8
+  },
+  "a_fan": {
+   "hit": 1.45,
+   "start": 0.65,
+   "lead": 0.8
+  },
+  "a_stab": {
+   "hit": 0.8,
+   "start": 0,
+   "lead": 0.8
+  },
+  "m_pool": {
+   "hit": 1,
+   "start": 0.2,
+   "lead": 0.8
+  },
+  "m_wave": {
+   "hit": 1.06,
+   "start": 0.26,
+   "lead": 0.8
+  },
+  "m_ring": {
+   "hit": 1,
+   "start": 0.2,
+   "lead": 0.8
+  },
+  "m_staff": {
+   "hit": 0.86,
+   "start": 0.06,
+   "lead": 0.8
+  },
+  "d_rise": {
+   "hit": 0.68,
+   "start": 0,
+   "lead": 0.68
+  },
+  "d_rake": {
+   "hit": 0.81,
+   "start": 0.01,
+   "lead": 0.8
+  },
+  "d_lunge": {
+   "hit": 0.92,
+   "start": 0.12,
+   "lead": 0.8
+  },
+  "g_slam": {
+   "hit": 1.24,
+   "start": 0.19,
+   "lead": 1.05
+  },
+  "g_sweep": {
+   "hit": 1.16,
+   "start": 0.11,
+   "lead": 1.05
+  },
+  "g_stomp": {
+   "hit": 1.01,
+   "start": 0,
+   "lead": 1.01
+  },
+  "g_back": {
+   "hit": 1,
+   "start": 0,
+   "lead": 1
+  },
+  "g_throw": {
+   "hit": 1.41,
+   "start": 0.36,
+   "lead": 1.05
+  },
+  "bs_sweep": {
+   "hit": 1.08,
+   "start": 0.03,
+   "lead": 1.05
+  },
+  "bs_back": {
+   "hit": 0.7,
+   "start": 0,
+   "lead": 0.7
+  },
+  "bs_thrust": {
+   "hit": 1.06,
+   "start": 0.01,
+   "lead": 1.05
+  },
+  "bs_twin": {
+   "hit": 1.02,
+   "start": 0,
+   "lead": 1.02
+  },
+  "bs_slam": {
+   "hit": 1.3,
+   "start": 0.25,
+   "lead": 1.05
+  },
+  "bs_stomp": {
+   "hit": 1.03,
+   "start": 0,
+   "lead": 1.03
+  },
+  "bs_spikes": {
+   "hit": 1.12,
+   "start": 0.07,
+   "lead": 1.05
+  },
+  "bs_beam": {
+   "hit": 1.4,
+   "start": 0.35,
+   "lead": 1.05
+  },
+  "bs_judge": {
+   "hit": 1.2,
+   "start": 0.15,
+   "lead": 1.05
+  },
+  "bs_leap": {
+   "hit": 1.42,
+   "start": 0.37,
+   "lead": 1.05
+  },
+  "bs_tide": {
+   "hit": 1.52,
+   "start": 0.47,
+   "lead": 1.05
+  }
+ },
+ "limits": {
+  "voices": 30,
+  "sfx_decoded_mb": 12,
+  "budget_mb": 40,
+  "onset_ms": 10
+ }
+}

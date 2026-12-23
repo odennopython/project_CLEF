@@ -3,6 +3,7 @@
 import os, json, numpy as np
 from scipy.signal import oaconvolve, sosfilt, butter, sosfiltfilt
 from scipy.ndimage import uniform_filter1d
+import scipy.fft as sfft
 from rooms import ir
 W = os.environ.get('SND_WORK', '/tmp/claude-0/s/678062605581/scratchpad/sound'); SR = 48000
 BANK = json.load(open(W + '/bank.json')) if os.path.exists(W + '/bank.json') else {}
@@ -67,7 +68,7 @@ class Mix:
         out = np.zeros((s.T, 2), np.float32); send = np.zeros((s.T, 2), np.float32)
         for k, x in s.bus.items():
             pan, dist = SEAT.get(k, (0, .6)); g = s.gain.get(k, 1.); x = x * g
-            if dist > .3: x = sosfilt(butter(1, 15000 - 9500 * dist, fs=SR, output='sos'), x, axis=0).astype(np.float32)
+            if dist > .3: x = sosfilt(butter(1, 17500 - 9500 * dist, fs=SR, output='sos'), x, axis=0).astype(np.float32)
             er = ir(s.room, round(pan, 1), 3, False, True); m = oaconvolve(x, er * (.35 + .5 * dist), axes=0)[:s.T].astype(np.float32); d = 1 - .45 * dist * min(1, s.wet * 1.4); out += x * d + m * s.wet; send += (x + m) * (.35 + .75 * dist) * (sends or {}).get(k, 1.)
         send = sosfilt(butter(2, 95, 'high', fs=SR, output='sos'), send, axis=0).astype(np.float32); T = ir(s.room, 0., 7, True, False)
         for c in range(2): out[:, c] += s.wet * oaconvolve(send[:, c], T[:, c])[:s.T].astype(np.float32)
@@ -96,9 +97,9 @@ def _pulse(ph, f):  # 声門の流れの微分に近い波（倍音を約-9dB/oc
         for K in (6, 10, 16, 24, 36, 56, 90):
             x = np.arange(n) / n * 2 * np.pi; _tab[K] = sum(np.sin(k * x + .35 * k ** .5) * k ** -1.35 for k in range(1, K + 1)).astype(np.float32)
     K = max([k for k in _tab if k * f < 11000] or [6]); i = (ph % 1) * n; j = i.astype(np.int32); fr = (i - j).astype(np.float32); T = _tab[K]; return T[j] * (1 - fr) + T[(j + 1) % n] * fr
-def voice(rng, line, sec, sex='F', n=6, vowel='a', tail=1.2, vib=(5.4, 28), breath=.05, port=.09, scatter=.05):
+def voice(rng, line, sec, sex='F', n=6, vowel='a', tail=1.2, vib=(5.4, 34), breath=.05, port=.09, scatter=.05):
     """line=[(t,dur,midi,vel[,母音])]。1本の旋律を n 人で歌う。戻り (len,2)。休みを跨がない限り声は切れずに滑る"""
-    L = int((sec + tail) * SR); D = 32; m = L // D + 1; tt = np.arange(m) * D / SR; out = {}; brd = {}
+    SV = SR // 2; L = sfft.next_fast_len(int((sec + tail) * SV) + 1, real=True); L = L if L % 2 == 0 else 2 * sfft.next_fast_len(L // 2 + 1, real=True); D = 32; m = L // D + 1; tt = np.arange(m) * D / SV; out = {}  # 24kHz で歌わせ、最後に 48kHz へ戻す（母音の共鳴は 5kHz 以下）
     line = [(*x, vowel) if len(x) == 4 else x for x in line]; pans = np.linspace(-.7, .7, n) + rng.normal(0, .06, n) if n > 1 else [0.]
     for v in range(n):
         off = rng.normal(0, scatter) if n > 1 else 0; det = rng.normal(0, 7) if n > 1 else 0; p = np.full(m, float(line[0][2])); a = np.zeros(m); vow = {}; prev = -9; va = np.zeros(m)
@@ -110,19 +111,17 @@ def voice(rng, line, sec, sex='F', n=6, vowel='a', tail=1.2, vib=(5.4, 28), brea
             for o, z in vow.items():
                 if o != vw: z[i0:r1] = 0
             va[i0:r1] = np.minimum(1, np.maximum(0, (tt[i0:r1] - t - .35) / .5)); prev = t + d
-        k = 9; a = uniform_filter1d(a, 45); jit = uniform_filter1d(rng.standard_normal(m), 60) * 60 ** .5 * 4 + uniform_filter1d(rng.standard_normal(m), 900) * 900 ** .5 * 5
-        f = 440 * 2 ** ((p - 69 + (det + jit + vib[1] * va * np.sin(2 * np.pi * (vib[0] + rng.normal(0, .35)) * tt + rng.uniform(0, 6.3))) / 100) / 12); a = a * (1 + .05 * uniform_filter1d(rng.standard_normal(m), 120) * 120 ** .5)
-        x = np.arange(L) / D; ff = np.interp(x, np.arange(m), f); ph = np.cumsum(ff) / SR + rng.uniform(); y = _pulse(ph, float(np.median(f))) * np.interp(x, np.arange(m), a); nz = rng.standard_normal(L).astype(np.float32) * np.interp(x, np.arange(m), a) * (.6 + .4 * (ph % 1 < .5))
+        k = 9; a = uniform_filter1d(a, 23); jit = uniform_filter1d(rng.standard_normal(m), 30) * 30 ** .5 * 4 + uniform_filter1d(rng.standard_normal(m), 450) * 450 ** .5 * 5
+        f = 440 * 2 ** ((p - 69 + (det + jit + vib[1] * va * np.sin(2 * np.pi * (vib[0] + rng.normal(0, .35)) * tt + rng.uniform(0, 6.3))) / 100) / 12); a = a * (1 + .05 * uniform_filter1d(rng.standard_normal(m), 60) * 60 ** .5)
+        x = np.arange(L) / D; ff = np.interp(x, np.arange(m), f); ph = np.cumsum(ff) / SV + rng.uniform(); y = _pulse(ph, float(np.median(f))) * np.interp(x, np.arange(m), a); nz = np.diff(rng.standard_normal(L + 1, np.float32)) * .55 * np.interp(x, np.arange(m), a) * (.6 + .4 * (ph % 1 < .5))
         ang = (pans[v] + 1) * np.pi / 4; P = np.array([np.cos(ang), np.sin(ang)], np.float32); gsh = int(v % 3)
         for vw, w in vow.items():
-            w = uniform_filter1d(w, 100); ww = np.interp(x, np.arange(m), w).astype(np.float32); key = (vw, gsh); o = out.setdefault(key, np.zeros((L, 2), np.float32)); o += (y * ww)[:, None] * P; brd.setdefault(key, np.zeros((L, 2), np.float32)); brd[key] += (nz * ww)[:, None] * P
-    F = np.fft.rfftfreq(L, 1 / SR); res = np.zeros((L, 2), np.float32)
-    for (vw, gsh), o in out.items():
-        sp = FORM[vw + sex]; kk = (.96, 1., 1.045)[gsh]
-        for c in range(2): res[:, c] += np.fft.irfft(np.fft.rfft(o[:, c]) * formant(F, sp, k=kk) + breath * np.fft.rfft(brd[(vw, gsh)][:, c]) * formant(F, sp, True, kk), L).astype(np.float32)
-    return res / (n ** .5) * .5
+            w = uniform_filter1d(w, 50); ww = np.interp(x, np.arange(m), w).astype(np.float32); key = (vw, gsh); o = out.setdefault(key, np.zeros((L, 2), np.float32)); o += ((y + breath * 1.6 * nz) * ww)[:, None].astype(np.float32) * P
+    F = np.fft.rfftfreq(L, 1 / SV); acc = np.zeros((L + 1, 2), np.complex64)
+    for (vw, gsh), o in out.items(): acc[:L // 2 + 1] += sfft.rfft(o, axis=0) * formant(F, FORM[vw + sex], k=(.96, 1., 1.045)[gsh]).astype(np.float32)[:, None]
+    return sfft.irfft(acc, 2 * L, axis=0).astype(np.float32) * 2 / (n ** .5) * .11
 # ---- 計算の鐘 ----
-BELL = [(.5, .55, 1.6), (1, .75, 1.), (1.19, .6, .82), (1.5, .28, .6), (2, 1., .55), (2.52, .3, .36), (2.66, .26, .33), (3.01, .4, .28), (4.03, .3, .19), (5.12, .2, .13), (6.3, .14, .09), (7.6, .1, .06), (9.1, .06, .045)]
+BELL = [(.5, .55, 1.6), (1, .75, 1.), (1.19, .6, .82), (1.5, .3, .6), (2, 1., .55), (2.52, .4, .4), (2.66, .36, .38), (3.01, .62, .34), (4.03, .56, .25), (5.12, .42, .18), (6.3, .34, .13), (7.6, .26, .1), (9.1, .18, .075), (10.9, .12, .055), (13.2, .08, .04)]
 def bell(rng, f, sec=9., hard=.5, t60=11., spread=.006, partials=BELL, strike=True, warp=0.):
     """f は打音（第2倍音の半分）。鋳むらで各部分音は二重になり、うなる。hard が高いほど上の部分音が鳴る"""
     n = int(sec * SR); t = np.arange(n) / SR; y = np.zeros((n, 2), np.float32)

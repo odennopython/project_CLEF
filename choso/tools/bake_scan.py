@@ -16,20 +16,17 @@ S={
  'slab_a':('namaqualand_boulder_05',None,1024,[2600,200],.14,.35,{}),
  'mossrock':('rock_moss_set_01',None,1024,[5400,600],.105,.55,{}),
  'greyrock':('rock_moss_set_02',None,1024,[5400,600],.12,.45,{}),
- 'pebbles':('namaqualand_stones_01',None,1024,[2200,300],.13,.35,{}),
  'cliff_a':('namaqualand_cliff_01',None,1024,[6000,500],.115,.45,{}),
  'cliff_b':('namaqualand_cliff_02',None,1024,[8000,700],.12,.35,{}),
  'face_a':('rock_face_01',None,1024,[5000,420],.125,.5,{}),
  'face_b':('rock_face_02',None,1024,[5000,420],.125,.5,{}),
  'trunk_a':('dead_tree_trunk',None,1024,[3200,260],.085,.6,{}),
  'trunk_b':('dead_tree_trunk_02',None,1024,[5200,420],.09,.6,{}),
- 'quiver':('dead_quiver_trunk',None,1024,[2200,200],.12,.35,{}),
  'fork_a':('dead_quiver_branch_01',None,512,[1100,110],.11,.4,{}),
  'fork_b':('dead_quiver_branch_02',None,512,[900,90],.11,.4,{}),
  'stump_a':('tree_stump_01',None,1024,[4200,340],.075,.6,{}),
  'stump_b':('tree_stump_02',None,1024,[4200,340],.075,.6,{}),
  'roots_a':('root_cluster_01',None,1024,[6000,460],.075,.5,{}),
- 'pineroots':('pine_roots',None,1024,[6000,460],.07,.5,{}),
  'drybranch':('dry_branches_medium_01',None,1024,[3000,420],.095,.45,{}),
  'firepit':('stone_fire_pit',None,1024,[3400,300],.085,.45,{}),
  'queen':('gothic_statue',None,1024,[9000,800],.16,.25,{'rough':(.62,.35)}),
@@ -43,9 +40,10 @@ S={
  'coast_b':('coastal_cliff_02',None,1024,[9000,900],.12,.4,{'res':'1k'}),
  'tree_a':('island_tree_01',None,1024,[10500,1300],.075,.5,{'res':'1k','tree':('leaves','branches',620,9)}),
  'tree_b':('island_tree_02',None,1024,[10500,1300],.075,.5,{'res':'1k','tree':('leaves','branches',620,9)}),
- 'tree_c':('tree_small_02',None,1024,[10500,1300],.085,.5,{'res':'1k','tree':('leaves','branches',600,10)}),
+ 'tree_c':('tree_small_02',None,1024,[13500,1900],.085,.5,{'res':'1k','tree':('leaves','branches',250,38)}),
  'shorerock_a':('coast_rocks_05',None,1024,[6000,500],.115,.4,{'res':'1k'}),
 }
+SMALL={'barrel','crate_a','crate_b','bucket','lambis','firepit','drybranch','fork_a','fork_b'}   # 小物は bake_kit.atlas() が1枚にまとめる。fork は形だけ使う
 def fetch(n,res):
     def g(u): return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'asset-fetch'}),timeout=280).read()
     d=f'{SRC}/{n}'; p0=f'{d}/{n}.gltf'
@@ -96,7 +94,7 @@ def bake(name):
     c=np.clip(R['d'],0,1); l=c@np.array([.3,.6,.1],np.float32); c=l[...,None]+(c-l[...,None])*sat; k=l>1e-4; c=np.maximum(c,1e-4); c*=mean/max(c[k].mean(),1e-4); av=c[k].mean(); c=av*(c/av)**.92; c=c/(1+np.maximum(c-.55,0)*.9)   # 白飛びを抑える
     ro=R['r'][...,0]; 
     if 'rough' in opt: a,b=opt['rough']; ro=a+(ro-ro.mean())*b/max(ro.std()*3,1e-3)
-    q=lambda a: (np.clip(a,0,1)*255+.5).astype(np.uint8); os.makedirs(TEX,exist_ok=True); Image.fromarray(q(c**(1/2.2))).save(f'{TEX}/scan_{name}_c.webp',quality=86,method=6); Image.fromarray(q(np.dstack([R['n'][...,0],R['n'][...,1],ro]))).save(f'{TEX}/scan_{name}_n.webp',quality=86,method=6)
+    q=lambda a: (np.clip(a,0,1)*255+.5).astype(np.uint8); os.makedirs(TEX,exist_ok=True); os.makedirs(CACHE+'/tex',exist_ok=True); D=TEX if name not in SMALL else CACHE+'/tex'; Image.fromarray(q(c**(1/2.2))).save(f'{D}/scan_{name}_c.webp',quality=86,method=6); Image.fromarray(q(np.dstack([R['n'][...,0],R['n'][...,1],ro]))).save(f'{D}/scan_{name}_n.webp',quality=86,method=6)
     out={}
     for i,t in enumerate(LODS):
         if i: dec(lo,t)

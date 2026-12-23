@@ -1,0 +1,88 @@
+#drawblade
+nishinosaki|西の岬|1|技|quick:.35|nukiuchi|shima/西の崖道の祠|blade:sab,L.98,w.036,c-.14,sec=wed guard:disc,w.036 grip:l.26,m=cloth pom:nut,r.017|岬の祠に、抜けないまま納められていた。錆を落とすと、鞘の方が先に崩れた。
+shiraho|白帆|2|技|full:.25|hitoha|shio/帆の形の塩柱|blade:sab,L1.02,w.034,c-.10,sec=wed,m=salt,t.008 guard:flat,w.04 grip:l.27,m=cloth|塩田の風車に張った帆が、三代で塩に置き換わった。柄巻きだけが、いまも布の手触りを残す。
+kawasemi|翡翠|3|技潮|splash:.45|suigin|ashi/淵の上に張り出した枝|blade:tan,L.86,w.038,c.16,sec=wed,m=glass guard:disc,w.034,m=brass grip:l.25,m=leather pom:drop,r.016|翡翠は水面を割らずに飛び込む。淵の主を獲った日だけ、鳥は村の子に獲物を分ける。
+seppuku|辞世|3|技鐘|blood:.5|chinomichi|oto/書院の畳の下|blade:sab,L.92,w.038,c-.12,sec=wed guard:cres,w.035,m=gold grip:l.24,m=cloth cloth:l.14,w.03,y-.02,x0|鞘の内に、短い詩が彫ってある。抜かなければ読めず、抜いた者は読む暇がなかった。
+sumi|消し炭|3|力技|ember:12|nokoribi|kuro/炭焼きの窯|blade:sab,L.96,w.046,c-.18,sec=wed,m=basalt,chip.2 guard:ring,w.045 grip:l.26,m=iron|鞘に炭を詰め、抜くときの擦れで火を起こす。炭焼きは一生のうち三度、髪を失う。
+kudaritsuki|下り月|4|技|crit:.5|shingetsu|shimo/星見の塔の床下|blade:sab,L1.04,w.03,c-.26,sec=dia guard:disc,w.04,m=brass grip:l.28,m=cloth pom:ball,r.016|星見の役は、月の欠ける晩だけ刀を帯びた。欠けた分だけ、誰かが船団から消えるからだ。
+nagamimi|海猫の啼き|2|技|run:.4|hayate|shima/海猫の集まる岩|blade:sab,L1.10,w.032,c-.20,sec=wed,m=iron,chip.25 guard:flat,w.045 grip:l.30,m=rope|鞘走りの音が海猫に似る。浜の子は、この声が三度続くと戸を閉めた。
+futaeba|二重刃|4|技|echo:.4|nishin|sake/鏡のような水溜まり|blade:sab,L.98,w.05,c-.14,slot.55,sec=wed guard:disc,w.042,m=bone grip:l.26,m=bone|鏡合わせの水面に抜いた影が、少し遅れて付いてくる。遅れが縮んでいる、と最後の持ち主は書いた。
+hibiki|鞘鳴り|3|鐘技|hush:1|otonashi|oto/楽師の墓|blade:tap,L1.0,w.044,c-.06,fork.55,fw.42,m=brass,sec=dia guard:rings,w.05,m=brass grip:l.26 pom:bell,r.018,m=brass|楽師が調律に使った音叉の刃。聞き分けられる者にだけ、鞘の中から次の相手の足音がする。
+oborozuki|朧抜き|5|技潮|drawwave:1|nukiuchi|sake/潮の動きが止まる刻|blade:sab,L1.14,w.042,c-.22,s2=.12,sec=ful guard:wing,w.035,m=gold grip:l.28,m=cloth pom:hook,r.018|抜いた瞬間を見た者はいない。見たと言った者には、海の匂いのする細い傷があった。
+#rapier
+amibari|網針|1|技|root:.8|amigata|shima/繕いかけの網|blade:ndl,L.90,w.020,s2=-.35,sec=sqr,m=bone,t.009 guard:rope grip:l.15,m=rope pom:ring,r.018|網を繕う針を剣の長さにした。目の数を数えながら突くと外さない、と漁師は子に教える。
+shiotooshi|塩通し|1|技|salt:9|shioburi|shio/塩俵の間|blade:spd,L.96,w.042,sec=dia,m=iron guard:disc,w.05 grip:l.15 pom:nut,r.018|俵に刺して塩の湿りを調べる差し。先の溝に付いた塩を舐め、値を決めた。
+rokujou|礼装の刺剣|2|技|dodge:1|sandanzuki|oto/舞踏の間|blade:tap,L1.04,w.024,sec=dia guard:cup,w.07,m=gold grip:l.15,m=cloth pom:drop,r.02,m=gold|王都の舞踏会は、曲の終わりに必ず一人が刺された。誰が選ばれるかを、客は踊り方で占った。
+sagi|鷺嘴|2|技|far:.35|tsurane|ashi/鷺の立つ浅瀬|blade:ndl,L1.10,w.018,c.06,sec=dia,m=bone guard:up,w.06 grip:l.16,m=leather|鷺は半日でも動かず、一度だけ突く。葦の子は、鷺より先に動いた方が負けの遊びをする。
+hachi|黒蜂|3|技|ember:6|sandanzuki|kuro/硝子の巣|blade:ndl,L.94,w.030,s2=.10,sec=dia,m=basalt,t.010 guard:claw,w.045 grip:l.15,m=iron|炉浜の蜂は砂を溶かして巣を作る。刺された者の血は、しばらく熱いままだという。
+harusaki|針魚|2|技潮|tideH:.25|mitsuba|sake/針の魚群|blade:ndl,L1.0,w.024,s2=.32,sec=sqr,m=glass,t.009 guard:shell,w.05,m=bone grip:l.15,m=bone|満ち潮で群れ、引き潮で一匹に戻る魚。群れの間は、どれが頭か魚自身も知らない。
+hyoushin|氷芯|3|技|frost:9|hyoumu|shimo/井戸の底|blade:fang,L1.0,w.058,sec=dia,m=ice,t.014 guard:nail,w.07 grip:l.15,m=cloth pom:spk,r.014|凍った井戸を穿つための芯。水が出るまでに三人の手が駄目になる深さがある。
+tokei|時計の針|4|技鐘|beat:.4|sunadokei|oto/止まった大時計|blade:arw,L1.02,w.05,sec=dia,m=brass rings:y.62,r.045,t.007,m=brass guard:rings,w.06,m=brass grip:l.15 pom:disc,r.024,m=brass|大時計の長針。止まった時刻は、王が最後に鐘を撞いた時刻より少しだけ早い。
+futamata|海老の触角|3|技|plus:1|tsuranuki|sake/甲殻の積もる洞|blade:ndl,L1.0,w.034,fork.35,fw.55,sec=dia,m=bone guard:cres,w.05,m=bone grip:l.15,m=bone|老いた海老の触角は二又に割れる。裂け目では、割れた数を長老の印とした。
+namida|涙骨|5|技潮鐘|pierce:1|hitoha|shio/泣き女の墓|blade:ndl,L1.12,w.022,wav.6,wn9,sec=dia,m=salt,t.010 guard:wing,w.045,m=gold grip:l.15,m=cloth pom:drop,r.022,m=salt|泣き女は一生に流した涙を壺に貯め、煮詰めて一本の骨にした。葬いを頼む客は、壺の重さで値を払う。
+#shield
+toita|戸板|1|力|cover:1|kaigara|shima/忘れ村の戸口|plate:w.26,h.40,k=door,bow.0,t.022,m=wood,rim=iron|村の戸は外からしか閉まらない作りだった。海が来る夜、最後に閉める役を籤で決めた。
+shiokago|塩籠の盾|1|力|salt:10|shiogama|shio/壊れた運び橇|plate:k=round,w.19,h.36,bow.17,m=rope,rim=wood rings:y.38,r.06,t.009,x.03,m=rope rings:y-.38,r.06,t.009,x.03,m=rope studs:y0=-.2,y1=.2,n9,r.10,l.03,m=salt,x.045,fz1.6|塩を運ぶ籠を裏返した。編み目を塩が埋めるほど固くなり、重くなり、持ち主は無口になる。
+kamenokou|亀の甲|2|力|thorn:.3|kaigara|ashi/亀の産卵場|plate:k=turt,w.26,h.32,bow.16,m=bone,rim=leather,t.02|葦の亀は歳の数だけ甲に苔の筋を持つ。盾にするのは、自分から岸で死んだ亀に限る。
+eiji|衛士の門盾|2|力|riposte:.4|kaeshinami|oto/外門の武具棚|plate:k=tower,w.23,h.52,bow.10,m=iron,rim=brass bands:y.0,r.05,h.05,m=brass|表に王都の門が打ち出してある。門の扉は、盾が古いほど大きく開いて描かれている。
+futa|炉蓋|3|力|ember:10|ennetsu|kuro/小さな炉の口|plate:k=round,w.27,h.27,bow.05,m=iron,rim=basalt,t.03 rings:y0,r.05,t.009,x.10,ax1|炉の口を塞ぐ鉄蓋。裏には、叩いて火の機嫌を聞いた拳の跡がある。
+kanejirushi|鐘の胴|3|力鐘|bellring:.5|warekane|oto/落ちた中鐘|plate:k=bell,w.27,h.40,bow.17,m=brass,rim=brass,t.018|鐘を縦に割った片割れ。受けるたびに鳴り、もう片割れがどこかで応える。
+ei|鱏の背|3|技|leech:4|kurozumi|sake/砂に埋もれた棘|plate:k=ray,w.34,h.50,bow.08,m=leather,rim=0,t.016 blade:ndl,L.36,w.02,y-.47,a180,x.075,m=bone,sec=dia|鱏は砂の中で目だけを出して待つ。海女は皮を剥ぐ前に、必ず目を閉じてやった。
+hansen|舳先盾|4|力|run:.5|fukitobi|shimo/氷に刺さった小舟|plate:k=hull,w.17,h.58,bow.20,m=wood,rim=iron,t.022 blade:fang,L.18,w.07,y.42,x.10,m=iron,t.012,sec=dia|伝令の小舟の舳先を切り取った。氷に突っ込む勇気は、舟の方にあったと伝令は言う。
+kagami|凪鏡|4|技潮|reflect:1|mizukagami|sake/底の静かな部屋|plate:k=round,w.235,h.235,bow.02,m=glass,rim=gold,t.012|海の底に、一度も波を知らない水がある。それを薄く剥いで張ったと、海女の歌は言う。
+hitsugi|棺の蓋|5|力鐘|grudge:.5|urameshi|oto/空の棺|plate:k=coffin,w.25,h.58,bow.07,m=wood,rim=gold,t.026 lump:skull,y.18,x.11,r.045,m=bone,tris170|王の棺には蓋が二枚あった。一枚は海へ、一枚は、王が戻ったときに閉めるため残された。
+#axe
+tomokiri|舫い斧|1|力|pull2:.5|hikishio|shima/浜の杭|shaft:y0=-.22,y1=.52,r.016 axe:r.17,h.16,y.46,dn.75,p2.6,m=iron|舟を繋いだ縄を断つ斧。断つ前に縄を手前へ一度引くのは、舟への礼儀だという。
+shiowari|塩割り斧|1|力|salt:12|nakigara|shio/割りかけの塩塊|shaft:y0=-.22,y1=.54,r.016,m=wood axe:r.15,h.12,y.48,m=salt,t.024,cv.05 ham:k=box,l.05,r.028,y.48,s-1,m=iron|塩の塊に線を引き、線の上だけを打つ。上手な者は、舐めずに三等の塩を見分けた。
+kamafune|舟大工の手斧|2|技力|quick:.3|kabekowashi|ashi/造りかけの舟|shaft:y0=-.24,y1=.46,r.015,bend.05 axe:r.20,h.10,y.42,dn.2,m=steel,drop-.05,cv.0|舟の腹を削る曲がり柄の手斧。葦の村では、棺と舟を同じ大工が同じ寸法で造った。
+kubikiri|獄吏の斧|2|力|crit:.5|kubikari|oto/地下牢の台|shaft:y0=-.2,y1=.52,r.017,m=iron axe:r.19,h.26,y.44,dn.6,p1.4,cv.3,m=steel pom:ring,r.024,y-.2|王都の獄吏は、罪人の名を聞かないことを誇りとした。柄の目盛りは、聞いてしまった数。
+yakiono|焼け斧|3|力|ember:10|nokoribi|kuro/竈番の椅子|shaft:y0=-.22,y1=.54,r.017,m=iron axe:r.18,h.20,y.46,m=basalt,t.022,cv.1,dn.5 studs:y0=.36,y1=.56,n6,r.02,l.03,m=ember|薪も人も同じ斧で割った時代がある。竈番は灰の色で、どちらだったかを知った。
+hiren|鰭斧|3|技潮|tideH:.28|hangetsu|sake/大魚の鰭骨|shaft:y0=-.2,y1=.54,r.015,m=bone ham:k=box,l.034,r.03,y.44,m=bone blade:fin,L.27,w.10,y.45,x.012,a84,c.18,m=glass,sec=wed,t.010 axe:r.05,h.06,y.44,s-1,m=bone|鰭の筋に沿って割れば、そのまま刃になる。一匹から左右二挺が取れ、必ず片方が軽い。
+hyouono|氷斧|3|力|frost:11|shimobashira|shimo/氷壁の途中|shaft:y0=-.24,y1=.54,r.015,m=iron blade:fang,L.24,w.04,y.50,a105,c.25,m=steel,sec=dia,t.010 axe:r.10,h.09,y.50,s-1,m=ice,t.02 pom:spk,r.014,y-.24|氷壁を登るための斧。壁の中ほどに残された物は、登りきった印か、落ちた印か分からない。
+soukama|双つ口|4|力技|plus:1|rengeki|kuro/双子の鍛冶場|shaft:y0=-.22,y1=.56,r.017 axe:r.16,h.20,y.48,cv.3,m=steel axe:r.16,h.20,y.48,cv.3,s-1,m=steel spikes:y.58,r.005,n1,l.08|双子の鍛冶が片刃ずつ打った。喧嘩別れの後も、二人は同じ朝に炉へ火を入れた。
+hansho|半鐘斧|3|力鐘|toll:12|kanenaki|oto/火の見櫓|shaft:y0=-.22,y1=.598,r.016 ham:k=bel,r.06,y.50,m=brass axe:r.17,h.15,y.46,dn.8,m=brass,x0=.05|火の見の半鐘に刃を付けた。火事より先に暴徒が来た年からの工夫だと、櫓番は語る。
+kujika|鮫顎の斧|5|力|killstack:.10|chinomichi|sake/鮫の墓場、一番大きな顎の中|shaft:y0=-.24,y1=.56,r.018,m=bone ham:k=box,l.036,r.038,y.46,m=bone blade:sab,L.36,w.085,y.47,x.012,a86,c.42,saw7,sd.45,m=bone,t.013,sec=wed blade:fang,L.16,w.05,y.46,x-.012,a-86,c-.25,m=bone,sec=dia,t.012 bands:y.53,r.026,h.012 bands:y.39,r.026,h.012|裂け目で最も大きい鮫は、顎だけになっても三日噛み続けた。柄はその三日目に折れた銛の柄だ。
+#greataxe
+hokiori|帆柱斧|1|力|break:.5|hobashira|shima/難破船の甲板|shaft:y0=-.45,y1=.98,r.019 axe:r.27,h.30,y.86,dn.6,m=iron,t.020|嵐の甲板で、最後に斧を持つのは船長だった。帆柱を切る決断を、部下に負わせないために。
+shiobune|塩橇の斧|2|力|salt:18|hiagari|shio/横倒しの大橇|shaft:y0=-.45,y1=.95,r.02 axe:r.24,h.34,y.82,m=salt,t.036,cv.06,p1.3 bands:y=.98,r.03,h.03|塩の橇が氷のように滑るのは夜だけだ。昼に押した者の名が、橇の横に刻まれている。
+kawara|屋根落とし|2|力|quake:.4|kabuto|oto/崩れた屋根の上|shaft:y0=-.46,y1=1.0,r.019,m=iron axe:r.22,h.40,y.84,dn.5,p1.1,cv.45,m=steel axe:r.12,h.10,y.84,s-1,m=steel pom:spk,r.02,y-.46|火事の広がりを止めるため、隣家の屋根を落とす斧。王都の法は、落とされた家に何も払わない。
+yamawari|火山割り|3|力|ember:16|yudama|kuro/火口の縁|shaft:y0=-.45,y1=.92,r.021,m=iron lump:rock,y.86,r.17,m=basalt,tris320,sx.9,sz.5 axe:r.30,h.30,y.86,m=basalt,t.034,cv.15|火口の縁を欠いて溶岩の流れを変える。浜の村が残っているのは、三度うまくいったからだ。
+funaguchi|船腹破り|3|力|run:.45|fukitobi|shimo/旗艦の武器庫|shaft:y0=-.5,y1=1.0,r.019 axe:r.30,h.18,y.88,dn.85,p3,m=steel hook:y.86,r.09,th.014,s-1,arc2.6,a0=-20,m=iron|凍った僚船に穴を開け、中の者を出すための斧。開けても誰も出てこない船が、次第に増えた。
+fujitsubo|富士壺の斧|3|力|thorn:.3|togeyoroi|ashi/沈んだ水車|shaft:y0=-.45,y1=.95,r.022,knots5 axe:r.25,h.30,y.84,m=coral,t.034,cv.12,dn.5 barn:n16,y0=.76,y1=.92,r.045,s.016,x.10,fz.32|水車に付いた富士壺を落とす斧に、先に富士壺が付いた。いまでは刃の方が見えない。
+ryoumen|日月の斧|4|力技|flip:.25|tenchi|oto/天文の間|shaft:y0=-.48,y1=1.02,r.018,m=gold axe:r.25,h.30,y.86,cv.45,m=gold axe:r.22,h.34,y.86,cv-.25,s-1,m=steel pom:ball,r.03,y-.48,m=gold|日の刃で朝の、月の刃で夜の罪人を斬った。日蝕の日には、執行人が斬られる側に立った。
+kujiraono|鯨尾の斧|4|力潮|wet:.35|tsunami|sake/鯨の尾椎|shaft:y0=-.45,y1=.96,r.022,m=bone blade:pet,L.38,w.16,y.80,x.01,a74,c-.3,m=bone,t.014,sec=dia blade:pet,L.38,w.16,y.80,x-.01,a-74,c.3,m=bone,t.014,sec=dia|鯨の尾は、海へ戻る最後の力を溜める所だ。裂け目の村は、尾だけは必ず海へ返した。
+kanekiri|鐘切り|4|力鐘|bellring:.45|kasanegane|kuro/鐘の墓場|shaft:y0=-.46,y1=1.075,r.02,m=iron ham:k=bel,r.11,y.90,m=brass axe:r.28,h.24,y.82,dn.7,m=brass,t.022,x0=.06 pom:ring,r.034,y-.46|音の悪い鐘を割る斧に、割られた鐘を被せた。二度と音を外さぬように、という見せしめである。
+mikotonori|勅命|5|力|killecho:1|kubikari|oto/玉座の間の壁|shaft:y0=-.48,y1=1.06,r.018,m=gold axe:r.32,h.46,y.86,dn.62,p1.6,cv.35,m=steel,t.02,hole1 blade:leaf,L.26,w.05,y1.02,m=steel,sec=dia guard:wing,w.08,y.70,m=gold pom:skull,y-.46|王の命は、読み上げられるのではなく振り下ろされた。柄に巻いた紙片は、最後の一枚だけ白紙のまま。
+#hammer
+shumoku|小撞木|1|力鐘|toll:10|kanetsuki|shima/壊れた小鐘楼|shaft:y0=-.2,y1=.50,r.016 ham:k=cyl,l.14,r.042,y.48,m=wood bands:y.48,r.02,h.02|村の鐘を撞いた木槌。撞く番の家は、朝寝をしても叱られなかった。
+iwashio|岩塩槌|1|力|salt:12|nakigara|shio/塩坑の入口|shaft:y0=-.2,y1=.52,r.016 lump:rock,y.50,r.085,m=salt,tris260,seed4,sx1.7,sy.8|塩坑では鉄が半年でなくなる。だから塩を割るのに塩を使った。
+kuigi|杭打ち|2|力|stag:.4|hizakuzushi|ashi/水上家の支柱|shaft:y0=-.2,y1=.52,r.018,knots3 ham:k=brl,l.10,r.058,y.50,m=wood|葦の家は毎年一尺沈む。杭を打ち足す役の者だけが、家の本当の高さを知っていた。
+hanko|封蝋の槌|2|力|hush:.9|otonashi|oto/文書庫の机|shaft:y0=-.18,y1=.46,r.014,m=gold ham:k=pin,l.10,r.055,y.45,s1,m=gold ham:k=egg,l.03,r.034,y.45,m=brass pom:ball,r.02,y-.18,m=gold|王の封蝋を押す槌。封じられた文は七百通、開けられたのは二通だけだった。
+kajitsuchi|鍛冶の片手槌|2|力|metal:.4|tetsunoiki|kuro/金床の上|shaft:y0=-.2,y1=.46,r.016 ham:k=box,l.085,r.036,y.44,m=iron axe:r.08,h.05,y.44,s-1,m=iron,cv0,t.022|炉浜の鍛冶は、弟子に槌ではなく槌の置き方を先に教える。金床の右上、いつも同じ向き。
+togemari|海胆槌|3|力|thorn:.25|togeyoroi|sake/海胆の群れる窪み|shaft:y0=-.2,y1=.50,r.015,m=bone lump:rock,y.52,r.055,m=basalt,tris140,seed3 spikes:y.52,r.045,n9,l.13,rows3,w.013,m=basalt|裂け目の海胆は、死ぬと棘を一斉に外へ向ける。海女の足には、数を競うように痕がある。
+sharei|舎利槌|3|力鐘|leech:5|chinomichi|oto/骨壺の並ぶ回廊|shaft:y0=-.2,y1=.48,r.015,m=bone lump:skull,y.50,r.072,m=bone,tris300 pom:ring,r.022,y-.2,m=brass|骨を砕いて壺に収める槌。頭だけは砕かず、最後に一番上へ載せる決まりだった。
+haguruma|歯車槌|3|力|beat:.35|sunadokei|oto/大時計の裏|shaft:y0=-.2,y1=.50,r.016,m=iron ham:k=cog,l.028,r.09,y.52,m=brass ham:k=cyl,l.05,r.022,y.52,m=iron|時計の歯車を棒に通しただけの武器。歯は六十枚あり、一枚だけ、最初から欠けている。
+hyoukaitsuchi|船底槌|3|力|frost:12|hibiware|shimo/船底の水抜き穴|shaft:y0=-.2,y1=.52,r.016 ham:k=box,l.095,r.055,y.50,m=ice bands:y=.42,r.022,h.012 bands:y=.58,r.022,h.012 grip:l.14,m=cloth|船底の氷を叩き続けた音が、船団の時報だった。止んだ船から順に、灯りが消えた。
+kane_no_shita|鐘の舌|5|力鐘|bellring:.45|kasanegane|oto/大鐘楼の頂|shaft:y0=-.2,y1=.49,r.015,m=iron ham:k=egg,l.10,r.062,y.56,m=brass,K14 rings:y.42,r.024,t.006,m=brass pom:ring,r.03,y-.2,m=brass bands:y=.46,r.03,h.03,m=brass|大鐘の内に下がっていた舌。これを抜かれてから、大鐘は撞かれても、撞いた者の声でしか鳴らない。
+#greathammer
+kuiuchi|桟橋の大槌|1|力|stag:.35|hobashira|shima/桟橋の先端|shaft:y0=-.45,y1=.92,r.022 ham:k=cyl,l.19,r.085,y.90,m=wood,K12 bands:y=.78,r.03,h.03|桟橋の杭は、死んだ年寄りの数と同じだけ打つ。橋が沖へ伸びるほど、村は小さくなった。
+hashira|柱頭|2|力|break:.6|kabekowashi|oto/倒れた列柱|shaft:y0=-.45,y1=.88,r.024,m=iron ham:k=pin,l.17,r.12,y.90,m=stone,s1 ham:k=box,l.09,r.10,y.90,m=stone|崩れた柱の頭に鉄棒を通した。刻まれた葉の模様は、王都のどこにも生えていない草だ。
+ganen|岩塩の大槌|2|力|salt:22|shirahashira|shio/塩坑の最奥|shaft:y0=-.45,y1=.90,r.022 lump:rock,y.92,r.16,m=salt,tris420,seed7,sx1.5,sy.82|塩坑の最奥では、壁の中に魚が泳ぐ形のまま残っている。これには三匹いる。
+kanatoko|金床|3|力|ember:14|yudama|kuro/主のいない鍛冶場|shaft:y0=-.45,y1=.86,r.024,m=iron ham:k=box,l.15,r.075,y.92,m=iron blade:tri,L.15,w.10,y.92,x.27,a-90,m=iron,t.04,sec=rec ham:k=box,l.10,r.035,y.82,m=iron|槌では足りず、金床の方を振った鍛冶がいた。その日打たれていた物が何か、誰も口にしない。
+ishiusu|石臼|2|力|quake:.45|warekane|ashi/粉挽き小屋|shaft:y0=-.45,y1=.94,r.022 ham:k=cyl,l.05,r.17,y.90,m=stone,K16 ham:k=cyl,l.075,r.05,y.90,m=wood|葦の実を挽く臼。水が引いて水車が止まると、村の者は二人がかりで夜どおし回した。
+kujiratsuchi|鯨耳|3|力潮|wet:.35|uzushio|sake/鯨の頭骨の中|shaft:y0=-.45,y1=.90,r.022,m=bone lump:rock,y.90,r.14,m=bone,tris380,seed11,sx1.75,sy.62,sz.7 blade:sab,L.20,w.07,y.90,x-.14,a-60,c-.6,m=bone,t.02,sec=dia barn:n12,y0=.82,y1=1.02,r.12,s.02,fz.8|鯨の耳骨は石より重い。耳に当てると、いまも遠くで呼ぶ声がするので、海女は布を巻いて運んだ。
+houkou|砲口|4|力|punch:1|fukitobi|shimo/旗艦の砲列|shaft:y0=-.45,y1=.84,r.022,m=wood ham:k=cyl,l.23,r.075,y.90,m=iron,K14 ham:k=cyl,l.05,r.09,y.90,m=iron bands:y=.78,r.035,h.03|凍って撃てなくなった砲を担いで殴った。砲術長は最後まで、これを発砲と数えた。
+ohgane|吊り鐘|4|力鐘|bellring:.5|kasanegane|oto/葬いの鐘楼|shaft:y0=-.45,y1=1.17,r.022,m=iron ham:k=bel,r.17,y.90,m=brass rings:y.76,r.04,t.01,m=iron|葬いの鐘は三つで一組。一つ目は死者に、二つ目は遺された者に、三つ目は、これから死ぬ者に鳴らす。
+sangotsuchi|珊瑚樹|3|力潮|tideH:.28|isobe|sake/白い森|shaft:y0=-.45,y1=.84,r.024,m=coral,knots4 lump:coral,y.92,r.21,m=coral,tris520,seed6|珊瑚は百年で指一本ぶん伸びる。この枝ぶりなら、海が最初に退いた日を見ている。
+oukanoki|王の心臓|5|力潮鐘|heart:1|kagura|oto/王の舟倉の底|shaft:y0=-.46,y1=.82,r.022,m=gold lump:rock,y.92,r.13,m=ember,tris240,seed9 bands:y=.92,r.15,h.012,m=gold,K14 rings:y.92,r.15,t.010,m=gold rings:y.92,r.15,t.010,m=gold,ax1 pom:drop,r.034,y-.46,m=gold|王の心臓は棺に入っていなかった。金の輪で括られたそれは、潮の満ち引きと同じ間隔で、いまも縮む。
+#flail
+funekusari|舟繋ぎ|1|技力|pull2:.4|kusarinage|shima/舟の繋ぎ輪|shaft:y0=-.18,y1=.34,r.016 chain:y0=.34,y1=.74,n6,f0=.34,ft.9 ham:k=egg,l.05,r.05,y.79,m=iron,f=.34 @ft=.85|浮標の錘と、それを繋ぐ鎖。引き潮のたびに錘が砂を打ち、村はその音で起きた。
+shiodama|塩玉|1|技力|salt:12|shioburi|shio/巡礼の荷|shaft:y0=-.18,y1=.34,r.015 chain:y0=.34,y1=.70,n6,r.014,f0=.34,ft.86 lump:rock,y.80,r.06,m=salt,tris200,seed2,sy1.9,sx.75,sz.75,f=.34 @ft=.84|巡礼は塩の玉を首に下げ、舐めながら歩く。玉が無くなる場所が、その人の終わりの地だ。
+hikari|香炉|2|技鐘|mana:5|mukaebi|oto/大聖堂の天井|shaft:y0=-.16,y1=.30,r.013,m=gold chain:y0=.30,y1=.68,n7,r.012,m=gold,f0=.30,ft.86 ham:k=brl,l.045,r.05,y.75,m=brass,f=.30 lump:rock,y.75,r.034,m=ember,tris60,f=.30 @ft=.84|天井から下がる香炉は、振れ幅で時を計った。匂いの消えた礼拝は、数に入れない。
+mitsurenge|三つ連ね|2|技力|multi:3|rengeki|ashi/沈んだ関所|shaft:y0=-.18,y1=.34,r.016 chain:y0=.34,y1=.62,n4,f0=.34,ft.8 chain:y0=.34,y1=.68,n5,x.07,f0=.34,ft.8 chain:y0=.34,y1=.58,n4,x-.07,f0=.34,ft.8 ham:k=egg,l.035,r.035,y.66,f=.34 lump:rock,y.72,r.042,x.07,m=iron,tris120,f=.34 lump:rock,y.62,r.04,x-.07,m=iron,tris120,f=.34 @ft=.78|関所の役人は三人いて、通す・通さぬ・見なかった、の三通りしか言わなかった。
+hinowa|火の輪|3|技力|ember:9|yaburegasa|kuro/曲芸の天幕|shaft:y0=-.18,y1=.32,r.015,m=iron chain:y0=.32,y1=.72,n6,f0=.32,ft.9 lump:rock,y.80,r.055,m=ember,tris200,seed3,f=.32 rings:y.80,r.115,t.007,m=iron,f=.32 rings:y.80,r.115,t.007,m=iron,ax1,f=.32 @ft=.88|炉浜の子の遊びは、熾を籠に入れて回すこと。一晩消さずに回した子から、鞴番に選ばれた。
+funazuna|頭蓋錘|3|技鐘|killecho:1|nagashibina|sake/海女の網袋|shaft:y0=-.16,y1=.22,r.015,m=bone chain:y0=.22,y1=.68,n8,m=brass,r.014,f0=.22,ft.86 lump:skull,y.50,x.05,r.045,m=bone,tris180,seed4,f=.24 lump:skull,y.76,r.088,m=bone,tris340,f=.24 @ft=.84|海女は沈むために頭骨を抱いた。初めて潜る日に、祖母のものを受け継ぐ。
+togewani|星鉄|3|力技|metal:.35|hoshiyomi|shimo/氷に空いた丸い穴|shaft:y0=-.18,y1=.34,r.016,m=iron chain:y0=.34,y1=.72,n6,f0=.34,ft.9 lump:rock,y.78,r.06,m=iron,tris140,f=.34 spikes:y.78,r.05,n8,l.10,rows3,w.02,m=iron,f=.34 @ft=.88|空から落ちた鉄が氷に丸い穴を開けた。星見は、数えていた星が一つ減ったと記録した。
+karazao|殻竿|2|技|far:.3|suzunagi|ashi/脱穀場|shaft:y0=-.3,y1=.62,r.016 chain:y0=.62,y1=.70,n2,f0=.62,ft1.2 shaft:y0=.70,y1=1.16,r.021,m=wood,f=.62 bands:y=1.1,r.026,h.02,f=.62 @ft=1.2|葦の実を叩いて落とす竿。拍を揃えるための歌は、叩かれる側の実の歌詞になっている。
+suzunari|鈴生り|4|鐘技|hush:1|otonashi|oto/舞い手の化粧台|shaft:y0=-.16,y1=.30,r.013,m=gold chain:y0=.30,y1=.78,n8,r.012,m=gold,f0=.30,ft.86 ham:k=bel,r.026,y.44,m=brass,f=.30 ham:k=bel,r.032,y.58,m=brass,f=.30 ham:k=bel,r.044,y.76,m=brass,f=.30 @ft=.84|舞い手の腰に下げた鈴の房。鳴らさずに舞い終えた者が一人いて、それきり舞台には立たなかった。
+ikarihoshi|海の胞衣|5|技潮|tideL:.3|umiwari|sake/潮溜まりに浮く袋|shaft:y0=-.18,y1=.34,r.016,m=coral whip:L.40,y.34,r.012,m=leather,tip=0 lump:coral,y.80,r.10,m=coral,tris320,seed8,f=.34 barn:n8,y0=.74,y1=.86,r.06,s.014,fz1,f=.34 @ft=.92|海が何かを産み落とした後に残した袋。乾くほど重くなり、海女はそれを、親が探しに来た時の用心だと言った。

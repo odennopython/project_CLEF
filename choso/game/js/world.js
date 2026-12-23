@@ -1,17 +1,23 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
-import { THREE, G, ATMOS, FOG, TEX, triMat, uvMat, tex, loadLayers, SUN } from './engine.js';
+import { THREE, G, ATMOS, FOG, TEX, triMat, uvMat, loadLayers, layerNeed, layerTouch, onEvict, texPump, SUN } from './engine.js';
 import { Terrain, HAT } from './terrain.js';
-import { Grid, Tiles, see } from './stream.js';
+import { Grid, Tiles } from './stream.js';
 export const LOW = -.55, HIGH = 2.75, ARENA_Y = 22;
 const V3 = THREE.Vector3, REG = ['shio', 'ashi', 'oto', 'kuro', 'sake', 'shimo'], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const FALL = { mangrove: 'tree', willow: 'tree', pine_dead: 'tree', basalt: 'rock2', slag: 'rock1', coral_a: 'rock3', coral_b: 'rock3', ice_spire: 'rock2', salt_pillar: 'rock1', cityhouse_a: 'house', cityhouse_b: 'house', cityhouse_c: 'house', citywall: 'wall', citygate: 'gate', butt_tower: 'tower', column_fallen: 'stub', ice_wall: 'cliff' };
-const HNAT = new Set(['mangrove', 'willow', 'tree', 'pine_dead', 'rock1', 'rock2', 'rock3', 'salt_pillar', 'basalt', 'slag', 'coral_a', 'coral_b', 'ice_spire', 'grave', 'bones', 'cliff', 'stack']); // tools/bake_hlod.py の NAT と同じ
+const HNAT = /^(mangrove|willow|pine_dead|salt_pillar|basalt|slag|coral_[ab]|ice_spire|grave|bones|(rock|boulder|slab|mossrock|greyrock|tree|log|stump|roots|branch)(_?[0-9a-z])?)$/; // 自然物。遠景の合成形に入らない（tools/bake_hlod.py の NAT と同じ）
 //        低い霧の濃さ（地方ごと）
 const LOWFOG = [.0032, .0085, .0012, .0022, .0095, .0016, .0030];
 
 // 同じ形をまとめて描く。近く（影つき）・中くらい・遠く（粗い形）・影の地図用の四組
 class Pool {
-  constructor(W, name, e, far, mat) { this.W = W; this.name = name; this.e = e; this.far = far; this.mat = mat; this.farMat = far?.mats ? far.mats.map(k => W.kmat(k)) : mat; this.L = [[], [], [], []]; this.sig = [-1, -1, -1, -1]; this.M = [null, null, null, null]; const r = e.g.boundingSphere.radius; this.lod = clamp(r * 13, 36, 150); }
+  constructor(W, kind) { this.W = W; this.kind = kind; this.L = [[], [], [], []]; this.sig = [-1, -1, -1, -1]; this.M = [null, null, null, null]; this.ok = 0; this.lod = clamp((W.idx.kit[kind]?.r ?? 3) * 13, 36, 150); }
+  // 形と質感がそろうまでは描かない（その間、遠くは合成形が受け持つ）。同時に何度呼んでもよい
+  start() {
+    if (this.ok) return this.p; const W = this.W, env = W.env, lz = env.lazy, k = env[this.kind] || lz?.has(this.kind) ? this.kind : FALL[this.kind]; if (!k) { this.ok = -1; return this.p = Promise.resolve(); } this.ok = 1; this.scans = [];
+    return this.p = (async () => { if (!env[k]) await lz.need(k); const e = this.e = env[k], f = this.far = env[k + '@far']; for (const q of [e, f]) for (const m of q?.mats ?? (q?.kit ? [q.mat] : [])) { const c = W.idx.materials[m]?.scan; if (c && !this.scans.includes(c)) this.scans.push(c); } await Promise.all(this.scans.map(layerNeed)); this.mat = W.matOf(e, k); this.farMat = f ? W.matOf(f, k) : this.mat; await new Promise(ok => W.born.push([this, ok])); })().catch(e => { console.warn('部品を後で読み直す', this.kind, e.message); setTimeout(() => this.ok = 0, 3000); });
+  }
+  init() { for (let i = 0; i < 4; i++) { const m = this.mesh(i, Math.min(this.W.tiles.count[this.k] ?? 16, 160)); m.visible = false; } this.ok = 2; }
   mesh(i, n) {
     let m = this.M[i]; if (m && m.instanceMatrix.count >= n) return m; const cap = Math.max(16, 2 ** Math.ceil(Math.log2(n * 1.3))), g = i === 2 ? (this.far?.g ?? this.e.g) : this.e.g; if (m) { m.removeFromParent(); m.dispose(); }
     m = this.M[i] = new THREE.InstancedMesh(g, i === 2 ? this.farMat : this.mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const dm = a => Array.isArray(a) ? a.find(x => x.userData.depth)?.userData.depth : a.userData.depth; if (i === 0 && dm(this.mat)) m.customDepthMaterial = dm(this.mat); if (i === 3) m.material = Array.isArray(this.mat) ? this.mat.map(x => x.userData.mid ?? this.W.mid.mat) : this.mat.userData.mid ?? this.W.mid.mat; m.frustumCulled = false; m.castShadow = i === 0; m.receiveShadow = i === 0; m.matrixAutoUpdate = false; this.sig[i] = -1; (i === 3 ? this.W.mid.scene : this.W.scene).add(m); return m;
@@ -25,20 +31,29 @@ class Pool {
 
 export class World {
   constructor(R, env) {
-    const D = env.world, I = this.idx = D.idx; this.R = R; this.scene = R.scene; this.env = env; this.origin = { x: I.origin[0], z: I.origin[1] }; this.A = D.A; this.B = D.B; this.path = D.path; this.basins = I.basins; loadLayers(R.r, Object.values(I.materials).map(m => m.uvtex).filter(Boolean));
+    const D = env.world, I = this.idx = D.idx; this.R = R; this.scene = R.scene; this.env = env; this.origin = { x: I.origin[0], z: I.origin[1] }; this.A = D.A; this.B = D.B; this.path = D.path; this.basins = I.basins; this.rk = null; loadLayers(R.r); this.born = [];
     this.tide = LOW; this.tideTo = LOW; this.rift = null; this.wet = { value: LOW }; this.grid = new Grid(); this.plat = []; this.kmats = {}; this.dyn = [];
     this.mats = { masonry: triMat('masonry', .34, { bump: 1.15 }), rock: triMat('rock', .26, { tint: [.92, .9, .86], bump: 1.2 }), wood: triMat('wood', .55, { grain: 'z', bump: .9 }), treewood: triMat('bark', .8, { bump: 1.2, tint: [1, .96, .92] }), metal: triMat('iron', 1.1, { metal: .75, bump: .5 }) };
     this.t = new Terrain(R, D, I.origin); this.H = D.H; this.part = k => env[k] ?? env[FALL[k]];
-    this.tiles = new Tiles(D, this.part, this.grid); for (const T of this.tiles.tiles) for (const b of T.B) { b.T = T; b.hl = !HNAT.has(I.kinds[b.k]) && !b.tide; }
-    this._mid(); this.pools = I.kinds.map(k => { const e = this.part(k); if (!e) return null; const n = env[k] ? k : FALL[k], f = env[n + '@far']; return new Pool(this, k, e, f, this.matOf(e, n)); });
+    this.tiles = new Tiles(D, this.grid); for (const T of this.tiles.tiles) { T.K = [...new Set(T.B.map(b => b.k))]; for (const b of T.B) { b.T = T; b.hl = !HNAT.test(I.kinds[b.k]) && !b.tide; } }
+    this._mid(); this.pools = I.kinds.map((k, i) => Object.assign(new Pool(this, k), { k: i })); onEvict(n => { for (const P of this.pools) if (P.scans?.includes(n)) { P.ok = 0; for (const m of P.M) if (m) m.visible = false; } });
     this._hlod(D.hlod); this._water(); this._grass(); this._mist(); this._places();
   }
-  kmat(k) { const d = this.idx.materials[k]; return this.kmats[k] ??= d?.uvtex ? uvMat(d) : d ? triMat(d.tex ?? k, d.scale ?? .4, { bump: d.bump, metal: d.metal, tint: d.tint }) : triMat(k, .4); }
+  kmat(k) { const d = this.idx.materials[k]; return this.kmats[k] ??= d?.scan ? uvMat(d) : d ? triMat(d.tex ?? k, d.scale ?? .4, { bump: d.bump, metal: d.metal, tint: d.tint }) : triMat(k, .4); }
   matOf(e, n) { if (!e.kit) return n === 'tree' ? this.mats.treewood : this.mats[e.mat] ?? this.mats.rock; return e.mats ? e.mats.map(k => this.kmat(k)) : this.kmat(e.mat); }
 
+  // 近づく前に部品と質感を取り寄せる。1コマに作る形は1つまで
+  _supply(p, R = 560) {
+    const t = performance.now(); if (!this._sup || t - this._sup > 300) { this._sup = t; const seen = this._need = new Map(); for (const T of this.tiles.tiles) { const dx = Math.max(T.x - p.x, 0, p.x - T.x - 256), dz = Math.max(T.z - p.z, 0, p.z - T.z - 256), d = Math.hypot(dx, dz); if (d < R) for (const k of T.K) if (!(seen.get(k) < d)) seen.set(k, d); } for (const [k, d] of [...seen].sort((a, b) => a[1] - b[1])) { const P = this.pools[k]; if (P.ok) { if (P.ok === 2) P.scans?.forEach(layerTouch); continue; } P.start(); } }
+    if (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); }
+  }
   // ---- 高さと当たり
   raw(x, z) { return this.t.raw(x, z); }
-  hid(t) { return t && (t & 4 ? this.tideTo > 1 : this.tideTo < 1); }
+  // 潮は連続した高さ。k は 0（いちばん引いた）〜1（いちばん満ちた）
+  kOf(y) { return clamp((y - LOW) / (HIGH - LOW), 0, 1); }
+  // 水域ごとの水位。index.json の basins に levels:[…]（等間隔の表）があればそれに沿い、無ければ low〜high をまっすぐ
+  basinY(b, k) { const L = b.levels; if (!L) return b.low + (b.high - b.low) * k; const u = k * (L.length - 1), i = Math.min(L.length - 2, u | 0); return L[i] + (L[i + 1] - L[i]) * (u - i); }
+  hid(t) { return t && (t & 4 ? this.kOf(this.tideTo) > .5 : this.kOf(this.tideTo) <= .5); }
   // 足もとの高さ。歩ける面のうち、いまの足より 0.9m 上までで最も高いもの
   ground(x, z, y = 1e9) {
     let g = this.raw(x, z); this._p = null; const at = (p) => { if (this.hid(p.tide) || p.off) return; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (lx > p.w || lx < -p.w || lz > p.l || lz < -p.l) return; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (h < y + .9 && h > g) { g = h; this._p = p; } };
@@ -65,7 +80,7 @@ export class World {
   region(x, z) { if (Math.hypot(x - this.origin.x, z - this.origin.z - 20) < 262) return 6; const i = this.ri(x, z), a = this.A, b = this.B, w = [a[i], a[i + 1], a[i + 2], a[i + 3], b[i], b[i + 1]]; let k = 0; for (let n = 1; n < 6; n++) if (w[n] > w[k]) k = n; return k; }
   inRift(x, z) { return this.B[this.ri(x, z) + 2] > 127; }
   waterLevel(x, z) { let y = this.inRift(x, z) ? this.riftY : this.tide; for (const M of this.rooms) { const X = x - M.x, Z = z - M.z; if (Math.abs(X * M.c - Z * M.s) < M.w && Math.abs(X * M.s + Z * M.c) < M.l && M.y > y) y = M.y; } return y; }
-  get riftY() { const b = this.basins[1]; if (this.rift === null) return this.tide > 1 ? b.high : b.low; const k = this.rift; return b.low + (b.high - b.low) * k * k * (3 - 2 * k); }
+  get riftY() { return this.basinY(this.basins[1], this.rift ?? this.kOf(this.tide)); }
   surface(x, z) { const r = this.region(x, z), i = clamp(Math.round((x + 2560) / 2), 0, 2560), j = clamp(Math.round((z + 2560) / 2), 0, 2560); return { path: this.path[j * 2561 + i] / 255, region: r === 6 ? 'shima' : REG[r] }; }
   areaName({ x, z }) { let b = null, bd = 1; for (const s of this.sites) { const d = Math.hypot(x - s.x, z - s.z) / (s.r ?? 40); if (s.name && d < bd) { bd = d; b = s; } } if (b) return b.name; const r = this.region(x, z); return r === 6 ? '漂着の島' : this.idx.regions.find(q => q.id === REG[r])?.name; }
 
@@ -76,9 +91,9 @@ export class World {
   // 裏の一枚へ4コマに分けて描き、揃ったら入れ替える
   _midDraw(p) {
     const M = this.mid, c = M.cam, Rm = M.R, S = 4; if (M.phase < 0) {
-      if (Math.hypot(p.x - M.x, p.z - M.z) < 20 && this.tideTo === M.tide && Math.abs(p.y - M.y) < 25) return; M.x = p.x; M.z = p.z; M.y = p.y; M.tide = this.tideTo; for (const P of this.pools) if (P) P.L[3].length = 0;
-      for (const T of this.tiles.tiles) { if (T.x > p.x + Rm + 120 || T.x + 256 < p.x - Rm - 120 || T.z > p.z + Rm + 120 || T.z + 256 < p.z - Rm - 120) continue; for (const b of T.B) { const P = this.pools[b.k]; if (!P || b.sz < .9 || this.hid(b.tide)) continue; if (Math.max(Math.abs(b.x - p.x), Math.abs(b.z - p.z)) - b.R < Rm + 20 || (b.sz > 9 && Math.hypot(b.x - p.x, b.z - p.z) < Rm + 120)) P.L[3].push(b); } }
-      M.A = this.anchor(p); c.position.set(p.x, p.y, p.z).addScaledVector(SUN, 420); c.lookAt(p.x, p.y, p.z); const q = Rm * 1.42; c.left = -q; c.right = q; c.top = Rm * .75 + 22; c.bottom = -Rm * .75 - 22; c.updateProjectionMatrix(); c.updateMatrixWorld(); M.phase = 0; M.list = this.pools.filter(P => P && P.L[3].length); for (const P of this.pools) if (P?.M[3]) P.M[3].visible = false; }
+      if (Math.hypot(p.x - M.x, p.z - M.z) < 20 && this.tideTo === M.tide && Math.abs(p.y - M.y) < 25 && M.sum === this.okN) return; M.x = p.x; M.z = p.z; M.y = p.y; M.tide = this.tideTo; for (const P of this.pools) P.L[3].length = 0;
+      for (const T of this.tiles.tiles) { if (T.x > p.x + Rm + 120 || T.x + 256 < p.x - Rm - 120 || T.z > p.z + Rm + 120 || T.z + 256 < p.z - Rm - 120) continue; for (const b of T.B) { const P = this.pools[b.k]; if (P.ok !== 2 || b.sz < .9 || this.hid(b.tide)) continue; if (Math.max(Math.abs(b.x - p.x), Math.abs(b.z - p.z)) - b.R < Rm + 20 || (b.sz > 9 && Math.hypot(b.x - p.x, b.z - p.z) < Rm + 120)) P.L[3].push(b); } }
+      M.A = this.anchor(p); c.position.set(p.x, p.y, p.z).addScaledVector(SUN, 420); c.lookAt(p.x, p.y, p.z); const q = Rm * 1.42; c.left = -q; c.right = q; c.top = Rm * .75 + 22; c.bottom = -Rm * .75 - 22; c.updateProjectionMatrix(); c.updateMatrixWorld(); M.phase = 0; M.list = this.pools.filter(P => P.L[3].length); M.sum = this.okN; for (const P of this.pools) if (P.M[3]) P.M[3].visible = false; }
     const r = this.R.r, old = r.getRenderTarget(), ac = r.autoClear; r.setRenderTarget(M.back); r.autoClear = false;
     do { const from = M.phase * M.list.length / S | 0, to = (M.phase + 1) * M.list.length / S | 0; for (let i = 0; i < M.list.length; i++) if (i >= from && i < to) M.list[i].flush(3, M.A); else if (M.list[i].M[3]) M.list[i].M[3].visible = false; if (!M.phase) r.clear(); r.render(M.scene, c); M.phase++; } while (M.now && M.phase < S); r.autoClear = ac; r.setRenderTarget(old); if (M.phase < S) return;
     M.phase = -1; M.now = 0; [M.rt, M.back] = [M.back, M.rt]; G.uMid.value = M.rt.depthTexture; G.uMidM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .4994, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); G.uMidC.value.set(M.x, M.y, M.z, Rm);
@@ -87,10 +102,10 @@ export class World {
   _hlod(b) {
     const o = new Uint32Array(b, 0, 1200), mk = f => new THREE.ShaderMaterial({ fog: false, side: THREE.DoubleSide, uniforms: { fogDensity: { value: this.scene.fog.density }, uLow: G.uLow, k: { value: 1 } }, vertexShader: `attribute vec3 p; attribute vec4 c; varying vec3 w,vc; void main(){ vec3 q=vec3(p.x*512.,p.y*640.-64.,p.z*512.); w=(modelMatrix*vec4(q,1.)).xyz; vc=c.rgb*c.rgb*3.; gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`, fragmentShader: `varying vec3 w,vc; uniform float fogDensity,k; uniform vec4 uLow; ${ATMOS} ${FOG} void main(){ ${f ? 'if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>k) discard;' : ''} gl_FragColor=vec4(applyFog(vc,w),1.); }` }), solid = mk(0);
     this.far = []; for (const T of this.tiles.tiles) { const [a, v, n] = o.subarray(T.t * 3, T.t * 3 + 3); if (!n) continue; const g = new THREE.BufferGeometry(), ib = new THREE.InterleavedBuffer(new Uint16Array(b, 4800 + a, v * 6), 6), cb = new THREE.InterleavedBuffer(new Uint8Array(b, 4800 + a, v * 12), 12); g.setAttribute('p', new THREE.InterleavedBufferAttribute(ib, 3, 0, true)); g.setAttribute('c', new THREE.InterleavedBufferAttribute(cb, 4, 8, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, 4800 + a + v * 12, n), 1)); let lo = 1e9, hi = -1e9; for (let i = 0; i < v; i++) { const y = ib.array[i * 6 + 1] / 65535 * 640 - 64; if (y < lo) lo = y; if (y > hi) hi = y; } g.boundingSphere = new THREE.Sphere(new V3(256, (lo + hi) / 2, 256), Math.hypot(190, (hi - lo) / 2) + 40);
-      const m = new THREE.Mesh(g, solid); m.position.set(T.x - 128, 0, T.z - 128); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.visible = false; this.scene.add(m); T.far = { m, solid, fade: null, k: 0, on: false }; this.far.push(T); } this.mkFade = () => mk(1);
+      const m = new THREE.Mesh(g, solid); m.position.set(T.x - 128, 0, T.z - 128); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.visible = false; this.scene.add(m); const F = T.far = { m, solid, k: 0, on: false }; m.onBeforeRender = () => { if (m.material === this.fade) { this.fade.uniforms.k.value = F.k; this.fade.uniformsNeedUpdate = true; } }; this.far.push(T); } this.fade = mk(1);
   }
   _farTick(c, dt, first) {
-    for (const T of this.far) { const F = T.far, dx = Math.max(T.x - c.x, 0, c.x - T.x - 256), dz = Math.max(T.z - c.z, 0, c.z - T.z - 256), D = Math.hypot(dx, dz), want = D > (F.on ? 400 : 440); if (first) { F.on = want; F.k = want ? 1 : 0; } else if (want !== F.on) F.on = want; const k0 = F.k; F.k = clamp(F.k + (F.on ? dt : -dt) * 2.2, 0, 1); F.m.visible = F.k > 0; if (F.k > 0 && F.k < 1) { F.fade ??= this.mkFade(); F.fade.uniforms.k.value = F.k; F.m.material = F.fade; } else if (k0 !== F.k || first) { F.m.material = F.solid; F.fade?.dispose(); F.fade = null; } }
+    for (const T of this.far) { const F = T.far, dx = Math.max(T.x - c.x, 0, c.x - T.x - 256), dz = Math.max(T.z - c.z, 0, c.z - T.z - 256), D = Math.hypot(dx, dz), want = D > (F.on ? 400 : 440); if (first) { F.on = want; F.k = want ? 1 : 0; } else if (want !== F.on) F.on = want; F.k = clamp(F.k + (F.on ? dt : -dt) * 2.2, 0, 1); F.m.visible = F.k > 0; F.m.material = F.k > 0 && F.k < 1 ? this.fade : F.solid; }
   }
   anchor(p) { return { x: Math.floor((p.x + 2560) / 256) * 256 - 2560, z: Math.floor((p.z + 2560) / 256) * 256 - 2560 }; }
 
@@ -148,7 +163,7 @@ export class World {
   _places() {
     const I = this.idx, env = this.env; this.sites = I.sites; this.bells = I.bells; this.gates = I.gates;
     for (const b of this.bells) { const g = b.g = new THREE.Group(), o = b.o = new THREE.Mesh(env.bell.g, this.mats.metal); g.position.set(b.x, b.y + 2.92, b.z); g.rotation.y = b.a; o.position.y = -2.72; o.castShadow = o.receiveShadow = true; g.add(o); this.scene.add(g); b.sw = 0; }
-    const leaf = env.door_leaf; for (const g of this.gates) { const w = g.w ?? 3, G0 = g.o = new THREE.Group(); G0.position.set(g.x, g.y, g.z); G0.rotation.y = g.a; g.L = [-1, 1].map(s => { const h = new THREE.Group(); h.position.x = s * w / 2; let m; if (leaf) { m = new THREE.Mesh(leaf.g, this.matOf(leaf, 'door_leaf')); m.scale.set(w / 3, 1, 1); if (s > 0) h.rotation.y = Math.PI; } else { m = new THREE.Mesh(boxGeo(w / 2, 4.2, .22), this.mats.wood); m.position.set(-s * w / 4, 2.1, 0); } m.castShadow = m.receiveShadow = true; h.add(m); h.base = h.rotation.y; h.side = s; G0.add(h); return h; }); this.scene.add(G0); g.k = 0; g.col = { x: g.x, z: g.z, w: w / 2, l: .25, c: Math.cos(g.a), s: Math.sin(g.a), R2: (w / 2 + 2) ** 2, top: g.y + 4.3, bot: g.y - 3 }; this.dyn.push(g.col); }
+    for (const g of this.gates) { const w = g.w ?? 3, G0 = g.o = new THREE.Group(); G0.position.set(g.x, g.y, g.z); G0.rotation.y = g.a; g.L = [-1, 1].map(sd => { const h = new THREE.Group(); h.position.x = sd * w / 2; h.side = sd; h.base = 0; G0.add(h); return h; }); g.build = () => { g.built = 1; const lz = env.lazy; (env.door_leaf ? Promise.resolve() : lz?.has('door_leaf') ? lz.need('door_leaf') : Promise.reject()).then(async () => { const e = env.door_leaf, sc = (e.mats ?? [e.mat]).map(k => I.materials[k]?.scan).filter(Boolean); await Promise.all(sc.map(layerNeed)); for (const h of g.L) { const m = new THREE.Mesh(e.g, this.matOf(e, 'door_leaf')); m.scale.set(w / 3, 1, 1); m.castShadow = m.receiveShadow = true; if (h.side > 0) h.base = Math.PI; h.add(m); } }).catch(() => { for (const h of g.L) { const m = new THREE.Mesh(boxGeo(w / 2, 4.2, .22), this.mats.wood); m.position.set(-h.side * w / 4, 2.1, 0); m.castShadow = m.receiveShadow = true; h.add(m); } }); }; this.scene.add(G0); g.k = 0; g.col = { x: g.x, z: g.z, w: w / 2, l: .25, c: Math.cos(g.a), s: Math.sin(g.a), R2: (w / 2 + 2) ** 2, top: g.y + 4.3, bot: g.y - 3 }; this.dyn.push(g.col); }
     // 主の間への霧
     for (const s of this.sites) { const f = s.arena?.fog; if (!f || this.fogGate) continue; const ay = s.arena.y ?? s.y, x = s.x + (f.x ?? 0), z = s.z + (f.z ?? 0); this.fogGate = new THREE.Mesh(new THREE.PlaneGeometry((f.w ?? 3.2) * 1.9, 7), new THREE.ShaderMaterial({ transparent: true, side: 2, depthWrite: false, fog: false, uniforms: { t: this.R.time, k: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float t,k; ${ATMOS} void main(){ vec2 p=v*vec2(3.,2.); float f=vn(p*2.+vec2(t*.2,-t*.5))*.5+vn(p*5.-vec2(t*.3,t*.8))*.3+vn(p*11.+t*.4)*.2; float e=smoothstep(0.,.12,v.x)*smoothstep(1.,.88,v.x)*smoothstep(1.,.7,v.y); gl_FragColor=vec4(vec3(.52,.56,.57)*(.5+f),clamp(f*1.5+.1,0.,.93)*e*k); }` })); this.fogGate.position.set(x, ay + 3.3, z); this.fogGate.renderOrder = 7; this.scene.add(this.fogGate); this.gateCol = { x, z, w: f.w ?? 3.4, l: .4, c: 1, s: 0, R2: 40, top: ay + 18, bot: ay - 22, thin: 1 }; this.dyn.push(this.gateCol); }
     // 灯：遠くは光の点、近い4つだけが周りを照らす
@@ -170,11 +185,13 @@ export class World {
   setGate(g, open) { g.done = open ? 1 : 0; g.col.off = open; }
   loaded(x, z) { return this.tiles.loaded(x, z); }
   // 周囲の当たりを今すぐ全部そろえる（鐘の移動・復帰用）
-  async ready(x, z) { while (this.tiles.tick(x, z, 0, 0, 12)) await new Promise(r => setTimeout(r)); this.mid.x = 1e9; this.mid.phase = -1; this.mid.now = 1; if (!this.warm) { this.warm = 1; this._warm(x, z); } }
-  // 走っている最中に初めての形やシェーダで止まらないよう、読み込みの間に全部を一度ずつ描く
+  async ready(x, z) {
+    while (this.tiles.tick(x, z, 0, 0, 12)) await new Promise(r => setTimeout(r)); this._sup = 0; this._supply({ x, z }, 330); const w = [...this._need.keys()].map(k => this.pools[k].p), t0 = performance.now(); let left = 1; Promise.allSettled(w).then(() => left = 0); while (left && performance.now() - t0 < 25000) { while (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } texPump(1e9); await new Promise(r => setTimeout(r, 8)); }
+    this.okN = this.pools.filter(P => P.ok === 2).length; this.fogOn = 0; this.mid.x = 1e9; this.mid.phase = -1; this.mid.now = 1; this._warm(x, z); }
+  // 走っている最中に初めての形やシェーダで止まらないよう、読み込みの間に一度ずつ描く
   _warm(x, z) {
-    const y = this.raw(x, z), I = new THREE.Matrix4().makeTranslation(x, y - 40, z), keep = []; for (const P of this.pools) if (P) { const tot = this.tiles.rec.reduce((n, r) => n + (this.pools[r.k] === P), 0); for (let i = 0; i < 4; i++) { const m = P.mesh(i, Math.min(tot, 200)); m.setMatrixAt(0, I); m.count = 1; m.visible = true; m.instanceMatrix.needsUpdate = true; keep.push(m); } }
-    const c = this.R.cam.clone(); c.position.set(x, y - 34, z + 6); c.lookAt(x, y - 40, z); c.updateMatrixWorld(); const r = this.R.r, rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: this.R.msaa ?? 4 }); const L = this.R.sun; L.position.set(x, y + 60, z); L.target.position.set(x, y - 40, z); this.t.geo.instanceCount = 1; r.setRenderTarget(rt); r.render(this.scene, c); r.setRenderTarget(this.mid.rt); this.mid.cam.position.set(x, y + 60, z); this.mid.cam.lookAt(x, y - 40, z); this.mid.cam.updateMatrixWorld(); r.render(this.mid.scene, this.mid.cam); r.setRenderTarget(null); rt.dispose(); for (const m of keep) m.visible = false; for (const P of this.pools) P?.sig.fill(-1);
+    const y = this.raw(x, z), I = new THREE.Matrix4().makeTranslation(x, y - 40, z), keep = []; for (const P of this.pools) if (P.ok === 2 && !P.warm) { P.warm = 1; for (const m of P.M) { m.setMatrixAt(0, I); m.count = 1; m.visible = true; m.instanceMatrix.needsUpdate = true; keep.push(m); } } if (!keep.length) return;
+    const c = this.R.cam.clone(); c.position.set(x, y - 34, z + 6); c.lookAt(x, y - 40, z); c.updateMatrixWorld(); const r = this.R.r, rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: this.R.msaa ?? 4 }), rt2 = rt.clone(), L = this.R.sun; L.position.set(x, y + 60, z); L.target.position.set(x, y - 40, z); L.target.updateMatrixWorld(); this.t.geo.instanceCount = 1; r.setRenderTarget(rt); r.render(this.scene, c); r.setRenderTarget(this.mid.rt); this.mid.cam.position.set(x, y + 60, z); this.mid.cam.lookAt(x, y - 40, z); this.mid.cam.updateMatrixWorld(); r.render(this.mid.scene, this.mid.cam); r.setRenderTarget(null); rt.dispose(); for (const m of keep) m.visible = false; for (const P of this.pools) P.sig.fill(-1); if (this.far[0] && !this.fadeWarm) { this.fadeWarm = 1; const m = this.far[0].far.m, v = m.visible, o = m.material; m.visible = true; m.frustumCulled = false; for (const q of [this.fade, o]) { m.material = q; r.setRenderTarget(rt2); r.render(this.scene, c); } m.frustumCulled = true; m.material = o; m.visible = v; r.setRenderTarget(null); rt2.dispose(); }
   }
 
   // 決まった物を置く。動かす物は o.dyn。tag を付けると dispose でまとめて消せる
@@ -187,27 +204,32 @@ export class World {
 
   // ---- 見える物だけを選ぶ
   cull(cam) {
-    const f = this.t.fr, c = cam.position, sp = this.sp ??= new THREE.Sphere(), A = this.anchor(c); for (const P of this.pools) if (P) P.L[0].length = P.L[1].length = P.L[2].length = 0;
+    const f = this.t.fr, c = cam.position, sp = this.sp ??= new THREE.Sphere(), A = this.anchor(c); for (const P of this.pools) P.L[0].length = P.L[1].length = P.L[2].length = 0;
     for (const T of this.tiles.tiles) { if (!T.B.length) continue; const dx = Math.max(T.x - c.x, 0, c.x - T.x - 256), dz = Math.max(T.z - c.z, 0, c.z - T.z - 256), D = Math.hypot(dx, dz); if (D > T.see) continue; const near = D < 60, far = T.far?.k >= 1; if (!near) { sp.center.set(T.x + 128, (T.y0 + T.y1) / 2, T.z + 128); sp.radius = 182 + (T.y1 - T.y0) / 2; if (!f.intersectsSphere(sp)) continue; }
-      for (const b of T.B) { const d = Math.hypot(b.x - c.x, b.z - c.z) - b.R; if (d > b.see) continue; const P = this.pools[b.k]; if (!P || b.tide && this.hid(b.tide) || far && b.hl) continue; if (d < 27) { P.L[0].push(b); continue; } sp.center.set(b.x, b.y, b.z); sp.radius = b.R; if (f.intersectsSphere(sp)) P.L[d > P.lod * (b.sz > 20 ? 4 : 1) && P.far ? 2 : 1].push(b); } }
-    let n = 0; for (const P of this.pools) if (P) for (let i = 0; i < 3; i++) n += P.flush(i, A); this.shown = n;
+      for (const b of T.B) { const d = Math.hypot(b.x - c.x, b.z - c.z) - b.R; if (d > b.see) continue; const P = this.pools[b.k]; if (P.ok !== 2 || b.tide && this.hid(b.tide) || far && b.hl) continue; if (d < 27) { P.L[0].push(b); continue; } sp.center.set(b.x, b.y, b.z); sp.radius = b.R; if (f.intersectsSphere(sp)) P.L[d > P.lod * (b.sz > 20 ? 4 : 1) && P.far ? 2 : 1].push(b); } }
+    let n = 0; for (const P of this.pools) if (P.ok === 2) for (let i = 0; i < 3; i++) n += P.flush(i, A); this.shown = n;
   }
   update(p, cam, dt, t) {
     if (cam.position.x === 9.5 && cam.position.z === 199) { cam.position.x += this.origin.x; cam.position.z += this.origin.z; } // 表題の視点が古い座標のとき。game.js を直したら消す
-    cam.updateMatrixWorld(); const c = cam.position, pt = this.tideTo > 1 ? 1 : 0;
-    this.tide += Math.sign(this.tideTo - this.tide) * Math.min(Math.abs(this.tideTo - this.tide), dt * .62); if (this.rift === null) this.rift = this.tide > 1 ? 1 : 0; this.rift = clamp(this.rift + Math.sign(pt - this.rift) * dt / (this.basins[1].time ?? 14), Math.min(pt, this.rift), Math.max(pt, this.rift)); const ry = this.riftY; this.wet.value = this.tide; G.uWet.value.set(this.tide, ry);
+    cam.updateMatrixWorld(); const c = cam.position, pt = this.kOf(this.tideTo), glide = (v, sec) => { if (v === null || v === undefined) return this.kOf(this.tide); const d = pt - v, m = dt / sec; return Math.abs(d) <= m * .25 ? pt : v + Math.sign(d) * m * Math.min(1, .25 + Math.abs(d) * 7); };
+    this.tide += Math.sign(this.tideTo - this.tide) * Math.min(Math.abs(this.tideTo - this.tide), dt * .62); this.rift = glide(this.rift, this.basins[1].time ?? 14); const ry = this.riftY; this.wet.value = this.tide; G.uWet.value.set(this.tide, ry);
     const snap = v => Math.round(v / 64) * 64; this.water.position.set(snap(c.x), this.tide + .04 * Math.sin(t * .5), snap(c.z)); this.riftWater.position.set(snap(c.x), ry + .02 * Math.sin(t * .4), snap(c.z)); this.riftWater.visible = c.z < 400 && c.z > -2200;
     this.pool.position.y += (Math.max(this.poolTo, (this.poolY ?? 0) - 1) - this.pool.position.y) * Math.min(1, dt * .5); this.pool.visible = this.poolY !== undefined && this.poolTo > -90 && this.pool.position.y > this.poolY - .3;
     const v = this.lp ??= new V3().copy(p), k = 1 / Math.max(dt, .004); this.tiles.tick(p.x, p.z, clamp((p.x - v.x) * k, -20, 20), clamp((p.z - v.z) * k, -20, 20)); v.copy(p);
+    this._supply(p); texPump(); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0);
     this._farTick(c, dt, !this.fogOn); this.t.select(cam, -58); this.cull(cam); this._midDraw(p);
     for (const g of this.gu) g.pc.value.copy(p); const rg = this.region(c.x, c.z), wl = this.waterLevel(c.x, c.z), L = G.uLow.value, s = 1 - Math.exp(-dt * .7), first = !this.fogOn; this.fogOn = 1; const base = Math.max(wl, this.inRift(c.x, c.z) ? -46 : LOW), fd = LOWFOG[rg]; L.x += (base - L.x) * (first ? 1 : s); L.y = .16; L.z += (fd - L.z) * (first ? 1 : s); this.mu.pc.value.copy(c); this.mu.wy.value = base; this.mu.am.value = Math.min(1.2, fd * 260);
     this.grass[0].visible = this.grass[1].visible = rg !== 3 && rg !== 4 || Math.hypot(c.x - 60, c.z + 880) < 0;
-    this.mk = this.mk === undefined ? pt : clamp(this.mk + Math.sign(pt - this.mk) * dt / 11, Math.min(pt, this.mk), Math.max(pt, this.mk)); const mk = this.mk * this.mk * (3 - 2 * this.mk);
+    const mk = this.mk = glide(this.mk, 11);
     for (const M of this.mech) { const D2 = Math.hypot(M.x - c.x, M.z - c.z); M.o.visible = D2 < 420; if (M.d.type !== 'floatship') { const y = M.y = M.y0 + (M.y1 - M.y0) * mk; M.o.position.y = y; if (M.p) M.p.y0 = M.p.y1 = y; if (M.k) { M.k.bot = y; M.k.top = y + (M.d.h ?? 4.4); } continue; } const h = M.p, bob = Math.sin(t * .8 + M.ph) * .05, y = Math.max(M.rest ?? this.raw(h.x, h.z) + (M.d.base ?? .55), this.waterLevel(h.x, h.z) + (M.d.draft ?? -.1) + bob); h.y0 = h.y1 = y + (M.d.deck ?? .22); M.o.position.set(h.x, y, h.z); M.o.rotation.set(Math.sin(t * .6 + M.ph) * .012, M.a, Math.sin(t * .7 + M.ph) * .02); }
     for (const b of this.bells) { b.sw *= Math.exp(-dt * .45); b.g.rotation.z = Math.sin(t * 3.4) * b.sw; b.g.visible = Math.hypot(b.x - c.x, b.z - c.z) < 260; }
-    for (const g of this.gates) { const vis = g.o.visible = Math.hypot(g.x - c.x, g.z - c.z) < 320; g.k += ((g.done ? 1 : 0) - g.k) * Math.min(1, dt * 1.6); if (vis) for (const h of g.L) h.rotation.y = h.base + h.side * g.k * 1.75; }
+    for (const g of this.gates) { const vis = g.o.visible = Math.hypot(g.x - c.x, g.z - c.z) < 320; if (vis && !g.built) g.build(); g.k += ((g.done ? 1 : 0) - g.k) * Math.min(1, dt * 1.6); if (vis) for (const h of g.L) h.rotation.y = h.base + h.side * g.k * 1.75; }
     if (this.fogGate) { const u = this.fogGate.material.uniforms.k; u.value += ((this.gateOff ? 0 : 1) - u.value) * Math.min(1, dt * 2); this.fogGate.visible = u.value > .02 && this.fogGate.position.distanceTo(c) < 400; }
     if (this.lamps.length) { this.lampH.value = (this.R.rt?.height ?? 800) / 2 / Math.tan(cam.fov * Math.PI / 360) ; if (!this.lt || t - this.lt > .4 || t < this.lt) { this.lt = t; this.l4 = this.lamps.map(l => [l.p.distanceTo(p) - l.r, l]).filter(x => x[0] < 60).sort((a, b) => a[0] - b[0]).slice(0, 4).map(x => x[1]); } for (let i = 0; i < 4; i++) { const l = this.l4[i], P = G.uLP.value[i], C = G.uLC.value[i]; if (!l) { C.multiplyScalar(Math.exp(-dt * 6)); continue; } const f = 7.5 * (1 + .12 * Math.sin(t * 9 + i * 2) + .07 * Math.sin(t * 23 + i)); P.set(l.p.x, l.p.y, l.p.z, l.r * 1.6); C.set(l.c.x * f, l.c.y * f, l.c.z * f); } }
+  }
+  // GPU に置いている物の見積もり（MB）。端末の実際の値は読めないので、自分で数える
+  memory() {
+    const M = 1048576, comp = TEX.tC.value.isCompressedArrayTexture, L = 44, m = { 質感の配列: L * 1024 * 1024 * 4 / 3 * (comp ? 2.5 : 7) / M, 地形: (2561 * 2561 * (2 + 4 * 4 / 3) + 641 * 641 * 8 + 1281 * 1281 * (8 + 24)) / M, 影: (2048 * 2048 * 4 * 3 + 2048 * 2048 * 2) / M }, rt = this.R.rt, px = rt.width * rt.height, aa = this.R.msaa ?? 4; m.描画先 = px * ((aa || 0) * 12 + 12 + 8 + 4 * 3 + 5) / M; let g = 0; const seen = new Set(); const add = G => { if (!G || seen.has(G)) return; seen.add(G); for (const k in G.attributes) { const a = G.attributes[k], d = a.data ?? a; if (!seen.has(d)) { seen.add(d); g += d.array.byteLength; } } g += G.index?.array.byteLength ?? 0; }; for (const S of [this.scene, this.mid.scene]) S.traverse(o => { add(o.geometry); if (o.isInstancedMesh) g += o.instanceMatrix.array.byteLength; }); m.形 = g / M; let c = 0; this.scene.traverse(o => { for (const q of [].concat(o.material ?? [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { const t = q[k]; if (t && !seen.has(t.source)) { seen.add(t.source); const w = t.image?.width ?? 0, h = t.image?.height ?? 0; c += w * h * 4 / 3 * (t.isCompressedTexture ? 1 : 4); } } }); m.人物と武具 = c / M; m.合計 = Object.values(m).reduce((a, b) => a + b); for (const k in m) m[k] = Math.round(m[k]); return m;
   }
   stats() { const i = this.R.r.info; return { draws: i.render.calls, tris: i.render.triangles, shown: this.shown, patches: this.t.geo.instanceCount, live: this.tiles.live.size, cells: this.grid.m.size }; }
 }

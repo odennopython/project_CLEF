@@ -32,6 +32,9 @@ class Mesh:
             if (vol<0) if flip is None else flip: N=-N; T=T[:,::-1]
             s.P.append(V);s.N.append(N);s.A.append(a);s.U.append(u);s.I.append(T+s.n);s.n+=len(V)
         s.part=None
+    def _mv(s,m,d):
+        o=0
+        for V in s.P: k=m[o:o+len(V)]; V[k]+=d; o+=len(V)
     def done(s): return [np.concatenate(x) for x in (s.P,s.N,s.A,s.U,s.I)]
 
 # ---------- 断面 ----------
@@ -46,7 +49,8 @@ def face(k,fd=0.):
     if k=='sqr': return [(-1,0,.55,1),(-.93,.10,.4,1),(-.07,.94,.4,1),(.07,.94,.4,1),(.93,.10,.4,1),(1,0,.55,1)]
 def frames(P,z=(0,0,1)):
     T=np.gradient(P,axis=0) if len(P)>2 else np.repeat((P[-1]-P[0])[None],len(P),0); T=nrm(T); Z=np.broadcast_to(A(z,float),T.shape); W=nrm(np.cross(T,Z)); return T,W,nrm(np.cross(W,T))
-def sweep(M,P,a,b,t,sec,mat,z=(0,0,1),flex=0.,cap=True,K=8,fd=None,pat=0):
+# gd=1 の刃は、研いだ面に模様3（砥石目）、残りの平は鍛えたままの肌にする
+def sweep(M,P,a,b,t,sec,mat,z=(0,0,1),flex=0.,cap=True,K=8,fd=None,pat=0,gd=0):
     P=A(P,float); n=len(P); a,b,t=[np.broadcast_to(A(v,float),(n,)) for v in (a,b,t)]; T,W,Z=frames(P,z); M.begin(); fx=np.broadcast_to(A(flex,float),(n,))[:,None]
     if sec=='ell':
         an=np.linspace(0,2*PI,K+1); ring=P[:,None]+W[:,None]*(np.cos(an)[None,:,None]*((a+b)/2)[:,None,None]+((b-a)/2)[:,None,None])+Z[:,None]*(np.sin(an)[None,:,None]*t[:,None,None]); M.grid(ring,mat,0,fx,wrap=True,pat=pat)
@@ -54,7 +58,8 @@ def sweep(M,P,a,b,t,sec,mat,z=(0,0,1),flex=0.,cap=True,K=8,fd=None,pat=0):
         fd=np.zeros(n) if fd is None else fd; S=A([face(sec,f) for f in fd]); m=S.shape[1]; rs=[]; rough={'salt':.22,'basalt':.24,'ice':.16,'stone':.2,'coral':.18,'bone':.08}.get(mat,0) if n>8 and t.max()>.004 else 0; J=np.random.default_rng(int(P.sum()*1e4)%99991)   # 石や塩の刃は打ち欠いて作るので、面を不揃いにする
         for sg in(1,-1):
             jz=1+J.uniform(-rough,rough,(n,m)); jx=J.uniform(-rough,rough,(n,m))*.35*(np.abs(S[...,0])<.9); jx[0]=jx[-1]=0; R=np.stack([P+W*((S[:,j,0]+jx[:,j])*np.where(S[:,j,0]<0,a,b))[:,None]+Z*(sg*S[:,j,1]*jz[:,j]*t)[:,None] for j in range(m)],1); R=R if sg>0 else R[:,::-1]; q=S if sg>0 else S[:,::-1]; rs.append(R); cut=[j for j in range(m) if q[0,j,3]>0]; u0=0.; us=arc(R,1)
-            for i,j in zip(cut[:-1],cut[1:]): M.grid(R[:,i:j+1],mat,q[:,i:j+1,2],fx,u0=us[i],pat=pat)
+            for i,j in zip(cut[:-1],cut[1:]):
+                xa,xb=sorted(abs(float(q[0,k_,0])) for k_ in(i,j)); g_=gd and mat in('steel','iron','brass','gold') and (sec=='dia' or (sec in('hex','ful') and xa>=.45) or (sec=='wed' and max(q[0,i,0],q[0,j,0])>.9)); M.grid(R[:,i:j+1],mat,q[:,i:j+1,2],fx,u0=us[i],pat=3 if g_ else pat)
         if S[0,0,1]>0: M.grid(np.stack([rs[1][:,-1],rs[0][:,0]],1),mat,.25,fx,pat=pat)
         if S[0,-1,1]>0: M.grid(np.stack([rs[0][:,-1],rs[1][:,0]],1),mat,.25,fx,pat=pat)
         ring=np.concatenate([rs[0],rs[1],rs[0][:,:1]],1)
@@ -92,16 +97,16 @@ def boxy(M,c,h,mat,bev=.12,ang=0,taper=(1,1),**_):
                 q=np.zeros((2,2,3)); q[0,:,ax]=-(h[ax]-b); q[1,:,ax]=h[ax]-b; q[:,0,i]=s*h[i]; q[:,0,j]=r*(h[j]-b); q[:,1,i]=s*(h[i]-b); q[:,1,j]=r*h[j]; quad(q,.5)
     for s in np.array(np.meshgrid(*[(-1,1)]*3)).T.reshape(-1,3): k=[A([s[0]*(h[0]-(0 if a==0 else b)),s[1]*(h[1]-(0 if a==1 else b)),s[2]*(h[2]-(0 if a==2 else b))]) for a in range(3)]; quad([k[0],k[1],k[2],k[2]],.6)
     M.end(flip=False)
-def strap(M,y0,y1,r,mat='leather',pitch=.013,sx=1.12,sz=.86,over=.0011,K=14,round_=False,bulge=None):
+def strap(M,y0,y1,r,mat='leather',pitch=.013,sx=1.12,sz=.86,over=.0011,K=14,round_=False,bulge=None,x0=0.):
     """本物の巻き。帯が一巻きごとに前の帯へ重なり、段ができる"""
     T=(y1-y0)/pitch; n=int(T*K)+1; th=np.linspace(0,T*2*PI,n); B=bulge or (lambda k:1.)
     ws=[(0,0),(.12,over*1.0),(.55,over*.85),(1.04,over*.35)] if not round_ else [(w,pitch*.5*math.sin(PI*w)) for w in (0,.14,.36,.64,.86,1)]
     G=[];
     for w,d in ws: y=y0+pitch*(th/(2*PI)+w-.5); y=np.clip(y,y0-.001,y1+.001); k=(y-y0)/(y1-y0); R=r*A([B(q) for q in k])+d+(0 if round_ else -.0002); G.append(np.stack([np.cos(th)*R*sx,y,np.sin(th)*R*sz],1))
-    G=np.stack(G,1); M.begin(); uv=np.stack(np.broadcast_arrays(A([w for w,_ in ws])[None]*pitch,(th*r)[:,None]),-1); e=.6*(np.abs(A([w for w,_ in ws])-.12)<.01) if not round_ else 0.
+    G=np.stack(G,1); G[...,0]+=x0; M.begin(); uv=np.stack(np.broadcast_arrays(A([w for w,_ in ws])[None]*pitch,(th*r)[:,None]),-1); e=.6*(np.abs(A([w for w,_ in ws])-.12)<.01) if not round_ else 0.
     M.grid(G if round_ else G[:,1:],mat,e if round_ else e[1:],uv=uv if round_ else uv[:,1:]); 
     if not round_: M.grid(G[:,:2],mat,e[:2],uv=uv[:,:2])
-    pos=sum(np.einsum('ij,ij->i',N,V*A([1,0,1])).sum() for V,N,a,u,t in M.part); M.end(flip=pos<0)
+    pos=sum(np.einsum('ij,ij->i',N,(V-A([x0,0,0]))*A([1,0,1])).sum() for V,N,a,u,t in M.part); M.end(flip=pos<0)
 
 # ---------- 刃の輪郭：t に対する左(背)・右(刃)の張り出し ----------
 def tab(*q): q=A(q,float); return lambda t: np.interp(t,q[:,0],q[:,1])
@@ -141,20 +146,20 @@ def blade(M,out='str',L=.9,w=.055,t=.0062,c=0.,s2=0.,sec='hex',mat='steel',y=.09
         e=1-u; k=np.clip((u-(1-.12))/.12,0,1); A_=np.where(u>.86,np.maximum(A_,h*.5)*(1-.9*k**1.5),A_); B_=np.where(u>.86,h*(1-.35*k)*fb(.85),B_); th=t*(1-.2*u)
     fl=0 if flex0 is None else np.clip((u-flex0)/(1-flex0),0,1)
     if fork:
-        m=u<=fork; ui=np.unique(np.append(u[m],fork)); af,bf=np.interp(ui,u,A_),np.interp(ui,u,B_); sweep(M,place(line(ui)),af,bf,np.interp(ui,u,th),sec,mat,zr)
+        m=u<=fork; ui=np.unique(np.append(u[m],fork)); af,bf=np.interp(ui,u,A_),np.interp(ui,u,B_); sweep(M,place(line(ui)),af,bf,np.interp(ui,u,th),sec,mat,zr,gd=L>.10)
         for sg in(-1,1):
-            v=np.linspace(0,1,11); s=fork+(1-fork)*v*(1 if sg>0 else .86+.14*fw); p=line(s); e=(af[-1] if sg<0 else bf[-1]); p[:,0]+=sg*(e*.5+fw*w*(v**1.35)*1.); hw=e*.5*(1-v**1.9)+.0004; sweep(M,place(p),hw,hw,t*(1-.8*v)+.0004,'dia',mat,zr)
+            v=np.linspace(0,1,11); s=fork+(1-fork)*v*(1 if sg>0 else .86+.14*fw); p=line(s); e=(af[-1] if sg<0 else bf[-1]); p[:,0]+=sg*(e*.5+fw*w*(v**1.35)*1.); hw=e*.5*(1-v**1.9)+.0004; sweep(M,place(p),hw,hw,t*(1-.8*v)+.0004,'dia',mat,zr,gd=L>.10)
         return
     if slot:
         m=(u>.08)&(u<.80); lo=u<=.085; hi=u>=.795; 
-        for q in (np.unique(np.append(u[lo],[.09,0])),np.unique(np.append(u[hi],.79))): sweep(M,place(line(q)),np.interp(q,u,A_),np.interp(q,u,B_),np.interp(q,u,th),sec,mat,zr)
+        for q in (np.unique(np.append(u[lo],[.09,0])),np.unique(np.append(u[hi],.79))): sweep(M,place(line(q)),np.interp(q,u,A_),np.interp(q,u,B_),np.interp(q,u,th),sec,mat,zr,gd=L>.10)
         q=np.linspace(.085,.795,12)
-        for sg in(-1,1): e=np.interp(q,u,A_ if sg<0 else B_); wd=e*(1-slot)/2; p=line(q); p[:,0]+=sg*(e-wd); sweep(M,place(p),wd,wd,t*.8*(1-.4*q),'dia',mat,zr,cap=False)
+        for sg in(-1,1): e=np.interp(q,u,A_ if sg<0 else B_); wd=e*(1-slot)/2; p=line(q); p[:,0]+=sg*(e-wd); sweep(M,place(p),wd,wd,t*.8*(1-.4*q),'dia',mat,zr,cap=False,gd=L>.10)
         return
-    sweep(M,place(line(u)),A_,B_,th,sec,mat,zr,flex=fl,fd=np.interp(u,[0,.02,.06,fe,fe+.07,1],[0,0,1,1,0,0]))
+    sweep(M,place(line(u)),A_,B_,th,sec,mat,zr,gd=L>.10,flex=fl,fd=np.interp(u,[0,.02,.06,fe,fe+.07,1],[0,0,1,1,0,0]))
 
 # ---------- 柄まわり ----------
-def bead(M,y,r,mat,h=.005,sq=.77,K=14): lathe(M,[(r*.86,-h),(r*.99,-h*.9),(r*1.05,-h*.35),(r*1.05,h*.35),(r*.99,h*.9),(r*.86,h)],mat,K,(0,y,0),sq=sq,crease=50)
+def bead(M,y,r,mat,h=.005,sq=.77,K=14,x=0.): lathe(M,[(r*.86,-h),(r*.99,-h*.9),(r*1.05,-h*.35),(r*1.05,h*.35),(r*.99,h*.9),(r*.86,h)],mat,K,(x,y,0),sq=sq,crease=50)
 def shaft(M,y0=-.35,y1=.95,r=.016,mat='wood',bend=0.,knots=0,tp=0.,K=12,jag=0,seed=2,wrap=1,hw='iron',**_):
     n=int(9+knots*6+(10 if bend or jag else 0)); s=np.linspace(0,1,n); rg=np.random.default_rng(int(seed)); kn=lambda s:(.20*np.maximum(np.cos(s*PI*2*knots),0)**8 if knots else 0*s)
     jx=np.interp(s,np.linspace(0,1,9),rg.uniform(-.5,.5,9)*jag); jz=np.interp(s,np.linspace(0,1,9),rg.uniform(-.5,.5,9)*jag); P=np.stack([bend*np.sin(PI*s)+jx,y0+(y1-y0)*s,jz],1); P[:,0]-=np.interp(0,P[:,1],P[:,0]); P[:,2]-=np.interp(0,P[:,1],P[:,2]); R=r*(1-tp*s)*(1+kn(s)); sweep(M,P,R,R,R,'ell',mat,K=int(K))
@@ -273,12 +278,14 @@ def bands(M,ys=None,y=.7,r=.02,mat='iron',h=.012,K=18,sq=1.,x=0.,**_):
 def chain(M,y0=.4,y1=.9,n=7,r=.017,mat='iron',x=0.,f0=None,ft=None,**_):
     s=np.linspace(0,2*PI,15); L=(y1-y0)/n; nn=int(n)
     for i in range(nn):
-        yc=y0+L*(i+.5); a,b=np.sign(np.sin(s))*np.abs(np.sin(s))**.8*r*.72,np.cos(s)*L*.70; P=np.stack([a+x,yc+b,0*a] if i%2 else [0*a+x,yc+b,a],1); fl=np.clip((P[:,1]-y0)/max(1e-6,(ft or y1)-y0),0,1) if f0 is not None else 0
+        yc=y0+L*(i+.5); a,b=np.sign(np.sin(s))*np.abs(np.sin(s))**.8*r*.72,np.cos(s)*(L*.5+r*.245); P=np.stack([a+x,yc+b,0*a] if i%2 else [0*a+x,yc+b,a],1); fl=np.clip((P[:,1]-y0)/max(1e-6,(ft or y1)-y0),0,1) if f0 is not None else 0
         tube(M,P,r*.25,mat,K=7,z=(0,0,1) if i%2 else (1,0,0),cap=False,flex=fl)
 def hookk(M,y=.9,r=.12,th=.018,s=1,mat='iron',arc=3.4,a0=0.,barb=1,**_):
     u=np.linspace(0,1,22); an=math.radians(a0)+u*arc; P=np.stack([s*(r-r*np.cos(an)),y+r*np.sin(an),0*u],1); P=P-(P[0]-A([0,y,0])); q=th*(1-.70*u**1.5); sweep(M,P,q,q,q*.86,'rec' if th>.012 else 'ell',mat,K=10)
     if barb: 
-        e=P[-1]; d=nrm(P[-1]-P[-2]); g=np.degrees(math.atan2(d[0],d[1])); blade(M,'spd' if barb>.85 else 'fang',th*4.6*barb,th*4.2*barb,th*.5,0,mat=mat,x=e[0]-d[0]*th*1.4,y=e[1]-d[1]*th*1.4,z=0,a=g,n=14,sec='dia')
+        e=P[-1]; d=nrm(P[-1]-P[-2]); g=np.degrees(math.atan2(d[0],d[1])); 
+        if th>=.018: blade(M,'spd' if barb>.85 else 'fang',th*4.6*barb,th*4.2*barb,th*.5,0,mat=mat,x=e[0]-d[0]*th*1.4,y=e[1]-d[1]*th*1.4,z=0,a=g,n=14,sec='dia')
+        else: blade(M,'fang',th*3.4,th*.74,th*.27,0,mat=mat,x=e[0]-d[0]*th*.3,y=e[1]-d[1]*th*.3,a=g,n=10,sec='dia'); q0=e+d*th*1.1; blade(M,'fang',th*2.0*barb,th*.62,th*.20,0,mat=mat,x=q0[0],y=q0[1],a=g+152*s,n=8,sec='dia')
 def anchorhead(M,y=1.2,r=.34,th=.032,mat='iron',fl=1.,**_):
     s=np.linspace(-1,1,31); q=th*(1-.46*np.abs(s)); P=np.stack([np.sin(s*1.45)*r,y-(r-np.cos(s*1.45)*r),0*s],1); sweep(M,P,q,q*1.05,q*.80,'rec',mat); boxy(M,(0,y-th*.15,0),(th*1.35,th*1.25,th*1.12),mat,.25,taper=(.8,.85))
     for e in(-1,1): p=P[0 if e<0 else -1]; blade(M,'pet',r*.64*fl,r*.46*fl,th*.42,0,mat=mat,x=p[0]+e*th*.35,y=p[1]+r*.17,a=180-e*30,n=14,sec='dia'); lathe(M,[(0,.005),(th*.26,.0035),(th*.34,0),(th*.34,-.004)],mat,10,(p[0]+e*th*.1,p[1]+r*.04,th*.40),ax='z')
@@ -313,7 +320,7 @@ def plate(M,w=.30,h=.44,y=0.,bow=.10,mat='wood',k='round',t=.014,rim='iron',seed
     small=h<.12; nv,nu=(23,17) if not small else (13,9); v=np.linspace(-1,1,nv); r=np.random.default_rng(int(seed)); J=.05*(r.random(nv)-.5)
     from scipy.interpolate import PchipInterpolator as Pc
     q=lambda a,b:(lambda v:Pc(a,b)(np.clip(v,a[0],a[-1])))
-    W={'round':lambda v:np.sqrt(np.maximum(1-v*v,0)),'tower':lambda v:1-.10*np.abs(v)**8,'kite':lambda v:np.where(v>0,np.sqrt(np.maximum(1-v**3,0)),np.maximum(1+np.minimum(v,0),0)**.55),'door':lambda v:1+0*v+J,'bell':q([-1,-.94,-.62,.2,.86,1],[1.05,1.0,.86,.70,.50,.0]),'hull':q([-1,-.5,.3,1],[.35,.9,1,.62]),'turt':lambda v:np.sqrt(np.maximum(1-v*v,0))*(1+.09*np.cos(v*9)),'ray':q([-1,-.3,.1,.5,1],[.02,.16,1.1,.55,.1])}[k](v)
+    W={'round':lambda v:np.sqrt(np.maximum(1-v*v,0)),'tower':lambda v:1-.10*np.abs(v)**8,'kite':lambda v:np.where(v>0,np.sqrt(np.maximum(1-v**3,0)),np.maximum(1+np.minimum(v,0),0)**.55),'door':lambda v:1+0*v+J,'bell':q([-1,-.94,-.62,.2,.86,1],[1.05,1.0,.86,.70,.50,.0]),'coffin':q([-1,.44,.46,1],[.60,1.,1.,.56]),'hull':q([-1,-.5,.3,1],[.35,.9,1,.62]),'turt':lambda v:np.sqrt(np.maximum(1-v*v,0))*(1+.15*np.cos(v*9)),'ray':q([-1,-.3,.1,.5,1],[.02,.16,1.1,.55,.1])}[k](v)
     U=np.linspace(-1,1,nu); V_,U_=np.meshgrid(v,U,indexing='ij'); Z=U_*W[:,None]*w; Y=y+V_*h; X=x+bow*(1-(Z/w)**2)*(1-.35*V_*V_)
     if k=='turt': X=X+.010*np.maximum(0,np.cos(U_*7.5)*np.cos(V_*7+(np.round(U_*2.4)%2)*PI))**.5*(w/.26)
     if k=='ray': X=X+.012*np.exp(-(U_*W[:,None]/.10)**2)
@@ -340,7 +347,7 @@ def plate(M,w=.30,h=.44,y=0.,bow=.10,mat='wood',k='round',t=.014,rim='iron',seed
     P=np.stack([xf(y,0)-t-.055*np.sin(PI*s),y+h*.26+0*s,(s-.5)*.13],1); sweep(M,P,.020,.020,.0018,'rec','leather',z=(1,0,0))
 def bow(M,L=.75,b=.18,re=.0,r=.013,mat='wood',tip='bone',w=1.,ay=0.,grip_='leather',**_):
     s=np.linspace(-1,1,25); k=np.abs(s); lx=-b*k**1.7*(1)+re*np.maximum(k-.72,0)**1.3*2.2; y=s*L*(1+ay*np.sign(s)); R=r*(1-.55*k); P=np.stack([lx+.012,y,0*s],1); sweep(M,P,R*1.0,R*1.0,R*1.35*w,'ell',mat,K=7)
-    grip(M,.15,r*1.15,grip_,.075)
+    rg=r*1.10; strap(M,-.070,.070,rg,grip_,.0115,1.02,1.42*w,x0=.012); [bead(M,yy,rg*1.10,'iron' if mat not in('gold','ice') else 'brass',.0042,sq=1.40*w,x=.012) for yy in(-.071,.071)]
     for e in(0,-1): ball(M,P[e],r*.62,tip,6)
     a,c=P[0],P[-1]; q=np.linspace(0,1,9); S=a+(c-a)*q[:,None]; fl=1-np.abs(q-(0-a[1])/(c[1]-a[1]))/np.where(q<(0-a[1])/(c[1]-a[1]),(0-a[1])/(c[1]-a[1]),1-(0-a[1])/(c[1]-a[1])); tube(M,S,.0022,'rope',K=4,flex=np.clip(fl,0,1))
 def xbow(M,l=.62,sp=.34,b=.12,r=.013,mat='wood',lm='iron',y=None,dbl=0,**_):
@@ -349,7 +356,7 @@ def xbow(M,l=.62,sp=.34,b=.12,r=.013,mat='wood',lm='iron',y=None,dbl=0,**_):
     boxy(M,(-.046+.012,-.268,0),(.030,.0065,.0165),hm,.35); strap(M,-.062,.050,.0192,'leather',.0135,1.12,.80,K=14)
     for e in(-1,1): boxy(M,(-.004,.118,e*.0205),(.0135,.040,.0016),hm,.35); [lathe(M,[(0,.0022),(.0028,.0016),(.0036,0)],'brass' if hm=='iron' else 'iron',8,(-.004,.118+q,e*.0221),ax='z') for q in(-.030,.030)]
     lathe(M,[(0,-.0085),(.0125,-.0085),(.0142,-.007),(.0142,.007),(.0125,.0085),(0,.0085)],'bone',18,(.018,.118,0),ax='z'); u=np.linspace(0,1,9); sweep(M,np.stack([-.022-.020*np.sin(u*2.0)-.012*u,.100-.165*u,0*u],1),.0042,.0042,.0050,'rec',hm)
-    v=np.linspace(-1,1,17); tube(M,np.stack([-.002+0*v,l+.052*np.sqrt(np.maximum(1-v*v,0)),.040*v],1),.0050,hm,K=8)
+    u=np.linspace(-2.78,2.78,25); Q=np.stack([-.002+0*u,l+.034+.042*np.cos(u),.042*np.sin(u)],1); tube(M,np.concatenate([[[-.002,l-.045,-.0150]],Q,[[-.002,l-.045,.0150]]]),.0046,hm,K=9,z=(1,0,0)); boxy(M,(-.002,l-.026,0),(.021,.0055,.0190),hm,.35)
     for j in range(1+int(dbl)):
         yy=y-.115*j; q=np.linspace(-1,1,25); k=np.abs(q); xx=.012-.020*j*0; R=r*(1-.55*k**1.4); L=np.stack([xx+0*q,yy-b*k**1.8,q*sp*(1-.12*j)],1); sweep(M,L,R*.80,R*.80,R*1.05,'rec',lm,z=(1,0,0)); [strap(M,yy+e*.020-.009,yy+e*.020+.009,.0215,'rope',.0055,1.0,.98,round_=True,K=12) for e in(-1,1)]
         cs=[L[0],L[-1]]; mid=A([.026,.118 if j==0 else .118+.0,0]); [ball(M,c_,.0052,lm if lm!='ice' else 'iron',8) for c_ in cs]
@@ -388,20 +395,62 @@ def sdf(M,k,c,r,tris,mat,seed=1,sq=(1,1,1)):
     vol=np.einsum('ij,ij->i',V[T[:,0]],np.cross(V[T[:,1]],V[T[:,2]])).sum()
     if vol<0: N=-N; T=T[:,::-1]
     M.P.append(V+A(c)); M.N.append(N); M.A.append(np.tile([MI[mat]+32,0,0,0],(len(V),1)).astype(float)); M.U.append(np.zeros((len(V),2))); M.I.append(T+M.n); M.n+=len(V)
+def posts(M,y0=-.03,y1=.07,x=.05,r=.0048,mat='iron',**_): [tube(M,[(0,float(q),0),(x*.5,float(q)*1.02,0),(x,float(q),0)],r,mat,K=8) for q in(y0,y1)]
+def join(M,cap=.045):
+    """宙に浮いた部品を無くす。続きの塊ごとに一番近い相手を測り、隙間があれば寄せて食い込ませる。離れすぎた物は設計の誤りとして知らせる"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
+    g=np.random.default_rng(1); T=np.concatenate(M.I); P=np.concatenate(M.P); _,w=np.unique(np.round(P*1e4).astype(int),axis=0,return_inverse=True); w=w.ravel(); W=w[T]; E=np.concatenate([W[:,:2],W[:,1:]]); _,lab=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(w.max()+1,)*2),directed=False); vl=lab[w]; tl=lab[W[:,0]]; ids=np.unique(tl); n_=len(ids)
+    if n_<2: return []
+    S=[]
+    for i in ids: t=T[tl==i]; a,b,c=P[t[:,0]],P[t[:,1]],P[t[:,2]]; A_=np.linalg.norm(np.cross(b-a,c-a),axis=1)/2; n=np.clip((A_/6e-6).astype(int)+2,2,2000); k=np.repeat(np.arange(len(t)),n); u=g.random((len(k),2)); f=u.sum(1)>1; u[f]=1-u[f]; S.append(np.concatenate([P[np.unique(t)],a[k]+(b-a)[k]*u[:,:1]+(c-a)[k]*u[:,1:]]))
+    D={}
+    def dist(i,j):
+        if (i,j) in D: return D[i,j]
+        lo=np.maximum(S[i].min(0)-S[j].max(0),S[j].min(0)-S[i].max(0)).max()
+        if lo>.15: r_=(9.,None)
+        else:
+            a,b=(i,j) if len(S[i])<len(S[j]) else (j,i); dd,ix=K[b].query(S[a]); k=int(np.argmin(dd)); r_=(float(dd[k]),(S[b][ix[k]]-S[a][k])*(1 if a==i else -1))
+        D[i,j]=r_; D[j,i]=(r_[0],None if r_[1] is None else -r_[1]); return r_
+    K=[cKDTree(q) for q in S]; bad=set()
+    for it in range(60):
+        par=list(range(n_))
+        def root(i):
+            while par[i]!=i: i=par[i]
+            return i
+        for i in range(n_):
+            for j in range(i+1,n_):
+                if root(i)!=root(j) and dist(i,j)[0]<=.0015: par[root(i)]=root(j)
+        gr={}
+        for i in range(n_): gr.setdefault(root(i),[]).append(i)
+        if len(gr)<2: return []
+        main=max(gr,key=lambda q:sum(len(S[i]) for i in gr[q])); C=[]
+        for q,L in gr.items():
+            if q==main: continue
+            c=min(((*dist(i,j),j) for i in L for j in gr[main]),key=lambda z:z[0]); C.append((c[0],q,c[1]))
+        d,q,vec=min(C,key=lambda z:z[0]); L=gr[q]; ext=max(np.ptp(np.concatenate([S[i] for i in L]),axis=0))
+        if vec is None or d>(cap if ext>.09 else .13): return [z[0] for z in C]
+        dv=vec*(1+.0016/max(d,1e-6)); M._mv(np.isin(vl,ids[L]),dv)
+        for i in L: S[i]=S[i]+dv; K[i]=cKDTree(S[i])
+        for a,b in list(D):
+            if (a in L)!=(b in L): D.pop((a,b))
+    return ['60回で終わらず']
 def lump(M,k='rock',y=.8,r=.12,x=0.,z=0.,mat='stone',tris=260,seed=1,sx=1.,sy=1.,sz=1.,**_): sdf(M,k,(x,y,z),r,int(tris),mat,int(seed),(sx,sy,sz))
-def whip(M,L=2.2,y=.09,r=.011,mat='leather',tip='steel',seg=0,**_):
-    s=np.linspace(0,1,30); P=np.stack([0*s,y+L*s,0*s],1); R=r*(1-.75*s)*(1+(.35*(np.sin(s*PI*2*seg)>0) if seg else 0)); fl=s; sweep(M,P,R,R,R,'ell',mat,K=6,flex=fl)
-    if str(tip)!='0': k=len(M.A); blade(M,'fang',.09,.022,.005,mat=tip,y=y+L-.01,n=8,sec='dia'); [M.A[j].__setitem__((slice(None),2),255) for j in range(k,len(M.A))]
+def whip(M,L=2.2,y=.09,x=0.,r=.011,mat='leather',tip='steel',seg=0,**_):
+    s=np.linspace(0,1,30); P=np.stack([0*s+x*np.minimum(s*6,1),y+L*s,0*s],1); R=r*(1-.75*s)*(1+(.35*(np.sin(s*PI*2*seg)>0) if seg else 0)); fl=s; sweep(M,P,R,R,R,'ell',mat,K=6,flex=fl)
+    if str(tip)!='0': k=len(M.A); blade(M,'fang',.09,.022,.005,mat=tip,x=x,y=y+L-.01,n=8,sec='dia'); [M.A[j].__setitem__((slice(None),2),255) for j in range(k,len(M.A))]
 def vert(M,y0=.3,n=9,dy=.12,r=.03,mat='bone',fx=1,**_):
     """背骨・節の連なり"""
     for i in range(int(n)):
         y=y0+dy*i; q=r*(1-.5*i/n); k=len(M.A); lathe(M,[(0,-dy*.44),(q*.45,-dy*.43),(q*.92,-dy*.38),(q,-dy*.30),(q*.74,-dy*.08),(q*.70,dy*.08),(q*.96,dy*.28),(q*.90,dy*.36),(q*.45,dy*.42),(0,dy*.42)],mat,14,(0,y,0),crease=60,sq=.85); [blade(M,'fang',q*(2.1 if g==0 else 1.4),q*.75,q*.13,.3 if g==0 else 0,mat=mat,y=y-dy*.05,x=q*.45*(1 if g==0 else -.3),a=64 if g==0 else 0,ya=0,n=10,sec='dia') for g in(0,)]; tube(M,[(0,y+dy*.40,0),(0,y+dy*.5,0),(0,y+dy*.60,0)],q*.22,'rope',K=8)
         if fx: [M.A[j].__setitem__((slice(None),2),255*min(1,(i+.5)/n)) for j in range(k,len(M.A))]
-PARTS=dict(blade=blade,shaft=shaft,grip=grip,guard=guard,pom=pom,axe=axe,ham=ham,spikes=spikes,bands=bands,chain=chain,hook=hookk,anchor=anchorhead,rings=rings,barn=barn,cloth=cloth,studs=studs,plate=plate,bow=bow,xbow=xbow,lump=lump,whip=whip,vert=vert)
+PARTS=dict(blade=blade,shaft=shaft,grip=grip,guard=guard,pom=pom,axe=axe,ham=ham,spikes=spikes,bands=bands,chain=chain,hook=hookk,anchor=anchorhead,rings=rings,barn=barn,cloth=cloth,studs=studs,plate=plate,bow=bow,xbow=xbow,lump=lump,posts=posts,whip=whip,vert=vert)
 
 def build(sh):
     M=Mesh(); gb=None; sh_=None; bw=None
-    an_=next((q for q in sh['parts'] if q['p']=='anchor'),None)
+    an_=next((q for q in sh['parts'] if q['p']=='anchor'),None); hasg=any(q['p']=='grip' for q in sh['parts']); hb=[q for q in sh['parts'] if q['p']=='blade' and hasg and .02<=q.get('y',.09)<=.08]; multi=len(hb)>1
+    if len({round(q.get('z',0),3) for q in hb})>1:   # 指の前に渡す板。爪の根を差し、鋲で留める
+        zm=max(abs(q.get('z',0)) for q in hb); q0=max(hb,key=lambda q:q.get('w',.03)); m_=q0.get('m','iron'); pm='gold' if m_=='gold' else 'brass' if m_ in('brass','bone','coral') else 'iron'; tm=max(q.get('t',.0062) for q in hb); yb=max(q.get('y',.05) for q in hb)
+        boxy(M,(0,yb+.006,0),(max(.0105,min(.017,q0.get('w',.03)*.34)),.0105,zm+tm+.0055),pm,.24); [lathe(M,[(0,.0032),(.0026,.0026),(.0038,0)],'steel' if pm=='iron' else 'iron',8,(max(.0105,min(.017,q0.get('w',.03)*.34)),yb+.006,q.get('z',0)),ax='x',crease=70) for q in hb]
     for p in sh['parts']:
         k=len(M.A); d=dict(p); n=d.pop('p'); m=d.pop('m',None); f=d.pop('f',None)
         if m: d['mat']=m
@@ -410,10 +459,21 @@ def build(sh):
         if n=='shaft':
             sh_=d
             if an_: d['y1']=an_['y']-.01
+            sp=[q for q in sh['parts'] if q['p']=='blade' and abs(q.get('a',0))<20 and abs(q.get('y',.9)-d['y1'])<.16 and abs(q.get('x',0))<.012]
+            if sp and sp[0].get('m')!='wood': d['y1']=min(q.get('y',.9) for q in sp)+.002
         if sh_ and sh_.get('bend') and n!='shaft' and 'y' in d: f_=lambda q:sh_['bend']*math.sin(PI*(q-sh_['y0'])/(sh_['y1']-sh_['y0'])); d['x']=d.get('x',0)+f_(d['y'])-f_(0)
         if n=='blade' and sh_ and 40<abs(d.get('a',0))<140:   # 柄に対して横を向く刃は、目釘の受け金に差す
             sg=1 if d['a']>0 else -1; R=sh_.get('r',.016); hm='brass' if d.get('mat') in('gold','brass') else 'iron' if d.get('mat')!='bone' else 'bone'; q=d.get('w',.05)*.5; yc=d.get('y',.9); xc=d.get('x',0); lathe(M,[(R*.9,-q-.016),(R*1.32,-q-.013),(R*1.32,q+.013),(R*.9,q+.016)],hm,16,(xc if sh_.get('bend') else 0,yc,0),crease=30); boxy(M,(xc+sg*(R+.016),yc,0),(.022,q*.92,max(.011,d.get('t',.0062)*1.35)),hm,.25); [lathe(M,[(0,.004),(.0034,.0032),(.0048,0)],'steel',8,(xc+sg*(R+.018),yc+e*q*.45,max(.011,d.get('t',.0062)*1.35)),ax='z',crease=70) for e in(-1,1)]; d['x']=xc+sg*(R+.022)
         if n=='bow': bw=bw or d
+        ang=abs(d.get('a',0)); t_=d.get('t',.0062); w_=d.get('w',.055); bm=d.get('mat','steel'); hm='gold' if bm=='gold' else 'brass' if bm in('brass','bone','coral','glass') else 'iron'
+        if n=='blade' and gb is None and any(q['p']=='grip' for q in sh['parts']): pass
+        if n=='blade' and hasg and ang<20 and not multi and .06<=d.get('y',.09)<=.11 and w_<.085: e0=float(np.interp(.012,np.linspace(0,1,50),OUTL[d.get('out','str')][0](np.linspace(0,1,50))+OUTL[d.get('out','str')][1](np.linspace(0,1,50))))*.25*w_+.0012; boxy(M,(d.get('x',0),.0935,d.get('z',0)),(max(e0,.009),.0125,t_*1.0+.0022),hm if bm not in('steel','iron') else 'brass',.22)
+        if n=='blade' and sh_ and ang<20 and abs(d.get('y',.9)-sh_['y1'])<.16 and abs(d.get('x',0))<.012 and abs(d.get('z',0))<.012:
+            R=sh_.get('r',.016)*(1-sh_.get('tp',0)); y_=d.get('y',.9)
+            if bm=='wood': lathe(M,[(R*.98,-.02),(R*.96,.0),(R*.80,.05),(R*.52,.11),(R*.20,.17),(0,.19)],'wood',14,(0,sh_['y1'],0),crease=80)
+            else: tz=max(t_*1.5,R*.42); lathe(M,[(R*.96,-.105),(R*1.24,-.103),(R*1.26,-.090),(R*1.14,-.084),(R*1.10,-.03),(R*.98,.004),(tz,.040),(tz*.45,.060),(0,.066)],hm if bm!='steel' else 'steel',16,(0,y_,0),crease=34); [lathe(M,[(0,.0040),(.0030,.0034),(.0044,0)],'brass' if hm=='iron' else 'iron',8,(0,y_-.062,sg*R*1.10),ax='z',crease=70) if sg>0 else lathe(M,[(0,-.0040),(.0030,-.0034),(.0044,0)],'brass' if hm=='iron' else 'iron',8,(0,y_-.062,sg*R*1.10),ax='z',crease=70) for sg in(-1,1)]
+        if n=='hook' and sh_ and abs(d.get('y',.9))>.15: bands(M,y=d['y']+d.get('th',.018)*.2,r=sh_.get('r',.016)*1.10,h=d.get('th',.018)*1.5,mat='iron')
+        if n=='chain' and sh_ and abs(d.get('y0',.4)-sh_['y1'])<.02: R=sh_.get('r',.016); lathe(M,[(R*.96,-.055),(R*1.18,-.053),(R*1.20,-.042),(R*1.10,-.038),(R*1.10,-.010),(R*.85,-.001),(R*.40,.003),(0,.003)],hm if sh_.get('mat') not in('gold',) else 'gold',16,(0,sh_['y1'],0),crease=34)
         if bw and n!='bow':
             lx=lambda q:.012-bw['b']*(abs(q)/bw['L'])**1.7+bw.get('re',0)*max(abs(q)/bw['L']-.72,0)**1.3*2.2
             if n=='studs': d['xf']=lx
@@ -422,6 +482,8 @@ def build(sh):
         PARTS[n](M,**d)
         if f is not None:
             for j in range(k,len(M.A)): M.A[j][:,2]=np.clip((M.P[j][:,1]-f)/max(1e-6,sh.get('ft',2)-f),0,1)*255   # f より先が鎖のようにしなる
+    b=join(M)
+    if b: print('  離れすぎた部品',[round(q,3) for q in b],flush=True)
     return M.done()
 def ao(P,N,I,h=.055,k=26):
     """くぼみ（汚れ・錆が残る所）と、角の出っ張り（手や鞘で擦れる所）を同時に測る"""
@@ -449,7 +511,7 @@ def pack(ws,cls,only=None):
         fn=f"{CA}/{w['id']}_{hashlib.md5((src+json.dumps(w['shape'],sort_keys=True)).encode()).hexdigest()[:12]}.npz"
         if os.path.exists(fn): z=np.load(fn); P,nao,At,U,I=[z[k] for k in 'PNAUI']
         else:
-            P,N,At,U,I=build(w['shape']); occ,wear=ao(P,N,I); At[:,3]=wear*255*np.where(At[:,0]>=32,.3,1)
+            P,N,At,U,I=build(w['shape']); occ,wear=ao(P,N,I); At[:,3]=wear*255*np.where((At[:,0]>=32)&(At[:,0]<48),.3,1)
             nao=np.concatenate([np.round(N*127),np.round(occ[:,None]*127)],1).astype(np.int8); At=np.clip(np.round(At),0,255).astype(np.uint8); key=np.concatenate([np.round(P*2e4),nao,At,np.round(U*4e3)],1); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); I=inv.ravel()[I]; I=I[(I[:,0]!=I[:,1])&(I[:,1]!=I[:,2])&(I[:,0]!=I[:,2])]; P,nao,At,U=P[first].astype('<f4'),nao[first],At[first],U[first].astype('<f4'); np.savez(fn,P=P,N=nao,A=At,U=U,I=I.astype(np.int32))
         n=len(P); assert n<65536
         b=P.tobytes()+U.tobytes()+nao.tobytes()+At.tobytes()+I.astype('<u2').tobytes(); b+=b'\0'*(-len(b)%4); r=w['shape']

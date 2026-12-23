@@ -1,0 +1,66 @@
+kari|葦刈りの三人|3|32|22|swarm|n3 w=scythe|ashi/刈り場の小舟|三人で囲み、低く払う。生きていた頃から、三人の区別が付く者はいなかった。
+shiobanrei|塩番の衛|4|60|30|guard|n1 w=shield|shio/詰所の椅子|敵の前に立ち、盾で受ける。交代の者が来るまで、と言って二百年になる。
+amarei|海女の影|2|26|24|diver|n1 w=harpoon|sake/降り口の縄|姿を消して潜り、背後から突く。彼女は一度も息を継いでいない。
+kanetsukirei|撞き手|4|34|18|bell|n1 w=hammer|oto/鐘楼の三層目|数を数えて鐘を打ち、敵の手を遅らせる。数はいつも十一で止まる。
+hinoban|火の番|3|30|26|caster|n1 w=staff look=ember|kuro/鞴の番小屋|離れて火を投げる。眠ると火が消えると信じ、死んでも瞼を閉じない。
+inu|浜の犬|2|24|16|hound|n2 k=hound|shima/忘れ村の戸口|二匹で噛みつき、足を止める。犬は、村の名を最後まで覚えていた。
+yumitori|射手の姉妹|3|22|28|archer|n2 w=bow|shio/鴎の巣のある灯台|二手に分かれて射る。姉が先に射ち、妹は姉の狙いの外れた所を射つ。
+oyakata|炉の親方|5|80|46|heavy|n1 w=greathammer|kuro/大竈の前|遅いが、一打で隊列を崩す。褒めたことは一度も無く、死んだ弟子の名は全部言える。
+naki_onna|泣き女|4|20|10|healer|n1 w=handbell|shio/泣き女の墓|泣き声で傷を塞ぐ。誰のために泣くかは、先に払った方で決まる。
+watashi_rei|渡し守|3|40|24|puller|n1 w=oar|ashi/渡し場の杭|敵を櫂で引き寄せ、流れへ押し戻す。向こう岸に何があるかは、訊いてはいけない。
+kubikiri_rei|獄吏|4|44|52|finisher|n1 w=greataxe|oto/地下牢の台|弱った敵だけを狙う。名を尋ねられると、手を止めてしまう。
+fune_no_ko|船の子|2|18|14|decoy|n1 w=dagger|shimo/氷に閉じた船室|走り回って敵の目を引く。隠れん坊の鬼が、まだ来ない。
+kishi|門の騎士|5|70|40|vanguard|n1 w=greatsword|oto/五つ目の門|真っ先に斬り込む。守っていた門の向きを、最後に間違えた。
+kiri_no_mono|霧の者|3|26|30|assassin|n1 w=drawblade|sake/鏡のような水溜まり|霧から現れて一太刀で退く。刃を見た者は、いつも斬った後の姿しか覚えていない。
+shoki|書記|3|22|12|curser|n1 w=staff look=ink|oto/焼けた書庫|敵の名を書き、守りを弱める。自分の名だけは、どの帳面にも無い。
+kurage_rei|海月の群|2|16|12|floater|n5 k=orb|sake/光る天井|漂って触れた敵を刺す。五つのうち一つは、もう光っていない。
+kani|大蟹|4|66|34|tank|n1 k=crab w=shield|shima/赤い磯|横に歩いて道を塞ぐ。背の甲に、三隻の船の名が彫られている。
+odoriko_rei|水上の踊り手|3|28|22|dancer|n1 w=curved|oto/水上舞台|止まらずに舞い、囲みを裂く。最後の型だけ、いつも違う方を向いて終わる。
+kaji|鍛冶の双子|4|40|32|pair|n2 w=axe|kuro/双子の鍛冶場|交互に打ち、拍がずれない。口を利かなくなって三十年、拍だけが揃う。
+hokora|祠の狐|3|24|18|trick|n1 k=hound|ashi/水没した社|写しを増やして敵を惑わす。賽銭が偽物だと、必ず返しに来る。
+funazuka|船塚の兵|3|30|22|line|n4 w=spear|shimo/旗艦の武器庫|四人で槍を並べて進む。五人目の場所を、誰も詰めようとしない。
+rouka|老剣士|5|46|44|duel|n1 w=longsword|oto/看板の無い道場|一体だけを相手に選ぶ。教えたことは、すべて負け方だった。
+hakoya|棺担ぎ|3|52|28|carrier|n2 w=colossal|shima/棺の台|棺ごと体当たりする。中身を見たことは無いが、重さは毎日違うという。
+ha_no_mure|海猫の群|2|14|10|flock|n6 k=bird|shima/海猫の集まる岩|敵の頭上を舞い、目を奪う。鳴き声が三度で止むと、浜の戸は閉まる。
+kooribito|氷の船員|3|38|24|frost|n2 w=hammer look=frost|shimo/舵の無い旗艦|触れた敵を凍えさせる。舵輪を握った形のまま、手だけが動かない。
+hari_ko|針子|2|20|20|binder|n1 w=rapier|oto/衣装部屋|糸で敵の足を縫い止める。縫い目が一つ多い服は、着る者がいなかった服だ。
+kago|駕籠かき|3|36|20|escort|n2 w=staff|oto/参道の石段|霊を連れて戦いの場を移る。乗せた客の数と、降ろした客の数が合わない。
+kusushi|薬師|4|24|14|healer2|n1 w=staff look=mist|ashi/水上の薬棚|杯を一つ足して消える。薬の名は苦い順に付け、最後の瓶には自分の名を付けた。
+nokogiri_rei|船大工|3|42|30|breaker|n1 w=halberd|ashi/造りかけの舟|構えを崩すのが早い。舟と棺の寸法が同じことを、注文主には言わなかった。
+sokobiki|底曳き|3|48|26|hauler|n1 w=anchor|shima/乾いた網の山|鎖で敵を手前へ投げる。網に掛かった一番重い物の話だけは、酒が入ってもしない。
+kagerou_rei|逃げ水|2|10|0|mirage|n3 k=player|shio/逃げ水の丘|主と同じ姿で立ち、代わりに斬られる。よく見ると、三人とも影が無い。
+onmyou|暦師|4|24|20|timer|n1 w=staff look=gold|oto/暦師の机|周りの時を重くする。自分の死ぬ日を暦に書き、その頁だけ破って持っていた。
+nami_no_uma|波の馬|4|50|30|charger|n1 k=horse|sake/潮の割れる瀬|波になって駆け抜ける。乗り手を覚えていて、鞍の無い背をいつも空けている。
+mushi|泥虫|3|58|24|burrow|n1 k=crab|ashi/沼底の殻の山|土へ潜り、足もとから現れる。脱いだ殻の方が、本人より有名だった。
+hyoushi_tori|拍子取り|3|22|10|booster|n1 w=handbell look=gold|kuro/山車の上|主が拍に合わせて打つほど強く鳴らす。拍を外すと、あからさまに溜め息をつく。
+kagami_no_ko|鏡の子|3|26|26|mirror|n1 w=same|sake/底の静かな部屋|主と同じ武器で、半拍遅れて打つ。右利きの主には、必ず左利きで現れる。
+tate_no_retsu|盾の列|4|44|16|wall|n3 w=shield|oto/閉じた回廊|三枚の盾で横一列に進む。列の端の者だけが、最後まで名を呼ばれた。
+sake_nomi|酔いどれ|2|34|34|random|n1 w=flail|shimo/凍った酒場|何をするか分からないが、時々とんでもなく重い。勘定は、来世に付けてある。
+hebi_rei|淵の蛇|4|40|28|coil|n1 k=serpent|ashi/祀られた淵|巻き付いて動きを止める。名を呼んだ者を家まで送り、家の者を一人連れて帰る。
+kabuto_rei|首無し騎士|5|84|42|rider|n1 k=horse w=greatspear|oto/戦勝門の下|駆け抜けて列を貫く。首は門の上に飾られ、体の方を今も見送っている。
+suna_no_te|砂の手|2|20|16|trap|n4 k=hand|kuro/熱い砂の下|地から掴んで離さない。四本とも右手で、同じ指輪をしている。
+tomo|名無しの友|3|36|24|bond|n1 w=sword|shima/目を覚ました浜|主の傷に応じて強くなる。初めて会うのに、背中の癖を知っている。
+hashiban|橋の番人|4|56|36|sentinel|n1 w=greataxe|oto/涸れた運河の橋|呼んだ場所を動かず守る。渡し銭を取るのを、一度だけ忘れたことがある。
+awa|泡の子ら|1|8|6|bubble|n8 k=orb|shima/泡の岩|触れると弾けて敵を濡らす。八つ数えると、必ず一つ隠れている。
+kirikabu|切り株の翁|3|60|12|root|n1 w=staff|ashi/風に耐えた木|根を張って敵を足止めする。樵とは仲が良く、斧の持ち方を直してやった。
+yoru|夜回り|3|30|24|lamp|n1 w=spear look=gold|oto/閉まった商店街|灯で隠れた者を暴く。火の用心、の声が、途中から人の名に変わる。
+kuroko|黒子|2|18|18|swap|n1 w=dagger|oto/舞台の奥|危ない時に主と場所を入れ替わる。客には見えない約束なので、斬られても声を立てない。
+hone_inu|骨の犬|2|22|20|hound2|n1 k=hound look=salt|shio/塩に埋もれた骨|倒れても一度だけ起き上がる。骨は自分で埋めたが、場所を忘れた。
+ishi_nage|石投げの子ら|1|14|12|sling|n3 w=crossbow|shima/子らの石積み|離れて石を投げる。十八回跳ねる石を、まだ探している。
+juusha|酌取りの老人|3|24|8|cup|n1 w=handbell|oto/宴の最後の席|戦いの間に一度だけ杯を注ぐ。毒見は自分で済ませてある。
+kogitsune|漕ぎ手の列|4|38|24|row|n5 w=oar|shimo/旗艦の漕ぎ座|五人が掛け声で一斉に突く。号令だけを待って、長い冬を越した。
+himatsuri|鬼の役|4|48|40|berserk|n1 w=claw look=ember|kuro/鬼面の蔵|傷つくほど速くなる。面を外してよいと、誰も言ってくれなかった。
+ryoushi|鯨番|4|42|44|sniper|n1 w=greatbow|sake/肋骨の橋|遠くから一本だけ放つ。鯨を射たことは無い。来ると分かって、いつも先に帰した。
+kuchi|語り部|3|20|10|taunt|n1 w=staff|shima/焚き火の跡|話を始めて敵を引きつける。結末を知っているのは語り部だけで、必ずそこで倒される。
+tsubo|壺の男|3|46|22|vessel|n1 w=fist|oto/骨壺の並ぶ回廊|受けた傷を溜め、砕けて返す。壺の中に何人いるかは、日によって違う。
+ookami|霜狼|4|44|32|hound3|n1 k=hound look=frost|shimo/氷原の丘|吠えて仲間の足を速める。嶺で最後の一頭なので、返事は谷だけがする。
+mizuha|水端の巫女|5|34|30|tidecaller|n1 w=staff look=tide|sake/八人の巫女の座|満ち引きに合わせて波を呼ぶ。八人いた頃の歌を、一人で八声に歌う。
+kageboushi|影法師|3|30|28|shadow|n1 w=twindagger look=ink|oto/鐘楼の床|敵の影を斬り、傷を後から出す。日が動かなくなってから、少し太った。
+hitobashira|人柱|5|90|0|pillar|n1 w=none|oto/水に沈む礎|動かず、周りの者の傷を引き受ける。礎に刻まれた名は、本人の字だ。
+hikyaku|飛脚|2|22|16|runner|n1 w=claw|shimo/橇の道|敵の間を縫って印を付ける。最後の手紙の宛先は、雪で読めない。
+kourogi|葦笛の楽士|3|20|8|minstrel|n2 w=handbell look=wind|ashi/笛塚|主の足と息を軽くする。二人の笛は合ったことが無いが、離れると吹けなくなる。
+dorobou|屋根裏の盗賊|3|24|22|thief|n1 w=claw|oto/屋根裏の寝床|斬るたびに残響をくすねて渡す。盗まなかった物の目録を、今も付けている。
+kujira_no_ko|鯨の仔|5|76|38|whale|n1 k=whale|sake/鯨の胸の中|宙を泳ぎ、体ごと落ちる。母を呼ぶ歌には、もう百年返事が無い。
+ooji|王の影|6|64|56|king|n1 w=sword look=gold|sake/王の舟の舳先|構えず、ただ歩いて斬る。名を呼ばれると、一度だけ海の方を見る。
+hinagata|雛形の兵|2|12|10|toy|n6 w=spear|ashi/流し雛の溜まり|膝丈の兵が足もとを崩す。裏に書かれた名の者より、皆長く生きた。
+aibou|鐘運び|4|50|20|bellman|n1 w=handbell look=bell|shima/西の崖の小鐘|立っている所を、短い間だけ休める場所に変える。運んでいた鐘は、一つ多かった。

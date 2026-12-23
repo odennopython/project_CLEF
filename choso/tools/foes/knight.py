@@ -51,13 +51,13 @@ def build(b):
 def tab(sd):
   def go(K,b,T):
     """陣羽織：胸と背から膝下まで垂れる二枚。裂けて、左の裾が短い"""
-    tt=T['tor']; co=cols(K,b,('breast','fau','tas','cuis','pol') if sd==0 else ('back','fau','cuis','pol','grvB'),body=False)
+    tt=T['tor']; env=lambda y:np.interp(y,[.79,.84,.90,1.08,1.13,1.24,1.36,1.50],[.030,.060,.084,.072,.046,.040,.052,.040]); co=[envelope(T,.80,1.50,env)]+cols(K,b,('cuis','pol') if sd==0 else ('cuis','pol','grvB'),body=False)
     if 1:
         nm,cut=(('tabF',lambda x:.045*np.sin(x*23)+.03*np.sin(x*51+1)-.13*ss(.55,1,x)),('tabB',lambda x:.05*np.sin(x*17+2)+.035*np.sin(x*47)-.05*ss(.4,0,x)))[sd]
         nu,nv=34,52; u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); G=np.zeros((nv,nu,3)); f0=0 if nm=='tabF' else np.pi
         for j,t in enumerate(v):
-            y=1.462-(1.462-.42)*t*(1-cut(u)); hw=(.128+.060*ss(.0,.5,t)); x=(2*u-1)*hw; rr=np.array([tt.r(ty(np.clip(yy,.80,1.54)),0. if sd==0 else np.pi) for yy in y]); z=(rr+.050+.062*ss(1.16,1.07,y)+.030*ss(.95,.6,y))*np.sqrt(np.clip(1-(x/.30)**2,.2,1)); G[j]=np.stack([x,y,(z if sd==0 else -z)-.010],-1)
-        pin=np.zeros((nv,nu)); pin[:2]=1; pin[2:5]=.4; S=drape(G,co,pin,frames=46,q=4,self_=False,mass=.55,tension=24,bend=2.6,gap=.005,tag='tab'+nm)
+            y=1.462-(1.462-.42)*t*(1-cut(u)); hw=(.128+.060*ss(.0,.5,t)); x=(2*u-1)*hw; rr=np.array([tt.r(ty(np.clip(yy,.80,1.54)),0. if sd==0 else np.pi) for yy in y]); z=(rr+.050+.050*ss(1.20,1.09,y)+.030*ss(.95,.6,y))*np.sqrt(np.clip(1-(x/.30)**2,.2,1)); G[j]=np.stack([x,y,(z if sd==0 else -z)-.010],-1)
+        pin=np.zeros((nv,nu)); pin[:2]=1; pin[2:5]=.4; S=drape(G,co,pin,frames=52,q=6,self_=False,mass=.55,tension=24,bend=2.6,gap=.005,tag='tab3'+nm)
         def w(P): W=skirt_w(P); t=ss(1.02,1.14,P[:,1])[:,None]; W=W*(1-t); W[:,BONES.index('chest')]+=t[:,0]; return W
         d=sheet(K,nm,'wool',None,13,25,w,G=S,roll=dict(u0=.0018,u1=.0018,v0=.0018),rims=ALL,t=.0026,lip=.012,disp=cloth_disp(31+sd),flip=sd==1,dens=1.1)
         s=np.linspace(.03,.97,16); p,n=surf(d,s,np.full(16,.012),.0015); strap(K,nm+'b',p,n,.020,{'chest':1.},nv=9,t=.0026)
@@ -77,5 +77,6 @@ def dress(K,b,T):
     r=np.random.default_rng(3)
     for i,(k,u,v,L) in enumerate((('haute',.45,.9,.30),('haute',.62,.9,.22),('copL',.35,.5,.26),('copR',.6,.6,.20),('back',.30,.92,.34),('back',.38,.93,.42),('back',.66,.92,.30),('fau2',.86,.5,.26),('fau2',.10,.5,.30))):
         p,n=surf(P[k],np.array(u),np.array(v),.002); kelp(K,f'kelp{i}',p,n,L,r.uniform(.022,.036),P[k]['w'],seed=i+20,nv=7)
+CFG=dict(rust=.82,tarn=.9,water=.55,wet=.8,salt=.15,saltk=.5,wool=np.array([.030,.052,.078],np.float32),woolf=np.array([.085,.120,.150],np.float32))
 V_=[([((0,1.0,0),22,4,3.7),((0,1.0,0),160,6,3.7)],dict(W=360,HH=520)),([((0,1.72,.02),25,2,.85),((.25,1.45,0),55,10,.9)],dict(W=440,HH=440)),([((0,1.2,0),0,2,2.0),((-.55,1.02,.05),-30,5,.6)],dict(W=440,HH=440))]
 if __name__=='__main__': stage('knight',body,build,[tab(0),tab(1)],dress,V_)

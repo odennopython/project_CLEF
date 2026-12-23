@@ -1,0 +1,153 @@
+# 場所に残った跡を足す。物はどれも、その場所の話の続きとして置く
+@fleet
+x|P('coffin -14 34 .3 .7; crates -46 14 .5; pew -13 -36 .2 .8; net_rack 56 34 1.2; crates 40 -38 .8; boat 58 -36 2.2 .8; coffin -46 -34 .2 .7')
+t|weapon 旗艦の大櫂%ookai@74,42|
+@sori
+x|P('chain_post -4 6; chain_post 4 -8; stump_b -9 13; cart -16 2 1.9 .8')
+@shoukaku
+x|P('log_b 14 22 1.2; log_b -14 21 1.9; cart 21 8 2.4; crates 22 3; tent -23 4 1.6 .8; barricade 20 -4 1.5; ice_spire 12 25 0 .6; chain_post 8 21; coffin -24 -4 .2 .7; pine_dead 24 -8 0 .9')
+@shinsui
+x|P('pew -30 -8 .6; crates -32 -14; banner -20 -26 .3')
+@hokora
+x|P('cairn -9 16; pew -17 9 .2 .8; lantern_post -10 22')
+t|charm 折れた剣の柄@-17,24|一度だけ、折れるはずの一撃が折れずに残る。
+@kuruma
+x|P('log_b -8 12 .6; pew 11 -9 .8 .8; cairn 12 11; net_rack -13 -3 1.6; ice_wall 0 -14 0 .6')
+@kago2
+x|P('chain_post -12 -2; chain_post 12 -2; branch_1 -6 9')
+@fune2
+x|P('chain_post -4 -14; chain_post 4 -14; pew 8 -3 1.6 .8; lantern_post -3 5; stub -10 8')
+@numachi
+x|P('jetty -18 4 1.57 .6; crates 19 -11; net_rack 21 -4 1.5; chain_post 18 4; chain_post -18 -4; stump_b 11 19; branch_1 -10 -20; branch_2 6 21; pew 20 11 -1.8 .8; log_a -20 12 .4; tree_b 23 -16; cairn 4 -22; reedhut -23 -16 .8 .8')
+t|flask 板の下の澄んだ水@20,-9|回復の器が一段濃くなる。半分だけ冷たい。
+@koya
+x|P('crates 8 1; pew 3 7 .3 .8')
+@kariba
+x|P('stump_a 7 -13; crates -12 1; net_rack 13 -11 .7')
+@nogi
+x|P('column_fallen -10 -8 .9 .6; chain_post -3 6; crates 6 -9; pew -4 9 .1 .8; branch_1 11 12; ice_spire 14 -4 0 .5')
+@orikaeshi
+x|P('stub -6 3; pew 6 8 2.9 .8; lantern_post 5 -8; cairn -5 -9; crates 9 -5')
+f|spear@8,9*L:石の表へ向かって歩く;spear@-8,-9*H:石の裏へ向かって歩く
+t|charm 磨かれた石の欠片@0,-7|来た道をそのまま引き返す間、足が少し速い。
+@nokori
+x|P('stump_b 7 -6; pew 5 7 -.6 .7; chain_post -8 2; crates -9 -10; branch_3 2 9')
+@saku
+x|P('tent 11 11 -.8 .8; torch -3 3')
+f|axe@8,-12*L:輪の外を回る;spear@-10,9*H:荷札を数える
+t|charm 順の付いた荷札@0,-3|拾った残響を失う前に、一度だけ場所を思い出す。
+@torii
+x|P('crates -13 -4; cairn 12 6; lantern_post -12 9; banner 11 -10 .4; ice_wall 0 -13 0 .7')
+@sobo
+x|P('pew 0 5 3.1 .8; lantern_post 11 3; crates -12 -2; net_rack 13 -4 1.4; chain_post -4 -10')
+@same3
+x|P('crates 6 9; pew -4 8 .2 .8; ice_spire 13 -3 0 .5; torch 0 6')
+@nagori2
+x|P('tent -18 8 1.7 .9; crates 18 4; cart -17 13 .8; chain_post 15 -14; torch 0 17')
+t|charm 低い椅子の太鼓紐@-15,12|足音の拍がそろう間、敵に気づかれるのが遅い。
+@fubuki
+x|P('chain_post -6 0; chain_post 0 1; chain_post 6 0; tent -13 9 .9 .7; crates 13 8; barricade 0 -12 .1; pine_dead -14 -3 0 .9')
+@tozan
+x|P('crates 8 -2; net_rack -11 -3 1.6; torch 5 8')
+@washi
+x|P('cairn 6 -8; cairn -7 -8; stump_a 0 10; crates 12 2; branch_3 -9 7; roots_a 9 11')
+@kesa
+x|P('crates 9 -4; net_rack -10 0 1.57; lantern_post 8 12; pew -8 12 .8 .8; cairn 12 6')
+@hashira2
+x|P('crates 12 6; cairn -13 -5')
+f|axe@11,-10*H:氷の上の段を守る;spear@-11,8*L:つららの間を抜ける
+t|charm 凍った果物の種@5,8|氷の床で滑り出すまでが、一拍長い。
+@yumi2
+x|P('stub 10 15; cart -14 12 .9')
+@tensoku
+x|P('pew 24 8 -1.7 .8; crates -25 6; tent -26 -8 1.2 .9; lantern_post 0 25; lantern_post 0 -26; cairn 26 -8; ice_spire -8 27 0 .7; crates 9 26')
+@koori3
+x|P('chain_post -5 -4; chain_post 5 -4; cart 12 -2 1.2; crates -10 9; lantern_post 3 11')
+@fune3
+x|P('chain_post -5 0; chain_post 5 0; pew 9 -4 -1.2 .7; crates -11 2; ice_wall 2 -13 0 .7')
+@kage2
+x|P('pew -4 8 .1 .7; crates 9 9; lantern_post 0 3; chain_post -12 -5')
+@tate
+x|P('branch_1 -8 18; branch_2 14 -18; net_rack -19 -6 1.3; crates -18 2; pew 18 -4 -1.4 .7; stump_a 19 11; roots_a 3 -18; pine_dead -12 -18 0 .9; pine_dead 8 20 0 .8; cairn -20 12; tent 21 -12 -1 .7; ice_spire -4 21 0 .6; branch_3 20 4')
+@yukigutsu
+x|P('cart -3 -10 .2 .8; crates 3 9; net_rack 12 2 1.5; ice_wall 0 -14 0 .7; pew -11 -1 1.4 .7')
+f|axe@-7,-9*L:落ちた荷を拾って歩く;spear@8,5*H:橇の跡をたどる
+t|charm 伏せてあった小さな額@5,-8|重い鎧でも、荷を捨てた後の一度だけ、転がりが軽い。
+@kusabi
+x|P('ice_spire 8 -10 0 .5; pew -8 6 .9 .7; net_rack 12 1 1.4; cairn -12 3; chain_post 5 -7')
+@kaminari
+x|P('pew 0 10 3.1 .8; banner -9 -7 .4; banner 9 -7 -.4; crates 7 9; torch -5 9; chain_post 0 -11')
+@tera
+x|P('tent -21 -3 1.4 .9; pew -20 5 1.2 .8; chain_post 20 0; chain_post 21 -5; stump_a 10 20; pine_dead -10 -21 0 1; pine_dead 21 14 0 .9; cart -5 22 .5; crates 22 6; cairn -20 -12; ice_spire 9 -22 0 .7; ice_wall 23 -14 1.2 .7; campfire -18 9; branch_1 2 21')
+t|charm 旗の代わりの匙@14,16|温かい場所で休んだ後、次の休みまで冷えない。
+@senro
+x|P('pew 3 9 .2 .7; ice_spire 6 -8 0 .5; ice_spire -6 -8 0 .5; crates 13 3; chain_post -14 -2; banner 0 11')
+f|spear@6,6*L:右の列を歩く;spear@-6,6*H:左の列を歩く
+t|charm 二人分の足跡の雪@0,-6*H|隣に人が居る時、息の戻りが少し速い。
+@kawari
+x|P('crates 8 3; pew -7 8 .6 .8; cairn 11 -8; lantern_post -4 -11')
+@tanima
+x|P('crates 3 -10; pew 0 11 3.1 .7; cairn -9 11; ice_spire 11 1 0 .5; torch 2 2')
+@magaru
+x|P('stump_a -2 9; branch_1 5 -9; crates 12 4; roots_a -12 -6; pew 4 11 -.3 .7; chain_post -5 -8; cairn 14 -7')
+@shima2
+x|P('pew -5 -5 1.5 .8; pew 6 -5 1.6 .8; crates -12 -3; net_rack 13 3 1.4; chain_post 0 6')
+@hiki2
+x|P('crates -11 8; chain_post 8 9; pew 11 -8 .9 .7; cairn -13 -3; lantern_post 4 12')
+@hanabi
+x|P('crates 11 -4; crucible -9 6 0 .4 .1; chain_post 8 9; cart -13 -2 1.8 .8; pew 2 12 3 .7')
+@furui
+x|P('stump_b -9 9; crates 11 6; net_rack -12 -4 1.3; lantern_post 7 -10; cairn 12 -6')
+@gake
+x|P('chain_post -10 4; crates 11 5; pew 6 10 .3 .7; net_rack -12 9 .9')
+@yane3
+x|P('crates -12 3; torch 11 8; pew 3 12 .1 .7')
+f|axe@9,-7*L:軒の下を覗く;archer@-9,6*H:屋根の上から射る
+t|charm 煙出しの蓋@0,9|頭の上から来る物の影が、半拍早く濃くなる。
+@hikaru
+x|P('stack_a 21 -18 0 .7; chain_post -19 4; chain_post 19 -4; crates -21 10; crucible 18 14 0 .5 .1; tent -20 -14 .9 .9; lantern_post 0 22; lantern_post -7 -21; pew 21 6 -1.6 .8; net_rack -12 20 .5; cart 11 -22 .7; boat 22 -9 1.1 .8; cairn -23 -4')
+t|echo620 油の尽きた壺@19,16|
+@yuki_f
+x|P('ice_spire -11 4 0 .5; crates 12 6; pew -3 12 .2 .7; lantern_post 12 -4; cairn -12 -8')
+@same4
+x|P('crates 3 5; chain_post -6 -2; pew -4 3 1.5 .7; lantern_post 7 3; net_rack 13 2 1.4')
+@shio2
+x|P('coffin 0 -2 .2 .5 .1; crates 9 -6')
+t|charm 輪に撒いた塩@2,2|足もとが凍り始めるまでが、二拍長い。
+@kaze2
+x|P('whale_rib 18 -10 .9 .6; whale_rib -17 9 -.7 .6; tent -21 14 .8 .8; crates 20 12; chain_post -18 -6; chain_post 6 20; net_rack 21 0 1.5; campfire -19 18; branch_1 14 -19')
+@ukiki
+x|P('boat -12 4 .8 .7; net_rack 12 6 1.1; crates -2 10')
+@higashiura
+x|P('crates -9 9; lantern_post 11 1')
+t|charm 小さな手形の欠片@8,-7|段を登り切った直後、息が半分戻る。
+@ryuhyo
+x|P('campfire -13 5; crates -9 9; ice_wall 12 -10 .8 .7; ice_wall -3 -16 .1 .8; boat 11 14 .9 .8; pew -16 4 .7 .7')
+@kujira2
+x|P('chain_post -5 -4; chain_post 5 -4; crates -10 1; crucible 0 9 0 .4 .1')
+@mado
+x|P('pew -3 -8 0 .8; pew 3 -8 3.1 .8; crates 10 7; lantern_post -5 9; shorerock_a 13 -9 0 .8; ice_spire -13 2 0 .5; net_rack 6 12 .2')
+@nishiki
+x|P('boat 19 9 .5 .8; boat -20 2 1.9 .8; crates -18 -13; net_rack 20 -3 1.4; chain_post 0 19; chain_post 0 -20; shorerock_a 21 15 .3 .9; tent -21 15 .8 .8; ice_wall 9 -21 .2 .7; lantern_post 13 18')
+t|charm 縫い残しの糸端@-19,-10|離れて行く足場から、半歩遠くへ跳べる。
+@hashi3
+x|P('lantern_post -10 -8; lantern_post 12 -2; chain_post 0 9')
+@sune
+x|P('chain_post -4 9; chain_post 4 9; crates 12 3; pew -12 1 1.5 .7; ice_wall 0 -14 0 .7; lantern_post 8 12; cairn -9 12')
+@ryusei
+x|P('boat 7 3 .7 .7; net_rack -12 2 1.3; crates 12 3; chain_post 0 9')
+@oyako
+x|P('chain_post 5 -5; crates 12 -1; net_rack -9 7 .5; boat 3 11 1.4 .7; lantern_post -12 3; branch_3 -4 9')
+@kaisou
+x|P('net_rack 17 2 1.4; crates -17 5; boat 13 14 .8 .8; log_b -15 12 .6; log_a 4 17 .9; log_a -17 -9 .3; pew 16 -10 -1 .7; tent -19 -2 1.3 .8; branch_1 -6 17; chain_post 17 9; cairn 9 -17; branch_3 -10 -16; lantern_post -4 -18; torch 15 -4')
+@nami2
+x|P('crates -11 1; torch 11 -2; cairn 0 7')
+@ukibune
+x|P('lantern_post -3 9; crates -10 7; chain_post 0 -9; pew 7 9 -.6 .7; net_rack 12 -4 1.4; branch_1 -12 0; cairn 3 12')
+@hikishio
+x|P('pew -6 21 .3 .8; pew 6 21 -.3 .8; crates 9 19; net_rack -18 6 1.4; boat 19 -2 1.5 .8; lantern_post -9 17; lantern_post 13 14; chain_post -19 0; chain_post 18 2; tent 1 24 3.1 .8; coffin 12 21 .4 .6; barricade -17 16 .9')
+t|echo640 濡れた外套の束@16,18*L|
+@nishiura
+x|P('lantern_post -10 1; chain_post 6 -8; pew 10 4 -1.3 .7; coffin 0 9 .2 .5; cairn -10 -10')
+@tekkyo
+x|P('chain_post -7 -13; chain_post 7 -13; crates 7 8; pew -11 0 1.4 .7; ice_spire 12 -12 0 .5')
