@@ -1,5 +1,5 @@
 // 実機に出る画を撮る（決まり docs/stage/実機に出る画.md、場面 docs/stage/jikki_views.json、判定 jikki.py han）
-//   tools/heavy.sh node tools/review/jikki.cjs <gameのある所/game> <置き場> [--tasu 名:倍率:細かさ:縁:陰/…] [--shu 止|動|効|始|壊] [--bun 1|2（壊：1＝初めての人、2＝続きの人）] [--niho 壊：進む向きと真後ろだけ] [--karui 軽い設定で始めた端末] [--only ③a,⑤b] [--secs 280] [--mbps 30] [--fps 36] [--honmono 足もとの質感が本物の大きさにそろうまで待つ（検査機は1秒に0.4コマなので、待たないと半分のまま）]
+//   tools/heavy.sh node tools/review/jikki.cjs <gameのある所/game> <置き場> [--tasu 名:倍率:細かさ:縁:陰/…] [--shu 止|動|効|始|壊] [--bun 1|2（壊：1＝初めての人、2＝続きの人）] [--niho 壊：進む向きと真後ろだけ] [--saki 鐘の名,…（壊：渡る先を選ぶ）] [--karui 軽い設定で始めた端末] [--only ③a,⑤b] [--secs 280] [--mbps 30] [--fps 36] [--honmono 足もとの質感が本物の大きさにそろうまで待つ（検査機は1秒に0.4コマなので、待たないと半分のまま）]
 // iPhone と同じ画面（852×393、画素3倍）で、試しの入口（?test）を使わずに開く。?test は縁ならしを切り、描く大きさも変えるので、実機の画にならない。
 // 描く大きさの状態は手で決めない。遅い時の決め方（engine.js の adapt）を実際に回して、落ちうる所まで落とした値を使う。
 // 検査機（SwiftShader）の縁ならしは4倍しか無い。2倍を頼んでも4倍で描くので、軽い設定の縁は実機より良く写る。
@@ -51,7 +51,8 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await p.evaluate(() => J.hud(false));
 
   if (shu === '壊') { // 画の壊れ：始めた所と、地図で渡った先で、1・3・5・10・30秒の画を四方ぶん。前は本当のカメラ、右・後・左は主人公の目の高さから
-    const MK = a.niho ? [0, 2] : [0, 1, 2, 3], FPS = +(a.fps ?? 36), KF = out + '/壊れの記録.json', K = [], SEC = [1, 3, 5, 10, 30], MIC = BUN === '2' ? [['村（続きの人）'], ['音の土地へ渡る', 'oto_b_m3'], ['黒の土地へ渡る', 'kuro_bell_susu'], ['霜の土地へ渡る', 'shimo_bell1']] : [['始まりの浜（初めての人）'], ['葦の土地へ渡る', 'ashi_bell1'], ['塩の土地へ渡る', 'shio_bell_cross'], ['裂け目へ渡る', 'sake_tobira']];
+    const MK = a.niho ? [0, 2] : [0, 1, 2, 3], FPS = +(a.fps ?? 36), KF = out + '/壊れの記録.json', K = [], SEC = [1, 3, 5, 10, 30], MIC = BUN === '2' ? [['村（続きの人）'], ['音の土地へ渡る', 'oto_b_m3'], ['黒の土地へ渡る', 'kuro_bell_susu'], ['霜の土地へ渡る', 'shimo_bell1']] : [['始まりの浜（初めての人）'], ['葦の土地へ渡る', 'ashi_bell1'], ['塩の土地へ渡る', 'shio_bell_cross'], ['裂け目へ渡る', 'sake_tobira']]; if (a.saki) MIC.splice(1, 9, ...String(a.saki).split(',').map(k => [`${k} へ渡る`, k])); // --saki 鐘の名,…：渡る先を選ぶ
+   
     await p.evaluate(FPS => { const g = __g, R = g.R, r = R.r, f0 = r.render, no = () => { }; R.resize(852, 393, 2, 2); R.msaa = 0; R.setScale(1, true); R.tier = 2;
       J.hajime = () => { J.t0 = performance.now(); J.n = 0; };
       J.susumu = async s => { r.render = no; try { while (J.n < s * FPS || performance.now() - J.t0 < s * 1000) { const late = J.t0 + J.n * 1000 / FPS - performance.now(); if (late > 1) { await new Promise(k => setTimeout(k, late)); continue; } /* 世界は3コマに一度だけ動かす（重い）。質感の貼り替えは、実機と同じに毎コマ */ if (J.n % 3 === 0) { S.calm(); g.IN.mx = g.IN.my = 0; if (g.mode === 'play') g.step(3 / FPS); } else window.__tick?.(); R.render(g.P.pos, 1 / FPS); if (++J.n % 6 === 0) await new Promise(k => setTimeout(k, 0)); } } finally { r.render = f0; } };
