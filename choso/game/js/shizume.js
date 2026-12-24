@@ -6,7 +6,7 @@ import { THREE } from './engine.js';
 import { MF } from './moves_foes.js';
 import { keep } from './mure.js';
 import { stagger } from './kara.js';
-const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), FALL = 11;
+const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), FALL = 11, IKI = 9; let ima = null, iki = -99;
 // 動き：[元の動き, 隙の始まり, 終わり, 長さ]。隙の間は、体が仕事のために止まっている
 const CUT = { loom: ['jl_weave', .30, 2.20, 2.7], ticket: ['jt_offer', .85, 3.55, 4.4], fish: ['jf_flip', .35, 1.95, 2.2], kimono: ['jo_hang', .85, 3.55, 4.4], lots: ['jc_lot', 2.05, 4.25, 5.5], caulk: ['ja_feel', .45, 2.35, 3.0], bellows: ['jk_look', .55, 2.75, 3.6], net: ['jm_tie', .55, 2.95, 3.8], haul: ['jh_down', .75, 2.85, 3.9], owan: ['jf_give', 1.50, 4.30, 5.6], stone: ['jp_stack', .4, 1.9, 2.6], dig: ['jg_dig', .30, 2.30, 2.9], saw: ['jb_saw', .70, 2.90, 3.8] };
 for (const [k, [n, a, b, len]] of Object.entries(CUT)) if (MF[n]) MF['sz_' + k] = { ...MF[n], open: [a, b], look: [a, b], len: Math.min(len, MF[n].len ?? len), hold: 0 };
@@ -43,7 +43,10 @@ export function install(E) {
   };
   R.ai = (f, dt, ctx) => {
     // 名のある人は、一人ずつ。隣で誰かが戦っていても、自分の仕事だけを続け、隣を見ない（docs/regions/mura.md §4-3）。斬られれば向かって来る
-    if (f.who && !f.aggro && ctx.foes.some(o => o !== f && o.who && o.aggro && !o.dead && ctx.near(o, f) < 16)) f.sus = 0;
+    //  決まりは「隣の二人の間」でなく「戦っている人（あなたの 16m 以内）が一人でも居るか」で見る。戦いながら動くと、離れていた人の前へ出てしまうため。気づきかけて顔を上げた者も、仕事へ戻す
+    //  一人が終わった後も IKI 秒は、触れるほど寄らない限り気づかない（次へ行くか、引くかを、自分で選べる間）
+    if (f.who && !f.aggro) { const o = ctx.foes.find(o => o !== f && o.who && o.aggro && !o.dead && ctx.near(o, ctx.P) < 16); if (o) ima = o; else if (ima) { if (ima.dead) iki = ctx.T; ima = null; }
+      if (o || ctx.T - iki < IKI && ctx.T >= iki && ctx.near(f, ctx.P) > 2.2) { f.sus = 0; f.ear = 0; if (/^lf_(see|up)_/.test(f.cn ?? '')) { f.c = null; f.cn = ''; f.gaze = null; f.st = f.J?.stand ?? f.J?.K?.stand ?? f.st; f.home_ = 1; f.bl = .3; } } }
     const z = f.sz; if (!z) return ai0(f, dt, ctx); f.hush = 0; if (!f.aggro) { z.n = z.hold = 0; if (!f.bare) z.last = ctx.T; return ai0(f, dt, ctx); }
     const { P, T, near, inW } = ctx; let c = f.c;
     // 人が出る：塩が割れて落ち、息をつく
@@ -59,7 +62,7 @@ export function install(E) {
     }
     if (!c && !P.dead && f.poise > 0 && T > z.wait) {
       const x = { d: near(f, P), P, swing: !!P.c?.hit }, w = z.w, ok = w.ok(z, f, x); z.hold = ok ? z.hold + dt : 0;
-      if (z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > FALL) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); const H = f.J?.home; z.face = H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? H[2] : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
+      if (z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > (f.who.id === 'hama_futa' ? 26 : FALL)) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); const H = f.J?.home; z.face = H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? H[2] : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
     }
     return ai0(f, dt, ctx);
   };
