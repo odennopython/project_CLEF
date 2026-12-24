@@ -10,6 +10,8 @@ WEAPON={
  'usurai':{},'midare':{},'kujiraono':{},'ohgane':{},
  'oborozuki':{'x':1.05},'mizuchi':{'x':1.25},'shiome':{'x':1.05},'kujika':{},'tsukiyumi':{'dmg':21},
  'shisaiikari':{},'hiiyumi':{'dmg':58},'tsukinoori':{},'daisoujou':{},'oukanoki':{},'umibotoke':{},'nagori':{'x':1.35}}
+# 威力と、一番効く相手（game/js/kitae.js の ATE）。12秒打ち続けた時の傷を、段ごとに揃えた（docs/38 §3）
+for _i,(_d,_k) in {"hyouchaku":[24.3,"hito"],"midare":[32.8,"hito"],"oborozuki":[38.7,"hito"],"nagori":[36.1,"hito"],"ashibue":[20,"kemono"],"odoriko":[28.1,"kemono"],"mizuchi":[32.7,"kemono"],"tsukiyumi":[21,"kemono"],"kujirabashira":[27.7,"kyo"],"ikkaku":[47.0,"kyo"],"hiiyumi":[58,"kyo"],"daisoujou":[50.3,"kyo"],"ookaji":[47.8,"tetsu"],"togewani":[27.5,"tetsu"],"oukanoki":[51.3,"tetsu"],"haguruma":[32.9,"shio"],"ohgane":[53.5,"shio"],"kanetachi":[42.4,"shio"],"kujiraono":[40.1,"kara"],"kujika":[38.4,"kara"],"shisaiikari":[57.8,"kara"],"hangetsuto":[33.6,"ki"],"tsukinoori":[42.0,"ki"],"shiome":[44.8,"ki"],"ookai":[27.4,"hai"],"umibotoke":[63.9,"hai"],"hansen":[31.4,"doro"],"usurai":[31.3,"doro"]}.items(): WEAPON[_i]={**{k:v for k,v in WEAPON.get(_i,{}).items() if k!='x'},'dmg':_d,'kiku':_k}
 NPC=['hokiori','shiozao','fujitsubo','shisaiikari','hyouchaku']   # 敵が手に持つ形（game.js の GEAR）
 SKILL={}
 # 六つの地の大きな主と、大聖堂の司教が持つ武器。ほかでは手に入らない

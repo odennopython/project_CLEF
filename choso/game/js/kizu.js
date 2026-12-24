@@ -36,7 +36,7 @@ const N = {
   sumi: { ink: [.006, .006, .010, .12], drop: [.16, .16, .19], liq: [.004, .004, .006], thin: [.080, .088, .096], mist: [.008, .008, .010], R: 1.2 },
   ishi: { chip: [.108, .100, .090], dust: [.120, .112, .100], fire: .45 }
 };
-const KIND = [['shio', /salt|shio/], ['koori', /ice|icicle|rime|frost/], ['tetsu', /^(knight|chamberknight|elite_iron|chainworm|cagebird|boss_ashi_kaneo|boss_oldrek)$/], ['kara', /crab|kani|slagcrab|panfrog|tubeworm/], ['hai', /^(ash|ember|cinder|fire)/], ['doro', /doro|tsubo/], ['ki', /root|reed/], ['sumi', /^(sumi|potocto)/]], KC = new Map();
+const KIND = [['shio', /salt|shio/], ['koori', /ice|icicle|rime|frost/], ['tetsu', /^(knight|chamberknight|elite_iron|chainworm|cagebird|boss_ashi_kaneo|boss_oldrek)$/], ['kara', /crab|kani|slagcrab|panfrog|tubeworm/], ['hai', /^(ash(?!i)|ember|cinder|fire)/], ['doro', /doro|tsubo/], ['ki', /root|reed/], ['sumi', /^(sumi|potocto)/]], KC = new Map();
 /** 相手の体の中身。敵が f.naka を持てばそれを使う */
 export function naka(f) { if (f.naka) return f.naka; const k = (f.kind ?? '') + (f.metal ? '+' : ''); let r = KC.get(k); if (!r) KC.set(k, r = KIND.find(q => q[1].test(f.kind ?? ''))?.[0] ?? (f.metal ? 'tetsu' : 'niku')); return r; }
 
