@@ -80,10 +80,12 @@ MD['hk_toi']=m
 A=[];yh=lambda x,z:at(x,z,HF);import tochi as TC;HF=TC.H*TC.w+E0*(1-TC.w)
 def ok(n,x,z,a=0.,y=None,s=1.,sink=0.,rx=0.,rz=0.): A.append((n,x,(yh(x,z) if y is None else y)-sink,z,a,s,rx,rz,0,len(A)*37%251))
 wa=-math.atan(.089);wz=lambda x:1560+(x+825)*.089;GX=-828.
-ok('hk_ibara_mon',GX,wz(GX),wa,9.55)
-for i,n in((-1,'hk_ibara'),(-2,'hk_ibara_b'),(1,'hk_ibara'),(2,'hk_ibara'),(3,'hk_ibara_b')): x=GX+(7+7*(abs(i)-1))*(1 if i>0 else -1)*math.cos(wa);ok(n,x,wz(x),wa,9.55)
-x=GX+(7+21)*math.cos(wa);ok('hk_ibara_owari',x,wz(x),wa,9.55)
-ok('shio_yagura',GX+1.2,wz(GX)-.2,wa+math.pi,9.55+13.9,s=.95);ok('hk_kamaya',-829,1595.6,-.38,10.4);ok('chimney',-820.6,1602.4,-.38,y=16);ok('hk_kura',-885.4,1605.2,.42,13.5)
+ok('v_ibara_mon',GX,wz(GX),wa,9.55)
+for i,n,t in((-1,'v_ibara_a',0),(-2,'v_ibara_c',math.pi),(1,'v_ibara_b',0),(2,'v_ibara_c',0),(3,'v_ibara_a',math.pi)): x=GX+7*i*math.cos(wa);ok(n,x,wz(x),wa+t,9.55)
+x=GX+28*math.cos(wa);ok('v_ibara_owari',x,wz(x),wa,9.55)
+ok('shio_yagura',GX+1.2,wz(GX)-.2,wa+math.pi,9.55+13.9,s=.95)
+for n_,(x_,z_,y_) in json.load(open(os.path.dirname(os.path.abspath(__file__))+'/kit/kitc/dan.json')).items(): ok(n_,x_,z_,0.,y_)
+ok('v_kama_koya',-829,1595.6,-.38,10.4);ok('v_kama',-829,1595.6,-.38,10.4);ok('chimney',-820.6,1602.4,-.38,y=16);ok('hk_kura',-885.4,1605.2,.42,13.5)
 for (x,z,y),n in zip(IE,'abc'): ok('hk_ie_'+n,x,z,math.pi/2,y)
 ok('hk_hakari',-867,1612.6,-.32,8.6);ok('hk_toi',-822.6,1584.4,1.95,9.8);ok('hk_toi',-824.2,1588.2,2.0,9.7)
 ok('shio_yagura',-868.4,1583.2,.4,33.6);ok('shio_yagura',-812.4,1567.4,2.2,s=.8)
@@ -95,19 +97,29 @@ for x,z,a in((-904,1650.2,.1),(-893,1648.3,.1),(-880.4,1637.4,0.)): ok('pan_gate
 for j,(x,z) in enumerate(SEKI):
     if j not in(3,5,10): ok('salt_loaves',x,z,BA+rn.normal(0,.2),s=.85)
 for x,z in((-876.6,1641.6),(-872.6,1634.4)): ok('salt_rakes',x,z,.6);ok('brine_yoke',x+1.6,z+.6,.3)
-for n,x,z,a in(('woodpile',-836.2,1599.8,.4),('woodpile',-834.4,1601.6,.5),('firewood',-834.6,1590,.8),('firewood',-833.6,1591.4,2.),('sledge',-839.4,1593.2,.3),('shio_yama',-857.4,1649.6,2.6),('salt_blocks',-862.4,1609,.4),('salt_bag',-863.4,1614.8,.2),('salt_bag',-862.8,1614.2,1.),('tally_desk',-869.6,1611.6,1.2),('sack_stack',-881.8,1608.6,.4),('sack_stack',-883,1602.6,.9),('crane_frame',-870.6,1583.4,-1.9),('salt_bag',-866.6,1647,.3),('salt_bag',-867.3,1646.4,1.3),('salt_rakes',-862,1585,.2),('salt_loaves',-860.4,1583.8,.8),('cart',-831.4,1533.4,1.2),('handcart_tipped',-812.4,1550.6,2.),('tub',-842.6,1586.6,0),('tub',-841.8,1587.4,0),('salt_pillar_c',-846.6,1626,.4),('salt_pillar_c',-849.6,1657.4,1.),('fish_rack',-849.6,1599.4,1.57)): ok(n,x,z,a)
+for n,x,z,a in(('woodpile',-836.2,1599.8,.4),('woodpile',-834.4,1601.6,.5),('firewood',-834.6,1590,.8),('firewood',-833.6,1591.4,2.),('sledge',-839.4,1593.2,.3),('shio_yama',-857.4,1649.6,2.6),('salt_blocks',-862.4,1609,.4),('salt_bag',-863.4,1614.8,.2),('salt_bag',-862.8,1614.2,1.),('tally_desk',-869.6,1611.6,1.2),('sack_stack',-881.8,1608.6,.4),('sack_stack',-883,1602.6,.9),('crane_frame',-870.6,1583.4,-1.9),('salt_bag',-866.6,1647,.3),('salt_bag',-867.3,1646.4,1.3),('salt_rakes',-862,1585,.2),('salt_loaves',-860.4,1583.8,.8),('cart',-834.6,1527.4,1.9),('handcart_tipped',-812.4,1550.6,2.),('tub',-842.6,1586.6,0),('tub',-841.8,1587.4,0),('salt_pillar_c',-846.6,1626,.4),('salt_pillar_c',-849.6,1657.4,1.),('fish_rack',-849.6,1599.4,1.57)): ok(n,x,z,a)
 if __name__=='__main__':
     b=b'';K=json.load(open(T+'/assets/kit.json'));IX=json.load(open(T+'/assets/world/index.json'))
     kn=IX['kinds']
     for n,m in MD.items(): q,e,sz=m.pack(len(b),'kit/shiomon_box.bin');b+=q;K[n]=e;IX['kit'][n]=dict(col=m.col,plat=m.plat,size=sz,r=e['r'],cl=1);n in kn or kn.append(n)
+    # 造った部品（kit/kitc）。箱と入れ替わった分だけ
+    KC=os.path.dirname(os.path.abspath(__file__))+'/kit/';MJ=json.load(open(KC+'kitc/meta.json'));b2=b''
+    for n,p in MJ['part'].items():
+        z=np.load(f'{KC}kitc/{n}.npz');P_=z['P'];uv='U' in z.files;q=P_.tobytes()+z['N'].tobytes()+(z['U'].astype('<u2').tobytes() if uv else b'')+z['I'].astype('<u2').tobytes();q+=b'\0'*(-len(q)%4);g=json.loads(str(z['g']));assert len(P_)<65535
+        K[n]=dict(f='kit/shiomon_1.bin',mat=g[0][0],v=len(P_),i=len(z['I']),o=len(b2),r=round(float(np.linalg.norm(P_,axis=1).max()),2),g=g,**({'uv':1} if uv else {}));b2+=q;IX['kit'][n]=dict(col=p['col'],plat=p['plat'],size=p['size'],r=K[n]['r'],cl=1);n in kn or kn.append(n)
+    open(T+'/assets/kit/shiomon_1.bin','wb').write(b2);IX['materials'].update(MJ['mat']);print('造った部品',len(MJ['part']),len(b2)//1024,'KB')
     miss=[a[0] for a in A if a[0] not in kn];assert not miss,miss
     open(T+'/assets/kit/shiomon_box.bin','wb').write(b)
     # 場面の物で、ここに重なる前の置き物を外す（箱の段だけ。本番は設計から外す）
     p=T+'/assets/world/inst.bin';d=zlib.decompress(open(p,'rb').read(),-15);off=np.frombuffer(d[:1604],'<u4');r=np.frombuffer(d[1604:],SK.D).copy();t_=np.repeat(np.arange(400),np.diff(off));x=t_%20*256-2560+r['x']/65535*256;zz=t_//20*256-2560+r['z']/65535*256;y=r['y']/65535*640-64
     i=np.clip(((x-X0)/ST).round().astype(int),0,nx-1);j=np.clip(((zz-Z0)/ST).round().astype(int),0,nz-1);inn=(x>X0)&(x<X1)&(zz>Z0)&(zz<Z1);gr=np.where(TC.w[j,i]>.05,1,0)*inn;fl=np.isin(KD[j,i],(1,2,3,4,5,8,10,12))&(gr>0);dg=HF[j,i]-E0[j,i];kill=inn&(fl|((gr>0)&(abs(dg)>1.2)));from scipy.spatial import cKDTree as KT;kill|=inn&(KT(along(MICHI,dz=.5)[:,:2]).query(np.c_[x,zz])[0]<5.)&(r['s']/8192>.35)
+    # 小道の上に掛かる物：当たりの大きさの分まで空ける
+    rad=np.array([max([abs(c.get('x',0))+c.get('w',c.get('r',0)) for c in IX['kit'][k].get('col',[])]+[abs(c.get('z',0))+c.get('l',c.get('r',0)) for c in IX['kit'][k].get('col',[])]+[0]) if k in IX['kit'] else 0 for k in kn])
+    for P_ in(NISHI,HIGASHI,UE,MISE,WATARI,FUNA): kill|=inn&(rad[r['k']]>0)&(KT(along(P_,dz=.4)[:,:2]).query(np.c_[x,zz])[0]<.75+rad[r['k']]*r['s']/8192)
     dy=np.where(inn&~kill,dg,0);r['y']=np.clip(np.round((y+dy+64)/640*65535),0,65535);from collections import Counter;print('外した',int(kill.sum()),Counter(kn[k] for k in r['k'][kill]).most_common(12),'高さを合わせた',int((abs(dy)>.02).sum()),'残る',int((inn&~kill).sum()))
     ra,ta=SK.rec(A,{k:n for n,k in enumerate(kn)});R=np.concatenate([r[~kill],ra]);UU=np.concatenate([t_[~kill],ta]);cx=np.clip(R['x']/65535*256//32,0,7).astype(int);cz=np.clip(R['z']/65535*256//32,0,7).astype(int);o=np.lexsort((R['k'],cz*8+cx,UU));R,UU=R[o],UU[o];n=np.searchsorted(UU,np.arange(401)).astype('<u4');c=zlib.compressobj(9,zlib.DEFLATED,-15);z_=c.compress(n.tobytes()+R.tobytes())+c.flush();open(p,'wb').write(z_)
-    IX['sites']=[s for s in IX['sites'] if not(s['id'] in('shio_m_saltmen',))]
+    IX['sites']=[s for s in IX['sites'] if not(s['id'] in('shio_m_saltmen','ume_shio_y36'))]
     for s in IX['sites']:
         if s['id']=='shio_first_look': s['mech']=[]
+    import life16;S16=dict(id='shio_shiomon',name='塩門の峠',kind='field',x=-845.,z=1605.,r=70,level=1,region='shio',y=round(float(at(-845.,1605.,HF)),2),foes=[],items=[],mech=[],gates=[],lights=[],life=life16.life(HF),inside=life16.inside());IX['sites']=[s for s in IX['sites'] if s['id']!='shio_shiomon']+[S16]
     json.dump(IX,open(T+'/assets/world/index.json','w'),ensure_ascii=False,separators=(',',':'));json.dump(K,open(T+'/assets/kit.json','w'),ensure_ascii=False);print('置いた',len(A),'部品',len(MD),len(b)//1024,'KB')

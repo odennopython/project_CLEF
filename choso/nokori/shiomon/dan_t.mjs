@@ -1,0 +1,3 @@
+import fs from 'fs';import { boot } from '/home/user/project_CLEF/choso/tools/honpen_sekai.mjs';console.error=console.warn=()=>{};const g=await boot(),{W,P,IN,S}=g,L=JSON.parse(fs.readFileSync(new URL('./suji.json',import.meta.url)));S.inv=1;for(const s of W.sites)s.foes=[];const q=L['上へ'];await g.at(q[0][0],q[0][1],q[0][2]+1);await g.run(.3);let i=1;
+for(let k=0;k<30*16&&i<q.length;k++){const dx=q[i][0]-P.pos.x,dz=q[i][1]-P.pos.z;if(Math.hypot(dx,dz)<.9){i++;continue;}g.cam.yaw=Math.atan2(dx,dz);IN.my=1;P.stm=100;g.step(1/30);if(k%12==0)console.log((k/30).toFixed(1),P.pos.toArray().map(v=>v.toFixed(1)).join(' '),'道',q[i].join(' '),'地',W.raw(P.pos.x,P.pos.z).toFixed(1),'床',W.ground(P.pos.x,P.pos.z,P.pos.y+.6).toFixed(1),P.cl?'登':'');}
+process.exit(0)

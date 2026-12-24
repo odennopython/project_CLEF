@@ -1,0 +1,5 @@
+import fs from 'fs';import { boot } from '/home/user/project_CLEF/choso/tools/honpen_sekai.mjs';const er=[];console.error=(...a)=>er.push(a.join(' '));console.warn=()=>{};const g=await boot(),{W,P,S}=g;S.inv=1;const s=g.idx.sites.find(s=>s.id==='ashi_miya');await g.at(s.x-80.2+3,s.z-30.35+6);await g.run(1.5);
+const M=g.mech.awakeList().find(M=>/ashi_miya_ito1/.test(M.id));console.log('M',!!M,M?.suzu?.length);
+if(M){const n=[];M.g.updateMatrixWorld(true);const out=[];M.g.traverse(o=>{if(!o.isMesh)return;const G=o.geometry,p=G.attributes.position;n.push([o.material===undefined,p.count,G.index.count/3]);const e=o.matrixWorld.elements,P=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);P.push(e[0]*x+e[4]*y+e[8]*z+e[12]-M.x,e[1]*x+e[5]*y+e[9]*z+e[13]-M.y,e[2]*x+e[6]*y+e[10]*z+e[14]-M.z);}out.push({P,I:Array.from(G.index.array)});});console.log(JSON.stringify(n));fs.writeFileSync('b13s/ito.json',JSON.stringify(out));
+ for(let i=0;i<30;i++)g.step(1/30);M.play(P);for(let i=0;i<60;i++)g.step(1/30);console.log('揺れ',M.suzu.map(s=>s.g.rotation.x.toFixed(3)).join());}
+console.log('誤り',er.slice(0,5));process.exit(0)

@@ -24,7 +24,7 @@ export const bloom = (S, W) => { for (const id in S.laid ?? {}) { const [x, z, t
 export const every = S => { const n = Date.now(); for (const id in S.laid ?? {}) if (S.laid[id][3] && n - S.laid[id][2] < 12e4) return 1; return 10; };
 
 // ---------- 葬った後の変化（資料の形：docs/27-core.md §13） ----------
-// 拠点に ato:[{ when, k, … }] を書く。when は置く物と同じ言葉：'slain:boss_…' 主を葬った後 ／ 'laid:人' ／ 'known:人' ／ 'rung:鐘の名' この仕組みで打った後。! で逆、& でつなぐ
+// 拠点に ato:[{ when, k, … }] を書く。when は置く物と同じ言葉：'slain:boss_…' 主を葬った後 ／ 'laid:人' ／ 'known:人' ／ 'rung:鐘の名' この仕組みで打った後 ／ 'watashi:鐘' 残響を沈めた後（watashi.js）。! で逆、& でつなぐ
 // 場所は拠点の中心からの [x, z]（at、既定は中心）と半径 R。region を書けば、その地方の全部。変化は、葬った所から外へ順に走る（ato.js の HAYA）
 //  hito   人が去る（do:'saru'）・得物を伏せて動かない（do:'fuseru'。斬れば、また襲ってくる）。only:[種類] だけ、not:[種類] は除く。書かなければ、人の形の者みな
 //  hi     灯。do:'on' add:[[x, z, 高さ, 大きさ, 色?]…]（高さは地面から。y:1 で拠点の床から） ／ do:'off' 消す ／ do:'iro' c:[r,g,b] 色を変える。low・high で高さ（拠点の床から）を絞る
@@ -41,9 +41,9 @@ import { THREE, layerNeed, SUN } from './engine.js';
 const HAYA = 55, HUMAN = new Set('axe spear elite archer monk diver knight resident ringer netter bearer mourner hunter reedhands icehusk captain oarchain harpooner shroud founder hammerer bellowsman rigger smithpair smelterarms obsidian rakeman sledger pillarmonk taxman pikewall noble laundress headsman beggar bogmother reedknight ashi_sao kuro_hinawa kuro_katawaku kuro_futamochi kneeler ropepair chamberknight coralknight drummer lovers rootman ama kusari nagare tsuribi'.split(' ')), GONE8 = 1.4;
 const V3 = THREE.Vector3, st = (S, id) => S.who?.[id] ?? 0;
 /** when の言葉を読む。game.js の WHO.ok もこれを使う */
-export const ok = (S, w) => !w || w.split('&').every(c => { const n = c[0] === '!', [k, id] = c.slice(n ? 1 : 0).split(':'); return n !== (k === 'laid' ? st(S, id) > 1 : k === 'known' ? st(S, id) > 0 : k === 'rung' ? !!S.ato?.[id] : S.slain.includes(id ?? k)); });
+export const ok = (S, w) => !w || w.split('&').every(c => { const n = c[0] === '!', [k, id] = c.slice(n ? 1 : 0).split(':'); return n !== (k === 'laid' ? st(S, id) > 1 : k === 'known' ? st(S, id) > 0 : k === 'rung' ? !!S.ato?.[id] : k === 'watashi' ? !!S.watashi?.[id] : S.slain.includes(id ?? k)); });
 // いつ起きたか：主なら葬った時刻、打った鐘なら打った時刻。無ければ、ずっと前
-const since = (S, w) => { let t = 0; for (const c of (w ?? '').split('&')) { const [k, id] = c.split(':'); t = Math.max(t, (k === 'rung' ? S.ato?.[id] : S.laid?.[id]?.[2]) ?? 0); } return t; };
+const since = (S, w) => { let t = 0; for (const c of (w ?? '').split('&')) { const [k, id] = c.split(':'); t = Math.max(t, (k === 'rung' ? S.ato?.[id] : k === 'watashi' ? S.watashi?.[id] : S.laid?.[id]?.[2]) ?? 0); } return t; };
 const MIZU = time => new THREE.ShaderMaterial({ transparent: true, depthWrite: true, fog: false, uniforms: { t: time, k: { value: 0 } }, vertexShader: 'attribute vec4 nao; uniform float t; varying vec3 n,w; varying float ao; void main(){ vec3 N=normalize(nao.xyz), p=position; ao=nao.w; p+=N*(sin(p.y*7.-t*3.1)*.012+sin(p.y*17.+p.x*9.-t*5.)*.006); vec4 q=modelMatrix*vec4(p,1.); w=q.xyz; n=normalize(mat3(modelMatrix)*N); gl_Position=projectionMatrix*viewMatrix*q; }', fragmentShader: 'uniform float t,k; varying vec3 n,w; varying float ao; void main(){ vec3 V=normalize(cameraPosition-w), m=normalize(n+vec3(sin(w.y*9.-t*4.+w.x*5.),sin(w.x*11.+t*2.)*.4,sin(w.y*8.-t*3.7+w.z*6.))*.075+vec3(sin(w.x*23.+w.z*19.),0.,sin(w.x*21.-w.z*17.))*.05); float f=pow(1.-max(dot(m,V),0.),3.), s=pow(max(dot(reflect(-V,m),normalize(vec3(.656,.375,-.656))),0.),60.), fall=.5+.5*sin(w.y*2.3-t*5.+sin(w.x*31.+w.z*27.)*2.6+sin(w.x*11.-w.z*13.)*1.7); vec3 c=mix(vec3(.012,.030,.036),vec3(.15,.21,.25),f)+vec3(1.,.86,.66)*s*.28+vec3(.030,.048,.055)*fall*fall; c*=.45+.55*ao; gl_FragColor=vec4(c,(.55+.38*f)*k); }' });
 export class Ato {
   constructor(x) { this.x = x; this.sig = null; this.L = []; this.D = null; this.t = 0; this.f8 = new Map(); this.on = []; }

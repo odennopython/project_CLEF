@@ -59,6 +59,10 @@ def han(D):
                 if '壊れ' in o: g.rectangle((0,0,425,196),outline=(255,0,0),width=4)
                 I.paste(im,((i%4)*430,(i//4)*202))
             I.save(f'{d}/並べた画_{q//20}.jpg',quality=88)
+    try:
+        import kireme
+        for d in D: print(f'\n目で見る所（切れ目・宙・遅れ。不合格にはしない） {d}'); kireme.miru(d)
+    except ImportError as e: print('★切れ目・宙・遅れは調べていない：',e)
     if ana: print('\n注意（不合格にはしない）：網点に近い模様、または、貼っていない細かい段が読まれうる状態'); print('\n'.join(ana))
     if nai: print('\n撮れていない：'+'、'.join(nai))
     print(f'\n{n}枚のうち、壊れた画 {len(bad)}枚 → {"不合格：公開しない" if bad else "まだ合格と言えない（撮れていない所が在る）" if nai or not n else "壊れは見つからない（並べた画を目で見て決める）"}'); return 1 if bad or nai or not n else 0
