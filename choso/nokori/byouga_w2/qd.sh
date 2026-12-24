@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; timeout 400 node tl/check_touch.cjs $PWD/gcopy > qd_touch.log 2>&1; echo d > qd.done; PART=gake2 timeout 420 node tl/check_climb.cjs /home/user/project_CLEF/choso/game > qd_live2.log 2>&1

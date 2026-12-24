@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; cd $A; rm -f hori.txt; for k in "boss_oldrek boss_salt" "boss_ashi_orusu boss_ashi_yaso" "boss_oto_mizukagami boss_kuro_kagura" "boss_sake_uro boss_shimo_shigure"; do HONMONO=1 HONPEN=$A/t_h/choso/game /home/user/project_CLEF/choso/tools/light.sh node t_h/choso/tools/check_hori.mjs $k >> hori.txt 2>&1; done; echo OWARI >> hori.txt

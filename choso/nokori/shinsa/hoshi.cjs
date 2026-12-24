@@ -1,0 +1,13 @@
+// 干潟：5.1m で止める当たりと、足もとの焦げ茶の斑の正体を、部品の名と座標で出す
+const L=require('/home/user/project_CLEF/choso/tools/review/lib.cjs'),{INIT,OX,OZ}=require('/home/user/project_CLEF/choso/tools/check_stage.cjs');
+(async()=>{const Z=await L.open(process.argv[2],852,393,'/?test=1&dpr=1'),p=Z.p,out=process.argv[3];await p.waitForFunction('window.__g&&__g.ready',null,{timeout:200000,polling:300});await p.evaluate(INIT,{W:852,H:393});console.log('起動');
+const r=await p.evaluate(async([OX,OZ])=>{const g=__g,W=g.W,P=g.P,T=g.THREE,R=g.R,x=3+OX,z=150+OZ,a=Math.PI;await S.put(x,1.2,z,a);await S.settle(()=>{P.pos.x=x;P.pos.z=z;g.cam.yaw=a;g.cam.pitch=.08},25);P.pos.set(x,W.ground(x,z,2),z);
+ // 歩いて止まる所の当たり
+ const v=[-1150-x,2104-z],l=Math.hypot(...v),d=[v[0]/l,v[1]/l],q=P.pos.clone();let n=0;for(let i=0;i<250;i++){const b=[q.x,q.z];W.move(q,d[0]*.08,d[1]*.08,P.r??.36);q.y=W.ground(q.x,q.z,q.y);if(Math.hypot(q.x-b[0],q.z-b[1])<.01){if(++n>5)break}else n=0}
+ const f=v=>+v.toFixed(1),hit=(W.grid.at(q.x+d[0]*.3,q.z+d[1]*.3)?.c??[]).filter(c=>!c.off&&q.y<=c.top&&q.y+1.7>=c.bot&&Math.hypot(c.x-q.x,c.z-q.z)<4).map(c=>({x:f(c.x),z:f(c.z),下:f(c.bot),上:f(c.top),丸:c.r??null,幅:c.w??null,奥:c.l??null,名:c.k??c.n??c.kind??null,鍵:Object.keys(c).join(',')})),lift=[0,1,2,3].map(i=>f(W.ground(q.x+d[0]*i*.3,q.z+d[1]*i*.3,q.y)));
+ const near=(X,Z,r)=>{const I=W.idx,o=[];for(const t of W.tiles.tiles)for(const b of t.B)for(let i=b.a;i<b.end;i++){const m=W.tiles.mat,px=m[i*16+12]+t.x,py=m[i*16+13],pz=m[i*16+14]+t.z,e=Math.hypot(px-X,pz-Z);if(e<r)o.push([f(e),I.kinds[b.k],f(px),f(py),f(pz)])}return o.sort((a,b)=>a[0]-b[0]).slice(0,14)};
+ // 斑：画の点から線を引き、場面の全部の形に当てる
+ for(let i=0;i<20;i++){S.calm();P.pos.x=x;P.pos.z=z;g.cam.yaw=a;g.cam.pitch=.08;g.step(1/30)}R.resize(852,393,1);R.render(P.pos,.016);const c=R.cam,hits={};
+ for(const [n,X,Y] of [['右下の斑',490,335],['右の斑',480,337],['左の大きな斑',345,345],['足もとの縞',430,270],['水ぎわの斑',130,310]]){const rc=new T.Raycaster();rc.setFromCamera({x:X/852*2-1,y:1-Y/393*2},c);rc.camera=c;rc.far=30;const y0=[];for(const o of R.scene.children){if(!o.visible)continue;let e=[];try{e=rc.intersectObject(o,true)}catch{}for(const h of e.slice(0,2))y0.push([f(h.distance),o.name||h.object.name||h.object.type,[].concat(h.object.material).map(m=>m.name||m.type).join('|'),h.point.toArray().map(f).join(',')])}y0.sort((a,b)=>a[0]-b[0]);const pt=y0[0]?.[3]?.split(',').map(Number);hits[n]={線:y0.slice(0,4),近くの部品:pt?near(pt[0],pt[2],2.5):null}}
+ return{止まった所:q.toArray().map(f),先の高さ:lift,当たり:hit,止まった所の部品:near(q.x+d[0]*.6,q.z+d[1]*.6,3),斑:hits}},[OX,OZ]).catch(e=>({e:e.message.slice(0,500)}));
+console.log(JSON.stringify(r,null,1));await Z.close();process.exit(0)})().catch(e=>{console.log('失敗',e.stack.slice(0,400));process.exit(2)});

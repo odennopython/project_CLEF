@@ -1,0 +1,3 @@
+#!/bin/bash
+# 20分で落ちたら並び直す。 q.sh <上限秒> コマンド…
+M=$1; shift; for i in 1 2 3 4 5; do HEAVY_MAX=$M /home/user/project_CLEF/choso/tools/heavy.sh "$@"; r=$?; [ $r != 75 ] && exit $r; done

@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; K=$A/kou3/choso; V=/home/user/project_CLEF/choso/tools/heavy.sh; HEAVY_PRI=1 HEAVY_MAX=1500 $V bash -c "node $A/utsu5.cjs $K/game $A/e8 x > $A/c7p.log 2>&1; node $K/tools/check_owari.cjs $K/game > $A/c7o.log 2>&1; node $K/tools/check_ato.cjs $K/game > $A/c7a.log 2>&1"; echo OWARI > $A/c7.log

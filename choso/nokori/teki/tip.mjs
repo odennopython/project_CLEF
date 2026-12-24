@@ -1,0 +1,4 @@
+import { F, MF, ctx, P, W, near, angTo, clock, hook } from '/home/user/project_CLEF/choso/tools/foe_rig.mjs';
+const [k, c, t0, t1, d] = process.argv.slice(2); const f = F.FOES[k].make(ctx, { k, x: 0, z: 0, a: 0 }); f.face = 0; f.sleep = 0; f.aggro = 1; f.arena = { x: 0, z: 0, w: 24, l: 24, y: 0 }; f.shT = 1e9; ctx.foes.length = 0; ctx.foes.push(f); f.cd = 1e9; P.pos.set(0, 0, +d + f.r + P.r); let hit = 0; hook.hurt = (...a) => { hit = a[0]; return 1; };
+for (let i = 0; i < 20; i++) { clock.T += 1 / 60; f.anim(1 / 60); } f.play(c); for (let i = 0; i < 60 * +t1; i++) { clock.T += 1 / 60; F.FOES[k].ai(f, 1 / 60, ctx); if (f.t > +t0) { const g = f.body.grip, q = f.body.tip; console.log(f.cn, f.t.toFixed(2), 'grip', [g.x, g.y, g.z].map(x => x.toFixed(2)).join(' '), 'tip', [q.x, q.y, q.z].map(x => x.toFixed(2)).join(' '), 'z', f.pos.z.toFixed(2), 'P', P.pos.z.toFixed(2), 'hit', hit); } }
+process.exit(0)

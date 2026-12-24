@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; timeout 330 node tl/check_touch.cjs /home/user/project_CLEF/choso/game > qd_touch.log 2>&1; echo d > qd.done; WH="900 506" ONLY="筒 筒二 浜から 灯外 遠緑" PX=q1 STG=/none bash mi.sh > q1.log 2>&1

@@ -1,0 +1,7 @@
+○ oto_naien 歌い手の内苑　鐘「水盤の鐘」72m　boss_oto_mizukagami 満
+○ oto_tsuchi 潮槌の坑　鐘「籠底の鐘」54m　boss_oto_tsuchimori 引
+○ oto_n_prison 獄塔　鐘「獄塔の鐘」31m　boss_oto_rouban 引、boss_oto_shujin 満
+○ sake_ankou 灯の釣り手　鐘「小鐘」129m　boss_sake_chochin 引
+○ sake_ginuo 銀の立ち眠り　鐘「小鐘」112m　boss_sake_tachio 引
+○ shio_b_stiltpair 竹継ぎの兄妹　鐘「輪と竹の鐘」50m　boss_shio_stiltpair 引
+○ 潮で敵が替わる拠点 558　見た 27　鐘が遠い 10　｜現れた：主 7/7、30m までの敵 7/7　片づいた 60/61（40m までで目に入る者は残す）

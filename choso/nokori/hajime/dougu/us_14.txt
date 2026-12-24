@@ -1,0 +1,5 @@
+○ oto_n_theatre 声の劇場　鐘「劇場の鐘」31m　boss_oto_menzoroe 引、boss_oto_kuroko 満
+○ sake_ikari 錨の日時計　鐘「鐘は遠い」155m　boss_sake_ikari 引
+○ sake_oogaeshi 渦の寝床　鐘「小鐘」86m　boss_sake_uzunomi 引
+○ shio_b_anchorite 錨曳き ナギ　鐘「橋の下の鐘」55m　boss_shio_anchorite 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 6　｜現れた：主 5/5、30m までの敵 12/12　片づいた 58/64（40m までで目に入る者は残す）

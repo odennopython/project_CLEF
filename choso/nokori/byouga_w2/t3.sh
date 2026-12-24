@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; C=/home/user/project_CLEF/choso; cp $C/game/js/*.js tg/js/; cp -r $C/game/js/{anim,mech,rigs} tg/js/ 2>/dev/null; for f in stage/*.js; do cp -L $f tg/js/; done; bash t1.sh

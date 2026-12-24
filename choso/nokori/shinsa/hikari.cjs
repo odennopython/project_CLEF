@@ -1,0 +1,11 @@
+// 光の道しるべ：立ち止まって8秒の後の画と、光の指す向き・相手・その向きへ歩けるか
+const fs=require('fs'),L=require('/home/user/project_CLEF/choso/tools/review/lib.cjs'),{INIT,OX,OZ}=require('/home/user/project_CLEF/choso/tools/check_stage.cjs');
+(async()=>{const out=process.argv[3];fs.mkdirSync(out,{recursive:true});const T0=Date.now(),sec=()=>((Date.now()-T0)/1000).toFixed(0)+'秒',Z=await L.open(process.argv[2],852,393,'/?test=1&dpr=1'),p=Z.p;await p.waitForFunction('window.__g&&__g.ready',null,{timeout:200000,polling:300});await p.evaluate(INIT,{W:852,H:393});console.log('起動',sec());
+const V=[['船',-18.9,236.8,2.6,1.60],['船の口',-7,235.7,2.6,1.60],['切り通し',-4,235.4,3,1.82],['稜線',1.3,197,11.2,Math.PI],['干潟',3,150,1.2,Math.PI]];
+for(const [n,x,z,y,a] of V){const r=await p.evaluate(async([x,z,y,a])=>{const g=__g,P=g.P,W=g.W;await S.put(x,y,z,a);const st=[];for(let i=0;i<270;i++){S.calm();g.IN.mx=g.IN.my=0;P.pos.x=x;P.pos.z=z;g.cam.yaw=a;g.cam.pitch=.08;g.step(1/30);if(i%30===29)await new Promise(k=>setTimeout(k,5))}const u=[];let gd=null;for(const k of [W.guide,g.GD,window.GD])gd??=k??null;
+ // 光の束（guide.js の _stream）を、向きの値 d と濃さ k を持つ材から探す
+ let m=null;g.R.scene.traverse(o=>{const q=o.material?.uniforms;if(q?.d&&q.o&&q.k&&(o.isPoints||o.isMesh)&&q.d.value?.isVector3&&!m)m=o});const d=m?.material.uniforms.d.value.clone(),k=m?.material.uniforms.k.value;
+ let go=null;if(d){const q=P.pos.clone();let s=0;for(let i=0;i<250;i++){const b=q.clone();W.move(q,d.x*.08,d.z*.08,P.r??.36);q.y=W.ground(q.x,q.z,q.y);s+=Math.hypot(q.x-b.x,q.z-b.z)}go=+Math.hypot(q.x-P.pos.x,q.z-P.pos.z).toFixed(1)}
+ g.R.resize(852,393,2);for(let i=0;i<3;i++){for(let j=0;j<(i?12:1);j++){S.calm();P.pos.x=x;P.pos.z=z;g.cam.yaw=a;g.cam.pitch=.08;g.step(1/30)}g.R.render(P.pos,.016);g.R.r.getContext().finish();u.push(document.getElementById('c').toDataURL('image/jpeg',.88))}
+ return{u,d:{濃さ:k===undefined?null:+k.toFixed(2),見える:!!m?.visible,向き度:d?Math.round((Math.atan2(d.x,d.z)-a)*180/Math.PI):null,その向きへ20m歩くと進むm:go,足もと:[P.pos.x,P.pos.y,P.pos.z].map(v=>+v.toFixed(1))}}},[x+OX,z+OZ,y,a]).catch(e=>({e:e.message.slice(0,300)}));if(r.e){console.log(n,'失敗',r.e);continue}r.u.forEach((q,i)=>L.save(`${out}/${n}_${i}.jpg`,q));console.log(n,JSON.stringify(r.d),sec())}
+await Z.close();process.exit(0)})().catch(e=>{console.log('失敗',e.stack.slice(0,500));process.exit(2)});

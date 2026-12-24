@@ -1,0 +1,2 @@
+# satsu2.sh <ato|mae|zen> <場面> [秒]：順番待ちが60分で切れたら、元の番号のまま並び直す
+cd /tmp/claude-0/s/678062605581/scratchpad/kemuri; g=t4; [ $1 = mae ] && g=t5; [ $1 = zen ] && g=t7; N=$NUM; for k in 1 2 3 4; do env ${PRI9:+HEAVY_PRI=1} HEAVY_MAX=${3:-600} bash /home/user/project_CLEF/choso/tools/heavy.sh node jikki_efe.cjs $g/game ga/$1 $((${3:-600}-80)) "$2" >> $1.log 2>&1 & p=$!; sleep 1; f=$(ls /tmp/choso_q | grep "_$p\$"); [ -n "$N" ] && [ -n "$f" ] && mv /tmp/choso_q/$f /tmp/choso_q/${N}_$p; [ -z "$N" ] && N=${f%_*}; wait $p; [ $? = 75 ] || break; done

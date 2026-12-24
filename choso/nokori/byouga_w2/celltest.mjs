@@ -1,0 +1,4 @@
+import fs from 'fs';const C='/home/user/project_CLEF/choso/game/assets/world/';globalThis.self=globalThis;globalThis.onmessage=null;globalThis.fetch=async u=>new Response(fs.readFileSync(C+'k/'+u));const res=[];globalThis.postMessage=d=>res.push(d);await import('./gwt/b/geo-worker.js');const pj=JSON.parse(fs.readFileSync(C+'k.json'));
+const ask=async d=>{res.length=0;onmessage({data:d});while(!res.length)await new Promise(r=>setTimeout(r,2));return res[0]};
+for(const k of['v_chichi_w','v_chichi_kugi']){const r=await ask({id:1,url:k+'.bin',m:pj[k],ids:pj[k].g.map((_,i)=>i),thin:false,rock:false,small:k});console.log(k,r.err??r.out.map(o=>o.length/3));
+for(const x of[2,6,12,16,25,60]){const c=await ask({id:2,kinds:[k],mats:Float32Array.from([1,0,0,0,0,1,0,0,0,0,1,0,20,10,20,1]),lod:0,span:128,y0:0,min:0,foot:null,gr:null,sh:1,pl:[20+x,10,20],D:[14,52]});console.log(x,c.err??[c.sh/3,(c.J.length-c.sh)/3,c.mv.toFixed(1)])}}process.exit(0);

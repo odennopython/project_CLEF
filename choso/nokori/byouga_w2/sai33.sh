@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; K=$1
+HEAVY_PRI=2 HEAVY_MAX=900 /home/user/project_CLEF/choso/tools/heavy.sh node mem3.cjs /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/w2/$K/game /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/w2/$K/game /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/w2/$K/game > m_$K.log 2>&1
+HEAVY_PRI=2 HEAVY_MAX=600 /home/user/project_CLEF/choso/tools/heavy.sh bash -c "node /home/user/project_CLEF/choso/tools/check_atoyomi.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/$K/game; echo 値 \$?; timeout 300 node ../au29/maku8.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/$K/game" > maku_$K.log 2>&1

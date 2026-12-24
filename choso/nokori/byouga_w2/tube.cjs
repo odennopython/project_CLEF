@@ -1,0 +1,5 @@
+// node tube.cjs 頭 game : 見通しの筒の無し／有り。同じ立ち方・同じ目
+const fs=require('fs'),L=require('/home/user/project_CLEF/choso/tools/review/lib.cjs'),{INIT,OX,OZ}=require('/home/user/project_CLEF/choso/tools/check_stage.cjs');
+(async()=>{const [,,nm,gd]=process.argv,T0=Date.now(),all=JSON.parse(fs.readFileSync(L.ROOT+'/docs/stage/views.json')).画,v5=all.find(v=>v.id==='⑤a');const S=await L.open(require('path').dirname(gd),852,393,'/?test=1&dpr=1');await S.p.evaluate(()=>performance.setResourceTimingBufferSize(5000));await S.p.waitForFunction('window.__g&&__g.ready',null,{timeout:200000,polling:250});await S.p.evaluate(()=>{const W=__g.W;if(!('grass' in W))W.grass=W.flora?[W.flora.root]:[];});await S.p.evaluate(INIT,{W:852,H:393});console.log('起動',(Date.now()-T0)/1000|0);
+await require('./tube_v.cjs')(S,nm,T0,(process.env.SKIP||'').split(','));
+console.log([...new Set(S.log)].filter(l=>!/GPU|GL Driver|cloneUniforms/.test(l)).slice(0,6).join('\n'));await S.close();process.exit(0)})().catch(e=>{console.log('失敗',e.stack.slice(0,600));process.exit(2)});

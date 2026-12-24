@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; WH="900 416" ONLY="筒 筒二" PX=r1 STG=$PWD/st1 bash mi2.sh > r1.log 2>&1; timeout 330 node tl/check_touch.cjs $PWD/gcopy > qe_touch.log 2>&1; echo d > qe.done

@@ -1,0 +1,1 @@
+const {Resvg}=require('/tmp/claude-0/s/678062605581/scratchpad/gamen/rs/node_modules/@resvg/resvg-js'),fs=require('fs');const [,,i,o,z]=process.argv;const r=new Resvg(fs.readFileSync(i,'utf8'),{fitTo:{mode:'zoom',value:+(z||1)}});fs.writeFileSync(o,r.render().asPng())

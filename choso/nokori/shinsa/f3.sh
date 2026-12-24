@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; mkdir -p /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1t; node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1k/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1t --fight --secs 330

@@ -1,0 +1,13 @@
+const fs=require('fs'),L=require('/home/user/project_CLEF/choso/tools/review/lib.cjs'),{INIT,OX,OZ}=require('/home/user/project_CLEF/choso/tools/check_stage.cjs');const all=JSON.parse(fs.readFileSync(L.ROOT+'/docs/stage/views.json')).画,v5=all.find(v=>v.id==='⑤a');
+module.exports=async(S,nm,T0,skip=[])=>{
+const V=[['天幕',2059.5,null,354.7,2.49],['始まり',-1172.6,null,2197.2,null,[-1156,2195.6]],['路地',v5.at[0]+OX,v5.at[2],v5.at[1]+OZ,null,null,1],['普段',2046,null,372,2.49],['始まり右',-1158.5,null,2195.8,1.67]];
+for(const v of V){if(skip.includes(v[0]))continue;if(Date.now()-T0>530e3){console.log('時間切れ',v[0]);break}const r=await S.p.evaluate(async([n,x,y,z,a,to,sweep])=>{const g=__g,W=g.W,R=g.R,P=g.P,S=window.S,cv=document.getElementById('c');W.tide=W.tideTo=-.55;a??=to?Math.atan2(to[0]-x,to[1]-z):0;R.tube=0;R.resize(160,74,1);await S.put(x,y??W.raw(x,z)+.6,z,a);
+const st=(k,aa)=>{for(let i=0;i<k;i++){S.calm();g.IN.mx=g.IN.my=0;P.pos.x=x;P.pos.z=z;g.cam.yaw=aa;g.cam.pitch=.1;g.step(1/30);}},hid=()=>{const t=R.tube;R.tube=1;W.ht=0;R.cam.updateMatrixWorld();R.view(R.cam,.016);R.tube=t;return +W.hidN.toFixed(2)};
+for(let i=0;i<8;i++){st(4,a);R.render(P.pos,.12);await new Promise(k=>setTimeout(k,30));}
+const sw=[];if(sweep){for(let i=0;i<8;i++){const q=i*Math.PI/4;st(14,q);sw.push([+q.toFixed(2),hid(),+g.cam.d.toFixed(1)]);await new Promise(k=>setTimeout(k,5));}const b=sw.reduce((p,q)=>q[1]*(q[2]>1.2?1:.2)>p[1]*(p[2]>1.2?1:.2)?q:p);a=b[0];st(40,a);for(let i=0;i<4;i++)R.render(P.pos,.12);}
+const shot=()=>{R.r.getContext().finish();const k=document.createElement('canvas');k.width=852;k.height=393;const c=k.getContext('2d',{willReadFrequently:true});c.drawImage(cv,0,0,852,393);return [k.toDataURL('image/jpeg',.92),c.getImageData(0,0,852,393).data]};
+const G=R.render,ti=R.time.value;R.resize(852,393,1);g.R.tube=0;R.heroK=0;const f=P.pos.clone();const out=[],D=[];const h=hid(),vis=S.vis()[0];for(const t of [0,1]){R.tube=t;R.time.value=ti;R.resize(160,74,1);for(let i=0;i<6;i++){W.ht=0;R.render(f,.05);}R.resize(852,393,1);R.time.value=ti;R.render(f,0);R.render(f,0);const [u,d]=shot();out.push(u);D.push(d);}
+let df=0;for(let i=0;i<D[0].length;i+=4)if(Math.abs(D[0][i]-D[1][i])+Math.abs(D[0][i+1]-D[1][i+1])+Math.abs(D[0][i+2]-D[1][i+2])>24)df++;R.tube=0;return{out,d:{n,向き:+a.toFixed(2),隠れ:h,見え_前:vis,効き:R.heroK,違う画素:df,目の近さ:+g.cam.d.toFixed(2),sw:JSON.stringify(sw)}}},v).catch(e=>({e:e.message.slice(0,500)}));
+if(r.e){console.log(v[0],'失敗',r.e);continue}r.out.forEach((u,i)=>L.save(`${__dirname}/t/${nm}_${v[0]}_${i?'有':'無'}.jpg`,u));console.log(JSON.stringify(r.d),(Date.now()-T0)/1000|0);}
+
+};

@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; timeout 40 node dbg1.cjs $PWD/st1 | head -60; timeout 90 node abuf.cjs $PWD/st1; TOP=34 timeout 90 node gpu.cjs $PWD/st1; timeout 200 node figtest.cjs $PWD/st1

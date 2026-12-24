@@ -1,0 +1,64 @@
+== 斧 6技
+  ✗ lr_axe / ax_wait：0.0点 0.00m 0%（lr_axe の決める時と、相手の 0.52秒）
+  ✗ lr_axe2 / ax_poke：1.9点 0.32m 33%（ax_poke の決める時と、相手の 0.37秒）
+  ✗ lr_axe2 / ax_leap：2.0点 0.28m 41%（ax_leap の決める時と、相手の 0.37秒）
+  ✗ lr_axe2 / ax_back：1.7点 0.25m 34%（ax_back の決める時と、相手の 0.37秒）
+  ✗ ax_poke / ax_back：2.0点 0.36m 28%（ax_back の決める時と、相手の 0.37秒）
+== 槍 6技
+  ✗ lr_pike / pk_two：2.3点 0.47m 30%（pk_two の決める時と、相手の 0.37秒）
+  ✗ lr_pike / pk_lunge：2.0点 0.24m 44%（lr_pike の決める時と、相手の 0.37秒）
+  ✗ lr_pike / pk_wait：0.0点 0.00m 0%（lr_pike の決める時と、相手の 0.52秒）
+  ✗ pk_two / pk_wait：2.2点 0.35m 39%（pk_two の決める時と、相手の 0.82秒）
+  ✗ pk_lunge / pk_wait：1.9点 0.23m 44%（pk_lunge の決める時と、相手の 0.77秒）
+== 大男 5技
+  ✗ ax_back / el_low：1.9点 0.31m 33%（ax_back の決める時と、相手の 0.37秒）
+  ✗ ax_back / el_wait：2.3点 0.41m 34%（ax_back の決める時と、相手の 0.82秒）
+  ✗ lr_axe / el_wait：1.6点 0.28m 26%（lr_axe の決める時と、相手の 0.67秒）
+== 槌 4技
+  ✗ lr_chop / lr_wild：0.8点 0.15m 11%（lr_wild の決める時と、相手の 0.37秒）
+  ✗ lr_chop / hm_leap：1.6点 0.20m 34%（lr_chop の決める時と、相手の 0.62秒）
+  ✗ lr_chop / hm_wait：0.0点 0.00m 0%（lr_chop の決める時と、相手の 0.57秒）
+  ✗ lr_wild / hm_wait：0.8点 0.15m 11%（lr_wild の決める時と、相手の 0.37秒）
+  ✗ hm_leap / hm_wait：1.6点 0.21m 36%（hm_leap の決める時と、相手の 0.87秒）
+== 円匙 4技
+  ✗ lr_sweep / lr_over：2.0点 0.35m 32%（lr_sweep の決める時と、相手の 0.82秒）
+  ✗ lr_sweep / sp_wait：2.0点 0.35m 32%（lr_sweep の決める時と、相手の 0.82秒）
+  ✗ lr_sweep / sp_jab：2.2点 0.41m 30%（lr_sweep の決める時と、相手の 0.37秒）
+  ✗ lr_over / sp_wait：0.1点 0.02m 1%（lr_over の決める時と、相手の 0.72秒）
+== 素手 3技
+  ✗ lr_cling / nn_shove：2.0点 0.30m 36%（nn_shove の決める時と、相手の 0.37秒）
+  ✗ lr_cling / nn_rake：2.3点 0.46m 30%（nn_rake の決める時と、相手の 0.37秒）
+  ✗ nn_shove / nn_rake：1.5点 0.16m 36%（nn_rake の決める時と、相手の 0.37秒）
+== 灯 3技
+  ✗ lr_lamp / hg_over：1.2点 0.15m 27%（lr_lamp の決める時と、相手の 0.67秒）
+  ✗ lr_lamp / hg_wait：0.1点 0.02m 0%（lr_lamp の決める時と、相手の 0.62秒）
+  ✗ hg_over / hg_wait：1.2点 0.16m 25%（hg_over の決める時と、相手の 0.37秒）
+== knight 6技
+  ✗ k_slash / k_over：2.4点 0.30m 53%（k_over の決める時と、相手の 0.37秒）
+  ✗ k_slash / k_wait：2.4点 0.31m 53%（k_slash の決める時と、相手の 0.37秒）
+  ✗ k_slash / ks_wait：0.0点 0.00m 0%（k_slash の決める時と、相手の 0.52秒）
+  ✗ k_thrust / k_bash：2.4点 0.33m 50%（k_bash の決める時と、相手の 0.37秒）
+  ✗ k_bash / k_over：1.7点 0.32m 22%（k_bash の決める時と、相手の 0.52秒）
+  ✗ k_bash / k_wait：1.7点 0.32m 22%（k_bash の決める時と、相手の 0.52秒）
+  ✗ k_over / k_wait：0.0点 0.00m 0%（k_over の決める時と、相手の 0.67秒）
+  ✗ k_over / ks_wait：2.4点 0.30m 53%（k_over の決める時と、相手の 0.37秒）
+== archer 4技
+  ✗ a_stab / a_wait：0.0点 0.00m 0%（a_stab の決める時と、相手の 0.52秒）
+== monk 5技
+  ✗ m_staff / m_wait：0.0点 0.00m 0%（m_staff の決める時と、相手の 0.57秒）
+== diver 2技
+== giant 5技
+  ✗ g_slam / g_stomp：2.3点 0.41m 36%（g_stomp の決める時と、相手の 0.92秒）
+  ✗ g_slam / g_wait：0.1点 0.02m 3%（g_slam の決める時と、相手の 0.97秒）
+  ✗ g_stomp / g_wait：2.3点 0.41m 36%（g_stomp の決める時と、相手の 0.92秒）
+== icehusk 3技
+  ✗ ih_sweep / ih_slam：1.6点 0.21m 32%（ih_slam の決める時と、相手の 0.37秒）
+  ✗ ih_sweep / ih_wait：1.6点 0.23m 32%（ih_sweep の決める時と、相手の 0.97秒）
+  ✗ ih_slam / ih_wait：0.1点 0.02m 0%（ih_slam の決める時と、相手の 0.72秒）
+== saltstatue 3技
+  ✗ sa_grab / sa_fist：2.6点 0.49m 36%（sa_fist の決める時と、相手の 0.37秒）
+  ✗ sa_fist / sa_wait：0.1点 0.02m 2%（sa_fist の決める時と、相手の 0.62秒）
+== nagare 3技
+  ✗ ng_push / ng_wait：0.1点 0.02m 1%（ng_push の決める時と、相手の 0.62秒）
+== laundress 3技
+似ている組 47 / 89

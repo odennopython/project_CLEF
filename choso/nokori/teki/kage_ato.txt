@@ -1,0 +1,65 @@
+== 斧 6技
+  分 lr_axe / ax_wait：早い方の当たり 0.82秒、別の形になる 0.82秒、そこから当たりまで 0.51秒
+== 槍 6技
+  分 lr_pike / pk_wait：早い方の当たり 0.82秒、別の形になる 0.82秒、そこから当たりまで 0.50秒
+  ✗ pk_two / pk_butt：2.5点 0.48m 33%（pk_two の決める時と、相手の 0.42秒）
+  ✗ pk_butt / pk_wait：2.3点 0.34m 43%（pk_butt の決める時と、相手の 0.82秒）
+== 大男 5技
+  分 lr_axe / el_wait：早い方の当たり 0.82秒、別の形になる 0.52秒、そこから当たりまで 0.70秒
+== 槌 4技
+  分 lr_chop / hm_wait：早い方の当たり 0.87秒、別の形になる 0.87秒、そこから当たりまで 0.48秒
+  ✗ hm_leap / hm_wait：2.4点 0.35m 45%（hm_leap の決める時と、相手の 0.87秒）
+== 円匙 4技
+  分 lr_over / sp_wait：早い方の当たり 1.03秒、別の形になる 1.02秒、そこから当たりまで 0.47秒
+== 素手 3技
+  ✗ lr_cling / nn_rake：2.5点 0.44m 38%（nn_rake の決める時と、相手の 0.37秒）
+== 灯 3技
+  分 lr_lamp / hg_wait：早い方の当たり 0.88秒、別の形になる 0.87秒、そこから当たりまで 0.49秒
+  ✗ hg_over / hg_wait：2.4点 0.38m 43%（hg_over の決める時と、相手の 0.77秒）
+== knight 5技
+  分 k_slash / ks_wait：早い方の当たり 0.81秒、別の形になる 0.77秒、そこから当たりまで 0.56秒
+== archer 4技
+  分 a_stab / a_wait：早い方の当たり 0.80秒、別の形になる 0.82秒、そこから当たりまで 0.44秒
+== monk 5技
+  分 m_staff / m_wait：早い方の当たり 0.86秒、別の形になる 0.87秒、そこから当たりまで 0.49秒
+== diver 3技
+  分 d_rake / d_wait：早い方の当たり 0.81秒、別の形になる 0.77秒、そこから当たりまで 0.50秒
+== giant 5技
+  分 g_slam / g_wait：早い方の当たり 1.24秒、別の形になる 1.22秒、そこから当たりまで 0.46秒
+== icehusk 3技
+  ✗ ih_sweep / ih_wait：2.3点 0.34m 45%（ih_sweep の決める時と、相手の 0.97秒）
+  分 ih_slam / ih_wait：早い方の当たり 1.00秒、別の形になる 1.02秒、そこから当たりまで 0.53秒
+== saltstatue 3技
+  分 sa_fist / sa_wait：早い方の当たり 0.90秒、別の形になる 1.12秒、そこから当たりまで 0.32秒
+== nagare 3技
+  分 ng_push / ng_wait：早い方の当たり 0.90秒、別の形になる 0.92秒、そこから当たりまで 0.46秒
+== laundress 4技
+  分 lw_whip / lw_wait：早い方の当たり 0.97秒、別の形になる 0.97秒、そこから当たりまで 0.46秒
+== mura_haha 5技
+  ✗ hh_swing / hh_pull：2.4点 0.46m 33%（hh_swing の決める時と、相手の 0.97秒）
+  ✗ hh_swing / hh_drop：2.5点 0.48m 33%（hh_drop の決める時と、相手の 0.47秒）
+  ✗ hh_pull / hh_p1：2.3点 0.48m 26%（hh_p1 の決める時と、相手の 0.47秒）
+  ✗ hh_drop / hh_shove：2.5点 0.51m 31%（hh_shove の決める時と、相手の 0.37秒）
+== mura_ami 2技
+  ✗ am_net / am_needle：2.0点 0.35m 30%（am_needle の決める時と、相手の 0.82秒）
+== mura_kan 3技
+== mura_kagi 2技
+  ✗ kg_whip / lr_lamp：2.2点 0.39m 36%（lr_lamp の決める時と、相手の 0.62秒）
+== boss_oto_mizukagami 3技
+  分 mi_drop / mi_wait：早い方の当たり 0.94秒、別の形になる 0.92秒、そこから当たりまで 0.57秒
+== boss_kuro_kagura 4技
+  ✗ kg_press / kg_arm：2.4点 0.41m 39%（kg_arm の決める時と、相手の 0.92秒）
+  ✗ kg_press / kg_wait：2.3点 0.36m 42%（kg_press の決める時と、相手の 1.02秒）
+  分 kg_arm / kg_wait：早い方の当たり 1.02秒、別の形になる 1.07秒、そこから当たりまで 0.45秒
+== boss_sake_uro 3技
+  分 ur_sweep / ur_wait：早い方の当たり 0.98秒、別の形になる 0.97秒、そこから当たりまで 0.56秒
+== boss_shimo_shigure 2技
+  分 sh_cut / sh_wait：早い方の当たり 0.89秒、別の形になる 0.87秒、そこから当たりまで 0.58秒
+== boss_ashi_orusu 2技
+== boss_salt 11技
+  ✗ bs_slam / bs_thrust：2.5点 0.46m 35%（bs_thrust の決める時と、相手の 0.87秒）
+  分 bs_slam / bs_wait：早い方の当たり 1.30秒、別の形になる 1.27秒、そこから当たりまで 0.43秒
+  ✗ bs_thrust / bs_leap：2.3点 0.35m 43%（bs_thrust の決める時と、相手の 0.82秒）
+  ✗ bs_thrust / bs_wait：2.5点 0.46m 35%（bs_thrust の決める時と、相手の 0.87秒）
+  ✗ bs_stomp / bs_judge：2.6点 0.40m 47%（bs_stomp の決める時と、相手の 0.42秒）
+似ている組 18 / 154

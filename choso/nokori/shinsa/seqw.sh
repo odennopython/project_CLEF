@@ -1,0 +1,1 @@
+for i in 1 2; do /tmp/claude-0/s/678062605581/scratchpad/shinsa/pri.sh 0w node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin0/choso/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g0 --world --secs 262 >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/g0w.log 2>&1; done

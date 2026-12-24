@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/ato; rm -f ts_*.txt; for n in boss_ashi_orusu boss_oto_mizukagami boss_kuro_kagura boss_sake_uro boss_shimo_shigure; do /home/user/project_CLEF/choso/tools/light.sh node t_x/choso/tools/check_toushi.mjs --byou 116 --nushi $n > ts_$n.txt 2>&1; done; echo OWARI > ts.done

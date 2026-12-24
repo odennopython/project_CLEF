@@ -1,0 +1,7 @@
+def chira(T,R):
+    """ちらつき：理想の画で物の動きを追い、同じ物の明るさが 0.1秒後に 12段より多く変わった画素の割合（%）。理想でも変わった所（陰から出た所、光が動いた所）は数えない。返り値：平均、一番、追えた画素の割合
+    前の式は動きを追わず、ぼけた画がずれて動くだけで 16% と出た"""
+    import cv2; cv2.setNumThreads(1); f=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); u=lambda y:np.clip(y,0,255).astype(np.uint8); h,w=R[0].shape; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); q=[]; s=[]
+    for i in range(len(T)-1):
+        v=f.calc(u(R[i]),u(R[i+1]),None); mv=lambda y:cv2.remap(y.astype(np.float32),xx+v[...,0],yy+v[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=-999); r=np.abs(mv(R[i+1])-R[i]); m=r<6; s.append(float(m.mean())); q.append(100*float(((np.abs(mv(T[i+1])-T[i])-r)[m]>12).mean()) if m.any() else 0.)
+    return float(np.mean(q)),float(np.max(q)),float(np.mean(s))

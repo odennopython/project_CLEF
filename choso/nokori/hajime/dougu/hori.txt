@@ -1,0 +1,9 @@
+○ boss_oldrek  
+○ boss_salt  
+○ boss_ashi_yaso  
+× boss_ashi_orusu 跪くが出ない undefined、立たない 
+○ boss_kuro_kagura  
+○ boss_oto_mizukagami  
+○ boss_sake_uro  
+○ boss_shimo_shigure  
+OWARI

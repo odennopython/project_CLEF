@@ -1,0 +1,19 @@
+# ---- 場所の取り合い（動く物も）：名と敵の棒は上の帯、戦いの間の知らせは下の帯。docs/37 §4 ----
+r(g,"N.style.transform = `translate(${(h.x * .5 + .5) * VW()}px,${Math.max(26, (-h.y * .5 + .5) * VH())}px)`; if (N.dataset.t !== lb) { N.dataset.t = lb; N.firstChild.textContent = lb; N.className = ''; void N.offsetWidth; }","if (N.dataset.t !== lb) { N.dataset.t = lb; N.firstChild.textContent = lb; N.className = ''; N._w = N.firstChild.offsetWidth / 2 - 24; } const [x, y] = obi((h.x * .5 + .5) * VW(), (-h.y * .5 + .5) * VH(), N._w); N.style.transform = `translate(${x}px,${y}px)`;")
+r(g,"function tip(s, d = 2.2) { $('tip').textContent = s; $('tip').className = 'on'; tipT = T + d; }","""function tip(s, d = 2.2) { $('tip').textContent = s; $('tip').className = tataku() ? 'on sita' : 'on'; tipT = T + d; }
+const tataku = () => !!lock || document.body.classList.contains('fight');
+// 相手の頭について動く物（名・棒）の置いて良い所：命の棒・残響・釦・下の知らせの帯（下から 71〜168点）に入らない
+const obi = (x, y, w = 34) => { const H = VH(), m = O_('mirror') ? 1 : 0, l = m ? 262 : 66, q = VW() - (m ? 66 : 262); x = clamp(x, l + w, Math.max(l + w, q - w)); return [x, clamp(y, x - w < 290 ? 84 : 36, H - 118 - 54 * O_('text'))]; };""")
+r(g,"if (T > tipT) $('tip').className = '';","{ const t = $('tip'); if (T > tipT) t.classList.remove('on'); /* 消えていく間も、下の帯に居る */ else if (t.className === 'on' && tataku()) { t.className = ''; void t.offsetWidth; t.className = 'on sita'; } } /* 知らせの途中で戦いになったら、下の帯へ移す */")
+# ---- 教える順：一人目は、攻撃・注視・受けだけ。一度に一つ ----
+r(g,"F = foes.filter(f => !f.dead && !f.hid && f.aggro && near(f, P) < 9);","""F = foes.filter(f => !f.dead && !f.hid && f.aggro && near(f, P) < 9), wt = f => f.c?.hit && f.t < f.c.hit[0] ? f.c.hit[0] - f.t : 9, ma = T > tipT && T - (P.osT ?? -99) > 5; // 一つ教えたら、5秒は次を教えない
+    if (P.cn === 'haji' && K.uk !== 2) { K.uk = 2; save(); } /* 一度弾けたら、もう教えない */ if (O_('uke') === 0 && (K.uk ?? 0) < 2 && F.length) { if ((K.un ?? 0) < 2 && ma && P.osf !== F[0] && F.some(f => near(f, P) < 6 && wt(f) === 9)) { P.osf = F[0]; P.osT = T; K.un = (K.un ?? 0) + 1; K.uk = 1; save(); tip('歩く指を離して回避　受ける\\n刃が届く瞬間なら、弾ける', 5); } const z = F.find(f => near(f, P) < 4 && wt(f) < .24 && ukeru(f.c) === 2); if (z && P.osc !== z.c) { P.osc = z.c; const b = $('bRo'); b.classList.remove('ima'); void b.offsetWidth; b.classList.add('ima'); } if (!z) P.osc = null; } /* 弾ける瞬間に、回避の輪が一度光る */""")
+r(g,"if (!K.ro && F.some(f => f.c?.hit && f.t < f.c.hit[0] && f.t > f.c.hit[0] - .7 && near(f, P) < 4)) cue('bRo', 'ro');","if (!K.ro && ma && F.some(f => wt(f) < .7 && !ukeru(f.c) && near(f, P) < 4)) { P.osT = T; cue('bRo', 'ro'); } /* 避けるを教えるのは、受けられない技が初めて来た時 */")
+r(g,"if (P.atw > 1.2) cue('bAt', 'at'); }","if (P.atw > 1.2 && T - (P.osT ?? -99) > 3) { P.osT = T - 2; cue('bAt', 'at'); } }")
+# 注視の印：振りかぶる間は薄く（胸と肩の動きを読む邪魔をしない）
+r(g,"L.className = q.z < 1 ? lock.open ? 'on op' : 'on' : '';","L.className = q.z < 1 ? lock.open ? 'on op' : lock.c?.hit && lock.t < lock.c.hit[0] + .05 ? 'on usu' : 'on' : '';")
+# 武器の技は、受けを教わった相手とは別の、二人目から
+r('js/gear.js',"C.tip('回避の左の印：武器の技\\n斬るほど、また出せる', 5);","C.tip('三つの斬り跡　武器の技\\n斬るほど、潮が満ちる', 5); $('bSk').classList.add('cue'); setTimeout(() => $('bSk').classList.remove('cue'), 3200);")
+r('js/gear.js',"if (!S.tipSk && !C.mount && C.foes.some(f => f.aggro && !f.dead && C.near(f, C.P) < 10)) {","if (!S.tipSk && !C.mount && C.S.k?.uk && A.ready() && !$('tip').classList.contains('on') && C.foes.some(f => f.aggro && !f.dead && f !== C.P.osf && C.near(f, C.P) < 10) && !C.foes.some(f => f === C.P.osf && !f.dead && f.aggro)) {")
+# 札が二つ並ぶ時は、左の端をそろえる（字は全角なので、長さは字数で決まる。配置を測らない）
+r(g,"if (nb) { u.textContent = nb.s; IN.fn = nb.f; }","if (nb) { if (u.dataset.t !== nb.s + (nb.s2 ?? '')) { u.dataset.t = nb.s + (nb.s2 ?? ''); u.textContent = nb.s; u.style.minWidth = nb.s2 ? `calc(${(nb.s2.length * 1.1).toFixed(1)}em + 74px)` : ''; } IN.fn = nb.f; }")

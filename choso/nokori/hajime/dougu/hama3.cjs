@@ -1,0 +1,19 @@
+// 葬る前と後を、同じ場所から：node utsu2.cjs <game> <出力> <場所,…>　to＝1km 離れた高台、ch＝場の近く。ato の変化も輪も入れた姿
+const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');const [,,root,out,names]=process.argv;fs.mkdirSync(out,{recursive:true});
+const s=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html');fs.readFile(path.join(root,u),(e,d)=>{r.writeHead(e?404:200,{'content-type':u.endsWith('.js')?'text/javascript':u.endsWith('.html')?'text/html':u.endsWith('.json')?'application/json':u.endsWith('.webp')?'image/webp':u.endsWith('.wasm')?'application/wasm':'application/octet-stream'});r.end(d);});});
+s.listen(0,async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:760,height:351}}),log=[];p.on('pageerror',e=>log.push('例外 '+e.message));p.on('console',m=>{if(m.type()==='error')log.push(m.text().slice(0,300));});
+await p.goto(`http://localhost:${s.address().port}/?test=1&dpr=1`);await p.waitForFunction('window.__g&&__g.ready',null,{timeout:400000,polling:200});await p.evaluate(()=>{__g.rr=__g.R.render.bind(__g.R);__g.S.slain.length=0;});
+
+const cap=(n,f,arg)=>p.evaluate(async([src,arg])=>{const g=__g,W=g.W,c=g.R.cam,fn=eval('('+src+')'),V=await fn(g,arg);c.fov=V[6]??46;c.updateProjectionMatrix();for(let i=0;i<4;i++){c.position.set(V[0],V[1],V[2]);c.lookAt(V[3],V[4],V[5]);c.updateMatrixWorld();g.rr(g.P.pos,.03);}g.R.r.getContext().finish();const k=document.createElement('canvas');k.width=760;k.height=351;k.getContext('2d').drawImage(document.getElementById('c'),0,0,760,351);return[k.toDataURL('image/jpeg',.9),V[7]??''];},[f.toString(),arg]).then(u=>{fs.writeFileSync(`${out}/${n}.jpg`,Buffer.from(u[0].split(',')[1],'base64'));console.log(n,u[1]);});
+await p.evaluate(()=>{const g=__g;g.R.render=()=>{};g.sp=async(sec,fn)=>{for(let t=0,i=0;t<sec;t+=1/30,i++){g.P.hp=100;g.P.dead=0;g.step(1/30);if(i%12===0)await new Promise(r=>setTimeout(r,12));if(fn?.())return t;}return -1;};});
+
+await p.evaluate(async()=>{const g=__g;g.go();await g.sp(1);g.cam.intro=0;g.P.c=null;g.P.cn='';for(const i of['title','boot','load']){const e=document.getElementById(i);if(e)console.log(i,e.className,getComputedStyle(e).display,getComputedStyle(e).opacity);}});
+await p.evaluate(async()=>{const g=__g,S=g.S;const six=['boss_salt','boss_ashi_orusu','boss_oto_mizukagami','boss_kuro_kagura','boss_sake_uro','boss_shimo_shigure','boss_oldrek'];S.slain.push(...six);S.inv=1;S.told=1;S.owari=1;const A=await import('/js/ato.js');A.mukashi(S,g.W.sites);for(const id of ['hama_hori','mura_chichi','mura_ido','mura_hata','mura_gyofu','mura_kagi'])S.who[id]=2;g.WHO.bloom();document.body.classList.add('playing');});
+const at=async(x,y,z,face,sec)=>p.evaluate(async([x,y,z,face,sec])=>{const g=__g;g.mode='play';g.P.pos.set(x,(y??g.W.raw(x,z))+.05,z);g.P.face=face;g.cam.yaw=face;await g.W.ready(x,z);await g.sp(sec);g.P.face=face;g.cam.yaw=face;await g.sp(.6);},[x,y,z,face,sec]);
+// ゲームのカメラのまま（釦と字も入れて、頁ごと）
+const page1=async n=>{await p.evaluate(()=>{const g=__g;for(let i=0;i<3;i++){g.step(1/60);g.rr(g.P.pos,.03);}g.R.r.getContext().finish();});await p.screenshot({path:`${out}/${n}.jpg`,type:'jpeg',quality:90,timeout:240000});console.log(n);};
+await p.evaluate(()=>{const g=__g;g.S.owari=2;g.S.osh={moku:1,mayoi:1,ho:3,kane:1};});
+const mk=async(x,z,tx,tz,sec,n)=>{await at(x,null,z,Math.atan2(tx-x,tz-z),sec);await page1(n);};
+await mk(-1135.5,2175.5,-1134.6,2187,9,'h1_iriguchi');await mk(-1134.8,2183.5,-1137,2190,2,'h2_naka');await mk(-1141,2192.6,-1152,2194,2,'h3_fune');
+await cap('h4_ue',g=>[-1128,9.5,2178,-1140,2.5,2193,52,g.OW.men.length+'人']);
+console.log('誤り',JSON.stringify([...new Set(log)].slice(0,8)));await b.close();process.exit(0);});

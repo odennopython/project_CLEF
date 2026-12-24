@@ -1,0 +1,2 @@
+# hikaku.sh 前 後 出力 名…：縦に 前｜後
+cd /tmp/claude-0/s/678062605581/scratchpad/w2/t; a=$1 b=$2 o=$3; shift 3; I=(); f=; n=0; for q in "$@"; do I+=(-i $a$q.png -i $b$q.png); f+="[$((n*2))][$((n*2+1))]hstack[r$n];"; n=$((n+1)); done; g=; for ((k=0;k<n;k++)); do g+="[r$k]"; done; if [ $n = 1 ]; then f=${f%\[r0\];}; else f+="${g}vstack=inputs=$n"; fi; ffmpeg -loglevel error -y "${I[@]}" -filter_complex "$f" -q:v 3 $o

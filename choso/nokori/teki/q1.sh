@@ -1,0 +1,1 @@
+cd $(dirname $0); while pgrep -f "py.sh knight" >/dev/null; do sleep 3; done; ./py.sh knight cloth:0 cloth:1 bake:2048 make:2048; ./py.sh diver view:0:hi view:1:hi; ./py.sh monk cloth:0 cloth:1 cloth:2 view:0:hi view:1:hi

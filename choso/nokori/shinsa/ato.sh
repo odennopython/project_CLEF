@@ -1,0 +1,5 @@
+cd /home/user/project_CLEF/choso
+/tmp/claude-0/s/678062605581/scratchpad/shinsa/pri.sh 1 node tools/review/hajime.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1k/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1/hajime >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1b.log 2>&1
+/tmp/claude-0/s/678062605581/scratchpad/shinsa/pri.sh 1 node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1k/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1 --fight --secs 150 >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1b.log 2>&1
+/tmp/claude-0/s/678062605581/scratchpad/shinsa/pri.sh 1 node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1 --shio --secs 150 >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1b.log 2>&1
+/tmp/claude-0/s/678062605581/scratchpad/shinsa/pri.sh 1 node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1 --seq --secs 200 >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1b.log 2>&1

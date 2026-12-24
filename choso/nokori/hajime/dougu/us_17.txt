@@ -1,0 +1,4 @@
+○ oto_n_cistern 大貯水の柱堂　鐘「柱堂の鐘」33m　boss_oto_sokosarai 引、boss_oto_minamo 満
+○ sake_ryuu 竜骨街道　鐘「小鐘」31m　boss_sake_sencho 引
+○ shio_b_sandray 原の大鱏　鐘「紙と砂の鐘」48m　boss_shio_sandray 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 10　｜現れた：主 4/4、30m までの敵 16/16　片づいた 79/84（40m までで目に入る者は残す）

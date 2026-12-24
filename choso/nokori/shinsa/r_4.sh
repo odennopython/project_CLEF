@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/sw2/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g6 --jikki --fight --only ⑥戦壁 --secs 400

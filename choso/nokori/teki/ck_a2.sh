@@ -1,0 +1,5 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/foes/aaa2; L=/home/user/project_CLEF/choso/tools/light.sh; O=../ck_a2; mkdir -p $O
+bash /home/user/project_CLEF/choso/tools/check_js.sh $PWD/game > $O/js.log 2>&1
+for c in moves motion jobs mure shirushi koe glsl kemono water lords seki deai chichi haha uke nomi high; do bash $L node tools/check_$c.mjs > $O/$c.log 2>&1; echo "$c rc=$? $(grep -a '合格\|違反\|ずれ\|Error' $O/$c.log | tail -2 | tr '\n' ' ' | cut -c1-200)"; done
+for g in "resident" "knight archer monk" "giant icehusk diver" "saltstatue nagare laundress" "boss_salt" "boss_oto_mizukagami boss_kuro_kagura" "boss_sake_uro boss_shimo_shigure boss_ashi_orusu boss_ashi_yaso" "mura_ami mura_kan mura_kagi"; do bash $L node tools/check_fight.mjs $g > "$O/fight_${g// /_}.log" 2>&1; echo "fight $g rc=$? $(grep -a '合格\|違反\|Error' "$O/fight_${g// /_}.log" | tail -2 | tr '\n' ' ' | cut -c1-200)"; done
+bash $L node tools/check_ikidomari.mjs > $O/iki.log 2>&1; echo "iki rc=$? $(tail -3 $O/iki.log | tr '\n' ' ' | cut -c1-300)"; echo END

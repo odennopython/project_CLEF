@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; cd $A/r14t; : > $A/k4.log; for k in mura_yado mura_gyofu mura_funadaiku; do HONPEN=$A/r14t/game /home/user/project_CLEF/choso/tools/light.sh node tools/asobu_hito.mjs $k --n 4 >> $A/k4.log 2>&1; done; echo OWARI >> $A/k4.log

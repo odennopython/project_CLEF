@@ -1,0 +1,1 @@
+(m.url && !m.small || m.parts || m.err ? big() : worker()) /* err：人の体の粗い形。小物の束の列に並ぶと、村に入ってから長く元の形のまま描く */

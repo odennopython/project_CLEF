@@ -1,0 +1,3 @@
+○ shimo_kurotama 黒い卵の渚　鐘「鐘は遠い」150m　boss_shimo_kurotama 引
+○ shio_hulks 七隻の墓場　鐘「七隻の鐘」42m　boss_shio_captain 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 12　｜現れた：主 2/2、30m までの敵 7/7　片づいた 69/69（40m までで目に入る者は残す）

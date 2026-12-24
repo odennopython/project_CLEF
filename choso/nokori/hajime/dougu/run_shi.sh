@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; cd $A; rm -f shi_*; for s in 7 23 41 5 61 88 3 19; do for m in "" "--nomu"; do HONMONO=1 HONPEN=$A/t_h/choso/game /home/user/project_CLEF/choso/tools/light.sh node t_h/choso/tools/hajime30.mjs --byou 170 --kara 68 --tane $s --ichido $m --out $A/shi_$s$m > shi_$s$m.log 2>&1; done; done; echo OWARI > shi.done

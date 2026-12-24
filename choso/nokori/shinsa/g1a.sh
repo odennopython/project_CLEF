@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1k/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1a --pts /tmp/claude-0/s/678062605581/scratchpad/shinsa/ashi_k.json --secs 330

@@ -1,0 +1,5 @@
+import {MeshoptSimplifier as S} from '/home/user/project_CLEF/choso/game/vendor/meshopt_simplifier.js'; import fs from 'fs'; await S.ready;
+const b=fs.readFileSync('/home/user/project_CLEF/choso/game/assets/chars/c_funamushi.bin'),B=b.buffer.slice(b.byteOffset,b.byteOffset+b.length),N=3233;const P=new Float32Array(B,0,N*3);const nN=new Int8Array(B,N*20,N*4);console.log(b.length,N*(12+8+4),N*28+9000*4,N*32+9000*4,N*32+18000);
+let lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<P.length;i++){lo[i%3]=Math.min(lo[i%3],P[i]);hi[i%3]=Math.max(hi[i%3],P[i]);}console.log(lo,hi);
+const io=b.length-9000*4;const I=new Uint32Array(B.slice(io));console.log(Math.max(...I));const A=new Float32Array(N*3);for(let i=0;i<N;i++)for(let c=0;c<3;c++)A[i*3+c]=nN[i*4+c]/127;
+for(const e of [.021,.07,.2]){const [q,er]=S.simplifyWithAttributes(I,P,3,A,3,[e*.5,e*.5,e*.5],null,0,e,['ErrorAbsolute','Prune','Permissive']);const [q2]=S.simplifyWithAttributes(I,P,3,A,3,[e*.5,e*.5,e*.5],null,0,e,['ErrorAbsolute','Permissive']);console.log(e,q.length/3,q2.length/3,er)}

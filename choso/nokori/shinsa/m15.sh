@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/mieru.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/k15/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/yottsu.json /tmp/claude-0/s/678062605581/scratchpad/shinsa/mieru_k15 --secs 400

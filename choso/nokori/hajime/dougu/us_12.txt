@@ -1,0 +1,4 @@
+○ oto_n_quarry 石切り場　鐘「石切り場の鐘」30m　boss_oto_ishikudaki 引、boss_oto_migakare 満
+○ sake_kujira 鯨の落ちた庭　鐘「鐘は遠い」211m　boss_sake_hige 引
+○ shio_b_heron 塩田の脚長 シロサギ　鐘「小鐘」57m　boss_shio_heron 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 10　｜現れた：主 4/4、30m までの敵 9/9　片づいた 76/78（40m までで目に入る者は残す）

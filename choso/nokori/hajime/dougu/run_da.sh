@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; L=/home/user/project_CLEF/choso/tools/light.sh; rm -f $A/da_*; for s in 23 5 61 88; do HONMONO=1 HONPEN=$A/t_go/choso/game $L node $A/t_go/choso/tools/hajime30.mjs --byou 150 --kara 15 --tane $s --shinanai --dare --out $A/da_$s > $A/da_$s.log 2>&1; done; echo OWARI > $A/da.done

@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/kakure.cjs /tmp/claude-0/s/678062605581/scratchpad/kouho/k5/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/m3/path.json /tmp/claude-0/s/678062605581/scratchpad/shinsa/kakure_0597.json --secs 520

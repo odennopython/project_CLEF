@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+G="const K=g.R.cam,V=K.position.constructor;const N=async(x,z,yaw,h,back,pit)=>{g.tideNow(0);await g.at(x,z,yaw,40,.5);const P=g.P.pos,s=Math.sin(yaw),c=Math.cos(yaw);K.fov=66;K.updateProjectionMatrix();K.position.set(x-s*back+c*.8,g.W.raw(x,z)+h,z-c*back-s*.8);K.lookAt(x+s*1.5+c*.8,g.W.raw(x,z)+h-pit*(1.5+back),z+c*1.5-s*.8);K.updateMatrixWorld();for(let i=0;i<3;i++)g.R.render(P,.016);return [x,z,g.W.raw(x,z)]};"
+LIVE=1 EXT=1 node shot.cjs 900 600 ${PX}1 "$G let z=2160;while(z<2230&&g.W.raw(-1153,z)>.35)z+=.5;return N(-1153,z,2.6,2.4,1.6,.9)" ${PX}2 "$G let z=2160;while(z<2230&&g.W.raw(-1153,z)>.35)z+=.5;return N(-1153,z-3,2.36,1.5,1.2,.7)" 2>&1 | grep -a "^${PX}\|rror" | cut -c1-300

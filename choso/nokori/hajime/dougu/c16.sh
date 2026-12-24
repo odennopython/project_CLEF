@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; HEAVY_PRI=1 HEAVY_MAX=900 /home/user/project_CLEF/choso/tools/heavy.sh bash -c "node $A/nyuujou.cjs $A/t_go/choso/game $A/e16 x > $A/c16.log 2>&1"; echo OWARI >> $A/c16.log

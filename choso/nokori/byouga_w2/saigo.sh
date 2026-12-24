@@ -1,0 +1,4 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules
+HEAVY_PRI=2 HEAVY_MAX=600 /home/user/project_CLEF/choso/tools/heavy.sh bash -c "timeout 260 node kazoe.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kl30/game kz30c > kazoe30c.log 2>&1; node enkei.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kl29t/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl30/game" > enkei.log 2>&1
+HEAVY_PRI=2 HEAVY_MAX=900 /home/user/project_CLEF/choso/tools/heavy.sh node mem3.cjs /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl30/game /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl30/game > m30_1.log 2>&1
+HEAVY_PRI=2 HEAVY_MAX=600 /home/user/project_CLEF/choso/tools/heavy.sh node mem3.cjs /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl30/game > m30_2.log 2>&1

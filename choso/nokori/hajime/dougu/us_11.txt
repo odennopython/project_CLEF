@@ -1,0 +1,6 @@
+○ oto_sakasa 逆さ墓地　鐘「水道橋の鐘」74m　boss_oto_sakasa 満
+○ oto_n_foundry 鋳鐘所　鐘「小鐘」10m　boss_oto_igatamori 引、boss_oto_narisokone 満
+○ sake_same2 鮫の墓場 アギト　鐘「小鐘」14m　boss_sake_agito 引
+○ shimo_himuro 氷室の坑 クラ　鐘「小鐘」8m　boss_shimo_nemurigi 引
+○ shio_b_ferryman 渡し守 サオ　鐘「塩門の鐘」62m　boss_shio_ferryman 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 9　｜現れた：主 6/6、30m までの敵 21/21　片づいた 75/81（40m までで目に入る者は残す）

@@ -1,0 +1,3 @@
+○ oto_n_shipyard 造船小屋　鐘「船台の鐘」31m　boss_oto_funadaiku 引、boss_oto_senshu 満
+○ shimo_nishiki 流氷を継ぐ者　鐘「小鐘」19m　boss_shimo_nuite 満
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 10　｜現れた：主 3/3、30m までの敵 6/6　片づいた 75/76（40m までで目に入る者は残す）

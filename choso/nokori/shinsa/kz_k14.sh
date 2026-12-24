@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/kakure.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/k14/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/path_iwa.json /tmp/claude-0/s/678062605581/scratchpad/shinsa/kakure_k14.json --secs 540 --zone ⑧⑨ --jun ⑧⑨

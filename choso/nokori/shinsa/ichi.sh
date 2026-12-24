@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1 --bin --secs 300; node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin1/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g1 --world --secs 560

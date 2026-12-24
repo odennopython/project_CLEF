@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules
+HEAVY_PRI=2 HEAVY_MAX=700 /home/user/project_CLEF/choso/tools/heavy.sh node mem3.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kl37/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl34/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl37/game > m_kl37.log 2>&1
+HEAVY_PRI=2 HEAVY_MAX=700 /home/user/project_CLEF/choso/tools/heavy.sh bash -c "timeout 340 node /home/user/project_CLEF/choso/tools/check_atoyomi.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kl37/game; echo 値 \$?; timeout 340 node ../au29/maku8.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kl37/game" > maku37.log 2>&1

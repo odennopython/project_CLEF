@@ -1,0 +1,2 @@
+/tmp/claude-0/s/678062605581/scratchpad/shinsa/pri.sh 0 node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin0/choso/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g0 --secs 240 >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/g0.log 2>&1
+/tmp/claude-0/s/678062605581/scratchpad/shinsa/pri.sh 0 node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin0/choso/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g0 --seq --secs 200 >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/g0.log 2>&1

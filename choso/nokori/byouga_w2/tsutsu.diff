@@ -1,0 +1,105 @@
+diff -ru tougou/choso/game/js/engine.js w2/kt/game/js/engine.js
+--- tougou/choso/game/js/engine.js	2026-12-23 17:08:03.173198631 +0000
++++ w2/kt/game/js/engine.js	2026-12-23 17:57:52.847200165 +0000
+@@ -213,7 +213,7 @@
+     this.time.value += dt; const c = this.cam, r = this.r, R = this.shadowR; r.info.reset();
+     const g = 2 * R / 2048 * 4, f = focus.clone(); f.x = Math.round(f.x / g) * g; f.y = Math.round(f.y / g) * g; f.z = Math.round(f.z / g) * g;
+     this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(SUN, 95);
+-    { const h = this.tube ? this.hero : null, u = G.uHero.value; /* tube：画で確かめるまで切ってある（便2） */ this.heroK = h ? Math.min(1, (this.heroK ?? 0) + dt * 5) : Math.max(0, (this.heroK ?? 0) - dt * 5); if (h) u.set(h.x, h.y, h.z, this.heroK); else u.w = this.heroK; } /* 値は game.js が R.hero に入れる（胸の位置。null で切る） */
++    { const h = this.tube !== 0 ? this.hero : null, u = G.uHero.value, on = h && this.hid; /* hid：主人公の体が3割より多く隠れている（world.js の _hidden が決める）。0.2秒で抜き、0.2秒で戻す */ this.heroK = clamp01((this.heroK ?? 0) + (on ? 5 : -5) * dt); if (h) u.set(h.x, h.y, h.z, this.heroK); else u.w = this.heroK; } /* 値は game.js が R.hero に入れる（胸の位置。null で切る） */
+     figTick(this.scene); if (this.hold) { this._warm(c); if (this.hold < 0 && ++this.hold === 0) this.hold = 1; }
+     c.updateMatrixWorld(); this.view?.(c, dt); // 映す物を選ぶのは、描く直前の視点で（視点だけを動かして撮っても欠けない）
+     (this.crowd ??= new Crowd(this)).tick(c); this.scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.rt); r.render(this.scene, c); this.scene.matrixWorldAutoUpdate = true; this.crowd.done();
+@@ -344,11 +344,16 @@
+ export function matTable(D) { for (const [n, i] of MID) { const d = D[n] ?? OLD[n] ?? { tex: n }; const lo = d.uvtex && LS.used.get(d.uvtex)?.ok !== 1 ? 2 : 1; /* 自分の画像が確かに入っている時だけ、画像の座標で貼る。読み込み中・追い出された後・読めなかった時は、繰り返しの岩や木に色を掛けて代える（他の走査の画像を引くと、切れ端の迷路になる） */ T0[i].x = lo > 1 ? LAYERS[d.detail] ?? LAYERS.rock : d.uvtex ? layerOf(d.uvtex).value : LAYERS[d.tex ?? n] ?? LAYERS.rock; if (T0[i].done === lo) continue; T0[i].done = lo; if (lo > 1) { const c = d.tint ?? [1, 1, 1], f = d.ft ?? [1, 1, 1]; T0[i].y = d.detailScale ?? .7; T1[i].set(c[0] * f[0], c[1] * f[1], c[2] * f[2], 0); continue; } T0[i].y = d.scale ?? .4; T0[i].z = d.bump ?? 1; T0[i].w = d.metal ?? 0; const c = d.tint ?? [1, 1, 1]; T1[i].set(c[0], c[1], c[2], d.uvtex ? 2 : d.grain === 'z' ? 1 : 0); T2[i].set(LAYERS[d.detail] ?? LAYERS.rock, d.detailScale ?? .7, d.soil ?? (d.metal ? 0 : 1), /^(scan:(cliff|face)|_cliff)/.test(n) ? 1 : 0); } }
+ // cell：小物を 32m ごとに束ねた形。位置は区画の中の割合、向きは四元数 cq、部品の中の位置は lp（w に材質の番号）。fade：入れ替わりを網点で溶かす
+ const QR = 'vec3 qr(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }';
+-// 見通しの筒：カメラから主人公の胸への線の、半径 0.55m ほどの中で、主人公より 0.6m 以上手前にある所だけを網点で抜く。uHero：xyz＝胸、w＝効き
++// 見通しの筒：主人公の体（頭から腰、太さ .40〜.55m）と画の上で重なり、体より 0.45m 以上手前にある所だけを抜く。広い布でも、体の形の穴だけが開く。効くのは、体が3割より多く隠れている間だけ（World._hidden）
++// 決め方：視線を主人公の所まで延ばし、そこで体の芯（胸の下 .45 〜 上 .50m の縦の線）から何 m 離れるかを見る。uHero：xyz＝胸、w＝効き。縁の 15cm だけ網点
+ // 使う材質は #include <common> の後に HERO を足し、色を塗る前に heroCut(世界の位置); を呼ぶ。影の材質には入れない
+-export const HERO = /* glsl */`uniform vec4 uHero; void heroCut(vec3 w){ if(uHero.w<=.004) return; vec3 d=uHero.xyz-cameraPosition, e=w-cameraPosition; float L=length(d); d/=L; float t=dot(e,d); if(t>L-.6) return; float r=length(e-d*t), k=uHero.w*smoothstep(.66,.42,r)*smoothstep(L-.6,L-.95,t); if(k>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }`;
+-// その筒に、中心 p・半径 r の球が触れるか
+-export const heroHit = (c, x, y, z, r) => { const h = G.uHero.value; if (h.w <= .004) return false; const dx = h.x - c.x, dy = h.y - c.y, dz = h.z - c.z, L = Math.hypot(dx, dy, dz) || 1, t = Math.min(L - .6, Math.max(0, ((x - c.x) * dx + (y - c.y) * dy + (z - c.z) * dz) / L)) / L; return Math.hypot(x - c.x - dx * t, y - c.y - dy * t, z - c.z - dz * t) < r + .66; };
++export const HERO = /* glsl */`uniform vec4 uHero; void heroCut(vec3 w){ if(uHero.w<=.004) return; vec3 d=uHero.xyz-cameraPosition, e=w-cameraPosition; float L=length(d); d/=L; float t=dot(e,d); if(t>L-.45||t<.01) return; vec3 q=e*(L/t)-d*L; float k=max(sqrt(1.-d.y*d.y),.15), y=q.y/k, x2=max(dot(q,q)-y*y,0.); y-=clamp(y,-.45*k,.50*k); float r=sqrt(x2+y*y), a=uHero.w*smoothstep(.55,.40,r)*smoothstep(L-.45,L-.70,t); if(a>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }`;
++// 球（x,y,z,r）が、体と重なりうる円すいに触れるか（束と部品のうち、抜ける材質で描く物・隠れを調べる物を選ぶ）
++export const heroNear = (c, x, y, z, r) => { const h = G.uHero.value, dx = h.x - c.x, dy = h.y - c.y, dz = h.z - c.z, L = Math.hypot(dx, dy, dz) || 1, t = Math.min(L - .45, Math.max(0, ((x - c.x) * dx + (y - c.y) * dy + (z - c.z) * dz) / L)) / L; return Math.hypot(x - c.x - dx * t, y - c.y - dy * t, z - c.z - dz * t) < r + 1.05 * t + .02; };
++export const heroHit = (c, x, y, z, r) => G.uHero.value.w > .004 && heroNear(c, x, y, z, r);
++const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
++// 隠れを調べるための粗い三角（16bit、部品の座標）。粗い段のうち 700 三角に収まる物
++const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 9000) return null; let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
+ export function kitMat({ cell = 0, fade = 0, hero = fade } = {}) {
+   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, T0: { value: T0 }, T1: { value: T1 }, T2: { value: T2 } };
+   if (hero) u.uHero = G.uHero; m.world = 1; if (fade) m.fd = u.fd = { value: 1 };
+@@ -394,8 +399,8 @@
+ const share = (g, out) => [g, ...(out?.length ? out : [0, 0, 0]).map(I => { if (!I) return g; const r = new THREE.BufferGeometry(); for (const n in g.attributes) r.setAttribute(n, g.attributes[n]); r.setIndex(new THREE.BufferAttribute(I, 1)); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r; })];
+ // 詰めた部品：取得・展開・粗い形まで worker で済ませ、主スレッドは配列を受け取るだけ
+ async function packed(k, e, m) {
+-  const d = await geoJob({ url: url(`assets/world/k/${k}.bin`), m, ids: m.g.map(x => matId(x[0])), thin: THIN.test(k), rock: ROCK.test(k), small: SMALL(k) ? k : null, keep: SHELL.test(k) ? k : null }); if (d.err) throw Error(d.err); const g = new THREE.BufferGeometry(), at = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); at('position', d.P, 3); at('nao', d.N, 4, true); if (d.U) at('uvs', d.U, 2, true); at('mi', d.M, 1); g.setIndex(new THREE.BufferAttribute(d.I, 1)); d.g.forEach(([a, c], i) => m.g.length > 1 && g.addGroup(a, c, i)); const lo = new THREE.Vector3(...m.lo), hi = new THREE.Vector3(m.lo[0] + m.sc, m.lo[1] + m.sc, m.lo[2] + m.sc); g.boundingBox = new THREE.Box3(lo, hi); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), e.r);
+-  return { g, e, mat: e.mat, mats: m.g.map(x => x[0]), kit: true, uv: !!m.uv, lod: share(g, d.out) };
++  const d = await geoJob({ url: url(`assets/world/k/${k}.bin`), m, ids: m.g.map(x => matId(x[0])), thin: THIN.test(k), rock: ROCK.test(k), small: SMALL(k) ? k : null, keep: SHELL.test(k) ? k : null }); if (d.err) throw Error(d.err); const oc = occTris(d.P, d.out, d.I), g = new THREE.BufferGeometry(), at = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); at('position', d.P, 3); at('nao', d.N, 4, true); if (d.U) at('uvs', d.U, 2, true); at('mi', d.M, 1); g.setIndex(new THREE.BufferAttribute(d.I, 1)); d.g.forEach(([a, c], i) => m.g.length > 1 && g.addGroup(a, c, i)); const lo = new THREE.Vector3(...m.lo), hi = new THREE.Vector3(m.lo[0] + m.sc, m.lo[1] + m.sc, m.lo[2] + m.sc); g.boundingBox = new THREE.Box3(lo, hi); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), e.r);
++  return { g, e, mat: e.mat, mats: m.g.map(x => x[0]), kit: true, uv: !!m.uv, oc, lod: share(g, d.out) };
+ }
+ // 部品を必要になってから読む。束ねた kit.bin から、その部品の範囲だけを取り寄せる（"f" があれば別の束）。範囲に応じない配信元では全体を一度だけ読む
+ let PK = {}; export const feetOf = () => Object.fromEntries(Object.entries(PK).filter(([, m]) => m.b?.length).map(([k, m]) => [k, m.b]));
+diff -ru tougou/choso/game/js/life.js w2/kt/game/js/life.js
+--- tougou/choso/game/js/life.js	2026-12-23 15:57:36.521420283 +0000
++++ w2/kt/game/js/life.js	2026-12-23 17:57:52.847518778 +0000
+@@ -118,6 +118,11 @@
+     const { A, B, C, D } = this.ca; let n = 0; for (const s of L) { if (s.k === 'line') { n = this._line(s, n); continue; } const d = s.d, ty = { cloth: 0, flag: 1, net: 2, rope: 3 }[s.k], m = s.k === 'cloth' ? d.n ?? 1 : 1, a = d.a ?? 0; for (let i = 0; i < m && n < this.cc; i++, n++) { const w = d.w ?? 1.2, off = m > 1 ? (i - (m - 1) / 2) * (w + .18) : 0, y = s.g + (d.y ?? 2); A.setXYZW(n, s.x + Math.cos(a) * off, y, s.z - Math.sin(a) * off, ty); const c = d.c ?? [.36, .32, .26], v = .8 + .4 * h1(s.x + i * 5); if (ty === 3) { const X = s.s.x + d.x2, Z = s.s.z + d.z2, Y = this.W.raw(X, Z) + (d.y2 ?? d.y ?? 2); B.setXYZW(n, 0, X - s.x, Y - y, Z - s.z); D.setXYZW(n, 0, 1, 0, 0); C.setXYZW(n, d.w ?? .018, 0, 0, d.sag ?? .3); } else { B.setXYZW(n, a, w * (m > 1 ? .85 + .3 * h1(i * 9 + s.z) : 1), (d.h ?? 1.4) * (m > 1 ? .7 + .5 * h1(i * 3 + s.x) : 1), 0); C.setXYZW(n, c[0] * v, c[1] * v, c[2] * v, d.sag ?? .05); } } }
+     for (const a of Object.values(this.ca)) a.needsUpdate = true; this.cg.instanceCount = n; this.cloth.visible = n > 0;
+   }
++  // 見通しの筒：吊った布（0・4）が、目から体への線を隠すか。布は一枚の四角とみなす（world.js の _hidden が呼ぶ）
++  hides(c, S, hit, tm) {
++    const { A, B, C, D } = this.ca; for (let n = 0; n < this.cg.instanceCount; n++) { const k = A.getW(n); if (k !== 0 && k !== 4) continue; let x = A.getX(n), y = A.getY(n), z = A.getZ(n), dx, dz, w, h; if (k === 4) { const u = B.getX(n), l = Math.hypot(B.getY(n), B.getW(n)) || 1; x += B.getY(n) * u; y += B.getZ(n) * u - C.getW(n) * 4 * u * (1 - u); z += B.getW(n) * u; dx = B.getY(n) / l; dz = B.getW(n) / l; w = D.getX(n); h = D.getY(n); } else { dx = Math.cos(B.getX(n)); dz = -Math.sin(B.getX(n)); w = B.getY(n); h = B.getZ(n); }
++      if (Math.abs(x - c.x) + Math.abs(z - c.z) > 14) continue; const nx = -dz, nz = dx, q = (x - c.x) * nx + (z - c.z) * nz; for (let i = 0; i < S.length; i++) { if (hit[i]) continue; const [sx, sy, sz] = S[i], t = q / (sx * nx + sz * nz); if (!(t > .03 && t < tm)) continue; const e = (c.x + sx * t - x) * dx + (c.z + sz * t - z) * dz, f = y - c.y - sy * t; if (Math.abs(e) < w / 2 && f > 0 && f < h) hit[i] = 1; } }
++  }
+   tick(p, dt, t) {
+     if (!this.src.length) return; if (this.lt === undefined || Math.abs(t - this.lt) > .5) { this.lt = t; let ch = 0; for (const s of this.src) { const d = Math.max(Math.abs((s.mx ?? s.x) - p.x), Math.abs((s.mz ?? s.z) - p.z)), R = s.R ?? 110, on = this.on.has(s); if (!on && d < R) { this.on.add(s); ch = 1; if (/^(gull|crow|crab|roach|rat)$/.test(s.k)) this._spawn(s); } else if (on && d > R + 15) { this.on.delete(s); ch = 1; if (s.L) { this.agents = this.agents.filter(a => a.s !== s); s.L = null; } } } if (ch) { const L = [...this.on].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); this._emit(L.filter(s => s.k in PER)); this._hang(L.filter(s => /^(cloth|flag|net|rope|line)$/.test(s.k))); this._flowGeo(L.filter(s => s.k === 'flow')); } }
+     let nb = 0, nc = 0; const W = this.W, b = this.bird, c = this.crawl; for (const a of this.agents) {
+diff -ru tougou/choso/game/js/props.js w2/kt/game/js/props.js
+--- tougou/choso/game/js/props.js	2026-12-23 15:57:36.521950049 +0000
++++ w2/kt/game/js/props.js	2026-12-23 17:57:52.847450307 +0000
+@@ -45,7 +45,7 @@
+   drop(c) { if (c.mesh) { this.kill(c.mesh); c.mesh = null; } c.lod = -1; }
+   // 見通しの筒（engine.js の HERO）に触れる物がある束だけ、抜ける材質にする。全部を抜ける材質にすると、隠れた面を先に捨てる端末の働きが止まる
+   hits(c, p) {
+-    if (!heroHit(p, c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2, c.w * .72 + (c.y1 - c.y0) / 2)) return false; const n = performance.now(); if (n - (c.ht ?? 0) < 120) return c.hh; c.ht = n; const T = this.W.tiles, K = this.W.idx.kit, m = T.mat;
++    if (!heroHit(p, c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2, c.w * .72 + (c.y1 - c.y0) / 2)) return false; const n = performance.now(); if (n - (c.ht ?? 0) < 60) return c.hh; c.ht = n; const T = this.W.tiles, K = this.W.idx.kit, m = T.mat;
+     for (const b of c.B) { const r = K[T.kinds[b.k]]?.r ?? 1.5; for (let i = b.a, o = i * 16; i < b.end; i++, o += 16) if (heroHit(p, c.t.x + m[o + 12], m[o + 13], c.t.z + m[o + 14], r * Math.hypot(m[o], m[o + 1], m[o + 2]))) return c.hh = true; } return c.hh = false;
+   }
+   // 映す区画を選ぶ（描く直前）。新しい形は網点で現れ、古い形は同じ網点の裏で消える
+diff -ru tougou/choso/game/js/world.js w2/kt/game/js/world.js
+--- tougou/choso/game/js/world.js	2026-12-23 15:57:36.522150526 +0000
++++ w2/kt/game/js/world.js	2026-12-23 17:57:52.847369457 +0000
+@@ -1,5 +1,5 @@
+ // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
+-import { THREE, shadowRT, heroHit, ROCK, SHELL, dropCopy, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, SUN, ringK } from './engine.js';
++import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, SUN, ringK } from './engine.js';
+ import { Terrain, HAT, GAT } from './terrain.js';
+ import { Grid, Tiles, Field } from './stream.js';
+ import { Cells, Rocks } from './props.js';
+@@ -257,9 +257,22 @@
+   cull(cam) {
+     const f = this.t.fr, c = cam.position, sp = this.sp ??= new THREE.Sphere(), A = this.anchor(c); for (const P of this.pools) { for (let i = 0; i < 5; i++) P.L[i].length = 0; P.S[0].length = P.S[1].length = 0; P.hero = 0; }
+     for (const T of this.tiles.tiles) { if (!T.B.length) continue; const dx = Math.max(T.x - c.x, 0, c.x - T.x - 256), dz = Math.max(T.z - c.z, 0, c.z - T.z - 256), D = Math.hypot(dx, dz); if (D > T.see || T.occ) continue; const near = D < 60, far = T.far?.k >= 1; if (!near) { sp.center.set(T.x + 128, (T.y0 + T.y1) / 2, T.z + 128); sp.radius = 182 + (T.y1 - T.y0) / 2; if (!f.intersectsSphere(sp)) continue; }
+-      for (const b of T.B) { const d = Math.hypot(b.x - c.x, b.z - c.z) - b.R; if (d > b.see) continue; const P = this.pools[b.k]; if (b.small || P.ok !== 2 || b.tide && this.hid(b.tide) || far && b.hl) continue; const q = b.sc ??= clamp(b.sz / (this.idx.kit[P.kind]?.r ?? b.sz), .4, 4) * (SHELL.test(P.kind) ? .42 : ROCK.test(P.kind) ? .75 : 1); sp.center.set(b.x, b.y, b.z); sp.radius = b.R; if (d < 27) { (f.intersectsSphere(sp) ? P.L : P.S)[d < 15 * q ? 0 : 1].push(b); if (!P.hero && heroHit(c, b.x, b.y, b.z, b.R)) for (let i = b.a, m = this.tiles.mat, r = this.idx.kit[P.kind]?.r ?? 2; i < b.end; i++) { const o = i * 16; if (heroHit(c, b.T.x + m[o + 12], m[o + 13], b.T.z + m[o + 14], r * Math.hypot(m[o], m[o + 1], m[o + 2]))) { P.hero = 1; break; } } continue; } if (f.intersectsSphere(sp)) P.L[d < 48 * q ? 2 : d < 135 * q ? 3 : 4].push(b); } }
++      for (const b of T.B) { const d = Math.hypot(b.x - c.x, b.z - c.z) - b.R; if (d > b.see) continue; const P = this.pools[b.k]; if (b.small || P.ok !== 2 || b.tide && this.hid(b.tide) || far && b.hl) continue; const q = b.sc ??= clamp(b.sz / (this.idx.kit[P.kind]?.r ?? b.sz), .4, 4) * (SHELL.test(P.kind) ? .42 : ROCK.test(P.kind) ? .75 : 1); sp.center.set(b.x, b.y, b.z); sp.radius = b.R; if (d < 27) { (f.intersectsSphere(sp) ? P.L : P.S)[d < 15 * q ? 0 : 1].push(b); if (d < 9 && heroNear(c, b.x, b.y, b.z, b.R)) (this.hb ??= []).push(b); if (!P.hero && heroHit(c, b.x, b.y, b.z, b.R)) for (let i = b.a, m = this.tiles.mat, r = this.idx.kit[P.kind]?.r ?? 2; i < b.end; i++) { const o = i * 16; if (heroHit(c, b.T.x + m[o + 12], m[o + 13], b.T.z + m[o + 14], r * Math.hypot(m[o], m[o + 1], m[o + 2]))) { P.hero = 1; break; } } continue; } if (f.intersectsSphere(sp)) P.L[d < 48 * q ? 2 : d < 135 * q ? 3 : 4].push(b); } }
++    this._hidden(c); if (!this.hw && this.kitH && this.R.rt) { const q = [...this.cells.near].find(q => q.mesh), P = this.pools.find(P => P.mat === this.kitM && P.M[0]); if (q && P) { this.hw = 1; const r = this.R.r, o = [new THREE.Mesh(q.mesh.geometry, this.cells.hero), new THREE.InstancedMesh(P.M[0].geometry, this.kitH, 1)]; r.setRenderTarget(this.R.rt); for (const m of o) { m.receiveShadow = true; r.compileAsync(m, cam, this.scene).catch(() => { }); } } } // 抜ける材質は、使う前に裏で用意しておく（初めて隠れた時に止まらないように）
+     let n = 0; for (const P of this.pools) if (P.ok === 2) for (let i = 0; i < 5; i++) n += P.flush(i, A); for (const P of this.pools) if (P.mat === this.kitM) for (let i = 0; i < 2; i++) if (P.M[i]) P.M[i].material = P.hero ? this.kitH : this.kitM; this.shown = n;
+   }
++  // 主人公の体が画でどれだけ隠れているか。目から体の10点へ線を引き、手前の物の粗い三角に当たる割合を見る（0.1秒に一度。抜いた画ではなく形で調べるので、抜いたり戻したりを繰り返さない）
++  _hidden(c) {
++    const hb = this.hb ?? [], R = this.R, h = R.tube !== 0 && R.hero, now = performance.now(); this.hb = null; if (!h) { R.hid = 0; return; } if (now - (this.ht ?? 0) < 100) return; this.ht = now; G.uHero.value.set(h.x, h.y, h.z, R.heroK ?? 0);
++    const dx = h.x - c.x, dz = h.z - c.z, l = Math.hypot(dx, dz) || 1, ax = -dz / l * .17, az = dx / l * .17, S = []; for (const y of [-.8, -.4, 0, .3, .55]) for (const s of [-1, 1]) S.push([h.x + ax * s - c.x, h.y + y - c.y, h.z + az * s - c.z]); const hit = S.map(() => 0), L = Math.hypot(...S[4]) || 1, tm = Math.max(0, 1 - .45 / L), t0 = .16 / L, m = this.hm ??= new THREE.Matrix4(), T = this.tiles.mat, K = this.idx.kit;
++    const one = (e, X, Y, Z, o, r) => { // 一つの置き方：線を部品の座標へ移して、三角と交わるか
++      if (!e || !heroNear(c, X + T[o + 12], T[o + 13], Z + T[o + 14], r * Math.hypot(T[o], T[o + 1], T[o + 2]))) return; m.fromArray(T, o); m.elements[12] += X - c.x; m.elements[13] -= c.y; m.elements[14] += Z - c.z; const q = m.invert().elements, A = e.T, k = e.s, ox = q[12], oy = q[13], oz = q[14];
++      for (let i = 0; i < S.length; i++) { if (hit[i]) continue; const [x, y, z] = S[i], ux = q[0] * x + q[4] * y + q[8] * z, uy = q[1] * x + q[5] * y + q[9] * z, uz = q[2] * x + q[6] * y + q[10] * z;
++        for (let a = 0; a < A.length; a += 9) { const x0 = A[a] * k, y0 = A[a + 1] * k, z0 = A[a + 2] * k, e1 = A[a + 3] * k - x0, e2 = A[a + 4] * k - y0, e3 = A[a + 5] * k - z0, f1 = A[a + 6] * k - x0, f2 = A[a + 7] * k - y0, f3 = A[a + 8] * k - z0, px = uy * f3 - uz * f2, py = uz * f1 - ux * f3, pz = ux * f2 - uy * f1, D = e1 * px + e2 * py + e3 * pz; if (D > -1e-9 && D < 1e-9) continue; const w = 1 / D, tx = ox - x0, ty = oy - y0, tz = oz - z0, u = (tx * px + ty * py + tz * pz) * w; if (u < 0 || u > 1) continue; const vx = ty * e3 - tz * e2, vy = tz * e1 - tx * e3, vz = tx * e2 - ty * e1, v = (ux * vx + uy * vy + uz * vz) * w; if (v < 0 || u + v > 1) continue; const t = (f1 * vx + f2 * vy + f3 * vz) * w; if (t > t0 && t < tm) { hit[i] = 1; break; } } } };
++    const blk = b => { const P = this.pools[b.k], e = this.env[P.key]?.oc, r = K[P.kind]?.r ?? 2; if (e && P.ok === 2 && !this.hid(b.tide)) for (let i = b.a; i < b.end; i++) one(e, b.T.x, 0, b.T.z, i * 16, r); };
++    for (const b of hb) blk(b); for (const C of [this.cells, this.ones]) for (const q of C.near) if (q.d < 9 && q.mesh && heroNear(c, q.x + q.w / 2, (q.y0 + q.y1) / 2, q.z + q.w / 2, q.w * .72 + (q.y1 - q.y0) / 2)) for (const b of q.B) if (heroNear(c, b.x, b.y, b.z, b.R)) blk(b);
++    this.life?.hides(c, S, hit, tm); const n = hit.reduce((a, b) => a + b, 0) / S.length; this.hidN = n; R.hid = n > (R.hid ? .2 : .3) ? 1 : 0; // 3割より多く隠れたら抜き、2割以下に戻ったら閉じる
++  }
+   update(p, cam, dt, t) {
+     if (cam.position.x === 9.5 && cam.position.z === 199) { cam.position.x += this.origin.x; cam.position.z += this.origin.z; } // 表題の視点が古い座標のとき。game.js を直したら消す
+     cam.updateMatrixWorld(); const c = cam.position, pt = this.kOf(this.tideTo), glide = (v, sec) => { if (v === null || v === undefined) return this.kOf(this.tide); const d = pt - v, m = dt / sec; return Math.abs(d) <= m * .25 ? pt : v + Math.sign(d) * m * Math.min(1, .25 + Math.abs(d) * 7); };

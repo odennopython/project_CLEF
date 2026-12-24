@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; C=/home/user/project_CLEF/choso; PART=gake1 timeout 280 node $C/tools/check_climb.cjs $C/game > qc_gake1.log 2>&1;  timeout 330 node $C/tools/check_touch.cjs $PWD/gcopy > qa_touch.log 2>&1

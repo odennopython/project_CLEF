@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; timeout 280 node -e "module.paths.push('/opt/node22/lib/node_modules');process.argv[2]='$PWD/tg';require('/tmp/claude-0/s/678062605581/scratchpad/touch.js')" x $PWD/tg 2>&1 | cut -c1-300

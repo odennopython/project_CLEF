@@ -1,0 +1,1 @@
+bash /tmp/claude-0/s/678062605581/scratchpad/shinsa/m15.sh > /tmp/claude-0/s/678062605581/scratchpad/shinsa/m15b.log 2>&1; bash /tmp/claude-0/s/678062605581/scratchpad/shinsa/iw.sh > /tmp/claude-0/s/678062605581/scratchpad/shinsa/iw2.log 2>&1

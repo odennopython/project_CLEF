@@ -1,0 +1,2 @@
+# pair.sh 前の頭 後の頭 出力 番号…：左が前、右が後
+cd /tmp/claude-0/s/678062605581/scratchpad/w2/t; A=$1; B=$2; O=$3; shift 3; I=""; L=""; n=0; F=""; for i in "$@"; do ffmpeg -loglevel error -y -i $A$i.png -i $B$i.png -filter_complex "[0][1]hstack" _p$n.png; I="$I -i _p$n.png"; n=$((n+1)); done; [ $n = 1 ] && ffmpeg -loglevel error -y $I -q:v 3 $O || ffmpeg -loglevel error -y $I -filter_complex "vstack=inputs=$n" -q:v 3 $O

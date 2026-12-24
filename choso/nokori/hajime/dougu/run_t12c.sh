@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; cd $A; rm -f t12c_*; for s in 7 23 41; do HONMONO=1 HONPEN=/tmp/claude-0/s/678062605581/scratchpad/tomo/T12/game /home/user/project_CLEF/choso/tools/light.sh node t_h/choso/tools/hajime30.mjs --byou 60 --kara 10 --hitsugi --tane $s --shinanai --out "$A/t12c_${s}" > "t12c_${s}.log" 2>&1; done; echo OWARI > t12c.done

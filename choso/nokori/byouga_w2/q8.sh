@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; timeout 70 node textest.cjs; echo ==== 直した物; timeout 90 node abuf.cjs $PWD/st1; EV=1000 timeout 80 node memprof.cjs $PWD/st1 | head -34; echo ==== 前; timeout 80 node abuf.cjs "";  TOP=30 timeout 80 node gpu.cjs $PWD/st1

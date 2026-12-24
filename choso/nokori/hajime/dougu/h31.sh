@@ -1,0 +1,2 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; cd $A; export HONMONO=1 HONPEN=$A/kou3/choso/game; T=kou3/choso/tools/hajime30.mjs; rm -f h1_*.txt
+HEAVY_PRI=1 HEAVY_MAX=1500 /home/user/project_CLEF/choso/tools/heavy.sh bash -c "(node $T --byou 1500 --tane 7 --out h1_a7.json >/dev/null 2>&1; node $T --byou 1500 --tane 41 --out h1_a41.json >/dev/null 2>&1) & (node $T --byou 1500 --tane 23 --out h1_a23.json >/dev/null 2>&1; node $T --byou 1500 --tane 7 --shiru --yoke .8 --out h1_s7.json >/dev/null 2>&1) & wait"; echo OWARI > h31.done

@@ -1,0 +1,5 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+V="const v=async(id,pp,q=0,dm=25)=>{const b=g.W.bells.find(b=>b.id===id);let t=null,m=1e9;for(const s of g.W.sites){const d=Math.hypot(s.x-b.x,s.z-b.z);if(d>dm&&d<m){m=d;t=s}}const y=Math.atan2(t.x-b.x,t.z-b.z)+q;await g.at(b.x+Math.sin(y)*3,b.z+Math.cos(y)*3,y,40,pp);const o=g.W.stats();o.t=t.id;return o};"
+LIVE=1 node shot.cjs ${SZ:-640 360} h1 "$V g.tideNow(0);await g.at(-1148,1975,2.4,40)" h2 "$V await g.at(-1150,1886,Math.PI,40)" h3 "$V await g.at(-296,1398,2.8,40,.12)" h4 "$V g.tideNow(1);await g.at(-430,1400,Math.PI*.93,40,0)" h5 "$V g.tideNow(0);return v('oto_b_q1')" h6 "$V return v('oto_b_ex')" h7 "$V return v('ashi_bell1')" h8 "$V return v('ashi_k_doro')" h9 "$V return v('kuro_bell_hi')" h10 "$V return v('shimo_zousen')" h11 "$V return v('sake_koyomi')" h12 "$V await g.at(-1190,1684,Math.PI,40,.05)" 2>&1 | grep -v "warning.*GL Driver\|error Fai\|foes\|quad"
+F=""; L=""; n=0; for i in $(seq 1 12); do F="$F -i t/h$i.png"; done
+ffmpeg -loglevel error -y $F -filter_complex "xstack=inputs=12:layout=0_0|w0_0|w0+w1_0|0_h0|w0_h0|w0+w1_h0|0_h0+h1|w0_h0+h1|w0+w1_h0+h1|0_h0+h1+h2|w0_h0+h1+h2|w0+w1_h0+h1+h2" t/H.jpg

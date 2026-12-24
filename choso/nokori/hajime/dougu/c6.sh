@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; K=$A/kou3/choso; HEAVY_PRI=1 HEAVY_MAX=600 /home/user/project_CLEF/choso/tools/heavy.sh node $A/utsu4.cjs $K/game $A/e7 x > $A/c6.log 2>&1; echo OWARI >> $A/c6.log

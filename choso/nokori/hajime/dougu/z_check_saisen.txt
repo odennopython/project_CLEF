@@ -1,0 +1,8 @@
+○ boss_ashi_yaso 鐘 ashi_miya 戻った所から 44m 勝った後 shima_0 離れた後 shima_0
+○ boss_ashi_orusu 鐘 ashi_miya 戻った所から 55m 勝った後 shima_0 離れた後 shima_0
+○ boss_kuro_kagura 鐘 kuro_bell_niage 戻った所から 60m 勝った後 shima_0 離れた後 shima_0
+○ boss_oto_mizukagami 鐘 oto_b_q1 戻った所から 74m 勝った後 shima_0 離れた後 shima_0
+○ boss_sake_uro 鐘 sake_tei 戻った所から 68m 勝った後 shima_0 離れた後 shima_0
+○ boss_oldrek 鐘 shima_1 戻った所から 67m 勝った後 shima_0 離れた後 shima_0
+○ boss_shimo_shigure 鐘 shimo_fleet 戻った所から 46m 勝った後 shima_0 離れた後 shima_0
+○ boss_salt 鐘 shio_bell_keeper 戻った所から 53m 勝った後 shima_0 離れた後 shima_0

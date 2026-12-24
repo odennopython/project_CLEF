@@ -1,0 +1,1 @@
+cd $1; L=/home/user/project_CLEF/choso/tools/light.sh; for g in ${3:-hito hito2 yumi kemono kemono2 nushi nushi2}; do bash $L node tools/check_miezu.mjs $g 2>&1 | grep -v "^    at" | tail -7 | cut -c1-260 > /tmp/claude-0/s/678062605581/scratchpad/foes/mz_$2_$g.log & done; wait; cat /tmp/claude-0/s/678062605581/scratchpad/foes/mz_$2_*.log | grep "攻撃 [0-9]*・\|Error\|瓶を"

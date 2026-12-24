@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; sed -i 's/8347/8351/g' tl/check_touch.cjs; timeout 420 node tl/check_touch.cjs $PWD/gcopy > qa_touch.log 2>&1; timeout 200 node abuf.cjs $PWD/gcopy/js > qa_abuf.log 2>&1

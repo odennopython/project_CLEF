@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; echo 'kl29t'; timeout 200 node kane.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kl29t/game 8361; echo 公開中; timeout 200 node kane.cjs /home/user/project_CLEF/choso/game 8362; echo 終わり

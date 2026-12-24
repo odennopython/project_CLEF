@@ -1,0 +1,43 @@
+// 終わりの骨組み（docs/27 §5、docs/28 §2）。六つの主を葬ると、最後の鐘が打てる → 潮が全部引く → 始まりの船へ帰れる
+//  S.owari：無し → 1 最後の鐘が待っている → 2 打った。海が引いて戻らない → 3 船に乗った（題へ戻り、世界はそのまま続く）
+//  最後の鐘は、大聖堂の台地の鐘（shima_1）。高い所なので、引いていく海と、葬ってきた所の緑が、そこから見える。カメラは奪わない
+//  船の浜には、葬られずに残した者が全員で立つ（27 §5）。襲っては来ないが、斬れば襲ってくる
+import { THREE } from './engine.js';
+import { GOALS } from './guide.js';
+const V3 = THREE.Vector3;
+export const HIKU = -30, KANE = 'shima_1', FUNE = [-1165.5, 2196.5], BIDS = GOALS.map(g => g[1]);
+// 文は docs/27・28 の言葉から。葬った数で二行目が変わる
+export const BUN = (left, all) => ['葬られた者だけが、もう起き上がらない。', left === 0 ? '点が、繋がった。' : left >= all ? '自分が誰を倒してきたのか、知らないまま。' : '残した者が、浜に全員で立っている。', '自分を知る者は、いるか。'];
+export const ready = S => BIDS.length > 0 && BIDS.every(b => S.slain.includes(b));
+export class Owari {
+  constructor(x) { this.x = x; this.men = []; this.t = 0; }
+  get S() { return this.x.S; }
+  get stage() { return this.S.owari ?? 0; }
+  /** 海が引いたままの間は、ほかの鐘で潮は動かない */
+  get lock() { return this.stage === 2; }
+  // 葬られずに残した者：世界に居る、who を持つ者のうち
+  who() { return this.W8 ??= (this.x.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(d => d.who?.id).map(d => d.who)); }
+  left() { const { S } = this; return this.who().filter(w => (S.who[w.id] ?? 0) < 2); }
+  goal() {
+    const { W, GD } = this.x, st = this.stage; if (!GD) return; let q = null; if (st === 1) { const b = W.bells.find(b => b.id === KANE); q = b && { id: 'owari', bid: '', reg: '始まりの島', name: '最後の鐘', x: b.x, z: b.z, y: b.y }; } else if (st === 2) q = { id: 'owari', bid: '', reg: '始まりの島', name: '始まりの船', x: FUNE[0], z: FUNE[1], y: W.raw(...FUNE) }; if (GD.last?.name !== q?.name) GD.setLast?.(q);
+  }
+  use(u) { const C = this.x.ctx; if (u && !C.uses?.includes(u)) C.uses = [...(C.uses ?? []), u]; }
+  tick(dt) {
+    const { S, x } = this, { W, P } = x; if (!W?.sites || (this.t -= dt) > 0) return; this.t = .3; const st = this.stage; if (st === 3 || !st && !ready(S)) { if (st === 3) this.goal(); return; }
+    if (!st) { if (x.calm() && x.T - (this.w0 ??= x.T) > 9) { S.owari = 1; x.save(); x.big('最後の鐘', '大聖堂の台地'); this.goal(); } return; } this.goal();
+    if (st === 1) { const b = W.bells.find(b => b.id === KANE); if (b) this.use(this.u1 ??= { x: b.x, z: b.z, r: 3, s: '最後の鐘を打つ', ok: () => this.stage === 1 && Math.abs(P.pos.y - b.y) < 3, f: () => this.ring(b) }); return; }
+    if (W.tideTo !== HIKU) { W.tideTo = HIKU; if (!this.now) W.tide = HIKU; } this.use(this.u2 ??= { x: FUNE[0], z: FUNE[1], r: 7, s: '船に乗る', ok: () => this.stage === 2, f: () => this.end() }); this.beach();
+  }
+  // 三つ打つ。一つ目で海が動き出し、45秒ほどで見えなくなるまで引く
+  ring(b) { const { S, x } = this, { W, P } = x; if (this.now) return; this.now = 1; P.face = Math.atan2(b.x - P.pos.x, b.z - P.pos.z); for (let i = 0; i < 3; i++) x.after(.2 + i * 3.4, () => { b.sw = .5 + i * .2; x.A.bell?.(1); x.vib(40); x.ctx.ring(new V3(b.x, P.pos.y + .2, b.z), 4 + i * 2, 30, 0); x.ctx.shake(.2 + .1 * i); if (!i) { S.owari = 2; S.tide = 0; W.tideTo = HIKU; x.A.play?.('amb/tide_fall', { p: P.pos.clone(), dB: 4, max: 400 }); x.save(); } }); }
+  // 船への道の両側に、残した者が向かい合って立つ
+  beach() {
+    const { x } = this, { W, P, ctx } = x, d = Math.hypot(P.pos.x - FUNE[0], P.pos.z - FUNE[1]), R = x.FOES?.resident; if (d > 200) { if (this.men.length) this.clear(); return; } if (d > 160 || this.men.length || !R) return; if (!R.ready()) { R.load?.(); return; }
+    const b = W.bells.find(b => b.id === 'shima_0') ?? { x: FUNE[0] + 24, z: FUNE[1] - 38 }, L = this.left(), dx = FUNE[0] - b.x, dz = FUNE[1] - b.z, l = Math.hypot(dx, dz), fx = dx / l, fz = dz / l; L.forEach((w, i) => { const s = i % 2 ? 1 : -1, u = 5 + (i >> 1) * Math.min(2.6, (l - 12) / Math.max(1, L.length / 2)), px = b.x + fx * u - fz * s * 2.9, pz = b.z + fz * u + fx * s * 2.9; try { const f = R.make(ctx, { k: 'resident', x: px, z: pz, a: Math.atan2(fz * s, -fx * s), who: w, site: { id: 'owari', x: 0, z: 0, r: 60 } }); f.ext = R; f.site = { id: 'owari' }; f.who = w; f.at8 = 1; f.stand8 = 1; x.fuse(f); ctx.foes.push(f); this.men.push(f); } catch (e) { console.error('浜に立てない', w.id, e.message); } });
+  }
+  clear() { const F = this.x.ctx.foes; for (const f of this.men) { const i = F.indexOf(f); if (i >= 0) F.splice(i, 1); f.body.dispose(); f.dispose?.(); } this.men = []; }
+  end() {
+    const { S, x } = this; if (this.done) return; this.done = 1; const L = this.left().length, n = this.who().length, T = BUN(L, n), e = document.createElement('div'); e.id = 'owari'; e.style.cssText = 'position:fixed;inset:0;z-index:90;background:#000;opacity:0;transition:opacity 4s;display:flex;align-items:center;justify-content:center;color:#d8d2c4;font:500 clamp(15px,2.6vw,24px)/2.2 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.24em;text-align:center'; const p = document.createElement('p'); p.style.cssText = 'opacity:0;transition:opacity 1.6s;margin:0;padding:0 8vw'; e.append(p); (document.getElementById('stage') ?? document.body).append(e); x.setMode('wait'); requestAnimationFrame(() => requestAnimationFrame(() => e.style.opacity = 1)); x.A.music?.(false); x.A.bell?.(.5);
+    S.owari = 3; S.end = [L, n, Date.now()]; S.at = null; S.bell = 'shima_0'; S.tide = 0; x.save(); const say = i => { if (i >= T.length) { p.style.opacity = 0; setTimeout(() => { p.textContent = '潮葬'; p.style.fontSize = '2.2em'; p.style.opacity = 1; setTimeout(() => (this.x.back ?? (() => location.reload()))(), 6000); }, 1900); return; } p.style.opacity = 0; setTimeout(() => { p.textContent = T[i]; p.style.opacity = 1; setTimeout(() => say(i + 1), 4600); }, 1700); }; setTimeout(() => say(0), 4200);
+  }
+}

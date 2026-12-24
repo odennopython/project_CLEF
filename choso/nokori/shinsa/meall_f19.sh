@@ -1,0 +1,1 @@
+for n in 1 2 3 4; do HEAVY_PRI=1 HEAVY_MAX=640 tools/heavy.sh bash /tmp/claude-0/s/678062605581/scratchpad/shinsa/me_f19.sh >> /tmp/claude-0/s/678062605581/scratchpad/shinsa/me_f19.log 2>&1; grep -q 続きあり /tmp/claude-0/s/678062605581/scratchpad/shinsa/me_f19.log && sed -i 's/続きあり/つづき/' /tmp/claude-0/s/678062605581/scratchpad/shinsa/me_f19.log || break; done

@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/haneru.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/r7/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/m3/path.json /tmp/claude-0/s/678062605581/scratchpad/shinsa/ha_r7.json

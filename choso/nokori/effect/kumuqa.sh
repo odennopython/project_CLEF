@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/kemuri; rm -rf qa; mkdir -p qa/game/assets; cp -r t4/ok qa/game/js; for f in t4/game/*; do n=$(basename $f); case $n in js|assets) ;; *) cp -r $f qa/game/;; esac; done; for g in t4/game/assets/*; do ln -s $(readlink -f $g) qa/game/assets/$(basename $g); done

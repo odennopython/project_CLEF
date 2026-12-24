@@ -1,0 +1,9 @@
+const RT='/home/user/project_CLEF/choso/tools/';const L=require(RT+'review/lib.cjs');const {INIT}=require(RT+'check_stage.cjs'),fs=require('fs');
+const [ver,out]=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});
+(async()=>{const S=await L.open(ver,852,393,'/?test=1&dpr=1');await S.p.waitForFunction('window.__g&&__g.ready',{timeout:120000,polling:250});await S.p.evaluate(INIT,{W:852,H:393});console.log('起動');
+for(const [n,walk] of [['立ったまま',0],['村へ歩く',1]]){const r=await S.p.evaluate(async({walk})=>{const g=window.__g,W=g.W,R=g.R,S=window.S,P=g.P,x=2.2-1150,z=118+1960,a=Math.atan2(-6-2.2,78-118),cv=document.getElementById('c'),o=[],d=[];
+W.tide=W.tideTo=-.55;await S.put(x,1.3,z,a);await S.settle(()=>{P.pos.x=x;P.pos.z=z;},30);P.pos.set(x,W.ground(x,z,1.6),z);const quiet=()=>{for(const f of g.foes){f.aggro=0;f.see=0;}g.lock=null;g.IN.last=1e9;};for(let i=0;i<30;i++){quiet();P.stm=100;g.IN.mx=g.IN.my=0;g.step(1/30);}
+P.hp=1e5;const mh=P.hp;P.dead=0;W.tideTo=2.75;for(let t=0;t<30;t++){for(let i=0;i<15;i++){quiet();g.cam.yaw=a;g.IN.mx=0;g.IN.my=walk&&t>7?1:0;g.step(1/30);}
+R.resize(852,393,1);const dep=W.waterLevel(P.pos.x,P.pos.z)-P.pos.y;d.push([+((t+1)*.5).toFixed(1),'潮',+W.tide.toFixed(2),'深',+dep.toFixed(2),'泳',P.swim?1:0,'減った命',Math.round(mh-P.hp),'死',P.dead?1:0,'息',Math.round(P.stm),'見え',S.vis(),'体の高さ',+P.body.root.position.y.toFixed(2),'体',P.body.root.visible?1:0,P.cn||'','L',+(P.pos.x+1150).toFixed(1),+(P.pos.z-1960).toFixed(1)].join(' '));
+if([8,12,18,28].includes(t)){for(let i=0;i<2;i++)R.render(P.pos,.05);R.r.getContext().finish();o.push(cv.toDataURL('image/jpeg',.8));}}g.IN.my=0;return{o,d};},{walk}).catch(e=>({e:e.message.slice(0,300)}));console.log(n);if(r.e){console.log(r.e);continue;}r.d.forEach(q=>console.log('  '+q));r.o.forEach((u,i)=>L.save(`${out}/水${walk}_${i}.jpg`,u));}
+await S.close();process.exit(0);})();

@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; W=/tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; timeout 290 node tools/review/karte.cjs $W/kb/game $W/kout_b --only ①a,⑥d --again > $W/kb.log 2>&1;  timeout 290 node tools/review/karte.cjs $W/ka/game $W/kout_a --only ①a --again > $W/ka.log 2>&1

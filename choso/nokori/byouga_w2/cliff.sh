@@ -1,0 +1,4 @@
+# PX=接頭辞。崖を 近く・50m・200m・日の当たる側50m から撮る（視点は固定）
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+G="const A=async(b,r,h,rt,ht,fov=50)=>{const s=Math.sin(b*Math.PI/180),c=Math.cos(b*Math.PI/180),x=-1150+s*r,z=1900+c*r;g.tideNow(0);await g.at(x,z,0,20,0);const K=g.R.cam,y=Math.max(g.W.raw(x,z),g.W.tide)+h;g.P.pos.set(x+s*6,g.P.pos.y,z+c*6);K.fov=fov;K.updateProjectionMatrix();K.position.set(x,y,z);K.up.set(0,1,0);K.lookAt(-1150+s*rt,ht,1900+c*rt);K.updateMatrixWorld();for(let i=0;i<4;i++)g.R.render(new K.position.constructor(-1150+s*rt,ht,1900+c*rt),.5);return 1};"
+LIVE=1 EXT=1 node shot.cjs 960 443 ${PX}200 "$G return A(8,250,3,60,48)" ${PX}50 "$G return A(8,112,2.5,58,50)" ${PX}10 "$G return A(140,128,1.7,92,16)" ${PX}lit "$G return A(118,132,3,70,52)" ${PX}w "$G return A(240,122,3,60,48)" ${PX}n "$G return A(338,128,16,58,56)" ${PX}m "$G return A(20,120,14,58,50)" 2>&1 | grep -a "^${PX}\|rror" | cut -c1-200

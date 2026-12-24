@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; cd $A; for k in mura_hata mura_azukari mura_hosu mura_nuu mura_osa mura_funadaiku mura_kaji mura_yado hama_x; do HONPEN=$A/game /home/user/project_CLEF/choso/tools/light.sh node tools/asobu_hito.mjs $k --n 2 >> hito.log 2>&1; done; echo OWARI >> hito.log

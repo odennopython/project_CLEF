@@ -1,0 +1,3 @@
+○ oto_n_garden 塀の薬草園　鐘「薬草園の鐘」30m　boss_oto_dokumi 引、boss_oto_mizuyari 満
+○ shio_b_gullking 杭番の群れ　鐘「塩田の鐘」70m　boss_shio_gullking 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 11　｜現れた：主 3/3、30m までの敵 11/11　片づいた 70/71（40m までで目に入る者は残す）

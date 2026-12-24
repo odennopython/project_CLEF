@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/678062605581/scratchpad; cd $S/w2/ch; cp /home/user/project_CLEF/choso/tools/{*.py,gi.c} tools/; rm -rf design; cp -r /home/user/project_CLEF/choso/design .; $S/ven/bin/python tools/build_world.py > ../pack.log 2>&1 && $S/ven/bin/python tools/pack_world.py >> ../pack.log 2>&1; echo EXIT $? >> ../pack.log

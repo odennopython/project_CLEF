@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; NODE_PATH=/home/user/project_CLEF/choso/node_modules:/opt/node22/lib/node_modules node /tmp/claude-0/s/678062605581/scratchpad/shinsa/murabito.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/k4 /tmp/claude-0/s/678062605581/scratchpad/shinsa/mura_k4

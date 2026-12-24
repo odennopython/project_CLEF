@@ -1,0 +1,3 @@
+// 渡った直後の土地：tick が 0 を返した時に、近くが全部起きているか
+import fs from 'fs'; const src=n=>fs.readFileSync(n,'utf8');
+for(const f of ['base/stream.js','stage/stream.js']){const s=src(f),i=s.indexOf('  tick(x, z, vx'),j=s.indexOf('\n  }\n',i)+4;const T=new Function('TILE','return class{'+s.slice(i,j)+'}')(256);const o=new T();o.tiles=[];for(let t=0;t<400;t++)o.tiles.push({t,x:(t%20)*256-2560,z:(t/20|0)*256-2560});o.live=new Map();o.grid={drop(){}};o.wake=t=>{o.live.set(t,{ok:1,keys:[]});return true};const go=(x,z)=>{let n=0;while(o.tick(x,z,0,0,12))n++;return o.tiles.filter(T=>Math.hypot(Math.max(T.x-x,0,x-T.x-256),Math.max(T.z-z,0,z-T.z-256))<190&&!o.live.has(T.t)).length};console.log(f,'着いた所で起きていない土地：',[[-1100,-1900],[1900,1700],[-1200,2000],[300,-300]].map(p=>go(...p)).join(' '));}

@@ -1,0 +1,4 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+G="const V=g.R.cam.position.constructor;const Q=async(x,z,tx,ty,tz,fov,h=1.7)=>{g.tideNow(0);await g.at(x,z,0,60,0);const t0=performance.now();while(performance.now()-t0<25000&&!(g.W.far?.[0]))await new Promise(r=>setTimeout(r,200));const K=g.R.cam;g.P.body.root.visible=false;g.P.cape.m.visible=false;K.fov=fov;K.updateProjectionMatrix();K.position.set(x,g.W.ground(x,z,200)+h,z);K.lookAt(tx,ty,tz);K.updateMatrixWorld();for(let i=0;i<6;i++)g.R.render(new V(x,K.position.y,z),.8);return K.position.y};"
+LIVE=1 EXT=1 node shot.cjs 960 443 ${PX}1 "$G return Q(-1128,1806,0,150,0,52)" ${PX}2 "$G return Q(-1128,1806,0,120,0,22)" ${PX}3 "$G return Q(-1128,1806,-1300,70,0,52)" ${PX}4 "$G return Q(-1120,2110,-300,60,1000,52)" 2>&1 | grep -a "^${PX}\|rror" | cut -c1-200
+cd t; ffmpeg -loglevel error -y -i ${PX}1.png -i ${PX}2.png -i ${PX}3.png -i ${PX}4.png -filter_complex "vstack=inputs=4" -q:v 3 ${PX}H.jpg

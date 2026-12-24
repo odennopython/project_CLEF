@@ -1,0 +1,6 @@
+const { F, C, ctx, P, W, clock, hook, MF } = await import('/home/user/project_CLEF/choso/tools/foe_rig.mjs');
+hook.hurt=()=>1;ctx.R.cam={position:P.pos.clone(),getWorldDirection(){}};ctx.WHO={st:()=>0,know(){},lay(){}};const f=F.FOES.mura_chichi.make(ctx,{k:'mura_chichi',x:0,z:0,a:0,site:{x:0,z:0},job:{at:[0,2,0]}});f.sleep=0;ctx.foes.push(f);f.aggro=1;P.pos.set(1,0,-3);const dt=1/30;let done=0;
+for(let t=0;t<400&&!done;t+=dt){clock.T+=dt;const a=t*.5;P.pos.set(Math.sin(a)*2.5,0,-2.5+Math.cos(a)*1.8);ctx.R.cam.position.set(P.pos.x*1.8,1.6,P.pos.z-4);if(t>60)f.hp=f.max*.5;const cn=f.cn,ft=f.t,st=F.LIFE.chichi.door?.st;F.FOES.mura_chichi.ai(f,dt,ctx);F.update(dt,ctx);for(const[k,v]of Object.entries({x:f.pos.x,y:f.pos.y,z:f.pos.z,face:f.face,or:f.or,buf:f.buf.reduce((s,q)=>s+q,0),vx:f.vx,vz:f.vz,bp:f.bp}))if(!isFinite(v)&&!done){done=1;console.log('NaN',k,'t',t.toFixed(2),'前',cn,ft,'後',f.cn,f.t,st,'face',f.face,'pos',f.pos.toArray().join())}}
+console.log('終わり',done,f.cn);
+const P0=P.pos.clone();P.pos.copy(f.pos);clock.T+=dt;F.FOES.mura_chichi.ai(f,dt,ctx);console.log('重なった時',f.pos.toArray(),f.face);
+f.hp=0;f.dead=1;f.dt=0;f.play('lr_die');for(let i=0;i<60;i++){clock.T+=dt;f.dt+=dt;f.anim(dt);F.update(dt,ctx)}console.log('倒した後',f.pos.toArray(),f.face,f.buf.reduce((s,q)=>s+q,0));

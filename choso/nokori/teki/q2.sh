@@ -1,0 +1,1 @@
+cd $(dirname $0); while pgrep -f "all.sh" >/dev/null || pgrep -f "py.sh archer" >/dev/null; do sleep 3; done; ./py.sh giant cloth:0 view:0:hi view:1:hi; ./py.sh boss_salt cloth:0 cloth:1 view:0:hi view:1:hi

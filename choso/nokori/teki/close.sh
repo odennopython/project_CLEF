@@ -1,0 +1,1 @@
+cd $(dirname $0); k=$1; HEAVY_MAX=200 /home/user/project_CLEF/choso/tools/heavy.sh node run.js sheet close_$k 4 "[[\"$k\",\"idle\",0,0.4,5.2,1.72],[\"$k\",\"idle\",0,0.8,1.4],[\"$k\",\"idle\",0,3.6,1.4],[\"$k\",\"idle\",0,-0.9,4.5,1.0]]" > close_$k.log 2>&1

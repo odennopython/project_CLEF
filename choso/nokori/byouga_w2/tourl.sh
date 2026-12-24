@@ -1,0 +1,4 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+G="const a=async(x,z,y,pp)=>{g.tideNow(0);await g.at(x,z,y,40,pp);return g.W.stats()};const b=async(id,dy,pp)=>{const q=g.W.bells.find(b=>b.id===id);return a(q.x+7,q.z+7,dy,pp)};"
+LIVE=1 EXT=1 node shot.cjs 960 540 l1 "$G let z=2160;while(z<2230&&g.W.raw(-1153,z)>.35)z+=.5;return a(-1153,z,2.6,.35)" l2 "$G return a(-1148,2075,2.8,.35)" l3 "$G return a(-430,1400,2.9,.35)" l4 "$G return a(-296,1398,2.8,.35)" l5 "$G return a(-1150,1886,Math.PI,.12)" l6 "$G return b('kuro_bell_hi',1,.35)" l7 "$G return b('shimo_zousen',1,.3)" l8 "$G return b('oto_b_q1',.3,.35)" l9 "$G return b('sake_koyomi',.3,.35)" > l.log 2>&1; strings l.log | grep -v "GL Driver\|metalnessMap\|foeprops\|404 (" | cut -c1-700
+ffmpeg -loglevel error -y $(for i in 1 2 3 4 5 6 7 8 9; do echo -i t/l$i.png; done) -filter_complex "xstack=inputs=9:layout=0_0|w0_0|w0+w1_0|0_h0|w0_h0|w0+w1_h0|0_h0+h1|w0_h0+h1|w0+w1_h0+h1,scale=2100:-1" t/L.jpg

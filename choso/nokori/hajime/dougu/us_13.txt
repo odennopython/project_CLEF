@@ -1,0 +1,6 @@
+○ oto_some 染め場の棚　鐘「染め階の鐘」74m　boss_oto_kamaban 引
+○ oto_n_court 裁きの館　鐘「館の鐘」33m　boss_oto_hanjite 引、boss_oto_hikoku 満
+○ shimo_kagami 鏡氷の湖　鐘「小鐘」41m　boss_shimo_zou 満
+○ shimo_hikishio 引き返す行列　鐘「小鐘」17m　boss_shimo_mukaibi 引
+○ shio_b_mirage 逃げ水の日傘　鐘「東風の鐘」63m　boss_shio_mirage 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 11　｜現れた：主 6/6、30m までの敵 10/10　片づいた 79/81（40m までで目に入る者は残す）

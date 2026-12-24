@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules; PART=gake1 timeout 420 node tl/check_climb.cjs $PWD/gcopy > qb_gake1.log 2>&1; PART=gake2 timeout 420 node tl/check_climb.cjs $PWD/gcopy > qb_gake2.log 2>&1

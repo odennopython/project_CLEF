@@ -1,0 +1,4 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export NODE_PATH=/opt/node22/lib/node_modules
+HEAVY_PRI=2 HEAVY_MAX=600 /home/user/project_CLEF/choso/tools/heavy.sh node mem2.cjs /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/au29/game /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/au29/game > m1_au29.log 2>&1
+HEAVY_PRI=2 HEAVY_MAX=600 /home/user/project_CLEF/choso/tools/heavy.sh node mem2.cjs /home/user/project_CLEF/choso/game /tmp/claude-0/s/678062605581/scratchpad/au29/game > m2_au29.log 2>&1
+HEAVY_PRI=2 HEAVY_MAX=600 /home/user/project_CLEF/choso/tools/heavy.sh bash -c "timeout 290 node tl/check_climb_stop.cjs /tmp/claude-0/s/678062605581/scratchpad/au29/game; echo stop終 $?; PART=gake1 timeout 300 node tl/check_climb.cjs /tmp/claude-0/s/678062605581/scratchpad/au29/game; echo 終わり" > n1_au29.log 2>&1

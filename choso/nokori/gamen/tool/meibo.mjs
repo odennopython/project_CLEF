@@ -1,0 +1,4 @@
+import { meibo } from '../kai4/js/map.mjs';
+const G = [['boss_salt', '倒れ灯台の主', 0], ['boss_ashi_orusu', '聴き女 オルス', 1000], ['boss_sake_uro', '底荷の番 ウロ', 2000], ['boss_oto_mizukagami', '水鏡の縁を守る二人', 3000]].map(([bid, name, x]) => ({ bid, name, x, z: 0 })), B = [{ id: 'a', x: 1100, z: 0 }], W = { st: 0, label: w => [w.see, w.who, w.name][S.who[w.id] ?? 0] };
+let S = { who: { boss_sake_uro: 1 }, bells: ['a'] }; const p = (t, f) => console.log(t, G.map(g => f(g) || '―').join('｜')); p('前の保存（一人を知り、鐘を一つ）', meibo(S, G, B, W, () => 0));
+S = { who: {}, bells: [], mita: {} }; p('新しい遊び', meibo(S, G, B, W, () => 0)); S.mita.boss_ashi_orusu = { id: 'boss_ashi_orusu', see: '鳴る方を叩くもの', who: '聴き女', name: '〔仮〕' }; p('向き合った', meibo(S, G, B, W, () => 0)); S.who.boss_ashi_orusu = 1; p('誰か分かった', meibo(S, G, B, W, () => 0)); S.who.boss_ashi_orusu = 2; p('葬った', meibo(S, G, B, W, () => 0));

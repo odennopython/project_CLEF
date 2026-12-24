@@ -1,0 +1,8 @@
+○ oto_n_crypt 納骨の回廊　鐘「回廊の鐘」30m　boss_oto_honeban 引、boss_oto_nayose 満
+○ sake_tei 逆さ送り場 ソコツ　鐘「小鐘」14m　boss_sake_uro 引
+○ sake_umibotoke 海の背　鐘「小鐘」113m　boss_sake_umibotoke 引
+○ sake_kanikara 歩く殻 カラマワリ　鐘「小鐘」28m　boss_sake_karaoi 引
+○ shimo_mon 凍てた関　鐘「小鐘」10m　boss_shimo_kadomori 引
+○ shio_pans 格子の塩田　鐘「塩田の鐘」39m　boss_shio_raker 引
+○ shio_b_cragcrab 門宿り ヨドメ　鐘「潮溜まりの鐘」54m　boss_shio_cragcrab 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 11　｜現れた：主 8/8、30m までの敵 14/14　片づいた 90/97（40m までで目に入る者は残す）

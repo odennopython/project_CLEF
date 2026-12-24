@@ -1,0 +1,20 @@
+def han(d,out=None):
+    L=json.load(open(d+'/撮った記録.json')); C=json.load(open(H+'jikki_sen.json')); V=json.load(open(H+'jikki_views.json')); P=lambda f:os.path.join(d,f); R=[]; cut=lambda s:s.replace('軽い設定・','')
+    for m in L:
+        S=C['線']|C['状態の線'].get(cut(m['状態']),{}); p=m['画面倍率']/m['描く倍率']; o={'id':m['id'],'種':m['種'],'場面':m['場面'],'状態':m['状態'],'描く画素':round(1/p/p,3)}
+        T=[rd(P(f)) for f in m['画']]; Q=[rd(P(f)) for f in m['理想']]; o|=hakaru(T[0],Q[0],p); o['網点の増え']=round(o['網点']-o['網点_理想'],2); o['不合格']=[]
+        if len(T)>2: o['ちらつき'],o['ちらつき_一番']=[round(v,2) for v in chira([Y(t) for t in T],[Y(t) for t in Q])]
+        if m['種']=='効':
+            v=sakai(T[m['effect番']],rd(P(m['effectなし'])),p) if m.get('effectなし') else (None,0.); o['effectの境目']=None if v[0] is None else round(v[0],1); o['effectの広さ']=round(v[1],2)
+            if v[0] is None: o['不合格'].append('effect が写っていない（撮り直す）')
+        if 'そろったか' in m and not m['そろったか']: o['不合格'].append('5分たっても、半分の大きさの質感が残っている')
+        for k in('文字の小ささ','一番小さい文字','写し','描いた回数'):
+            if k in m: o[k]=m[k]
+        o['不合格']+=[f'{k} {o[k]}（線 {">=" if "下" in q else "<="} {q.get("下",q.get("上"))}）' for k,q in S.items() if o.get(k) is not None and ('下' in q and o[k]<q['下'] or '上' in q and o[k]>q['上'])]; R.append(o)
+        print(o['id'],o['状態'],f"{100*o['描く画素']:.0f}%",'合格' if not o['不合格'] else '不合格：'+'、'.join(o['不合格']),flush=True)
+    # 撮れていない物は、合格ではなく「足りない」と数える
+    have={(m['種'],m['id'],m['状態'].startswith('軽い設定・')) for m in L}; need=[(s,v['id'],l) for s,k in(('止','止まった画'),('動','動く画'),('効','effect')) for v in V[k] for l in(False,True)]+[('始','始まり',l) for l in(False,True)]
+    miss=[f"{i}{'（軽い設定）' if l else ''}" for s,i,l in need if(s,i,l) not in have]+([] if any('文字の小ささ' in m for m in L) else ['文字']); bad=[o for o in R if o['不合格']]
+    print(f'\n{len(R)}件のうち不合格 {len(bad)}件。撮れていない物 {len(miss)}件'+('：'+'、'.join(miss) if miss else '')+f'\n→ {"不合格" if bad else "まだ合格と言えない" if miss else "合格"}')
+    if out: json.dump({'件':R,'足りない':miss},open(out,'w'),ensure_ascii=False,indent=1)
+    return R

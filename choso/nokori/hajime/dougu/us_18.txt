@@ -1,0 +1,3 @@
+○ sake_ounofune 先に出た舟　鐘「小鐘」120m　boss_sake_nagoriou 引
+○ shio_b_saltbull 橇曳きの牛　鐘「輪と竹の鐘」48m　boss_shio_saltbull 引
+○ 潮で敵が替わる拠点 558　見た 27　鐘が遠い 7　｜現れた：主 2/2、30m までの敵 6/6　片づいた 64/65（40m までで目に入る者は残す）

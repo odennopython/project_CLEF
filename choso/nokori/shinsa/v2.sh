@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/check_stage.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/bin3/game --part view:①+view:②+view:③+view:④+view:⑤+view:⑥+view:⑦+view:⑧+view:⑨ --out /tmp/claude-0/s/678062605581/scratchpad/shinsa/m3

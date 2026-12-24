@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2; export MIN=90000 MAX_=130000
+HEAVY_PRI=2 HEAVY_MAX=900 /home/user/project_CLEF/choso/tools/heavy.sh node mem3.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kou_662ee98/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl38f_kou/game /tmp/claude-0/s/678062605581/scratchpad/w2/kou_662ee98/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl38f_kou/game > m38f_1.log 2>&1
+HEAVY_PRI=2 HEAVY_MAX=900 /home/user/project_CLEF/choso/tools/heavy.sh node mem3.cjs /tmp/claude-0/s/678062605581/scratchpad/w2/kou_662ee98/game /tmp/claude-0/s/678062605581/scratchpad/w2/kl38f_kou/game > m38f_2.log 2>&1

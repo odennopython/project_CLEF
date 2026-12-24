@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+node shot.cjs 800 450 c1 "g.tideNow(0);await g.at(-60,700,Math.PI)" c2 "await g.at(-296,1400,2.6)" c3 "await g.at(-430,1400,Math.PI*.93,8,0)" c4 "await g.at(330,440,2.6)" c5 "await g.at(-60,120,Math.PI,8,-.3)" c6 "await g.at(-418,330,3.6)" c7 "await g.at(760,2000,3.0)" c8 "await g.at(900,1150,3.0)" c9 "g.tideNow(1);await g.at(18,450,3.)" 2>&1 | grep -v "warning\|error"
+ffmpeg -loglevel error -y $(for i in 1 2 3 4 5 6 7 8 9; do echo -i t/c$i.png; done) -filter_complex "xstack=inputs=9:layout=0_0|w0_0|w0+w1_0|0_h0|w0_h0|w0+w1_h0|0_h0+h1|w0_h0+h1|w0+w1_h0+h1,scale=2000:-1" t/C.jpg

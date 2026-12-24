@@ -1,0 +1,1 @@
+A=/tmp/claude-0/s/678062605581/scratchpad/ato; HEAVY_PRI=1 HEAVY_MAX=1500 /home/user/project_CLEF/choso/tools/heavy.sh bash -c "node $A/hori.cjs $A/t_h/choso/game $A/e14 boss_oldrek,boss_kuro_kagura,boss_salt,boss_ashi_yaso > $A/c15.log 2>&1"; echo OWARI >> $A/c15.log

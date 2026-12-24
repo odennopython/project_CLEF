@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/foes/shirushi; DD=/tmp/claude-0/s/678062605581/scratchpad/k2_f/design/regions; L=/home/user/project_CLEF/choso/tools/light.sh; w=$1; shift; for i in "$@"; do bash $L node tools/jitsuen.mjs $DD $i $w 2>&1 | grep -v "^    at\|^$" | head -14 > ../jz/${w}_$i.txt; done

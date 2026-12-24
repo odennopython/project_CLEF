@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+LIVE=1 EXT=1 node shot.cjs 900 560 title "return 1" i1 "g.tideNow(0);await g.at(-1153,2160,Math.PI*1.25,60);const c=g.R.cam;c.fov=28;c.updateProjectionMatrix();return 1" i2 "await g.at(-1153,2160,Math.PI+.25,60)" i3 "await g.at(-1153,2100,Math.PI,60)" i4 "await g.at(-1140,2010,Math.PI,60)" i5 "await g.at(-1720,600,2.9,60)" 2>&1 | grep -v "warning.*GL Driver" | cut -c1-300
+ffmpeg -loglevel error -y -i t/title.png -i t/i1.png -i t/i2.png -i t/i3.png -i t/i4.png -i t/i5.png -filter_complex "xstack=inputs=6:layout=0_0|w0_0|0_h0|w0_h0|0_h0+h1|w0_h0+h1" t/I.jpg

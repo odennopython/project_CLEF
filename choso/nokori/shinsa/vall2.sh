@@ -1,0 +1,1 @@
+for k in 3; do while pgrep -f shinsa/v1.sh >/dev/null; do sleep 5; done; HEAVY_MAX=600 tools/heavy.sh bash /tmp/claude-0/s/678062605581/scratchpad/shinsa/v3.sh > /tmp/claude-0/s/678062605581/scratchpad/shinsa/v3.log 2>&1; done

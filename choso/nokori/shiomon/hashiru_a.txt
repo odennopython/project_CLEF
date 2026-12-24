@@ -1,0 +1,22 @@
+155.7s 陸の中央値 水 0.24　塩 0.37　土 0.26　日 0.44　風 0.51　人 0.00 塩<.3 の割合 0.319
+小さい写し 225 枚のうち 0 枚を作った　全部で 13.4 MB
+札を書いた /tmp/claude-0/s/678062605581/scratchpad/tomo/T15/game/assets/load.ver
+札を書いた /tmp/claude-0/s/678062605581/scratchpad/tomo/T15/game/assets/load.ver
+起動
+1 1 海の道から。列の八人は、こちら（海）を向いている 足もと -894.5,0.6,1672.5 目 -898.0,2.1,1676.4 敵 mourner,resident,resident 111秒
+2 2 三人分の間を通る 足もと -876.6,3.6,1656.2 目 -878.9,5.2,1660.9 敵 mourner,resident,resident 93秒
+3 3 満ち潮の畑。畦だけが残る 足もと -887.3,2.8,1641.7 目 -882.6,5.0,1644.1 敵 resident,resident,resident 75秒
+4 4 坂の途中。左に掘った家、右に釜屋、奥に壁 足もと -852.4,6.0,1614.6 目 -854.3,7.5,1619.5 敵 resident,resident,resident,resident 71秒
+5 5 茨の門の手前 足もと -836.4,11.0,1574.6 目 -839.3,12.2,1578.9 敵 resident,mourner 67秒
+6 6 上の干し棚から村を見下ろす 足もと -860.6,25.3,1587.0 目 -862.1,29.0,1584.7 敵 resident,resident,resident,resident 50秒
+7 7 上から 足もと -850.0,7.1,1608.0 目 -856.0,165.0,1668.0 敵 resident,resident,resident,resident 43秒
+[
+  'THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n' +
+    '\n' +
+    'Material Name: \n' +
+    'Material Type: ShaderMaterial\n' +
+    '\n' +
+    'Program Info Log: FRAGMENT varying k does not match a',
+  'Failed to load resource: the server responded with a status of 404 (Not Found)'
+]
+終わり

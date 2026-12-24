@@ -1,0 +1,4 @@
+○ sake_mokurin 寝ころぶ林 ナビキ　鐘「小鐘」25m　boss_sake_mokuzu 引
+○ shimo_kaisou 黒い帯の岸　鐘「小鐘」10m　boss_shimo_kurobi 引
+○ shio_halls 沈み三堂　鐘「三堂の鐘」23m　boss_shio_choir 引
+○ 潮で敵が替わる拠点 558　見た 28　鐘が遠い 10　｜現れた：主 3/3、30m までの敵 11/11　片づいた 88/92（40m までで目に入る者は残す）

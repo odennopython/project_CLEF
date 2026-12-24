@@ -1,0 +1,1 @@
+cd /home/user/project_CLEF/choso; node tools/review/karte.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/sw2/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/g6 --jikki --only shio1,shio4,ashi1,ashi4,oto2,oto4,kuro1,kuro3,sake3,sake4,shimo1,shimo3,⑦b,⑤b --secs 560

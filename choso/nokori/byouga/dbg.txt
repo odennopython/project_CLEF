@@ -1,0 +1,1 @@
+export const texDbg = () => ({ LS, FIG, LAYERS, TW }); // 測り用（公開には入れない）

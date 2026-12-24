@@ -1,0 +1,2 @@
+[ -s /tmp/claude-0/s/678062605581/scratchpad/shinsa/ha_k4.json ] || bash /tmp/claude-0/s/678062605581/scratchpad/shinsa/ha_k4.sh > /tmp/claude-0/s/678062605581/scratchpad/shinsa/ha_k4.log 2>&1
+cd /home/user/project_CLEF/choso; node tools/review/kakure.cjs /tmp/claude-0/s/678062605581/scratchpad/shinsa/k4/game /tmp/claude-0/s/678062605581/scratchpad/shinsa/m3/path.json /tmp/claude-0/s/678062605581/scratchpad/shinsa/me2_k4.json --secs 330 --zone ①⑤⑥⑦⑧⑨ --jun ⑧⑨⑦①⑤⑥ --ik

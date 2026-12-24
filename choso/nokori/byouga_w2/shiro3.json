@@ -1,0 +1,14 @@
+[
+ {
+  "場所": "白塩 126.5",
+  "e": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'value')\n    at blobs (http://localhost:36669/js/game.js:217:36)\n    at camera (http://localhost:36669/js/game.js:264:63)\n    at Object.step (http://localhost:36669/js/game.js:334:16)\n    at st (eval at evaluate (:311:30), <anony"
+ },
+ {
+  "場所": "白塩 145",
+  "e": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'value')\n    at blobs (http://localhost:36669/js/game.js:217:36)\n    at camera (http://localhost:36669/js/game.js:264:63)\n    at Object.step (http://localhost:36669/js/game.js:334:16)\n    at st (eval at evaluate (:311:30), <anony"
+ },
+ {
+  "場所": "白塩 163.4",
+  "e": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'value')\n    at blobs (http://localhost:36669/js/game.js:217:36)\n    at camera (http://localhost:36669/js/game.js:264:63)\n    at Object.step (http://localhost:36669/js/game.js:334:16)\n    at st (eval at evaluate (:311:30), <anony"
+ }
+]

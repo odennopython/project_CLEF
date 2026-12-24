@@ -1,0 +1,5 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/w2
+G="const K=g.R.cam,V=K.position.constructor,W=g.W;const S=async(x,z,yaw,pp,k,R)=>{await W.eco;g.tideNow(0);await g.at(x,z,yaw,50,pp);g.P.hp=1e6;W.bury?.('t',x+Math.sin(yaw)*4,z+Math.cos(yaw)*4,R,k);for(let i=0;i<3;i++)g.R.render(g.P.pos,.5);return [W.saltAt(x,z).toFixed(3),W.ecoA.map(a=>a[Math.round((z+2560)/4)*1281+Math.round((x+2560)/4)])]};"
+X="-1147,2072,Math.PI,.25"; Y="-420,1395,2.9,.25"
+LIVE=1 EXT=1 node shot.cjs 852 393 ${PX}1 "$G return S($X,0,14)" ${PX}2 "$G return S($X,.35,14)" ${PX}3 "$G return S($X,.7,14)" ${PX}4 "$G return S($X,1,14)" ${PX}5 "$G return S($Y,0,14)" ${PX}6 "$G return S($Y,.4,14)" ${PX}7 "$G return S($Y,.75,14)" ${PX}8 "$G return S($Y,1,14)" 2>&1 | grep -a "^${PX}\|rror" | cut -c1-260
+cd t; ffmpeg -loglevel error -y -i ${PX}1.png -i ${PX}2.png -i ${PX}3.png -i ${PX}4.png -i ${PX}5.png -i ${PX}6.png -i ${PX}7.png -i ${PX}8.png -filter_complex "xstack=inputs=8:layout=0_0|w0_0|0_h0|w0_h0|0_h0+h1|w0_h0+h1|0_h0+h1+h2|w0_h0+h1+h2" -q:v 3 ${PX}S.jpg
