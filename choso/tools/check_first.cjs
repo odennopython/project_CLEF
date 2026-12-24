@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 (async () => {
   const [, , game, out, port = '8391'] = process.argv; fs.mkdirSync(out, { recursive: true });
-  const sv = spawn('python3', ['-m', 'http.server', port, '-d', game], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
+  const sv = spawn('python3', ['-m', 'http.server', port, '-d', game], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 1200)); if (sv.exitCode !== null || await (await fetch(`http://localhost:${port}/index.html`)).text() !== fs.readFileSync(game + '/index.html', 'utf8')) { console.log('不合格：指した版を配れていない（口が塞がっている）'); process.exit(1); }
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
     const c = await b.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), p = await c.newPage(), er = [];
