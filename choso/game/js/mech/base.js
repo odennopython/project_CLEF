@@ -25,7 +25,7 @@ export const rot = (M, x, z, o) => { o.x = M.x + x * M.c + z * M.s; o.z = M.z - 
 export const lx = (M, x, z) => (x - M.x) * M.c - (z - M.z) * M.s, lz = (M, x, z) => (x - M.x) * M.s + (z - M.z) * M.c;
 export const inside = (M, x, z, pad = 0) => { if (M.w) return Math.abs(lx(M, x, z)) < M.w + pad && Math.abs(lz(M, x, z)) < M.l + pad; const X0 = x - M.x, Z0 = z - M.z, r = M.r + pad; return X0 * X0 + Z0 * Z0 < r * r; };
 export const under = (x, z, y) => W.ground(x, z, y ?? W.raw(x, z) + 1);
-export const on = v => v === undefined || v === 'both' || v === true || typeof v === 'number' || (v === 'high') === X.hi;
+export const on = v => v !== 'yamu' && (v === undefined || v === 'both' || v === true || typeof v === 'number' || (v === 'high') === X.hi); // 'yamu' は、葬った後に止んだ物（ato.js）
 export const dist = (b, x, z) => Math.hypot(b.pos.x - x, b.pos.z - z);
 export const mass = b => b === C.P ? 1 : b.mass ?? (b.boss ? 5 : b.kind === 'giant' ? 5 : b.kind === 'elite' ? 2.2 : clamp((b.r ?? .36) / .36, .6, 6));
 export const heavyBody = b => b !== C.P && (b.boss || mass(b) >= 3 || (b.r ?? 0) > .8);

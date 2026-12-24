@@ -28,7 +28,7 @@ export function float(M, d) {
   if (d.m === 'bag') M.air = 1;
   M.hear = (k, x, z) => { if (k === 'melt' && S.on && Math.hypot(x - M.x, z - M.z) < 12) { M.latch(); S.cut = 1; M.vy = 0; } }; // 湯は鎖も焼き切る
   M.update = dt => {
-    if (S.on) kk = S.k; else kk += clamp(X.k - kk, -dt / 8, dt / 8); const e = sm(kk), x = lerp(A[0], B[0], e), z = lerp(A[1], B[1], e), t = X.T, ph = M.ph; let y;
+    if (S.on) kk = S.k; else kk += clamp((d.tomaru ? 1 : X.k) - kk, -dt / 8, dt / 8); /* tomaru：葬った後は、上がったまま動かない（ato.js） */ const e = sm(kk), x = lerp(A[0], B[0], e), z = lerp(A[1], B[1], e), t = X.T, ph = M.ph; let y;
     if (S.on) y = S.y; else if (ya !== undefined) { y = over(lerp(ya, yb, e), x, z); if (py !== null) y = Math.max(y, py - 3.4 * dt); } else y = Math.max(W.raw(x, z) + base, W.waterLevel(x, z) + draft + Math.sin(t * .8 + ph) * .05) + top; if (M.flat) y -= .7 * M.flat;
     if (py !== null && !S.on && y < py - 3.4 * dt && S.cut) y = py - (M.vy = Math.min(14, (M.vy ?? 0) + 16 * dt)) * dt; else M.vy = 0; const dx = x - M.x, dz = z - M.z, mv = Math.hypot(dx, dz) + (py === null ? 0 : Math.abs(y - py)); if (py !== null) ride(M, py, dx, dz); placeAt(M, x, z); if (py !== null && Math.hypot(x - C.P.pos.x, z - C.P.pos.z) < 40) { M.go = (M.go ?? 0) + mv; if (M.go > 2.2) { M.go = 0; snd(d.m === 'cage' ? 'world/chain' : 'world/creak', C.P.pos.distanceTo ? M.b.getWorldPosition?.(V) ?? M : M, { dB: 1, r: .8 }); } }
     M.top = P.y0 = P.y1 = py = y; M.g.position.y = y - top; M.b.rotation.set(Math.sin(t * .6 + ph) * .012, 0, Math.sin(t * .7 + ph) * .018); if (d.m === 'cage') M.b.rotation.z *= 1.6;
