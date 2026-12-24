@@ -2,6 +2,8 @@
 # 遊べる一式を、公開先のフォルダへ写す：tools/release.sh <出力先>（中身はそのまま GitHub Pages の根になる）
 # 武具庫（arsenal）は、選んだ物（pick.json・w/・m/・i/。tools/arsenal/pack.py が詰める）だけを入れ、320 の元（*.bin・種ごとの json・data・mat）は入れない。写した後に、足りないファイルが無いかを必ず確かめる
 set -e; cd "$(dirname "$0")/.."; O=${1:?出力先}; bash "${CHECK_JS:-/home/user/project_CLEF/choso/tools/check_js.sh}" game || { echo "js が壊れているので公開しない" >&2; exit 1; }; . tools/guard.sh; guard cp "$O"; mkdir -p "$O"
+# 絵の式の検査（2026-12-25：品の光の式で、頂点の側に名を足し忘れ、全部の品の光が消えていた。画なしの検査は通っていた）
+node tools/check_glsl.mjs >/dev/null || { echo '絵の式が通らない（check_glsl）' >&2; exit 1; }; node tools/check_hikari.mjs >/dev/null 2>&1 || { echo '品の光の式が合わない（check_hikari）' >&2; exit 1; }
 # 当て具の控え（.orig・.rej）が混ざっていたら止める（2026-12-24：3つ、本編に入ったままだった）
 B=$(find game -name '*.orig' -o -name '*.rej'); [ -z "$B" ] || { echo "控えが混ざっている $B" >&2; exit 1; }
 if grep -q "lo.bin" game/js/stream-worker.js; then node tools/load_fuda.mjs game || { echo "先に作った物（load_pack.sh）が古いので公開しない" >&2; exit 1; }; fi   # 世界・部品・dan.js を変えた後に load_pack.sh を忘れると、粗い全体と本物が食い違う

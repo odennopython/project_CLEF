@@ -1,0 +1,8 @@
+// 品の光の検査（画面なし・本編）：一つずつの光と、まとめて描く光（crowd.js）で、頂点から画素へ渡す値の名が合うか。合わないと、画面では光が一つも出ない。HONPEN=<game>
+import { boot } from './honpen_rig.mjs'; import { pathToFileURL, fileURLToPath } from 'node:url'; import path from 'node:path';
+const G = path.resolve(process.env.HONPEN ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../game')); let bad = 0; const ok = (n, k, s = '') => { console.log(k ? '○' : '×', n, s); if (!k) bad++; };
+const { Crowd } = await import(pathToFileURL(G + '/js/crowd.js').href), items = [0, 1, 2, 3].map(i => ({ id: 'h' + i, kind: 'echo', value: 1, name: 'x', x: i * 2, z: 4 })), g = await boot({ sites: [{ id: 'aa', x: 0, z: 0, y: 0, level: 0, r: 30, items, foes: [] }], bells: [{ id: 'aa', site: 'aa', name: 'x', x: 0, z: 0, y: 0, a: 0 }] });
+g.P.pos.set(0, 0, 10); for (let i = 0; i < 90; i++) { g.step(1 / 60); if (i % 10 === 0) await new Promise(r => setTimeout(r, 3)); }
+const names = s => [...s.matchAll(/varying\s+(\w+)\s+([^;]+);/g)].flatMap(m => m[2].split(',').map(n => m[1] + ' ' + n.trim())), miss = m => names(m.fragmentShader).filter(n => !names(m.vertexShader).includes(n)), L = []; g.R.scene.traverse(o => { if (o.material?.isShaderMaterial && /r\*2\.1/.test(o.material.fragmentShader ?? '')) L.push(o); });
+ok('品の光が在る', L.length >= 4, String(L.length)); ok('一つずつの光：名が合う', L.length && L.every(o => !miss(o.material).length)); const c = Object.create(Crowd.prototype); c.R = { scene: new g.THREE.Scene() }; try { c.glows(L); } catch (e) { ok('まとめる', false, e.message); } ok('まとめて描く光：名が合う', c.gm && !miss(c.gm.material).length, c.gm ? '足りない：' + (miss(c.gm.material).join('・') || '無し') : '無い');
+console.log(bad ? '不合格 ' + bad : 'すべて合格'); process.exit(bad ? 1 : 0);
