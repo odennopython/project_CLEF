@@ -3,10 +3,10 @@
   "world/height": "d348845d3abe3a6b",
   "world/ground": "9b5a0d0311acc4f2",
   "world/shade": "53fe418a31359375",
-  "world/eco": "42c9fa23121b80c6",
-  "world/inst": "6ebc9b1061d3e64c",
+  "world/eco": "8dd306364a8fd818",
+  "world/inst": "74e173caddf8b231",
   "world/fine": "86e6fdf0b0afe019",
-  "world/index": "52a62b43f64ed30d",
+  "world/index": "480ea3c2ccc43f2c",
   "js/dan": "0131da620f5029e4",
   "粗い段の式": "d2c49fcdbb621025",
   "chars/ami_color.webp": "c749ab9e0ecc507e",
@@ -236,5 +236,5 @@
   "foeprops_normal.webp": "be9a4ef1b72f21ea",
   "env": "866ae25bc0604879"
  },
- "made": "e0c4bbfed20b7fb2"
+ "made": "21b6e3abf6224039"
 }

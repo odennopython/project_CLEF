@@ -4,7 +4,7 @@
   1. python tools/fill/sashikae.py nb <根> <出す.pkl> [--mae]  （--mae は前の設計。品の番号の重なりを調べない）     その根の design から、場面の物だけを、本番と同じ式で並べる（pack_world.py の拠点の所までを、そのまま読んで回す）
   2. python tools/fill/sashikae.py awaseru <今の inst.bin> <今の index.json> <前.pkl> <新.pkl> <出す inst.bin>
   3. python tools/fill/sashikae.py sakuin <今の index.json> <新.pkl> <出す index.json> → yase.py      拠点・灯・鐘・門だけを新しくする
-この後に neseru.py → yoseru.py（接地）→ eco.py。先に接地を直した inst.bin には使わない（直しが戻る）。地面の形・整地は作り直さない"""
+この後に neseru.py → yoseru.py（接地）→ eco.py。先に接地を直した inst.bin へ足す時は、2 に --nokosu を付ける（付けないと、接地の直しが設計の高さへ戻る）。地面の形・整地は作り直さない"""
 import sys,os,json,zlib,pickle,collections; import numpy as np
 D=np.dtype([('x','<u2'),('z','<u2'),('y','<u2'),('s','<u2'),('q','<i2',4),('k','<u2'),('t','u1'),('f','u1')]); H0=2560; YB,YR=-64.,640.
 def nb(root,out):
@@ -22,7 +22,7 @@ def awaseru(inst,index,a,b,out):
         else:      # 高さや向きを、焼いた後に直してある物：同じ部品が 0.3m 以内にあれば、それ
             j=[i for i in np.nonzero((T==k[1])&(r['k']==k[0]))[0] if np.hypot(int(r['x'][i])-k[2],int(r['z'][i])-k[3])*256/65535<.3]; (kill.append(j[0]) if j else miss.append((K[k[0]],k[1]%20*256-2560+k[2]/65535*256,k[1]//20*256-2560+k[3]/65535*256)))
     nao=[]
-    for k,n in ((ca&cb)-collections.Counter(kr)).items():      # 両方の設計に在って、焼いた物と高さ・向きだけ違う（焼いた後に設計が直った）物は、設計の方へ合わせる
+    for k,n in ({} if '--nokosu' in sys.argv else (ca&cb)-collections.Counter(kr)).items():      # 両方の設計に在って、焼いた物と高さ・向きだけ違う（焼いた後に設計が直った）物は、設計の方へ合わせる
         j=[i for i in np.nonzero((T==k[1])&(r['k']==k[0]))[0] if i not in kill and np.hypot(int(r['x'][i])-k[2],int(r['z'][i])-k[3])*256/65535<.3]
         if j: kill.append(j[0]); pl[k]+=1; nao.append(K[k[0]])
     keep=np.ones(len(r),bool); keep[kill]=0; add=[]; need=collections.Counter(pl)
