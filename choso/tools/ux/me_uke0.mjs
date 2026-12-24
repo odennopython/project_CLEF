@@ -1,0 +1,5 @@
+// 受けられない技を持つ敵の一覧：人の体（姿の層が掛かる）か、人でない体（音だけ）か
+import fs from 'node:fs'; import { okosu } from './me_rig.mjs'; const g = await okosu(-1150, 2100, 40, []); const { ukeru } = await import('file://' + process.env.HONPEN + '/js/uke.js'); const a = {}, b = {};
+const add = (M, tag) => { for (const n in M) { const c = M[n]; if (!c?.hit || ukeru(c) || (c.cost !== undefined)) continue; const L = c.ks?.[0]?.p?.length ?? 0, o = L === 28 ? a : b; (o[tag + n.split('_')[0]] ??= []).push(n + ' ' + c.hit[0].toFixed(2) + '秒'); } };
+add(g.M, ''); for (const f of ['creatures', 'moves_creatures', 'moves_beasts', 'creatures_beasts', 'moves_jobs']) { const m = await import('file://' + process.env.HONPEN + '/js/' + f + '.js').catch(() => ({})); for (const k in m) if (m[k] && typeof m[k] === 'object') { add(m[k], ''); for (const q in m[k]) if (m[k][q] && typeof m[k][q] === 'object' && !m[k][q].ks) add(m[k][q], q + ':'); } }
+console.log('人の体', Object.values(a).flat().length, '技'); console.log('人でない体', Object.values(b).flat().length, '技', Object.keys(b).length, '組'); for (const k in b) console.log(' ', k, b[k].join('、')); process.exit(0);

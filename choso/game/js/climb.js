@@ -33,7 +33,7 @@ export class Climb {
   }
   // 登っている間の一コマ。返り値：'top' 登り切った ／ 'fall' 落ちた ／ 'land' 足が着いた ／ ''
   step(P, IN, dt, ev = {}) {
-    const k = P.cl, p = P.pos, W = this.W; k.t += dt; const s = Math.sin(k.a), c = Math.cos(k.a);
+    const k = P.cl, p = P.pos, W = this.W; k.t += dt; if (k.hook) { const r = k.hook(dt, IN, ev); if (r !== undefined) return r; } const s = Math.sin(k.a), c = Math.cos(k.a);
     if (k.m) { const m = k.m; m.t += dt; const u = clamp(m.t / (m.T ?? C.mantle), 0, 1), e = u * u * (3 - 2 * u), v = clamp((u - .30) / .70, 0, 1), w = v * v * ((m.go ??= IN.my > .3 ? 1 : 0) ? 2 - v : 3 - 2 * v); p.set(m.x0 + (m.x1 - m.x0) * w, m.y0 + (m.y1 - m.y0) * Math.min(1, e * 1.25), m.z0 + (m.z1 - m.z0) * w); k.u = u; if (u >= 1) { P.cl = null; return 'top'; } return ''; }
     let mx = IN.mx, my = IN.my; const g = Math.hypot(mx, my); if (g > 1) { mx /= g; my /= g; } if (g < .15) mx = my = 0;
     // 物の間に挟まった時：足もとが地面に近いまま1秒動けなければ手を離し、歩いて抜けさせる。高い所では離さない（軒の下で押し続けて落ちないように）

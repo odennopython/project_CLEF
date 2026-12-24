@@ -148,7 +148,7 @@ Object.assign(L, {
 Object.assign(MF, L); mark({ lr_chop: 'v', lr_wild: 'v v', lr_sweep: 'h', lr_over: 'v', lr_cling: 'b', lr_lamp: 'h' }); for (const [n, h] of Object.entries({ lr_chop: a, lr_wild: a, lr_sweep: b, lr_over: b, lr_cling: c, lr_lamp: g })) MF[n].st = h;
 // 溺れ兵の三つの技を、公平さの決まり（溜め .80秒・隙 .75秒以上）に合わせて、少しだけ遅くした物
 const slow8 = (c, k, end, st, o = {}) => { const T = x => Array.isArray(x) ? x.map((v, i) => i < 2 ? +(v * k).toFixed(3) : v) : x === undefined ? x : +(x * k).toFixed(3), ks = c.ks.map(q => ({ ...q, t: +(q.t * k).toFixed(3) })); ks[ks.length - 1] = { ...ks[ks.length - 1], t: ks[ks.length - 1].t + end, p: st }; const r = { ...c, ks, len: ks[ks.length - 1].t, st }; for (const n of ['hit', 'hit2', 'mv', 'mv2', 'track2']) if (c[n]) r[n] = T(c[n]); r.track = T(c.track); return Object.assign(r, o); };
-MF.lr_axe = slow8(M0.s_chop, 1.03, .1, HOLD.axe); MF.lr_axe2 = slow8(M0.s_wide, 1.03, .12, HOLD.axe, { dir2: 'h' }); MF.lr_pike = slow8(M0.s_thrust, 1.06, .1, HOLD.pike);
+MF.lr_axe = slow8(M0.s_chop, 1.03, .1, HOLD.axe, { parry: 1 }); /* 予備は .82秒（動き出しまで .70秒） */ MF.lr_axe2 = slow8(M0.s_wide, 1.03, .12, HOLD.axe, { dir2: 'h' }); MF.lr_pike = slow8(M0.s_thrust, 1.06, .1, HOLD.pike, { parry: 1 }); /* 予備は .82秒（動き出しまで .74秒） */
 const on_ = n => ({ ok: f => f.grip_ === n, prep: f => f.equip?.({ short: 'hammer', long: 'spade', hang: 'lantern', none: '', axe: 'axe', pike: 'pike' }[n]) });
 // ---- 斧・槍・大男・道具の者の、増えた技（監査 A39・A54）。近ければ柄や肩、離れれば踏み込み、打たれた後は下がりながら払う。「待つ」版は、刃が一度沈む ----
 { const A = HOLD.axe, K_ = HOLD.pike, S_ = HOLD.short, L_ = HOLD.long, N_ = HOLD.none, G_ = HOLD.hang;
