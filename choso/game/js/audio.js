@@ -211,7 +211,7 @@ export class Audio {
 
   // ================= 毎フレーム =================
   frame(dt, x) {
-    if (!this.c) return; this.auto = this.c.currentTime; if (!this.ok || !x.P || dt <= 0) return; const { P, W, cam, T } = x; this.W = W; this.P = P; const h = cam.pos ?? P.pos; this.L = Object.assign(this.L ?? {}, { x: lerp(P.pos.x, h.x, .55), y: lerp(P.pos.y + 1.6, h.y, .55), z: lerp(P.pos.z, h.z, .55), yaw: cam.yaw }); this.n = (this.n ?? 0) + 1;
+    if (!this.c) return; this.auto = this.c.currentTime; if (!this.ok || !x.P || dt <= 0) return; const { P, W, cam, T } = x; this.W = W; this.P = P; const h = cam.pos ?? P.pos; this.L = Object.assign(this.L ?? {}, { x: lerp(P.pos.x, h.x, .55), y: lerp(P.pos.y + 1.6, h.y, .55), z: lerp(P.pos.z, h.z, .55), yaw: cam.yaw }); this.n = (this.n ?? 0) + 1; if (this.hashi) this._hashi(this.c.currentTime);
     this._space(x, dt); this._body(P, 'player', dt, x, 1); for (const f of x.foes) { if (f.hid && !f.under) continue; const d = Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z); if (d > 70) continue; const q = this.I.foes?.[f.kind] ?? this.I.foes?.[f.bid], k = f.voice ?? KINDS[f.kind] ?? KINDS[f.bid] ?? q?.[0] ?? (f.boss ? 'oldrek' : 'soldier'); f.vr ??= q?.[1] ?? 1; f.mu ??= q?.[2] ?? 0; /* 鳴かない種：気づいた声とふだんの声は無い。技の前の声だけは鳴る */ if (d < 60) this._pack('v_' + k); this._tell(f, k, d, x); if (d < 26 && (!f.dead || (f.dt ?? 9) < 4)) /* 倒れきるまで、着ている物も鳴る */ this._body(f, WEAR[f.kind] ? f.kind : f.boss ? 'boss_oldrek' : 'axe', dt, x, 0, d); }
     this._breath(P, dt, x); this._place(x, dt); if (x.mount) this._hooves(x.mount, x); this.hibi?.owari(x, dt); this.uta?.frame(x);
   }
@@ -287,16 +287,23 @@ export class Audio {
     this._music(x, dt);
   }
   // 耳の地図（places.json）：そこに在る物の音。風で鳴る物は突風の山でだけ、鳥は人が寄ると黙る、after は仕事の主が倒れた後だけ
+  /** 土地が生き返る時：葬った所から、画の変化（ato.js）と同じ速さ v で、音が外へ走る。葬った時は塩が割れて草が起きる音、力で倒した時は風だけ */
+  hashiru(o) { if (!this.c) return; const L = []; let i = 0; for (let r = 8; r < Math.min(320, o.R); r *= 1.6, i++) L.push([r, i * 2.399 + .6]); this.hashi = { ...o, t0: this.c.currentTime + o.in, L, i: 0 }; if (o.laid) this._pack('koka'); }
+  _hashi(now) {
+    const h = this.hashi; if (!h) return; while (h.i < h.L.length) { const [r, a] = h.L[h.i], t = h.t0 + r / h.v; if (now < t - .03) return; const k = h.i++, p = { x: h.x + Math.sin(a) * r, z: h.z + Math.cos(a) * r }; if (now > t + .5) continue; p.y = (this.W?.raw?.(p.x, p.z) ?? this.L?.y ?? 0) + .3; const u = clamp(r / 300), o = { p, ref: 15, max: 520, air: 170, occ: 0, pri: 7, j: .04, late: .15, delay: Math.max(0, t - now) };
+      if (h.laid) { this.play('koka/kuda_shio', { ...o, dB: lerp(-3, 9, u), r: lerp(1.05, .66, u) }); if (k % 3 !== 2) this.play('koka/keri_grass', { ...o, dB: lerp(-5, 7, u), r: lerp(.95, .62, u) }); } if (h.laid ? k % 4 === 1 : k % 2 === 0) this.play('amb/gust', { ...o, dB: lerp(-8, 4, u), r: lerp(1.05, .75, u) }); }
+    this.hashi = null;
+  }
   _spots(x, now) {
     const { P, W, T } = x, g = .55 + .28 * Math.sin(T * .11 + 1) + .22 * Math.sin(T * .37) * Math.sin(T * .051 + 2) + .12 * Math.sin(T * .93), up = g > .62 && g > (this.gu ?? 0); this.gu = g;
     for (const [n, w] of Object.entries(this.wk ??= {})) if (w.f?.dead && !w.end) { w.end = now; this._ended(n); } if (this.boss) return;
     const na = this.wk.nail; if (na && !na.end) { const d = na.p ? Math.hypot(na.p.x - P.pos.x, na.p.z - P.pos.z) : 999, st = now - na.t > 6.5 && d < 60; if (st !== !!na.st) { na.st = st; this.amb_.gain.setTargetAtTime(st ? .45 : 1, now, st ? 1.6 : 2.5); } } // 手が止まっただけでも、村は一段静かになる
     if (na?.end && !na.kn && now - na.end > 12) { na.kn = 1; if (!KNOCK.done()) { KNOCK.set(); this.play('work/knock_in', { p: na.p, r: 1, j: 0, ref: 5, max: 46, pri: 8, occ: 2, late: 1, w: 1.4 }); } } // 父の死の12秒後、戸の内側から一度だけ。二度と鳴らない
     for (const s of this.spots ?? []) {
-      const d = Math.hypot(s.x - P.pos.x, s.z - P.pos.z); if (d > s.r) { s.t = 0; continue; } if (!s.t) { s.t = now + rnd(.4, s.every[0] * .7); continue; } if (now < s.t) continue; const hi = W.tide > 1;
-      if (s.when === 'low' && hi || s.when === 'high' && !hi || s.when === 'wind' && !up || s.after && !(now - (this.wk[s.after]?.end || 1e9) > 18)) continue; if (s.shy && d < s.shy) { s.t = now + rnd(8, 16); continue; }
+      const d = Math.hypot(s.x - P.pos.x, s.z - P.pos.z); let ima = 0; if (s.dai) { if (now < s.dai - .22) continue; ima = d <= s.r && now - s.dai < 1 ? Math.max(.001, s.dai - now) : 0; s.dai = 0; if (ima) s.t = now; } if (d > s.r) { s.t = 0; continue; } if (!s.t) { s.t = now + rnd(.4, s.every[0] * .7); continue; } if (now < s.t) continue; const hi = W.tide > 1;
+      if (s.when === 'low' && hi || s.when === 'high' && !hi || s.when === 'wind' && !up && !ima || s.after && !(now - (this.wk[s.after]?.end || 1e9) > 18)) continue; if (s.shy && d < s.shy) { s.t = now + rnd(8, 16); continue; }
       const y = s.y === 'tide' ? W.tide : W.raw(s.x, s.z) + (s.y === 'low0' ? .1 : s.y), p = { x: s.x, y, z: s.z }, k = s.when === 'wind' ? .75 + g * .4 : 1; s.t = now + rnd(s.every[0], s.every[1]);
-      for (let i = 0; i < (s.n ?? 1); i++) s.play.forEach(([n, r], q) => this.play(n, { p, r, j: s.j, dB: s.dB, v: k * rnd(.8, 1.1), ref: s.ref, max: s.r * 1.3, pri: 2, late: .6, w: 1.2, delay: i * (s.gap ?? 0) * rnd(.95, 1.05) + q * (s.gap2 ?? .22) })); this.spotN = (this.spotN ?? 0) + 1; this.spotL = s.id;
+      for (let i = 0; i < (ima ? 1 : s.n ?? 1); i++) (ima ? s.play.slice(0, 1) : s.play).forEach(([n, r], q) => this.play(n, { p, r, j: s.j, dB: s.dB, v: k * rnd(.8, 1.1), ref: s.ref, max: s.r * 1.3, pri: ima ? d < 30 ? 9 : 7 : 2, late: .6, w: 1.2, delay: ima + i * (s.gap ?? 0) * rnd(.95, 1.05) + q * (s.gap2 ?? .22) })); this.spotN = (this.spotN ?? 0) + 1; this.spotL = s.id;
     }
   }
   // 住人の手仕事：道具が当たるコマで、動きの側が一度呼ぶ。A.work('nail', { f: 敵, p: 当たった点, v: 0〜1, k: 種類 })。拍は動きが持つ（design/sound.json の work）

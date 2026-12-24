@@ -51,8 +51,11 @@ export class Ato {
   // 資料から、いま効いている変化を集める
   _list() {
     this.L ??= []; const { S, W } = this, T = Date.now(); if (!this.all) { this.all = []; for (const s of W.sites ?? []) for (const d of s.ato ?? []) { const at = d.at ?? [0, 0]; this.all.push({ d, s, x: s.x + at[0], z: s.z + at[1], R: d.R ?? s.r ?? 60, on: 0 }); } }
-    for (const o of this.all) { const v = ok(S, o.d.when); if (v && !o.on) { o.on = 1; o.t0 = since(S, o.d.when); const h = (o.d.when ?? '').match(/slain:(\w+)/), b = h && S.laid?.[h[1]]; o.cx = b ? b[0] : o.x; o.cz = b ? b[1] : o.z; o.set = new Set(); this.on.push(o); } }
+    for (const o of this.all) { const v = ok(S, o.d.when); if (v && !o.on) { o.on = 1; o.t0 = since(S, o.d.when); const h = (o.d.when ?? '').match(/slain:(\w+)/), b = h && (S.laid?.[h[1]] ?? this._taoshi(h[1], T)); if (b && !o.t0) o.t0 = b[2]; o.cx = b ? b[0] : o.x; o.cz = b ? b[1] : o.z; o.set = new Set(); this.on.push(o); if (b && T - o.t0 < 3000 && this.hs !== h[1] + b[2]) { this.hs = h[1] + b[2]; this.x.A?.hashiru?.({ x: b[0], z: b[1], R: Math.max(150, sizeOf(h[1])), in: 3.2 - (T - o.t0) / 1000, v: HAYA, laid: st(S, h[1]) > 1 }); } /* 画の変化と同じ速さで、音が遠くへ走る（audio.js） */ } }
+    this.yonda = 1; // 一度見終えた：この後に起きる変化は、いま起きた事
   }
+  // 力で倒した主は S.laid に書かれない。読み込んだ時にもう倒れていたなら昔のこと（null）、いま倒れたなら、主の場から外へ走らせる
+  _taoshi(k, T) { if (!this.yonda) return null; const m = this.ima ??= new Map(); if (!m.has(k)) { const s = this.W.sites.find(s => s.foes?.some(f => f.k === k)), a = s && (s.arena ?? s.foes.find(f => f.k === k)); m.set(k, a ? [a.abs ? a.x : s.x + (a.x ?? 0), a.abs ? a.z : s.z + (a.z ?? 0), T] : null); } return m.get(k); }
   /** この変化が、その点まで届いたか。葬った所から秒速 HAYA で広がる。前から葬ってあれば、もう済んでいる */
   got(o, x, z) { return Date.now() - o.t0 > 3200 + Math.hypot(x - o.cx, z - o.cz) / HAYA * 1000; }
   hits(o, x, z, reg) { return o.d.region !== undefined ? (reg ?? this.W.region?.(x, z)) === o.d.region : Math.hypot(x - o.x, z - o.z) < o.R; }
@@ -86,7 +89,7 @@ export class Ato {
   _more(dt) {
     const { W, x } = this; let fog = 1; for (const o of this.on) { const q = o.d, s = o.s, P = x.P.pos;
       if (q.k === 'inochi' && !o.done && this.got(o, s.x, s.z)) { o.done = 1; for (const d of q.add) { const X = s.x + (d.x ?? 0), Z = s.z + (d.z ?? 0), g = d.gy ? s.y + d.gy : W.raw(X, Z); W.life?.src.push({ d, k: d.k, x: X, z: Z, s, g, y: d.y === undefined ? null : g + d.y, ...(d.k === 'line' ? { mx: s.x + (d.x + d.x2) / 2, mz: s.z + (d.z + d.z2) / 2, R: 175 } : {}) }); } }
-      if (q.k === 'oto' && !o.done && x.A?.spots) { o.done = 1; q.add.forEach((d, i) => x.A.spots.push({ id: 'ato_' + s.id + i, j: .06, ref: 5, r: 60, dB: 0, every: [2, 6], y: 3, ...d, x: s.x + d.x, z: s.z + d.z })); }
+      if (q.k === 'oto' && !o.done && x.A?.spots) { o.done = 1; const el = (Date.now() - o.t0) / 1000; q.add.forEach((d, i) => { const X = s.x + d.x, Z = s.z + d.z, w = 3.2 + Math.hypot(X - o.cx, Z - o.cz) / HAYA - el; x.A.spots.push({ id: 'ato_' + s.id + i, j: .06, ref: 5, r: 60, dB: 0, every: [2, 6], y: 3, ...d, x: X, z: Z, ...(w > 0 && x.A.c ? { dai: x.A.c.currentTime + w } : {}) }); }); } /* dai：変化がそこへ届く時刻。それまでは鳴らず、届いた時に必ず一度鳴る */
       if (q.k === 'to' && !o.done) { o.done = 1; for (const id of q.g) { const g = W.gates?.find(g => g.id === id); if (g && !g.done) { W.setGate(g, true); if (!this.S.open.includes(id)) this.S.open.push(id); } } }
       if (q.k === 'tomaru' && !o.done) { let n = 0; for (const t of W.sites) for (const m of t.mech ?? []) { const X = t.x + (m.x ?? 0), Z = t.z + (m.z ?? 0); if (!q.type.includes(m.type) || q.m && !q.m.includes(m.m) || !this.hits(o, X, Z)) continue; if (!this.got(o, X, Z)) { n++; continue; } if (m.type === 'float') m.tomaru = 1; else m.on = 'yamu'; } if (!n) o.done = 1; }
       if (q.k === 'kiri' && this.hits(o, P.x, P.z) && this.got(o, P.x, P.z)) fog = Math.min(fog, q.v ?? .4);
