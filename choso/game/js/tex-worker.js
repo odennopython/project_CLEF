@@ -19,6 +19,15 @@ function levels(fill, w, h, kind, a, b, comp, lin) {
   for (let W = w, H = h; ; W = Math.max(1, W >> 1), H = Math.max(1, H >> 1)) { const bw = (W + 3) >> 2, bh = (H + 3) >> 2, B = bw * bh * (kind === 'r' ? 8 : 16); m = new Uint8Array(mem.buffer); if (comp) { kind === 'c' ? X.astc(s, W, H, o) : kind === 'r' ? X.eacr(s, W, H, a, o) : X.eac(s, W, H, a, b, o); out.push(m.slice(o, o + B)); } else if (kind === 'c') out.push(m.slice(s, s + W * H * 4)); else if (kind === 'r') { const v = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) v[i] = m[s + i * 4 + a]; out.push(v); } else { const v = new Uint8Array(W * H * 2); for (let i = 0; i < W * H; i++) { v[i * 2] = m[s + i * 4 + a]; v[i * 2 + 1] = m[s + i * 4 + b]; } out.push(v); } if (W < 2 || H < 2) break; X.half(s, W, H, t, kind === 'c' && !lin ? 1 : 0); [s, t] = [t, s]; }
   return out;
 }
+// 半分の写しから、いちばん細かい段（2倍）を作る。圧縮の升の、端の色はそのまま、4×4 の重みだけを四つに分けて2倍に延ばす（圧縮し直さないので、1枚 数ミリ秒）。これで、読み終えた層には、どの段にも必ず中身が在る。空の段が画に出る（紫になる）事が無い
+const TB = [0, 1].map(q => { const t = new Uint16Array(4096); for (let i = 0; i < 4096; i++) { const a = i >> (q ? 3 : 9) & 7, b = i >> (q ? 0 : 6) & 7; t[i] = a << 9 | a << 6 | b << 3 | b; } return t; });
+function nobasu(S, w, h, kind, comp) {
+  if (!comp) { const c = kind === 'c' ? 4 : kind === 'r' ? 1 : 2, D = new Uint8Array(w * h * 4 * c); for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) for (let k = 0; k < c; k++) D[(y * w * 2 + x) * c + k] = S[((y >> 1) * w + (x >> 1)) * c + k]; return D; }
+  const bw = w >> 2, bh = h >> 2, B = kind === 'r' ? 8 : 16, D = new Uint8Array(S.length * 4), W = bw * 2; A = kind === 'c', E = A ? 16 : 8;
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) for (let e = 0; e < B; e += E) { const s = (y * bw + x) * B + e, f = A ? s + 15 : s + 2, n = A ? -1 : 1, h0 = S[f], h1 = S[f + n], h2 = S[f + 2 * n], h3 = S[f + 3 * n], h4 = S[f + 4 * n], h5 = S[f + 5 * n], c0 = h0 << 4 | h1 >> 4, c1 = (h1 & 15) << 8 | h2, c2 = h3 << 4 | h4 >> 4, c3 = (h4 & 15) << 8 | h5;
+    for (let v = 0; v < 2; v++) for (let u = 0; u < 2; u++) { const o = ((y * 2 + v) * W + x * 2 + u) * B + e, r = A ? v : u, t = TB[A ? u : v], a = t[r ? c2 : c0], b = t[r ? c3 : c1], g = A ? o + 15 : o + 2; for (let i = A ? 9 : 1; i >= 0; i--) D[o + i] = S[s + i]; D[g] = a >> 4; D[g + n] = (a & 15) << 4 | a >> 8; D[g + 2 * n] = a & 255; D[g + 3 * n] = b >> 4; D[g + 4 * n] = (b & 15) << 4 | b >> 8; D[g + 5 * n] = b & 255; } }
+  return D;
+}
 let line = Promise.resolve();
 onmessage = ({ data: d }) => { d.P = new Map(); const has = d.fresh ? Promise.resolve(false) : (async () => { try { const c = await caches.open('choso-tex-' + VER); for (const j of d.jobs) { const t = await own(j.src) || await stamp; if (!t || (await c.match(keyOf(j, d.comp, d.size)))?.headers.get('x-tag') !== t) return false; } return true; } catch { return false; } })(); // 保存した結果が全部あれば、絵は読まない
   for (const u of new Set(d.jobs.map(j => j.src[0]))) d.P.set(u, has.then(h => h ? null : (b => b ? Promise.resolve(new Response(b)) : fetch(u, { pri: d.pri }))(d.by?.find(q => q[0] === u)?.[1]).then(async r => { if (!r.ok) throw Error(u + ' ' + r.status); return { b: await r.blob() }; })).catch(err => ({ err })));
@@ -32,7 +41,7 @@ async function work({ id, jobs, comp, size, P }) {
       if (hit && hit.headers.get('x-tag') === tag && tag) { const b = await hit.arrayBuffer(), n = JSON.parse(hit.headers.get('x-lens')); [w, h] = JSON.parse(hit.headers.get('x-wh')); let o = 0; L = n.map(k => new Uint8Array(b, o, (o += k, k)).slice()); }
       else { const B = await open(j.src[0]); w = size || B.width; h = size || B.height; let A2 = null; if (j.src[1]) try { const r = await fetch(j.src[1]); if (r.ok) A2 = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { }
         L = levels((m, p) => { each(B, w, h, (d, o) => m.set(d, p + o)); const n = w * h * 4; if (A2) { const sb = j.sb ?? 1; each(A2, w, h, (d, o) => { for (let i = 0; i < d.length; i += 4) m[p + o + i + 3] = d[i + sb]; }); A2.close(); } else if (j.src[1] || j.kind === 'r') for (let i = 3; i < n; i += 4) m[p + i] = 255; if (j.gray !== undefined) for (let i = 0; i < n; i += 4) m[p + i] = m[p + i + 1] = m[p + i + 2] = m[p + i + j.gray]; }, w, h, j.kind, j.a ?? 0, j.b ?? 1, comp, j.gray !== undefined || j.lin); if (store && tag) { const all = new Blob(L); store.put(key, new Response(all, { headers: { 'x-tag': tag, 'x-lens': JSON.stringify(L.map(x => x.length)), 'x-wh': JSON.stringify([w, h]) } })).catch(() => { }); } }
-      res.push({ kind: j.kind, L, w, h }); }
+      if (j.up) { L = [nobasu(L[0], w, h, j.kind, comp), ...L]; w *= 2; h *= 2; } res.push({ kind: j.kind, L, w, h }); }
   } catch (e) { err = String(e.message ?? e); } held?.b.close(); held = null;
   postMessage({ id, res, err }, res.flatMap(r => r.L.map(l => l.buffer)));
 }

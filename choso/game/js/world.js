@@ -1,5 +1,5 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
-import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, texGo, netHold, SUN, ringK } from './engine.js';
+import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT, setGI, giPart, groundTex } from './terrain.js';
 import { danMap } from './dan.js';
 import { Grid, Tiles, Field } from './stream.js';
@@ -86,11 +86,16 @@ export class World {
   _rank(p, R) {
     const M = new Map(); for (const T of this.tiles.tiles) { const dx = Math.max(T.x - p.x, 0, p.x - T.x - 256), dz = Math.max(T.z - p.z, 0, p.z - T.z - 256); if (Math.hypot(dx, dz) >= R) continue; for (const b of T.B) { const d = Math.max(0, Math.hypot(b.x - p.x, b.z - p.z) - b.R), s = d < 45 ? d / 45 : 1 + d / b.sz / 100, e = M.get(b.k); if (!e) M.set(b.k, [s, d]); else { if (s < e[0]) e[0] = s; if (d < e[1]) e[1] = d; } } } return M;
   }
+  // 質感ごとの、いちばん近い使い手までの距離（走査の絵も、土台の質感も）と、足もとの地面の質感
+  _farOf(M) { const F = new Map(); for (const [k, [, d]] of M) { const P = this.pools[k]; for (const c of P.tx ??= this._texAll(P)) if (!(F.get(c) <= d)) F.set(c, d); } return F; }
+  // 始めから在る部品（遅れて届く物でない）は、形の材の一覧から
+  _texAll(P) { const k = P.key ?? P.kind, o = this.texOf(k); if (!o.size) { const e = this.env[k]; for (const m of e?.mats ?? (e?.mat ? [e.mat] : [])) { const d = this.idx.materials[m], c = d?.uvtex, b = c ? d.detail : d?.tex ?? m; if (c) o.add(c); if (b in LAYERS) o.add(b); } } return [...o]; }
+  _ground(p) { const G0 = new Set(['thatch', 'stone']); /* 寄せた土の、草の束と欠片 */ for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const k of groundTex(this.region(p.x + i * 12, p.z + j * 12), this.t.code(p.x + i * 12, p.z + j * 12))) G0.add(k); return G0; }
   // 一度に取り寄せるのは 24 種まで。全部を同時に頼むと、目の前の物が遠い物の後になる
   _start(L, max = 24, pri = 1) { let n = 0; for (const P of this.pools) if (P.ok === 1) n++; for (const k of L) { if (n >= max) return false; const P = this.pools[k]; if (!P.ok) { P.start(pri); if (P.ok === 1) n++; } } return true; }
   _supply(p, R = 560) {
     if (this.wm) return; // 地図で選ばれた所を先に
-    const t = performance.now(); if (!this._sup || t - this._sup > 300) { this._sup = t; const M = this._rank(p, R), L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = new Map(); for (const [k, [, d]] of M) for (const c of this.pools[k].sc ??= this.scanOf(this.pools[k].kind)) if (!(F.get(c) <= d)) F.set(c, d); layerFar(F); for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } this._start(L); }
+    const t = performance.now(); if (!this._sup || t - this._sup > 300) { this._sup = t; const M = this._rank(p, R), L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M); layerFar(F, this._ground(p)); for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } this._start(L); }
     if (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); }
   }
   // ---- 高さと当たり
@@ -275,7 +280,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
   // 周囲の当たりを今すぐ全部そろえる（鐘の移動・復帰用）
   // more：始める時に見える、ほかの目の所（題名のカメラ）[[x, z], …]。その 25m 以内と、そこから大きく見える物も待つ
   async ready(x, z, more = []) {
-    this.giAt?.(x, z); this.wm = null; texFast(1); this.load = 1; try { await this._ready(x, z, more); } finally { texFast(0); this.load = 0; netHold(0); }
+    this.giAt?.(x, z); this.wm = null; texFast(1); this.load = 1; try { await this._ready(x, z, more); } finally { texFast(0); this.load = 0; netHold(0); texSee(); }
   }
   // 始めるのに要る物：45m 以内の部品と、画の中で大きい部品（半径÷距離が 0.15 より大きい）、足もとの地面の質感
   _stage0(x, z, more = []) {
@@ -296,10 +301,10 @@ ${THREE.ShaderChunk.fog_pars_fragment}
     if (this.box && (x < this.box[0] || z < this.box[1] || x > this.box[2] || z > this.box[3])) { while (this.box) { this.wholeGo(); this.job.shift()?.(); await new Promise(r => setTimeout(r, 4)); } } // 粗い所へ渡る時だけ、全体の本物を待つ
     if (!this.cw) { this.cw = 1; this._early(); }
     const T0 = performance.now(), pf = this.prof = {}, mark = k => pf[k] = performance.now() - T0 | 0; // 待ち時間の内訳：W.prof
-    while (this.tiles.tick(x, z, 0, 0, 12)) await new Promise(r => setTimeout(r)); mark('当たり'); this._sup = 0; const [want, ground] = this._stage0(x, z, more); // 始めるのに要る物だけを待つ。残りは、始めた後に近い順・大きく見える順で届く
+    while (this.tiles.tick(x, z, 0, 0, 12)) await new Promise(r => setTimeout(r)); mark('当たり'); this._sup = 0; const [want, ground] = this._stage0(x, z, more); layerFar(this._farOf(this._rank({ x, z }, 420)), this._ground({ x, z })); // 始めるのに要る物だけを待つ。残りは、始めた後に近い順・大きく見える順で届く
     { const K = new Set(ground); for (const k of want) { const P = this.pools[k]; for (const c of this.texOf(P.key ?? P.kind)) K.add(c); } texDrop(K); netHold(1, [...want.map(k => `/world/k/${this.pools[k].key ?? this.pools[k].kind}.bin`), ...[...K].flatMap(k => ['c', 'n'].flatMap(e => [`/tex/h/${k}_${e}.webp`, `/tex/${k}_${e}.webp`]))]); } let g = ground.length; for (const k of ground) layerNeed(k, 0).catch(() => { }).finally(() => g--);
-    const t0 = performance.now(); layerFar(new Map()); while (performance.now() - t0 < 25000) { const all = this._start(want, 40, 0); if (all && !g && !want.some(k => this.pools[k].ok === 1)) break; while (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } texPump(1e9); await new Promise(r => setTimeout(r, 8)); }
-    mark('部品と質感'); pf.種類 = want.length; if (pf.部品と質感 > 20000) { pf.残り = want.filter(k => this.pools[k].ok === 1).map(k => this.pools[k].kind).concat(g ? ['地面 ' + g] : []).slice(0, 12).join(); console.warn('渡る時の待ちが打ち切りまで掛かった', pf.残り); } await this.cells.settle({ x, z }); await this.flora.settle({ x, z }).catch(e => console.error('草木', e.message)); await this.ones.settle({ x, z }); for (const t1 = performance.now(); this.rocks.tick({ x, z }, 1) && performance.now() - t1 < 6000;) await new Promise(r => setTimeout(r, 8)); mark('小物の束'); await this.gi; mark('焼いた光'); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0); this.fogOn = 0; this.mid.x = 1e9; this.mid.phase = -1; this.mid.now = 1; this._warm(x, z); mark('初めての描画'); this.rest ??= 1; /* 遠景と残りの土台の質感は、題名に着いてから（update が最初に呼ばれた時）読む */ }
+    const t0 = performance.now(); while (performance.now() - t0 < 25000) { const all = this._start(want, 40, 0); if (all && !g && !want.some(k => this.pools[k].ok === 1)) break; while (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } texPump(1e9); await new Promise(r => setTimeout(r, 8)); }
+    mark('部品と質感'); pf.種類 = want.length; if (pf.部品と質感 > 20000) { pf.残り = want.filter(k => this.pools[k].ok === 1).map(k => this.pools[k].kind).concat(g ? ['地面 ' + g] : []).slice(0, 12).join(); console.warn('渡る時の待ちが打ち切りまで掛かった', pf.残り); } await this.cells.settle({ x, z }); await this.flora.settle({ x, z }).catch(e => console.error('草木', e.message)); await this.ones.settle({ x, z }); for (const t1 = performance.now(); this.rocks.tick({ x, z }, 1) && performance.now() - t1 < 6000;) await new Promise(r => setTimeout(r, 8)); mark('小物の束'); await this.gi; mark('焼いた光'); if (!this.rest) texEarly(); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0); this.fogOn = 0; this.mid.x = 1e9; this.mid.phase = -1; this.mid.now = 1; this._warm(x, z); mark('初めての描画'); this.rest ??= 1; /* 遠景と残りの土台の質感は、題名に着いてから（update が最初に呼ばれた時）読む */ }
   // シェーダの用意は、部品と絵を取り寄せている間に裏で始めておく（できる端末では別の糸で進む）。形は仮の箱でよい：式は、形の中身でなく属性の種類で決まる
   _early() {
     const r = this.R.r, g = new THREE.BoxGeometry(1, 1, 1), I = m => new THREE.InstancedMesh(g, m, 1), M = m => new THREE.Mesh(g, m); this.kitM ??= kitMat(); this.kitH ??= kitMat({ hero: 1 }); const L = [I(this.kitM), I(this.kitH), M(this.cells.mat), M(this.cells.hero)]; r.setRenderTarget(this.R.rt); for (const m of L) m.receiveShadow = true;
@@ -360,7 +365,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
     const T_ = (n, f) => this.R._try ? this.R._try(n, f) : f(); /* 一つの誤りで、歩きや画まで止めない */ T_('部品の取り寄せ', () => this._supply(p)); T_('束', () => { this.cells.tick(p, t); this.ones.tick(p, t); this.mids.tick(p, t); }); T_('岩の当たり', () => this.rocks.tick(p)); T_('質感の送り', () => { texPump(); texLater(); matTable(this.idx.materials); }); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0);
     T_('静止物の影', () => this._midDraw(p));
     { const w = G.uAir.value; w.x -= dt * .032; w.y -= dt * .020; } // 雲の影と靄は、草と同じ風で流れる（秒速およそ13m）
-    if (this.rest === 1) this.rest = 1.5; /* 一度目は題名の前 */ else if (this.rest === 1.5) { this.rest = 2; lineUp('主人公の本物の絵', () => this.before?.()); lineUp('遠景', () => this.farGo()); lineUp('全体の本物の高さ', () => this.wholeGo?.()); for (const [n, f] of this.later ?? []) lineUp(n, f); lineUp('本物の質感', texGo); lineUp('焼いた光の残り', () => this.giRest?.()); lineUp('土台の質感', baseReady); lineUp('端末に残す', () => this.keep?.()); } /* 題名の後に読む物は、完全に一列。一つ済み、絵の列が空になり、裏方を閉じて、1秒空けてから次（重ねると、速い端末ほど山が高くなる）。later は game.js が入れる（兵・馬） */
+    if (this.rest === 1) this.rest = 1.5; /* 一度目は題名の前 */ else if (this.rest === 1.5) { this.rest = 2; lineNow(() => this.before?.()); lineUp('遠景', () => this.farGo()); lineUp('全体の本物の高さ', () => this.wholeGo?.()); for (const [n, f] of this.later ?? []) lineUp(n, f); lineUp('本物の質感', texGo); lineUp('焼いた光の残り', () => this.giRest?.()); lineUp('土台の質感', baseReady); lineUp('端末に残す', () => this.keep?.()); } /* 題名の後に読む物は、完全に一列。一つ済み、絵の列が空になり、裏方を閉じて、1秒空けてから次（重ねると、速い端末ほど山が高くなる）。later は game.js が入れる（兵・馬） */
     this.life.tick(p, dt, t); this.litter.tick(p, this.tide, ry); this.flora.tick(p, dt, t); const rg = this.region(c.x, c.z), L = G.uLow.value, s = 1 - Math.exp(-dt * .7), first = !this.fogOn; this.fogOn = 1; const base = this.inRift(c.x, c.z) ? Math.max(ry, -46) : this.tide, fd = LOWFOG[rg] * (this.fogK ?? 1); L.x += (base - L.x) * (first ? 1 : s); L.y = .16; L.z += (fd - L.z) * (first ? 1 : s); this.mu.pc.value.copy(c); this.mu.wy.value = base; this.mu.am.value = Math.min(1.2, fd * 260);
     const mk = this.mk = glide(this.mk, 11);
     for (const M of this.mech) { const D2 = Math.hypot(M.x - c.x, M.z - c.z); M.o.visible = D2 < 420; if (M.need && D2 < 560) M.need(); if (M.d.type !== 'floatship') {
