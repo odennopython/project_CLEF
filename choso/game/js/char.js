@@ -1,5 +1,5 @@
 // 人物：骨・姿勢・逆運動学・布。姿勢は「手と足と刃の位置」で書き、関節は計算で求める
-import { THREE, SUN, loadTex } from './engine.js';
+import { THREE, SUN, loadTex, texFull } from './engine.js';
 import { hitSkin } from './kizu.js';
 export const BAYER = 'const int BM[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float bayer(vec2 p){ ivec2 q=ivec2(p)&3; return (float(BM[q.y*4+q.x])+.5)/16.; }';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, v = () => new V3(), q = () => new Q();
@@ -35,15 +35,17 @@ export const LIT = `{ vec3 vd=normalize(vViewPosition); float g1=1.-clamp(dot(no
 export const GLO = `#include <lights_physical_fragment>
   { vec3 a=dFdx(normal),b=dFdy(normal); float r=max(roughnessFactor,.08),a2=r*r; material.roughness=min(1.,sqrt(sqrt(a2*a2+min(.5*(dot(a,a)+dot(b,b)),.16)))); }`;
 const got = {}; // 同じ体を二度読まない
-export const loadChar = n => got[n] ??= readChar(n).catch(e => { delete got[n]; throw e; });
-async function readChar(n) {
+// half：始める前は半分の大きさの絵（chars/h/、tools/half_tex.py）で出し、題名の後に charFull で本物へ替える
+export const loadChar = (n, half) => got[n] ??= readChar(n, half).catch(e => { delete got[n]; throw e; });
+async function readChar(n, half) {
   await loadDet(); const [j, b] = await Promise.all([fetch(`assets/chars/${n}.json`).then(r => r.json()), fetch(`assets/chars/${n}.bin`).then(r => r.arrayBuffer())]); const N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const at = (T, k, s, nm) => { const a = new THREE.BufferAttribute(new T(b, o, N * s), s, nm); o += N * s * T.BYTES_PER_ELEMENT; g.setAttribute(k, a); };
   if (j.fmt === 2) { // 詰めた形式：位置と uv は16ビット、法線の4つ目は共用の細かい目の番号
     const q = new Uint16Array(b, 0, N * 4), p = new Float32Array(N * 3); o = N * 8; for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) p[i * 3 + c] = j.lo[c] + q[i * 4 + c] / 65535 * j.sz[c]; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); at(Uint16Array, 'uv', 2, true); at(Int8Array, 'normal', 4, true); g.setAttribute('aDet', g.attributes.normal); 
   } else { at(Float32Array, 'position', 3); at(Float32Array, 'uv', 2); at(Int8Array, 'normal', 4, true); }
   at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(new (j.fmt === 2 ? Uint16Array : Uint32Array)(b, o, j.index), 1));
-  const L = (k, t) => loadTex(`assets/chars/${j.tex ?? n}_${k}.webp`, t); const [c, r, nn] = await Promise.all([L('color', 'c'), L('orm', 'l'), L('normal', 'n')]); assets[n] = { j, g, c, r, nn };
+  const L = (k, t) => { const f = () => loadTex(`assets/chars/${j.tex ?? n}_${k}.webp`, t); return half ? loadTex(`assets/chars/h/${j.tex ?? n}_${k}.webp`, t).catch(f) : f(); }; const [c, r, nn] = await Promise.all([L('color', 'c'), L('orm', 'l'), L('normal', 'n')]); assets[n] = { j, g, c, r, nn };
 }
+export const charFull = n => { const A = assets[n], T = A.j.tex ?? n; return ['color', 'orm', 'normal'].reduce((p, k, i) => p.then(() => texFull([A.c, A.r, A.nn][i], `assets/chars/${T}_${k}.webp`)), Promise.resolve()); };
 export class Body {
   constructor(name, scene, R, scale = 1, tint = 1) {
     this.name = name; const A = assets[name], J = this.J = Object.fromEntries(Object.entries(A.j.joints).map(([k, a]) => [k, new V3(...a)])); this.scale = scale; this.R = R;

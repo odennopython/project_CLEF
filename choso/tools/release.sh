@@ -9,6 +9,9 @@ for f in $(python3 -c "import json;print(' '.join(json.load(open('$O/assets/arse
 (cd "$O" && find assets -name "*.webp" -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-16) > "$O/assets/tex.ver"   # 端末に残した圧縮済みの絵が、まだ使えるかを見分ける札
 touch "$O/.nojekyll"
 sed -i '0,/<html/s/<html/<html data-trial/' "$O/index.html"; grep -q 'data-trial' "$O/index.html" || { echo "体験版の印を付けられない" >&2; exit 1; }
+# 始まりの一包み（assets/start.json の一覧どおりに、いまの中身で詰める）と、js の束ね。files.json より先（中身が変わるため）、tex.ver と data-trial より後
+if [ -f "$O/assets/start.json" ]; then node tools/pack_start.mjs "$O" || { echo "包みを作れない" >&2; exit 1; }; fi
+node tools/bundle.mjs "$O" || { echo "js を束ねられない" >&2; exit 1; }
 # 端末に残す仕組み（game/sw.js）の表：道 → 中身の sha1 の頭16桁。最後に作る（この後で中身を変えない）
 python3 -c "
 import hashlib,json,os,sys

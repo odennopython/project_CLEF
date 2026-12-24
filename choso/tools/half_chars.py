@@ -11,8 +11,10 @@ G = sys.argv[1] + '/assets/'; O = (sys.argv[2] if len(sys.argv) > 2 else sys.arg
 Q = {'color': 82, 'orm': 82, 'normal': 86}
 def one(a):
     f, o, w, h, q = a; im = Image.open(f)
-    if im.size == (w, h): shutil.copyfile(f, o)
-    else: im.resize((w, h), Image.BOX).save(o, 'WEBP', quality=q, method=6, exact=True)
+    t = o + '.t' # 別名へ書いて入れ替える（実体を共有した写しを巻き込まない）
+    if im.size == (w, h): shutil.copyfile(f, t)
+    else: im.resize((w, h), Image.BOX).save(t, 'WEBP', quality=q, method=6, exact=True)
+    os.replace(t, o)
     return os.path.getsize(o)
 def main():
     L = []; n = 0

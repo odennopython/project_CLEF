@@ -7,6 +7,9 @@ const load = () => going ??= fetch(base + 'files.json', { cache: 'no-store' }).t
 const tidy = async () => { const c = await caches.open(BOX), ok = new Set(Object.entries(list ?? {}).map(([p, h]) => key(p, h))); if (ok.size < 50) return; for (const r of await c.keys()) if (r.url.includes('/__f/') && !ok.has(decodeURI(r.url)) && !ok.has(r.url)) await c.delete(r); };
 // 残せなくても（容量の上限など）、遊びは止めない
 const keep = async (p, h, r) => { const b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-1', b)) === h) { try { await (await caches.open(BOX)).put(key(p, h), new Response(b, { headers: { 'content-type': r.headers.get('content-type') ?? '', 'content-length': b.byteLength } })); } catch { } return [b, 1]; } return [b, 0]; };
+// 一包み（tools/pack_start.mjs。形は net.js の NET.open と同じ）は、ほどいて一つずつ残す：二回目からは包みを開かず、ばらの物を棚から読む。変わった物だけ取り寄せる決まりもそのまま効く
+const TYPE = { json: 'application/json', webp: 'image/webp', wasm: 'application/wasm' };
+const unpack = async (r, c) => { const b = new Uint8Array(await r.arrayBuffer()), n = new DataView(b.buffer).getUint32(4, true), o = 8 + n; for (const [q, a, l, z] of JSON.parse(new TextDecoder().decode(b.subarray(8, o)))) { const h = list[q]; if (!h || await c.match(key(q, h))) continue; const d = b.slice(o + a, o + a + l); await keep(q, h, new Response(z ? new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')) : d, { headers: { 'content-type': TYPE[q.split('.').pop()] ?? 'application/octet-stream' } })); } };
 async function serve(e, p) {
   if (!list) await load(); const h = list[p]; if (!h) return fetch(e.request);
   const c = await caches.open(BOX), hit = await c.match(key(p, h)); if (hit) return hit;
@@ -23,4 +26,4 @@ self.addEventListener('fetch', e => {
   p = p.split('?')[0]; if (p === 'files.json' || p === 'sw.js') return; e.respondWith(serve(e, p).catch(() => fetch(q)));
 });
 // 初めての回は、登録より先に読み終えた物がある。遊び始めた後で、それも残しておく（ブラウザの写しから取るので、ふつう通信しない）
-self.addEventListener('message', e => { if (e.data?.keep) e.waitUntil((async () => { if (!list) await load(); const c = await caches.open(BOX); for (const u of e.data.keep) { const p = u.split(/[?#]/)[0].slice(base.length), h = list[p]; if (!h || await c.match(key(p, h))) continue; try { const r = await fetch(u, { cache: 'force-cache' }); if (r.status === 200) await keep(p, h, r); } catch { } } })()); });
+self.addEventListener('message', e => { if (e.data?.keep) e.waitUntil((async () => { if (!list) await load(); const c = await caches.open(BOX); for (const u of e.data.keep) { const p = u.split(/[?#]/)[0].slice(base.length), h = list[p]; if (!h || await c.match(key(p, h))) continue; try { const r = await fetch(u, { cache: 'force-cache' }); if (r.status === 200) await (p.endsWith('.pack') ? unpack(r, c) : keep(p, h, r)); } catch { } } })()); });

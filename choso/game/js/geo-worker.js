@@ -9,13 +9,13 @@ async function unpack({ id, url, m, ids, thin, small, rock, keep, got }) {
   const g0 = await got; if (g0.err) throw g0.err; const b = g0.b, v = m.v, n = m.i, P = new Float32Array(v * 3), N = new Int8Array(v * 4), U = m.uv ? new Uint16Array(v * 2) : null, I = new Uint16Array(n), M = new Uint8Array(v); let o = 0;
   const w16 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) { const z = b[o + i] | b[o + c + i] << 8; a = a + ((z >>> 1) ^ -(z & 1)) & 65535; put(i, a); } o += c * 2; }, K = m.sc / 65535;
   for (let k = 0; k < 3; k++) { const l = m.lo[k]; w16(v, (i, a) => P[i * 3 + k] = l + a * K); } for (let k = 0; k < 4; k++) { let a = 0; for (let i = 0; i < v; i++) N[i * 4 + k] = a = a + b[o + i] << 24 >> 24; o += v; } if (U) for (let k = 0; k < 2; k++) w16(v, (i, a) => U[i * 2 + k] = a); w16(n, (i, a) => I[i] = a);
-  let q = 0; const g = m.g.map(([, c], j) => { for (let i = q; i < q + c; i++) M[I[i]] = ids[j]; const s = [q, c]; q += c; return s; }); const L = await lod({ P, N, U, M, I, thin, small, rock, big: small || n >= 900, gs: m.g.map(([a], j) => [...g[j], WIDE.test(a)]) }); if (keep) { const [S0] = await lod({ P, N, U: null, M, I, thin, small: null, rock, big: 1 }); SOLID.set(keep, { P: P.slice(), I: (S0 ?? I).slice() }); } /* 当たりの形は、質感を数えない減らし方のまま。見た目の減らし方を変えても、登れる所を動かさない */ postMessage({ id, P, N, U, M, I, g, out: L }, [P.buffer, N.buffer, U?.buffer, M.buffer, I.buffer, ...L.map(x => x.buffer)].filter(Boolean));
+  let q = 0; const g = m.g.map(([, c], j) => { for (let i = q; i < q + c; i++) M[I[i]] = ids[j]; const s = [q, c]; q += c; return s; }); /* 先に作ってある粗い段（tools/pack_lod.mjs）。無ければここで作る */ const idx = c => { const J = new Uint16Array(c); w16(c, (i, a) => J[i] = a); return J; }, pre = m.l && b.length > o ? m.l.map(idx) : null, L = await lod({ P, N, U, M, I, thin, small, rock, big: small || n >= 900, gs: m.g.map(([a], j) => [...g[j], WIDE.test(a)]), pre }); if (keep && pre && m.r) SOLID.set(keep, { P: P.slice(), I: idx(m.r) }); else if (keep) { const [S0] = await lod({ P, N, U: null, M, I, thin, small: null, rock, big: 1 }); SOLID.set(keep, { P: P.slice(), I: (S0 ?? I).slice() }); } /* 当たりの形は、質感を数えない減らし方のまま。見た目の減らし方を変えても、登れる所を動かさない */ postMessage({ id, P, N, U, M, I, g, out: L }, [P.buffer, N.buffer, U?.buffer, M.buffer, I.buffer, ...L.map(x => x.buffer)].filter(Boolean));
 }
 const REG = new Map(), map = new Int32Array(65536), stamp = new Uint32Array(65536); let mark = 0;
 // 材質ごとに分けて減らす。質感の位置（U）も誤差に数える（0.05＝約10cm のずれが、形の許す誤差と同じ重さ。遠い段ほど緩める）。質感の継ぎ目をまたいで減らすのは、一枚の広い面だけ：切石や板は面ごとに目の向きが違い、またぐと目が流れる（部品班の build/kit_slim.mjs と同じ決まり）
 const WIDE = /^(v_rubble|v_plaster|rock|peat)/;
-async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs }) {
-  await S.ready; if (big === false) return []; const na = U ? 5 : 3, A = new Float32Array(P.length / 3 * na), out = []; for (let i = 0, n = P.length / 3; i < n; i++) { for (let c = 0; c < 3; c++) A[i * na + c] = N[i * 4 + c] / 127; if (U) { A[i * 5 + 3] = U[i * 2] / 8191.875; A[i * 5 + 4] = U[i * 2 + 1] / 8191.875; } } gs ??= [[0, I.length, !U]]; const J = gs.map(([o, c]) => Uint32Array.from(I.subarray(o, o + c)));
+async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre }) {
+  if (big === false) return []; if (pre) { let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); return reg({ id, P, N, U, M, small, big, thin, R, out: pre }); } await S.ready; const na = U ? 5 : 3, A = new Float32Array(P.length / 3 * na), out = []; for (let i = 0, n = P.length / 3; i < n; i++) { for (let c = 0; c < 3; c++) A[i * na + c] = N[i * 4 + c] / 127; if (U) { A[i * 5 + 3] = U[i * 2] / 8191.875; A[i * 5 + 4] = U[i * 2 + 1] / 8191.875; } } gs ??= [[0, I.length, !U]]; const J = gs.map(([o, c]) => Uint32Array.from(I.subarray(o, o + c)));
   let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); const E = err ?? (small ? [Math.min(.012, R * .008), Math.min(.04, R * .024), Math.min(.15, R * .07)] : (q => [Math.min(.035, R * .016) * q, Math.min(.1, R * .026) * q, Math.min(.3, R * .05) * q])(rock ? 2.2 : 1)), T = thin ? small ? [600, 200, 60] : [3000, 1100, 420] : [0, 0, 0]; let last = J;
   if (I.length > 300) for (let k = 0; k < 3; k++) {
     const e = E[k], u8 = U ? e * [20, 5, 1][k] : 0, w = U ? [e * .5, e * .5, e * .5, u8, u8] : [e * .5, e * .5, e * .5], R = [];
@@ -23,6 +23,10 @@ async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs }) {
     if (R.reduce((a, q) => a + q.length, 0) < 36) R.splice(0, R.length, ...last); last = R; const o = new Uint16Array(R.reduce((a, q) => a + q.length, 0)); let v = 0; for (const q of R) { o.set(q, v); v += q.length; } out.push(o);
   }
   else out.push(I.slice(), I.slice(), I.slice());
+  return reg({ id, P, N, U, M, small, big, thin, R, out });
+}
+// 粗い段を覚えて（小物は束に使う）返す
+function reg({ id, P, N, U, M, small, big, thin, R, out }) {
   if (small) REG.set(small, big === undefined ? { P, N, U, M, L: out.map(o => o.slice()), R, thin } : { P: P.slice(), N: N.slice(), U: U?.slice(), M: M.slice(), L: out.map(o => o.slice()), R, thin }); if (big !== undefined) return out; postMessage({ id, out }, out.map(o => o.buffer));
 }
 // 接地：物の根もとに、土の寄せ・草・欠片を付ける。gr＝0.5m ごとの地面の高さ、mt＝土・草・欠片の材質の番号（場所の地方と地面の性質で変わる）
@@ -70,9 +74,9 @@ async function far({ id, hl, x, z }) {
   let [J] = S.simplifyWithAttributes(I, F, 3, A, 3, [2, 2, 2], null, (m * .16 / 3 | 0) * 3, 2, ['ErrorAbsolute', 'Prune', 'Permissive']); const T = new Map(), o = J.length < 196608 ? new Uint32Array(J.length) : new Uint32Array(J.length); for (let i = 0; i < J.length; i++) { let q = T.get(J[i]); if (q === undefined) T.set(J[i], q = T.size); o[i] = q; } const P = new Uint16Array(T.size * 4), D = new Uint8Array(T.size * 4); for (const [a, b] of T) { P[b * 4] = Math.min(65535, F[a * 3] / 1280 * 65535); P[b * 4 + 1] = F[a * 3 + 1] / 640 * 65535; P[b * 4 + 2] = Math.min(65535, F[a * 3 + 2] / 1280 * 65535); D.set(C.subarray(a * 4, a * 4 + 4), b * 4); } const O = T.size < 65536 ? new Uint16Array(o) : o; postMessage({ id, P, C: D, I: O }, [P.buffer, D.buffer, O.buffer]); for (const q of [F, A, C, I, J, ...hl.flatMap(h => [h.p, h.c, h.i])]) if (q.byteLength === q.buffer.byteLength) q.buffer.transfer?.(0); /* ごみ集めを待たずに手放す */
 }
 // 部品の取り寄せは、順番を待たずに始めておく（一つずつ取ると、通信の往復の分だけ列が延びる）
-const grab = async (url, pri) => { try { const r = await fetch(url, { pri }); if (!r.ok) throw Error(url); return { b: new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) }; } catch (err) { return { err }; } };
+const grab = async (url, pri, by) => { try { const r = by ? new Response(by) : await fetch(url, { pri }); /* by：画面側が一包みから渡した中身 */ if (!r.ok) throw Error(url); return { b: new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) }; } catch (err) { return { err }; } };
 // 急ぐ順に一つずつ。幕の向こうで待つ部品（pri 0）が先で、人や獣の粗い形（err）は後。前は届いた順で、獣の多い所から渡ると、その粗い形を全部作り終えるまで部品が待たされた
 const Q = []; let on = 0; const rank = d => d.feet ? -1 : d.hl ? 4 : d.err ? d.pri ?? 3 : d.url ? d.pri ?? 1 : 1, put = d => { Q.push(d); if (!on) { on = 1; go(); } };
-onmessage = ({ data: d }) => { if (d.url && !d.hl && !d.got) { d.got = grab(d.url, d.pri); d.got.then(() => put(d)); return; } put(d); };
+onmessage = ({ data: d }) => { if (d.url && !d.hl && !d.got) { d.got = grab(d.url, d.pri, d.by); d.got.then(() => put(d)); return; } put(d); };
 const go = async () => { while (Q.length) { let b = 0; for (let i = 1; i < Q.length; i++) if (rank(Q[i]) < rank(Q[b])) b = i; await run(Q.splice(b, 1)[0]); await new Promise(r => setTimeout(r)); /* 次を選ぶ前に、届いた頼みを受け取る */ } on = 0; };
 const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };

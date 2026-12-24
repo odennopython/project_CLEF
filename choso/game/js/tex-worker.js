@@ -21,7 +21,7 @@ function levels(fill, w, h, kind, a, b, comp, lin) {
 }
 let line = Promise.resolve();
 onmessage = ({ data: d }) => { d.P = new Map(); const has = d.fresh ? Promise.resolve(false) : (async () => { try { const c = await caches.open('choso-tex-' + VER); for (const j of d.jobs) { const t = await own(j.src) || await stamp; if (!t || (await c.match(keyOf(j, d.comp, d.size)))?.headers.get('x-tag') !== t) return false; } return true; } catch { return false; } })(); // 保存した結果が全部あれば、絵は読まない
-  for (const u of new Set(d.jobs.map(j => j.src[0]))) d.P.set(u, has.then(h => h ? null : fetch(u, { pri: d.pri }).then(async r => { if (!r.ok) throw Error(u + ' ' + r.status); return { b: await r.blob() }; })).catch(err => ({ err })));
+  for (const u of new Set(d.jobs.map(j => j.src[0]))) d.P.set(u, has.then(h => h ? null : (b => b ? Promise.resolve(new Response(b)) : fetch(u, { pri: d.pri }))(d.by?.find(q => q[0] === u)?.[1]).then(async r => { if (!r.ok) throw Error(u + ' ' + r.status); return { b: await r.blob() }; })).catch(err => ({ err })));
   Promise.all(d.P.values()).then(() => { line = line.then(() => work(d)); }); }; // 絵が届いた物から並べる（止められている裏の絵が、急ぎの絵の前をふさがないように）
 const keyOf = (j, comp, size) => new URL(`/__tex/${VER}/${comp ? 1 : 0}/${j.kind}/${j.a ?? 0}${j.b ?? 0}${j.gray ?? ''}${j.lin ? 'l' : ''}/${size || 0}/${encodeURIComponent(j.src.join('|'))}`, location.href).href;
 async function work({ id, jobs, comp, size, P }) {

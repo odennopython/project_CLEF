@@ -10,6 +10,8 @@ export class Life {
     for (const s of W.sites) for (const d of s.life ?? []) { const x = s.x + (d.x ?? 0), z = s.z + (d.z ?? 0), gy = d.gy ? s.y + d.gy : W.raw(x, z); this.src.push({ d, k: d.k, x, z, s, g: gy, y: d.y === undefined ? null : gy + d.y, ...(d.k === 'line' ? { mx: s.x + (d.x + d.x2) / 2, mz: s.z + (d.z + d.z2) / 2, R: 175 } : {}) }); }
     this.on = new Set(); this._puffs(); this._cloth(); this._flow(); this._falls(); this._beasts();
   }
+  // 粗い高さで決めた足もとを、本物の高さで決め直す（world.js の _whole）
+  renew() { for (const o of this.src) { const d = o.d; if (d.gy) continue; o.g = this.W.raw(o.x, o.z); if (d.y !== undefined) o.y = o.g + d.y; } }
   _puffs() {
     const cap = this.pc = 1400, b = new THREE.PlaneGeometry(1, 1), g = this.pg = new THREE.InstancedBufferGeometry(); g.setIndex(b.index); g.setAttribute('position', b.attributes.position); this.pa = inst(cap, [['A', 4], ['B', 4], ['C', 4]]); for (const n in this.pa) g.setAttribute(n, this.pa[n]); g.instanceCount = 0;
     const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, /* 炎・雫・水の輪は、板が裏を向く式なので */ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { t: this.W.R.time, fogDensity: { value: this.W.scene.fog.density }, uLow: G.uLow, uAir: G.uAir }, vertexShader: `attribute vec4 A,B,C; uniform float t; varying vec2 v; varying vec4 q; varying vec3 w; varying float ty;
