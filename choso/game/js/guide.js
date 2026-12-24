@@ -6,7 +6,7 @@ const V3 = THREE.Vector3;
 export const GOALS = [['shio_lighthouse', 'boss_salt', '白塩の原', '倒れ灯台の主'], ['ashi_miya', 'boss_ashi_orusu', '葦の沈み森', '聴き女 オルス'], ['oto_naien', 'boss_oto_mizukagami', '段々の王都', '水鏡の縁を守る二人'], ['kuro_tatara', 'boss_kuro_kagura', '黒砂の炉浜', '炉の乳母 カグラ'], ['sake_tei', 'boss_sake_uro', '大裂け目', '底荷の番 ウロ'], ['shimo_fleet', 'boss_shimo_shigure', '霜鳴きの嶺', '帰らぬ船長 シグレ']];
 export class Guide {
   constructor(W, scene, time, S) {
-    this.W = W; this.S = S; this.t = time; this.goals = GOALS.map(([id, bid, reg, name]) => { const s = W.sites.find(s => s.id === id); return s && { id, bid, reg, name, x: s.x, z: s.z, y: W.raw(s.x, s.z) }; }).filter(Boolean); this.k = 0; this.idle = 0; this._pillars(scene); this._stream(scene); this._up(scene);
+    this.W = W; this.S = S; this.t = time; this.goals = GOALS.map(([id, bid, reg, name]) => { const s = W.sites.find(s => s.id === id); const f = s?.foes?.find(f => f.k === bid), x = s && s.x + (f?.x ?? 0), z = s && s.z + (f?.z ?? 0); return s && { id, bid, reg, name, x, z, y: W.raw(x, z) }; /* 拠点の真ん中でなく、主の居る所 */ }).filter(Boolean); this.k = 0; this.idle = 0; this._pillars(scene); this._stream(scene); this._up(scene);
   }
   done(g) { return this.S.slain.includes(g.bid); }
   left() { return this.goals.filter(g => !this.done(g)); }
