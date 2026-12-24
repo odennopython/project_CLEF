@@ -22,9 +22,11 @@
    "name": "鐘のもと",
    "region": null,
    "use": "休む",
-   "sec": 96,
-   "layers": [],
-   "state": "planned",
+   "sec": 96.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   },
   {
@@ -53,12 +55,14 @@
   },
   {
    "id": "shima_field",
-   "name": "漂着の島",
+   "name": "漂着の島・返らない歌",
    "region": "shima",
    "use": "探索",
-   "sec": 172,
-   "layers": [],
-   "state": "planned",
+   "sec": 56.4648,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   },
   {
@@ -1273,6 +1277,174 @@
    "sec": 180,
    "layers": [],
    "state": "planned",
+   "ready": false
+  },
+  {
+   "id": "nushi_shima_p1",
+   "name": "漂着の島の代わりの主",
+   "region": "shima",
+   "use": "代わりの主",
+   "sec": 60.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_shima_x",
+   "name": "漂着の島の代わりの主・三割",
+   "region": "shima",
+   "use": "重ねる層",
+   "sec": 7.5,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_shio_p1",
+   "name": "白塩の代わりの主",
+   "region": "shio",
+   "use": "代わりの主",
+   "sec": 65.0847,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_shio_x",
+   "name": "白塩の代わりの主・三割",
+   "region": "shio",
+   "use": "重ねる層",
+   "sec": 8.1356,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_ashi_p1",
+   "name": "葦の代わりの主",
+   "region": "ashi",
+   "use": "代わりの主",
+   "sec": 64.2857,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_ashi_x",
+   "name": "葦の代わりの主・三割",
+   "region": "ashi",
+   "use": "重ねる層",
+   "sec": 5.3571,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_oto_p1",
+   "name": "王都の代わりの主",
+   "region": "oto",
+   "use": "代わりの主",
+   "sec": 65.4545,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_oto_x",
+   "name": "王都の代わりの主・三割",
+   "region": "oto",
+   "use": "重ねる層",
+   "sec": 5.4545,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_kuro_p1",
+   "name": "黒砂の代わりの主",
+   "region": "kuro",
+   "use": "代わりの主",
+   "sec": 60.9524,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_kuro_x",
+   "name": "黒砂の代わりの主・三割",
+   "region": "kuro",
+   "use": "重ねる層",
+   "sec": 7.619,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_sake_p1",
+   "name": "大裂け目の代わりの主",
+   "region": "sake",
+   "use": "代わりの主",
+   "sec": 60.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_sake_x",
+   "name": "大裂け目の代わりの主・三割",
+   "region": "sake",
+   "use": "重ねる層",
+   "sec": 6.6667,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_shimo_p1",
+   "name": "霜の代わりの主",
+   "region": "shimo",
+   "use": "代わりの主",
+   "sec": 60.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "nushi_shimo_x",
+   "name": "霜の代わりの主・三割",
+   "region": "shimo",
+   "use": "重ねる層",
+   "sec": 6.6667,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   }
  ]

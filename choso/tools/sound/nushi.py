@@ -181,7 +181,7 @@ def _w(f, tg): P, t = f(); return P, t['a']
 MU = dict(boss_oldrek_p2=oldrek_p2, boss_oldrek_x=oldrek_x, boss_oldrek_end=oldrek_end, mura_chichi_p1=chichi_p1, mura_chichi_p2=chichi_p2, mura_chichi_x=chichi_x, mura_chichi_end=chichi_end, mura_haha_p1=haha_p1, mura_haha_p2=haha_p2, mura_haha_x=haha_x, mura_haha_end=haha_end,
     death=lambda: _w(TK.death, 0), victory=lambda: _w(TK.victory, 0))
 if __name__ == '__main__':
-    from look import stat; from nushi_roku import MU6; from nushi_tochi import MU7; MU.update(MU6); MU.update(MU7); MU['kiki_oldrek_koe'] = lambda: oldrek_p2(voice=True)
+    from look import stat; from nushi_roku import MU6; from nushi_tochi import MU7; MU.update(MU6); MU.update(MU7); from shima_uta import MU8; MU.update(MU8); MU['kiki_oldrek_koe'] = lambda: oldrek_p2(voice=True)
     ex = f'{W}/tuika.txt'; add = open(ex).read().split() if os.path.exists(ex) else []; os.remove(ex) if add else 0  # 順番を待つ間に足した物
     for i in add + sys.argv[1:]:
         t0 = time.time(); P, tg = MU[i](); bus = {k: round(20 * np.log10(np.sqrt((x ** 2).mean()) * P.m['a'].gain.get(k, 1) + 1e-9)) for k, x in P.m['a'].bus.items()}; x = P.out(dict(a=tg))['a']; np.save(f'{W}/mus/{i}.npy', x.astype(np.float16)); json.dump(dict(sec=P.m['a'].N / SR if P.loop else len(x) / SR, loop=P.loop, spb=P.spb, beats=P.beats), open(f'{W}/mus/{i}.json', 'w')); print(i, stat(x, P.loop), bus, f'{time.time() - t0:.0f}秒', flush=True)
