@@ -4,6 +4,7 @@
 //  その間 step / swing / growl は二重に鳴らない。設計は docs/16-sound.md、出来事の表は design/sound.json
 import { tell, tell2, swingOf } from './koe.js';
 import { Hibiki } from './hibiki.js';
+import { Uta } from './uta.js';
 import { hap as hap_ } from './haptics.js';
 const hap = (n, k) => Audio.haptics && hap_(n, k); // game.js 側で触覚を鳴らすなら Audio.haptics = false
 const BASE = new URL('../assets/audio/', import.meta.url).href, FR = 1152, SR = 48000, V = 343;
@@ -81,7 +82,7 @@ const JOB = {
   nail: { heart: 1, ref: 9, max: 150, occ: 2, air: 120, pri: 5, w: 1.3, hit: [['work/nail', 1, 0]], miss: [['work/nail_miss', 1, 0]], pick: [['work/nail_pick', 1, 0]], near: [['work/plank_give', 1, 2, .07], ['breath/out_hard', .8, 3, .24, 3]] },
   saw: { ref: 5, max: 60, hit: [['work/saw', 1, 0]] }, count: { ref: 4, max: 45, hit: [['step/wood', 1.15, 2]] }, strip: { ref: 6, max: 70, hit: [['impact/wood_axe', .7, -9]], pull: [['world/creak', .75, -2]] }, dig: { ref: 5, max: 55, hit: [['work/dig', 1, 0]] }, chisel: { ref: 5, max: 70, hit: [['work/chisel', 1, 0]] },
   stone: { ref: 6, max: 70, hit: [['work/stone_set', 1, 0]] }, sweep: { ref: 3, max: 34, hit: [['work/sweep', 1, 0]] }, whet: { ref: 3, max: 36, hit: [['work/whet', 1, 0]] }, drag: { ref: 5, max: 60, hit: [['world/chain', .8, -3]] }, wash: { ref: 2.5, max: 26, hit: [['water/drip', .9, 0], ['water/bubble', 1.1, -6, .1]] }, carry: { ref: 4, max: 40, hit: [['work/bucket', 1, -4]] },
-  loom: { ref: 4, max: 60, occ: 2, hit: [['work/loom', 1, 0]] }, mallet: { ref: 6, max: 90, occ: 2, hit: [['work/mallet', 1, 0]] }, bellows: { ref: 3.5, max: 40, hit: [['work/bellows', 1, 0]] }, keys: { ref: 3.5, max: 42, occ: 2, hit: [['work/keys', 1, 0]] }, well: { ref: 4, max: 48, hit: [['work/pulley', 1, 0]], drop: [['work/bucket', 1, 0]] },
+  loom: { uta: 1, ref: 4, max: 60, occ: 2, hit: [['work/loom', 1, 0]] }, mallet: { uta: 1, ref: 6, max: 90, occ: 2, hit: [['work/mallet', 1, 0]], kara: [['uta/kara', 1, -3]] }, bellows: { ref: 3.5, max: 40, hit: [['work/bellows', 1, 0]] }, keys: { uta: 1, ref: 3.5, max: 42, occ: 2, hit: [['work/keys', 1, 0]] }, well: { ref: 4, max: 48, hit: [['work/pulley', 1, 0]], drop: [['work/bucket', 1, 0]] },
   bowl: { ref: 2.5, max: 26, occ: 2, hit: [['work/bowl', 1, 0]] }, tag: { ref: 2.5, max: 24, hit: [['work/tag', 1, 0]] }, thread: { ref: 2, max: 14, hit: [['work/thread', 1, 0]] }, cloth: { ref: 2.5, max: 22, hit: [['foley/cape', .8, 0]] }, boards: { ref: 3, max: 30, occ: 2, hit: [['work/boards', 1, 0]] }, fish: { ref: 2.5, max: 24, hit: [['work/fish', 1, 0]] } };
 const MABIKI = [[12, 12], [4, 9], [3, 6], [2, 5], [1, 4], [4, 8]];
 const DAMARU = { boss_ashi_orusu: 1 }; // 聴き女オルス：鳴った所を叩く、目の無い主。足もとの音で戦うので、曲を鳴らさない
@@ -120,7 +121,7 @@ export class Audio {
   has(n) { return !!(this.ok && this.I.clips[n]); }
   ari(n) { const d = this.ok && this.I.clips[n]; return !!(d && this.packs[d.p]?.u); } // 素材がもう届いているか
   /** 絵に音を付ける（hibiki.js）。FX と KZ を作った後に一度。起きている仕掛けの一覧を返す関数と、相手の中身を返す naka も渡す */
-  tsukeru(...a) { this.hibi = new Hibiki(this, ...a); }
+  tsukeru(...a) { this.hibi = new Hibiki(this, ...a); this.uta = new Uta(this); }
   /** 音を出す。n='組/名前'。o: p位置 v量 dB r速さ pri優先0..9 ref基準距離 late遅れの許し w送り self本人の音 delay */
   play(n, o = {}) {
     if (!this.has(n) || this.c.state !== 'running') return null; this.hibi?.kita(n, o); if (this.cur && (AIZU[n] || (n === 'impact/wood_hammer' || n === 'work/keys') && o.r < .7) && o.p) this.nuki(-8, n === 'work/pulley' ? 1.3 : .7); const d = this.I.clips[n], N = d.v.length; let i = Math.random() * N | 0; if (N > 1 && i === this.lastV[n]) i = (i + 1) % N; this.lastV[n] = i; const t = this.c.currentTime, e = this._get(n, i); if (o.self && n.startsWith('swing/')) this.swT = t; if (!e) return null; if (e.then) { e.then(x => { if (x && this.c.currentTime - t < (o.late ?? .10)) this._fire(n, x, o); }); return null; } return this._fire(n, e, o);
@@ -212,7 +213,7 @@ export class Audio {
   frame(dt, x) {
     if (!this.c) return; this.auto = this.c.currentTime; if (!this.ok || !x.P || dt <= 0) return; const { P, W, cam, T } = x; this.W = W; this.P = P; const h = cam.pos ?? P.pos; this.L = Object.assign(this.L ?? {}, { x: lerp(P.pos.x, h.x, .55), y: lerp(P.pos.y + 1.6, h.y, .55), z: lerp(P.pos.z, h.z, .55), yaw: cam.yaw }); this.n = (this.n ?? 0) + 1;
     this._space(x, dt); this._body(P, 'player', dt, x, 1); for (const f of x.foes) { if (f.hid && !f.under) continue; const d = Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z); if (d > 70) continue; const q = this.I.foes?.[f.kind] ?? this.I.foes?.[f.bid], k = f.voice ?? KINDS[f.kind] ?? KINDS[f.bid] ?? q?.[0] ?? (f.boss ? 'oldrek' : 'soldier'); f.vr ??= q?.[1] ?? 1; f.mu ??= q?.[2] ?? 0; /* 鳴かない種：気づいた声とふだんの声は無い。技の前の声だけは鳴る */ if (d < 60) this._pack('v_' + k); this._tell(f, k, d, x); if (d < 26 && (!f.dead || (f.dt ?? 9) < 4)) /* 倒れきるまで、着ている物も鳴る */ this._body(f, WEAR[f.kind] ? f.kind : f.boss ? 'boss_oldrek' : 'axe', dt, x, 0, d); }
-    this._breath(P, dt, x); this._place(x, dt); if (x.mount) this._hooves(x.mount, x); this.hibi?.owari(x, dt);
+    this._breath(P, dt, x); this._place(x, dt); if (x.mount) this._hooves(x.mount, x); this.hibi?.owari(x, dt); this.uta?.frame(x);
   }
   surf(p, foe) { // 足もとの素材。歩ける部品の上なら部品の材、無ければ土地と道と傾き
     const W = this.W, g = W.ground?.(p.x, p.z, p.y) ?? 0, q = W._p, r = this.region; if (q && g > W.raw(p.x, p.z) + .04) { const m = q.mat ?? q.m; if (m) return /iron|metal|steel/.test(m) ? 'iron' : /wood|plank|bark|hull|thatch/.test(m) ? 'wood' : 'stone'; if (q.n) return floorOf(q.n); return q.wood || q.tide || W.mech?.some(M => M.p === q) ? 'wood' : 'stone'; /* 昇降機と浮く船は板 */ } const s = W.surface?.(p.x, p.z), base = LAND[s?.region ?? r]?.ground ?? 'stone'; if ((s?.path ?? 0) > .45) return base === 'snow' ? 'snow' : base === 'mud' ? 'gravel' : 'stone'; if (W.normal) { const n = W.normal(p.x, p.z, this.nv ??= { set(x, y, z) { const l = Math.hypot(x, y, z); this.y = y / l; return this; }, normalize() { return this; } }); if ((n.y ?? 1) < .78) return base === 'snow' ? 'snow' : 'stone'; } if (base === 'sand' && p.y > 7) return 'grass'; if (base === 'mud' && p.y > 5) return 'grass'; return base;
@@ -301,7 +302,7 @@ export class Audio {
   // 住人の手仕事：道具が当たるコマで、動きの側が一度呼ぶ。A.work('nail', { f: 敵, p: 当たった点, v: 0〜1, k: 種類 })。拍は動きが持つ（design/sound.json の work）
   work(name, o = {}) {
     const J = JOB[name], p = o.p ?? o.f?.pos; if (!J || !p) return false; const now = this.c?.currentTime ?? 0, w = (this.wk ??= {})[name] ??= {}; w.f = o.f ?? w.f; w.t = now; w.p = { x: p.x, y: p.y, z: p.z }; w.end = 0; w.i = (w.i ?? 0) + 1; if (!this.ok || !this.L) return false; const d = Math.hypot(p.x - this.L.x, p.z - this.L.z), v = o.v ?? 1; if (d > J.max) return true;
-    for (const [n, r, dB, dl] of J[o.k] ?? J.hit) this.play(n, { p, r, dB, v, ref: J.ref, max: J.max, pri: J.pri ?? 3, late: .12, delay: dl ?? 0, occ: J.occ, air: J.air, w: J.w ?? 1, j: .03 });
+    for (const [n, r, dB, dl] of J[o.k] ?? J.hit) this.play(n, { p, r, dB, v, ref: J.ref, max: J.max, pri: J.pri ?? (J.uta && d < 26 && this.uta?.shizuka ? 7.4 : 3), late: .12, delay: dl ?? 0, occ: J.occ, air: J.air, w: J.w ?? 1, j: .03 });
     if (d < 10 && J.near && !o.k) for (const [n, r, dB, dl, every] of J.near) if (w.i % (every ?? 1) === 0) this.play(n, { p, r, dB, v: 1 - smooth(5, 10, d), ref: 2, max: 14, pri: 2, delay: dl, late: .3 }); return true;
   }
   forget() { try { localStorage.removeItem('choso.knock'); } catch { } KNOCK.k = 0; this.wk = {}; }

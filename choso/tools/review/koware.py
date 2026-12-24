@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as N
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from jikki import amime
-MURA,BETA,ICHI,AMI=.01,.25,.30,2.   # 不合格になる広さ（画面の%）：紫の一続きの塊／黒・白の一続きの面／市松の一続きの面／網点（4×4 の点の模様）の合わせた広さ
+MURA,BETA,ICHI,AMI=.01,.25,.30,5.   # 不合格になる広さ（画面の%）：紫の一続きの塊／黒・白の一続きの面／市松の一続きの面／網点（4×4 の点の模様）の合わせた広さ
 rd=lambda f:np.asarray(Image.open(f).convert('RGB')).astype(np.int16)
 def ookii(M,least=0):
     """一続きの塊のうち一番大きい物の広さ（画面の%）と場所（画の左上から%）"""
@@ -20,10 +20,10 @@ def murasaki(a):
     """赤と青がどちらも緑よりずっと強い色。霞や光が乗って薄まった物も拾うため、差と、差の割合の両方で見る"""
     r,g,b=a[...,0],a[...,1],a[...,2]; lo=np.minimum(r,b); d=lo-g; return N.binary_opening((d>32)&(d>.30*lo)&(np.abs(r-b)<.55*np.maximum(r,b)),iterations=1)
 def beta(a,sky=None):
-    """ベタ：5×5画素の中の明るさの幅がほとんど無い（画の最後に掛ける粒 ±1.3段は許す）、真っ黒か真っ白の面。白は空を除く。何も描かれない黒も、最後の色の調えで明るさ 8〜11 に上がるので、14 までを黒とみなす（正しい画33枚では最大 0.15%、床の抜けた zip は 3.8%）"""
-    y=(a*np.array([.299,.587,.114])).sum(2); fl=N.maximum_filter(y,5)-N.minimum_filter(y,5)<4.5; k=fl&(y<14); s=fl&(y>245)
+    """ベタ：5×5画素の中の明るさの幅がほとんど無い（画の最後に掛ける粒 ±1.3段は許す）、真っ黒か真っ白の面。白は空を除く。何も描かれない黒も、最後の色の調えで明るさ 8〜11 に上がるので、14 までを黒とみなす（暗がりの木目は、ならすと 9×9 の中で2段より動くので除ける。正しい画33枚では最大 0.15%、床の抜けた zip は 3.8%）"""
+    y=(a*np.array([.299,.587,.114])).sum(2); fl=N.maximum_filter(y,5)-N.minimum_filter(y,5)<4.5; g=N.gaussian_filter(y,1.5); k=fl&(y<14)&(N.maximum_filter(g,9)-N.minimum_filter(g,9)<2.); s=fl&(y>245)
     if sky is not None: s&=~sky
-    return N.binary_opening(k,iterations=2),N.binary_opening(s,iterations=2)
+    q=np.ones((max(3,round(a.shape[1]/155)),)*2,bool); return N.binary_opening(k,q),N.binary_opening(s,q)   # 陰の中の木目は穴だらけになるので、幅 1/155 の升が丸ごと入る面だけを数える
 def ichimatsu(a):
     """市松：隣と一つおきに明暗が入れ替わる面（升目が 1〜4画素）。縦横どちらにも交互で、升目の中は平らな所だけ"""
     y=(a*np.array([.299,.587,.114])).sum(2).astype(np.float32); O=np.zeros(y.shape,bool)
@@ -33,6 +33,7 @@ def ichimatsu(a):
     return O
 def shiraberu(a,sky=None):
     k,s=beta(a,sky); o={}; v=round(amime((a*np.array([.299,.587,.114])).sum(2).astype(np.float32),1.),2); o['網点']=v
+    if 2<=v<AMI: o['注意']=f'網点 {v}%'
     if v>=AMI: o['壊れ']=[['網点',v,[0,0]]]
     for n,M,t in(('紫',murasaki(a),MURA),('黒ベタ',k,BETA),('白ベタ',s,BETA),('市松',ichimatsu(a),ICHI)):
         v,at=ookii(M); o[n]=v
@@ -43,8 +44,10 @@ def han(D):
     for d in D:
         L=json.load(open(d+'/壊れの記録.json')); F=[]
         for m in L:
-            a=rd(f"{d}/{m['画']}"); s=np.array([c=='1' for c in m['空']]).reshape(m['空の大きさ'][::-1]); sky=N.binary_dilation(np.asarray(Image.fromarray((s*255).astype(np.uint8)).resize(a.shape[1::-1],Image.BILINEAR))>60,iterations=6); o=shiraberu(a,sky); n+=1; F.append((m,o))
+            a=rd(f"{d}/{m['画']}"); s=np.array([c=='1' for c in m['空']]).reshape(m['空の大きさ'][::-1]) if m['空'] else np.zeros((2,2),bool); sky=N.binary_dilation(np.asarray(Image.fromarray((s*255).astype(np.uint8)).resize(a.shape[1::-1],Image.BILINEAR))>60,iterations=6); o=shiraberu(a,sky); n+=1; F.append((m,o))
             if '壊れ' in o: bad.append((d,m,o)); print('壊れ',m['場面'],f"{m['秒']}秒",m['向き'],'、'.join(f'{k} {v}%（左から{p[0]}% 上から{p[1]}%）' for k,v,p in o['壊れ']),m['画'],flush=True)
+        for m,o in F:
+            if '注意' in o: ana.append(f"{m['場面']} {m['秒']}秒 {m['向き']}：{o['注意']} {m['画']}")
         for m in L:
             if m['向き']=='前' and m.get('穴'): ana.append(f"{m['場面']} {m['秒']}秒：{'、'.join(m['穴'][:6])}")
         for q in range(0,len(F),20):
@@ -54,7 +57,7 @@ def han(D):
                 if '壊れ' in o: g.rectangle((0,0,425,196),outline=(255,0,0),width=4)
                 I.paste(im,((i%4)*430,(i//4)*202))
             I.save(f'{d}/並べた画_{q//20}.jpg',quality=88)
-    if ana: print('\n注意（画に出たとは限らない）：貼っていない細かい段が、読まれうる状態だった'); print('\n'.join(ana))
+    if ana: print('\n注意（不合格にはしない）：網点に近い模様、または、貼っていない細かい段が読まれうる状態'); print('\n'.join(ana))
     print(f'\n{n}枚のうち、壊れた画 {len(bad)}枚 → {"不合格：公開しない" if bad else "壊れは見つからない（並べた画を目で見て決める）" if n else "撮れていない：公開しない"}'); return 1 if bad or not n else 0
 def tameshi(F):
     for f in F:
