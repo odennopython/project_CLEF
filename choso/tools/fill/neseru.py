@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """浮いた岩・木・倒木を、地面に寝かせる（傾けて、下げる）。焼いた inst.bin を直に直す。測り方は setti.py と同じ（底の12方向、段と溝まで入れた地面）。
   python tools/fill/neseru.py <根> <出す inst.bin>
-・自然の物：岩・玄武岩・滓・倒木・切り株・根・枝・木・塩柱・珊瑚・氷柱、崖の部品。人の作った物のうち、置いてあるだけの物（車・箱・棺・舟・像など）は、傾け16度・像と柱3度・0.45m まで。壁・階段・橋・家は動かさない（数だけ出す）
+・自然の物：岩・玄武岩・滓・倒木・切り株・根・枝・木・塩柱・珊瑚・氷柱、崖の部品。人の作った物のうち、置いてあるだけの物（車・箱・棺・舟・像など）は、傾け16度・像と柱3度・0.45m まで。壁・階段・橋・家は動かさない（数だけ出す）。始まりの島は、村の班が歩いて確かめた物なので、1個も動かさない
 ・傾き：底が乗る地面の面に合わせる。種類ごとの上限まで（岩22度・倒木と枝30度・切り株と根14度・立ち木と柱4度・崖は0度）
 ・下げる：どの方向からも下が覗けなくなるまで＋3cm。ただし、物の高さの 25% まで（統括の決め）。ほかに、背の4割（立つ物は3割、遠景に焼いてある崖は 0.6m）より多くは沈めず、背の4割は必ず地面の上に残す。それでも浮く物は、そのまま残して数える"""
 import sys,os,re,json,zlib,collections; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); import numpy as np, setti
@@ -13,7 +13,7 @@ def kind(k):
     for p,t,d in KU:
         if re.match(p,k): return t,d,.6 if k.startswith(('cliff_','face_','shorerock')) else .45 if TEMA.match(k) else 9.
 def main(R,out):
-    d=setti.hakaru(R); print('前'); setti.hyou(d); K,kd,C,S,M,W,g,f=[d[k] for k in('K','kd','C','S','M','W','g','f')]; NS,NR=setti.NS,setti.NR; h=d['has']&~d['usu']; bad=h&((d['lo']>.03)|(d['hi']>.08)); cls=[kind(k) for k in K]; J=np.array([j for j in np.nonzero(bad)[0] if cls[kd[j]] and not(TEMA.match(K[kd[j]]) and (g[j]==0).any())]); print('直す相手',len(J),'人の作った物で浮く',int(bad.sum())-len(J))
+    d=setti.hakaru(R); print('前'); setti.hyou(d); K,kd,C,S,M,W,g,f=[d[k] for k in('K','kd','C','S','M','W','g','f')]; NS,NR=setti.NS,setti.NR; h=d['has']&~d['usu']; bad=h&((d['lo']>.03)|(d['hi']>.08)); cls=[kind(k) for k in K]; SI=(C[:,0]>-1340)&(C[:,0]<-1000)&(C[:,2]>1700)&(C[:,2]<2260); J=np.array([j for j in np.nonzero(bad&~SI)[0] if cls[kd[j]] and not(TEMA.match(K[kd[j]]) and (g[j]==0).any())]); print('直す相手',len(J),'人の作った物で浮く',int(bad.sum())-len(J))
     P=W[J]-C[J][:,None]; F=f[J]; G=W[J][...,1]-g[J]+d['li'][J][:,None]      # 点の所の地面（本編で小物が持ち上がる分は、物の側に足して比べる）
     # 底の下の地面の面（最小二乗）→ 傾ける
     Rt=np.zeros((len(J),3,3)); 

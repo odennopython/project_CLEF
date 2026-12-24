@@ -33,7 +33,7 @@ export function stepRoutes(ctx, budget = 22) {
 
 // ---- 一度に攻めるのは二体まで。残りは 3.2〜4.8m で囲み、互いに離れながら、背の側へ回り込む ----
 const FAR = { archer: 1, monk: 1, giant: 1, diver: 1, hound: 1, saltstatue: 1 }; // 遠くから撃つ者・独自の間合いを持つ者は、囲みに入らない（攻める数には数える）
-let tok = new Set(), tokT = -9; const LIM = f => f.mu8?.broke ? 1 : (f.def?.site ?? f.site)?.yose?.atk ?? 2;
+let tok = new Set(), tokT = -9; const LIM = f => f.mu8?.broke || f.dis8 ? 1 : (f.def?.site ?? f.site)?.yose?.atk ?? 2;
 /** 今、手を出している者の数（振っている・投げている・撃っている） */
 export const busy = (ctx, f) => ctx.foes.reduce((n, o) => n + (o !== f && !o.dead && !o.boss && !!(o.c?.hit || o.c?.hit2 || o.c?.cast || o.c?.shoot || o.c?.boom || o.c?.stone)), 0);
 function turns(ctx) {

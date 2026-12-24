@@ -10,7 +10,7 @@ export class Crowd {
   constructor(o) { this.o = o; this.wait = []; this.t = -9; this.i = 0; }
   clear() { this.wait.length = 0; this.t = -9; }
   dist(e) { const p = this.o.P.pos; return Math.hypot(e.x - p.x, e.z - p.z); }
-  range(e) { if (e.d.k.startsWith('boss')) return 170; if (e.roof === undefined) { const W = this.o.W; if (W.loaded?.(e.x, e.z) === false) return OUT; const y = e.d.y ?? W.raw?.(e.x, e.z) ?? 0; e.roof = W.ground(e.x, e.z, 1e4) - W.ground(e.x, e.z, y + 1.2) > 1.9 ? 1 : 0; } return e.roof ? IN : OUT; }
+  range(e) { if (e.d.k.startsWith('boss')) return 170; if (e.roof === undefined) { const W = this.o.W; if (W.loaded?.(e.x, e.z) === false) return OUT; const y = e.d.y ?? W.raw?.(e.x, e.z) ?? 0; e.roof = W.ground(e.x, e.z, 1e4) - W.ground(e.x, e.z, y + 1.2) > 1.9 ? 1 : 0; } return e.roof && e.d.kaname !== 'hata' && e.d.kaname !== 'akari' ? IN : OUT; } // 高い印（旗・灯）を持つ者は、遠くから見えるのが役目なので、屋根の下に置かれていても早く作る
   add(s, L, now) { (s.foes ?? []).forEach((d, i) => { const e = { s, d, i, L, x: s.x + d.x, z: s.z + d.z }; if (now && this.dist(e) < 30 && this.alive() < LIVE && this.ready(e)) this.o.place(s, d, i, L); else this.wait.push(e); }); this.t = -9; }
   alive() { let n = 0; for (const f of this.o.foes) if (!f.dead) n++; return n; }
   ready(e) { const E = this.o.kind(e.d); if (!E?.ready || E.ready()) return true; if (!E.load || E.bad8) return true; /* 読めない物は、そのまま渡して記録させる */ if (!E.ld8) E.ld8 = Promise.resolve(E.load()).catch(() => { E.bad8 = 1; }).finally(() => { E.ld8 = null; }); return false; }

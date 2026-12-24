@@ -10,11 +10,11 @@ export function rules(dt, ctx) {
   const { foes, P, T, near } = ctx; if (T - t0 > .5 || T < t0) { t0 = T; const L = foes.filter(f => !f.dead && !f.boss).sort((a, b) => near(a, P) - near(b, P)); L.forEach((f, i) => f.far8 = i < FARN ? FAR : 0); }
   for (const f of foes) { if (f.ext && !f.wrap8) wrap(f, ctx); if (f.chief && !f.dead) chief(f, dt, ctx); }
 }
-// 64m より先では、体だけを描く（影なし・道具なし。要の幟だけは残す）（背負い物・塩・灯の一つずつが、描く回数を増やすため）
+// 64m より先では、体だけを描く（影なし・道具なし。要の幟・旗・灯だけは残す）（背負い物・塩・灯の一つずつが、描く回数を増やすため）
 function thin(q, d) {
   const far = d > 66 ? 1 : d < 62 ? 0 : q.thin8 ?? 0, B = q.body; if (!far && !q.thin8 || !B?.mesh) return; const roots = [B.root, B.r?.root, B.h?.root].filter(o => typeof o?.traverse === 'function'); if (!roots.length) return; // 馬に乗る者は、人と馬で体が二つ
   q.thin8 = far; if (!far) { for (const o of q.hid8 ?? []) o.visible = true; q.hid8 = null; if (q.flag8) q.flag8.castShadow = true; for (const R of roots) R.traverse(o => { if (o.isSkinnedMesh && !q.shade8) o.castShadow = true; }); return; }
-  B.mesh.castShadow = false; if (q.flag8) q.flag8.castShadow = false; const H = q.hid8 ??= new Set(); for (const R of roots) R.traverse(o => { if (o.isSkinnedMesh) o.castShadow = false; else if ((o.isMesh || o.isSprite) && o !== B.mesh && o !== q.flag8 && o.visible) { o.visible = false; H.add(o); } }); // 技が出し直した道具も、そのつど隠す
+  B.mesh.castShadow = false; if (q.flag8) q.flag8.castShadow = false; const H = q.hid8 ??= new Set(); for (const R of roots) R.traverse(o => { if (o.isSkinnedMesh) o.castShadow = false; else if ((o.isMesh || o.isSprite) && o !== B.mesh && o !== q.flag8 && !q.keep8?.has(o) && o.visible) { o.visible = false; H.add(o); } }); // 技が出し直した道具も、そのつど隠す
 }
 // 遠くで気づいていない者は、間を空けて動かす（34m から二コマに一度、70m から四コマに一度。間引きは見えない）
 function wrap(f, ctx) { const E = f.ext, ai = E.ai; f.wrap8 = 1; if (!f.who && f.kind !== 'boss_oldrek') { const h0 = f.onHit; f.onHit = h => { h = struck(f, h, ctx); const r = (h0 ? h0.call(f, h) : h) ?? h; return h.fall && !f.boss && (r.blocked || r.ps < h.ps) ? { ...h, dm: Math.max(r.dm ?? 0, h.dm * .6) } : r; /* 落ちながらの一撃は、盾も殻も止められない */ }; } let n = Math.random() * 4 | 0, acc = 0; f.ext = { ...E, ai: (q, dt, c) => { const d = c.near(q, c.P); thin(q, d); if (!q.boss && !q.aggro && d > 34) { acc += dt; if (++n % (d > 70 ? 4 : 2)) return; dt = Math.min(.12, acc); } acc = 0; if (step(q, dt, c)) return; ai(q, dt, c); } }; }

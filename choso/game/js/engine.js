@@ -84,6 +84,10 @@ vec4 giT(vec2 u,float l){ if(textureSize(uGI,0).z<7) return texture(uGI,vec3(u,l
 vec3 giLight(vec3 w,vec3 n,vec3 r){ vec2 u=((w.xz+2560.)*.25+.5)/1281.; float h=w.y-texture2D(uShade,u).b, f=clamp((h-1.2)/7.8,0.,1.); vec4 A=giT(u,0.), B=giT(u,1.), C=giT(u,2.); if(f>.01){ A=mix(A,giT(u,3.),f); B=mix(B,giT(u,4.),f); C=mix(C,giT(u,5.),f); }
   float op=smoothstep(12.,46.,h); vec4 sk=mix(vec4(A.x/1.6,(A.yzw-.5)*2.),vec4(.5,0.,.75,0.),op); vec3 tint=mix(vec3(1.),vec3(1.22,1.02,.80),clamp(dot(n,SUN)*.5+.1,0.,1.)*.5);
   vec3 b=B.rgb*B.rgb*1.2*(1.-op*.6); vec3 d=vec3(C.x,B.a,C.y)*4.-2.; giOcc=clamp((sk.x+.667*dot(sk.yzw,r))/(.55+.45*max(r.y,0.)),0.,1.);
+  // 日なたの地面にできた影の中：空の青だけだと、土の上で青緑に浮く。まわりの日なたの地面から返る色（焼いた b の色味だけ）へ寄せる。明るさは変えない。雪や塩は返しが白いので、影は青いまま
+#ifndef FIG
+  { float bl=dot(b,vec3(.3,.6,.1)); tint*=mix(vec3(1.),min(b/max(bl,1e-4),vec3(1.7)),.30*smoothstep(.006,.030,bl)*smoothstep(.12,.42,sk.x)*clamp(n.y*1.4-.2,0.,1.)*(1.-op)); }
+#endif
   vec3 E=3.14159*(SKYL*tint*(max(0.,sk.x+.667*dot(sk.yzw,n))+.045)+b*1.4*max(0.,1.+.667*dot(d,n)));
 #ifdef FIG
   // 人と獣と武器：構えが読めるように、暗い所では空と床の返しを足し、開いた方（窓・空）からの縁の光で輪郭を出す
