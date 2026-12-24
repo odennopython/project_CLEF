@@ -9,6 +9,6 @@ def main(f,D,out):
         if q is None: continue
         if s.get('foes')!=q.get('foes') or any(l not in (s.get('life') or []) for l in q.get('life') or []) or [round(s['x'],3),round(s['z'],3)]!=[round(q['x'],3),round(q['z'],3)]: ng.append(s['id'])
         if (s.get('items') or [])!=(q.get('items') or []): s['items']=q.get('items') or []; n+=1
-    assert not ng,('品のほかも違う',len(ng),ng[:5]); ids=[i['id'] for s in I['sites'] for i in s.get('items') or []]; import collections; d=[k for k,c in collections.Counter(ids).items() if c>1]; print('番号の重なる品',len(d),d[:12])
+    assert not ng,('品のほかも違う',len(ng),ng[:5]); ids=[i['id'] for s in I['sites'] for i in s.get('items') or []]; import collections; d=[k for k,c in collections.Counter(ids).items() if c>1]; assert not d,('番号の重なる品',len(d),d[:12])
     open(out+'.t','w').write(json.dumps(I,ensure_ascii=False,separators=(',',':'))); os.replace(out+'.t',out); print('品を差し替えた場面',n,'品の数',len(ids))
 if __name__=='__main__': main(*sys.argv[1:4])

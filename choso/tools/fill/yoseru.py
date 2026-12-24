@@ -2,7 +2,7 @@
 """neseru.py の後に、まだ片側が浮く自然の物を、山側へ寄せて下げる。それでも浮く小さな岩・枝は、置かない。
   python tools/fill/yoseru.py <根> <出す inst.bin>       根の inst.bin は neseru.py の後の物
 ・相手：岩・玄武岩・滓・倒木・切り株・柱・立ち木（遠景に焼いてある崖と、人の作った物は動かさない）で、15cm 超浮く物。始まりの島は触らない
-・浮いた方向と反対へ、底の半径の 1/4〜1倍（2.5m まで）ずらし、背の25%まで下げて、一番浮きの小さい所。良くならなければ動かさない。敵・品・鐘・道（1m 以内）へは寄せない
+・浮いた方向と反対へ、底の半径の 1/4〜1倍（2.5m まで）ずらし、背の25%まで下げて、一番浮きの小さい所。良くならなければ動かさない。見えている高さは、元の半分より低くしない。敵・品・鐘・道（1m 以内）へは寄せない
 ・半径 1.6m より小さい岩・枝・倒木・切り株で、まだ 30cm 超浮く物は抜く"""
 import sys,os,re,json,zlib,collections; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); import numpy as np, setti
 from scipy.spatial import cKDTree
@@ -14,7 +14,7 @@ def main(R,out):
     exp0=(d['top']+li-d['gc'])[J]; hg=d['hgt'][J]
     for q in(.25,.5,.75,1.):
         s=np.minimum(rb*q,2.5); X=W[J].copy(); X[...,0]+=(vx*s)[:,None]; X[...,2]+=(vz*s)[:,None]; c=C[J]+np.c_[vx*s,np.zeros(len(J)),vz*s]; h=setti.height(np.concatenate([X[F][:,[0,2]],c[:,[0,2]]])); gg=np.full(F.shape,99.); m=int(F.sum()); gg[F]=X[F][:,1]-h[:m,0]; l2=np.where(li[J]!=0,h[m:,1],0.); gg+=l2[:,None]; gg=np.where(F,gg,99.); mu=gg.reshape(-1,NS,NR).min(2); hi=np.where(mu<90,mu,-99).max(1); top=d['top'][J]+l2-h[m:,0]; lim=np.clip(np.minimum(.25*hg,top-.4*hg),0,None); drop=np.clip(hi+.03,-9.,lim); drop=np.where(hi+.03<0,np.maximum(hi+.03,-1.5),drop); r1=hi-drop      # 山側へ寄せると埋まるので、その分は上げる
-        ok=(tA.query(c[:,[0,2]])[0]>rb*.8+.7)&(pb[np.clip(np.round((c[:,2]+2560)/2).astype(int),0,2560),np.clip(np.round((c[:,0]+2560)/2).astype(int),0,2560)]<60)&(r1<best-.08); best=np.where(ok,r1,best); sel[ok]=np.c_[vx*s,-drop,vz*s][ok]
+        ok=(tA.query(c[:,[0,2]])[0]>rb*.8+.7)&(pb[np.clip(np.round((c[:,2]+2560)/2).astype(int),0,2560),np.clip(np.round((c[:,0]+2560)/2).astype(int),0,2560)]<60)&(r1<best-.08)&((top-drop>=.5*exp0)|(exp0<=0)); best=np.where(ok,r1,best); sel[ok]=np.c_[vx*s,-drop,vz*s][ok]
     mv=np.abs(sel).sum(1)>0; ko=np.array([bool(KO.match(K[k])) for k in kd[J]]); nuku=(best>.3)&ko&(d['rad'][J]<1.6)&((d['flag'][J]&15)==0); print('相手',len(J),'寄せた',int(mv.sum()),'寄せた後の浮き 真ん中 %.2f → %.2f'%(np.median(d['hi'][J][mv]),np.median(best[mv])),'抜く',int(nuku.sum()),collections.Counter(K[k] for k in kd[J][nuku]).most_common(8),'まだ15cm超',int(((best>.15)&~nuku).sum()))
     W_=R+'/game/assets/world/'; b=zlib.decompress(open(W_+'inst.bin','rb').read(),-15); D=np.dtype([('x','<u2'),('z','<u2'),('y','<u2'),('s','<u2'),('q','<i2',4),('k','<u2'),('t','u1'),('f','u1')]); r=np.frombuffer(b,D,len(kd),1604).copy(); C2=C.copy(); C2[J[mv]]+=sel[mv]; tx=np.clip((C2[:,0]+2560)//256,0,19).astype(int); tz=np.clip((C2[:,2]+2560)//256,0,19).astype(int); T=tz*20+tx; j=J[mv]
     r['x'][j]=np.clip(np.round((C2[j,0]+2560-tx[j]*256)/256*65535),0,65535); r['z'][j]=np.clip(np.round((C2[j,2]+2560-tz[j]*256)/256*65535),0,65535); r['y'][j]=np.clip(np.round((C2[j,1]-I['yb'])/I['yr']*65535),0,65535); off=np.frombuffer(b,'<u4',401); T0=np.repeat(np.arange(400),np.diff(off)); T=np.where(np.isin(np.arange(len(r)),j),T,T0); keep=np.ones(len(r),bool); keep[J[nuku]]=0; r,T=r[keep],T[keep]

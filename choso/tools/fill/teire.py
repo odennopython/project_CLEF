@@ -2,6 +2,7 @@
 """置き終えた後の手入れ。手で直していた二つを、毎回同じように通す。
   python tools/fill/teire.py kasanari     同じ仕事は200m以内に二つまで（地方の境をまたいで数える）。超えた所は、いちばん混んだ物から外す。miseru.py の最後で必ず通る
   python tools/fill/teire.py uki          *_ume.json の部品で、整地した地面から0.3m以上離れた物を地面へ下ろす。fill.py --tsugi の最後で必ず通る（二度回しても動かない）
+  python tools/fill/teire.py shina [regions の道] [--te]   品の番号の重なりを直す　／　kaburi [regions の道]   重なりがあれば止まる（焼く前の検査）
 下ろさない物：吊り橋・綱・灯の列・蓮の葉・舟台の上の舟・物の上に載った物。"""
 import sys,os,json,glob,math,collections; import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[os.path.dirname(HERE),HERE]; ROOT=os.path.abspath(HERE+'/../..'); REG=ROOT+'/design/regions/'
@@ -40,19 +41,29 @@ def uki(h=None,lim=.3,write=1):
     for p in L: p[6]['y']=round(p[6]['y']-p[2]-.02,2)
     if L and write: [save(f,J[f]) for f in {p[8] for p in L}]
     print('浮いた物　下ろした',len(L),[(p[6]['m'],p[7]['id'],round(p[2],2)) for p in sorted(L,key=lambda p:-p[2])[:8]]); return len(L)
-def shina(root=ROOT,D=None):
-    """品の番号の重なりを直す：同じ番号が二つあると、片方を拾った時にもう片方も消える。後の方を、場面の番号に合わせて付け直す（埋め草だけ。手で組んだ場所の重なりは書き出すだけ）"""
+def shina(root=ROOT,D=None,tegumi=0):
+    """品の番号の重なりを直す：同じ番号が二つあると、片方を拾った時にもう片方も消える。後の方を、場面の番号に合わせて付け直す。手で組んだ場所は書き出すだけ（--te を付けると、それも直す）"""
     D=D or root+'/design/regions'; seen={}; n=0; te=[]
     for p in sorted(glob.glob(D+'/*.json'),key=lambda p:p.endswith('_ume.json')):
         J=json.load(open(p)); c=0
         for s in J.get('sites',[]) if isinstance(J,dict) else []:
             for i in s.get('items') or []:
                 if i['id'] in seen:
-                    if not p.endswith('_ume.json'): te.append((i['id'],seen[i['id']],s['id'])); continue
+                    if not p.endswith('_ume.json') and not tegumi: te.append((i['id'],seen[i['id']],s['id'])); continue
                     k=0
                     while f"{s['id']}_h{k}" in seen: k+=1
                     i['id']=f"{s['id']}_h{k}"; c+=1
                 seen[i['id']]=s['id']
         if c: save(p,J); n+=c
-    print('品の番号　付け直した',n,'手組みの重なり（直していない）',te); return n
-if __name__=='__main__': shina(D=sys.argv[2] if len(sys.argv)>2 else None) if sys.argv[1]=='shina' else {'kasanari':kasanari,'uki':uki}[sys.argv[1]]()
+    print('品の番号　付け直した',n,'手組みの重なり（直していない）',te); return te
+def kaburi(D):
+    """焼く前の検査：品の番号に重なりがあれば止まる"""
+    c=collections.defaultdict(list)
+    for p in sorted(glob.glob(D+'/*.json')):
+        J=json.load(open(p))
+        for s in J.get('sites',[]) if isinstance(J,dict) else []:
+            for i in s.get('items') or []: c[i['id']].append(s['id'])
+    d={k:v for k,v in c.items() if len(v)>1}
+    if d: sys.exit(f'品の番号が重なっている {len(d)}：{list(d.items())[:8]}　tools/fill/teire.py shina <道> --te で直す')
+    print('品の番号　重なり 0 /',len(c))
+if __name__=='__main__': (lambda a:shina(D=a[0] if a else None,tegumi='--te' in sys.argv) if sys.argv[1]=='shina' else kaburi(a[0] if a else REG))([a for a in sys.argv[2:] if a[0]!='-']) if sys.argv[1] in('shina','kaburi') else {'kasanari':kasanari,'uki':uki}[sys.argv[1]]()
