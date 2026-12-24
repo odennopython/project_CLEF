@@ -38,7 +38,7 @@ def kabe(hh):
         for z in(-1,1): m.box(WOOD,(0,14.5,z*2.15),(3.5,.05,.05));m.box(WOOD,(0,.35,z*3.4),(3.5,.35,.5))
         m.box(DARK,(0,14.55,0),(3.5,.2,.4));m.box(SALT,(0,14.7,0),(3.5,.04,.3))
     return m
-MD['hk_ibara']=kabe([14.,14.]);MD['hk_ibara_b']=kabe([14.,13.9]);MD['hk_ibara_owari']=kabe([14.,11.2,7.0,3.6])
+MD['hk_ibara']=kabe([14.,14.]);MD['hk_ibara_b']=kabe([14.,14.]);MD['hk_ibara_owari']=kabe([14.,11.2,7.0,3.6])
 m=M()                                                                                                       # 門：柱間4.2m（塩の車が通る）、内の高さ5m
 for s_ in(-1,1):
     m.box(STONE,(s_*2.8,2.5,0),(.7,2.5,2.6),col=1)
@@ -104,7 +104,7 @@ if __name__=='__main__':
     open(T+'/assets/kit/shiomon_box.bin','wb').write(b)
     # 場面の物で、ここに重なる前の置き物を外す（箱の段だけ。本番は設計から外す）
     p=T+'/assets/world/inst.bin';d=zlib.decompress(open(p,'rb').read(),-15);off=np.frombuffer(d[:1604],'<u4');r=np.frombuffer(d[1604:],SK.D).copy();t_=np.repeat(np.arange(400),np.diff(off));x=t_%20*256-2560+r['x']/65535*256;zz=t_//20*256-2560+r['z']/65535*256;y=r['y']/65535*640-64
-    i=np.clip(((x-X0)/ST).round().astype(int),0,nx-1);j=np.clip(((zz-Z0)/ST).round().astype(int),0,nz-1);inn=(x>X0)&(x<X1)&(zz>Z0)&(zz<Z1);gr=np.where(TC.w[j,i]>.05,1,0)*inn;fl=np.isin(KD[j,i],(1,2,3,4,5,8,10,12))&(gr>0);dg=HF[j,i]-E0[j,i];kill=inn&(fl|((gr>0)&(abs(dg)>1.2)));kill|=inn&(np.hypot(x+816,zz-1558)<0)
+    i=np.clip(((x-X0)/ST).round().astype(int),0,nx-1);j=np.clip(((zz-Z0)/ST).round().astype(int),0,nz-1);inn=(x>X0)&(x<X1)&(zz>Z0)&(zz<Z1);gr=np.where(TC.w[j,i]>.05,1,0)*inn;fl=np.isin(KD[j,i],(1,2,3,4,5,8,10,12))&(gr>0);dg=HF[j,i]-E0[j,i];kill=inn&(fl|((gr>0)&(abs(dg)>1.2)));from scipy.spatial import cKDTree as KT;kill|=inn&(KT(along(MICHI,dz=.5)[:,:2]).query(np.c_[x,zz])[0]<5.)&(r['s']/8192>.35)
     dy=np.where(inn&~kill,dg,0);r['y']=np.clip(np.round((y+dy+64)/640*65535),0,65535);from collections import Counter;print('外した',int(kill.sum()),Counter(kn[k] for k in r['k'][kill]).most_common(12),'高さを合わせた',int((abs(dy)>.02).sum()),'残る',int((inn&~kill).sum()))
     ra,ta=SK.rec(A,{k:n for n,k in enumerate(kn)});R=np.concatenate([r[~kill],ra]);UU=np.concatenate([t_[~kill],ta]);cx=np.clip(R['x']/65535*256//32,0,7).astype(int);cz=np.clip(R['z']/65535*256//32,0,7).astype(int);o=np.lexsort((R['k'],cz*8+cx,UU));R,UU=R[o],UU[o];n=np.searchsorted(UU,np.arange(401)).astype('<u4');c=zlib.compressobj(9,zlib.DEFLATED,-15);z_=c.compress(n.tobytes()+R.tobytes())+c.flush();open(p,'wb').write(z_)
     IX['sites']=[s for s in IX['sites'] if not(s['id'] in('shio_m_saltmen',))]
