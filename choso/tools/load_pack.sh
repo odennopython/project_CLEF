@@ -6,3 +6,4 @@
 set -e; cd "$(dirname "$0")/.."; G=${1:?game}; O=${2:-$G}; PY=${PY:-/tmp/claude-0/s/678062605581/scratchpad/ven/bin/python}; [ -x "$PY" ] || PY=python3
 mkdir -p "$O/assets/world/k" "$O/assets/world/q"
 node tools/pack_lod.mjs "$G" "$O"; node tools/pack_dan.mjs "$G" "$O"; $PY tools/split_world.py "$G" "$O"; $PY tools/half_chars.py "$G" "$O"
+if [ "$G" = "$O" ]; then node tools/load_fuda.mjs "$G" --kaku; else echo "札は書かない（出力が別の場所）。本番の game へ入れたら node tools/load_fuda.mjs <game> --kaku"; fi   # release.sh がこの札を確かめ、合わなければ公開を止める

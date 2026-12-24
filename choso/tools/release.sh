@@ -2,6 +2,7 @@
 # 遊べる一式を、公開先のフォルダへ写す：tools/release.sh <出力先>（中身はそのまま GitHub Pages の根になる）
 # 武具庫（arsenal）は、選んだ物（pick.json・w/・m/・i/。tools/arsenal/pack.py が詰める）だけを入れ、320 の元（*.bin・種ごとの json・data・mat）は入れない。写した後に、足りないファイルが無いかを必ず確かめる
 set -e; cd "$(dirname "$0")/.."; O=${1:?出力先}; bash "${CHECK_JS:-/home/user/project_CLEF/choso/tools/check_js.sh}" game || { echo "js が壊れているので公開しない" >&2; exit 1; }; . tools/guard.sh; guard cp "$O"; mkdir -p "$O"
+if grep -q "lo.bin" game/js/stream-worker.js; then node tools/load_fuda.mjs game || { echo "先に作った物（load_pack.sh）が古いので公開しない" >&2; exit 1; }; fi   # 世界・部品・dan.js を変えた後に load_pack.sh を忘れると、粗い全体と本物が食い違う
 CJ=; TJ=; for f in game/assets/arsenal/*.bin; do c=$(basename "$f" .bin); CJ="$CJ --exclude /assets/arsenal/$c.json"; TJ="$TJ --exclude=./assets/arsenal/$c.json --exclude=./assets/arsenal/$c.bin"; done
 rsync -a --delete --exclude .git --exclude README.md --exclude '/assets/arsenal/*.bin' --exclude '/assets/arsenal/data' --exclude '/assets/arsenal/mat' $CJ game/ "$O"/ 2>/dev/null || { find "$O" -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md -exec rm -rf {} +; tar cf - -C game --exclude=./assets/arsenal/data --exclude=./assets/arsenal/mat $TJ . | tar xf - -C "$O"; }
 for f in $(python3 -c "import json;print(' '.join(json.load(open('$O/assets/arsenal/pick.json'))['weapon']))"); do [ -f "$O/assets/arsenal/w/$f.bin" ] || { echo "武器の形が無い $f" >&2; exit 1; }; done
