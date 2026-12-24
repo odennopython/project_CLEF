@@ -1,4 +1,4 @@
-// 道しるべの確かめ：島の中・船の中・140の鐘　HONPEN=<game> node tools/check_michi.mjs <honpen_sekai.mjs> <michi.bin>
+// 道しるべの確かめ：島の中・船の中・140の鐘　HONMONO=1 HONPEN=<game> node tools/check_michi.mjs <honpen_sekai.mjs> <michi.bin>
 import { readFileSync } from 'fs'; import { gunzipSync } from 'zlib'; import { pathToFileURL } from 'url'; import path from 'path';
 const { boot } = await import(pathToFileURL(path.resolve(process.argv[2])).href); console.error = console.warn = () => { }; const g = await boot(), { W, S } = g, G = g.OW.x.GD, M = await import(pathToFileURL(path.resolve(process.env.HONPEN, 'js/michishirube.js')).href); const z = gunzipSync(readFileSync(process.argv[3])); M.setMichi(new Int8Array(z.buffer, z.byteOffset, z.length)); let ng = 0; const L = (ok, ...a) => { if (!ok) ng++; console.log(ok ? '○' : '×', ...a); };
 const ask = (x, z, y) => { G.mi = null; return G.next({ x, y: y ?? W.raw(x, z), z }); }, ang = (p, v) => Math.atan2(v[0] - p[0], v[1] - p[1]);
