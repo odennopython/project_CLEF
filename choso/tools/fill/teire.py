@@ -40,4 +40,19 @@ def uki(h=None,lim=.3,write=1):
     for p in L: p[6]['y']=round(p[6]['y']-p[2]-.02,2)
     if L and write: [save(f,J[f]) for f in {p[8] for p in L}]
     print('浮いた物　下ろした',len(L),[(p[6]['m'],p[7]['id'],round(p[2],2)) for p in sorted(L,key=lambda p:-p[2])[:8]]); return len(L)
-if __name__=='__main__': {'kasanari':kasanari,'uki':uki}[sys.argv[1]]()
+def shina(root=ROOT,D=None):
+    """品の番号の重なりを直す：同じ番号が二つあると、片方を拾った時にもう片方も消える。後の方を、場面の番号に合わせて付け直す（埋め草だけ。手で組んだ場所の重なりは書き出すだけ）"""
+    D=D or root+'/design/regions'; seen={}; n=0; te=[]
+    for p in sorted(glob.glob(D+'/*.json'),key=lambda p:p.endswith('_ume.json')):
+        J=json.load(open(p)); c=0
+        for s in J.get('sites',[]) if isinstance(J,dict) else []:
+            for i in s.get('items') or []:
+                if i['id'] in seen:
+                    if not p.endswith('_ume.json'): te.append((i['id'],seen[i['id']],s['id'])); continue
+                    k=0
+                    while f"{s['id']}_h{k}" in seen: k+=1
+                    i['id']=f"{s['id']}_h{k}"; c+=1
+                seen[i['id']]=s['id']
+        if c: save(p,J); n+=c
+    print('品の番号　付け直した',n,'手組みの重なり（直していない）',te); return n
+if __name__=='__main__': shina(D=sys.argv[2] if len(sys.argv)>2 else None) if sys.argv[1]=='shina' else {'kasanari':kasanari,'uki':uki}[sys.argv[1]]()
