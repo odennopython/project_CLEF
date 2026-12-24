@@ -93,8 +93,9 @@ export function install(E) {
   const PH1 = { far: [['b_thrust']], mid: [['b_thrust'], ['b_thrust', 'b_sweep'], ['b_leap']], near: [['b_sweep', 'b_back'], ['b_slam'], ['b_sweep'], ['b_sweep', 'b_back', 'b_slam']] };
   const PH2 = { far: [['b_thrust', 'o_furi'], ['b_leap']], mid: [['b_thrust', 'o_furi', 'o_oroshi'], ['b_leap'], ['b_thrust']], near: [['o_furi', 'o_oroshi'], ['o_furi', 'o_oroshi', 'b_sweep'], ['b_slam'], ['b_sweep', 'b_back']] };
   function choose(f, ctx, d) { const o = f.o8, two = f.phase === 2, T = ctx.T, gap = T - o.tT; o.acts++;
+    if (o.hatsu) { o.hatsu = 0; return ['b_slam']; } // 初めての人への一手目（下の「待つ」所で、間合いに入るまで寄っている）
     if (!two && (o.n === 0 ? o.acts > 2 : gap > 12)) return ['b_wave']; if (two && (gap > 8 || o.n2 === 0)) { o.n2 = (o.n2 ?? 0) + 1; return f.hp < f.max * LAST || o.heard ? ['o_utsu', 'o_utsu', 'o_utsu'] : d < 6.5 ? ['o_furi', 'o_oroshi', 'o_utsu'] : ['o_utsu']; } // 後半は、振り上げ・振り下ろし・打つ、が一つの式
-    const L = (two ? PH2 : PH1)[d > 12 ? 'far' : d > 5.6 ? 'mid' : 'near']; let k; do k = L[Math.random() * L.length | 0]; while (L.length > 2 && k.join() === f.last); return k; }
+    const L = (two ? PH2 : PH1)[d > 12 ? 'far' : d > 5.6 ? 'mid' : 'near']; let k; do k = L[Math.random() * L.length | 0]; while (L.length > 2 && k.join() === f.last); return o.hajime && !two ? k.slice(0, 2) : k; } // 初めての戦いの前半は、続けて二つまで（薙ぎ・返し・打ち下ろしは、一つ目を受けると三つとも入り、満ちた体力が1.5秒で無くなる）
 
   // 戦いの前：司教は独りで床を打ち、頭を垂れて待つ。外の者たち（護衛・僧・兵）は、鳴ると膝をつき、返りの音で立つ。鐘の後は跪く、と先に見える
   const EVERY = 24, KNEEL = new Map(), kneel = o => { let c = KNEEL.get(o.st); if (!c) { c = clip(o.st, [{ t: .55, hy: -.42, ln: .46, yaw: 0, tw: 0, hp: .70, fL: [.14, 0, .28, 0], fR: [-.13, .03, -.36, 1.0] }, { t: 4.3, ln: .50, hp: .78 }, { t: 5.3 }], { hiza: 1 }); c.ks.at(-1).p = Float32Array.from(o.st); KNEEL.set(o.st, c); } o.play(c, .3); };
@@ -104,7 +105,7 @@ export function install(E) {
   function ai(f, dt, ctx) {
     const { P, T, A, W, near, angTo, wrap, inW } = ctx, o = f.o8, ar = f.arena, d = near(f, P), a = angTo(f, P); let vx = 0, vz = 0, c = f.c; const see = d <= 95; f.body.root.visible = f.cape.m.visible = see; if (!see) return;
     D = { f, ctx }; P.still8 = !P.c && Math.hypot(P.vx ?? 0, P.vz ?? 0) < .7 ? (P.still8 ?? 0) + dt : 0; use.x = f.pos.x; use.z = f.pos.z;
-    if (f.sleep) inori(f, dt, ctx); if (f.sleep) { f.anim(dt, t => { t[1] = -.36; t[5] = .3; t[26] = .45; t[3] = t[4] = 0; t[7] = -.03; t[8] = -.12; t[9] = .4; t[10] = 0; t[11] = 1; t[12] = .1; }); f.cape.step(dt, T, () => ar.y); if (Math.abs(P.pos.x - ar.x) < ar.w - 2 && Math.abs(P.pos.z - ar.z) < ar.l - 2 && d < 42 && !P.dead) { ctx.startFight(f); for (const w of waves) w.home = null; f.play('b_roar'); later(T + .95, () => A.roar()); } return; }
+    if (f.sleep) inori(f, dt, ctx); if (f.sleep) { f.anim(dt, t => { t[1] = -.36; t[5] = .3; t[26] = .45; t[3] = t[4] = 0; t[7] = -.03; t[8] = -.12; t[9] = .4; t[10] = 0; t[11] = 1; t[12] = .1; }); f.cape.step(dt, T, () => ar.y); if (Math.abs(P.pos.x - ar.x) < ar.w - 2 && Math.abs(P.pos.z - ar.z) < ar.l - 2 && d < 42 && !P.dead) { ctx.startFight(f); if (ctx.S && !ctx.S.shikyo) { ctx.S.shikyo = 1; ctx.save?.(); o.hatsu = o.hajime = 1; o.hT = T; } for (const w of waves) w.home = null; f.play('b_roar'); later(T + .95, () => A.roar()); } return; }
     if (f.wake) { f.wake = 0; if (f.cn === 'b_stag') f.t = 3.7; } if (f.open && !(c?.open && inW(f.t, c.open))) f.open = 0; f.hush = 0;
     // 人が出る
     o.sk = !f.bare && f.hp <= f.max * .502 ? (o.sk ?? 0) + dt : 0; const soko = o.sk > 3.8 && P.cn !== 'crit'; // 半分で止まったら、3.8秒のうちに必ず（崩し続けられて終わらなくなるのを防ぐ）
@@ -121,7 +122,7 @@ export function install(E) {
       else if (c.chain && f.t > c.chain && f.comb.length) f.play(f.comb.shift());
     } else if (!P.dead) {
       f.cd -= dt; f.turn(a, 2.4, dt); const far = d > 6.2, two = f.phase === 2, s = d > 3.6 ? far ? 3.5 : two ? 1.7 : 2.0 : 0; vx = Math.sin(a) * s; vz = Math.cos(a) * s; if (!far) { vx += Math.cos(a) * .7 * f.orb; vz -= Math.sin(a) * .7 * f.orb; }
-      if (f.cd <= 0 && Math.abs(wrap(a - f.face)) < .6) { const k = choose(f, ctx, d); f.last = k.join(); f.comb = k.slice(1); f.play(k[0]); f.cd = (two ? .45 : .7) + Math.random() * .7; f.orb = Math.random() < .5 ? 1 : -1; } }
+      if (f.cd <= 0 && Math.abs(wrap(a - f.face)) < .6 && !(o.hatsu && d > 4.4 && T - o.hT < 14)) { const h1 = o.hatsu, k = choose(f, ctx, d); f.last = k.join(); f.comb = k.slice(1); f.play(k[0]); f.cd = (two ? .45 : .7) + Math.random() * .7; f.orb = Math.random() < .5 ? 1 : -1; if (h1) f.cd += .9; /* 一つ見せたら、息をつかせる */ } }
     f.orb ??= 1; f.go(dt, vx, vz); f.pos.x = cl(f.pos.x, ar.x - ar.w, ar.x + ar.w); f.pos.z = cl(f.pos.z, ar.z - ar.l, ar.z + ar.l); f.anim(dt); ctx.atkFoe(f, c); f.cape.step(dt, T, () => ar.y); if (T - (f.pzT ?? 0) > 5) f.poise = Math.min(f.pz, f.poise + 24 * dt);
   }
 

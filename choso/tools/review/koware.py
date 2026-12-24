@@ -40,9 +40,11 @@ def shiraberu(a,sky=None):
         if v>=t: o.setdefault('壊れ',[]).append([n,v,at])
     return o
 def han(D):
-    bad=[]; n=0; ana=[]
+    bad=[]; n=0; ana=[]; nai=[]
     for d in D:
-        L=json.load(open(d+'/壊れの記録.json')); F=[]
+        L=json.load(open(d+'/壊れの記録.json')); F=[]; pf=d+'/予定.json'; Y=json.load(open(pf)) if os.path.exists(pf) else None
+        if not Y: nai.append(d+'：予定の控えが無い（前の道具で撮った物。撮る時の記録で、場所がそろっているかを確かめる）')
+        else: nai+=[f'{p} {t}秒' for p in Y['場所'] for t in Y['秒'] if sum(m['場面']==p and m['秒']==t for m in L)<Y['向き']]
         for m in L:
             a=rd(f"{d}/{m['画']}"); s=np.array([c=='1' for c in m['空']]).reshape(m['空の大きさ'][::-1]) if m['空'] else np.zeros((2,2),bool); sky=N.binary_dilation(np.asarray(Image.fromarray((s*255).astype(np.uint8)).resize(a.shape[1::-1],Image.BILINEAR))>60,iterations=6); o=shiraberu(a,sky); n+=1; F.append((m,o))
             if '壊れ' in o: bad.append((d,m,o)); print('壊れ',m['場面'],f"{m['秒']}秒",m['向き'],'、'.join(f'{k} {v}%（左から{p[0]}% 上から{p[1]}%）' for k,v,p in o['壊れ']),m['画'],flush=True)
@@ -58,7 +60,8 @@ def han(D):
                 I.paste(im,((i%4)*430,(i//4)*202))
             I.save(f'{d}/並べた画_{q//20}.jpg',quality=88)
     if ana: print('\n注意（不合格にはしない）：網点に近い模様、または、貼っていない細かい段が読まれうる状態'); print('\n'.join(ana))
-    print(f'\n{n}枚のうち、壊れた画 {len(bad)}枚 → {"不合格：公開しない" if bad else "壊れは見つからない（並べた画を目で見て決める）" if n else "撮れていない：公開しない"}'); return 1 if bad or not n else 0
+    if nai: print('\n撮れていない：'+'、'.join(nai))
+    print(f'\n{n}枚のうち、壊れた画 {len(bad)}枚 → {"不合格：公開しない" if bad else "まだ合格と言えない（撮れていない所が在る）" if nai or not n else "壊れは見つからない（並べた画を目で見て決める）"}'); return 1 if bad or nai or not n else 0
 def tameshi(F):
     for f in F:
         a=rd(f); h,w=a.shape[:2]; yy,xx=np.mgrid[0:h,0:w]; box=(abs(yy-h*.5)<h*.05)&(abs(xx-w*.3)<w*.035); r=np.random.default_rng(1); out=[]
