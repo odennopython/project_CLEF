@@ -189,7 +189,7 @@ export class Renderer {
         float lp=H?p.x-v.x:p.y-v.y, ln=H?v.x-n.x:v.y-n.y, L=min(lp,ln); bool ok=((lp<ln?ep:en)<0.)!=(M-e<0.); float o=ok?.5-L/(lp+ln):0.;
         float b=clamp(abs((2.*(N+S+E+W)+NW+NE+SW+SE)/12.-M)/R,0.,1.); b=(-2.*b+3.)*b*b; o=max(o,b*b*.60); gl_FragColor=vec4(mix(m.rgb,T(v+(H?vec2(0.,o*st):vec2(o*st,0.))).rgb,ed),ed); }`, { a: T(), dz: { value: null }, rt: { value: 1 } });
     this.mBig = mk(`uniform sampler2D a; uniform vec2 os; void S4(inout vec2 dir,inout float len,float w,float A,float B,float C,float D,float E){ float x=max(max(abs(D-C),abs(C-B)),1e-5), dx=D-B; dir.x+=dx*w; x=clamp(abs(dx)/x,0.,1.); len+=x*x*w; float y=max(max(abs(E-C),abs(C-A)),1e-5), dy=E-A; dir.y+=dy*w; y=clamp(abs(dy)/y,0.,1.); len+=y*y*w; }
-      float kc(float x){ x=abs(x); return x<1.?(1.5*x-2.5)*x*x+1.:x<2.?((-.5*x+2.5)*x-4.)*x+2.:0.; } // Catmull–Rom
+      float kc(float x){ x=abs(x); return x<1.?(1.4*x-2.35)*x*x+.96667:x<2.?((-.46667*x+2.35)*x-3.8)*x+1.93333:0.; } // Mitchell–Netravali の B=.1 C=.45（ぼけない式より、ほんの少し柔らかい。揺れが減る）
       void K(inout vec3 c,inout float W,vec2 o,vec2 d,vec2 l,float lob,float cl,vec3 q){ vec2 r=vec2(o.x*d.x+o.y*d.y,-o.x*d.y+o.y*d.x)*l; float z=min(dot(r,r),cl), B=.4*z-1., A=lob*z-1.; B*=B; A*=A; B=1.5625*B-.5625; float w=A*B; c+=q*w; W+=w; }
       #define F(x,y) texelFetch(a,clamp(fp+ivec2(x,y),ivec2(0),mx),0).rgb
       #define Q(c) (c.g+.5*(c.r+c.b))
