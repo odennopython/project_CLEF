@@ -172,8 +172,32 @@ export class Renderer {
         vec3 r=vec3(0.); float air=smoothstep(2.5,40.,d); // 光の筋は空気の厚みで決まる。近い体の手前には乗せない
         vec2 sd=sun-v; sd*=min(1.,.8/max(length(sd),1e-3))/13.; vec2 p=v+sd*(.35+.5*n); float w=1.; for(int i=0;i<12;i++){ vec2 e=smoothstep(vec2(0.),vec2(.06),p)*smoothstep(vec2(1.),vec2(.94),p); vec3 bq=texture2D(b,p).rgb; if(!bad3(bq)) r+=bq*w*e.x*e.y; p+=sd; w*=.9; } c+=g*mix(.03,.06,air)+r*.014*ray*air*vec3(1.,.8,.62);
         float ex=clamp(exp((-1.80-texture2D(ey,vec2(.5)).r)*.60),.82,2.3); c=aces(c*1.62*ex); float l=dot(c,vec3(.3,.6,.1)); c=max(mix(vec3(l),c,1.12),0.); c=mix(c,c*vec3(.90,1.0,1.13),(1.-smoothstep(0.,.40,l))*.55); c=mix(c,c*vec3(1.05,1.,.93),smoothstep(.35,.9,l)*.6); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.22);
-        vec2 q=(v-.5)*vec2(min(asp,1.6),1.); float vg=1.-dot(q,q)*.44; c*=vg; c=mix(c,c*vec3(1.1,.35,.3),hurt*.75*smoothstep(.28,.85,length(q))); { float e=low*smoothstep(.30,.80,length(q)); c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(.98,.92,.90),e*.75)*(1.-e*.34); } c=mix(c,vec3(l*.42),dead); c+=flash; c+=(n-.5)*.016; gl_FragColor=vec4(c,1.); }`,
+        vec2 q=(v-.5)*vec2(min(asp,1.6),1.); float vg=1.-dot(q,q)*.44; c*=vg; c=mix(c,c*vec3(1.1,.35,.3),hurt*.75*smoothstep(.28,.85,length(q))); { float e=low*smoothstep(.30,.80,length(q)); c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(.98,.92,.90),e*.75)*(1.-e*.34); } c=mix(c,vec3(l*.42),dead); c+=flash; gl_FragColor=vec4(c,1.); }`,
       { a: T(), b: T(), ey: T(), ao: T(), dz: T(), dP: this.aoP = { value: new THREE.Vector4() }, apx: { value: new THREE.Vector2() }, sun: { value: new THREE.Vector2() }, ray: { value: 0 }, t: { value: 0 }, hurt: { value: 0 }, dead: { value: 0 }, flash: { value: 0 }, asp: { value: 1 }, low: { value: 0 } });
+
+    // ---- 画の出口：mEnd（描いた大きさ、8bit）→ 縁ならし → 端末の画素へ拡大 → 鮮明さと細かい粒。拡大と鮮明さの式は AMD FidelityFX FSR 1（MIT）の考えに従う
+    this.mFx = mk(`uniform sampler2D a; vec4 T(vec2 p){ return textureLod(a,p,0.); } float Y(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
+      void main(){ vec2 px=1./vec2(textureSize(a,0)); vec4 m=T(v); float M=Y(m.rgb), N=Y(textureOffset(a,v,ivec2(0,1)).rgb), S=Y(textureOffset(a,v,ivec2(0,-1)).rgb), E=Y(textureOffset(a,v,ivec2(1,0)).rgb), W=Y(textureOffset(a,v,ivec2(-1,0)).rgb);
+        float hi=max(M,max(max(N,S),max(E,W))), lo=min(M,min(min(N,S),min(E,W))), R=hi-lo; if(R<max(.030,hi*.10)){ gl_FragColor=m; return; }
+        float NW=Y(textureOffset(a,v,ivec2(-1,1)).rgb), NE=Y(textureOffset(a,v,ivec2(1,1)).rgb), SW=Y(textureOffset(a,v,ivec2(-1,-1)).rgb), SE=Y(textureOffset(a,v,ivec2(1,-1)).rgb);
+        float h=abs(NW+SW-2.*W)+2.*abs(N+S-2.*M)+abs(NE+SE-2.*E), w=abs(NW+NE-2.*N)+2.*abs(W+E-2.*M)+abs(SW+SE-2.*S); bool H=h>=w; float A=H?N:E, B=H?S:W, ga=abs(A-M), gb=abs(B-M), st=H?px.y:px.x; if(gb>ga) st=-st; float g=max(ga,gb)*.25, e=.5*((gb>ga?B:A)+M);
+        vec2 q=v+(H?vec2(0.,st*.5):vec2(st*.5,0.)), d=H?vec2(px.x,0.):vec2(0.,px.y), p=q+d, n=q-d; float ep=Y(T(p).rgb)-e, en=Y(T(n).rgb)-e; bool dp=abs(ep)>=g, dn=abs(en)>=g; float s=1.;
+        for(int i=0;i<8;i++){ if(dp&&dn) break; s=i<3?1.:i<5?2.:4.; if(!dp){ p+=d*s; ep=Y(T(p).rgb)-e; dp=abs(ep)>=g; } if(!dn){ n-=d*s; en=Y(T(n).rgb)-e; dn=abs(en)>=g; } }
+        float lp=H?p.x-v.x:p.y-v.y, ln=H?v.x-n.x:v.y-n.y, L=min(lp,ln); bool ok=((lp<ln?ep:en)<0.)!=(M-e<0.); float o=ok?.5-L/(lp+ln):0.;
+        float b=clamp(abs((2.*(N+S+E+W)+NW+NE+SW+SE)/12.-M)/R,0.,1.); b=(-2.*b+3.)*b*b; o=max(o,b*b*.60); gl_FragColor=vec4(T(v+(H?vec2(0.,o*st):vec2(o*st,0.))).rgb,m.a); }`, { a: T() });
+    this.mBig = mk(`uniform sampler2D a; uniform vec2 os; void S4(inout vec2 dir,inout float len,float w,float A,float B,float C,float D,float E){ float x=max(max(abs(D-C),abs(C-B)),1e-5), dx=D-B; dir.x+=dx*w; x=clamp(abs(dx)/x,0.,1.); len+=x*x*w; float y=max(max(abs(E-C),abs(C-A)),1e-5), dy=E-A; dir.y+=dy*w; y=clamp(abs(dy)/y,0.,1.); len+=y*y*w; }
+      void K(inout vec3 c,inout float W,vec2 o,vec2 d,vec2 l,float lob,float cl,vec3 q){ vec2 r=vec2(o.x*d.x+o.y*d.y,-o.x*d.y+o.y*d.x)*l; float z=min(dot(r,r),cl), B=.4*z-1., A=lob*z-1.; B*=B; A*=A; B=1.5625*B-.5625; float w=A*B; c+=q*w; W+=w; }
+      #define F(x,y) texelFetch(a,clamp(fp+ivec2(x,y),ivec2(0),mx),0).rgb
+      #define Q(c) (c.g+.5*(c.r+c.b))
+      void main(){ ivec2 sz=textureSize(a,0), mx=sz-1; vec2 pp=gl_FragCoord.xy*vec2(sz)/os-.5, f0=floor(pp); ivec2 fp=ivec2(f0); pp-=f0; vec3 b=F(0,-1),c=F(1,-1),e=F(-1,0),f=F(0,0),g=F(1,0),h=F(2,0),i=F(-1,1),j=F(0,1),k=F(1,1),l=F(2,1),n=F(0,2),o=F(1,2);
+        float bL=Q(b),cL=Q(c),eL=Q(e),fL=Q(f),gL=Q(g),hL=Q(h),iL=Q(i),jL=Q(j),kL=Q(k),lL=Q(l),nL=Q(n),oL=Q(o); vec2 dir=vec2(0.); float len=0.; S4(dir,len,(1.-pp.x)*(1.-pp.y),bL,eL,fL,gL,jL); S4(dir,len,pp.x*(1.-pp.y),cL,fL,gL,hL,kL); S4(dir,len,(1.-pp.x)*pp.y,fL,iL,jL,kL,nL); S4(dir,len,pp.x*pp.y,gL,jL,kL,lL,oL);
+        float r=dot(dir,dir); dir=r<3e-5?vec2(1.,0.):dir*inversesqrt(r); len*=.5; len*=len; float st=1./max(abs(dir.x),abs(dir.y)); vec2 l2=vec2(1.+(st-1.)*len,1.-.5*len); float lob=.5-.29*len, cl=1./lob; vec3 C=vec3(0.); float W=0.;
+        K(C,W,vec2(0.,-1.)-pp,dir,l2,lob,cl,b); K(C,W,vec2(1.,-1.)-pp,dir,l2,lob,cl,c); K(C,W,vec2(-1.,1.)-pp,dir,l2,lob,cl,i); K(C,W,vec2(0.,1.)-pp,dir,l2,lob,cl,j); K(C,W,-pp,dir,l2,lob,cl,f); K(C,W,vec2(-1.,0.)-pp,dir,l2,lob,cl,e); K(C,W,vec2(1.,1.)-pp,dir,l2,lob,cl,k); K(C,W,vec2(2.,1.)-pp,dir,l2,lob,cl,l); K(C,W,vec2(2.,0.)-pp,dir,l2,lob,cl,h); K(C,W,vec2(1.,0.)-pp,dir,l2,lob,cl,g); K(C,W,vec2(1.,2.)-pp,dir,l2,lob,cl,o); K(C,W,vec2(0.,2.)-pp,dir,l2,lob,cl,n);
+        gl_FragColor=vec4(clamp(C/W,min(min(f,g),min(j,k)),max(max(f,g),max(j,k))),1.); }`, { a: T(), os: { value: new THREE.Vector2(1, 1) } });
+    this.mSh = mk(`uniform sampler2D a; uniform float t,k; float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ ivec2 p=ivec2(gl_FragCoord.xy), mx=textureSize(a,0)-1; vec3 e=texelFetch(a,min(p,mx),0).rgb,b=texelFetch(a,clamp(p+ivec2(0,-1),ivec2(0),mx),0).rgb,d=texelFetch(a,clamp(p+ivec2(-1,0),ivec2(0),mx),0).rgb,f=texelFetch(a,clamp(p+ivec2(1,0),ivec2(0),mx),0).rgb,h=texelFetch(a,clamp(p+ivec2(0,1),ivec2(0),mx),0).rgb;
+        vec3 mn=min(min(b,d),min(f,h)), mxx=max(max(b,d),max(f,h)), lo=mn/(4.*max(mxx,vec3(1e-3))), hi=(1.-mxx)/(4.*mn-4.-1e-3); vec3 q=max(-lo,hi); float l=max(-.1875,min(max(q.r,max(q.g,q.b)),0.))*k; vec3 c=(l*(b+d+f+h)+e)/(4.*l+1.);
+        c+=(hh(gl_FragCoord.xy+t)-.5)*.010; gl_FragColor=vec4(c,1.); }`, { a: T(), t: { value: 0 }, k: { value: .84 } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mEnd); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
   }
   // 画面の奥行きから、隅の陰（GTAO 相当）と足もとの接地の影を半分の解像度で求める。tier 2 のときだけ
@@ -189,22 +213,26 @@ export class Renderer {
         vec4 o=vec4(mix(vis,1.,smoothstep(50.,75.,D)),cs,min(D/300.,1.),1.); if(bad(o.x)||bad(o.y)) o.xy=vec2(1.); gl_FragColor=o; }` });
     this.mAB = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: false, uniforms: { a: T(), px: U.px }, vertexShader: vs, fragmentShader: `varying vec2 v; uniform sampler2D a; uniform vec2 px; ${BAD} void main(){ vec4 c=texture2D(a,v); if(bad3(c.rgb)) c=vec4(1.); float d=c.b*300.; vec2 s=vec2(0.); float w=0.; /* 細い物は、周りに同じ奥行きの画素が無い。重みで割ると真っ黒になり、自分の値だけ使っても、隣との段差で視界がふさがったと数えた黒が残る。同じ奥行きの仲間が少ないほど、陰なし（1）へ寄せる */ for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){ vec3 q=texture2D(a,v+(vec2(x,y)+.5)*px*1.).rgb; if(bad3(q)) continue; float k=exp(-abs(q.b*300.-d)*(6./(.15+d*.06))); s+=q.rg*k; w+=k; } gl_FragColor=vec4(mix(vec2(1.),s/max(w,1e-3),smoothstep(.2,2.5,w)),c.b,1.); }` }); this.tier = 2; this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.white.needsUpdate = true;
   }
-  resize(w, h, dpr) {
-    this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr)); this.r.setSize(W, H, false);
+  // dpr：描く細かさ（点あたりの画素）、out：画面へ出す細かさ（端末の画素。iPhone は 3）。描いた物を、最後に端末の画素いっぱいへ拡げて仕上げる
+  resize(w, h, dpr, out = dpr) {
+    this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * out)), H = Math.max(2, Math.round(h * out)); this.oW = W; this.oH = H; this.r.setSize(W, H, false);
     this.cam.aspect = w / h; this.cam.fov = w > h ? 50 : 66; this.cam.updateProjectionMatrix(); this.setScale(this.scale, true);
   }
   setScale(s, force) {
     if (!force && Math.abs(s - this.scale) < .04) return; this.scale = s; const W = Math.round(this.w * this.dpr * s), H = Math.round(this.h * this.dpr * s);
     const o = { ...(this.hdr ??= small11(this.r)), magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, depthBuffer: false };
+    { const q = { type: THREE.UnsignedByteType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }; this.ld?.forEach(x => x.dispose()); this.ld = [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, W), Math.max(2, H), q)); if (!this.big || this.big.width !== this.oW || this.big.height !== this.oH) { this.big?.dispose(); this.big = new THREE.WebGLRenderTarget(this.oW, this.oH, q); } }
     this.rt?.dispose(); this.dn?.forEach(x => x.dispose()); this.up?.forEach(x => x.dispose());
     this.rt = new THREE.WebGLRenderTarget(W, H, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, type: THREE.HalfFloatType, depthBuffer: true, /* 透明度の欄は、草が「隅の陰を弱く」の印に使う。11/11/10 には欄が無いので、この1枚だけ 16bit×4 */ samples: this.msaa ?? 4 }); this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); this.aoT?.forEach(x => x.dispose()); this.aoT = [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, W >> 1), Math.max(2, H >> 1), { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })); this.dn = []; this.up = [];
     for (let i = 0, a = W >> 1, b = H >> 1; i < 5; i++, a >>= 1, b >>= 1) { a = Math.max(a, 2); b = Math.max(b, 2); this.dn.push(new THREE.WebGLRenderTarget(a, b, o)); if (i < 4) this.up.push(new THREE.WebGLRenderTarget(a, b, o)); }
   }
-  // 1フレームの間隔から解像度を決める。下げても間隔が縮まないなら、重さではなく画面側の上限（低電力の30Hzなど）なので戻す
+  // 枚数と細かさの決め方：画を荒らして速さを稼がない。
+  // ms は、描いた1枚あたりの間隔。60枚で間に合わなければ、細かさは .85 までしか下げず、それでも足りなければ30枚に整えて細かさを戻す（half）。30枚でも足りない時だけ、.70 まで下げる
+  // 端末の側で30枚に抑えられている時（低電力など）は、下げても間隔が縮まないので、すぐ half とみなして戻す。pref：0 自動、1 きれい（いつも30枚・細かさ最大）、2 なめらか（60枚を保つ。.70 まで）
   adapt(ms) {
-    const a = this.ad ??= { s: 0, n: 0, up: 0, t: [], cap: 17.2 }; a.s += ms; if (++a.n < 45) return; const m = a.s / a.n; a.s = a.n = 0;
-    if (m > a.cap * 1.2) { a.t.push([this.scale, m]); if (a.t.length > 2 && a.t[a.t.length - 1][1] > a.t[a.t.length - 3][1] * .94 && m < 36) { a.cap = m * 1.03; this.setScale(a.t[a.t.length - 3][0]); a.t = []; return; } if (this.tier > 1 && this.scale < .85) { this.tier = 1; a.t = []; } else this.setScale(Math.max(.5, this.scale * .88)); a.up = 0; }
-    else { a.t = []; if (++a.up > 6) { a.up = 0; if (this.scale < 1) this.setScale(Math.min(1, this.scale * 1.08)); else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; } } }
+    const a = this.ad ??= { s: 0, n: 0, up: 0, bad: 0 }; if (ms > 250) return; a.s += ms; if (++a.n < 45) return; const m = a.s / a.n; a.s = a.n = 0; const P = this.pref ?? 0; if (P === 1) { this.half = 1; } if (P === 2) this.half = 0;
+    const lim = this.half ? 36.5 : 19.5, lo = this.half || P === 2 ? .70 : .85; if (m > lim) { a.up = 0; if (!this.half && P !== 2 && m > 27) { this.half = 1; a.bad = 0; this.setScale(1, true); return; } /* 60枚から遠い、または端末が30枚に抑えている：荒らさずに30枚へ整える */ if (++a.bad < 2) return; a.bad = 0; if (this.scale > lo + .01) this.setScale(Math.max(lo, this.scale - .08), true); else if (!this.half && P !== 2) { this.half = 1; a.t60 = performance.now(); this.setScale(1, true); } else if (this.tier > 1 && this.half) this.tier = 1; }
+    else { a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.scale < 1 && m < lim * .93) this.setScale(Math.min(1, this.scale + .05), true); else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; } }
   }
   // 目の慣れ：画面の明るさの平均を1画素に溜め、暗がりでは少し開き、明るい所では絞る
   _eye(src, dt) {
@@ -237,7 +265,7 @@ export class Renderer {
     for (let i = 3; i >= 0; i--) { U.a.value = src.texture; U.b.value = this.dn[i].texture; U.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mUp, this.up[i]); src = this.up[i]; }
     const E = this.mEnd.uniforms; E.a.value = this.rt.texture; E.b.value = src.texture; E.ao.value = aoTex; E.ey.value = eye; E.dz.value = this.rt.depthTexture; E.dP.value.copy(this.aoU.P.value); this.tier > 1 ? E.apx.value.copy(this.aoU.px.value) : E.apx.value.set(0, 0); const s = c.position.clone().addScaledVector(SUN, 500).project(c); const fw = c.getWorldDirection(new THREE.Vector3()).dot(SUN);
     E.sun.value.set(s.x * .5 + .5, s.y * .5 + .5); E.ray.value = THREE.MathUtils.smoothstep(fw, .15, .75); E.t.value = this.time.value % 10; E.asp.value = c.aspect; for (const k in this.fx) E[k].value = this.fx[k];
-    this.pass(this.mEnd, null);
+    this.pass(this.mEnd, this.ld[0]); this.mFx.uniforms.a.value = this.ld[0].texture; this.pass(this.mFx, this.ld[1]); let o = this.ld[1]; if (o.width !== this.oW || o.height !== this.oH) { this.mBig.uniforms.a.value = o.texture; this.mBig.uniforms.os.value.set(this.oW, this.oH); this.pass(this.mBig, this.big); o = this.big; } const Z = this.mSh.uniforms; Z.a.value = o.texture; Z.t.value = this.time.value % 10; this.pass(this.mSh, null);
   }
 }
 
@@ -250,7 +278,7 @@ export const LAYERS = Object.fromEntries(['mud', 'turf', 'rock', 'masonry', 'cob
 const FALL = { salt: 'mud', peat: 'mud', blacksand: 'mud', basalt: 'rock', snow: 'turf', ice: 'rock', slate: 'masonry', bone: 'rock', thatch: 'wood', cloth: 'wood', stone: 'masonry' };
 export const TEX = { tC: { value: null }, tN: { value: null }, tR: { value: null } };
 // 前に読み込みの途中で落ちた端末は、軽い設定で始める（game.js の boot が印を付ける）
-export const LITE = (() => { try { return +(localStorage.getItem('choso.fell') ?? 0) > 0 || /[?&]lite/.test(location.search); } catch { return false; } })();
+export const LITE = (() => { try { return +(localStorage.getItem('choso.fell2') ?? 0) > 1 || /[?&]lite/.test(location.search); } catch { return false; } })();
 // 初めての回は、端末に残す係（sw.js）を通さない。頁は受け持たれていなくても、後から作る裏方は係に受け持たれ、取り寄せる物が全部そこで写され、記憶の山が 200MB 近く上がっていた。裏方の道に印を付け、係は印のある所からの頼みを素通しにする
 export const FIRST = globalThis.SW0 === false ? '?hatsu' : '';
 const TW = { pool: [], wait: new Map(), q: [], id: 0 };
