@@ -4,9 +4,9 @@
 (() => {
   const S = self, F = S.fetch.bind(S), wait = ms => new Promise(r => setTimeout(r, ms)), page = typeof document !== 'undefined', N = S.NET = { bytes: 0, done: 0, run: 0, retry: 0, last: '', at: Date.now(), hold: 0 }, Q = [], up = u => { for (const k of N.keep ?? []) if (u.endsWith(k)) return true; return false; }, set = (h, keep) => { N.hold = h; N.keep = keep ?? []; if (h) for (const q of Q) if (up(q.u)) q.p = 0; next(); }, MAX = page ? 8 : 5;
   const next = () => { while (N.run < MAX && Q.length) { let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].p < Q[b].p) b = i; if (N.hold && Q[b].p >= 1) break; N.run++; Q.splice(b, 1)[0].r(); } };
-  let ch; try { ch = new BroadcastChannel('choso-net'); ch.onmessage = ({ data: d }) => { if ('hold' in d) set(d.hold, d.keep); else if (page) { N.bytes += d.b; N.done += d.d; N.retry += d.r; N.at = Date.now(); } }; } catch { }
+  let ch; try { ch = new BroadcastChannel('choso-net'); ch.onmessage = ({ data: d }) => { if ('hold' in d) set(d.hold, d.keep); else if (page) { if (d.u) N.seen.add(d.u); N.bytes += d.b; N.done += d.d; N.retry += d.r; N.at = Date.now(); } }; } catch { }
   N.setHold = (v, keep = []) => { try { ch?.postMessage({ hold: v ? 1 : 0, keep }); } catch { } set(v ? 1 : 0, keep); };
-  const say = (b, d, r) => { N.bytes += b; N.done += d; N.retry += r; N.at = Date.now(); if (!page) ch?.postMessage({ b, d, r }); };
+  N.seen = new Set(); /* 裏方が読み終えた道。初めての回に、遊び始めた後で端末に残すため（game.js の keep） */ const say = (b, d, r, u) => { N.bytes += b; N.done += d; N.retry += r; N.at = Date.now(); if (!page) ch?.postMessage({ b, d, r, u }); };
   // 一包み（tools/pack_start.mjs）：始まりに要る物を使う順に並べた1つのファイル。流しながら読み、中の一つが届くたびに、待っている所へ渡す。
   // 形：'CHP1'、目次の長さ u32、目次 [[道, 場所, 長さ, 縮めてあるか], …]、中身。途中で切れたら、残りは今までどおり一つずつ取り寄せる
   const PK = [], root = S.location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
@@ -29,7 +29,7 @@
     await new Promise(r => { Q.push({ r, u: url.pathname, p: N.hold && up(url.pathname) ? 0 : pri }); next(); });
     try { for (let k = 0; ; k++) { const c = new AbortController(); let t; const arm = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 20000); };
       try { arm(); N.last = url.pathname.split('/').pop(); const r = await F(url.href, { ...o, signal: c.signal, ...(k ? { cache: 'reload' } : {}) }); if (r.status === 429 || r.status >= 500) throw Error('HTTP ' + r.status); if (!r.ok || !r.body) { clearTimeout(t); return r; }
-        const rd = r.body.getReader(), P = []; let n = 0; for (; ;) { arm(); const { done, value } = await rd.read(); if (done) break; P.push(value); if (!au) n += value.length; if (n > 131072) { say(n, 0, 0); n = 0; } } clearTimeout(t); if (!au) say(n, 1, 0); const h = new Headers(r.headers); h.delete('content-encoding'); h.delete('content-length'); return new Response(new Blob(P, { type: h.get('content-type') ?? '' }), { status: r.status, headers: h });
+        const rd = r.body.getReader(), P = []; let n = 0; for (; ;) { arm(); const { done, value } = await rd.read(); if (done) break; P.push(value); if (!au) n += value.length; if (n > 131072) { say(n, 0, 0); n = 0; } } clearTimeout(t); if (!au) say(n, 1, 0, url.pathname); const h = new Headers(r.headers); h.delete('content-encoding'); h.delete('content-length'); return new Response(new Blob(P, { type: h.get('content-type') ?? '' }), { status: r.status, headers: h });
       } catch (e) { clearTimeout(t); if (k >= 5) throw Error(url.pathname.split('/').pop() + ' を読めない（' + (e.message ?? e) + '）'); say(0, 0, 1); await wait(700 * 1.8 ** k); } } } finally { N.run--; next(); }
   };
 })();

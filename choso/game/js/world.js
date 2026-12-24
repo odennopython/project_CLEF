@@ -1,5 +1,5 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
-import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, texIdle, texClose, netHold, SUN, ringK } from './engine.js';
+import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, texGo, netHold, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT, setGI, giPart, groundTex } from './terrain.js';
 import { danMap } from './dan.js';
 import { Grid, Tiles, Field } from './stream.js';
@@ -281,7 +281,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
   _whole(m) {
     if (m.all === 'H') this.job.push(() => { this.path.set(m.path); }); if (m.all === 'S' && this.ponds.length) this._pondS(m.S); this.job.push(...this.t.whole(m)); if (m.all === 'E') this.job.push(() => { const n = 1281 * 1281, a = new Uint8Array(m.eco); this.ecoA?.forEach((q, i) => q.set(a.subarray(i * n, (i + 1) * n))); for (const b of this.graves.values()) this._ring(b); });
     if (m.all === 'H') this.job.push(() => { this.life?.renew(); this.onWhole?.(); }); // 粗い高さで決めた、遠くの物の足もとを直す
-    if (m.all === 'end') this.job.push(() => { this.box = null; }); this.job.push(() => this.ack?.());
+    if (m.all === 'end') this.job.push(() => { this.box = null; }); this.job.push(() => { for (const q of [m.H, m.path, m.W, m.G, m.S, m.eco, m.ecoT, ...(m.L ?? []).map(q => q.d), ...(m.Q ?? []).flatMap(q => [q.mn, q.mx])]) (q?.buffer ?? q)?.transfer?.(0); this.ack?.(); }); // 入れ終えた配列は、掃除を待たずに今すぐ手放す（待つと 70MB あまり積もる）
   }
   async _ready(x, z, more = []) {
     if (this.box && (x < this.box[0] || z < this.box[1] || x > this.box[2] || z > this.box[3])) { while (this.box) { this.wholeGo(); this.job.shift()?.(); await new Promise(r => setTimeout(r, 4)); } } // 粗い所へ渡る時だけ、全体の本物を待つ
@@ -351,7 +351,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
     const T_ = (n, f) => this.R._try ? this.R._try(n, f) : f(); /* 一つの誤りで、歩きや画まで止めない */ T_('部品の取り寄せ', () => this._supply(p)); T_('束', () => { this.cells.tick(p, t); this.ones.tick(p, t); this.mids.tick(p, t); }); T_('岩の当たり', () => this.rocks.tick(p)); T_('質感の送り', () => { texPump(); texLater(); matTable(this.idx.materials); }); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0);
     T_('静止物の影', () => this._midDraw(p));
     { const w = G.uAir.value; w.x -= dt * .032; w.y -= dt * .020; } // 雲の影と靄は、草と同じ風で流れる（秒速およそ13m）
-    if (this.rest === 1) this.rest = 1.5; /* 一度目は題名の前 */ else if (this.rest === 1.5) { this.rest = 2; setTimeout(async () => { await this.before?.(); for (let i = 0; i < 50 && !texIdle(); i++) await new Promise(r => setTimeout(r, 200)); texClose(); Promise.resolve(this.farGo()).catch(() => { }).then(() => this.wholeGo?.()).then(() => this.giRest?.()).then(baseReady); }, 1500); } /* 主人公の本物の絵 → 足もとの質感の本物 → 遠景 → 全体の本物の高さ → 焼いた光の残りと土台の質感、の順に。重ねない（メモリの山を低くする）。最初の待ちは長くて 10 秒 */
+    if (this.rest === 1) this.rest = 1.5; /* 一度目は題名の前 */ else if (this.rest === 1.5) { this.rest = 2; lineUp('主人公の本物の絵', () => this.before?.()); lineUp('遠景', () => this.farGo()); lineUp('全体の本物の高さ', () => this.wholeGo?.()); for (const [n, f] of this.later ?? []) lineUp(n, f); lineUp('本物の質感', texGo); lineUp('焼いた光の残り', () => this.giRest?.()); lineUp('土台の質感', baseReady); lineUp('端末に残す', () => this.keep?.()); } /* 題名の後に読む物は、完全に一列。一つ済み、絵の列が空になり、裏方を閉じて、1秒空けてから次（重ねると、速い端末ほど山が高くなる）。later は game.js が入れる（兵・馬） */
     this.life.tick(p, dt, t); this.litter.tick(p, this.tide, ry); this.flora.tick(p, dt, t); const rg = this.region(c.x, c.z), L = G.uLow.value, s = 1 - Math.exp(-dt * .7), first = !this.fogOn; this.fogOn = 1; const base = this.inRift(c.x, c.z) ? Math.max(ry, -46) : this.tide, fd = LOWFOG[rg]; L.x += (base - L.x) * (first ? 1 : s); L.y = .16; L.z += (fd - L.z) * (first ? 1 : s); this.mu.pc.value.copy(c); this.mu.wy.value = base; this.mu.am.value = Math.min(1.2, fd * 260);
     const mk = this.mk = glide(this.mk, 11);
     for (const M of this.mech) { const D2 = Math.hypot(M.x - c.x, M.z - c.z); M.o.visible = D2 < 420; if (M.need && D2 < 560) M.need(); if (M.d.type !== 'floatship') {

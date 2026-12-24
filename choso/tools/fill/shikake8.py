@@ -16,7 +16,7 @@ def main(D,B):
         A=np.array([(s['x']+i['x'],s['z']+i['z']) for j in J.values() for s in j['sites'] for i in s.get('items') or []]); c=[(math.hypot(s['x']-X_,s['z']-Z_),s['id'],i,s) for s in SI(r) for i in s.get('items') or [] if i['kind'] in(kind,'weapon' if kind=='charm' else 'charm') and (np.hypot(A[:,0]-s['x']-i['x'],A[:,1]-s['z']-i['z'])<45).sum()>1]
         _,_,i,s=min(c,key=lambda t:(t[2]['kind']!=kind and 300)+t[0]); s['items'].remove(i); log.append(f"{i['name']}←{s['id']}"); return {k:v for k,v in i.items() if k not in('x','z','y')}
     def ba(key,x,z): return next(o for o in B[key] if o['x']==x and o['z']==z)
-    def put(r,id,sc,o,x,z,rr,build,foes,items,mech,life=(),lights=(),nushi=()): out[r].append(dict(id=id,kind='fill',sc=sc,x=x,z=z,r=rr,level=o['lv'],build=build,foes=foes,items=items,mech=mech,life=list(life),lights=list(lights),nushi=list(nushi)))
+    def put(r,id,sc,o,x,z,rr,build,foes,items,mech,life=(),lights=(),nushi=(),gates=()): out[r].append(dict(gates=list(gates),id=id,kind='fill',sc=sc,x=x,z=z,r=rr,level=o['lv'],build=build,foes=foes,items=items,mech=mech,life=list(life),lights=list(lights),nushi=list(nushi)))
     b=lambda m,x,z,a=0.,s=1.,**k:dict(m=m,x=round(x,2),z=round(z,2),a=round(a%(2*PI),3),s=s,**k); it=lambda q,x,z:dict(q,x=round(x,2),z=round(z,2)); lore=lambda id,n,t,x,z:dict(id=id,kind='lore',name=n,x=round(x,2),z=round(z,2),text=t)
     # ---- 白塩3　塩車の坂
     o=ba('S3',110,1956); p=o['P']; x,z=o['x'],o['z']; e=p[-1]; q=lambda t:(t[0]-x,t[2]-z); d0=math.atan2(p[3][0]-x,p[3][2]-z); de=math.atan2(e[0]-p[-4][0],e[2]-p[-4][2]); L=lambda a,d,o_=(0,0):(o_[0]+S(a)*d,o_[1]+C(a)*d); ex,ez=q(e); path=[[round(v,2) for v in q(t)] for t in p[::4]]+[[round(ex,2),round(ez,2)]]
@@ -51,11 +51,11 @@ def main(D,B):
         [it(shina('ashi',x,z,'weapon'),*L(a,1.9)),lore('shikake_ashi_fune_l','渡し守の約束','「水の低い間は、わしが渡す。高い間は、舟が勝手に渡す」',*L(a+PI/2,1.4,bk))],
         [dict(type='float',id='shikake_ashi_fune_m1',x=0,z=0,a=round((a)%(2*PI),3),m='hulk',s=1.1,low=[round(v,2) for v in side],high=[round(v,2) for v in L(a+PI,3.2)]),dict(type='chime',id='shikake_ashi_fune_m2',x=round(L(a-PI/2,1.4,bk)[0],2),z=round(L(a-PI/2,1.4,bk)[1],2),a=round(a%(2*PI),3))],[dict(k='firefly',x=0,z=0)],nushi=['tree_c'])
     # ---- 葦5　唸る綱：綱を斬ると、同じ綱の先の物が動く
-    o=ba('A5',-1654,957); x,z=o['x'],o['z']; a=math.atan2(o['A'][0]-x,o['A'][1]-z); t=a+PI/2
-    put('ashi','shikake_ashi_tsuna','唸る綱',o,x,z,15,[b('rope_reel',*L(t,8.2),a,1.1),b('rope_ring',*L(t+PI,9.),a),b('straw_rope_big',*L(a+PI,9.5),t,1.),b('crates',*L(a+PI,7.2,L(t,2.)),.5),b('stool_pair',*L(a+PI,5.8),a)],
+    o=ba('A5',-1654,957); x,z=o['x'],o['z']; a=math.atan2(o['A'][0]-x,o['A'][1]-z); t=a+PI/2; ori=L(t+PI,13.2); mon=L(t,2.1,ori)      # 網の檻：中の品は見えるが、戸は外から開かない。戸の綱を斬るか、網を登って中へ入る
+    put('ashi','shikake_ashi_tsuna','唸る綱',o,x,z,15,[b('rope_reel',*L(t,8.2),a,1.1),b('rope_ring',*L(a,3.4,L(t+PI,8.2)),a),b('net_wall',*L(t+PI,2.1,ori),t),b('net_wall',*L(a,2.1,ori),t+PI/2),b('net_wall',*L(a+PI,2.1,ori),t+PI/2),b('stool_pair',*L(t+PI,1.1,ori),t),b('straw_rope_big',*L(a+PI,9.5),t,1.),b('crates',*L(a+PI,7.2,L(t,2.)),.5),b('stool_pair',*L(a+PI,5.8),a)],
         [hito('ashi','axe',x,z,x=0,z=0,a=round((a+PI)%(2*PI),2),role='吊った荷の真下で、綱の唸りを子守歌にしている'),hito('ashi','resident',x,z,x=0,z=1.5,a=round((a+PI-.5)%(2*PI),2),role='綱の張り具合を、指で弾いて確かめる番'),hito('ashi','spear',x,z,x=round(L(a+PI,8.)[0],2),z=round(L(a+PI,8.)[1],2),a=round(a%(2*PI),2),role='綱の列の奥の番')],
-        [it(shina('ashi',x,z,'charm'),*L(a+PI,8.4,L(t,-1.2))),lore('shikake_ashi_tsuna_l','綱張りの覚え','「低く唸るのは、重い物を持つ綱。斬るなら、下に誰も居ない時に」　最後の行に、違う字で「居る時に」',*L(a,8.6))],
-        [dict(type='rope',id='shikake_ashi_tsuna_m1',x=0,z=0,a=round(a%(2*PI),3),rect=[5.6,7.6])],nushi=['rope_reel','straw_rope_big'])
+        [it(shina('ashi',x,z,'charm'),*ori),lore('shikake_ashi_tsuna_l','綱張りの覚え','「低く唸るのは、重い物を持つ綱。斬るなら、下に誰も居ない時に」　最後の行に、違う字で「居る時に」',*L(a,8.6))],
+        [dict(type='rope',id='shikake_ashi_tsuna_m1',x=0,z=0,a=round(a%(2*PI),3),rect=[5.6,7.6])],nushi=['rope_reel','straw_rope_big'],gates=[dict(id='shikake_ashi_tsuna_g1',x=round(mon[0],2),z=round(mon[1],2),a=round(t%(2*PI),3),w=4.,open='inside')])
     # ---- 葦11　動かない鷺
     o=ba('A11',-1177,831); x,z=o['x'],o['z']; a=math.atan2(o['A'][0]-x,o['A'][1]-z)
     put('ashi','shikake_ashi_sagi','動かない鷺',o,x,z,15,[b('reedhut',*L(a+PI+.5,12.5),a,.95),b('tools_carp',*L(a+PI+.2,10.4),.8),b('chopping_block',*L(a+PI+.1,9.6),.3),b('firewood',*L(a+PI+.35,9.4),1.2),b('reed_sheaves',*L(a+PI-.2,11.),.5)],

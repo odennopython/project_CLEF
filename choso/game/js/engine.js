@@ -251,23 +251,28 @@ const FALL = { salt: 'mud', peat: 'mud', blacksand: 'mud', basalt: 'rock', snow:
 export const TEX = { tC: { value: null }, tN: { value: null }, tR: { value: null } };
 // 前に読み込みの途中で落ちた端末は、軽い設定で始める（game.js の boot が印を付ける）
 export const LITE = (() => { try { return +(localStorage.getItem('choso.fell') ?? 0) > 0 || /[?&]lite/.test(location.search); } catch { return false; } })();
+// 初めての回は、端末に残す係（sw.js）を通さない。頁は受け持たれていなくても、後から作る裏方は係に受け持たれ、取り寄せる物が全部そこで写され、記憶の山が 200MB 近く上がっていた。裏方の道に印を付け、係は印のある所からの頼みを素通しにする
+export const FIRST = globalThis.SW0 === false ? '?hatsu' : '';
 const TW = { pool: [], wait: new Map(), q: [], id: 0 };
 const texCap = () => Math.min(LS.booted && !LS.fast || LITE ? 1 : 2, Math.max(1, (navigator.hardwareConcurrency ?? 4) - 1)); // 絵の変換の裏方の数
 // pri は net.js の札。tag は質感の名（要らなくなった時に列から外すため）
 // 着く所の敵（names：体の名）の絵を、ほかの敵より先に変える。変換は一枚ずつなので、前は、離れた所の敵の十数枚を待っていた
 const rushed = u => { const m = TW.rush && /(?:chars\/(?:h\/)?|assets\/)([^/]+)_(?:color|orm|normal)\./.exec(u); return !!m && TW.rush.has(m[1]); };
 export const texRush = names => { TW.rush = names; for (const j of TW.q) if (j.pri > .1 && rushed(j.jobs[0].src[0])) j.pri = .1; texNext(); };
-function texJob(jobs, comp, size, pri = 1, tag = null) { if (pri > .1 && rushed(jobs[0].src[0])) pri = .1; if (tag && TW.keep?.has(tag)) pri = 0; /* 幕の間に要る質感は、いつ・どの急ぎで頼まれても 0（前から取り寄せ中だった部品は、形が届いた後に 1 で頼む。それが止められて、打ち切りまで待っていた） */ return new Promise((ok, ng) => { TW.q.push({ id: ++TW.id, jobs, comp, size, ok, ng, pri, tag }); while (TW.pool.length < texCap()) { const w = new Worker(new URL('./tex-worker.js', import.meta.url)); w.J = new Set(); w.onmessage = e => { const j = TW.wait.get(e.data.id); TW.wait.delete(e.data.id); w.J.delete(j); if (!w.J.size && TW.pool.length > texCap()) { w.terminate(); TW.pool.splice(TW.pool.indexOf(w), 1); } /* 始めた後は1本に戻す（1本で 80MB ほど持つ。手が空くまで待つと、続けて仕事がある間ずっと2本のまま） */ texNext(); e.data.err ? j.ng(Error(e.data.err)) : j.ok(e.data.res); /* 手が空いたら閉じる（変換器の置き場は、一度広げると縮まない）。次に要る時に作り直す */ clearTimeout(TW.idle); TW.idle = setTimeout(texClose, 3000); }; TW.pool.push(w); } texNext(); }); }
+function texJob(jobs, comp, size, pri = 1, tag = null) { if (pri > .1 && rushed(jobs[0].src[0])) pri = .1; if (tag && TW.keep?.has(tag)) pri = 0; /* 幕の間に要る質感は、いつ・どの急ぎで頼まれても 0（前から取り寄せ中だった部品は、形が届いた後に 1 で頼む。それが止められて、打ち切りまで待っていた） */ return new Promise((ok, ng) => { TW.q.push({ id: ++TW.id, jobs, comp, size, ok, ng, pri, tag }); while (TW.pool.length < texCap()) { const w = new Worker(new URL('./tex-worker.js' + FIRST, import.meta.url)); w.J = new Set(); w.onmessage = e => { const j = TW.wait.get(e.data.id); TW.wait.delete(e.data.id); w.J.delete(j); if (!w.J.size && TW.pool.length > texCap()) { w.terminate(); TW.pool.splice(TW.pool.indexOf(w), 1); } /* 始めた後は1本に戻す（1本で 80MB ほど持つ。手が空くまで待つと、続けて仕事がある間ずっと2本のまま） */ texNext(); e.data.err ? j.ng(Error(e.data.err)) : j.ok(e.data.res); /* 手が空いたら閉じる（変換器の置き場は、一度広げると縮まない）。次に要る時に作り直す */ clearTimeout(TW.idle); TW.idle = setTimeout(texClose, 3000); }; TW.pool.push(w); } texNext(); }); }
 // 1本に3つまで渡しておく（取り寄せは並べて進み、変換は1つずつ）。幕の向こうで待っている間（NET.hold）は、急ぎの仕事（0）だけを渡す
 // 渡し済みでも、幕で取り寄せを止められている仕事は、枠に数えない（数えると、枠が全部それで埋まり、急ぎの絵が一枚も渡らないまま打ち切りまで待つ。実際に起きた）
 const live = w => { let n = 0; for (const j of w.J) if (!(globalThis.NET?.hold && j.pri >= 1)) n++; return n; };
-function texNext() { for (; ;) { const w = TW.pool.slice(0, texCap()).reduce((a, b) => !a || live(b) < live(a) ? b : a, null), n = w ? live(w) : 0; if (!w || n >= (LITE ? 1 : 3)) return; let b = -1; TW.q.forEach((j, i) => { if (!(globalThis.NET?.hold && j.pri >= 1 || n && j.pri >= 2) && (b < 0 || j.pri < TW.q[b].pri)) b = i; }); if (b < 0) return; const j = TW.q.splice(b, 1)[0]; w.J.add(j); TW.wait.set(j.id, j); { const L = [...new Set(j.jobs.map(q => q.src[0]))]; Promise.all(L.map(u => globalThis.NET?.take?.(u))).then(B => w.postMessage({ id: j.id, jobs: j.jobs, comp: j.comp, size: j.size, pri: j.pri, by: B.some(Boolean) ? L.map((u, i) => [u, B[i]]) : null }, B.filter(Boolean))); } } }
+function texNext() { for (; ;) { const w = TW.pool.slice(0, texCap()).reduce((a, b) => !a || live(b) < live(a) ? b : a, null), n = w ? live(w) : 0; if (!w || n >= (LITE || LS.booted && !LS.fast && !LS.go ? 1 : 3)) return; let b = -1; TW.q.forEach((j, i) => { if (!(globalThis.NET?.hold && j.pri >= 1 || n && j.pri >= 2) && (b < 0 || j.pri < TW.q[b].pri)) b = i; }); if (b < 0) return; const j = TW.q.splice(b, 1)[0]; w.J.add(j); TW.wait.set(j.id, j); { const L = [...new Set(j.jobs.map(q => q.src[0]))]; Promise.all(L.map(u => globalThis.NET?.take?.(u))).then(B => w.postMessage({ id: j.id, jobs: j.jobs, comp: j.comp, size: j.size, pri: j.pri, by: B.some(Boolean) ? L.map((u, i) => [u, B[i]]) : null }, B.filter(Boolean))); } } }
 // 列にいるだけで、もう要らない質感を外す。keep：残す名
 export const texDrop = keep => { TW.keep = keep; const out = TW.q.filter(j => j.tag && !(j.tag in LAYERS) && !keep.has(j.tag)); TW.q = TW.q.filter(j => !out.includes(j)); for (const j of [...TW.q, ...TW.wait.values()]) if (keep.has(j.tag)) j.pri = 0; /* 土台の質感は捨てない（裏で全部読む物なので）。要る物だけ急ぎにする */ for (const j of out) j.ng(Object.assign(Error('いらない'), { drop: 1 })); };
 // 渡る間だけ、裏の取り寄せを止める
 export const netHold = (v, keep) => { globalThis.NET?.setHold?.(v, keep); if (!v) TW.keep = null; texNext(); };
-// 質感の仕事が全部済んでいるか
-export const texIdle = () => !TW.q.length && !TW.wait.size && !LS.later.length && !LS.lb;
+// 題名の後の列：f を一つずつ。前の物が済み、絵の仕事が空になるのを待ち（遊んでいて空かない時は 12秒まで）、裏方を閉じて、1秒置いてから始める（ごみが集められる間）。鐘を渡っている間は始めない
+let LINE = Promise.resolve(); const nap = ms => new Promise(r => setTimeout(r, ms)), quiet = async () => { for (let i = 0; i < 60; i++) { if (!TW.q.length && !TW.wait.size && !PUMP.length && !LS.fast && !globalThis.NET?.hold) break; await nap(200); } while (LS.fast || globalThis.NET?.hold) await nap(200); texClose(); await nap(1000); };
+export const lineUp = (n, f) => LINE = LINE.then(quiet).then(f).catch(e => console.warn('題名の後の列', n, e?.message ?? e));
+// 足もとの質感を本物へ替え始める。替え終わるまで待つ
+export const texGo = async () => { LS.go = 1; for (let i = 0; i < 300 && (LS.later.length || LS.lb); i++) await nap(200); };
 export const texClose = () => { if (!TW.q.length && !TW.wait.size) { TW.pool.forEach(w => w.terminate()); TW.pool = []; } };
 const url = u => new URL(u, location.href).href;
 export const canComp = r => (r._cmp ??= { v: !!(r.extensions.has('WEBGL_compressed_texture_astc') && r.extensions.has('WEBGL_compressed_texture_etc')) }).v;
@@ -302,7 +307,7 @@ const layerJob = (q, half, pri, tag) => { const f = s => url(`assets/tex/${half 
 // 始める前は、どの段の絵も半分の大きさ。512² のまま圧縮して（時間は1/4）縮小版の2段目から入れ、いちばん細かい段は使わせない。題名の後、本物が全部そろったら開く
 const baseLevel = n => { const r = LS.r, gl = r.getContext(); r.state.activeTexture(gl.TEXTURE0); for (const k of 'cnr') { r.state.bindTexture(gl.TEXTURE_2D_ARRAY, r.properties.get(LS.T[k]).__webglTexture); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_BASE_LEVEL, n); } r.state.unbindTexture(); LS.bl = n; };
 export function texLater() {
-  if (LS.lb || LS.fast || !LS.booted || PUMP.length) return; if (!LS.later.length) { if (LS.bl) baseLevel(0); return; } const D = k => k in LAYERS ? 0 : LS.far.get(k) ?? 1e9; LS.later.sort((a, b) => D(b) - D(a)); const k = LS.later.pop(), u = LS.used.get(k); if (!u) return; LS.lb = 1;
+  if (LS.lb || LS.fast || !LS.booted || !LS.go || PUMP.length) return; if (!LS.later.length) { if (LS.bl) baseLevel(0); return; } const D = k => k in LAYERS ? 0 : LS.far.get(k) ?? 1e9; LS.later.sort((a, b) => D(b) - D(a)); const k = LS.later.pop(), u = LS.used.get(k); if (!u) return; LS.lb = 1;
   layerJob(k, false, 2).then(res => new Promise(ok => { if (LS.used.get(k) !== u) return ok(); PUMP.push({ l: u.l, res, i: 0, m: 0, ok }); })).catch(e => { console.warn('本物の質感を後で読み直す', k, e.message); setTimeout(() => LS.later.push(k), 8000); }).finally(() => { LS.lb = 0; });
 }
 export function layerNeed(k, pri = 1) {
@@ -334,8 +339,8 @@ const figMips = q => { let w = q.w, h = q.h; return q.L.map(d => { const m = { d
 export const texFull = (t, u) => { const e = FIG.on.get(t), src = [url(u)]; if (!e || e.job.src[0] === src[0]) return Promise.resolve(); e.job = { ...e.job, src }; return e.out ? Promise.resolve() : figLoad(e); };
 function figLoad(e) { return e.p ??= texJob([e.job], e.comp, LITE ? 1024 : 0, .5).then(([q]) => { const M = figMips(q); figSet(e.t, M); RR.initTexture(e.t); figPut(e.t, M); }).catch(x => { console.warn('絵を読み直せない', x.message); e.seen = performance.now(); }).finally(() => { e.p = null; }); }
 // 本物への差し替え：一度に一枚。狙った相手と 10m 以内が先、次に近い順。25m より遠い体は写しのまま。幕の間と、写しがまだ並んでいる間は始めない
-const figNext = () => { if (FIG.fb || LS.fast || globalThis.NET?.hold || PUMP.length) return; for (const L of [TW.q, TW.wait.values()]) for (const j of L) if (j.pri < 1) return; let b = null; const k = e => e.d + (e.d < 10 ? 0 : 100); for (const e of FIG.on.values()) if (e.full && e.job !== e.full && !e.out && !e.p && !(e.ng > performance.now()) && e.d < 25 && (!b || k(e) < k(b))) b = e; if (!b) return; FIG.fb = 1;
-  texJob([b.full], b.comp, LITE ? 1024 : 0, 1).then(([q]) => { if (b.out) return; const M = figMips(q); b.job = b.full; b.bytes = M.reduce((a, m) => a + m.data.byteLength, 0); figSet(b.t, M); RR.initTexture(b.t); figPut(b.t, M); }).catch(x => { console.warn('本物の絵を後で読み直す', x.message); b.ng = performance.now() + 8000; }).finally(() => { FIG.fb = 0; }); };
+const figNext = () => { if (FIG.fb || LS.fast || globalThis.NET?.hold || TW.q.some(j => j.pri < 1)) return; let b = null; const k = e => e.d + (e.d < 10 ? 0 : 100); for (const e of FIG.on.values()) if (e.full && e.job !== e.full && !e.out && !e.p && !(e.ng > performance.now()) && e.d < (LS.go ? 25 : 10) && (!b || k(e) < k(b))) b = e; if (!b) return; FIG.fb = 1;
+  texJob([b.full], b.comp, LITE ? 1024 : 0, b.d < 10 ? .9 : 1).then(([q]) => { if (b.out) return; const M = figMips(q); b.job = b.full; b.bytes = M.reduce((a, m) => a + m.data.byteLength, 0); figSet(b.t, M); RR.initTexture(b.t); figPut(b.t, M); }).catch(x => { console.warn('本物の絵を後で読み直す', x.message); b.ng = performance.now() + 8000; }).finally(() => { FIG.fb = 0; figNext(); /* 続けて次の一枚へ */ }); };
 // o の中で使う絵を「使っている」と記し、降ろしてあった物は読み直す。読み直しの約束を返す
 function figUse(o, now, c, aim) { const L = []; o.traverse(m => { if (!m.isMesh) return; const w = m.matrixWorld.elements, d = !c ? 1e9 : aim ? 0 : Math.hypot(w[12] - c.x, w[13] - c.y, w[14] - c.z); for (const a of Array.isArray(m.material) ? m.material : [m.material]) if (a?.isMeshStandardMaterial) for (const k of FMAP) { const e = a[k] && FIG.on.get(a[k]); if (!e) continue; e.seen = now; if (!(e.d < d)) e.d = d; if (e.out && !L.includes(e)) L.push(e); } }); return L.map(figLoad); }
 function figTick(scene, c, aim) {
@@ -437,7 +442,7 @@ const THIN = /^(pine_dead_[bc]|willow_b|mangrove_b|net_rack_b|gantry_b|watch_woo
 // 粗い形を3段作って e.lod に付ける。頂点の配列は元の形と分け合い、添字だけが別
 // 遠景をまとめる仕事（hl）と体の粗い形は、部品と同じ裏方の列のいちばん後ろに並ぶ（geo-worker.js の rank）
 let GX = null; const big = () => { GX ??= [0, 1].map(mkW); return GX[gid & 1]; };
-const worker = () => GW ??= mkW(); const mkW = () => Object.assign(new Worker(new URL('./geo-worker.js', import.meta.url), { type: 'module' }), { onmessage: ({ data: d }) => { gq.get(d.id)(d); gq.delete(d.id); }, onerror: x => { console.warn('形を作る裏方が動かない（vendor/meshopt_simplifier.js はあるか）', x.message); GDEAD = 1; for (const f of gq.values()) f({ err: 'worker' }); gq.clear(); } });
+const worker = () => GW ??= mkW(); const mkW = () => Object.assign(new Worker(new URL('./geo-worker.js' + FIRST, import.meta.url), { type: 'module' }), { onmessage: ({ data: d }) => { gq.get(d.id)(d); gq.delete(d.id); }, onerror: x => { console.warn('形を作る裏方が動かない（vendor/meshopt_simplifier.js はあるか）', x.message); GDEAD = 1; for (const f of gq.values()) f({ err: 'worker' }); gq.clear(); } });
 // 小物は束ねる側と同じ worker へ、大きい部品は別の2本へ
 export const SHELL = /^(cliff|face)_[a-z]$/; // 見た目だけで置く、裏を足した走査の岩（tools/cliff.py と同じ）
 let GDEAD = 0; export const geoJob = (m, tr) => new Promise(ok => { if (GDEAD) return ok({ err: 'worker' }); const id = ++gid; gq.set(id, ok); (m.hl || m.url && !m.small || m.parts || m.err ? big() : worker()) /* err：人の体の粗い形。小物の束の列に並ぶと、村に入ってから長く元の形のまま描く */.postMessage({ ...m, id }, tr ?? []); });
