@@ -12,6 +12,10 @@ import { rules, intoView } from './rule.js';
 import * as MURE from './mure.js';
 import { HOLD } from './moves_life.js';
 import { install as lords } from './lords.js';
+import { install as oldrek } from './oldrek.js';
+import * as NUSHI from './nushi.js';
+import { install as halvan } from './halvan.js';
+import { install as roku } from './roku.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), v = () => new V3();
 let G = null, MT = null, C = null, shots = [], pillars = [], beams = [], blocks = null;
 
@@ -104,7 +108,7 @@ const _m = new THREE.Matrix4(), _q = new Q4(), _e = new THREE.Euler(), _s = v(),
 function drawBlocks() { let n = 0; for (const o of shots) if (o.k === 'spike' && o.up > 0) { const N = o.stand ? 9 : 6; for (let i = 0; i < N && n < 240; i++) { const r = x => { const y = Math.sin(o.seed * 13.7 + i * 47.3 + x * 91.1) * 43758.5; return y - Math.floor(y); }, a = i * 2.4 + r(1), q = o.r * .62 * Math.sqrt(i / N), h = (o.stand ? 2.7 : 1.7) * (1 - .55 * i / N) * (.75 + r(2) * .5) * o.up, w = o.r * (o.stand ? .46 : .30) * (.7 + r(3) * .6); _e.set((r(4) - .5) * .5 + Math.cos(a) * q * .5, r(5) * 3, (r(6) - .5) * .5 - Math.sin(a) * q * .5); blocks.setMatrixAt(n++, _m.compose(_p.set(o.p.x + Math.sin(a) * q, o.p.y - .15, o.p.z + Math.cos(a) * q), _q.setFromEuler(_e), _s.set(w, h, w))); } } blocks.count = n; if (n) blocks.instanceMatrix.needsUpdate = true; }
 export function update(dt, ctx) {
   HIGH.stepRoutes(ctx); MURE.tick(dt, ctx); rules(dt, ctx);
-  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LORDS.update(dt, ctx); LIFE.update(dt, ctx); const P = ctx.P;
+  C = ctx; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LORDS.update(dt, ctx); OLDREK.update(dt, ctx); NUSHI.update(dt, ctx); for (const h of HITO) h.update?.(dt, ctx); LIFE.update(dt, ctx); const P = ctx.P;
   for (const p of pillars) { const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), m = p.r + P.r; if (d < m && d > .01) { P.pos.x += (P.pos.x - p.x) / d * (m - d); P.pos.z += (P.pos.z - p.z) / d * (m - d); } }
   if (P.mark > ctx.T && !P.dead) { if (Math.random() < dt * 22) { const a = ctx.rnd(0, 6.28); ctx.FX.add({ x: P.pos.x + Math.sin(a) * .5, y: P.pos.y + ctx.rnd(.1, 1.2), z: P.pos.z + Math.cos(a) * .5 }, { x: 0, y: 1.1, z: 0 }, [4, 2.6, 1, 1], .035, .9, .5); } } else P.mark = 0;
 }
@@ -126,7 +130,7 @@ function cloth(ctx, f) {
 let bits = [];
 function shatter(ctx, at, r, n, mat, up = 2.4) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(G.rock, mat), a = i * 2.4 + ctx.rnd(0, .6), q = ctx.rnd(.3, 1) * r, s = ctx.rnd(.10, .34); m.scale.set(s, s * ctx.rnd(.5, 1.3), s * ctx.rnd(.5, 1)); m.position.set(at.x + Math.sin(a) * q, at.y + ctx.rnd(.2, 1.5), at.z + Math.cos(a) * q); m.rotation.set(a, a * 2, 0); m.castShadow = true; ctx.R.scene.add(m); bits.push({ m, v: v(Math.sin(a) * ctx.rnd(1, 3.6), ctx.rnd(.2, up), Math.cos(a) * ctx.rnd(1, 3.6)), w: ctx.rnd(4, 12), t: ctx.rnd(1.6, 2.8), s: m.scale.clone() }); } ctx.dust(at, 14, 1.2); }
 function stepBits(dt) { bits = bits.filter(b => { b.t -= dt; b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); const y = gy(b.m.position.x, b.m.position.z, b.m.position.y + 1) + b.s.y * .2; if (b.m.position.y < y) { b.m.position.y = y; b.v.set(b.v.x * .4, Math.abs(b.v.y) > 1.5 ? -b.v.y * .28 : 0, b.v.z * .4); b.w *= .4; } b.m.rotation.x += b.w * dt; b.m.rotation.z += b.w * .6 * dt; if (b.t < .7) b.m.scale.copy(b.s).multiplyScalar(Math.max(.01, b.t / .7)); if (b.t <= 0) { C.R.scene.remove(b.m); return false; } return true; }); }
-export function clear() { HIGH.reset(); MURE.reset(); LORDS.clear(); for (const b of bits) C?.R.scene.remove(b.m); bits = []; LIFE.clear(); shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
+export function clear() { HIGH.reset(); MURE.reset(); LORDS.clear(); OLDREK.clear(); NUSHI.clear(); for (const h of HITO) h.clear?.(); for (const b of bits) C?.R.scene.remove(b.m); bits = []; LIFE.clear(); shots.forEach(drop); shots = []; pillars = []; for (const b of beams) b.visible = false; if (blocks) blocks.count = 0; if (C?.P) C.P.mark = 0; }
 
 // ---------- 水と押し（どの種類の敵からも使う） ----------
 // 敵は出身の高さで消えない。いま立っている所の深さだけで決まる：0.35m超で遅い、0.7m超で近くの高い所へ逃げる、1.3m超で3.3秒で沈む。
@@ -219,8 +223,9 @@ function cast(f, kind, tell, ctx) {
 function queue(f, ctx) { if (f.q?.length) f.q = f.q.filter(e => { if (ctx.T < e.t) return true; const o = e.o, P = ctx.P; o.p = o.at ?? P.pos.clone(); if (o.lead) { const s = Math.sin(P.face), c = Math.cos(P.face), w = P.vz * o.lead, u = P.vx * o.lead; o.p.x += s * w + c * u; o.p.z += c * w - s * u; } addProjectile(o); return false; }); }
 // 灯の筋。照らされたら印がつく（痛みは無い）。遮蔽・塩柱・転がりで避けられる
 const near2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const lamps = ctx => [0, 1].map(() => { const L = 46, g = new THREE.PlaneGeometry(1, 1, 1, 1); const p = g.attributes.position; for (let i = 0; i < 4; i++) { const x = p.getX(i), y = p.getY(i) + .5; p.setXYZ(i, x * (.45 + y * 6.4), 0, y * L); } g.computeBoundingSphere(); const m = new THREE.Group(); m.mat = fxMat(BEAM, { c: { value: new THREE.Color(2.6, 1.75, .8) } }); for (const r of [0, Math.PI / 2]) { const q = new THREE.Mesh(g, m.mat); q.rotation.z = r; q.frustumCulled = false; q.renderOrder = 9; m.add(q); } ctx.R.scene.add(m); beams.push(m); return m; });
 function beam(f, c, ctx) {
-  const { P, T, wrap } = ctx, [t0, t1, arc] = c.beam, on = f.t > t0 - .55 && f.t < t1 + .25, u = ctx.clamp((f.t - t0) / (t1 - t0), 0, 1), n = f.phase === 2 ? 2 : 1; f.beams ??= [0, 1].map(() => { const L = 46, g = new THREE.PlaneGeometry(1, 1, 1, 1); const p = g.attributes.position; for (let i = 0; i < 4; i++) { const x = p.getX(i), y = p.getY(i) + .5; p.setXYZ(i, x * (.45 + y * 6.4), 0, y * L); } g.computeBoundingSphere(); const m = new THREE.Group(); m.mat = fxMat(BEAM, { c: { value: new THREE.Color(2.6, 1.75, .8) } }); for (const r of [0, Math.PI / 2]) { const q = new THREE.Mesh(g, m.mat); q.rotation.z = r; q.frustumCulled = false; q.renderOrder = 9; m.add(q); } ctx.R.scene.add(m); beams.push(m); return m; });
+  const { P, T, wrap } = ctx, [t0, t1, arc] = c.beam, on = f.t > t0 - .55 && f.t < t1 + .25, u = ctx.clamp((f.t - t0) / (t1 - t0), 0, 1), n = f.phase === 2 ? 2 : 1; f.beams ??= lamps(ctx);
   const o = f.body.wp('head', v()); o.y += .29 * f.sc; const live = f.t >= t0 && f.t <= t1;
   f.beams.forEach((m, i) => { m.visible = on && i < n; if (!m.visible) return; const a = f.face + (-arc + 2 * arc * u) * f.or + i * Math.PI; m.position.copy(o); m.rotation.set(0, a, 0, 'YXZ'); m.rotation.x = f.btl = (f.btl ?? .1) + (Math.atan2(o.y - (P.pos.y + 1), ctx.clamp(near2(o, P.pos), 7, 34)) - (f.btl ?? .1)) * .06; m.mat.uniforms.a.value = live ? 1 : f.t < t0 ? .22 * (1 - (t0 - f.t) / .55) : Math.max(0, 1 - (f.t - t1) / .25);
     if (live && !(P.mark > T + 7) && !P.dead) { const dx = P.pos.x - o.x, dz = P.pos.z - o.z, d = Math.hypot(dx, dz), w = .07 + P.r / Math.max(d, 1); if (d > 2.2 && d < 46 && Math.abs(wrap(Math.atan2(dx, dz) - a)) < w) { if (P.c?.inv && ctx.inW(P.t, P.c.inv)) return; const k = d * d; if (pillars.some(p => { const e = ((p.x - o.x) * dx + (p.z - o.z) * dz) / k; return e > 0 && e < 1 && Math.hypot(o.x + dx * e - p.x, o.z + dz * e - p.z) < p.r; })) return; if (ctx.W.ray && ctx.W.ray(o.clone(), P.pos.clone().setY(P.pos.y + 1.1), .05) < .95) return; P.mark = T + 9; ctx.A.bell?.(.5); ctx.vib(30); ctx.tip('灯に見られた　裁きが落ちる'); } } });
@@ -382,8 +387,11 @@ export const FOES = {
   }
 };
 export const LIFE = life({ glow: () => glowTex(), loadChar, FOES, get G() { return G; }, get MT() { return MT; }, spawn, rig, strap, child, brain, gate, finish, bodyForces, gy, FACE, shatter, loadProps, HAVE });
+export const __shots = () => shots;
 export const __pillars = () => pillars; // 検査が、立っている石を見るため
 const LORDS = lords({ FOES, spawn, strap, rig, run, space, act, finish, FACE, gy, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, SHOOT, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } });
+const OLDREK = oldrek({ FOES, shatter, get MT() { return MT; } });
+export const __oldrek = OLDREK; const HITO_ = { FOES, shatter, finish, FACE, gy, strap, lamps, run, spawn, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, get MT() { return MT; }, get G() { return G; } }, HITO = [halvan(HITO_), roku(HITO_)]; // 葬る道のある主
 for (const k in FOES) if (FOES[k].mesh8) Object.assign(FOES[k], { ready: () => HAVE.has(FOES[k].mesh8) && HAVE.has('props'), load: () => load(FOES[k].mesh8) });
 for (const k in FOES) if (!FOES[k].load) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
 let _str, _gt; const STR = () => _str ??= new THREE.BoxGeometry(1, 1, 1);

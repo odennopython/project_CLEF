@@ -5,6 +5,7 @@
 import { tell, tell2, swingOf } from './koe.js';
 import { Hibiki } from './hibiki.js';
 import { Uta } from './uta.js';
+import { ShuOto } from './shu_oto.js';
 import { hap as hap_ } from './haptics.js';
 const hap = (n, k) => Audio.haptics && hap_(n, k); // game.js 側で触覚を鳴らすなら Audio.haptics = false
 const BASE = new URL('../assets/audio/', import.meta.url).href, FR = 1152, SR = 48000, V = 343;
@@ -121,7 +122,7 @@ export class Audio {
   has(n) { return !!(this.ok && this.I.clips[n]); }
   ari(n) { const d = this.ok && this.I.clips[n]; return !!(d && this.packs[d.p]?.u); } // 素材がもう届いているか
   /** 絵に音を付ける（hibiki.js）。FX と KZ を作った後に一度。起きている仕掛けの一覧を返す関数と、相手の中身を返す naka も渡す */
-  tsukeru(...a) { this.hibi = new Hibiki(this, ...a); this.uta = new Uta(this); }
+  tsukeru(...a) { this.hibi = new Hibiki(this, ...a); this.uta = new Uta(this); this.shu = new ShuOto(this); }
   /** 音を出す。n='組/名前'。o: p位置 v量 dB r速さ pri優先0..9 ref基準距離 late遅れの許し w送り self本人の音 delay */
   play(n, o = {}) {
     if (!this.has(n) || this.c.state !== 'running') return null; this.hibi?.kita(n, o); if (this.cur && (AIZU[n] || (n === 'impact/wood_hammer' || n === 'work/keys') && o.r < .7) && o.p) this.nuki(-8, n === 'work/pulley' ? 1.3 : .7); const d = this.I.clips[n], N = d.v.length; let i = Math.random() * N | 0; if (N > 1 && i === this.lastV[n]) i = (i + 1) % N; this.lastV[n] = i; const t = this.c.currentTime, e = this._get(n, i); if (o.self && n.startsWith('swing/')) this.swT = t; if (!e) return null; if (e.then) { e.then(x => { if (x && this.c.currentTime - t < (o.late ?? .10)) this._fire(n, x, o); }); return null; } return this._fire(n, e, o);
@@ -153,6 +154,8 @@ export class Audio {
   // 大きな出来事の間、環境と音楽を下げる
   /** 曲だけを下げる：戦いの合図（戸の返事・滑車・床を突く音）を、必ず聞かせる */
   nuki(db = -7, hold = .8, rel = .6) { if (!this.c) return; const t = this.c.currentTime, g = this.musD.gain; g.cancelScheduledValues(t); g.setTargetAtTime(dB(db), t, .03); g.setTargetAtTime(1, t + hold, rel / 3); }
+  /** 環境と曲を、続けて控える（0.5秒ごとに呼ぶ間だけ） */
+  hiku_(db) { const now = this.c.currentTime; if (now < (this.dipT ?? 0) || now < (this.hrT ?? 0)) return; this.hrT = now + .4; this.dip(db, .7, 1.4); this.dipT = 0; }
   dip(db = -4, hold = .25, rel = .5) { if (!this.c) return; const t = this.c.currentTime, g = this.duck.gain; this.dipT = t + hold + rel * .6; g.cancelScheduledValues(t); g.setTargetAtTime(dB(db), t, .012); g.setTargetAtTime(1, t + hold, rel / 3); }
   muffle(f, hold, rel = .4) { const t = this.c?.currentTime, q = this.lpW?.frequency; if (!q) return; q.cancelScheduledValues(t); q.setTargetAtTime(f, t, .01); q.setTargetAtTime(this.baseLp ?? 20000, t + hold, rel / 2); }
 
@@ -188,7 +191,7 @@ export class Audio {
   roar(o = {}) { const k = KINDS[o.kind ?? this.bossK ?? 'boss_oldrek'] ?? 'oldrek', n = `v_${k}/roar`; if (!this.has(n) || !this.packs['v_' + k]?.u) { this._pack('v_' + k); return this.S.roar(); } this.play(n, { p: o.p, dB: 3, pri: 9, ref: 22, max: 300, occ: 0, w: 1.7, late: .5 }); this.dip(-9, 1.6, 2); hap('slam', .8); }
   die() { if (!this.has('breath/die')) return this.S.die(); this.play('breath/die', { pri: 9, self: 1 }); this.play('foley/plate_big', { self: 1, pri: 6, dB: 6, delay: .75 }); this.ari('koka/ochi_sand') && this.hibi || this.play('step/land', { self: 1, pri: 6, dB: 2, delay: .8 }); this.baseLp = 700; this.muffle(700, 9, 2); setTimeout(() => { this.baseLp = 20000; }, 5200); this.hito = this.fin = null; this.sting('death') || this.S.die(); this.shinu = 1; hap('death'); }
   // 主を葬った後：その人の余韻があればそれを。無ければ鎮魂
-  win() { const k = `${this.bossK}_end`; this.sting(this.music_?.tracks?.[k] ? k : 'victory') || this.S.win(); }
+  win() { if (this.soutou && DAMARU[this.bossK]) return true; /* 音を立てずに葬った主は、静けさのまま */ const k = this.soutou ? `${this.bossK}_end` : ''; /* 余韻は、葬った時だけ。力で倒せば、鎮魂 */ this.sting(this.music_?.tracks?.[k] ? k : 'victory') || this.S.win(); }
   deny() { const s = this.play('breath/spent', { pri: 7, self: 1 }); if (!s) this.S.noise(.2, 900, 400, .12); this.k.t = this.c ? this.c.currentTime + 1.7 : 0; this.k.eff = 1; hap('deny'); }
   pickup() { this.play('world/pickup', { pri: 6, self: 1 }) || this.S.tone(660, 660, .4, .05); hap('pickup'); }
   gate(p, iron) { this.play(iron ? 'world/gate_iron' : 'world/gate_stone', { p, pri: 8, ref: 9, max: 140, w: 1.5, late: .5, occ: 0 }) || this.S.slam(.5); hap('gate'); }
@@ -213,7 +216,7 @@ export class Audio {
   frame(dt, x) {
     if (!this.c) return; this.auto = this.c.currentTime; if (!this.ok || !x.P || dt <= 0) return; const { P, W, cam, T } = x; this.W = W; this.P = P; const h = cam.pos ?? P.pos; this.L = Object.assign(this.L ?? {}, { x: lerp(P.pos.x, h.x, .55), y: lerp(P.pos.y + 1.6, h.y, .55), z: lerp(P.pos.z, h.z, .55), yaw: cam.yaw }); this.n = (this.n ?? 0) + 1; if (this.hashi) this._hashi(this.c.currentTime);
     this._space(x, dt); this._body(P, 'player', dt, x, 1); for (const f of x.foes) { if (f.hid && !f.under) continue; const d = Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z); if (d > 70) continue; const q = this.I.foes?.[f.kind] ?? this.I.foes?.[f.bid], k = f.voice ?? KINDS[f.kind] ?? KINDS[f.bid] ?? q?.[0] ?? (f.boss ? 'oldrek' : 'soldier'); f.vr ??= q?.[1] ?? 1; f.mu ??= q?.[2] ?? 0; /* 鳴かない種：気づいた声とふだんの声は無い。技の前の声だけは鳴る */ if (d < 60) this._pack('v_' + k); this._tell(f, k, d, x); if (d < 26 && (!f.dead || (f.dt ?? 9) < 4)) /* 倒れきるまで、着ている物も鳴る */ this._body(f, WEAR[f.kind] ? f.kind : f.boss ? 'boss_oldrek' : 'axe', dt, x, 0, d); }
-    this._breath(P, dt, x); this._place(x, dt); if (x.mount) this._hooves(x.mount, x); this.hibi?.owari(x, dt); this.uta?.frame(x);
+    this._breath(P, dt, x); this._place(x, dt); if (x.mount) this._hooves(x.mount, x); this.hibi?.owari(x, dt); this.uta?.frame(x); this.shu?.frame(x); if (x.boss) this.soutou = !!x.boss.laid;
   }
   surf(p, foe) { // 足もとの素材。歩ける部品の上なら部品の材、無ければ土地と道と傾き
     const W = this.W, g = W.ground?.(p.x, p.z, p.y) ?? 0, q = W._p, r = this.region; if (q && g > W.raw(p.x, p.z) + .04) { const m = q.mat ?? q.m; if (m) return /iron|metal|steel/.test(m) ? 'iron' : /wood|plank|bark|hull|thatch/.test(m) ? 'wood' : 'stone'; if (q.n) return floorOf(q.n); return q.wood || q.tide || W.mech?.some(M => M.p === q) ? 'wood' : 'stone'; /* 昇降機と浮く船は板 */ } const s = W.surface?.(p.x, p.z), base = LAND[s?.region ?? r]?.ground ?? 'stone'; if ((s?.path ?? 0) > .45) return base === 'snow' ? 'snow' : base === 'mud' ? 'gravel' : 'stone'; if (W.normal) { const n = W.normal(p.x, p.z, this.nv ??= { set(x, y, z) { const l = Math.hypot(x, y, z); this.y = y / l; return this; }, normalize() { return this; } }); if ((n.y ?? 1) < .78) return base === 'snow' ? 'snow' : 'stone'; } if (base === 'sand' && p.y > 7) return 'grass'; if (base === 'mud' && p.y > 5) return 'grass'; return base;
