@@ -65,8 +65,6 @@ function grow(a, n, s, T) { const W = (n - 1) * s + 1, O = new T(W * W); if (s =
 const near4 = a => { const O = new Uint8Array(N2); for (let y = 0; y < N; y += y ? 4 : 2) { const j = y + 2 >> 2, h = Math.min(y ? 4 : 2, N - y), o = y * N; for (let x = 0; x < N; x++) O[o + x] = a[j * 641 + (x + 2 >> 2)]; for (let q = 1; q < h; q++) O.copyWithin(o + q * N, o, o + N); } return O; };
 // 区画（一辺 n 目。隣と1目重なる）を、全体（一辺 W）の x0,y0 へ重ねる。edge：なじませる端（左上右下）
 function lay(D, W, a, n, x0, y0, r) { for (let j = 0, k = 0; j < n; j++) { const y = y0 + j, o = y * W + x0; if (!r) { D.set(a.subarray(k, k + n), o); k += n; continue; } const fy = Math.min(r.t ? 1 : (y - r.y0) / RAMP, r.b ? 1 : (r.y1 - y) / RAMP); for (let i = 0; i < n; i++, k++) { const x = x0 + i, f = Math.min(1, fy, r.l ? 1 : (x - r.x0) / RAMP, r.r ? 1 : (r.x1 - x) / RAMP); D[o + i] = f >= 1 ? a[k] : D[o + i] + (a[k] - D[o + i]) * Math.max(0, f); } } }
-// 使い終えた大きな配列を、掃除を待たずに今すぐ手放す（待つと、題名の後に 70MB あまり積もる）
-const bye = (...a) => { for (const q of a) q?.buffer?.transfer?.(0); };
 async function start(base, at) {
   const box = p => { const c = v => Math.max(0, Math.min(7, Math.floor((v + 2560) / 640))); return [c(p[0] - 330), c(p[1] - 330), c(p[0] + 330), c(p[1] + 330)]; }, tiles = p => { const [a, b, c, d] = box(p), L = []; for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) L.push([j, i, get(`${base}q/${j}_${i}.bin`)]); return L; };
   let T = at && tiles(at); const [lb, rb, ib, fb] = await Promise.all([get(base + 'lo.bin'), get(base + 'region.bin'), get(base + 'inst2.bin'), get(base + 'fine.bin').catch(() => new Uint8Array(4))]); if (!at) { const f = new Float32Array(lb.buffer, lb.byteOffset + 4, 2); at = [f[0], f[1]]; T = tiles(at); } T = await Promise.all(T.map(async ([j, i, p]) => [j, i, await p])); await wasm; if (!TP) throw Error('変換器が無い');
@@ -85,16 +83,15 @@ async function start(base, at) {
   const [A, B] = weights(rb), Q = quads(H), F = fineOf(fb, H, PA), inst = insts(ib), eT = ecoTex(E), k = 2; // 本物の範囲（世界座標）。なじませた端は除く
   const rect = [R.l ? -1e9 : R.x0 * k - 2560 + RAMP * 2, R.t ? -1e9 : R.y0 * k - 2560 + RAMP * 2, R.r ? 1e9 : R.x1 * k - 2560 - RAMP * 2, R.b ? 1e9 : R.y1 * k - 2560 - RAMP * 2];
   postMessage({ eco: E.buffer, ecoT: eT.buffer }, [E.buffer, eT.buffer]); postMessage({ H, Q, g: G, gp0: parts, rect, path: PA, A, B, S, L: null, inst: inst.buffer, lifted: 1, danB: W, F }, [W.buffer, F.H.buffer, F.G.buffer, F.M.buffer, F.I.buffer, H.buffer, ...G.filter(Boolean).map(x => x.buffer), ...parts.map(p => p.d.buffer), PA.buffer, A.buffer, B.buffer, S.buffer, inst.buffer, ...Q.flatMap(q => [q.mn.buffer, q.mx.buffer])]);
-  bye(lb, rb, ib, fb, OC, V, D); for (const q of T) bye(q[2]);
 }
 // 題名の後：全体の本物。一つずつ取り寄せ、作り、渡す。画面側が入れ終える（ack）まで次へ進まない：手元に溜めると、記憶の山が 100MB あまり高くなる
 let ackR = null; const send = (m, L) => { const p = new Promise(r => { ackR = r; setTimeout(r, 30000); }); postMessage(m, L); return p; };
 async function whole(base) {
-  const hb = await get(base + 'height.bin', 2); let H = heights(hb), gb = await get(base + 'ground.bin', 2); bye(hb);
-  { const w = await get(base + 'dan.bin', 2), W = new Uint8Array(M2 * 2), Q = quads(H), h = H.slice(), path = gb.slice(0, N2); for (let k = 0; k < M2; k++) { W[k * 2] = w[k]; W[k * 2 + 1] = w[M2 + k]; } bye(w); await send({ all: 'H', H: h, path, Q, W }, [h.buffer, path.buffer, W.buffer, ...Q.flatMap(q => [q.mn.buffer, q.mx.buffer])]); }
-  { const F = fineOf(await get(base + 'fine.bin', 2).catch(() => new Uint8Array(4)), H, gb.subarray(0, N2)); bye(F.H, F.M, F.I); await send({ all: 'F', G: F.G }, [F.G.buffer]); }
-  await normals(H, gb); bye(gb);
-  { const sb = await get(base + 'shade.bin', 2), S = shades(sb, H); bye(sb, H); H = gb = null; await send({ all: 'S', S }, [S.buffer]); }
+  let H = heights(await get(base + 'height.bin', 2)), gb = await get(base + 'ground.bin', 2);
+  { const w = await get(base + 'dan.bin', 2), W = new Uint8Array(M2 * 2), Q = quads(H), h = H.slice(), path = gb.slice(0, N2); for (let k = 0; k < M2; k++) { W[k * 2] = w[k]; W[k * 2 + 1] = w[M2 + k]; } await send({ all: 'H', H: h, path, Q, W }, [h.buffer, path.buffer, W.buffer, ...Q.flatMap(q => [q.mn.buffer, q.mx.buffer])]); }
+  { const F = fineOf(await get(base + 'fine.bin', 2).catch(() => new Uint8Array(4)), H, gb.subarray(0, N2)); await send({ all: 'F', G: F.G }, [F.G.buffer]); }
+  await normals(H, gb);
+  { const S = shades(await get(base + 'shade.bin', 2), H); H = gb = null; await send({ all: 'S', S }, [S.buffer]); }
   { const E = await get(base + 'eco.bin', 2), T = ecoTex(E); await send({ all: 'E', eco: E.buffer, ecoT: T.buffer }, [E.buffer, T.buffer]); }
   await send({ all: 'end' }, []);
 }

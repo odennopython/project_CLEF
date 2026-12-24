@@ -281,7 +281,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
   _whole(m) {
     if (m.all === 'H') this.job.push(() => { this.path.set(m.path); }); if (m.all === 'S' && this.ponds.length) this._pondS(m.S); this.job.push(...this.t.whole(m)); if (m.all === 'E') this.job.push(() => { const n = 1281 * 1281, a = new Uint8Array(m.eco); this.ecoA?.forEach((q, i) => q.set(a.subarray(i * n, (i + 1) * n))); for (const b of this.graves.values()) this._ring(b); });
     if (m.all === 'H') this.job.push(() => { this.life?.renew(); this.onWhole?.(); }); // 粗い高さで決めた、遠くの物の足もとを直す
-    if (m.all === 'end') this.job.push(() => { this.box = null; }); this.job.push(() => { for (const q of [m.H, m.path, m.W, m.G, m.S, m.eco, m.ecoT, ...(m.L ?? []).map(q => q.d), ...(m.Q ?? []).flatMap(q => [q.mn, q.mx])]) (q?.buffer ?? q)?.transfer?.(0); this.ack?.(); }); // 入れ終えた配列は、掃除を待たずに今すぐ手放す（待つと 70MB あまり積もる）
+    if (m.all === 'end') this.job.push(() => { this.box = null; }); this.job.push(() => this.ack?.());
   }
   async _ready(x, z, more = []) {
     if (this.box && (x < this.box[0] || z < this.box[1] || x > this.box[2] || z > this.box[3])) { while (this.box) { this.wholeGo(); this.job.shift()?.(); await new Promise(r => setTimeout(r, 4)); } } // 粗い所へ渡る時だけ、全体の本物を待つ
