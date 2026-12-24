@@ -1,5 +1,5 @@
 {
- "note": "state は candidate（書き出した。人は未試聴）か planned（未作成。sec は予定）。ready は審査役だけが付ける",
+ "note": "state は candidate（書き出した。人は未試聴）か planned（未作成。sec は予定）。ready は審査役だけが付ける。kawari＝本人の曲（boss_<土地>_<名>）に置き換わった前の案。書き出さない",
  "motif": {
   "low": "5 b6 2 1",
   "high": "1 7 4 5"
@@ -32,9 +32,11 @@
    "name": "溺没",
    "region": null,
    "use": "死",
-   "sec": 17,
-   "layers": [],
-   "state": "planned",
+   "sec": 16.4791,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   },
   {
@@ -42,9 +44,11 @@
    "name": "鎮魂",
    "region": null,
    "use": "主を倒した",
-   "sec": 30,
-   "layers": [],
-   "state": "planned",
+   "sec": 29.7143,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   },
   {
@@ -84,8 +88,7 @@
    "use": "探索",
    "sec": 177.1429,
    "layers": [
-    "a",
-    "b"
+    "a"
    ],
    "state": "candidate",
    "ready": false
@@ -277,9 +280,11 @@
    "name": "錨の司教・満ちる",
    "region": "shima",
    "use": "主・後半",
-   "sec": 118,
-   "layers": [],
-   "state": "planned",
+   "sec": 87.2727,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   },
   {
@@ -287,19 +292,407 @@
    "name": "白塩の灯守",
    "region": "shio",
    "use": "主・前半",
-   "sec": 130,
-   "layers": [],
-   "state": "planned",
+   "sec": 76.3636,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   },
   {
    "id": "boss_salt_p2",
-   "name": "白塩の灯守・満ちる",
+   "name": "白塩の灯守・人",
    "region": "shio",
    "use": "主・後半",
-   "sec": 118,
-   "layers": [],
-   "state": "planned",
+   "sec": 76.3636,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_oldrek_x",
+   "name": "錨の司教・三割",
+   "region": "shima",
+   "use": "重ねる層",
+   "sec": 10.9091,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_oldrek_end",
+   "name": "錨の司教・余韻",
+   "region": "shima",
+   "use": "葬った後",
+   "sec": 19.666,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_chichi_p1",
+   "name": "戸を打つもの",
+   "region": "shima",
+   "use": "葬る相手・前半",
+   "sec": 64.8,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_chichi_p2",
+   "name": "漁師の父",
+   "region": "shima",
+   "use": "葬る相手・後半",
+   "sec": 64.8,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_chichi_x",
+   "name": "漁師の父・三割",
+   "region": "shima",
+   "use": "重ねる層",
+   "sec": 12.96,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_chichi_end",
+   "name": "漁師の父・余韻",
+   "region": "shima",
+   "use": "葬った後",
+   "sec": 13.1757,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_haha_p1",
+   "name": "水を汲むもの",
+   "region": "shima",
+   "use": "葬る相手・前半",
+   "sec": 65.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_haha_p2",
+   "name": "井戸の母",
+   "region": "shima",
+   "use": "葬る相手・後半",
+   "sec": 65.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_haha_x",
+   "name": "井戸の母・三割",
+   "region": "shima",
+   "use": "重ねる層",
+   "sec": 10.8333,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "mura_haha_end",
+   "name": "井戸の母・余韻",
+   "region": "shima",
+   "use": "葬った後",
+   "sec": 14.9263,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_salt_x",
+   "name": "白塩の灯守・三割",
+   "region": "shio",
+   "use": "重ねる層",
+   "sec": 5.4545,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_salt_end",
+   "name": "白塩の灯守・余韻",
+   "region": "shio",
+   "use": "葬った後",
+   "sec": 16.2956,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_ashi_yaso_p1",
+   "name": "渡し守 ヤソ",
+   "region": "ashi",
+   "use": "主・前半",
+   "sec": 69.2308,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_ashi_yaso_p2",
+   "name": "渡し守 ヤソ・人",
+   "region": "ashi",
+   "use": "主・後半",
+   "sec": 69.2308,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_ashi_yaso_x",
+   "name": "渡し守 ヤソ・三割",
+   "region": "ashi",
+   "use": "重ねる層",
+   "sec": 8.6539,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_ashi_yaso_end",
+   "name": "渡し守 ヤソ・余韻",
+   "region": "ashi",
+   "use": "葬った後",
+   "sec": 13.9607,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_oto_mizukagami_p1",
+   "name": "水鏡の二人",
+   "region": "oto",
+   "use": "主・前半",
+   "sec": 71.1111,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_oto_mizukagami_p2",
+   "name": "水鏡の二人・人",
+   "region": "oto",
+   "use": "主・後半",
+   "sec": 71.1111,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_oto_mizukagami_x",
+   "name": "水鏡の二人・三割",
+   "region": "oto",
+   "use": "重ねる層",
+   "sec": 8.8889,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_oto_mizukagami_end",
+   "name": "水鏡の二人・余韻",
+   "region": "oto",
+   "use": "葬った後",
+   "sec": 18.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_kuro_kagura_p1",
+   "name": "炉の乳母 カグラ",
+   "region": "kuro",
+   "use": "主・前半",
+   "sec": 70.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_kuro_kagura_p2",
+   "name": "炉の乳母 カグラ・人",
+   "region": "kuro",
+   "use": "主・後半",
+   "sec": 70.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_kuro_kagura_x",
+   "name": "炉の乳母 カグラ・三割",
+   "region": "kuro",
+   "use": "重ねる層",
+   "sec": 14.0,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_kuro_kagura_end",
+   "name": "炉の乳母 カグラ・余韻",
+   "region": "kuro",
+   "use": "葬った後",
+   "sec": 17.7307,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_sake_uro_p1",
+   "name": "底荷の番 ウロ",
+   "region": "sake",
+   "use": "主・前半",
+   "sec": 68.5714,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_sake_uro_p2",
+   "name": "底荷の番 ウロ・人",
+   "region": "sake",
+   "use": "主・後半",
+   "sec": 68.5714,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_sake_uro_x",
+   "name": "底荷の番 ウロ・三割",
+   "region": "sake",
+   "use": "重ねる層",
+   "sec": 8.5714,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_sake_uro_end",
+   "name": "底荷の番 ウロ・余韻",
+   "region": "sake",
+   "use": "葬った後",
+   "sec": 17.9458,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_shimo_shigure_p1",
+   "name": "帰らぬ船長 シグレ",
+   "region": "shimo",
+   "use": "主・前半",
+   "sec": 69.4737,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_shimo_shigure_p2",
+   "name": "帰らぬ船長 シグレ・人",
+   "region": "shimo",
+   "use": "主・後半",
+   "sec": 69.4737,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_shimo_shigure_x",
+   "name": "帰らぬ船長 シグレ・三割",
+   "region": "shimo",
+   "use": "重ねる層",
+   "sec": 6.3158,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
+   "ready": false
+  },
+  {
+   "id": "boss_shimo_shigure_end",
+   "name": "帰らぬ船長 シグレ・余韻",
+   "region": "shimo",
+   "use": "葬った後",
+   "sec": 14.7792,
+   "layers": [
+    "a"
+   ],
+   "state": "candidate",
    "ready": false
   },
   {
@@ -309,7 +702,7 @@
    "use": "主・前半",
    "sec": 130,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -319,7 +712,7 @@
    "use": "主・後半",
    "sec": 118,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -329,7 +722,7 @@
    "use": "主・前半",
    "sec": 130,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -339,7 +732,7 @@
    "use": "主・後半",
    "sec": 118,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -349,7 +742,7 @@
    "use": "主・前半",
    "sec": 130,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -359,7 +752,7 @@
    "use": "主・後半",
    "sec": 118,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -369,7 +762,7 @@
    "use": "主・前半",
    "sec": 130,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -379,7 +772,7 @@
    "use": "主・後半",
    "sec": 118,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -389,7 +782,7 @@
    "use": "主・前半",
    "sec": 130,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {
@@ -399,7 +792,7 @@
    "use": "主・後半",
    "sec": 118,
    "layers": [],
-   "state": "planned",
+   "state": "kawari",
    "ready": false
   },
   {

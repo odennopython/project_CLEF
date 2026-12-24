@@ -20,8 +20,10 @@ class Reader {
 // ---------- 長い音（音楽・環境）：6秒ずつ復号して標本単位で繋ぐ。輪は前後に1秒の重なりを持って書き出してある ----------
 class Stream {
   constructor(A, m, out, o = {}) { this.A = A; this.m = m; this.o = o; this.g = A.c.createGain(); this.g.gain.value = 0; this.g.connect(out); this.u = null; this.got = 0; this.q = []; this.on = false; this.seg = o.seg ?? 6; this.busy = false; }
-  async load() { if (this.p) return this.p; return this.p = (async () => { const r = await fetch(BASE + this.m.f); if (!r.ok) throw 0; const n = +r.headers.get('content-length') || this.m.bytes; if (!r.body || !n) { this.u = new Uint8Array(await r.arrayBuffer()); this.got = this.u.length; return; } this.u = new Uint8Array(Math.max(n, this.m.bytes ?? 0)); const d = r.body.getReader(); (async () => { try { for (; ;) { const { done, value } = await d.read(); if (done) break; if (this.got + value.length > this.u.length) break; this.u.set(value, this.got); this.got += value.length; } } catch { this.dead = 1; } })(); })().catch(() => { this.dead = 1; }); }
-  start(at, pos = 0) { this.on = true; this.t = at; this.pos = pos; this.load(); }
+  async load() { if (this.p) return this.p; return this.p = (async () => { const r = await fetch(BASE + this.m.f); if (!r.ok) throw 0; const n = +r.headers.get('content-length') || this.m.bytes; if (!r.body || !n) { this.u = new Uint8Array(await r.arrayBuffer()); this.got = this.u.length; return; } this.u = new Uint8Array(Math.max(n, this.m.bytes ?? 0)); const d = this.rd = r.body.getReader(); if (this.gone) { this.drop(); return; } (async () => { try { for (; ;) { const { done, value } = await d.read(); if (done) break; if (this.got + value.length > this.u.length) break; this.u.set(value, this.got); this.got += value.length; } } catch { this.dead = 1; } })(); })().catch(() => { this.dead = 1; }); }
+  ready(pos = 0) { if (!this.u || this.dead) return false; const m = this.m, n = Math.min(this.seg, m.sec - pos); return this.got >= Math.min((Math.ceil((pos + (m.pre ?? 0) + n + .3) * SR / FR) + 2) * m.fb, m.bytes ?? 0); } // その位置から鳴らせるだけ届いているか
+  drop() { this.gone = 1; this.on = false; this.u = null; this.rd?.cancel?.().catch?.(() => { }); this.g.disconnect(); } // 使わずに手放す（読みかけも止める）
+  start(at, pos = 0, wait = 0) { this.on = true; this.t = at; this.pos = pos; wait ? setTimeout(() => this.on && this.load(), wait * 1000) : this.load(); }
   // t=次の断片を鳴らす時刻、pos=曲の中の位置（秒）
   tick() {
     if (!this.on || this.dead || this.busy) return; const c = this.A.c, now = c.currentTime; if (this.t - now > 3.2) return; const L = this.m.sec, pre = this.m.pre ?? 0, n = Math.min(this.seg, L - this.pos), f = Math.floor((this.pos + pre) * SR / FR), slack = (this.pos + pre) - f * FR / SR, nf = Math.ceil((n + slack + .05) * SR / FR), fb = this.m.fb; if (this.got < Math.min((f + nf + 2) * fb, this.m.bytes ?? 0)) { if (now > this.t - .3) this.t = now + .4; return; }
@@ -29,7 +31,7 @@ class Stream {
   }
   get now() { return this.live ? ((this.A.c.currentTime - this.t0) % this.m.sec + this.m.sec) % this.m.sec : 0; }
   fade(v, tc = .8) { this.g.gain.setTargetAtTime(v, this.A.c.currentTime, tc); this.want = v; }
-  stop(t = 2) { if (this.gone) return; this.gone = 1; this.fade(0, t / 4); setTimeout(() => { this.on = false; for (const s of this.q) try { s.stop(); } catch { } this.g.disconnect(); this.u = null; }, t * 1000 + 200); }
+  stop(t = 2, at = 0) { if (this.gone) return; this.gone = 1; const now = this.A.c.currentTime; this.g.gain.setTargetAtTime(0, Math.max(now, at), t / 4); this.want = 0; setTimeout(() => { this.on = false; for (const s of this.q) try { s.stop(); } catch { } this.drop(); }, (t + Math.max(0, at - now)) * 1000 + 200); }
 }
 // 場所の下地：長い録音のでたらめな所を、5〜9秒の交差で渡り歩く。同じ並びは二度と来ない
 class Bed {
@@ -80,6 +82,8 @@ const JOB = {
   stone: { ref: 6, max: 70, hit: [['work/stone_set', 1, 0]] }, sweep: { ref: 3, max: 34, hit: [['work/sweep', 1, 0]] }, whet: { ref: 3, max: 36, hit: [['work/whet', 1, 0]] }, drag: { ref: 5, max: 60, hit: [['world/chain', .8, -3]] }, wash: { ref: 2.5, max: 26, hit: [['water/drip', .9, 0], ['water/bubble', 1.1, -6, .1]] }, carry: { ref: 4, max: 40, hit: [['work/bucket', 1, -4]] },
   loom: { ref: 4, max: 60, occ: 2, hit: [['work/loom', 1, 0]] }, mallet: { ref: 6, max: 90, occ: 2, hit: [['work/mallet', 1, 0]] }, bellows: { ref: 3.5, max: 40, hit: [['work/bellows', 1, 0]] }, keys: { ref: 3.5, max: 42, occ: 2, hit: [['work/keys', 1, 0]] }, well: { ref: 4, max: 48, hit: [['work/pulley', 1, 0]], drop: [['work/bucket', 1, 0]] },
   bowl: { ref: 2.5, max: 26, occ: 2, hit: [['work/bowl', 1, 0]] }, tag: { ref: 2.5, max: 24, hit: [['work/tag', 1, 0]] }, thread: { ref: 2, max: 14, hit: [['work/thread', 1, 0]] }, cloth: { ref: 2.5, max: 22, hit: [['foley/cape', .8, 0]] }, boards: { ref: 3, max: 30, occ: 2, hit: [['work/boards', 1, 0]] }, fish: { ref: 2.5, max: 24, hit: [['work/fish', 1, 0]] } };
+const DAMARU = { boss_ashi_orusu: 1 }; // 聴き女オルス：鳴った所を叩く、目の無い主。足もとの音で戦うので、曲を鳴らさない
+const AIZU = { 'work/plank_give': 1, 'work/pulley': 1, 'work/knock_in': 1 }; // 戦いの合図になる音：鳴る間、曲を下げる
 const LOUD = /^(work\/(nail|mallet|chisel|stone_set)|impact\/(slam|crit$|stagger|stone_(great|colossal|hammer|anchor))|guard\/(parry|break)|world\/(gate|rockfall)|v_\w+\/(roar|tell_howl|tell_g_slam|alert))/; // 谷に返る大きさの音
 const LAND = { // 地方：下地 [名前, 量]、点の音 [名前, 間隔秒の幅, 距離の幅, dB, 条件]、響き、地面
   shima: { bed: [['wind', .8]], ev: [['amb/gull', [14, 50], [40, 120], -8, 'day'], ['world/creak', [18, 60], [14, 40], -4, 'site']], room: 'shore', ground: 'sand' },
@@ -92,13 +96,13 @@ const LAND = { // 地方：下地 [名前, 量]、点の音 [名前, 間隔秒�
 
 export class Audio {
   static haptics = true;
-  constructor() { this.S = new Synth(this); this.vox = []; this.buf = new Map(); this.bytes = 0; this.packs = {}; this.lastV = {}; this.beds = {}; this.act = new WeakMap(); this.say = new WeakMap(); this.pend = new Map(); this.bellB = new Map(); this.ev = {}; this.sp = { enc: 0, ceil: 0, exp: .6, wall: new Float32Array(12) }; this.region = 'shima'; this.auto = -9; this.k = { eff: 0, ph: 0, t: 0 }; this.duckT = 0; this.vol = { sfx: 1, mus: 1, amb: 1 }; this.windV = .4; this.policy = { first: 40, again: 1500, danger: false }; this.heard = {}; this.err = 0; }
+  constructor() { this.S = new Synth(this); this.vox = []; this.buf = new Map(); this.bytes = 0; this.packs = {}; this.lastV = {}; this.beds = {}; this.act = new WeakMap(); this.say = new WeakMap(); this.pend = new Map(); this.bellB = new Map(); this.ev = {}; this.sp = { enc: 0, ceil: 0, exp: .6, wall: new Float32Array(12) }; this.region = 'shima'; this.auto = -9; this.k = { eff: 0, ph: 0, t: 0 }; this.duckT = 0; this.vol = { sfx: 1, mus: 1, amb: 1 }; this.windV = .4; this.policy = { first: 40, again: 1500 }; this.heard = {}; this.err = 0; }
   // 指が触れた時に呼ぶ（iPhone は触れるまで鳴らせない）
   start() {
     if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C({ latencyHint: 'interactive' }), G = (v, to) => { const g = c.createGain(); g.gain.value = v; to && g.connect(to); return g; };
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 5; lim.attack.value = .004; lim.release.value = .16; lim.knee.value = 6; lim.connect(c.destination); this.out = G(.9, lim);
     this.lpW = c.createBiquadFilter(); this.lpW.type = 'lowpass'; this.lpW.frequency.value = 20000; this.lpW.connect(this.out); // 世界の音だけを曇らせる（被弾・瀕死・水の中）
-    this.sfx = G(1, this.lpW); this.self = G(1, this.out); this.duck = G(1, this.lpW); this.amb_ = G(1, this.duck); this.mus = G(1, this.duck); this.musF = c.createBiquadFilter(); this.musF.type = 'lowpass'; this.musF.frequency.value = 20000; this.musF.connect(this.mus);
+    this.sfx = G(1, this.lpW); this.self = G(1, this.out); this.duck = G(1, this.lpW); this.amb_ = G(1, this.duck); this.musD = G(1, this.duck); this.mus = G(1, this.musD); this.musF = c.createBiquadFilter(); this.musF.type = 'lowpass'; this.musF.frequency.value = 20000; this.musF.connect(this.mus);
     this.rv = G(1); this.cv = {}; // 響き：部屋ごとに一つ。使わない部屋は入口の量を0にして繋がない
     this.S.init(c); this.R = new Reader(c); this.ready = this._load(); this.tm = setInterval(() => this.tick(), 220);
     document.addEventListener('visibilitychange', () => { document.hidden ? c.suspend?.() : c.resume?.(); });
@@ -114,7 +118,7 @@ export class Audio {
   has(n) { return !!(this.ok && this.I.clips[n]); }
   /** 音を出す。n='組/名前'。o: p位置 v量 dB r速さ pri優先0..9 ref基準距離 late遅れの許し w送り self本人の音 delay */
   play(n, o = {}) {
-    if (!this.has(n) || this.c.state !== 'running') return null; const d = this.I.clips[n], N = d.v.length; let i = Math.random() * N | 0; if (N > 1 && i === this.lastV[n]) i = (i + 1) % N; this.lastV[n] = i; const t = this.c.currentTime, e = this._get(n, i); if (o.self && n.startsWith('swing/')) this.swT = t; if (!e) return null; if (e.then) { e.then(x => { if (x && this.c.currentTime - t < (o.late ?? .10)) this._fire(n, x, o); }); return null; } return this._fire(n, e, o);
+    if (!this.has(n) || this.c.state !== 'running') return null; if (this.cur && (AIZU[n] || (n === 'impact/wood_hammer' || n === 'work/keys') && o.r < .7) && o.p) this.nuki(-8, n === 'work/pulley' ? 1.3 : .7); const d = this.I.clips[n], N = d.v.length; let i = Math.random() * N | 0; if (N > 1 && i === this.lastV[n]) i = (i + 1) % N; this.lastV[n] = i; const t = this.c.currentTime, e = this._get(n, i); if (o.self && n.startsWith('swing/')) this.swT = t; if (!e) return null; if (e.then) { e.then(x => { if (x && this.c.currentTime - t < (o.late ?? .10)) this._fire(n, x, o); }); return null; } return this._fire(n, e, o);
   }
   _fire(n, e, o) {
     const c = this.c, now = c.currentTime, pri = o.pri ?? 4; let g = (o.v ?? 1) * dB(o.dB ?? 0), pan = 0, fc = 20000, dl = o.delay ?? 0, send = o.w ?? 1;
@@ -132,6 +136,8 @@ export class Audio {
   _cv(k) { const e = this.cv[k]; if (e) return e.p; const n = this.cv[k] = { g: this.c.createGain(), v: this.c.createConvolver() }; n.g.gain.value = 0; return n.p = impulse(this.c, k).then(b => { n.v.buffer = b; n.g.connect(n.v); n.v.connect(this.lpW); return n; }); }
   _room(k) { if (this.room === k || !this.c) return; this.room = k; this._cv(k).then(n => { if (this.room !== k) return; const t = this.c.currentTime; for (const [q, e] of Object.entries(this.cv)) { const on = e === n; if (on && !e.on) { this.rv.connect(e.g); e.on = 1; } e.g.gain.cancelScheduledValues(t); e.g.gain.setTargetAtTime(on ? 1 : 0, t, on ? .35 : .5); if (!on && e.on) { e.on = 0; setTimeout(() => { if (!e.on) try { this.rv.disconnect(e.g); } catch { } }, 3500); } } this.wet = ROOM[k][4]; }); }
   // 大きな出来事の間、環境と音楽を下げる
+  /** 曲だけを下げる：戦いの合図（戸の返事・滑車・床を突く音）を、必ず聞かせる */
+  nuki(db = -7, hold = .8, rel = .6) { if (!this.c) return; const t = this.c.currentTime, g = this.musD.gain; g.cancelScheduledValues(t); g.setTargetAtTime(dB(db), t, .03); g.setTargetAtTime(1, t + hold, rel / 3); }
   dip(db = -4, hold = .25, rel = .5) { if (!this.c) return; const t = this.c.currentTime, g = this.duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(dB(db), t, .012); g.setTargetAtTime(1, t + hold, rel / 3); }
   muffle(f, hold, rel = .4) { const t = this.c?.currentTime, q = this.lpW?.frequency; if (!q) return; q.cancelScheduledValues(t); q.setTargetAtTime(f, t, .01); q.setTargetAtTime(this.baseLp ?? 20000, t + hold, rel / 2); }
 
@@ -165,8 +171,9 @@ export class Audio {
   drink() { if (!this.has('world/drink')) return this.S.drink(); this.play('world/drink', { pri: 7, self: 1, delay: .28, late: .3 }); hap('drink'); this.play('foley/leather', { self: 1, dB: 6 }); this.play('breath/out_soft', { pri: 5, self: 1, delay: 1.25, late: .4, dB: 6 }); this.k.t = this.c.currentTime + 2.2; this.k.eff *= .7; }
   growl(p = 1, v = 1, o) { if (!this.ok) return this.S.growl(p, v); if (this.live) return; this.play('v_soldier/alert', { r: p, v, p: o?.p }) ?? this._pack('v_soldier'); }
   roar(o = {}) { const k = KINDS[o.kind ?? this.bossK ?? 'boss_oldrek'] ?? 'oldrek', n = `v_${k}/roar`; if (!this.has(n) || !this.packs['v_' + k]?.u) { this._pack('v_' + k); return this.S.roar(); } this.play(n, { p: o.p, dB: 3, pri: 9, ref: 22, max: 300, occ: 0, w: 1.7, late: .5 }); this.dip(-9, 1.6, 2); hap('slam', .8); }
-  die() { if (!this.has('breath/die')) return this.S.die(); this.play('breath/die', { pri: 9, self: 1 }); this.play('foley/plate_big', { self: 1, pri: 6, dB: 6, delay: .75 }); this.play('step/land', { self: 1, pri: 6, dB: 2, delay: .8 }); this.baseLp = 700; this.muffle(700, 9, 2); setTimeout(() => { this.baseLp = 20000; }, 5200); this.sting('death') || this.S.die(); hap('death'); }
-  win() { this.sting('victory') || this.S.win(); }
+  die() { if (!this.has('breath/die')) return this.S.die(); this.play('breath/die', { pri: 9, self: 1 }); this.play('foley/plate_big', { self: 1, pri: 6, dB: 6, delay: .75 }); this.play('step/land', { self: 1, pri: 6, dB: 2, delay: .8 }); this.baseLp = 700; this.muffle(700, 9, 2); setTimeout(() => { this.baseLp = 20000; }, 5200); this.hito = this.fin = null; this.sting('death') || this.S.die(); this.shinu = 1; hap('death'); }
+  // 主を葬った後：その人の余韻があればそれを。無ければ鎮魂
+  win() { const k = `${this.bossK}_end`; this.sting(this.music_?.tracks?.[k] ? k : 'victory') || this.S.win(); }
   deny() { const s = this.play('breath/spent', { pri: 7, self: 1 }); if (!s) this.S.noise(.2, 900, 400, .12); this.k.t = this.c ? this.c.currentTime + 1.7 : 0; this.k.eff = 1; hap('deny'); }
   pickup() { this.play('world/pickup', { pri: 6, self: 1 }) || this.S.tone(660, 660, .4, .05); hap('pickup'); }
   gate(p, iron) { this.play(iron ? 'world/gate_iron' : 'world/gate_stone', { p, pri: 8, ref: 9, max: 140, w: 1.5, late: .5, occ: 0 }) || this.S.slam(.5); hap('gate'); }
@@ -289,19 +296,49 @@ export class Audio {
   // ================= 音楽 =================
   // 曲は a（いつも）と b（危険・激化）の層を同じ標本位置で流し、層の量だけを変える。曲の乗り換えは交差
   track(id, o = {}) {
-    if (this.cur?.id === id) return this.cur; const m = this.music_?.tracks?.[id]; if (!m) return null; const old = this.cur; if (old) { for (const s of Object.values(old.s)) s.stop(o.x ?? 4); } const c = this.c, at = c.currentTime + (o.at ?? .35), S = {}; for (const [k, f] of Object.entries(m.layers)) { const s = S[k] = new Stream(this, { ...f, sec: m.sec, pre: m.pre, loop: m.loop }, this.musF); s.start(at); s.fade(k === 'a' ? 1 : 0, k === 'a' ? (o.in ?? .6) : .4); } return this.cur = { id, m, s: S, t: c.currentTime, lv: 0 };
+    if (this.cur?.id === id) return this.cur; const m = this.music_?.tracks?.[id]; if (!m) return null; const old = this.cur; this._naku(o.x ?? 4); for (const s of this.st ?? []) s.stop(1.5); const c = this.c, at = c.currentTime + (o.at ?? .35), S = {};
+    const x = old?.s.x ? .6 : 0; const s = S.a = this._st(m); s.start(at + x, 0, x); s.fade(1, o.in ?? .6); return this.cur = { id, m, s: S, t: c.currentTime, lv: 0 };
   }
-  layer(v, tc = 1.6) { const s = this.cur?.s.b; if (s && Math.abs((s.want ?? 0) - v) > .02) s.fade(v, tc); }
-  quiet(t = 5) { if (!this.cur) return; for (const s of Object.values(this.cur.s)) s.stop(t); this.cur = null; }
-  sting(id) { const m = this.music_?.tracks?.[id]; if (!m || !this.ok) return false; this.quiet(1.2); const s = new Stream(this, { ...m.layers.a, sec: m.sec, pre: m.pre, loop: false }, this.out); s.start(this.c.currentTime + .1); s.fade(1, .01); (this.st ??= []).push(s); this.hold = this.c.currentTime + m.sec; setTimeout(() => { s.stop(1); this.st = this.st.filter(q => q !== s); }, m.sec * 1000 + 500); return true; }
+  _st(m, k = 'a', out = this.musF) { return new Stream(this, { ...m.layers[k], sec: m.sec, pre: m.pre, loop: m.loop }, out); }
+  _naku(t) { const C = this.cur; if (!C) return; C.s.a.stop(t); C.s.x?.stop(.3); C.nx?.s.drop(); C.xs?.drop(); this.cur = null; } // 開いた曲は二つまで：重ねた層と、先読みは、すぐ閉じる
+  // 一人ずつの曲（docs/16）：前半と後半は拍・調・和音の並びが同じ。次の小節の頭で乗り換えるので、どこで殻が割れても継ぎ目にならない
+  //  bar=小節の秒。cyc=和音がひと回りする秒、to=[前の曲の区切り→後の曲の区切り]（長さの違う二曲の時だけ）
+  _next(lead = .8) { const C = this.cur, B = C.m.bar, nb = Math.round(C.m.sec / B), p = C.s.a.now, k0 = Math.floor(p / B + 1e-4); let k = k0 + 1, w = k * B - p; while (w < lead) { k++; w += B; } return { at: this.c.currentTime + w, k: k % nb }; }
+  _get2(id) { const C = this.cur, m = this.music_.tracks[id]; if (C.nx?.id !== id) { C.nx?.s.drop(); C.xs?.drop(); C.xs = null; C.nx = { id, m, s: this._st(m) }; C.nx.s.load(); } return C.nx; }
+  shift(id) {
+    const C = this.cur, m = this.music_.tracks[id], a = C?.s.a, now = this.c.currentTime; if (!m) return; if (!C || !C.m.bar || Math.abs(m.bar - C.m.bar) > .001) return this.track(id, { x: 1.4, in: .15 }); if (!a.live) return;
+    const n = this._get2(id), { at, k } = this._next(), B = m.bar, per = m.cyc ? Math.round(m.cyc / B) : 0, b = Math.round(m.sec / B); let k2 = per ? (m.to?.[Math.floor(k / per)] ?? 0) * per + k % per : k % b;
+    if (!n.s.ready(k2 * B)) { n.w ??= now; if (n.s.dead) { if (now - n.w > 8) C.nx = null; return; } /* 読めなければ、前半のまま。少し置いて読み直す */ if (now - n.w < 12 || !n.s.ready(0)) return; k2 = 0; } if (m.yoyu && k2 >= m.yoyu[0] && k2 <= m.yoyu[1]) k2 = m.yoyu[2]; /* 曲が引く所の手前に入る時は、一まとまり歌ってから引く */ // まだ届いていなければ、次の小節で。12秒たっても届かなければ、頭から
+    const pos = k2 * B;
+    const g = n.s.g.gain; g.setValueAtTime(0, at - .02); g.linearRampToValueAtTime(1, at); n.s.want = 1; n.s.start(at, pos); (this.st ??= []).push(a); a.stop(.36, at); setTimeout(() => { this.st = this.st.filter(q => q !== a); }, (at - now + 1) * 1000); this.cur = { id, m, s: { ...C.s, a: n.s }, xs: C.xs, t: now, lv: 0, at, k: k2 };
+  }
+  // 相手の命が三割を切ったら、もう一枚重ねる（<人>_x）。小節の数で頭を揃える
+  _low(who, h) {
+    const C = this.cur, m = this.music_.tracks[who + '_x']; if (!m || !C || C.s.x || h > .45 || !C.s.a.live || C.nx || C.at && this.c.currentTime < C.at + .8) return; const s = C.xs ??= this._st(m); s.load(); if (h > .3) return;
+    const { at, k } = this._next(), pos = (k % Math.round(m.sec / C.m.bar)) * C.m.bar; if (!s.ready(pos)) return; s.start(at, pos); s.g.gain.setTargetAtTime(1, at, .5); s.want = 1; C.s.x = s; C.xs = null;
+  }
+  // 一人の戦いの間、毎コマ：前半か後半か、三割か
+  _hitori(id, h, ph) { const who = id.replace(/_p\d$/, ''), C = this.cur; if (C?.id.replace(/_p\d$/, '') !== who) return this.track(id, { x: 1.4, in: .15 }); if (C.id !== id) this.shift(id); else if (ph < 2 && this.music_.tracks[who + '_p2'] && this.c.currentTime > C.t + 5) this._get2(who + '_p2'); /* 後半を先に読んでおく */ this._low(who, h); }
+  quiet(t = 5) { this._naku(t); }
+  sting(id) { const m = this.music_?.tracks?.[id]; if (!m || !this.ok) return false; const w = this.cur?.s.x ? .6 : 0; this.quiet(1.2); const s = new Stream(this, { ...m.layers.a, sec: m.sec, pre: m.pre, loop: false }, this.out); s.start(this.c.currentTime + .1 + w, 0, w); s.fade(1, .01); (this.st ??= []).push(s); this.lull = this.c.currentTime + m.sec + 6; /* 余韻の間、探索の曲は始めない。戦いは割り込める */ setTimeout(() => { s.stop(1); this.st = this.st.filter(q => q !== s); }, m.sec * 1000 + 500); return true; }
   music(on, ph = 1) { this.fight = on ? ph : 0; if (!this.ok || !this.music_) return this.S.music(on, ph); this.S.music(false); if (!this.live) { const m = this.bossTrack(ph); if (on && m) { this.track(m, { x: 1.5 }); } else if (!on) this.quiet(3); } }
-  bossTrack(ph) { const T = this.music_?.tracks ?? {}, k = (this.bossK ?? 'boss_oldrek'); const byR = { shima: 'oldrek', shio: 'salt', ashi: 'yaso', oto: 'kokumori', kuro: 'kagura', sake: 'sake', shimo: 'shimo' }[this.region]; for (const n of [`${k}_p${ph}`, `boss_${byR}_p${ph}`, `boss_oldrek_p${ph}`]) if (T[n]) return n; return null; }
+// 主の曲：本人の曲 → 無ければ土地の主の前半。後半の曲は、本人の物がある時だけ（別人の後半は鳴らさない）。DAMARU の主は、無音で戦う
+  bossTrack(ph) {
+    const T = this.music_?.tracks ?? {}, k = this.bossK ?? 'boss_oldrek'; if (DAMARU[k]) return null; const R = { shima: 'boss_oldrek', shio: 'boss_salt', ashi: 'boss_ashi_yaso', oto: 'boss_oto_mizukagami', kuro: 'boss_kuro_kagura', sake: 'boss_sake_uro', shimo: 'boss_shimo_shigure' }[this.region], w = [k, R, 'boss_oldrek'].find(n => T[n + '_p1']); if (!w) return null; return ph > 1 && w === k && T[k + '_p2'] ? k + '_p2' : w + '_p1';
+  }
+  // 名のある住人（漁師の父・井戸の母）：霧の門も名の札も無い。気づかれている間、その人の曲。葬れば余韻、力で倒したら無音（内側の弱い三度と、独りで鳴る滑車が聞こえるように）
+  _hito(x, now) {
+    const T = this.music_.tracks, P = x.P; let H = this.hito; if (H && !H.f.dead && !x.foes.includes(H.f)) { this.hito = null; this.quiet(3); return true; }
+    if (!H) { let b = null, m = 24; for (const f of x.foes) if (!f.boss && !f.dead && f.aggro && T[f.kind + '_p1']) { const d = Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z); if (d < m) { m = d; b = f; } } if (!b) return false; H = this.hito = { f: b }; }
+    const f = H.f, k = f.kind; if (f.dead) { this.hito = null; this.quiet(f.laid ? 2 : .5); this.hold = now + (f.laid ? 5.8 : 16); if (f.laid && T[k + '_end']) this.fin = { id: k + '_end', at: now + 5.8 }; this.mt0 = now + 60; return true; }
+    if (!f.aggro) { H.off ??= now; if (now - H.off > 2.5) { this.hito = null; this.quiet(5); this.mt0 = now + 40; } return true; } H.off = null; const ph = f.bare && T[k + '_p2'] ? 2 : 1; this._hitori(`${k}_p${ph}`, f.hp / f.max, ph); return true;
+  }
   _music(x, dt) {
-    if (!this.music_) return; const now = this.c.currentTime, T = this.music_.tracks; if (now < (this.hold ?? 0) || x.P.dead) return; if (this.fight) { const n = this.bossTrack(this.fight); if (n) this.track(n, { x: 1.4, in: .15 }); return; } if (this.cur && /_p\d$/.test(this.cur.id)) { this.quiet(3); this.mt = now + rnd(14, 30); return; }
+    if (!this.music_) return; const now = this.c.currentTime, T = this.music_.tracks; if (x.P.dead) return; if (this.shinu) { this.shinu = 0; for (const s of this.st ?? []) s.stop(3); this.lull = now + 8; } /* 起き上がったら、死の余韻を引く */ if (this.fin && now >= this.fin.at) { const e = this.fin; this.fin = null; this.sting(e.id); } if (now < (this.hold ?? 0)) return;
+    if (this.fight) { const n = this.bossTrack(this.fight), b = x.boss; if (n) this._hitori(n, b && b.max ? b.hp / b.max : 1, this.fight); return; } if (this._hito(x, now) || now < (this.lull ?? 0)) return; if (this.cur && /_p\d$/.test(this.cur.id)) { this.quiet(3); this.mt = now + rnd(14, 30); return; }
     // 探索は環境音が主。曲が鳴るのは、地方に初めて入った時（40秒で引く）・休む間・主・view('名') で呼ばれた眺めだけ（docs/19 §13）
     if (x.mode === 'rest') { if (T.rest && this.cur?.id !== 'rest') this.track('rest', { in: 2, x: 3 }); return; } if (this.cur?.id === 'rest') { this.quiet(4); return; }
-    let dg = false; if (this.policy.danger) { for (const f of x.foes) if (f.aggro && !f.dead && Math.hypot(f.pos.x - x.P.pos.x, f.pos.z - x.P.pos.z) < 30) dg = true; if (dg) this.dgT = now + 5; dg = now < (this.dgT ?? 0); this.layer(dg ? 1 : 0, dg ? .7 : 3.2); }
-    const id = [this.inside && `${this.region}_deep`, x.W.tideTo > 1 && `${this.region}_high`, `${this.region}_field`].find(n => n && T[n]); if (!id) return; if (this.cur) { if (now > this.mt && !dg) this.quiet(10); return; } if (dg || now - (this.heard[id] ?? -1e9) > this.policy.again && now > (this.mt0 ??= now + 7)) { this.heard[id] = now; this.track(id, { in: 2.5 }); this.mt = now + this.policy.first; this.mt0 = now + 180; }
+    const id = [this.inside && `${this.region}_deep`, x.W.tideTo > 1 && `${this.region}_high`, `${this.region}_field`].find(n => n && T[n]); if (!id) return; if (this.cur) { if (now > this.mt) this.quiet(10); return; } if (now - (this.heard[id] ?? -1e9) > this.policy.again && now > (this.mt0 ??= now + 7)) { this.heard[id] = now; this.track(id, { in: 2.5 }); this.mt = now + this.policy.first; this.mt0 = now + 180; }
   }
   view(id, sec) { const m = this.track(id, { in: 3, x: 5 }); if (m) this.mt = this.c.currentTime + (sec ?? m.m.sec); return !!m; }
   // 送った者の数だけ、海の音が和音へ近づく（docs/22）。海と風を細い共鳴で濾す
