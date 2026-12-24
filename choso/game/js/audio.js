@@ -144,7 +144,7 @@ export class Audio {
     if (lv && (m === 'flesh' || m === 'metal')) { this.play('impact/stagger', { ...q, dB: lv > 1 ? -4 : -7, r: lv > 1 ? .95 : 1.10, pri: 8, delay: lv > 1 ? .012 : 0 }); this.play(lv > 1 ? 'impact/wood_straight' : 'impact/wood_dagger', { ...q, dB: lv > 1 ? -6 : -7, r: lv > 1 ? 1.2 : 1.35, pri: 6, delay: .006 }); this.play('foley/plate_big', { ...q, dB: lv > 1 ? 4 : 1, r: lv > 1 ? .9 : 1, pri: 5, delay: .02 }); if (lv > 1) this.play('impact/crit_out', { ...q, dB: -8, pri: 6, delay: .06, w: 1.2 }); }
     this.dip([-2.5, -4, -6][lv], [.09, .12, .16][lv], .35); hap(m === 'stone' || m === 'metal' ? 'stone' : m === 'wood' ? 'wood' : hv ? 'heavy' : o.n === 3 ? 'hit3' : 'hit'); }
   // 倒した：息が抜け、水へ還る。主なら音楽が切れ、海だけが残る
-  kill(p, boss) { this.play('water/emerge', { p, dB: -6, r: .8, pri: 6, delay: .25, late: .4 }); hap(boss ? 'bosskill' : 'kill'); this.calm = (this.c?.currentTime ?? 0) + 10; if (boss) { this.quiet(.35); this.hold = this.c.currentTime + 2.6; } }
+  kill(p, boss) { this.play('water/emerge', { p, dB: -6, r: .8, pri: 6, delay: .25, late: .4 }); hap(boss ? 'bosskill' : 'kill'); this.calm = (this.c?.currentTime ?? 0) + 10; if (boss) { this.quiet(.35); this.hold = (this.c?.currentTime ?? 0) + 2.6; } }
   charged() { this.play('foley/taut', { self: 1, pri: 7 }) || this.S.tone(1200, 1190, .3, .05); hap('charged'); }
   nearMiss() { this.play('world/arrow_by', { self: 1, pri: 7, r: .55, dB: 3 }); this.dip(-6, .3, .4); hap('nearmiss'); } // 刃が耳のそばを抜ける
   empty() { this.play('foley/leather', { self: 1, pri: 6, dB: 8 }) || this.S.tone(300, 200, .1, .05); this.play('water/drip', { self: 1, pri: 5, dB: 2, delay: .22, late: .4 }); hap('deny'); }

@@ -39,6 +39,8 @@ export function install(E) {
     stagger(f, ctx); return f;
   };
   R.ai = (f, dt, ctx) => {
+    // 名のある人は、一人ずつ。隣で誰かが戦っていても、自分の仕事だけを続け、隣を見ない（docs/regions/mura.md §4-3）。斬られれば向かって来る
+    if (f.who && !f.aggro && ctx.foes.some(o => o !== f && o.who && o.aggro && !o.dead && ctx.near(o, f) < 16)) f.sus = 0;
     const z = f.sz; if (!z) return ai0(f, dt, ctx); f.hush = 0; if (!f.aggro) { z.n = z.hold = 0; if (!f.bare) z.last = ctx.T; return ai0(f, dt, ctx); }
     const { P, T, near, inW } = ctx; let c = f.c;
     // 人が出る：塩が割れて落ち、息をつく

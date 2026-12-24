@@ -1,5 +1,5 @@
 // 受けと弾きの検査（画面なし・本編）：押す時刻ごとの結果、受けられない技、背中、連打、整えるの切り替え、転がり0回の勝ち
-import { boot } from '../honpen_rig.mjs'; let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; Math.random = rnd; const DT = 1 / 60, wait = () => new Promise(r => setTimeout(r, 4)), KS = ['axe', 'knight', 'giant'];
+import { boot } from './honpen_rig.mjs'; let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; Math.random = rnd; const DT = 1 / 60, wait = () => new Promise(r => setTimeout(r, 4)), KS = ['axe', 'knight', 'giant'];
 const g = await boot({ sites: [{ id: 't', x: 0, z: 0, foes: KS.map((k, i) => ({ k, x: 3 * i, z: 6, a: 0 })), items: [] }] }), P = g.P, IN = g.IN, M = g.M; let bad = 0; const ok = (n, k, s) => { console.log(k ? '○' : '×', n, s); if (!k) bad++; };
 const get = async k => { let f; for (let i = 0; i < 500 && !(f = g.foes.find(q => q.key === 't#' + KS.indexOf(k) && !q.dead)); i++) { if (i % 120 === 0) g.renew(); P.pos.set(0, 0, 0); g.step(DT); await wait(); } if (!f) throw Error('居ない ' + k); for (const q of g.foes) if (q !== f) q.pos.set(400, 0, 400); return f; };
 const tap = () => { IN.mx = IN.my = 0; g.want('roll'); };
