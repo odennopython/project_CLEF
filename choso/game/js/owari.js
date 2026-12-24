@@ -4,6 +4,9 @@
 //  船の浜には、葬られずに残した者が全員で立つ（27 §5）。襲っては来ないが、斬れば襲ってくる
 import { THREE } from './engine.js';
 import { GOALS } from './guide.js';
+import { SHIMA } from './michishirube.js';
+// 浜に立つ時に持つ、その人の仕事の道具（無い人は金槌）
+const MOCHI = { hama_hori: 'spade', hama_chichi: 'mallet', hama_ami: 'gutknife', hama_ita: 'saw', mura_gyofu: 'gutknife', mura_hata: '', mura_azukari: 'tag', mura_hitsugi: 'saw', mura_kagi: 'lantern', mura_hosu: 'fish', mura_kaji: 'mallet', mura_nuu: 'kimono', mura_osa: 'lots', mura_funadaiku: 'mallet', mura_ido: 'bucket', mura_tsuna: 'gutknife', mura_yado: 'futon', mura_gonin: 'bucket' };
 const V3 = THREE.Vector3;
 export const HIKU = -30, KANE = 'shima_1', FUNE = [-1165.5, 2196.5], BIDS = GOALS.map(g => g[1]);
 // 文は docs/27・28 の言葉から。葬った数で二行目が変わる
@@ -16,7 +19,7 @@ export class Owari {
   /** 海が引いたままの間は、ほかの鐘で潮は動かない */
   get lock() { return this.stage === 2; }
   // 葬られずに残した者：世界に居る、who を持つ者のうち
-  who() { return this.W8 ??= (this.x.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(d => d.who?.id).map(d => d.who)); }
+  who() { return this.W8 ??= (this.x.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(d => d.who?.id).map(d => ({ ...d.who, prop: d.prop ?? MOCHI[d.who.id] }))); }
   left() { const { S } = this; return this.who().filter(w => (S.who[w.id] ?? 0) < 2); }
   goal() {
     const { W, GD } = this.x, st = this.stage; if (!GD) return; let q = null; if (st === 1) { const b = W.bells.find(b => b.id === KANE); q = b && { id: 'owari', bid: '', reg: '始まりの島', name: '最後の鐘', x: b.x, z: b.z, y: b.y }; } else if (st === 2) q = { id: 'owari', bid: '', reg: '始まりの島', name: '始まりの船', x: FUNE[0], z: FUNE[1], y: W.raw(...FUNE) }; if (GD.last?.name !== q?.name) GD.setLast?.(q);
@@ -33,7 +36,9 @@ export class Owari {
   // 船への道の両側に、残した者が向かい合って立つ
   beach() {
     const { x } = this, { W, P, ctx } = x, d = Math.hypot(P.pos.x - FUNE[0], P.pos.z - FUNE[1]), R = x.FOES?.resident; if (d > 200) { if (this.men.length) this.clear(); return; } if (d > 160 || this.men.length || !R) return; if (!R.ready()) { R.load?.(); return; }
-    const b = W.bells.find(b => b.id === 'shima_0') ?? { x: FUNE[0] + 24, z: FUNE[1] - 38 }, L = this.left(), dx = FUNE[0] - b.x, dz = FUNE[1] - b.z, l = Math.hypot(dx, dz), fx = dx / l, fz = dz / l; L.forEach((w, i) => { const s = i % 2 ? 1 : -1, u = 5 + (i >> 1) * Math.min(2.6, (l - 12) / Math.max(1, L.length / 2)), px = b.x + fx * u - fz * s * 2.9, pz = b.z + fz * u + fx * s * 2.9; try { const f = R.make(ctx, { k: 'resident', x: px, z: pz, a: Math.atan2(fz * s, -fx * s), who: w, site: { id: 'owari', x: 0, z: 0, r: 60 } }); f.ext = R; f.site = { id: 'owari' }; f.who = w; f.at8 = 1; f.stand8 = 1; x.fuse(f); ctx.foes.push(f); this.men.push(f); } catch (e) { console.error('浜に立てない', w.id, e.message); } });
+    // michi8：浜の鐘から船の口までの、歩く道（導きと同じ点を逆に）。船の側へ詰めて、2.5m おきに二人ずつ
+    const K = SHIMA.findIndex(q => q[0] === -1142 && q[1] === 2160), michi8 = SHIMA.slice(1, K + 1).reverse(), len = i => Math.hypot(michi8[i + 1][0] - michi8[i][0], michi8[i + 1][1] - michi8[i][1]), all = michi8.slice(1).reduce((a, _, i) => a + len(i), 0), L = this.left(), n = Math.ceil(L.length / 2), gap = Math.min(2.5, (all - 10) / Math.max(1, n)), at = u => { let i = 0; while (i < michi8.length - 2 && u > len(i)) u -= len(i++); const a = michi8[i], b = michi8[i + 1], l = len(i) || 1, k = Math.min(1, u / l); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    L.forEach((w, i) => { const sd = i % 2 ? 1 : -1, [cx, cz, fx, fz] = at(all - 3.5 - (i >> 1) * gap), y = W.raw(cx, cz), of = [2.3, 1.9, 1.6, 1.3].find(o => Math.abs(W.raw(cx - fz * sd * o, cz + fx * sd * o) - y) < .7) ?? 1.3, px = cx - fz * sd * of, pz = cz + fx * sd * of; try { const f = R.make(ctx, { k: 'resident', x: px, z: pz, a: Math.atan2(cx - px, cz - pz), who: w, prop: w.prop, site: { id: 'owari', x: 0, z: 0, r: 60 } }); f.ext = R; f.site = { id: 'owari' }; f.who = w; f.at8 = 1; f.stand8 = 1; x.fuse(f); ctx.foes.push(f); this.men.push(f); } catch (e) { console.error('浜に立てない', w.id, e.message); } });
   }
   clear() { const F = this.x.ctx.foes; for (const f of this.men) { const i = F.indexOf(f); if (i >= 0) F.splice(i, 1); f.body.dispose(); f.dispose?.(); } this.men = []; }
   end() {
