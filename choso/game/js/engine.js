@@ -197,7 +197,7 @@ export class Renderer {
     this.mSh = mk(`uniform sampler2D a; uniform float t,k; float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       void main(){ ivec2 p=ivec2(gl_FragCoord.xy), mx=textureSize(a,0)-1; vec3 e=texelFetch(a,min(p,mx),0).rgb,b=texelFetch(a,clamp(p+ivec2(0,-1),ivec2(0),mx),0).rgb,d=texelFetch(a,clamp(p+ivec2(-1,0),ivec2(0),mx),0).rgb,f=texelFetch(a,clamp(p+ivec2(1,0),ivec2(0),mx),0).rgb,h=texelFetch(a,clamp(p+ivec2(0,1),ivec2(0),mx),0).rgb;
         vec3 mn=min(min(b,d),min(f,h)), mxx=max(max(b,d),max(f,h)), lo=mn/(4.*max(mxx,vec3(1e-3))), hi=(1.-mxx)/(4.*mn-4.-1e-3); vec3 q=max(-lo,hi); float l=max(-.1875,min(max(q.r,max(q.g,q.b)),0.))*k; vec3 c=(l*(b+d+f+h)+e)/(4.*l+1.);
-        c+=(hh(gl_FragCoord.xy+t)-.5)*.010; gl_FragColor=vec4(c,1.); }`, { a: T(), t: { value: 0 }, k: { value: .84 } });
+        c+=(hh(gl_FragCoord.xy+t)-.5)*.010; gl_FragColor=vec4(c,1.); }`, { a: T(), t: { value: 0 }, k: { value: .55 } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mEnd); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
   }
   // 画面の奥行きから、隅の陰（GTAO 相当）と足もとの接地の影を半分の解像度で求める。tier 2 のときだけ
@@ -232,7 +232,7 @@ export class Renderer {
   adapt(ms) {
     const a = this.ad ??= { s: 0, n: 0, up: 0, bad: 0 }; if (ms > 250) return; a.s += ms; if (++a.n < 45) return; const m = a.s / a.n; a.s = a.n = 0; const P = this.pref ?? 0; if (P === 1) { this.half = 1; } if (P === 2) this.half = 0;
     const lim = this.half ? 36.5 : 19.5, lo = this.half || P === 2 ? .70 : .85; if (m > lim) { a.up = 0; if (!this.half && P !== 2 && m > 27) { this.half = 1; a.bad = 0; this.setScale(1, true); return; } /* 60枚から遠い、または端末が30枚に抑えている：荒らさずに30枚へ整える */ if (++a.bad < 2) return; a.bad = 0; if (this.scale > lo + .01) this.setScale(Math.max(lo, this.scale - .08), true); else if (!this.half && P !== 2) { this.half = 1; a.t60 = performance.now(); this.setScale(1, true); } else if (this.tier > 1 && this.half) this.tier = 1; }
-    else { a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.scale < 1 && m < lim * .93) this.setScale(Math.min(1, this.scale + .05), true); else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; } }
+    else { a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.half && P === 0 && this.scale >= 1 && (a.tr ?? 0) < 3 && (a.w = (a.w ?? 0) + 1) > 2 * 2 ** (a.tr ?? 0)) { a.w = 0; a.tr = (a.tr ?? 0) + 1; this.half = 0; return; } /* 重い場面を抜けたかもしれない：間をあけて三度まで、60枚を試す */ if (this.scale < 1 && m < lim * .93) this.setScale(Math.min(1, this.scale + .05), true); else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; } }
   }
   // 目の慣れ：画面の明るさの平均を1画素に溜め、暗がりでは少し開き、明るい所では絞る
   _eye(src, dt) {
