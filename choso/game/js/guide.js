@@ -1,6 +1,7 @@
 // 導き（docs/30 §4）：六つの地の大きな主。光の筋が世界のどこからでも見え、鐘のもとと、立ち止まった時に、光の粒が一番近い主の方へ流れる
 // 昇り（§3）：煙の柱と風穴。帆を広げると昇る。見える煙と、昇れる煙は、必ず同じ物（far.js の柱）
 import { THREE } from './engine.js';
+import { michishirube, hashira } from './michishirube.js';
 const V3 = THREE.Vector3;
 export const GOALS = [['shio_lighthouse', 'boss_salt', '白塩の原', '倒れ灯台の主'], ['ashi_miya', 'boss_ashi_orusu', '葦の沈み森', '聴き女 オルス'], ['oto_naien', 'boss_oto_mizukagami', '段々の王都', '水鏡の縁を守る二人'], ['kuro_tatara', 'boss_kuro_kagura', '黒砂の炉浜', '炉の乳母 カグラ'], ['sake_tei', 'boss_sake_uro', '大裂け目', '底荷の番 ウロ'], ['shimo_fleet', 'boss_shimo_shigure', '霜鳴きの嶺', '帰らぬ船長 シグレ']];
 export class Guide {
@@ -10,7 +11,7 @@ export class Guide {
   done(g) { return this.S.slain.includes(g.bid); }
   left() { return this.goals.filter(g => !this.done(g)); }
   // いちばん近い、まだ葬っていない主
-  next(p) { return this.left().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? this.last ?? null; }
+  next(p) { const m = p.y !== undefined && michishirube(this, p); if (m) return m; return this.left().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? this.last ?? null; }
   /** 六つとも葬った後の行き先（owari.js）：最後の鐘、次に始まりの船。光の筋を一本、そこへ立てる */
   setLast(q) { this.last = q; const i = this.goals.length * 4, a = this.pa.array; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } this.pa.needsUpdate = true; }
   _pillars(scene) {
@@ -37,7 +38,7 @@ export class Guide {
   }
   // near：鐘が 14m 以内。still：立ち止まって4秒。戦いの間は出さない
   tick(p, dt, moving, calm, bell) {
-    this.idle = moving ? 0 : this.idle + dt; const g = this.next(p), on = g && calm && (bell || this.idle > 4) ? 1 : 0; this.k += (on - this.k) * (1 - Math.exp(-dt * (on ? 1.4 : 3))); this.str.visible = this.k > .01; this.su.k.value = this.k; if (g && this.str.visible) { const o = this.su.o.value; if (this.k < .05) o.set(p.x, p.y, p.z); else o.lerp(p, Math.min(1, dt * 4)); this.su.d.value.set(g.x - p.x, 0, g.z - p.z).normalize(); }
-    if ((this.pt = (this.pt ?? 0) - dt) < 0) { this.pt = 1; this.goals.forEach((q, i) => { const v = this.done(q) ? 0 : 1; if (this.pa.array[i * 4 + 3] !== v) { this.pa.array[i * 4 + 3] = v; this.pa.needsUpdate = true; } }); }
+    this.idle = moving ? 0 : this.idle + dt; const g = this.next(p), on = g && calm && (bell || this.idle > 4) ? 1 : 0; this.k += (on - this.k) * (1 - Math.exp(-dt * (on ? 1.4 : 3))); this.str.visible = this.k > .01; this.su.k.value = this.k; if (g && this.str.visible) { const o = this.su.o.value; if (this.k < .05) o.set(p.x, p.y, p.z); else o.lerp(p, Math.min(1, dt * 4)); this.su.d.value.set((g.via?.[0] ?? g.x) - p.x, 0, (g.via?.[1] ?? g.z) - p.z).normalize(); }
+    if ((this.pt = (this.pt ?? 0) - dt) < 0) { this.pt = 1; this.goals.forEach((q, i) => { const v = this.done(q) ? 0 : 1; if (this.pa.array[i * 4 + 3] !== v) { this.pa.array[i * 4 + 3] = v; this.pa.needsUpdate = true; } }); hashira(this, p); }
   }
 }

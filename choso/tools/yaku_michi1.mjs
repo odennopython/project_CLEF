@@ -1,0 +1,5 @@
+// 地面の高さと道を 10m ごとに写す（道しるべの焼き元）　HONPEN=<game> node tools/yaku_michi1.mjs <honpen_sekai.mjs> <出す道>
+import { writeFileSync } from 'fs'; import { pathToFileURL } from 'url'; const { boot } = await import(pathToFileURL(process.argv[2]).href); console.error = console.warn = () => { };
+const g = await boot(), { W } = g, N = 512, h = new Float32Array(N * N), p = new Uint8Array(N * N); let t = performance.now();
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i * 10 - 2555, z = j * 10 - 2555, a = Math.round((x + 2560) / 2), b = Math.round((z + 2560) / 2); h[j * N + i] = W.raw(x, z); let m = 0; for (let v = -2; v <= 2; v += 2) for (let u = -2; u <= 2; u += 2) m = Math.max(m, W.path?.[Math.min(2560, b + v) * 2561 + Math.min(2560, a + u)] ?? 0); p[j * N + i] = m; }
+const O = process.argv[3]; writeFileSync(O + '.h', h); writeFileSync(O + '.p', p); writeFileSync(O + '.json', JSON.stringify({ kane: W.bells.map(b => [b.id, b.x, b.z, b.region]), nushi: g.OW.x.GD.goals.map(q => [q.id, q.x, q.z]) })); console.log((performance.now() - t) / 1000 | 0, '秒　道のある升', p.filter(v => v > 60).length, '水の下', h.filter(v => v < -.9).length); process.exit(0);
