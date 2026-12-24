@@ -10,6 +10,7 @@ import { M, ST } from './moves.js';
 import { loadMotion, motion } from './anim/motion.js';
 import { Far } from './far.js';
 import { Climb, pose as climbPose } from './climb.js';
+import { fumi, UGOKI as FUMI } from './fumi.js'; Object.assign(M, FUMI);
 import { step as goStep } from './anim/move.js';
 import { Audio, floorOf } from './audio.js';
 import { mark, kae, nagare, suberi, ochi } from './ukemi.js';
@@ -105,7 +106,10 @@ function swimTick(dt, vx, vz, dep) {
   if (!P.swim) { if (P.inAir) splash({ x: P.pos.x, y: lv, z: P.pos.z }, 26, 1.4); P.swim = 1; if (P.c?.hit || P.cn === 'hc') { P.c = null; P.cn = ''; P.hold = 0; } P.inAir = 0; P.fy = undefined; P.slv = 0; P.yv = 0; } const v = Math.hypot(vx, vz), k = v > .1 ? Math.min(1, (IN.run ? 2.5 : 1.55) * (EXT.gear?.k('swimspd') ?? 1) / v) : 0; W.move(P.pos, vx * k * dt, vz * k * dt, P.r); P.stW = .4; P.stm -= (v > .1 ? (IN.run ? 9 : 3.4) : 1.2) * dt * (EXT.gear?.k('swim') ?? 1);
   const y = Math.max(lv - gd, lv - 1.30 + Math.sin(T * 1.7) * .035 - (P.stm <= 0 ? .5 : 0)); P.pos.y += (y - P.pos.y) * damp(P.pos.y < y ? 4 : 7, dt); P.vx *= .9; P.vz *= .9; P.sp = v * k; P.swT = (P.swT ?? 0) - dt * (v > .1 ? 1.6 : .7); if (P.swT <= 0) { P.swT = 1; splash({ x: P.pos.x + Math.sin(P.face) * .5, y: lv, z: P.pos.z + Math.cos(P.face) * .5 }, 4, .5); A.step?.(1, .7); } return 1;
 }
+// 縁からこぼれる小石：粒と、乾いた音
+const koishi = (p, ux, uz, first) => { for (let i = 0; i < (first ? 7 : 2); i++) KZ?.add({ x: p.x + rnd(-.18, .18), y: p.y, z: p.z + rnd(-.18, .18) }, { x: ux * rnd(.5, 1.7) + rnd(-.3, .3), y: rnd(.1, .9), z: uz * rnd(.5, 1.7) + rnd(-.3, .3) }, 1, rnd(.010, .030), [.11, .10, .088], rnd(.9, 1.6), { d: .4, ln: rnd(0, .5) }); dust(p, first ? 4 : 1, .4); if (first) hap('step'); if (first || Math.random() < .5) A.play?.('step/gravel', { p: { ...p }, dB: first ? 5 : -3, r: first ? .82 : rnd(1, 1.4) }); };
 function fallTick(dt) {
+  if (fumi(P, dt, moveDir(), W, { tobi: IN.run && (P.sp ?? 0) > 4.6 || P.c && P.cn !== 'fumi' && !P.c.walk || Math.abs(P.tome?.x ?? 0) + Math.abs(P.tome?.z ?? 0) > .05, wet: wetAt(P.pos), koishi })) return;
   const g = W.ground(P.pos.x, P.pos.z, P.pos.y);
   // 立てない急な斜面では滑り落ちる（53度から）。息も戻らない
   if (!W._p && P.pos.y - g < .7 && !P.dead) { const e = .5, sx = W.raw0(P.pos.x + e, P.pos.z) - W.raw0(P.pos.x - e, P.pos.z), sz = W.raw0(P.pos.x, P.pos.z + e) - W.raw0(P.pos.x, P.pos.z - e), m = Math.hypot(sx, sz) / (2 * e); if (m > 1.35 && wetAt(P.pos) < .9 && [1, -1].every(k => (W.raw0(P.pos.x + sx / m / 2 * k, P.pos.z + sz / m / 2 * k) - W.raw0(P.pos.x, P.pos.z)) * k > .4)) { P.slv = Math.min(11, (P.slv ?? 0) + 13 * dt); const q = P.slv * dt / Math.hypot(1, m) / Math.max(1e-3, Math.hypot(sx, sz)); P.fy = Math.max(P.fy ?? P.pos.y, P.pos.y); P.inAir = 1; P.stW = .3; P.pos.x -= sx * q; P.pos.z -= sz * q; P.pos.y = W.ground(P.pos.x, P.pos.z, P.pos.y); if (Math.random() < dt * 14) dust(P.pos, 2, .6); return; } } P.slv = 0;
