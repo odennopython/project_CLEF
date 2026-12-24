@@ -22,10 +22,13 @@ const WHEN = {
 export const HITO = {
   mura_hata: ['loom', 'three'], mura_azukari: ['ticket', 'away'], mura_hosu: ['fish', 'home'], mura_nuu: ['kimono', 'still'], mura_osa: ['lots', 'fifth'], mura_funadaiku: ['caulk', 'empty'],
   mura_kaji: ['bellows', 'blow'], mura_tsuna: ['net', 'still'], mura_yado: ['haul', 'home'], mura_gonin: ['owan', 'still'] };
+// 浜の五人：同じ仕事の人が、同じ癖・同じ瞬間にならないように、待つ物を一人ずつ変える（仕事中の音 uta.js も同じ癖）
+//  子の父＝詰めている小舟のそば（舟を離れない） ／ 蓋の人夫＝五つ打つごとに継ぎ目を撫でる ／ 水夫＝叩いて三つ、返りを聞く ／ 網の手＝こちらが離れると手が戻る ／ 板の人夫＝空を二度（KATA のまま）
+const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'fifth'], hama_suifu: ['saw', 'three'], hama_ami: ['net', 'away'] };
 const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['fish', 'home'], clothes: ['kimono', 'still'], lots: ['lots', 'fifth'], caulk: ['caulk', 'empty'], bellows: ['bellows', 'blow'], net: ['net', 'still'], haul: ['haul', 'home'], cairn: ['stone', 'still'], dig: ['dig', 'still'], saw: ['saw', 'empty'] };
 // 歩き出して最初に出会う一人。三太刀で倒せるまま（体力72、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
 export const HAJIME = 'hama_hori';
-export const kataOf = d => HITO[d.who?.id] ?? KATA[d.job?.k] ?? ['owan', 'still'];
+export const kataOf = d => HITO[d.who?.id] ?? HAMA[d.who?.id] ?? KATA[d.job?.k] ?? ['owan', 'still'];
 /** 葬れる who か（検査 tools/check_laid.mjs が使う）。体のある者と、resident で who を持つ者 */
 export const canLay = d => !!d.who?.id && (/^mura_(chichi|haha|ami|kan|kagi)$/.test(d.k) || d.k === 'resident');
 
