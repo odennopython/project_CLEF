@@ -16,6 +16,7 @@ import { ST as ST0, M as M0 } from './moves.js';
 import { keep } from './mure.js';
 import { stagger } from './kara.js';
 import { oto } from './nushi.js';
+import { kuzu, sodate, warete } from './mochimono.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI;
 export const ID = 'boss_oldrek', LAST = .22, REACH = 5.6, WALL = 14.4, OUT = 10, BACK = 7.2, NANA = [[0, -31], [11.3, -10.2], [-11.3, -3.3], [11.4, 3.7], [-11.2, 5.8], [11.3, 17.9], [-11.2, 26.2]]; // 返す道が効く間合い・波が返る壁まで・出る速さ・戻る速さ（m/秒）・返事の返る七つの所（場の真ん中から x, z。祭壇と、身廊の両脇で祭壇へ跪いたまま塩になった六人の所（design/regions/shima.json の saltman_b と同じ座標）。芽吹きの輪もここから）
 
@@ -77,7 +78,7 @@ export function install(E) {
   const use = { x: 0, z: 0, r: REACH, s: '跪く', id8: ID, ok() { const c = D?.ctx, f = D?.f; if (!f || f.dead || f.cn !== 'o_machi' || f.o8.cut) return false; /* 前半の前触れでも出る：立ち止まって息をついた者が、偶然気づける */ const P = c.P; return !P.c && !P.cl && (P.still8 ?? 0) > .3 && (!f.o8.w || f.o8.w.r > .7); }, f() { const { ctx, f } = D, P = ctx.P; P.play('o_hiza'); P.face = ctx.angTo(P, f); snd(ctx, 'foley/cloth', P.pos, { dB: -6 }); f.o8.kn = ctx.T; } };
 
   // ---- 塩の殻：体に殻の部品が無いので、顔と肩から割れて散る欠片だけを出す ----
-  function crack(f, ctx) { const h = f.body.wp('head', v()); shatter(ctx, h.clone().setY(h.y - .6), .5, 14, E.MT.saltbit, 2.0); snd(ctx, 'world/salt_spike', h, { dB: 0, r: .8 }); snd(ctx, 'breath/gasp', h, { dB: 3, r: .7 }); for (let i = 0; i < 40; i++) ctx.FX.add(f.body.wp(i % 3 ? 'head' : 'chest', v()), { x: rnd(-1.8, 1.8), y: rnd(-.2, 2.4), z: rnd(-1.8, 1.8) }, [.64, .62, .57, .8], rnd(.012, .036), rnd(.6, 1.2), -6); }
+  function crack(f, ctx) { warete(f, ctx); const h = f.body.wp('head', v()); kuzu(f, ctx, { shatter, MT: E.MT }, .6); snd(ctx, 'world/salt_spike', h, { dB: 0, r: .8 }); snd(ctx, 'breath/gasp', h, { dB: 3, r: .7 }); }
 
   function toll(f, ctx) { // 床を打った
     const o = f.o8, two = f.phase === 2; o.n++; o.tT = ctx.T; const sign = !two && o.n === 1, tri = two && (f.hp < f.max * LAST || o.heard); /* 三度続ける時は、一つずつは軽い */ ctx.A.bell(two ? 1.2 : .9); ctx.A.slam(.8); ctx.shake(two ? .8 : .6); const w = wave(ctx, f, { R: two || sign ? WALL : 17, back: two || sign, dm: two ? tri ? 15 : 24 : sign ? 10 : 18, h: two ? tri ? .46 : .62 : .30, foam: two ? 1 : .7 }); if (sign) w.weak = 1; o.mt = two ? 0 : ctx.T + 1.9; if (w.back) { o.w = w; w.home = () => reply(f, ctx, w); }
@@ -141,7 +142,7 @@ export function install(E) {
     make(ctx, d) {
       Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '沈鐘の司教'; f.end = '錨の司教、潮へ還る'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
       f.onHit = h => { const o = f.o8; let r = h; if (f.cn === 'o_machi') { r = { ...h, dm: h.dm * 1.3 }; f.lur8 = ctx.T; if (f.bare && !o.cut) o.cut = ctx.T; } else if (f.cn === 'o_kiku' && f.bare) { o.heard = 0; f.lur8 = ctx.T; if (f.t < 2.4) { f.comb = ['b_slam']; f.play('o_inai'); } } return keep(f, r); };
-      const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; return f;
+      const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; sodate(f, ctx); return f;
     }, ai };
   return { update, clear, get waves() { return waves; }, use, get D() { return D; } };
 }

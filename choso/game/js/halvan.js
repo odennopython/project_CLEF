@@ -34,7 +34,7 @@ export function install(E) {
   function stop(f) { f.beams?.[0].mat.uniforms.c.value.setRGB(2.6, 1.75, .8); f.h8.umi = 0; f.h8.lit = 0; f.h8.cut = 0; f.h8.t0 = f.T8; }
   const shade = (f, ctx, o, q) => { const dx = q.x - o.x, dz = q.z - o.z, k = dx * dx + dz * dz; return E.pillars().some(p => { const e = ((p.x - o.x) * dx + (p.z - o.z) * dz) / k; return e > 0 && e < 1 && Math.hypot(o.x + dx * e - p.x, o.z + dz * e - p.z) < p.r; }); };
   function think(f, dt, ctx) {
-    const { P, T, near, wrap } = ctx, h = f.h8, ar = f.arena; f.T8 = T; const s = sea(ctx, ar);
+    const { P, T, near, wrap } = ctx, h = f.h8, ar = f.arena; if (!ar) return; f.T8 = T; const s = sea(ctx, ar);
     // 灯が一巡した。誰か見つかったか
     if (f.cn === 'bs_beam') { if (f.t < .1) h.m0 = P.mark ?? 0; h.beam = 1; if ((P.mark ?? 0) > Math.max(T, h.m0 ?? 0)) h.beam = 0; if (h.beam && f.t > f.c.beam[1] + .5 && (f.bare || f.phase === 1 && !h.sign) && !h.umi) { h.umi = 1; h.u0 = T; h.beam = 0; f.comb = []; f.c = null; f.cn = ''; if (!f.bare) h.sign = 1; } }
     if (!h.umi) { h.s0 ??= T; if ((f.bare ? T - Math.max(h.t0, f.beamT ?? -99) > 9 : f.phase === 1 && !h.sign && T - h.s0 > 3.5 && T - (f.b8 ?? -99) > 9) && !f.c && f.cd < .3 && !((P.mark ?? 0) > T) && !P.dead) { f.beamT = f.b8 = T; f.play('bs_beam'); f.or = Math.random() < .5 ? 1 : -1; } return; }
