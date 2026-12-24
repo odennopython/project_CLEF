@@ -280,6 +280,8 @@ ${THREE.ShaderChunk.fog_pars_fragment}
   callSea(y, up = 4.6, hold = 2.6, down = 5.2) { this.call = { y, up, hold, down, t: 0 }; return up + hold + down; }
   setGate(g, open) { g.done = open ? 1 : 0; g.col.off = open; if (g.barM) g.barM.visible = !open; }
   loaded(x, z) { return this.tiles.loaded(x, z); }
+  // 鐘は、吊るす門の形が届いてから見せる（先に出すと、鐘だけが宙に浮く）
+  _mon(b) { if (b.mk === undefined) { const T = this.tiles, t = T.id(b.x, b.z); b.mk = -1; let d = 3.5; if (t >= 0) for (let i = T.off[t]; i < T.off[t + 1]; i++) { if (!/^shrine/.test(T.kinds[T.kd[i]])) continue; const r = T.at(i, t), e = Math.hypot(r.x - b.x, r.z - b.z); if (e < d) { d = e; b.mk = T.kd[i]; } } } if (b.mk < 0 || !this.pools) return true; const k = this.pools[b.mk].ok; return k === 2 || k < 0; }
   // 周囲の当たりを今すぐ全部そろえる（鐘の移動・復帰用）
   // more：始める時に見える、ほかの目の所（題名のカメラ）[[x, z], …]。その 25m 以内と、そこから大きく見える物も待つ
   async ready(x, z, more = []) {
@@ -373,7 +375,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
     const mk = this.mk = glide(this.mk, 11);
     for (const M of this.mech) { const D2 = Math.hypot(M.x - c.x, M.z - c.z); M.o.visible = D2 < 420; if (M.need && D2 < 560) M.need(); if (M.d.type !== 'floatship') {
       const y = M.y = M.y0 + (M.y1 - M.y0) * mk; M.o.position.y = y; if (M.p) M.p.y0 = M.p.y1 = y; if (M.k) { M.k.bot = y; M.k.top = y + (M.d.h ?? 4.4); } continue; } const h = M.p, bob = Math.sin(t * .8 + M.ph) * .05, y = Math.max(M.rest ?? this.raw(h.x, h.z) + (M.d.base ?? .55), this.waterLevel(h.x, h.z) + (M.d.draft ?? -.1) + bob); h.y0 = h.y1 = y + (M.d.deck ?? .22); M.o.position.set(h.x, y, h.z); M.o.rotation.set(Math.sin(t * .6 + M.ph) * .012, M.a, Math.sin(t * .7 + M.ph) * .02); }
-    for (const b of this.bells) { b.sw *= Math.exp(-dt * .45); b.g.rotation.z = Math.sin(t * 3.4) * b.sw; b.g.visible = Math.hypot(b.x - c.x, b.z - c.z) < 260; }
+    for (const b of this.bells) { b.sw *= Math.exp(-dt * .45); b.g.rotation.z = Math.sin(t * 3.4) * b.sw; b.g.visible = Math.hypot(b.x - c.x, b.z - c.z) < 260 && this._mon(b); }
     for (const g of this.gates) { const vis = g.o.visible = Math.hypot(g.x - c.x, g.z - c.z) < 320; if (vis && !g.built) g.build(); g.k += ((g.done ? 1 : 0) - g.k) * Math.min(1, dt * 1.6); if (vis) for (const h of g.L) h.rotation.y = h.base + h.side * g.k * 1.75; }
     if (this.fogGate) { const u = this.fogGate.material.uniforms.k; u.value += ((this.gateOff ? 0 : 1) - u.value) * Math.min(1, dt * 2); this.fogGate.visible = u.value > .02 && this.fogGate.position.distanceTo(c) < 400; }
     if (this.calms.length && (this.ct = (this.ct ?? 0) + 1) % 20 === 1) { const L = [...this.calms].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); for (let i = 0; i < 2; i++) { const o = L[i]; if (o && Math.hypot(o.x - p.x, o.z - p.z) < 160) { this.uCa.value[i].set(o.x, o.z, o.w, o.l); this.uCb.value[i].set(o.c, o.s); } else this.uCa.value[i].z = 0; } }
