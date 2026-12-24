@@ -9,7 +9,7 @@ import * as floor from './mech/floor.js';
 import * as burst from './mech/burst.js';
 import * as sound from './mech/sound.js';
 import * as hand from './mech/hand.js';
-import { act, maker } from './mech/acts.js';
+import { act, maker, hitsugi, nokosu } from './mech/acts.js';
 const { X, bind, world, miss, clean, live, clamp, wrap, veil, murk, dist } = B;
 export const missing = B.missing, parts = B.parts, flags = B.flags; // 動かせなかった物／代わりの形で済ませている部品
 const COMP = water.companion, own = d => d.type === 'lift' && d.y_low !== undefined && d.w > 0 && d.l > 0; // 形と動きを world.js が持つ物
@@ -19,9 +19,9 @@ export const TYPES = {
   skin: floor.skin, mire: floor.mire, sink: floor.sink, tilt: floor.tilt, scale: floor.scale, spin: floor.spin, turn: floor.turn, fold: floor.fold, plate: floor.plate, snare: floor.snare, jaw: floor.jaw, kelp: floor.kelp, breath: floor.breath, beam: floor.beam, pulse: floor.pulse,
   vent: burst.vent, gust: burst.gust, cannon: burst.cannon, wave: burst.wave, bolt: burst.bolt, gas: burst.gas, fire: burst.fire, fog: burst.fog, fogdam: burst.fogdam, pour: burst.pour, drop: burst.drop, starfall: burst.starfall, swarm: burst.swarm, fuse: burst.fuse,
   chime: sound.chime, sound: sound.sound, silence: sound.silence, listen: sound.listen, decoy: sound.decoy, shadow: sound.shadow, ring_mark: sound.ring_mark,
-  ferry: hand.ferry, rope: hand.rope, ride: hand.ride, zip: hand.zip, oneway: hand.oneway, act
+  ferry: hand.ferry, rope: hand.rope, ride: hand.ride, zip: hand.zip, oneway: hand.oneway, act, hitsugi, nokosu
 };
-const RAD = { chime: 1, act: 1, sound: 6, float: 0, sluice: 0, floodroom: 0, lift: 2, ferry: 1, fogdam: 1, scale: 2, zip: 1, oneway: 2, pour: 2, fuse: 1, cannon: 2, plate: 1.3, beam: 1, hole: 1.2, ring_mark: 12, dune: 0, floatship: 0 }; // 半径の書かれていない型の既定
+const RAD = { hitsugi: 1, nokosu: 1, chime: 1, act: 1, sound: 6, float: 0, sluice: 0, floodroom: 0, lift: 2, ferry: 1, fogdam: 1, scale: 2, zip: 1, oneway: 2, pour: 2, fuse: 1, cannon: 2, plate: 1.3, beam: 1, hole: 1.2, ring_mark: 12, dune: 0, floatship: 0 }; // 半径の書かれていない型の既定
 let ctx = null, sites = [], idx = new WeakMap(); const recs = [];
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 

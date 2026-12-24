@@ -46,7 +46,7 @@ export function install(E) {
     //  決まりは「隣の二人の間」でなく「戦っている人（あなたの 16m 以内）が一人でも居るか」で見る。戦いながら動くと、離れていた人の前へ出てしまうため。気づきかけて顔を上げた者も、仕事へ戻す
     //  一人が終わった後も IKI 秒は、触れるほど寄らない限り気づかない（次へ行くか、引くかを、自分で選べる間）
     if (f.who && !f.aggro) { const o = ctx.foes.find(o => o !== f && o.who && o.aggro && !o.dead && ctx.near(o, ctx.P) < 16); if (o) ima = o; else if (ima) { if (ima.dead) iki = ctx.T; ima = null; }
-      if (o || ctx.T - iki < IKI && ctx.T >= iki && ctx.near(f, ctx.P) > 2.2) { f.sus = 0; f.ear = 0; if (/^lf_(see|up)_/.test(f.cn ?? '')) { f.c = null; f.cn = ''; f.gaze = null; f.st = f.J?.stand ?? f.J?.K?.stand ?? f.st; f.home_ = 1; f.bl = .3; } } }
+      if (o || ctx.T - iki < (f.def?.iki ?? IKI) && ctx.T >= iki && ctx.near(f, ctx.P) > (f.def?.iki ? 1.1 : 2.2)) { f.sus = 0; f.ear = 0; if (/^lf_(see|up)_/.test(f.cn ?? '')) { f.c = null; f.cn = ''; f.gaze = null; f.st = f.J?.stand ?? f.J?.K?.stand ?? f.st; f.home_ = 1; f.bl = .3; } } }
     const z = f.sz; if (!z) return ai0(f, dt, ctx); f.hush = 0; if (!f.aggro) { z.n = z.hold = 0; if (!f.bare) z.last = ctx.T; return ai0(f, dt, ctx); }
     const { P, T, near, inW } = ctx; let c = f.c;
     // 人が出る：塩が割れて落ち、息をつく

@@ -1,12 +1,12 @@
 {
  "moto": {
-  "world/height": "d348845d3abe3a6b",
-  "world/ground": "9b5a0d0311acc4f2",
-  "world/shade": "53fe418a31359375",
-  "world/eco": "9204da60dca78fb0",
-  "world/inst": "911067ff2a90a05a",
-  "world/fine": "86e6fdf0b0afe019",
-  "world/index": "988c5ee0ca6b8f5e",
+  "world/height": "6d071ea28399612f",
+  "world/ground": "f9c93be6e1fe98ab",
+  "world/shade": "48728f2f9b15d35d",
+  "world/eco": "bf1e8e2ba0b9a610",
+  "world/inst": "64490a00c0bff5ff",
+  "world/fine": "c95af52db480213e",
+  "world/index": "ab7e7ef93adc40dd",
   "js/dan": "0131da620f5029e4",
   "粗い段の式": "d2c49fcdbb621025",
   "chars/ami_color.webp": "c749ab9e0ecc507e",
@@ -236,5 +236,5 @@
   "foeprops_normal.webp": "be9a4ef1b72f21ea",
   "env": "866ae25bc0604879"
  },
- "made": "1a6059d9512a78c8"
+ "made": "4a32f7621643b002"
 }

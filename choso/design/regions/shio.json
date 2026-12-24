@@ -21464,12 +21464,12 @@
      "name": "残響のかけら"
     },
     {
-     "id": "shio_beacon_ash",
+     "id": "ume_shio_16_i3",
+     "kind": "charm",
+     "name": "綿毛の袋",
      "x": 57,
      "z": -13,
-     "kind": "flask",
-     "name": "灰の下の瓶",
-     "text": "灰が、まだ温かい。"
+     "text": "灯の塔の灰の下。灰より軽い。"
     },
     {
      "id": "shio_beacon_hook",
@@ -33200,12 +33200,12 @@
      "text": "曲げて、輪にしてある。"
     },
     {
-     "id": "shio_lighthouse_tab",
+     "id": "ume_shio_9_i3",
+     "kind": "weapon",
+     "name": "半月刀",
      "x": 98,
      "z": -9,
-     "kind": "flask",
-     "name": "税関の封瓶",
-     "text": "封が、内側から割れている。"
+     "text": "税関の封の内側。封は、内から割れている。"
     },
     {
      "id": "shio_lighthouse_echo2",
