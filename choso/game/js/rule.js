@@ -1,6 +1,8 @@
 // 敵ぜんたいに効く、共通の決まり。種類ごとの頭は変えずに、外から同じに掛ける。
 //  1. 見える距離：近い 26体までは 165m から姿が見え、ゆっくりした間隔で暮らしを続ける。それより多い者は 64m から
 //  2. 主（f.chief）：ひるまない／一組終えると、間を置かずもう一組／残り半分で一度吠え、技の後の隙が短く、足が速くなる。予兆の長さは変えない（見てから避けられる約束は、主でも守る）
+//  4. 画面の外から殴らない：カメラに体が入っていない者は、攻めを始めない（見られないまま間近に2.5秒居た時だけ、始めてよい）。種類も主も同じ。始めた続きの技は止めない
+//  5. 瓶へ踏み込む：遊び手が飲み始めて0.12〜0.46秒、2〜7m に居て見えている者のうち一人だけが、間を詰めて襲う（0.8秒に一人）
 //  3. 装い：同じ体でも、色・背負い物・塩の付き方で別人に見せる（置いた所と名で決まり、会い直しても同じ）
 import { THREE } from './engine.js';
 import { step, struck } from './mure.js';
@@ -8,7 +10,23 @@ const V3 = THREE.Vector3, FARN = 26, FAR = 165; let t0 = -9;
 const HALF = f => f.hp < f.max * .5;
 export function rules(dt, ctx) {
   const { foes, P, T, near } = ctx; if (T - t0 > .5 || T < t0) { t0 = T; const L = foes.filter(f => !f.dead && !f.boss).sort((a, b) => near(a, P) - near(b, P)); L.forEach((f, i) => f.far8 = i < FARN ? FAR : 0); }
+  view(dt, ctx); sip(ctx);
   for (const f of foes) { if (f.ext && !f.wrap8) wrap(f, ctx); if (f.chief && !f.dead) chief(f, dt, ctx); }
+}
+// ---- 画面の外 ----
+const e0 = new V3(), q0 = new THREE.Quaternion(); // 体の三つの高さのどれかが画に入っていれば、見えている（間近の大きな主は、頭が画の上へ出る）
+export function inView(f, ctx) { const c = ctx.R?.cam; if (!c?.quaternion || !c.fov) return true; const ty = Math.tan(c.fov * Math.PI / 360) / (c.zoom || 1), H = (f.h ?? 1.7) * ((f.sc ?? 1) > 1.6 ? f.sc : 1); q0.copy(c.quaternion).invert(); for (const k of [.3, .6, .95]) { e0.set(f.pos.x, f.pos.y + H * k, f.pos.z).sub(c.position).applyQuaternion(q0); const z = -e0.z; if (z > .1 && Math.abs(e0.x) < z * ty * c.aspect * .97 && Math.abs(e0.y) < z * ty) return true; } return false; }
+const REACH = c => c && (c.hit || c.shoot || c.cast || c.boom || c.touch || c.ring);
+function view(dt, ctx) {
+  const { foes, P, near } = ctx; for (const f of foes) { if (f.dead || !f.aggro) { f.off8 = 0; continue; } if (inView(f, ctx)) { f.off8 = 0; continue; } f.off8 = (f.off8 ?? 0) + dt; if (REACH(f.c)) continue; if (!(near(f, P) - (f.r ?? .4) - P.r < 1.6 && f.off8 > 2.5)) f.cd = Math.max(f.cd ?? 0, .12); }
+}
+/** 見えていない者が回り込む向き（横の速さ）。見えていれば undefined */
+export const intoView = (f, ctx) => f.off8 > .25 && ctx.cam && ctx.near(f, ctx.P) < 8 ? 2.1 * (Math.sign(ctx.wrap(ctx.angTo(ctx.P, f) - ctx.cam.yaw)) || 1) : undefined;
+// ---- 瓶 ----
+let sipT = -9, lag8 = .2, pt8 = 9;
+function sip(ctx) {
+  const { foes, P, T, near, W } = ctx; if (sipT > T) sipT = -9; if (P.cn !== 'drink') { pt8 = 9; return; } if (P.t < pt8) lag8 = .12 + Math.random() * .34; pt8 = P.t; /* 手の動きを見てから。いつも同じ速さでは反応しない */ if (P.t < lag8 || P.t > .6 || P.dead || T - sipT < .8) return; let b = null, bd = 9; for (const f of foes) { if (f.dead || !f.aggro || f.boss || f.kuse === 2 || f.kind === 'archer' || f.kind === 'monk' /* 臆病な者と、離れて撃つ者は来ない */ || f.under || f.hid || f.passive || f.fleeing || f.br8 || f.hi?.role || f.off8 || REACH(f.c) || f.c?.open || f.open) continue; const d = near(f, P) - (f.r ?? .4) - P.r; if (d < 1.4 || d > 6.3 || d > bd || Math.abs(f.pos.y - P.pos.y) > 1.6) continue; if (W.ray && W.ray(e0.copy(f.pos).setY(f.pos.y + 1.3).clone(), P.pos.clone().setY(P.pos.y + 1.2), .15) < .97) continue; b = f; bd = d; } // 物陰で飲めば来ない
+  if (b) { sipT = T; b.rush8 = T + 1.5; b.cd = 0; }
 }
 // 64m より先では、体だけを描く（影なし・道具なし。要の幟・旗・灯だけは残す）（背負い物・塩・灯の一つずつが、描く回数を増やすため）
 function thin(q, d) {

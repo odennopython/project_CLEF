@@ -43,7 +43,7 @@ export async function register(c) {
 }
 // 噴煙・湯・床の質感を先に組み立てておく。初めて近づいた時に絵が止まらないように
 function prime(W) { const r = ctx.R?.r; if (!r?.compileAsync) return; try { const g = new THREE.Group(), M = { g, pl: [], site: {} }; for (const k of ['steam', 'water', 'fire']) B.plume(M, k); const q = new THREE.PlaneGeometry(1, 1); g.add(new THREE.Mesh(q, B.meltMat())); const S = new B.Shape().board(1, .2, 1, 0, 0, 0).done(); for (const k of ['plank', 'iron', 'ice']) g.add(Object.assign(new THREE.Mesh(S, B.mat(k)), { receiveShadow: true })); g.traverse(o => { o.visible = true; o.frustumCulled = false; }); r.compileAsync(g, ctx.R.cam, W.scene).catch(() => { }); prime.keep = g; } catch (e) { miss('先に組み立てる質感', '起動', e); } }
-const wakeUp = (r, all) => { if (!r.on) { r.on = 1; r.q = 0; live.set(r.s, live.get(r.s) ?? []); } const L = live.get(r.s); let n = all ? 1e9 : 2; while (r.q < r.s.mech.length && n-- > 0) { const M = build(null, r.s, r.s.mech[r.q++]); if (M) L.push(M); } };
+const wakeUp = (r, all) => { if (!r.on) { r.on = 1; r.q = 0; live.set(r.s, live.get(r.s) ?? []); } const L = live.get(r.s); let n = all ? 1e9 : 1; while (r.q < r.s.mech.length && n-- > 0) { const M = build(null, r.s, r.s.mech[r.q++]); if (M) L.push(M); } };
 const nap = r => { for (const M of live.get(r.s) ?? []) clean(M); live.delete(r.s); r.on = 0; r.q = 0; };
 const sky = () => { const W = B.W; X.T = ctx.T; X.k = W.mk ?? W.kOf(W.tideTo); X.hi = W.kOf(W.tideTo) > .5; }; // 潮のいま。作る時にも要る
 /** 周りの拠点を起こし、離れた拠点を眠らせる。all なら一度に全部作る */

@@ -17,6 +17,7 @@ import { install as chichi } from './chichi.js';
 import { install as haha } from './haha.js';
 import { install as people } from './people.js';
 import { install as doors } from './doors.js';
+import { install as shizume } from './shizume.js';
 import { leave } from './high.js';
 import { dress } from './rule.js';
 import { probe, litK } from './mure.js';
@@ -157,7 +158,7 @@ guard: { tool: '', stand: POSE.spear, place: (f, J) => J.at,
         if (!f.c && (T - f.seenT > 5 || P.dead) || f.back) { leave(f); f.aggro = 0; f.back = 0; f.sus = 0; f.lost0 = 0; f.gaze = null; f.home_ = 1; } else return brain(f, dt, ctx, f.grip_ === 'long' ? { lo: .8, hi: 2.0, walk: 2.0, run: 3.8, side: .5, cd: [.8, 1.8] } : { lo: .5, hi: 1.5, walk: 2.1, run: 4.0, side: .55, cd: [.6, 1.6] });
       }
       if (!gate(f, ctx, J?.K.loud ? 130 : 64)) return; notice(f, dt, ctx); const h = f.grip_, up = f.cn === 'lf_up_' + h; let r = [0, 0];
-      if (f.cn === 'lf_see_' + h) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 5, dt); if (f.t > .8) { f.aggro = 1; f.cd = .1; f.c = null; f.cn = ''; f.gaze = null; for (const o of ctx.foes) if (o !== f && o.J && !o.dead && !o.aggro && near(o, f) < (f.mu8?.type === 'kane' && !f.mu8.broke ? 0 : J?.K === JOB.watch ? 30 : f.def?.site?.yose?.wake ?? 9)) { o.sus = Math.max(o.sus, .7); o.seen ??= { ...f.seen }; o.seenT = T; } } }
+      if (f.cn === 'lf_see_' + h) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 5, dt); if (f.t > .8) { f.aggro = 1; f.cd = .1; f.c = null; f.cn = ''; f.gaze = null; for (const o of ctx.foes) if (o !== f && o.J && !o.dead && !o.aggro && near(o, f) < (f.mu8?.type === 'kane' && !f.mu8.broke ? 0 : J?.K === JOB.watch ? 30 : f.def?.wake ?? f.def?.site?.yose?.wake ?? 9)) { o.sus = Math.max(o.sus, .7); o.seen ??= { ...f.seen }; o.seenT = T; } } }
       else if (f.sus >= 1 && f.seen && (up && f.t > (J?.K.deep ? 1.5 : .65) || d < 1.3 && !J?.K.deep)) { f.gaze = f.seen; f.play('lf_see_' + h); say(f, ctx, 'alert'); }
       else if (up) { f.gaze = f.seen; if (f.t > .55 && f.sus > .5) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 2.0, dt); } if (f.sus < .12 && f.t > 1.6) { f.c = null; f.cn = ''; f.gaze = null; f.st = J?.stand ?? J?.K.stand ?? f.st; f.home_ = 1; f.bl = .2; } }
       else if (f.sus >= .6) { f.halt = 0; f.gaze = f.seen; f.play('lf_up_' + h); say(f, ctx, 'idle', -10); }
@@ -192,6 +193,6 @@ guard: { tool: '', stand: POSE.spear, place: (f, J) => J.at,
   const guess = d => { const s = d.site ?? { x: 0, z: 0 }, at = [d.x - s.x, d.z - s.z, d.a ?? 0], r = d.role ?? ''; if (d.job) return d.job; if (d.path?.length > 1) return { k: 'march', path: d.path }; const g = GUESS.find(([, q]) => q.test(r)); const k = g?.[0] ?? 'watch'; return { k, at, ...(k === 'chop' && /木|幹|板|舟|船|大工/.test(r) ? { mat: 'wood' } : k === 'chop' && /氷/.test(r) ? { mat: 'ice' } : {}) }; };
   for (const k of ['axe', 'spear', 'elite']) FOES[k] = { ready: () => FOES.resident.ready(), load: () => FOES.resident.load(), state: 'candidate', ai: (...a) => FOES.resident.ai(...a), make(ctx, d) {
     const j = guess(d), big = k === 'elite', f = FOES.resident.make(ctx, { ...d, big, job: j, prop: d.prop ?? (j.k === 'dig' ? 'spade' : j.prop ?? (k === 'spear' ? 'pike' : 'axe')) }), lv = f.max / 72; f.vo = big ? .8 : f.vo; f.hp = f.max = Math.round((big ? 190 : k === 'spear' ? 64 : 72) * lv); f.pz = f.poise = big ? 70 : 26; f.echo = Math.round(f.echo / 38 * (big ? 160 : 38)); if (big) { f.dmg *= 1.35; f.mass = 2.2; } return f; } };
-  const DOORS = doors(E.FOES), KIT = Object.assign(pick_(E), { JOB, act, wait, mesh, drop, loose, puddle, equip }), CH = chichi(KIT), HA = haha(KIT), PP = people(KIT);
+  const DOORS = doors(E.FOES), KIT = Object.assign(pick_(E), { JOB, act, wait, mesh, drop, loose, puddle, equip }), CH = chichi(KIT), HA = haha(KIT), PP = people(KIT); shizume(KIT);
   return { get chichi() { return CH; }, get haha() { return HA; }, DOORS, update(dt, ctx) { C = ctx; DOORS.update(dt, ctx); CH.update(dt, ctx); HA.update(dt, ctx); PP.update(dt, ctx); stepLoose(dt, ctx); stepMarks(dt); for (const b of loose) if (b.fire) { b.dim += dt; const k = Math.max(.10, 1 - b.dim / 26) * (.7 + .3 * Math.sin(b.dim * 17) * Math.sin(b.dim * 5.1)); b.fire.material.color.setRGB(9 * k, 5 * k, 1.8 * k); b.glow.material.opacity = .75 * k; } }, clear() { DOORS.clear(); CH.clear(); HA.clear(); PP.clear(); for (const b of loose) b.m.removeFromParent(); loose = []; for (const o of marks) o.m.removeFromParent(); marks = []; who.clear(); }, JOB, who };
 }

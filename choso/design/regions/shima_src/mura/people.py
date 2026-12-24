@@ -9,11 +9,11 @@ def FOES():
     R=lambda k,x,z,a,**j: dict(k='resident',x=x,z=z,a=a,job=dict(k=k,**j))
     return [
      dict(k='mura_chichi',x=8.4,z=24.2,a=P/2,who=who('mura_chichi','戸を打つもの','漁師の父'),job=dict(at=[9.06,24.2,P/2],pile=[8.35,24.98],yard=2.8)),
-     dict(R('net',-3.95,18.52,P+.15,at=[-3.95,18.52,P+.15,1.42]),who=who('mura_gyofu','網を結ぶもの','漁師の妻'),role='1 漁師の妻。最後の一目を結び、ほどく'),
+     dict(R('net',-3.95,18.52,P+.15,at=[-3.95,18.52,P+.15,1.42]),k='mura_ami',wake=5,who=who('mura_gyofu','網を結ぶもの','漁師の妻'),role='1 漁師の妻。最後の一目を結び、ほどく'),
      dict(R('loom',13.35,13.6,-P/2,at=[13.35,13.6,-P/2]),who=who('mura_hata','布を織るもの','機を織る女'),role='3 槌の合間に入る、二番目の拍子'),
      dict(R('ticket',-8.85,29.75,P/2,at=[-8.85,29.75,P/2]),who=who('mura_azukari','札を差し出すもの','荷を預かる女'),role='4 荷を預かる女。来ない客へ札を差し出す'),
-     dict(R('saw',-3.7,43.95,P/2,at=[-3.7,43.95,P/2]),who=who('mura_hitsugi','鋸を当てるもの','棺屋'),role='6 棺屋。一人ぶんの板に鋸を当て、引かずに外す'),
-     dict(R('keys',.6,45.,P/2,path=KEYS),who=who('mura_kagi','灯を持つもの','鍵を預かる男'),role='7 十三軒の戸を確かめて歩く'),
+     dict(R('saw',-3.7,43.95,P/2,at=[-3.7,43.95,P/2]),k='mura_kan',wake=5,who=who('mura_hitsugi','鋸を当てるもの','棺屋'),role='6 棺屋。一人ぶんの板に鋸を当て、引かずに外す'),
+     dict(R('keys',11.9,43.6,P/2,path=KEYS[4:]+KEYS[:4]),k='mura_kagi',wake=5,who=who('mura_kagi','灯を持つもの','鍵を預かる男'),role='7 十三軒の戸を確かめて歩く'),
      dict(R('dryfish',29.2,10.4,0.,at=[29.2,10.4,0.,1.62]),who=who('mura_hosu','魚を返すもの','魚を干す女'),role='8 魚を干す女。最後の一尾を地面へ置く'),
      dict(R('bellows',7.05,39.55,P,at=[7.05,39.55,P],fire=[7.,38.5,.6]),who=who('mura_kaji','火を見るもの','鐘直しの鍛冶'),role='9 ふいごを四つ踏み、火を見る'),
      dict(R('clothes',-5.,9.02,P+.12,at=[-5.,9.02,P+.12]),who=who('mura_nuu','小さな服を測るもの','縫い物の老女'),role='10 縫い物の老女。小さな服の丈を手で測る'),
@@ -64,7 +64,7 @@ def fill(V,sx,sz,y0,K,at):
     V['yose']=dict(atk=2,wake=9,leash=26)   # 敵の班との約束：一度に手を出すのは2人まで。ほかは囲むか、仕事へ戻る（docs/regions/mura.md §10）
     V['doors']=[]
     for i,nm,k in DOOR:
-        b=HOUSES[nm]; D,o=B.DOORS(nm,b)[0]; u=D[0]*b['fw']/2 if D[0] else o; v=D[1]*b['fd']/2 if D[1] else o; c,s=math.cos(b['a']),math.sin(b['a']); V['doors'].append(dict(id='mura_to_'+i,x=round(b['x']+u*c+v*s-sx,3),z=round(b['z']-u*s+v*c-sz,3),a=round(b['a']+math.atan2(D[0],D[1])+P,4),k=k,**({'gate':DGATE[i]} if i in DGATE else {})))
+        b=HOUSES[nm]; D,o=B.DOORS(nm,b)[0]; u=D[0]*b['fw']/2 if D[0] else o; v=D[1]*b['fd']/2 if D[1] else o; c,s=math.cos(b['a']),math.sin(b['a']); V['doors'].append(dict(id='mura_to_'+i,x=round(b['x']+u*c+v*s-sx,3),z=round(b['z']-u*s+v*c-sz,3),a=round(b['a']+math.atan2(D[0],D[1])+P,4),k=k,**({'gate':DGATE[i]} if i in DGATE else {}),**(dict(amb=1,who=dict(id='mura_gonin',see='椀を並べるもの',who='五人の家の、残った一人',name='〔仮〕')) if DGATE.get(i)=='mura_gonin' else {})))
     miss=[q[0] for q in PROPS if q[0] not in K['modules'] and q[0]!='grave']; assert not miss,('部品が無い',miss)
     V['gates']=[]   # 造形班の組がある家は、箱でなく組を置く
     for nm,E in K['mura_kumi'].items():

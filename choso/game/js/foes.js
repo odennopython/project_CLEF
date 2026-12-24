@@ -5,9 +5,10 @@ import { THREE, loadTex } from './engine.js';
 import { loadChar } from './char.js';
 import { install as life } from './jobs.js';
 import { plant } from './feet.js';
+import { sugata } from './uke.js';
 import { MF, STF, COMBOS, FROZEN, FLIGHT, WASH } from './moves_foes.js';
 import * as HIGH from './high.js';
-import { rules } from './rule.js';
+import { rules, intoView } from './rule.js';
 import * as MURE from './mure.js';
 import { HOLD } from './moves_life.js';
 import { install as lords } from './lords.js';
@@ -155,13 +156,13 @@ const qi = new Q4(), mb = new THREE.Matrix4(), X = v(), Y = v(), Z = v(), H = v(
 function place(m, body, pos, y, z) { Z.copy(z).normalize(); Y.copy(y).addScaledVector(Z, -y.dot(Z)); if (Y.lengthSq() < 1e-5) Y.set(.01, 1, .02); Y.normalize(); X.crossVectors(Y, Z); m.quaternion.setFromRotationMatrix(mb.makeBasis(X, Y, Z)).premultiply(qi.copy(body.root.quaternion).invert()); m.position.copy(pos); body.root.worldToLocal(m.position); }
 const child = (body, g, mat, s = 1) => { const m = new THREE.Mesh(g, mat); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.root.add(m); return m; };
 function rig(f, ctx) { // 体の動きの後に、左手の物を合わせる
-  { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { if (!f.layer) return ap(p, ...r); q.set(p); f.layer(q); ap(q, ...r); }; }
+  { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); sugata(f, q); ap(q, ...r); }; }
   plant(f, { off: () => f.under || (f.c === MF.d_rise && f.t < .9) || f.c?.dive }); const b = f.body, an = f.anim.bind(f), F = v(), Lf = v(), D = v(), N = v(), P1 = v(), u = v(); f.anim = (dt, idle) => { an(dt, idle); f.hdt = dt; hold(); };
   const hold = () => {
     if (f.rise) { b.root.position.y += f.rise; b.root.updateMatrixWorld(true); } if (f.after) f.after();
     if (f.kind === 'saltstatue' && f.dead && f.dt > .45 && !f.gone) { f.gone = 1; b.root.visible = false; shatter(ctx, f.pos, .4, 24, MT.saltbit, 1.6); }
     const c = f.c, t = f.t; b.wp('handL', H); b.wp('foreL', E); D.subVectors(H, E).normalize(); F.set(Math.sin(f.face), 0, Math.cos(f.face)); Lf.set(F.z, 0, -F.x);
-    if (f.shield) { const back = f.dead || c === MF.k_broken; N.copy(F).multiplyScalar(back ? .2 : 1).addScaledVector(Lf, back ? 1 : .22); N.y += back ? .1 : .06; N.addScaledVector(D, -N.dot(D) * .85); place(f.shield, b, P1.copy(H).lerp(E, .30).addScaledVector(N.normalize(), .085 * f.sc), UP, N); }
+    if (f.shield) { const back = f.dead || f.cn === 'k_broken'; N.copy(F).multiplyScalar(back ? .2 : 1).addScaledVector(Lf, back ? 1 : .22); N.y += back ? .1 : .06; N.addScaledVector(D, -N.dot(D) * .85); place(f.shield, b, P1.copy(H).lerp(E, .30).addScaledVector(N.normalize(), .085 * f.sc), UP, N); }
     if (f.bow) { const dr = c?.bow && t > c.bow[0] && t < c.bow[1], cant = c === MF.a_fan ? 1.35 : .22; u.copy(UP).multiplyScalar(Math.cos(cant)).addScaledVector(Lf, Math.sin(cant)); const w = f.body.weapon; if (dr) { D.subVectors(b.wp('handL', H), b.grip).normalize(); w.quaternion.copy(b.b.handR.getWorldQuaternion(qi).invert()).multiply(_q.setFromUnitVectors(UP, D)); } w.visible = !(c?.shoot && t > c.shoot[0]) && !(c === MF.a_hop); place(f.bow, b, P1.copy(H).addScaledVector(D, .055 * f.sc), u, D); f.bow.updateMatrixWorld(); if (dr) f.bow.worldToLocal(P1.copy(b.grip)); else P1.set(0, 0, -.215); f.str.forEach((s, i) => { u.set(0, i ? -.985 : .985, -.215); D.subVectors(P1, u); s.position.copy(u).addScaledVector(D, .5); s.scale.set(.0035, D.length(), .0035); s.quaternion.setFromUnitVectors(UP, D.normalize()); }); }
     if (f.clawL) { const gr = f.pos.y + .03, ty = H.y + D.y * .60 * f.sc; if (ty < gr && !f.under && f.c !== MF.d_rise && !f.c?.dive) { D.y = Math.max(-.95, (gr - H.y) / (.60 * f.sc)); const k = Math.sqrt(Math.max(.01, 1 - D.y * D.y)) / Math.max(.05, Math.hypot(D.x, D.z)); D.x *= k; D.z *= k; } } if (f.clawL) place(f.clawL, b, P1.copy(H).addScaledVector(D, .07 * f.sc), D, N.copy(F).multiplyScalar(-.4).addScaledVector(UP, -1));
     if (f.rock) { f.rock.visible = !!(c?.rockL && t > c.rockL[0] && t < c.rockL[1]); if (f.rock.visible) f.rock.position.copy(b.root.worldToLocal(P1.copy(H).addScaledVector(D, .22 * f.sc))); }
@@ -189,13 +190,14 @@ const FACE = f => v().set(Math.sin(f.face), 0, Math.cos(f.face));
 function run(f, dt, ctx) { // 技の間の向き直り・前進・出来事。戻り値は速度
   const { P, inW, clamp, wrap, angTo, near, A } = ctx, c = f.c, a = angTo(f, P), d = near(f, P); let vx = 0, vz = 0;
   if (c.track && f.t < c.track) f.turn(a, f.t > c.track - .3 ? f.tr * .6 : f.tr, dt); if (inW(f.t, c.track2)) f.turn(a, f.tr, dt);
-  let s = f.mvs(dt) * REL(f); const hurtish = f.cn === f.clips.hurt; if (hurtish || c === MF.k_block) { const k = angTo(P, f); vx = Math.sin(k) * -s; vz = Math.cos(k) * -s; } else { if (s > 0 && d < P.r + f.r + (f.boss ? .9 : .45)) s = 0; vx = Math.sin(f.face) * s; vz = Math.cos(f.face) * s; }
+  let s = f.mvs(dt) * REL(f); const hurtish = f.cn === f.clips.hurt; if (hurtish || c === MF.k_block) { const k = f.uk?.c === c ? f.uk.a : angTo(P, f); vx = Math.sin(k) * -s; vz = Math.cos(k) * -s; } else { if (s > 0 && d < P.r + f.r + (f.boss ? .9 : .45)) s = 0; vx = Math.sin(f.face) * s; vz = Math.cos(f.face) * s; }
   if (c.jump) { const [t0, t1, h] = c.jump, y0 = f.arena?.y ?? gy(f.pos.x, f.pos.z, f.pos.y + 1); if (f.t >= t0 && f.t < t1) { if (!f.air) { f.air = 1; f.jv = clamp((d - 2.8) / (t1 - t0), 0, 17); A.swing?.(2.4, .8); ctx.dust(f.pos, 12, 1.6); } const u = (f.t - t0) / (t1 - t0); f.pos.y = y0 + h * 4 * u * (1 - u); vx = Math.sin(f.face) * f.jv; vz = Math.cos(f.face) * f.jv; } else if (f.air && f.t >= t1) { f.air = 0; f.pos.y = y0; } }
   const once = (k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1);
   if (once('b', c.boom?.[0])) { const [, fw, r, dm, ps] = c.boom, q = f.pos.clone().addScaledVector(FACE(f), fw * REL(f)); q.y = gy(q.x, q.z, f.pos.y + 1.2) + .1; const k = clamp(1.4 - d / 20, 0, 1); A.slam?.(k); ctx.shake(.75 * k); ctx.vib(30); ctx.dust(q, 30, 1.8); ctx.spark(q, 10); if (f.phase === 2) ctx.splash(q, 40, 2.2); ctx.ring(q, r * REL(f) * 1.3, 9, 0); pillars.forEach(p => { if (Math.hypot(p.x - q.x, p.z - q.z) < r + .6) p.o.stand = Math.min(p.o.stand, p.o.t - p.o.tell); }); if (!f.hitSet.has(P) && Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < r * REL(f) && Math.abs(P.pos.y - q.y) < 2.5 * REL(f) && ctx.hurtMe(dm * f.dmg, ps ?? 62, q, 1)) f.hitSet.add(P); }
   if (once('r', c.ring?.[0])) { const [, mx, sp, dm] = c.ring; A.bell?.(.7); ctx.shake(.35); ctx.ring(f.pos.clone().setY(gy(f.pos.x, f.pos.z, f.pos.y + 1) + .1), mx, sp, dm * f.dmg); }
   if (c.bow && once('g', c.bow[1] - .42)) { const q = f.body.tip; ctx.FX.add(q, { x: 0, y: 0, z: 0 }, [6, 5.4, 4.2, 1], .34, .34, 0, 1, -.7); if (d < 30) A.tone?.(2300, 2280, .25, .03); }
   if (once('s', c.shoot?.[0])) shoot(f, c.shoot[1], ctx); if (once('c', c.cast?.[0])) cast(f, c.cast[1], c.cast[2], ctx); if (c.beam) beam(f, c, ctx);
+  if (once('ih', c.inhale)) A.play?.('breath/in_hard', { p: f.body.wp('head', v()), dB: 5, r: (f.vo ?? 1) * (f.sc > 1.6 ? .7 : 1), ref: 5, max: 26, pri: 6 }); // 待つ版：息を吸う音で「まだ来ない」と分かる
   if (once('roar', c.roar)) { A.roar?.(); ctx.shake(.8); }
   if (c.chain && f.t > c.chain && f.comb?.length) f.play(f.comb.shift());
   if (c.open) f.open = inW(f.t, c.open) ? 1 : 0; return [vx, vz];
@@ -226,8 +228,8 @@ function beam(f, c, ctx) {
 // ---------- 共通の頭 ----------
 function pick(f, L, ctx) {
   const { P, near, angTo, wrap, T } = ctx, g = (near(f, P) - f.r - P.r) / REL(f), bh = Math.abs(wrap(angTo(f, P) - f.face)) > 2.0; let o = L.filter(o => g >= o.near && g <= o.far && (!o.p || f.phase === o.p) && (!o.ok || o.ok(f)) && (o.q === 'behind' ? bh : o.q === 'round' || o.q === 'hop' || !bh || f.bt > 3 || f.boss) && (o.q !== 'hop' || T - (f.hopT ?? -9) > 5) && (o.q !== 'beam' || T - (f.beamT ?? -99) > 24 && !(P.mark > T)) && (o.q !== 'marked' || P.mark > T) && (o.q !== 'tide' || T - (f.tideT ?? -99) > 20)); if (!o.length) return null;
-  const nw = o.filter(x => x.c.join() !== f.last); if (nw.length && L.length > 2) o = nw; // 同じ技は続けない。ただし、それしか出せない時は続ける（背に居座られて黙らない）
-  let r = Math.random() * o.reduce((s, x) => s + x.w, 0); for (const x of o) if ((r -= x.w) <= 0) { f.last = x.c.join(); f.rq = x.q; f.rfa = x.fa; if (x.q === 'hop') f.hopT = T; if (x.q === 'beam') f.beamT = T; return x.c; } return null;
+  const nw = o.filter(x => x.c.join() !== f.last); if (nw.length && L.length > 2 && !(f.rush8 > T)) o = nw; // 同じ技は続けない。ただし、それしか出せない時は続ける（背に居座られて黙らない）
+  const go8 = f.rush8 > T && o.some(x => x.rush), wt = x => (go8 && !x.rush ? 0 : x.w * (x.kk?.[f.kuse ?? 9] ?? 1)); /* 瓶へ踏み込む時は、踏み込みの技だけ */ let r = Math.random() * o.reduce((s, x) => s + wt(x), 0); for (const x of o) if ((r -= wt(x)) <= 0) { f.last = x.c.join(); f.rq = x.q; f.rfa = x.fa; if (x.q === 'hop') f.hopT = T; if (x.q === 'beam') f.beamT = T; return x.c; } return null;
 }
 const act = (f, c) => { f.comb = c.slice(1); f.play(c[0]); f.fln = 0; f.or = Math.random() < .5 ? 1 : -1; };
 function gate(f, ctx, far = 64) { // 遠い敵は止める
@@ -236,7 +238,7 @@ function gate(f, ctx, far = 64) { // 遠い敵は止める
 }
 function sense(f, ctx) {
   if (!f.aggro && ctx.P.cl) { f.ear = Math.max(0, (f.ear ?? 0) + (HIGH.hear(f, ctx) * 1.1 - .25) * (f.hdt ?? .016)); if (f.ear > 1) { f.ear = 0; f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); } } // 頭の上で、壁を掻く音がする
-  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); const lash = f.def?.site?.yose?.leash ?? (f.kind === 'archer' ? 26 : 36), H8 = Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z); if (!f.aggro && !P.dead && !(f.back && H8 > lash * .6)) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view * MURE.viewK(f, P) && s < 1.25 || d < MURE.nearR(f, ctx, 4.2) && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < (P.gl ? 24 : 9) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); if (f.mu8?.type !== 'kane' || f.mu8.broke) for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < (f.def?.site?.yose?.wake ?? 7)) o.aggro = 1; } }
+  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); const lash = f.def?.site?.yose?.leash ?? (f.kind === 'archer' ? 26 : 36), H8 = Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z); if (!f.aggro && !P.dead && !(f.back && H8 > lash * .6)) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view * MURE.viewK(f, P) && s < 1.25 || d < MURE.nearR(f, ctx, 4.2) && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < (P.gl ? 24 : 9) && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); if (f.mu8?.type !== 'kane' || f.mu8.broke) for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < (f.def?.wake ?? f.def?.site?.yose?.wake ?? 7)) o.aggro = 1; } }
   if (f.aggro && (P.dead || H8 > lash && (d > 10 || H8 > lash * 1.8))) f.aggro = 0, f.back = 1; // 縁でも、相手が目の前に居る間は戦い続ける
 }
 function calm(f, dt, ctx) { // 戻る・見回る
@@ -246,7 +248,7 @@ function calm(f, dt, ctx) { // 戻る・見回る
 }
 // 背に居座られたら（1.4秒）、足を踏み替えて速く振り向く
 function space(f, dt, ctx, o) { // 間合いの取り方。lo..hi に入ろうとし、入ったら回り込む
-  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P), K8 = REL(f); if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : o.walk, si = d < o.hi + 3 ? o.side * f.or : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
+  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P), K8 = REL(f), rush = f.rush8 > ctx.T; if (rush) o = { ...o, hi: o.hi * .8, dash: 0 }; if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : o.walk, si = intoView(f, ctx) ?? (rush ? 0 : d < o.hi + 3 ? o.side * f.or : 0); return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
 }
 function finish(f, dt, ctx, vx, vz) {
   const { near, T } = ctx; for (const o of ctx.foes) if (o !== f && !o.dead && !o.under) { const q = near(f, o), m = f.r + o.r + .2; if (q < m && q > .01) { vx += (f.pos.x - o.pos.x) / q * 1.4; vz += (f.pos.z - o.pos.z) / q * 1.4; } }

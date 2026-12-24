@@ -11,6 +11,7 @@ import { FlockBody } from './rigs/flock.js';
 import { RiderBody, loadMount } from './rigs/rider.js';
 import { addProjectile } from './foes.js';
 import { nearR, viewK } from './mure.js';
+import { intoView } from './rule.js';
 import { STC, MC, CC } from './moves_creatures.js';
 import { install as jobs } from './creatures_jobs.js';
 import { install as beasts } from './creatures_beasts.js';
@@ -85,7 +86,7 @@ function calm(f, dt, ctx, o) {
   f.face += Math.sin(ctx.T * .35 + f.ph0) * .10 * dt; return [0, 0];
 }
 const still = (f, dt, ctx) => { f.turn(ctx.angTo(f, ctx.P), f.tr, dt); return [0, 0]; };
-function space(f, dt, ctx, o) { const K8 = REL(f); if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P); f.turn(a - (f.offA ?? 0), f.tr, dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = (d > o.hi + (o.dash ?? 4) ? o.run : o.walk) * (f.mk ?? 1), si = d < o.hi + 3 ? o.side * f.or * (Math.sin(ctx.T * .6 + f.ph0) > -.3 ? 1 : 0) : 0; return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si]; }
+function space(f, dt, ctx, o) { const K8 = REL(f), rush = f.rush8 > ctx.T; if (rush) o = { ...o, hi: o.hi * .8, dash: 0 }; if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P); f.turn(a - (f.offA ?? 0), f.tr, dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = (d > o.hi + (o.dash ?? 4) ? o.run : o.walk) * (f.mk ?? 1), si = intoView(f, ctx) ?? (rush ? 0 : d < o.hi + 3 ? o.side * f.or * (Math.sin(ctx.T * .6 + f.ph0) > -.3 ? 1 : 0) : 0); return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si]; }
 function finish(f, dt, ctx, vx, vz) {
   const { near, W, T, P } = ctx; for (const o of ctx.foes) if (o !== f && !o.dead && !o.under) { const q = near(f, o), m = f.r + o.r + .2; if (q < m && q > .01) { vx += (f.pos.x - o.pos.x) / q * 1.4; vz += (f.pos.z - o.pos.z) / q * 1.4; } }
   if (!f.boss && !f.swims && (W.raw?.(f.pos.x + vx * .3, f.pos.z + vz * .3) ?? 0) < W.tide - f.wade) vx = vz = 0; f.go(dt, vx, vz); if (f.arena) { const a = f.arena; f.pos.x = cl(f.pos.x, a.x - a.w + f.r, a.x + a.w - f.r); f.pos.z = cl(f.pos.z, a.z - a.l + f.r, a.z + a.l - f.r); }

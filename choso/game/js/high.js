@@ -39,7 +39,7 @@ export const busy = (ctx, f) => ctx.foes.reduce((n, o) => n + (o !== f && !o.dea
 function turns(ctx) {
   const { foes, P, T, near } = ctx; if (T - tokT < .4 && T >= tokT) return; tokT = T; const L = foes.filter(o => o.aggro && !o.dead && !o.boss && !o.under && !o.hid && !FAR[o.kind] && !o.hi?.role && near(o, P) < 16); if (!L.length) { tok.clear(); return; }
   // 近い者から。二度攻めた者は番を譲る（攻めている最中の者からは取り上げない）
-  const w = o => near(o, P) + (o.c?.hit ? -99 : 0) + (tok.has(o) ? (o.tkN ?? 0) >= 2 ? 3.5 : -1.2 : 0); L.sort((a, b) => w(a) - w(b)); const n = Math.min(...L.map(LIM)), was = tok; tok = new Set(L.slice(0, n)); for (const o of tok) if (!was.has(o)) o.tkN = 0;
+  const w = o => near(o, P) + (o.rush8 > T ? -60 : 0) + (o.off8 > .25 && !o.c ? 5 : 0) /* 画面の外に居る者より、見えている者から */ + (o.c?.hit ? -99 : 0) + (tok.has(o) ? (o.tkN ?? 0) >= 2 ? 3.5 : -1.2 : 0); L.sort((a, b) => w(a) - w(b)); const n = Math.min(...L.map(LIM)), was = tok; tok = new Set(L.slice(0, n)); for (const o of tok) if (!was.has(o)) o.tkN = 0;
 }
 function circle(f, dt, ctx) {
   const { P, near, angTo, foes } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P); f.turn(a, f.tr ?? 5, dt); const g = d > 4.6 ? 1 : d < 3.0 ? -1 : 0, sp = d > 7 ? 3.4 : 1.7; // 隣の者から離れる側へ。誰も居なければ背の側へ
@@ -86,7 +86,7 @@ export function high(f, dt, ctx) {
 }
 function high_(f, dt, ctx) {
   const { P, T, near, angTo, wrap, W } = ctx, c = f.c; if (f.dead) { dropStone(f); return null; } const mine = TH[f.cn]; if (!f.aggro) { leave(f); return mine ? (act(f, dt, ctx), [0, 0]) : null; } if (c && !mine) { dropStone(f); if (f.t < .05 && c.hit) f.tkN = (f.tkN ?? 0) + 1; return null; }
-  if (mine) { if (f.hi) f.hi.no = 0; return act(f, dt, ctx); } if (f.def?.perch) { const r = perch(f, dt, ctx); if (r) return r; } if (P.gl) { const r = air(f, dt, ctx); if (r) return r; if (f.kind === 'archer') return null; } const H0 = f.hi; if (!need(f, dt, ctx)) { if (H0 && (H0.no = (H0.no ?? 0) + dt) < .35) return [0, 0]; leave(f); if (c || f.boss || P.dead || FAR[f.kind] || P.cl) return null; turns(ctx); if (tok.has(f) || !tok.size) return null; return circle(f, dt, ctx); }
+  if (mine) { if (f.hi) f.hi.no = 0; return act(f, dt, ctx); } if (f.def?.perch) { const r = perch(f, dt, ctx); if (r) return r; } if (P.gl) { const r = air(f, dt, ctx); if (r) return r; if (f.kind === 'archer') return null; } const H0 = f.hi; if (!need(f, dt, ctx)) { if (H0 && (H0.no = (H0.no ?? 0) + dt) < .35) return [0, 0]; leave(f); if (c || f.boss || P.dead || FAR[f.kind] || P.cl) return null; turns(ctx); if (tok.has(f) || !tok.size || f.rush8 > T) return null; return circle(f, dt, ctx); }
   const H = f.hi ??= { t: 0, at: T, cd: ctx.rnd(.25, .8), role: '' }; H.no = 0; H.t += dt; H.cd -= dt; const up = P.pos.y - f.pos.y, d = near(f, P), a = angTo(f, P); if (P.cl && hear(f, ctx) > .1 || clear(ctx, f.pos.clone().setY(f.pos.y + 1.55), aim(P))) f.seenT = T;
   // 道：登り切る所（登っていなければ、立っている所）まで
   if (f.kind !== 'archer' && !H.job && (H.pt === undefined || T - H.pt > 6)) { const to = P.cl ? topOf(W, P) : { x: P.pos.x, y: P.pos.y, z: P.pos.z }; H.pt = T; if (to && Math.hypot(to.x - f.pos.x, to.z - f.pos.z) < 26) { H.job = route(ctx, f.pos, to); H.to = to; } }
