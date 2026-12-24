@@ -250,7 +250,7 @@ function wrapBody(p) {
   const post = (q, c) => {
     if (!W1) return; const B0 = b.weapon, L = W1.L; if (!B0) return; const stow = (p.mo?.cl?.X?.stow ?? 0) > 0; let y = 0, sp = 0;
     if (c?.spin) { const [a, e, n] = c.spin, u = cl((p.t - a) / (e - a), 0, 1); if (u < 1) sp = n * 2 * PI * (u < .5 ? 2 * u * u * .9 + .1 * u : 1 - (1 - u) ** 2 * 1.9 * (1 - .053)) * (c.dirS ?? 1); } if (c?.air && !p.plunge) { const [a, e, h] = c.air, u = cl((p.t - a) / (e - a), 0, 1); y = h * 4 * u * (1 - u); }
-    if (sp || y > .01) { b.root.rotation.y += sp; b.root.position.y += y; b.root.updateMatrixWorld(true); } p.air = y > .01 ? 1 : 0;
+    if (sp || y > .01) { b.root.rotation.y += sp; b.root.position.y += y; b.root.updateMatrixWorld(true); } if (!p.fl8) p.air = y > .01 ? 1 : 0; // fl8：仕掛け（湯気・綱）に運ばれている間は、宙の印を消さない
     if (W1.off && !stow) { // 左の刃：右の刃と鏡になる向きへ手首を返す
       const h = b.b.handL, cq = b.w.chest.q; t1.set(-q[I.Bx], q[I.By], q[I.Bz]).normalize().applyQuaternion(cq); t2.subVectors(b.w.handL.p, b.w.foreL.p).normalize(); t3.copy(t2).addScaledVector(t1, -t2.dot(t1)).normalize(); m4.makeBasis(t1, t2.crossVectors(t3, t1), t3); q1.setFromRotationMatrix(m4).multiply(b.rest.L.h); q2.copy(b.w.foreL.q).invert().multiply(q1); h.quaternion.slerp(q2, .85); h.updateMatrixWorld(true); }
     if (STRC[W1.w.class] && !stow) { // 弓：左手で立てて持ち、弦は右手に付いてくる

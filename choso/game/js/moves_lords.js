@@ -1,6 +1,6 @@
 // 六つの地の大きな主の動き（頭は lords.js）。書き方は moves_foes.js と同じ
 import { pose, clip, ZERO } from './char.js';
-import { MF, STF, COMBOS, rest, stag, die, mark } from './moves_foes.js';
+import { MF, STF, COMBOS, rest, stag, die, mark, late } from './moves_foes.js';
 const P = o => pose(ZERO, o);
 // 渡し守 ヤソ：櫂を立てて持つ。床を突いた数だけ、次の手が決まる
 const Y = STF.boss_ashi_yaso = P({ yaw: -.20, tw: -.05, ln: .10, hy: -.04, R: [-.20, .02, .32], B: [-.06, 1, .06], two: .9, fL: [.15, 0, .16, 0], fR: [-.16, 0, -.14, .05], hp: .10 });
@@ -61,3 +61,6 @@ COMBOS.boss_kuro_kagura = [{ w: 3, near: 5, far: 24, c: ['kg_coal'], ok: f => !f
 COMBOS.boss_sake_uro = [{ w: 3, near: 0, far: 3.6, c: ['ur_slam'] }, { w: 2, near: 0, far: 3.2, c: ['ur_sweep'] }, { w: 4, near: 4, far: 22, c: ['ur_rush'] }];
 COMBOS.boss_shimo_shigure = [{ w: 3, near: 0, far: 24, c: ['sh_fade', 'sh_rise', 'sh_stuck'] }, { w: 3, near: 0, far: 2.8, c: ['sh_cut', 'sh_over'] }];
 COMBOS.boss_ashi_orusu = [{ w: 3, near: 0, far: 8, c: ['or_slam'] }, { w: 1, near: 0, far: 4, c: ['or_sweep'] }, { w: 1, near: 3, far: 14, c: ['or_call'] }, { w: 2, near: 8, far: 20, c: ['or_drip'] }];
+// 待つ版（監査 A54）：刃が一度沈み、息を吸ってから
+Object.assign(MF, { mi_wait: late(MF.mi_drop, .55, { Ry: -.30 }), ur_wait: late(MF.ur_sweep, .55, { Ry: .34, ln: -.20 }), sh_wait: late(MF.sh_cut, .56, { Ry: -.34 }), kg_wait: late(MF.kg_arm, .50, { Ry: .40, ln: -.16 }) });
+COMBOS.boss_oto_mizukagami.push({ w: 1.3, near: .4, far: 3.0, c: ['mi_wait'] }); COMBOS.boss_sake_uro.push({ w: 1.2, near: 0, far: 3.2, c: ['ur_wait'] }); COMBOS.boss_shimo_shigure.push({ w: 1.6, near: 0, far: 2.8, c: ['sh_wait', 'sh_over'] }); COMBOS.boss_kuro_kagura.push({ w: 1.5, near: 0, far: 3.4, c: ['kg_wait'] });

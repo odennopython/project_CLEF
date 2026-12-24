@@ -39,7 +39,7 @@ export function knock(b, x, z, m) { const n = C.P === b ? 1 : 1 / mass(b), l = M
 export function drag(b, k) { if (b.mx === undefined || b.air) return; const x = b.mx + (b.pos.x - b.mx) * (1 - k), z = b.mz + (b.pos.z - b.mz) * (1 - k); b.pos.x = x; b.pos.z = z; }
 // 宙へ出す。b.air の間は go() が高さに触らないので、ここで落とす
 const flying = [], pool = []; export const airborne = flying;
-export function jump(b, vy, vx = 0, vz = 0, o) { if (b === C.P && C.mount) return null; let q = b.fl8; if (b.air && !q) return null; if (!q) { q = pool.pop() ?? {}; q.b = b; q.dm = 0; q.path = null; flying.push(q); b.fl8 = q; q.top = b.pos.y; } q.vy = vy; q.vx = vx; q.vz = vz; q.g = o?.g ?? 20; q.t = 0; q.fall = o?.fall ?? 0; q.end = o?.end ?? null; b.air = 1; return q; }
+export function jump(b, vy, vx = 0, vz = 0, o) { if (b === C.P && C.mount) return null; let q = b.fl8; if (b.air && !q) return null; if (!q) { q = pool.pop() ?? {}; q.b = b; q.dm = 0; q.path = null; flying.push(q); b.fl8 = q; q.top = q.y0 = b.pos.y; } q.vy = vy; q.vx = vx; q.vz = vz; q.g = o?.g ?? 20; q.t = 0; q.fall = o?.fall ?? 0; q.end = o?.end ?? null; b.air = 1; return q; }
 export const high = h => Math.sqrt(40 * Math.max(.05, h)); // その高さまで届く初速
 // 道に沿って運ぶ（綱・籠・舟）。p は世界座標の点の列 [x,y,z]。終わりに end を呼び、手を放す
 export function carry(b, p, sec, o) { const q = jump(b, 0, 0, 0, o); if (!q) return null; q.path = p; q.sec = sec; q.v = o?.vert ?? 1; return q; }
@@ -55,7 +55,7 @@ export function fly(dt) {
     if (p.y <= g + .02) { p.y = g; const h = q.top - g; land(i, b); if (wet - g > .3) C.splash(p, 18, 1.4); else C.dust(p, h > 3 ? 14 : 6, h > 3 ? 1.1 : .7); snd('step/land', p, { dB: h > 3 ? 4 : -2, pri: 6, ref: 5 }); const dm = q.fall || (b !== C.P && h > 4.5 ? (h - 4.5) * 9 : 0); if (dm && !b.dead) wound(b, dm, 50, p); q.end?.(b, h); }
   }
 }
-function land(i, b) { const q = flying[i]; flying.splice(i, 1); b.air = 0; b.yv = 0; b.fl8 = null; q.b = null; pool.push(q); }
+function land(i, b) { const q = flying[i]; if (b === C.P && b.fy !== undefined && q.y0 !== undefined) b.fy = Math.min(b.fy, q.y0); /* 仕掛けに持ち上げられた分では傷まない。飛び立った所より下へ落ちた分だけ */ flying.splice(i, 1); b.air = 0; b.yv = 0; b.fl8 = null; q.b = null; pool.push(q); }
 export const ground0 = () => { while (flying.length) land(flying.length - 1, flying[flying.length - 1].b); };
 // 動けなくする（埋まる・縛られる）。体の時計だけを止め、足もとを深く沈める
 const held = []; export function hold(b, sec, deep = 0) { if (!b.boss || deep) { if (b !== C.P && !b.boss && !b.hd8 && !b.dead) { b.aggro = 1; b.play?.('s_hurt'); } let q = b.hd8; if (!q) { q = { b, t: 0, deep, y: 0 }; b.hd8 = q; held.push(q); } q.t = Math.max(q.t, b.boss ? Math.min(sec, 2.5) : b === C.P ? Math.min(sec, 1.6) : sec); q.deep = Math.max(q.deep, deep); q.age = 0; } }

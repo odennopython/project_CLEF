@@ -32,7 +32,7 @@ function mark(f, type) {
 function fell(k, o, ctx) {
   const { T, P, near, foes } = ctx, g = k.mu8; if (g?.key === k) g.broke = T; const L = foes.filter(f => f !== k && !f.dead && !f.boss && !f.chief && !f.under && !f.def?.who && !MARK.TALL[f.def?.kaname] && HUMAN.has(own(f)) && Math.hypot(f.pos.x - k.pos.x, f.pos.z - k.pos.z) < 18 && Math.abs(f.pos.y - k.pos.y) < 8).sort((a, b) => near(a, P) - near(b, P)); let n = 0;
   for (const f of L) { f.dis8 = o.kind; f.fell9 = { t: T, at: k.pos.clone() }; const c = f.c, w = c?.hit2 && f.t > c.hit[1] ? c.hit2[0] : c?.hit?.[0] ?? c?.shoot?.[0], wind = w !== undefined && f.t < w - .03; f.comb = []; /* 振りかぶり・狙いの途中：その場で止まる。倒した直後に、理由の分からない一撃を出さない（刃がもう届いている時だけは、そのまま振り抜く） */
-    f.cd = Math.max(f.cd ?? 0, 1); if (f.aggro && !f.hi?.role) f.br8 = { t: T, how: 'daze', n, d: (wind ? 0 : o.kind === 'akari' ? .50 : .15) + (wind ? n++ * 0 : n++ * .13), /* 灯は、落ちて燃え上がるのに合わせてのけぞる */ len: 2.3 + Math.random() * .7, at: k.pos.clone(), lost: o.kind === 'akari', p: P.pos.clone() }; } 
+    f.cd = Math.max(f.cd ?? 0, 1); if (f.aggro && !f.hi?.role) f.br8 = { t: T, how: 'daze', n, d: (wind ? 0 : o.kind === 'akari' ? .50 : .15) + (wind ? n++ * 0 : Math.min(4, n++) * .13), /* 灯は、落ちて燃え上がるのに合わせてのけぞる */ len: 2.3 + Math.random() * .7, at: k.pos.clone(), lost: o.kind === 'akari', p: P.pos.clone() }; } 
 }
 // ---- 組分け：同じ所に置かれた人の敵を、要を中心にまとめる ----
 function gather(ctx) {
