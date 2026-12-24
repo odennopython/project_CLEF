@@ -368,7 +368,7 @@ export const heroNear = (c, x, y, z, r) => { const h = G.uHero.value, dx = h.x -
 export const heroHit = (c, x, y, z, r) => G.uHero.value.w > .004 && heroNear(c, x, y, z, r);
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // 隠れを調べるための粗い三角（16bit、部品の座標）。粗い段のうち 700 三角に収まる物
-const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 9000) return null; let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
+const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 24000) return null; /* 難破船の骨（v_fune_hone）は細かく、9000 では外れて、手前に来ても透けなかった */ let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
 export function kitMat({ cell = 0, fade = 0, hero = fade } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, T0: { value: T0 }, T1: { value: T1 }, T2: { value: T2 } };
   if (hero) u.uHero = G.uHero; m.world = 1; if (fade) m.fd = u.fd = { value: 1 };
