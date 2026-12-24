@@ -29,6 +29,11 @@ def main(R,CX,CZ,at,H):
                 for q in L:
                     q=dict(q,bn=n); q['x']=round(q['x']-s['x'],3); q['z']=round(q['z']-s['z'],3)
                     if 'x2' in q: q['x2']=round(q['x2']-s['x'],3); q['z2']=round(q['z2']-s['z'],3)
+                    if k=='foes' and isinstance(q.get('job'),dict):      # 仕事の場所も世界座標で来る。直さないと、拠点の座標が二重に足されて海へ飛ぶ
+                        j=q['job']=dict(q['job']); rel=lambda v:[round(v[0]-s['x'],3),round(v[1]-s['z'],3),*v[2:]]
+                        for u in('at','pile','fire','well'):
+                            if u in j: j[u]=rel(j[u])
+                        if 'path' in j: j['path']=[rel(v) for v in j['path']]
                     if q.get('y') is not None: q['y']=round(q['y']-(gr(q['x']+s['x'],q['z']+s['z']) if k in('lights','life') else y0),3)
                     s.setdefault(k,[]).append(q); a+=1
         for i,g in J.get('set',{}).items():

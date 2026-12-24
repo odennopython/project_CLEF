@@ -2613,13 +2613,12 @@
    ],
    "items": [
     {
-     "id": "shio_pans_red",
-     "x": -20,
-     "z": 20,
+     "id": "ume_ashi_164_i1",
      "kind": "charm",
-     "stat": "at",
-     "name": "赤い塩",
-     "text": "なめると、鉄の味がする。"
+     "name": "魚骨の守り",
+     "na": "赤い塩",
+     "x": -20,
+     "z": 20
     },
     {
      "id": "shio_pans_echo",
@@ -7815,12 +7814,16 @@
      "name": "残響のかけら"
     },
     {
-     "id": "shio_toll_halberd",
+     "id": "ume_shio_48_i1",
+     "kind": "weapon",
+     "name": "一角",
+     "na": "検めの長柄",
      "x": -20,
      "z": -13.6,
-     "kind": "weapon",
-     "name": "検めの長柄",
-     "text": "先に、布の切れ端が絡む。"
+     "gear": [
+      "stone",
+      2
+     ]
     }
    ],
    "gates": [
@@ -13289,12 +13292,16 @@
      "text": "三台とも、同じ所が折れている。"
     },
     {
-     "id": "shio_viaduct_spur",
+     "id": "ume_shio_4_i1",
+     "kind": "weapon",
+     "name": "鯨取り",
+     "na": "折れ槍",
      "x": 80,
      "z": -12,
-     "kind": "weapon",
-     "name": "折れ槍",
-     "text": "柄の半分が、橋の下に落ちた。"
+     "gear": [
+      "stone",
+      2
+     ]
     }
    ],
    "gates": [
@@ -14460,12 +14467,12 @@
      "y": 3.5
     },
     {
-     "id": "shio_hulks_hold",
-     "x": -25,
-     "z": 12,
+     "id": "ume_oto_4_i0",
      "kind": "weapon",
-     "name": "船大工の鉤棒",
-     "text": "引くためではなく、寄せるための鉤。"
+     "name": "大舵",
+     "na": "船大工の鉤棒",
+     "x": -25,
+     "z": 12
     },
     {
      "id": "shio_hulks_echo",
