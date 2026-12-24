@@ -1,0 +1,5 @@
+// 高さの書かれた敵が、書かれた床に立つか
+import { boot } from './honpen_sekai.mjs';console.error=console.warn=()=>{};const g=await boot(),{W,P}=g,I=g.idx;g.S.inv=1;let ok=0,ng=0;const by={};
+for(const s of I.sites){const F=(s.foes??[]).filter(l=>l.y!==undefined&&Math.abs(l.y+W.raw(s.x,s.z)-W.raw(s.x+l.x,s.z+l.z))>1);if(!F.length)continue;W.tideTo=W.tide=g.LOW;g.S.tide=0;W.rift=W.mk=0;g.renew();await g.at(s.x+30,s.z+30);const seen=new Map();for(let i=0;i<30;i++){P.hp=100;g.step(1/24);if(i%10===0)await g.wait();for(const f of g.foes)if(f.site===s&&!seen.has(f)&&i>8)seen.set(f,f.pos.y);}
+ for(const f of g.foes.filter(f=>f.site===s)){const d=F.find((l,i)=>f.key===s.id+'#'+s.foes.indexOf(l));if(!d)continue;const Y=W.raw(s.x,s.z)+d.y,k=Math.abs(f.pos.y-Y)<1.2;k?ok++:ng++;if(!k)(by[s.id]??=[]).push(`${f.kind} ${f.pos.y.toFixed(0)}/${Y.toFixed(0)}`);}}
+console.log('書かれた床に居る',ok,'居ない',ng,'場所',Object.keys(by).length);for(const [k,v] of Object.entries(by).slice(0,60))console.log(' ',k,v.slice(0,5).join('、'));process.exit(0)

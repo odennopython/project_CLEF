@@ -13,7 +13,7 @@ def FOES():
      dict(R('loom',13.35,13.6,-P/2,at=[13.35,13.6,-P/2]),who=who('mura_hata','布を織るもの','機を織る女'),role='3 槌の合間に入る、二番目の拍子'),
      dict(R('ticket',-8.85,29.75,P/2,at=[-8.85,29.75,P/2]),who=who('mura_azukari','札を差し出すもの','荷を預かる女'),role='4 荷を預かる女。来ない客へ札を差し出す'),
      dict(R('saw',-3.7,43.95,P/2,at=[-3.7,43.95,P/2]),k='mura_kan',wake=5,who=who('mura_hitsugi','鋸を当てるもの','棺屋'),role='6 棺屋。一人ぶんの板に鋸を当て、引かずに外す'),
-     dict(R('keys',11.9,43.6,P/2,path=KEYS[4:]+KEYS[:4]),k='mura_kagi',wake=5,who=who('mura_kagi','灯を持つもの','鍵を預かる男'),role='7 十三軒の戸を確かめて歩く'),
+     dict(R('keys',4.2,18.95,P/2,path=KEYS[16:]+KEYS[:16]),k='mura_kagi',wake=5,who=who('mura_kagi','灯を持つもの','鍵を預かる男'),role='7 十三軒の戸を確かめて歩く'),
      dict(R('dryfish',29.2,10.4,0.,at=[29.2,10.4,0.,1.62]),who=who('mura_hosu','魚を返すもの','魚を干す女'),role='8 魚を干す女。最後の一尾を地面へ置く'),
      dict(R('bellows',7.05,39.55,P,at=[7.05,39.55,P],fire=[7.,38.5,.6]),who=who('mura_kaji','火を見るもの','鐘直しの鍛冶'),role='9 ふいごを四つ踏み、火を見る'),
      dict(R('clothes',-5.,9.02,P+.12,at=[-5.,9.02,P+.12]),who=who('mura_nuu','小さな服を測るもの','縫い物の老女'),role='10 縫い物の老女。小さな服の丈を手で測る'),

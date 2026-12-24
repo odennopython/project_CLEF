@@ -1,0 +1,40 @@
+// 本編の登り（climb.js）を画面なしで回す口。tools/check_climb_world.mjs の前半（世界の読み込みと run）をそのまま使う
+// 本編の世界に置いた姿で、登れるかを見る。画面は使わない（1分かからない）。世界を焼き直した時・家のまわりに物を足した時に通す
+//   node tools/check_climb_world.mjs [ゲームの写し] [家の名 …]         村の家の四方から11秒ずつ。○＝屋根か上の面に着いた
+//   node tools/check_climb_world.mjs [写し] ichi:名 [名…]               その部品の置き場所を書き出す
+//   node tools/check_climb_world.mjs [写し] kind:名 [数]                 その部品を世界の3か所（既定）で、八方から
+// 地面（height・fine）・置き物（inst）・当たりと立つ面（index.json の kit）・動きの決まり（climb.js・world.js・stream.js・terrain.js）を、本編のまま読む
+// 見ない物：敵、動く物（舟・門・戸）、潮の高い時、画。check_climb.cjs（ブラウザ）と同じ出発点・同じ秒数。食い違ったら、ブラウザの方を信じる
+import fs from 'fs'; import os from 'os'; import path from 'path'; import zlib from 'zlib'; import {fileURLToPath} from 'url';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')+'/',A=[ROOT+'game'],G=(A[0]&&fs.existsSync(A[0]+'/js/climb.js')?A.shift():ROOT+'game')+'/',J=G+'js/',rd=f=>fs.readFileSync(J+f,'utf8'),V=!!process.env.V;
+const s=rd('stream.js'),w=rd('world.js'),te=rd('terrain.js'),D=fs.mkdtempSync(path.join(os.tmpdir(),'climbw-'));process.on('exit',()=>fs.rmSync(D,{recursive:true,force:true}));
+fs.writeFileSync(D+'/climb.mjs',rd('climb.js').replace(/^import .*$/m,'export class V3_{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}set(x,y,z){this.x=x;this.y=y;this.z=z;return this}clone(){return new V3_(this.x,this.y,this.z)}copy(o){return this.set(o.x,o.y,o.z)}}const THREE={Vector3:V3_};'));
+const cut=(t,a)=>{const i=t.indexOf(a);if(i<0)throw Error('決まりが見つからない '+a);return t.slice(i,t.indexOf('\n  }',i)+4)},grid=s.slice(s.indexOf('export class Grid'),s.indexOf('// 人の周りの正方形'));
+fs.writeFileSync(D+'/w.mjs',`const CELL=8,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),HALF=2560,TN=2561;let YB=-64,K=1;${s.match(/^const NAT = .*$/m)?.[0]??''}\n${grid}\nexport class W{constructor(d){Object.assign(this,d);YB=d.yb;K=d.yr/65535;this.grid=new Grid();this.plat=[];this.dyn=[]}hid(t){return t&&(t&4?false:true)}\n${cut(te,'  raw(x, z) {')}\nlift(x,z){return this.dan?this.dan.at(x,z):0}raw0(x,z){return this.raw(x,z)-this.lift(x,z)}get t(){return this}\n${cut(s,'  solid(name, r, own, keys)')}\n${cut(w,'  ground(x, z, y = 1e9)')}\n${cut(w,'  move(p, dx, dz, r)')}\n${cut(w,'  ray(a, b, rad = .25, cam = 0)')}\n}`);
+const{Climb,V3_}=await import(D+'/climb.mjs'),{W}=await import(D+'/w.mjs');
+import {createRequire} from 'module'; const {climbStart}=createRequire(import.meta.url)('./climb_start.js');
+const wd=G+'assets/world/',inf=f=>new Uint8Array(zlib.inflateRawSync(fs.readFileSync(wd+f))),idx=JSON.parse(fs.readFileSync(wd+'index.json')),N=2561,n2=N*N,hb=inf('height.bin'),H=new Uint16Array(n2);
+for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k++){const z=hb[k]|hb[k+n2]<<8,d=(z>>>1)^-(z&1);H[k]=d+(i?H[k-1]:0)+(j?H[k-N]:0)-(i&&j?H[k-N-1]:0)}
+const fb=fs.existsSync(wd+'fine.bin')?inf('fine.bin'):new Uint8Array(4),F={n:new Uint32Array(fb.slice(0,4).buffer)[0],I:new Uint16Array(25600)};{const n=F.n,T=65,AA=T*T,AW=2015;F.w=AW;F.H=new Uint16Array(AW*Math.max(1,Math.ceil(n/31))*T);const xy=fb.subarray(4,4+n*2),lo=4+n*2,up=lo+n*AA;for(let k=0;k<n;k++){F.I[xy[k*2+1]*160+xy[k*2]]=k+1;const x0=k%31*T,y0=(k/31|0)*T;for(let j=0,p=k*AA;j<T;j++)for(let i=0;i<T;i++,p++){const z=fb[lo+p]|fb[up+p]<<8,d=(z>>>1)^-(z&1),q=(y0+j)*AW+x0+i;F.H[q]=d+(i?F.H[q-1]:0)+(j?F.H[q-AW]:0)-(i&&j?F.H[q-AW-1]:0)}}}
+{const kf=process.env.KIT;if(kf){const M=JSON.parse(fs.readFileSync(kf)).modules;for(const n in idx.kit)if(M[n])idx.kit[n]={...idx.kit[n],col:M[n].col??[],plat:M[n].plat??[]}}}   // KIT=約束表.json で、焼き直す前に部品の当たりだけ差し替えて見る
+const L0=new W({H,F,yb:idx.yb,yr:idx.yr,kit:idx.kit}),ib=inf('inst.bin'),off=new Uint32Array(ib.buffer.slice(0,1604)),dv=new DataView(ib.buffer,1604),kind=idx.kinds.map(k=>k.kind??k.name??k),PL=[];
+for(let t=0;t<400;t++)for(let i=off[t];i<off[t+1];i++){const o=i*20,u=q=>dv.getUint16(o+q,true),g=q=>dv.getInt16(o+q,true);let q=[g(8),g(10),g(12),g(14)];const l=Math.hypot(...q)||1;q=q.map(v=>v/l);const sc=u(6)/8192,[x,y,z,ww]=q,m=[1-2*(y*y+z*z),2*(x*y+z*ww),2*(x*z-y*ww),0,2*(x*y-z*ww),1-2*(x*x+z*z),2*(y*z+x*ww),0,2*(x*z+y*ww),2*(y*z-x*ww),1-2*(x*x+y*y)].map(v=>v*sc);
+ const r={nm:kind[u(16)],x:(t%20)*256-2560+u(0)/65535*256,y:u(4)/65535*idx.yr+idx.yb,z:(t/20|0)*256-2560+u(2)/65535*256,s:sc,m,fl:dv.getUint8(o+19)};PL.push(r)}
+// 段と溝（dan.js がある写しだけ）。式は本編の dan.js。小物は本編の stream.js と同じに、段の分だけ上下させる
+import {danLift} from './dan_lift.mjs'; {const d=await danLift(G,{H,idx,base:(x,z)=>{const k=L0.dan;L0.dan=null;const h=L0.raw(x,z);L0.dan=k;return h}});if(d&&!process.env.NODAN){L0.dan=d;for(const p of PL)if((idx.kit[p.nm]?.r??1.5)*p.s<2.6)p.y+=d.at(p.x,p.z)}}
+// 使う所のまわりだけ当たりを組む
+const roofed=p=>{for(const q of L0.grid.at(p.x,p.z)?.p??[]){const X=p.x-q.x,Z=p.z-q.z,lx=X*q.c-Z*q.s,lz=X*q.s+Z*q.c;if(Math.abs(lx)>q.w||Math.abs(lz)>q.l)continue;const h=q.y0+(q.y1-q.y0)*(lz/q.l*.5+.5)-p.y;if(h>1.8&&h<7)return true}return false};
+const near=(x,z,R)=>{L0.grid.m.clear();let n=0;for(const p of PL)if(!(p.fl&2)&&!(p.fl&8)&&Math.hypot(p.x-x,p.z-z)<R+(idx.kit[p.nm]?.r??3)*p.s){const k=[],c0=p.nm;L0.solid(p.nm,p,c0+'@'+(n++),k)}};
+const CL=new Climb(L0),SG=Math.sign;
+// 前の壁と上の面（check_climb_stop.cjs の prof と同じ形）と、当たっている物の名
+const prof=(p,a)=>{const h=[];for(let y=.15;y<2.8;y+=.2)h.push(CL.dist(p.x,p.y+y,p.z,a,2).toFixed(2));const f=[];for(const d of[.2,.4,.6,.8,1,1.3])f.push((L0.ground(p.x+Math.sin(a)*d,p.z+Math.cos(a)*d,p.y+1.45)-p.y).toFixed(2)+(L0._p?'板':''));return' 壁 '+h.join(' ')+' | 上の面 '+f.join(' ')};
+const hits=(p,a)=>{const S=new Map();for(let y=.15;y<2.5;y+=.2)for(let d=0;d<1.1;d+=.09)for(const sd of[-.25,0,.25]){const x=p.x+Math.sin(a)*d+Math.cos(a)*sd,z=p.z+Math.cos(a)*d-Math.sin(a)*sd,Y=p.y+y;if(Y<L0.raw(x,z)){S.has('地面')||S.set('地面',d);continue}for(const c of L0.grid.at(x,z)?.c??[]){if(c.thin||Y>c.top||Y<c.bot)continue;const X=x-c.x,Z=z-c.z;if(c.r?X*X+Z*Z<c.r*c.r:Math.abs(X*c.c-Z*c.s)<c.w&&Math.abs(X*c.s+Z*c.c)<c.l){const k=c.own.split('@')[0]+`(頂${(c.top-p.y).toFixed(1)}底${(c.bot-p.y).toFixed(1)})`;S.has(k)||S.set(k,d)}}}return[...S].sort((a,b)=>a[1]-b[1]).slice(0,6).map(([k,d])=>k+' '+d.toFixed(2)).join('、')};
+const over=(p,h=1.9)=>{const o=[];for(const c of L0.grid.at(p.x,p.z)?.c??[]){const X=p.x-c.x,Z=p.z-c.z;if(p.y>c.top-.05||p.y+1.7<c.bot)continue;if(c.r?X*X+Z*Z<c.r*c.r:Math.abs(X*c.c-Z*c.s)<c.w&&Math.abs(X*c.s+Z*c.c)<c.l)o.push(c.own.split('@')[0])}return o};
+export const run=(x,z,y,a,sec,goal)=>{const P={pos:new V3_(x,L0.ground(x,z,y),z),stm:100,r:.34,face:a,yv:0,sp:2.4},y0=P.pos.y,ov=over(P.pos),dt=1/60;let top=0,air=0,still=0,st=null,on=false,lx=x,ly=y0,lz=z,tm=0,ng=0,ev='';
+ for(let i=0;i<60*sec;i++){tm+=dt;if(P.cl){const e=CL.step(P,{mx:0,my:1},dt,{});if(!P.cl&&(e==='fall'||e==='stuck')){ev=(e==='stuck'?'挟まって手を離した':P.stm<=0?'息切れ':'縁で手が離れた')+` y${(P.pos.y-y0).toFixed(1)}`;if(!st)st={p:P.pos.clone(),a:P.face};ng=tm+.6;air=e==='fall'?1e-3:0}}
+  else if(air){P.yv-=22*dt;P.pos.y+=P.yv*dt;L0.move(P.pos,Math.sin(a)*1.2*dt,Math.cos(a)*1.2*dt,P.r);const g=L0.ground(P.pos.x,P.pos.z,P.pos.y);if(P.pos.y<=g){P.pos.y=g;P.yv=0;air=0}else CL.try(P,{m:1,a},.2,0)}
+  else{L0.move(P.pos,Math.sin(a)*2.6*dt,Math.cos(a)*2.6*dt,P.r);const g=L0.ground(P.pos.x,P.pos.z,P.pos.y);if(P.pos.y-g>.5)air=1;else P.pos.y=g;P.stm=Math.min(100,P.stm+22*dt);if(tm>ng)CL.try(P,{m:1,a},dt,0)}
+  top=Math.max(top,P.pos.y-y0);const mv=Math.hypot(P.pos.x-lx,P.pos.y-ly,P.pos.z-lz)/dt;lx=P.pos.x;ly=P.pos.y;lz=P.pos.z;still=mv<.12&&!P.cl?.m?still+1:0;if(still==48&&!on)st={p:P.pos.clone(),a:P.cl?P.cl.a:a,cl:!!P.cl};if(!P.cl&&!air&&P.pos.y>goal){on=true;break}}
+ return{on,top,st,ov,ev,y0,stm:P.stm|0,end:`${prof(P.pos,a)} 前：${hits(P.pos,a)} 終わり y${(P.pos.y-y0).toFixed(1)} (${P.pos.x.toFixed(2)},${P.pos.z.toFixed(2)}) ${P.cl?'登':air?'落':'地'}`}};
+const why=(r,a)=>`      ${r.ov.length?'【出発点が物の中】'+r.ov.join('、')+' ':''}${r.ev} ${r.st?`止まった y${(r.st.p.y-r.y0).toFixed(1)} (${r.st.p.x.toFixed(2)},${r.st.p.z.toFixed(2)}) ${r.st.cl?'登':'立'}　前にある物：${hits(r.st.p,r.st.a)}\n       ${prof(r.st.p,r.st.a)}`:'動き続けて時間切れ '+r.end}`;
+export { L0, near, PL, idx, CL, V3_ };

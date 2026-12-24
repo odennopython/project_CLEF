@@ -1,0 +1,7 @@
+// 仕掛けを起こした後で、品と敵が床に在るか
+import { boot } from './honpen_sekai.mjs';console.error=console.warn=()=>{};const g=await boot(),{W,P,mech}=g,I=g.idx;g.S.inv=1;let n=0,m=0;
+for(const s of I.sites){const L=(s.items??[]).filter(l=>l.y!==undefined),F=(s.foes??[]).filter(l=>l.y!==undefined);if(!L.length&&!F.length)continue;const bad=()=>L.filter(l=>{const x=s.x+l.x,z=s.z+l.z,Y=W.raw(s.x,s.z)+l.y;W.fit(x,z);const f=W.ground(x,z,Y+1),r=W.raw(x,z);return Y<r-.7||Y-f>1.2});
+ const fb=F.filter(l=>{const x=s.x+l.x,z=s.z+l.z,Y=W.raw(s.x,s.z)+l.y;W.fit(x,z);return Math.abs(Y-W.ground(x,z,Y+1))>1.5||Y<W.raw(x,z)-1.2});if(!bad().length&&!fb.length)continue;
+ const res=[];for(const t of[g.LOW,g.HIGH]){W.tideTo=W.tide=t;g.S.tide=t===g.HIGH?1:0;W.rift=W.mk=t===g.HIGH?1:0;g.renew();await g.at(s.x+12,s.z+3);for(let i=0;i<72;i++){P.hp=100;g.step(1/24);if(i%12===0)await g.wait();}res.push(bad().map(l=>l.id));if(t===g.LOW)for(const f of g.foes.filter(f=>f.site===s&&!f.dead)){const y=W.ground(f.pos.x,f.pos.z,f.pos.y+1.5),r=W.raw(f.pos.x,f.pos.z);if(f.pos.y<r-1||f.pos.y>y+2){m++;console.log('敵',s.id,f.kind,'居る',f.pos.y.toFixed(1),'床',y.toFixed(1),'地',r.toFixed(1));}}}
+ for(const l of L)if(res[0].includes(l.id)&&res[1].includes(l.id)){n++;const x=s.x+l.x,z=s.z+l.z,Y=W.raw(s.x,s.z)+l.y;console.log('品',l.id,l.name,'品',Y.toFixed(1),'地',W.raw(x,z).toFixed(1),'差',(Y-W.raw(x,z)).toFixed(1),l.v??'');}}
+console.log('品',n,'敵',m);process.exit(0)
