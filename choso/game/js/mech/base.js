@@ -49,7 +49,7 @@ export function along(p, u, o) { const n = p.length - 1; let L = 0; for (let i =
 export function fly(dt) {
   for (let i = flying.length - 1; i >= 0; i--) {
     const q = flying[i], b = q.b, p = b.pos; q.t += dt; if (b.dead && q.path) q.path = null;
-    if (q.path) { const u = q.t / q.sec; along(q.path, sm(u), pt); if (dt > 1e-5) { q.px = clamp((pt.x - p.x) / dt, -14, 14); q.pz = clamp((pt.z - p.z) / dt, -14, 14); } p.x = pt.x; p.z = pt.z; p.y = pt.y; b.yv = 0; if (u >= 1) { q.path = null; q.vy = 0; q.vx = q.px * .3; q.vz = q.pz * .3; } continue; }
+    if (q.path) { const u = q.t / q.sec; along(q.path, sm(u), pt); if (dt > 1e-5) { q.px = clamp((pt.x - p.x) / dt, -14, 14); q.pz = clamp((pt.z - p.z) / dt, -14, 14); } p.x = pt.x; p.z = pt.z; p.y = pt.y; b.yv = 0; if (b.fy !== undefined) b.fy = pt.y; /* 綱で運ばれて下りた高さは、落ちた高さに数えない */ if (u >= 1) { q.path = null; q.vy = 0; q.vx = q.px * .3; q.vz = q.pz * .3; } continue; }
     q.vy = Math.max(-26, q.vy - q.g * dt); p.y += q.vy * dt; q.top = Math.max(q.top, p.y); if (q.vx || q.vz) { W.move(p, q.vx * dt, q.vz * dt, b.r); const k = Math.exp(-.5 * dt); q.vx *= k; q.vz *= k; }
     const g = W.ground(p.x, p.z, p.y - .45), wet = W.waterLevel(p.x, p.z); if (q.vy > 0 && p.y > g + .02) continue;
     if (p.y <= g + .02) { p.y = g; const h = q.top - g; land(i, b); if (wet - g > .3) C.splash(p, 18, 1.4); else C.dust(p, h > 3 ? 14 : 6, h > 3 ? 1.1 : .7); snd('step/land', p, { dB: h > 3 ? 4 : -2, pri: 6, ref: 5 }); const dm = q.fall || (b !== C.P && h > 4.5 ? (h - 4.5) * 9 : 0); if (dm && !b.dead) wound(b, dm, 50, p); q.end?.(b, h); }
