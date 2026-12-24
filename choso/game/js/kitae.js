@@ -26,6 +26,15 @@ export function hirou(S, t, n) { const L = ishi(S), k = min(n, max(0, FUKURO[t] 
 export const utero = (S, id) => { const n = S.forge[id] ?? 0; return n < MAXF && ishi(S)[danOf(n)] >= hiyo(n); };
 export function utsu(S, id) { if (!utero(S, id)) return false; const n = S.forge[id] ?? 0; S.ishi[danOf(n)] -= hiyo(n); S.forge[id] = n + 1; return true; }
 
+// ---------- 刃の段 ----------
+export const YAIBA = .07;                                  // 刃を一段継ぐごとの威力（docs/38 決め2。前は .11）
+
+// ---------- 敵の手の武器 ----------
+// 三つの種は、遊び手が持てなかった武器を手にしている。倒すたびに落とす見込みが上がるので、狙えば必ず出る。[武器, 始めの見込み, 一体ごとに足す分]
+export const TE = { axe: ['hokiori', .03, .01], spear: ['shiozao', .03, .01], elite: ['fujitsubo', .10, .10] };
+/** その種を n 体倒した後の、次の一体が落とす見込み */
+export const teMikomi = (k, n) => Object.hasOwn(TE, k) ? min(1, TE[k][1] + TE[k][2] * num(n)) : 0;
+
 // ---------- 効く相手 ----------
 export const ATE = { hito: '人', kemono: '獣と鳥', kyo: '大きな者', tetsu: '鉄と鎧', shio: '塩と氷の体', kara: '殻のある者', ki: '木と草の体', hai: '灰と火の体', doro: '泥と墨の体' };
 export const KIKU = 1.35, KUZU = 1.25;                      // 効く相手への、威力と崩しの倍
