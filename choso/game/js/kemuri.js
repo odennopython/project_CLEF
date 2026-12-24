@@ -48,7 +48,10 @@ ${CELL}float h1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); ret
 ${FOUR}${HI}void main(){ float ty=vK.x, a; vec3 c; float g=1.;
  if(vG.w>0.){ float h=vW.y-(vG.x+vG.y*vW.x+vG.z*vW.z); g=smoothstep(0.,1.,h/vG.w+.12); }
  if(ty<4.5){ vec2 u=q*.5+.5; float f=vF.y, f0=floor(f); float top=ty==3.?31.:63.; vec4 t0=cell(u,vF.x,min(f0,top)), t1=cell(u,vF.x,ty==1.?mod(f0+1.,64.):min(f0+1.,top)), t=mix(t0,t1,f-f0);
-  if(t.r<.004) discard; if(ty==3.) t.r=1.-pow(1.-t.r,2.6); /* 水の冠は、白く泡立つ厚みを持たせる */
+  if(t.r<.004) discard; bool mz=vK.w<-2.5; if(ty==3.&&!mz) t.r=1.-pow(1.-t.r,2.6); /* 波の頂の冠は、白く泡立つ厚みを持たせる */
+  if(mz){ // 水の飛沫：薄い膜は暗く透け、光を受けた筋と粒だけが明るい。日なたでも白く飛ばさない
+   float f1=four(t,vL.xyz), f2=four(t,vM.xyz), kn=ty==3.?1.:0., h=smoothstep(mix(.40,.30,kn),mix(.92,.76,kn),f1*.6+t.a*.4)*smoothstep(0.,.25,t.r); vec3 ti=vec3(.55,.80,.85), lo=(vU*.16+vS*.018*(1.-t.r)+vA*.05)*ti, hi=vU*mix(.16+.46*t.a,.34+.62*t.a,kn)+(vS*f1+vA*f2)*.062;
+   a=mix((1.-exp(-2.2*t.r))*mix(.36,.58,kn),mix(.70,.90,kn),h)*min(1.,vC.a*1.1)*g; gl_FragColor=vec4((min(mix(lo,hi,h),vec3(.44,.45,.47))*vT+vFa)*a,a); return; }
   if(ty==1.){ float h=t.g*t.r; c=hiC(h)*vC.rgb; a=t.r*.42; gl_FragColor=vec4(c*vC.a*vT,a*vC.a*g); return; }
   float ky=1.; if(vK.w<0.&&vK.w>-1.5){ vec2 g=u*vec2(118.,118.)+vK.y*97.; float n1=h1(floor(g)), n2=h1(floor(g*.47)+31.); t.r*=smoothstep(1.02-t.r*.95,1.12-t.r*.70,n1*.62+n2*.50); ky=.62+.75*n1; t.gba=mix(t.gba,vec3(.62),.45); }
   a=clamp(t.r*1.2*vC.a,0.,1.); float f1=four(t,vL.xyz), f2=four(t,vM.xyz); vec3 S=vS*f1*mix(ty==3.?.25:.50,1.10,f1)*(ty==3.?.21:.42)+vA*f2*.42+mix(vD,vU,.12+.88*t.a)*(.26+.74*max(t.a,max(t.g,t.b)));
@@ -65,7 +68,7 @@ export class Particles {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; R.scene.add(this.mesh);
   }
   /** 動く絵を読む。届くまでは粒と火の粉だけを描く */
-  load() { return this.ld ??= fxSheets(['kemuri', 'honoo', 'tsuchi', 'shibuki']).then(t => { blank.dispose(); SHEET.value = t; SHEETOK.value = 1; this.ok = 1; }, e => { console.warn('煙の絵を読めない', e.message ?? e); this.ld = null; this.rt = this.t + 8; }); }
+  load() { return this.ld ??= fxSheets(['kemuri', 'honoo', 'tsuchi', 'shibuki']).then(t => { blank.dispose(); SHEET.value = t; SHEETOK.value = 1; this.ok = 1; this.hm ??= this.hamonM(); /* 初めて水に入る一歩で組み立てが止めないよう、ここで一度だけ描く */ }, e => { console.warn('煙の絵を読めない', e.message ?? e); this.ld = null; this.rt = this.t + 8; }); }
   ground(x, y, z) { const W = this.W, g = W.ground?.(x, z, y + .3); return g > y - 2.5 ? g : -1e4; }
   /** 粉の色：立っている所の土から */
   iro(p) { const W = this.W, c = TSUCHI_C[W.region?.(p.x, p.z) ?? 6] ?? TSUCHI_C[6], A = W.ecoA?.[1]; if (!A) return c; const i = cl(Math.round((p.x + 2560) / 4), 0, 1280), j = cl(Math.round((p.z + 2560) / 4), 0, 1280), k = cl(A[j * 1281 + i] / 255 * 1.2 - .25, 0, .45); return [0, 1, 2].map(n => c[n] + (SHIO_C[n] - c[n]) * k); }
@@ -96,9 +99,9 @@ export class Particles {
   /** 足が蹴った砂。向き a（世界の角）へ、低く扇に飛び、重く落ちる。k 強さ .3〜1.5。漂う霞は少しだけ */
   keri(p, a, k = 1) {
     const w0 = this.wet?.(p) ?? -9; if (w0 > .45) return; const wet = w0 > .02, P = this.plane(p), y = wet ? p.y + w0 : P.y0 > -9e3 && Math.abs(P.y0 - p.y) < .7 ? P.y0 : p.y, c0 = wet ? [.60, .64, .66] : this.iro(p), raw = this.W.raw?.(p.x, p.z), yuka = !wet && Number.isFinite(raw) && y - raw > .22; if (yuka) k *= .55; const c = wet ? c0 : c0.map(v => v * .80), q = Math.sqrt(k), o = { ...P, y0: y - .02 };
-    for (let i = 0; i < (k > .7 ? 3 : 2); i++) { const b = a + (i ? (i === 1 ? .55 : -.5) * rnd(.7, 1.2) : rnd(-.12, .12)), v = rnd(1.5, 2.1) * q * (i ? .75 : 1); this.put(SPRAY, { x: p.x, y: y + .03, z: p.z }, { x: Math.sin(b) * v, y: rnd(.55, .8) * q, z: Math.cos(b) * v }, .40 * q * (i ? .72 : 1) * rnd(.9, 1.1), c, wet ? .8 : .96, rnd(.42, .54), { ...o, g: -4.2, d: 2.4, gw: .42 * q, fr: .66, in: .01, em: wet ? 0 : -1 }); }
+    for (let i = 0; i < (k > .7 ? 3 : 2); i++) { const b = a + (i ? (i === 1 ? .55 : -.5) * rnd(.7, 1.2) : rnd(-.12, .12)), v = rnd(1.5, 2.1) * q * (i ? .75 : 1); this.put(SPRAY, { x: p.x, y: y + .03, z: p.z }, { x: Math.sin(b) * v, y: rnd(.55, .8) * q, z: Math.cos(b) * v }, .40 * q * (i ? .72 : 1) * rnd(.9, 1.1), c, wet ? .8 : .96, rnd(.42, .54), { ...o, g: -4.2, d: 2.4, gw: .42 * q, fr: .66, in: .01, em: wet ? -3 : -1 }); }
     for (let i = 0, n = Math.round(16 * k); i < n; i++) { const b = a + (rnd(-.5, .5) + rnd(-.5, .5)) * .95, v = rnd(1.1, 3.6) * q; this.put(GRAIN, { x: p.x + rnd(-.06, .06), y: y + .03, z: p.z + rnd(-.06, .06) }, { x: Math.sin(b) * v, y: rnd(.7, 2.3) * q, z: Math.cos(b) * v }, rnd(.004, .013) * q, wet ? [.62, .68, .70] : i % 4 ? c : c.map(v => v * .55), 1, rnd(.45, .8), { g: -9.8, d: .5, bo: wet ? 0 : 1, y0: y, st: .024, em: wet ? 1 : 0 }); }
-    if (!wet) this.put(TSUCHI, { x: p.x + Math.sin(a) * .12, y, z: p.z + Math.cos(a) * .12 }, { x: Math.sin(a) * 1.0 * q, y: 0, z: Math.cos(a) * 1.0 * q }, .30 * q, c, .62, rnd(.7, .95), { ...o, d: 2.6, gw: .42 * q, wi: .15, fr: .6, in: .04 });
+    if (wet) this.hamon(p, y, Math.min(1.2, q)); else this.put(TSUCHI, { x: p.x + Math.sin(a) * .12, y, z: p.z + Math.cos(a) * .12 }, { x: Math.sin(a) * 1.0 * q, y: 0, z: Math.cos(a) * 1.0 * q }, .30 * q, c, .62, rnd(.7, .95), { ...o, d: 2.6, gw: .42 * q, wi: .15, fr: .6, in: .04 });
   }
   /** 体勢が崩れた：両足が交互に地をこすり、砂がよろける向き a へ走る（材は keri が地面から決める） */
   yoro(f, a) {
@@ -110,10 +113,23 @@ export class Particles {
   }
   /** 水しぶき。冠が立ち、ちぎれて粒になって落ちる */
   splash(p, n = 8, s = 1) {
-    const w0 = this.wet?.(p) ?? 0, y = p.y + (w0 > 0 && w0 < 3 ? w0 : 0), k = Math.pow(n / 14, .45), w = .62 * s * k, c = [.76, .79, .80], P = { y0: y };
-    this.put(CROWN, { x: p.x, y, z: p.z }, { x: 0, y: 0, z: 0 }, Math.max(.10, w), c, .85, cl(.48 + w * .22, .42, 1.1), { ...P, gw: w * .25, fr: 1, in: .02 }).e9 = rnd(0, .10);
-    if (n >= 20) { const a0 = rnd(0, 6.283); for (let i = 0; i < 6; i++) { const a = a0 + i * 1.047 + rnd(-.3, .3), u = w * rnd(.5, .9), q = { x: p.x + Math.cos(a) * w * .42, y, z: p.z + Math.sin(a) * w * .42 }; this.put(CROWN, q, { x: Math.cos(a) * u, y: 0, z: Math.sin(a) * u }, w * rnd(.42, .72), c, .9, rnd(.5, .85), { ...P, d: 1.5, gw: w * .3, fr: .9, in: .02 }).e9 = rnd(.03, .2); if (i % 2) this.put(TSUCHI, q, { x: Math.cos(a) * u * 1.4, y: 0, z: Math.sin(a) * u * 1.4 }, w * rnd(.3, .45), c, .9, rnd(.45, .7), { ...P, d: 1.8, gw: w * .4, fr: .6, in: .02 }).e9 = rnd(.05, .25); } this.put(SMOKE, { x: p.x, y: y + w * .4, z: p.z }, { x: 0, y: .9 * s, z: 0 }, w * .7, c, .34, 1.1, { ...P, gw: w * .8, d: 2, wi: .8, ro: rnd(0, 6) }); }
-    const t = Math.min(16, Math.round(n * .7)); for (let i = 0; i < t; i++) { const a = rnd(0, 6.283), u = rnd(.5, 2.2) * Math.sqrt(s); this.put(GRAIN, { x: p.x, y: y + .03, z: p.z }, { x: Math.cos(a) * u, y: rnd(1.4, 3.6) * Math.sqrt(s), z: Math.sin(a) * u }, rnd(.004, .013) * Math.sqrt(s), [.62, .68, .70], .8, rnd(.4, .8), { g: -9.8, d: .5, st: .026, em: 1, y0: y }); }
+    const w0 = this.wet?.(p) ?? 0, y = p.y + (w0 > 0 && w0 < 3 ? w0 : 0), k = Math.pow(n / 14, .45), w = .62 * s * k, c = [.76, .79, .80], P = { y0: y }; if (w0 > .02) this.hamon(p, y, Math.min(2.6, .6 + w));
+    this.put(CROWN, { x: p.x, y, z: p.z }, { x: 0, y: 0, z: 0 }, Math.max(.10, w), c, .85, cl(.48 + w * .22, .42, 1.1), { ...P, em: -3, gw: w * .25, fr: 1, in: .02 }).e9 = rnd(0, .10);
+    if (n >= 20) { const a0 = rnd(0, 6.283); for (let i = 0; i < 6; i++) { const a = a0 + i * 1.047 + rnd(-.3, .3), u = w * rnd(.5, .9), q = { x: p.x + Math.cos(a) * w * .42, y, z: p.z + Math.sin(a) * w * .42 }; this.put(CROWN, q, { x: Math.cos(a) * u, y: 0, z: Math.sin(a) * u }, w * rnd(.42, .72), c, .9, rnd(.5, .85), { ...P, em: -3, d: 1.5, gw: w * .3, fr: .9, in: .02 }).e9 = rnd(.03, .2); { const b = a + rnd(-.4, .4), v = w * rnd(1.6, 2.6); this.put(SPRAY, { x: q.x, y: y + .04, z: q.z }, { x: Math.sin(b) * v * .7, y: v * rnd(.7, 1.3), z: Math.cos(b) * v * .7 }, w * rnd(.40, .62), c, .9, rnd(.5, .8), { ...P, em: -3, d: 1.2, g: -5, gw: w * .45, fr: .7, in: .01 }).e9 = rnd(.05, .25); } } this.put(SMOKE, { x: p.x, y: y + w * .4, z: p.z }, { x: 0, y: .9 * s, z: 0 }, w * .7, c, .15, .9, { ...P, gw: w * .8, d: 2, wi: .8, ro: rnd(0, 6) }); }
+    const t = Math.min(40, Math.round(n * .7)); for (let i = 0; i < t; i++) { const a = rnd(0, 6.283), u = rnd(.5, 2.2) * Math.sqrt(s); this.put(GRAIN, { x: p.x, y: y + .03, z: p.z }, { x: Math.cos(a) * u, y: rnd(1.4, 3.6) * Math.sqrt(s), z: Math.sin(a) * u }, rnd(.004, .013) * Math.sqrt(s), [.62, .68, .70], .8, rnd(.4, .8), { g: -9.8, d: .5, st: .026, em: 1, y0: y }); }
+  }
+  /** 水面に広がる輪。盛り上がりの前と後ろで空の映りが変わるだけで、色は塗らない。s 大きさ */
+  hamon(p, y, s = 1) { const H = this.hm ??= this.hamonM(); const q = H.L[H.i = (H.i + 1) % H.L.length]; q.x = p.x; q.y = y; q.z = p.z; q.s = s; q.t = 0; q.T = .75 + s * .35; H.on = 1; }
+  hamonM() {
+    const n = 24, g = new THREE.InstancedBufferGeometry(), A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), B = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aH', A); g.setAttribute('aK', B); g.instanceCount = 0;
+    const m = new THREE.ShaderMaterial({ name: 'hamon', defines: { STANDARD: 1, USE_FOG: 1 }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...G, fogDensity: { value: this.W.scene?.fog?.density ?? .0011 }, fogColor: { value: new THREE.Color() } }, vertexShader: `attribute vec4 aH; attribute vec2 aK; varying vec2 q; varying vec3 w; flat varying vec3 k; flat varying vec3 e;
+${LIT()}
+      void main(){ q=position.xz*1.15; w=aH.xyz+vec3(q.x,0.,q.y)*aH.w; k=vec3(aK,aH.w); e=giLight(aH.xyz,vec3(0.,1.,0.),vec3(0.,1.,0.))*.318; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: `varying vec2 q; varying vec3 w; flat varying vec3 k; flat varying vec3 e;
+${LIT()}
+      void main(){ vFogW=w; float r=length(q), a=atan(q.y,q.x), d=(r-1.+(vn(vec2(a*2.+k.y*40.,k.y*9.))-.5)*.10)*k.z; float wl=.055+.085*k.z, en=exp(-d*d/(wl*wl*3.2))*smoothstep(1.15,1.02,r)*smoothstep(.18,.74,vn(vec2(a*1.9+k.y*70.,r*1.5))*.7+vn(vec2(a*6.1+k.y*30.,r*5.))*.3), sl=cos(d/wl*4.4)*en*k.x; if(abs(sl)<.012) discard;
+        vec2 u=q/max(r,1e-3); vec3 V=normalize(cameraPosition-w), n=normalize(vec3(-u.x*sl*.62,1.,-u.y*sl*.62)), R=reflect(-V,n); R.y=abs(R.y); float f=.03+.97*pow(1.-clamp(dot(n,V),0.,1.),5.); vec3 c=atmos(R)*clamp(dot(e,vec3(1.2)),.25,1.)*min(1.,f*2.6+.10); float A=min(.42,abs(sl)*.62); gl_FragColor=vec4(applyFog(min(c,vec3(.7)),w)*A,A); }` });
+    const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 9; o.visible = false; this.R.scene.add(o); return { g, A, B, o, i: 0, on: 1, L: [...Array(n)].map((_, i) => ({ x: 0, y: -999, z: 0, s: .01, t: i ? 9 : 0, T: 1 })) };
   }
   /** 燃え続ける火。me は持ち主（毎コマ呼ぶ。呼ばなくなれば消える）。w 半分の幅 m、p は火の根もと。lean は横への倒れ */
   hi(me, p, w, col, al = 1, lean = 0) { let q = me.hiq; if (!q || q.own !== me) { q = me.hiq = this.put(FIRE, p, null, w, col, al, .25, { fps: 27, d: 0 }); q.own = me; } q.l = q.L = .25; q.r = w; q.c = col; q.al = al; q.ro = lean; const c = Math.cos(lean); q.x = p.x; q.y = p.y + w * .62 * c; q.z = p.z; return q; }
@@ -194,6 +210,7 @@ ${LIT()}
   step(dt) {
     const L = this.p, R = this.R, W = this.wind; this.t += dt; if (!this.ok && !this.ld && this.on && this.R.r?.extensions && this.t > (this.rt ?? 0)) this.load();
     for (const s of this.src) s.tick(dt, this);
+    { const H = this.hm; if (H?.on) { let n = 0; for (const q of H.L) { q.t += dt; const u = q.t / q.T; if (u >= 1) continue; const R0 = q.s * (.10 + 1.05 * Math.pow(u, .72)); H.A.setXYZW(n, q.x, q.y + .006, q.z, R0); H.B.setXY(n, Math.pow(1 - u, 1.4) * Math.min(1, u * 9), (q.x * 7.3 + q.z * 3.1) % 1); n++; } H.g.instanceCount = n; H.on = n; H.o.visible = n > 0; H.A.needsUpdate = H.B.needsUpdate = true; } }
     const T = this.t, C = R.cam, cx = C.position.x, cy = C.position.y, cz = C.position.z, E = C.matrixWorldInverse.elements;
     for (let i = L.length - 1; i >= 0; i--) { const q = L[i], e = q.nw ? 0 : dt; q.nw = 0; q.l -= e; if (q.l <= 0) { this.free.push(q); L[i] = L[L.length - 1]; L.pop(); continue; }
       if (!e) continue; q.v += q.g * e; const f = Math.exp(-q.d * e), h = q.wi * (1 - f) * 2; if (q.tu) { const a = q.tu * e, s = q.s * 40; q.u += a * Math.sin(q.y * 3.1 + T * 2.7 + s); q.v += a * .5 * Math.sin(q.x * 2.7 + T * 3.3 + s * 1.7); q.w += a * Math.sin(q.y * 2.6 - T * 2.2 + s * 2.3); } q.u = q.u * f + W.x * h; q.v *= f; q.w = q.w * f + W.z * h; q.x += q.u * e; q.y += q.v * e; q.z += q.w * e; q.r = Math.max(.001, q.r + q.gw * e); q.ro += q.rs * e;
