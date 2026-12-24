@@ -34,7 +34,9 @@ export const LIT = `{ vec3 vd=normalize(vViewPosition); float g1=1.-clamp(dot(no
 // 照りの止め：法線の暴れは、粗さそのものでなく照りの広さ（α²）に足す。粗さに足すと、磨いた鉄まで石に見える
 export const GLO = `#include <lights_physical_fragment>
   { vec3 a=dFdx(normal),b=dFdy(normal); float r=max(roughnessFactor,.08),a2=r*r; material.roughness=min(1.,sqrt(sqrt(a2*a2+min(.5*(dot(a,a)+dot(b,b)),.16)))); }`;
-export async function loadChar(n) {
+const got = {}; // 同じ体を二度読まない
+export const loadChar = n => got[n] ??= readChar(n).catch(e => { delete got[n]; throw e; });
+async function readChar(n) {
   await loadDet(); const [j, b] = await Promise.all([fetch(`assets/chars/${n}.json`).then(r => r.json()), fetch(`assets/chars/${n}.bin`).then(r => r.arrayBuffer())]); const N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const at = (T, k, s, nm) => { const a = new THREE.BufferAttribute(new T(b, o, N * s), s, nm); o += N * s * T.BYTES_PER_ELEMENT; g.setAttribute(k, a); };
   if (j.fmt === 2) { // 詰めた形式：位置と uv は16ビット、法線の4つ目は共用の細かい目の番号
     const q = new Uint16Array(b, 0, N * 4), p = new Float32Array(N * 3); o = N * 8; for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) p[i * 3 + c] = j.lo[c] + q[i * 4 + c] / 65535 * j.sz[c]; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); at(Uint16Array, 'uv', 2, true); at(Int8Array, 'normal', 4, true); g.setAttribute('aDet', g.attributes.normal); 

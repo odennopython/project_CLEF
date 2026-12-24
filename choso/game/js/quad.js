@@ -14,7 +14,8 @@ const tex = (u, c, rep) => new THREE.TextureLoader().loadAsync(`assets/chars/${u
 /** 体（一体ごとの絵）＋馬具・毛束・被毛（全頭で共有） */
 export async function loadQuad(n) {
   if (assets[n]) return; shared ??= Promise.all([tex('tack_color', 1, 1), tex('tack_orm', 0, 1), tex('tack_normal', 0, 1), tex('quad_hair', 1), tex('quad_coat', 0, 2)]);
-  const [j, b, S, c, r, nn] = await Promise.all([fetch(`assets/chars/${n}.json`).then(r => r.json()), fetch(`assets/chars/${n}.bin`).then(r => r.arrayBuffer()), shared, loadTex(`assets/chars/${n}_color.webp`, 'c'), loadTex(`assets/chars/${n}_orm.webp`, 'l'), loadTex(`assets/chars/${n}_normal.webp`, 'n')]); const N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const at = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
+  const pri = n === 'horse' ? 2 : 1; // 馬は題名の後に裏で読む物。猟犬は居る所の手前で要る物
+  const [j, b, S, c, r, nn] = await Promise.all([fetch(`assets/chars/${n}.json`, { pri }).then(r => r.json()), fetch(`assets/chars/${n}.bin`, { pri }).then(r => r.arrayBuffer()), shared, loadTex(`assets/chars/${n}_color.webp`, 'c', { pri }), loadTex(`assets/chars/${n}_orm.webp`, 'l', { pri }), loadTex(`assets/chars/${n}_normal.webp`, 'n', { pri })]); const N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const at = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
   at(Float32Array, 'position', 3); at(Float32Array, 'uv', 2); at(Int8Array, 'normal', 4, true); at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); at(Uint8Array, 'tk', 4, true); g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, o, j.index), 1)); let q = 0; j.groups.forEach((c, i) => { g.addGroup(q, c, i); q += c; });
   assets[n] = { j, g, c, r, nn, tack: S.slice(0, 3), hair: S[3], coat: S[4] };
 }

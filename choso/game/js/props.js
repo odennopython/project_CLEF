@@ -78,13 +78,15 @@ export class Rocks {
     if (!all && this.lt && Math.hypot(p.x - this.lt.x, p.z - this.lt.z) < 3 && !this.late) return 0; this.lt = { x: p.x, z: p.z }; this.late = 0; let left = 0; const d = (u, v) => Math.hypot(Math.max(u * CELL - p.x, 0, p.x - u * CELL - CELL), Math.max(v * CELL - p.z, 0, p.z - v * CELL - CELL));
     for (const [k, e] of this.m) if (d(e.u, e.v) > OFF) { this.W.grid.drop(e.keys, e); this.n -= e.n; this.m.delete(k); }
     const Q = []; for (let v = Math.floor((p.z - NEAR) / CELL); v <= Math.floor((p.z + NEAR) / CELL); v++) for (let u = Math.floor((p.x - NEAR) / CELL); u <= Math.floor((p.x + NEAR) / CELL); u++) { const k = v * 4096 + u; if (this.by.has(k) && !this.m.has(k) && d(u, v) < NEAR) Q.push([d(u, v), k, u, v]); } Q.sort((a, b) => a[0] - b[0]);
-    for (const [, k, u, v] of Q) { left++; if (this.busy >= (all ? 8 : 2)) { this.late = 1; continue; } this.build(k, u, v); } return left + this.busy + this.got.length;
+    for (const [, k, u, v] of Q) { left++; if (this.busy >= (all ? 8 : 2)) { this.late = 1; continue; } if (this.build(k, u, v) === 0) left--; /* 部品がまだ無い岩は、届いた後に作る。ここで残りに数えると、幕が 6 秒の打ち切りまで待つ */ } return left + this.busy + this.got.length;
   }
   build(k, u, v) {
-    const W = this.W, G = W.tiles, L = this.by.get(k), n = L.length / 3, mats = new Float32Array(n * 16), parts = [], X = u * CELL, Z = v * CELL; for (let q = 0; q < n; q++) { const i = L[q * 3]; parts.push(G.kinds[G.kd[i]]); if (!W.env[parts[q]]) { this.late = 1; return; } mats.set(G.mat.subarray(i * 16, i * 16 + 16), q * 16); mats[q * 16 + 12] += L[q * 3 + 1] - X; mats[q * 16 + 14] += L[q * 3 + 2] - Z; }
+    const W = this.W, G = W.tiles, L = this.by.get(k), n = L.length / 3, mats = new Float32Array(n * 16), parts = [], X = u * CELL, Z = v * CELL; for (let q = 0; q < n; q++) { const i = L[q * 3]; parts.push(G.kinds[G.kd[i]]); if (!W.env[parts[q]]) { this.late = 1; return 0; } mats.set(G.mat.subarray(i * 16, i * 16 + 16), q * 16); mats[q * 16 + 12] += L[q * 3 + 1] - X; mats[q * 16 + 14] += L[q * 3 + 2] - Z; }
     const h = new Float32Array(RN * RN); for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) h[j * RN + i] = W.raw(X + (i + .5) * STEP, Z + (j + .5) * STEP); const e = { u, v, keys: [], n: 0 }; this.m.set(k, e); this.busy++;
     geoJob({ parts, mats, n: RN, h }, [mats.buffer, h.buffer]).then(r => { this.busy--; if (this.m.get(k) !== e) return; if (r.err) { this.m.delete(k); this.late = 1; return; } this.got.push([e, X, Z, r.b, 0]); });
   }
+  // その場所の r m 以内の岩の当たりに要る部品（種類の番号）。幕を上げる前に、必ずそろえる
+  need(x, z, r) { const S = new Set(), G = this.W.tiles; for (let v = Math.floor((z - r) / CELL); v <= Math.floor((z + r) / CELL); v++) for (let u = Math.floor((x - r) / CELL); u <= Math.floor((x + r) / CELL); u++) { const L = this.by.get(v * 4096 + u); if (L) for (let q = 0; q < L.length; q += 3) S.add(G.kd[L[q]]); } return S; }
   // 届いた箱を格子へ。1コマに 160 個まで（一度に入れると、数ミリ秒の跳ねになる）
   put(most) {
     const W = this.W; while (this.got.length && most > 0) { const q = this.got[0], [e, X, Z, b] = q; if (this.m.get(e.v * 4096 + e.u) !== e) { this.got.shift(); continue; } let i = q[4]; for (; i < b.length && most > 0; i += 6, most--) { const x = X + b[i], z = Z + b[i + 1], w = b[i + 2], l = b[i + 3], R = Math.hypot(w, l), g = { x, z, w, l, c: 1, s: 0, own: e }; W.grid.add('c', { ...g, top: b[i + 5] - .05, bot: b[i + 4], R2: (R + 2) ** 2, rock: 1 }, R, e.keys); W.grid.add('p', { ...g, y0: b[i + 5], y1: b[i + 5] }, R, e.keys); e.n++; this.n++; } q[4] = i; if (i >= b.length) this.got.shift(); }

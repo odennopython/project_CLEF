@@ -3,9 +3,14 @@
 import { THREE, compOK } from './engine.js';
 export const TILE = 256, HALF = 2560, NT = 20, CELL = 8;
 export async function loadWorld(base = 'assets/world/') {
-  const w = new Worker(new URL('./stream-worker.js', import.meta.url)); const abs = new URL(base, location.href).href;
-  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { let far, eco; const fp = new Promise(r => far = r), ep = new Promise(r => eco = r); w.onmessage = ({ data: e }) => { if ('eco' in e) eco(e.eco ? e : null); else if ('hlod' in e) { w.terminate(); far(e.hlod); } else if (e.err) { w.terminate(); far(null); eco(null); ng(Error(e.err)); } else ok(Object.assign(e, { eco: ep, far: () => { w.postMessage({ go: 1 }); return fp; } })); }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs, comp: compOK() }); })]);
-  return Object.assign(d, { idx });
+  let w = new Worker(new URL('./stream-worker.js', import.meta.url)), me = null, left = null; const abs = new URL(base, location.href).href;
+  const [idx, d] = await Promise.all([fetch(base + 'index.json').then(r => { if (!r.ok) throw Error('世界の索引'); return r.json(); }), new Promise((ok, ng) => { let far, farF, eco, gi, d1 = null; const later = { eco: new Promise(r => eco = r), gi: new Promise(r => gi = r) }, link = () => ({ ...later, // 約束は、ここでは名を付けて持たない。持つと、届いた大きな配列（遠景 30MB・焼いた光 16MB）が、下の口が生きている間ずっと残る
+      /* 遠景：16区画ずつ f へ渡し、f が済んだら次を頼む */ far: f => { farF = f; return new Promise(r => { far = r; w.postMessage({ go: 1 }); }); },
+      at: (x, z) => { me = [x, z]; w?.postMessage({ at: me }); },
+      /* 焼いた光の残り（遠い区画）を届け始める。10区画ごとに裏方を作り直す */ rest: async () => { while (left?.length) { const v = new Worker(new URL('./stream-worker.js', import.meta.url)); w?.terminate(); w = v; await new Promise(r => { v.onmessage = ({ data: e }) => { if (e.gp) d1.part?.(e); else if ('end' in e) { left = e.left; r(); } }; v.onerror = () => { left = null; r(); }; v.postMessage({ at: me }); v.postMessage({ rest: left, base: abs }); }); v.terminate(); if (w === v) w = null; } } });
+    w.onmessage = ({ data: e }) => { if ('eco' in e) { eco?.(e.eco ? e : null); eco = null; } else if ('gi' in e) { if (e.err2) console.warn('焼いた光が読めない', e.err2); left = e.left ?? null; gi?.(e.gi); gi = null; /* 決める口も約束を握っているので、手放す */ } else if (e.gp) d1?.part?.(e); else if ('hg' in e) { if (!e.hg) { farF = null; far?.(); } else Promise.resolve(farF?.(e.hg)).catch(x => console.warn('遠景の区画', x.message)).then(() => w?.postMessage({ next: 1 })); } else if ('end' in e) { w.terminate(); w = null; } else if (e.err) { w.terminate(); far?.(); eco?.(null); gi?.(null); ng(Error(e.err)); } else { ok(d1 = Object.assign(e, link())); later.eco = later.gi = null; } }; w.onerror = e => ng(Error('世界の展開 ' + (e.message ?? ''))); w.postMessage({ base: abs, comp: compOK() }); })]);
+  // 始まる所：前にいた所、無ければ始まりの拠点。焼いた光は、その周りから届く
+  let p = null; try { p = JSON.parse(localStorage.getItem('choso.v2'))?.at; } catch { } const s = idx.sites?.find(q => q.start); d.at(...(p?.length > 2 ? [p[0], p[2]] : s ? [s.x + s.start.x, s.z + s.start.z] : idx.origin)); return Object.assign(d, { idx });
 }
 // 当たりと歩ける面を 8m の格子に入れる。区画ごとにまとめて消せる
 export class Grid {
