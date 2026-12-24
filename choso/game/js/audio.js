@@ -336,9 +336,9 @@ export class Audio {
   quiet(t = 5) { this._naku(t); }
   sting(id) { const m = this.music_?.tracks?.[id]; if (!m || !this.ok) return false; const w = this.cur?.s.x ? .6 : 0; this.quiet(1.2); const s = new Stream(this, { ...m.layers.a, sec: m.sec, pre: m.pre, loop: false }, this.out); s.start(this.c.currentTime + .1 + w, 0, w); s.fade(1, .01); (this.st ??= []).push(s); this.lull = this.c.currentTime + m.sec + 6; /* 余韻の間、探索の曲は始めない。戦いは割り込める */ setTimeout(() => { s.stop(1); this.st = this.st.filter(q => q !== s); }, m.sec * 1000 + 500); return true; }
   music(on, ph = 1) { this.fight = on ? ph : 0; if (!this.ok || !this.music_) return this.S.music(on, ph); this.S.music(false); if (!this.live) { const m = this.bossTrack(ph); if (on && m) { this.track(m, { x: 1.5 }); } else if (!on) this.quiet(3); } }
-// 主の曲：本人の曲 → 無ければ土地の主の前半。後半の曲は、本人の物がある時だけ（別人の後半は鳴らさない）。DAMARU の主は、無音で戦う
+// 主の曲：本人の曲 → 無ければ、その土地の代わりの主の曲（nushi_<土地>）→ それも無ければ土地の主の前半。後半の曲は、本人の物がある時だけ（別人の後半は鳴らさない）。DAMARU の主は、無音で戦う
   bossTrack(ph) {
-    const T = this.music_?.tracks ?? {}, k = this.bossK ?? 'boss_oldrek'; if (DAMARU[k]) return null; const R = { shima: 'boss_oldrek', shio: 'boss_salt', ashi: 'boss_ashi_yaso', oto: 'boss_oto_mizukagami', kuro: 'boss_kuro_kagura', sake: 'boss_sake_uro', shimo: 'boss_shimo_shigure' }[this.region], w = [k, R, 'boss_oldrek'].find(n => T[n + '_p1']); if (!w) return null; return ph > 1 && w === k && T[k + '_p2'] ? k + '_p2' : w + '_p1';
+    const T = this.music_?.tracks ?? {}, k = this.bossK ?? 'boss_oldrek'; if (DAMARU[k]) return null; const R = { shima: 'boss_oldrek', shio: 'boss_salt', ashi: 'boss_ashi_yaso', oto: 'boss_oto_mizukagami', kuro: 'boss_kuro_kagura', sake: 'boss_sake_uro', shimo: 'boss_shimo_shigure' }[this.region], w = [k, 'nushi_' + this.region, R, 'boss_oldrek'].find(n => T[n + '_p1']); if (!w) return null; return ph > 1 && w === k && T[k + '_p2'] ? k + '_p2' : w + '_p1';
   }
   // 名のある住人（漁師の父・井戸の母）：霧の門も名の札も無い。気づかれている間、その人の曲。葬れば余韻、力で倒したら無音（内側の弱い三度と、独りで鳴る滑車が聞こえるように）
   _hito(x, now) {
@@ -349,7 +349,7 @@ export class Audio {
   }
   _music(x, dt) {
     if (!this.music_) return; const now = this.c.currentTime, T = this.music_.tracks; if (x.P.dead) return; if (this.shinu) { this.shinu = 0; for (const s of this.st ?? []) s.stop(3); this.lull = now + 8; } /* 起き上がったら、死の余韻を引く */ if (this.fin && now >= this.fin.at) { const e = this.fin; this.fin = null; this.sting(e.id); } if (now < (this.hold ?? 0)) return;
-    if (this.fight) { const n = this.bossTrack(this.fight), b = x.boss; if (n) this._hitori(n, b && b.max ? b.hp / b.max : 1, this.fight); return; } if (this._hito(x, now) || now < (this.lull ?? 0)) return; if (this.cur && /_p\d$/.test(this.cur.id)) { this.quiet(3); this.mt = now + rnd(14, 30); return; }
+    if (this.fight) { const n = this.bossTrack(this.fight), b = x.boss ?? x.foes?.find(f => f.chief && !f.dead && f.bid === this.bossK); if (n) this._hitori(n, b && b.max ? b.hp / b.max : 1, this.fight); return; } if (this._hito(x, now) || now < (this.lull ?? 0)) return; if (this.cur && /_p\d$/.test(this.cur.id)) { this.quiet(3); this.mt = now + rnd(14, 30); this.mt0 = Math.max(this.mt0 ?? 0, now + 40); /* 戦いの後の静けさ */ return; }
     // 探索は環境音が主。曲が鳴るのは、地方に初めて入った時（40秒で引く）・休む間・主・view('名') で呼ばれた眺めだけ（docs/19 §13）
     if (x.mode === 'rest') { if (T.rest && this.cur?.id !== 'rest') this.track('rest', { in: 2, x: 3 }); return; } if (this.cur?.id === 'rest') { this.quiet(4); return; }
     const id = [this.inside && `${this.region}_deep`, x.W.tideTo > 1 && `${this.region}_high`, `${this.region}_field`].find(n => n && T[n]); if (!id) return; if (this.cur) { if (now > this.mt) this.quiet(10); return; } if (now - (this.heard[id] ?? -1e9) > this.policy.again && now > (this.mt0 ??= now + 7)) { this.heard[id] = now; this.track(id, { in: 2.5 }); this.mt = now + this.policy.first; this.mt0 = now + 180; }

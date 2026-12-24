@@ -4,8 +4,10 @@ from orch import W, SR
 from pack import enc, FR
 KB = {k: (96, 2) for k in ['boss_oldrek_p2'] + [f'{w}_{p}' for w in ('boss_salt', 'boss_ashi_yaso', 'boss_oto_mizukagami', 'boss_kuro_kagura', 'boss_sake_uro', 'boss_shimo_shigure', 'mura_chichi', 'mura_haha') for p in ('p1', 'p2')]} | {k: (80, 2) for k in ('boss_oto_mizukagami_x', 'boss_sake_uro_x', 'boss_shimo_shigure_x')}  # 左右の動きが芯の三つの層は両耳分。 余韻は80kbps。三割の層は片耳分（48kbps）で足りる
 B88, B83, B216 = 60 / 88, .72, 60 / 216
+TOCHI = {'nushi_' + k: b * 60 / t for k, (t, b) in dict(shima=(96, 3), shio=(118, 4), ashi=(112, 5), oto=(88, 4), kuro=(252, 8), sake=(108, 6), shimo=(144, 4)).items()}  # 代わりの主の曲（nushi_tochi.py の TC と同じ値）
+KB |= {k + '_p1': (96, 2) for k in TOCHI}
 SIX = {'boss_salt': 3 * 60 / 132, 'boss_ashi_yaso': 5 * 60 / 104, 'boss_oto_mizukagami': 4 * 60 / 108, 'boss_kuro_kagura': 7 * 60 / 240, 'boss_sake_uro': 4 * 60 / 112, 'boss_shimo_shigure': 4 * 60 / 152}
-BAR = {'boss_oldrek': 4 * B88, 'mura_chichi': 3 * B83, 'mura_haha': 13 * B216, **SIX}
+BAR = {'boss_oldrek': 4 * B88, 'mura_chichi': 3 * B83, 'mura_haha': 13 * B216, **SIX, **TOCHI}
 META = {f'{w}_{k}': dict(bar=b) for w, b in BAR.items() for k in ('p1', 'p2', 'x')}; META['boss_oldrek_p2'].update(cyc=32 * B88, to=[0, 0, 0, 1, 0, 0])
 META['mura_chichi_p2'].update(yoyu=[16, 20, 15])  # 父の後半の七つ目（18〜20小節目）は曲が引く。その手前か中で殻が割れたら、六つ目の頭から入り、一まとまり歌ってから引く
 HAZUSU = [('shio_field', 'b')]  # 鳴らさない層は台帳から外す（譜面は tracks.py に残る）
