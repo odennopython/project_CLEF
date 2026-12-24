@@ -1,0 +1,5 @@
+// 塞がる鐘だけ、向きを16とおり変えた時のカメラの所を書き出す
+import fs from 'node:fs';import { boot } from './honpen_sekai.mjs';console.error=console.warn=()=>{};const g=await boot(),{W,P}=g,O=[];const ids=process.argv[3].split(',');W.tideTo=W.tide=g.LOW;
+for(const b of W.bells){if(!ids.includes(b.id))continue;W.fit(b.x,b.z);for(const c of [...(W.grid.at(b.x,b.z)?.c??[])])if(Math.hypot(c.x-b.x,c.z-b.z)<1.6)c.off=true;const a0=b.a;
+ for(let k=0;k<16;k++){const a=a0+k*Math.PI/8,x=b.x+Math.sin(a)*1.7,z=b.z+Math.cos(a)*1.7;await g.at(x,z,W.ground(x,z,b.y+1));P.face=a+Math.PI;const c=g.cam;c.f=null;c.yaw=a+Math.PI;for(let i=0;i<30;i++){g.IN.mx=g.IN.my=0;for(const f of g.foes)f.aggro=0;g.step(1/30);}const q=g.R.cam.position;O.push({id:b.id,name:b.name,x:b.x,y:b.y,z:b.z,a,k,site:b.site,tide:0,zure:+Math.hypot(P.pos.x-x,P.pos.z-z).toFixed(2),R:[[q.x,q.y,q.z,P.pos.x,P.pos.y,P.pos.z,c.yaw,c.pitch].map(v=>+v.toFixed(3))]});}await g.wait();}
+fs.writeFileSync(process.argv[2],JSON.stringify(O));console.log(O.length);process.exit(0)

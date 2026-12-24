@@ -1,0 +1,5 @@
+// 鐘140：渡った直後の、主人公とカメラの所を書き出す（respawn と同じ置き方で、本編のカメラを1.5秒動かす）
+import fs from 'node:fs';import { boot } from './honpen_sekai.mjs';console.error=console.warn=()=>{};const g=await boot(),{W,P}=g,O=[];const only=process.argv.slice(3);
+for(const b of W.bells){if(only.length&&!only.includes(b.id))continue;for(const tide of[0,1]){W.tideTo=W.tide=tide?g.HIGH:g.LOW;W.rift=W.mk=tide;g.S.tide=tide;const x=b.x+Math.sin(b.a)*1.7,z=b.z+Math.cos(b.a)*1.7;W.fit(x,z);await g.at(x,z,W.ground(x,z,b.y+1));P.face=b.a+Math.PI;const c=g.cam;c.f=null;c.yaw=b.a+Math.PI;g.renew();const R=[];for(let i=0;i<45;i++){g.IN.mx=g.IN.my=0;for(const f of g.foes)f.aggro=0;g.step(1/30);if(i===2||i===44){const q=g.R.cam.position;R.push([q.x,q.y,q.z,P.pos.x,P.pos.y,P.pos.z,c.yaw,c.pitch].map(v=>+v.toFixed(3)));}}
+ O.push({id:b.id,name:b.name,x:b.x,y:b.y,z:b.z,a:b.a,site:b.site,tide,R});if(tide)await g.wait();}}
+fs.writeFileSync(process.argv[2],JSON.stringify(O));console.log(O.length,JSON.stringify(O.find(o=>o.id==='kuro_bell_kama')));process.exit(0)
