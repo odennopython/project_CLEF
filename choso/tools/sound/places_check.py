@@ -9,6 +9,7 @@ def walk(P, st=5):
     for a, b in zip(P, P[1:]): n = max(1, round(math.dist(a, b) / st)); o += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
     return o + [tuple(P[-1])]
 R = {e['id']: e['p'] for e in J('design/world.json')['roads']}; P_ = {p['id']: p['p'] for p in J('design/regions/shima.json')['paths']}; W = {'島の道': P_['shima_p_main'], '島の西道': P_['shima_p_west'], '潮の道 r0': R['r0'], '白潟の入口 r1': [[-980, 1560], [-760, 1480], [-600, 1444]]}
+assert len(S) >= 20 and O and C, ('音の物が読めていない', len(S), len(O), len(C))
 for s in S:
     for n, _ in s['play']: assert n in C, ('無い素材', s['id'], n)
     d = min(math.dist((s['x'], s['z']), o) for o in O); assert d < 6, ('物が無い所で鳴る', s['id'], round(d, 1))

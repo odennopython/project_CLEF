@@ -29,4 +29,4 @@ for (const who of Object.keys(T).filter(k => /_p1$/.test(k) && T[k.slice(0, -1) 
   for (const [k, want] of [['boss_dareka', 'boss_oldrek_p1'], ['boss_ashi_orusu', undefined]]) { streams = []; timers = []; log.length = 0; const f = foe({ kind: k, boss: 1, aggro: 1, phase: 1 }), A = mk(), x = ctx(f, f), set = () => { A.bossK = k; A.fight = f.phase; }; await run(A, x, 8, set); f.phase = 2; await run(A, x, 12, set); ok(A.cur?.id === want && !log.some(q => /_p2/.test(q.id)), `${k} ${A.cur?.id}`); }
   const A = mk(); A.region = 'shio'; A.bossK = 'boss_shio_dareka'; ok(A.bossTrack(2) === (T.boss_salt_p1 ? 'boss_salt_p1' : 'boss_oldrek_p1'), '土地の主の前半'); }
 ok(hira <= 2, `同時に開いた曲 ${hira}`); console.log(`同時に開いた曲：最大 ${hira}`);
-console.log(`見た点 ${n}  不合格 ${bad}`); process.exit(bad ? 1 : 0);
+console.log(`見た点 ${n}  不合格 ${bad}`); if (n < 1000) console.log('不合格：見た点が少なすぎる'); process.exit(bad || n < 1000 ? 1 : 0);
