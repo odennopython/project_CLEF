@@ -6,6 +6,7 @@
 //  3. 装い：同じ体でも、色・背負い物・塩の付き方で別人に見せる（置いた所と名で決まり、会い直しても同じ）
 import { THREE } from './engine.js';
 import { step, struck } from './mure.js';
+import { NOMI } from './nomi.js';
 const V3 = THREE.Vector3, FARN = 26, FAR = 165; let t0 = -9;
 const HALF = f => f.hp < f.max * .5;
 export function rules(dt, ctx) {
@@ -25,8 +26,8 @@ export const intoView = (f, ctx) => f.off8 > .25 && ctx.cam && ctx.near(f, ctx.P
 // ---- 瓶 ----
 let sipT = -9, lag8 = .2, pt8 = 9;
 function sip(ctx) {
-  const { foes, P, T, near, W } = ctx; if (sipT > T) sipT = -9; if (P.cn !== 'drink') { pt8 = 9; return; } if (P.t < pt8) lag8 = .12 + Math.random() * .34; pt8 = P.t; /* 手の動きを見てから。いつも同じ速さでは反応しない */ if (P.t < lag8 || P.t > .6 || P.dead || T - sipT < .8) return; let b = null, bd = 9; for (const f of foes) { if (f.dead || !f.aggro || f.boss || f.kuse === 2 || f.kind === 'archer' || f.kind === 'monk' /* 臆病な者と、離れて撃つ者は来ない */ || f.under || f.hid || f.passive || f.fleeing || f.br8 || f.hi?.role || f.off8 || REACH(f.c) || f.c?.open || f.open) continue; const d = near(f, P) - (f.r ?? .4) - P.r; if (d < 1.4 || d > 6.3 || d > bd || Math.abs(f.pos.y - P.pos.y) > 1.6) continue; if (W.ray && W.ray(e0.copy(f.pos).setY(f.pos.y + 1.3).clone(), P.pos.clone().setY(P.pos.y + 1.2), .15) < .97) continue; b = f; bd = d; } // 物陰で飲めば来ない
-  if (b) { sipT = T; b.rush8 = T + 1.5; b.cd = 0; }
+  const { foes, P, T, near, W } = ctx; if (sipT > T) sipT = -9; if (P.cn !== 'drink') { pt8 = 9; return; } if (P.t < pt8) lag8 = .12 + Math.random() * .34; pt8 = P.t; /* 手の動きを見てから。いつも同じ速さでは反応しない */ if (P.t < lag8 || P.t > .6 || P.dead || T - sipT < .8) return; let b = null, bd = 9; for (const f of foes) { if (f.dead || !f.aggro || f.boss || f.kuse === 2 || f.kind === 'archer' || f.kind === 'monk' /* 臆病な者と、離れて撃つ者は来ない */ || f.under || f.hid || f.passive || f.fleeing || f.br8 || f.hi?.role || f.off8 || REACH(f.c) || f.c?.open || f.open) continue; const d = near(f, P) - (f.r ?? .4) - P.r; const N = NOMI[f.kind], dy = f.fly ? 6 : 1.6; if (d < (N ? .3 : 1.4) || d > 6.3 || d > bd || Math.abs(f.pos.y - P.pos.y) > dy) continue; if (W.ray && W.ray(e0.copy(f.pos).setY(f.pos.y + 1.3).clone(), P.pos.clone().setY(P.pos.y + 1.2), .15) < .97) continue; b = f; bd = d; } // 物陰で飲めば来ない
+  if (b) { sipT = T; b.rush8 = T + (NOMI[b.kind] ? 2 : 1.5); b.cd = 0; }
 }
 // 64m より先では、体だけを描く（影なし・道具なし。要の幟・旗・灯だけは残す）（背負い物・塩・灯の一つずつが、描く回数を増やすため）
 function thin(q, d) {

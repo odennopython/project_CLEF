@@ -11,7 +11,7 @@
 //  id, with  互いに関わる相手の印。water の with は keep の id、patrol の with は guard の id
 // 音・粉・水は、道具が物に触れた瞬間に出す。槌を打った直後の .32秒は、自分の音で足音が聞こえない（音に合わせれば近づける）
 import { THREE } from './engine.js';
-import { K } from './char.js';
+import { K, pose } from './char.js';
 import { MF, STF } from './moves_foes.js';
 import { install as chichi } from './chichi.js';
 import { install as haha } from './haha.js';
@@ -143,14 +143,18 @@ guard: { tool: '', stand: POSE.spear, place: (f, J) => J.at,
   // ---- 癖（監査 A39）：同じ体でも、置いた場所の番号で「攻め・待ち・臆病」に分かれる。間合い・足・技の選び方・構えが違う。会い直しても同じ ----
   const HASH = d => { let h = 17; for (const c of `${d.site?.id ?? ''}|${Math.round((d.x - (d.site?.x ?? 0)) * 4)}|${Math.round((d.z - (d.site?.z ?? 0)) * 4)}`) h = (h * 33 + c.charCodeAt(0)) >>> 0; return ((h ^ h >>> 13) >>> 0) % 20; }, kuseOf = d => d.kuse ?? (d.kaname ? 1 : (h => h < 8 ? 0 : h < 15 ? 1 : 2)(HASH(d))); // 四割・三割五分・二割五分。要（旗・灯・鐘）は待つ
   const SPC = { long: { lo: .8, hi: 2.0, walk: 2.0, run: 3.8, side: .5, cd: [.8, 1.8] }, any: { lo: .5, hi: 1.5, walk: 2.1, run: 4.0, side: .55, cd: [.6, 1.6] } }, KS = [{ hi: .85, walk: 1.12, run: 1.08, side: .6, cd: .5 }, { lo: 1.1, hi: 1.0, walk: .88, side: 1.6, cd: 1.4 }, { lo: 1.7, hi: 1.5, walk: 1.0, side: 1.1, cd: 1.9, bk: 1.05 }]; // 一つ目は基の倍率。待ちと臆病の lo・hi は足す m
-  const POSE8 = [{ ln: .12, hy: -.05, Rx: -.03, Ry: .30, Rz: -.12, By: .55, Bz: -.55, hp: -.06 }, { ln: -.14, yaw: -.22, Ry: -.10, Rz: -.16, By: -.30, Bz: -.30, Lz: .08 }, { ln: -.20, hy: -.04, Ry: .16, Rz: .16, By: .20, Lx: -.08, Ly: .22, Lz: .16, hp: .04 }]; // 担ぐ／低く後ろへ隠す／前へ突き出して身を引く
+  // 癖の構え：影だけで別の者に見えるように、道具ごとに姿を決める（tools/kage.mjs --kamae で見る）。攻め＝刃を立てて肩の前へ、胸を張る／待ち＝腰を深く落とし、刃を前へ垂らす／臆病＝反って、道具を両手で顔の前へ横にする
+  const FOOT8 = new Set(['lx', 'ly', 'lz', 'lp', 'rx', 'ry', 'rz', 'rp'].map(n => I[n]));
+  const POSE8 = { axe: [{ ln: .10, hy: .0, yaw: -.20, tw: .10, R: [-.40, .06, .16], B: [-.30, .95, .0], L: [.40, -.24, .20], hp: -.12 }, { ln: .50, hy: -.28, yaw: -.50, tw: .0, R: [-.30, -.30, .30], B: [-.55, -.60, .60], L: [.26, -.20, .36], fL: [.17, 0, .24, 0], fR: [-.20, 0, -.26, .2], hp: -.36 }, { ln: -.24, hy: .02, yaw: .10, tw: .05, R: [-.16, .20, .34], B: [.96, .20, .05], L: [.26, .24, .36], fL: [.12, 0, -.06, .1], fR: [-.14, 0, .10, 0], hh: .35, hp: .06 }],
+    pike: [{ ln: .10, hy: .0, yaw: -.30, tw: .0, R: [-.36, .00, .20], B: [-.45, .88, .10], L: [.34, -.24, .24], hp: -.12 }, { ln: .46, hy: -.28, yaw: -.60, tw: -.10, R: [-.30, -.30, .10], B: [.10, .06, 1], L: [.10, -.24, .42], fL: [.16, 0, .26, 0], fR: [-.20, 0, -.28, .2], hp: -.34 }, { ln: -.22, hy: .02, yaw: .10, tw: .0, R: [-.22, .02, .36], B: [.99, .03, .10], L: [.24, .04, .38], fL: [.12, 0, -.06, .1], fR: [-.14, 0, .10, 0], hh: .35, hp: .06 }],
+    short: [{ ln: .44, hy: -.12, yaw: -.10, tw: .05, R: [-.52, -.16, .30], B: [-.60, .10, .80], L: [.54, -.16, .32], hp: -.30 }, { ln: .24, hy: -.22, yaw: -1.05, tw: -.20, R: [-.44, -.40, -.24], B: [-.30, -.50, -.80], L: [.44, .16, .52], fL: [.13, 0, .34, 0], fR: [-.18, 0, -.34, .2], hh: .9, hp: -.05 }, { ln: -.34, hy: -.08, yaw: .25, tw: .10, R: [-.10, -.26, .34], B: [1, .10, .20], L: [.16, -.24, .36], fL: [.12, 0, -.06, .1], fR: [-.14, 0, .10, 0], hh: .35, hp: .10 }] };
   function kuse(f, ctx) {
     const { P, T, near } = ctx, S = f.grip_ === 'long' ? SPC.long : SPC.any, k = KS[f.kuse], q = f.spc8 ??= {}; f.hot8 = T - (f.pzT ?? -9) < 1.3 ? 1 : 0; f.rsh8 = f.rush8 > T; const c = P.c, end = c?.hit && P.t > (c.hit2?.[1] ?? c.hit[1]) + .02, g = near(f, P) - f.r - P.r;
     q.lo = f.kuse ? k.lo : S.lo; q.hi = f.kuse === 1 ? S.hi + .9 : f.kuse === 2 ? S.hi + 1.5 : S.hi * k.hi; q.walk = S.walk * k.walk; q.run = S.run * (k.run ?? 1); q.side = S.side * k.side; q.bk = k.bk ?? .6; q.cd = [S.cd[0] * k.cd, S.cd[1] * k.cd]; if (f.cd <= .3 || f.rush8 > T) { q.lo = S.lo; q.hi = Math.min(q.hi, S.hi); } // 打つ気になったら、間合いへ入る
     if (f.kuse === 1 && end && g < 2.8 && !f.c && T - (f.ct8 ?? -9) > 3) { f.ct8 = T; f.cd = Math.min(f.cd, .06); } // 待ち：遊び手が振り終えた所を打ち返す
     if (f.kuse === 2 && g < 1.3 && P.c?.hit && !end) q.bk = 1.5; // 臆病：振られたら大きく下がる
   }
-  function pose8(f, ctx) { const O = Object.entries(POSE8[f.kuse]).map(([n, x]) => [I[n], x]); return p => { const on = f.aggro && !f.c && !f.dead && !f.hi?.role && !f.inv8 && (f.grip_ === 'axe' || f.grip_ === 'pike' || f.grip_ === 'short') ? 1 : 0; f.kw8 = (f.kw8 ?? 0) + (on - (f.kw8 ?? 0)) * (1 - Math.exp(-(f.hdt ?? .016) * (on ? 3.2 : 14))); if (f.kw8 > .01) { const m = f.kw8 * (f.grip_ === 'pike' ? .55 : 1); for (const [i, x] of O) p[i] += x * m; } }; }
+  function pose8(f, ctx) { const D = {}; const off = g => D[g] ??= (() => { const h = HOLD[g], q = pose(h, POSE8[g][f.kuse]); return Array.from(q, (x, i) => x - h[i]); })(); let g8 = 'axe'; return p => { const g = f.grip_, on = f.aggro && !f.c && !f.dead && !f.hi?.role && !f.inv8 && POSE8[g] ? 1 : 0; if (on) g8 = g; f.kw8 = (f.kw8 ?? 0) + (on - (f.kw8 ?? 0)) * (1 - Math.exp(-(f.hdt ?? .016) * (on ? 3.6 : 14))); if (f.kw8 > .01) { const o = off(g8), m = f.kw8, w = Math.hypot(f.vx ?? 0, f.vz ?? 0) > .3 ? 1 : 0; for (let i = 0; i < o.length; i++) if (o[i] && !(w && FOOT8.has(i))) p[i] += o[i] * m; } }; } // 歩いている間は、足は歩きのまま
   FOES.resident = {
     ready: () => E.HAVE.has('props') && E.HAVE.has('soldier'), load: () => Promise.all([E.loadProps().then(() => E.HAVE.add('props')), E.HAVE.has('soldier') ? 0 : E.loadChar('soldier').then(() => E.HAVE.add('soldier'))]), state: 'candidate',   // 兵の体は、題名では待たない（始めた後に読む）
     make(ctx, d) {

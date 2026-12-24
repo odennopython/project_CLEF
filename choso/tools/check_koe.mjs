@@ -1,0 +1,11 @@
+// 敵の声（監査 A59）：攻める技ぜんぶに、振りの種類に合う声が付いているか。alert に落ちている技を数える。 tools/light.sh node tools/check_koe.mjs [前]
+//  「前」を付けると、直す前の引き方（技の名だけで引く）で数える
+import { F, MF, COMBOS } from './foe_rig.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const G = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game/'), I = JSON.parse(fs.readFileSync(G + 'assets/audio/index.json')), old = process.argv.includes('前'), KO = fs.existsSync(G + 'js/koe.js') ? await import(G + 'js/koe.js') : null, { MC, CC } = await import(G + 'js/moves_creatures.js'), { HOUND_MOVES } = await import(G + 'js/quad.js'), { M } = await import(G + 'js/moves.js');
+const src = fs.readFileSync(G + 'js/audio.js', 'utf8'), KINDS = new Function('return ' + /const KINDS = (\{.*?\});/s.exec(src)[1])(), has = n => !!I.clips[n]; await import(G + 'js/creatures.js');
+const first = c => c && (c.hit?.[0] ?? c.boom?.[0] ?? (Array.isArray(c.ring) ? c.ring[0] : c.ring) ?? (c.cast ? c.cast[0] : null) ?? (c.shoot ? c.shoot[0]?.[0] ?? c.shoot[0] : null)), T = []; // audio.js の _tell と同じ条件
+for (const [k, L] of Object.entries(COMBOS)) for (const n of new Set(L.flatMap(o => o.c))) T.push([k, n, MF[n], KINDS[k] ?? I.foes?.[k]?.[0] ?? (/^boss/.test(k) ? 'oldrek' : 'soldier')]);
+for (const k in MC) for (const n in MC[k]) T.push([k, n, MC[k][n], KINDS[k] ?? I.foes?.[k]?.[0] ?? (/^boss/.test(k) ? 'oldrek' : 'soldier')]);
+for (const n in HOUND_MOVES) T.push(['hound', 's_' + n, HOUND_MOVES[n], 'hound']); for (const n in M) if (/^b_/.test(n)) T.push(['boss_oldrek', n, M[n], 'oldrek']);
+let all = 0, fall = []; const by = {}, kinds = new Set(); for (const [k, n, c, v] of T) { if (first(c) == null) continue; all++; const q = old || !KO ? (has(`v_${v}/tell_${c.act ?? n}`) ? `v_${v}/tell_${c.act ?? n}` : `v_${v}/alert`) : KO.tell(v, c, n, has); if (/alert$/.test(q)) fall.push(`${k}/${n}`); else (by[q] ??= []).push(n); kinds.add(k); }
+console.log(`種 ${kinds.size}・攻める技 ${all}・種類の声が付いた ${all - fall.length}・alert に落ちた ${fall.length}`); if (process.argv.includes('-v')) for (const q in by) console.log(' ', q, by[q].length, by[q].slice(0, 14).join(' ')); for (const f of fall.slice(0, 12)) console.log('違反', f, 'は alert の声'); console.log(fall.length ? `違反 ${fall.length} 件` : '合格'); process.exit(fall.length ? 1 : 0);
