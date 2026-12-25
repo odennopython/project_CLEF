@@ -115,7 +115,7 @@ def legacy():
     s.stairs(-62,43.6,0,-12.4,-4); s.stairs(-29.4,55,pi/2,-4,0); s.stairs(13.6,55,pi/2,0,4); s.stairs(55.6,56,pi/2,4,10,'ledge_stairs'); s.stairs(32.4,86,-pi/2,10,14)
     s.way((20,93),(14,120),3,16,8); s.way((14,120),(10,140),3,20,8)
     # 主の大船と、棚へ上がる舟
-    s.flt(-86,-26,a=0,m='great_deck',sc=1,low=[-86,-26,-43.1],high=[-86,-15.5,-13.0],deck=[15,17]); s.put('ship_broken',-86,-52,pi,1.1,sink=.5) if 0 else None
+    s.flt(-86,-26,a=0,m='great_deck',sc=1,low=[-86,-26,-43.1],high=[-86,-12.9,-13.0],deck=[15,17]); s.put('ship_broken',-86,-52,pi,1.1,sink=.5) if 0 else None
     s.flt(-18,-6,a=0,low=[-20,-34],high=[-18,-6.5]); s.flt(82,18,m='cage',sc=1,low=[82,45.5,10],high=[82,33,-12.3],a=0,deck=[2.6,2.6],counter=True) 
     s.pad(82,42.5,3.4,2.0,10,1.2) if 0 else Wy((78,52),(82,50),3,10)
     # 囲い
