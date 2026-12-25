@@ -11,13 +11,14 @@ const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a
 const CUT = { loom: ['jl_weave', .30, 2.20, 2.7], ticket: ['jt_offer', .85, 3.55, 4.4], fish: ['jf_flip', .35, 1.95, 2.2], kimono: ['jo_hang', .85, 3.55, 4.4], lots: ['jc_lot', 2.05, 4.25, 5.5], caulk: ['ja_feel', .45, 2.35, 3.0], bellows: ['jk_look', .55, 2.75, 3.6], net: ['jm_tie', .55, 2.95, 3.8], haul: ['jh_down', .75, 2.85, 3.9], owan: ['jf_give', 1.50, 4.30, 5.6], stone: ['jp_stack', .4, 1.9, 2.6], dig: ['jg_dig', .30, 2.30, 2.9], saw: ['jb_saw', .70, 2.90, 3.8], hori: ['jg_dig', .25, 2.90, 3.1] };
 for (const [k, [n, a, b, len]] of Object.entries(CUT)) if (MF[n]) MF['sz_' + k] = { ...MF[n], open: [a, b], look: [a, b], len: Math.min(len, MF[n].len ?? len), hold: 0 };
 /** 手が仕事へ戻る時。どれも、その人が何を待っているかから決める（docs/regions/mura.md §4・§4-2） */
+const soba = (f, P) => Math.cos(Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) - f.face); // 1＝正面、0＝真横、-1＝背
 const WHEN = {
   three: { hit(z) { z.n++; }, ok: z => z.n >= 3 },                                                            // 拍子を三つ聞くと、機へ手が戻る（刃が三度当たる）
   empty: { swing(z, hit) { z.n = hit ? 0 : z.n + 1; }, ok: z => z.n >= 2 },                                     // 二度続けて空を打つと、継ぎ目を指で確かめる
   away: { ok: (z, f, x) => x.d > 2.7 && x.d < 12, hold: .35 },                                                 // 背を向けて離れる者へ、札を差し出す
   still: { ok: (z, f, x) => !x.swing && x.d < 7, hold: 2.4 },                                                   // 誰も打って来ない間があると、小さな服の丈を測る
   fifth: { swing(z) { z.n++; }, ok: z => z.n >= 5 },                                                            // 五度に一度、籤を引く
-  ura: { ok: (z, f, x) => x.d < 5 && Math.cos(Math.atan2(x.P.pos.x - f.pos.x, x.P.pos.z - f.pos.z) - f.face) < -.1, hold: .2 },           // 脇や背へ回られると、背後の棺の継ぎ目が気になって、手がそこへ戻る
+  ura: { swing(z, hit, f, P) { z.n = !hit && soba(f, P) < .5 ? 1 : 0; }, ok: (z, f, x) => x.d < 5 && (z.n || soba(f, x.P) < -.1), hold: .05 }, /* 打つ手を横へ避けられた時も、そこで気になる（立ち直ると正面に向き直るので、打ち終わりで見る） */           // 脇や背へ回られると、背後の棺の継ぎ目が気になって、手がそこへ戻る
   home: { ok: (z, f) => f.J?.home && Math.hypot(f.J.home[0] - f.pos.x, f.J.home[1] - f.pos.z) < 2.6, hold: .3 }, // 自分の仕事場のそばへ引き寄せられると、手が動く
   blow: { ok: (z, f, x) => x.P.c?.hit && x.d < 6, hold: .05, gap: 7 } };                                        // 刃の音がすると、継いだ鐘を体で隠す
 export const HITO = {
@@ -29,6 +30,9 @@ const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'ura'], hama
 const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['fish', 'home'], clothes: ['kimono', 'still'], lots: ['lots', 'fifth'], caulk: ['caulk', 'empty'], bellows: ['bellows', 'blow'], net: ['net', 'still'], haul: ['haul', 'home'], cairn: ['stone', 'still'], dig: ['dig', 'still'], saw: ['saw', 'empty'] };
 // 歩き出して最初に出会う一人。三太刀で倒せるまま（体力118、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
 export const HAJIME = 'hama_hori';
+// 仕事の手が、主人公の側から背中だけにならないように、仕事の向きから主人公の側へ体を開く（ラジアンの上限）。籤は手の中の物なので、どちらへも向ける。機は織機が動かないので開かない
+//  板の人夫は、右手の脇の台へ向く（仕事の向きのままだと、台に背を向けて空を切る）
+const MUKAU = { hama_ita: -1.9 }, HINERI = { sz_saw: 1, sz_lots: 3.2 }, yoko = (h, p, k) => { const d = Math.atan2(Math.sin(p - h), Math.cos(p - h)), m = Math.max(0, Math.abs(d) - .9); /* 0.9（横顔）までは開かない */ return h + Math.sign(d) * Math.min(k, m); }, muku = (f, h, p, c) => { const m = MUKAU[f.who?.id]; return m === undefined ? yoko(h, p, HINERI[c] ?? 0) : Math.cos(p - h - m) > -.3 ? h + m : h; }; /* 台の側から見て背中になる時は、仕事の向きのまま */
 // 最初の一人は、言葉なしで「手を止めて見れば、葬れる」を教える人。人が出たら、襲うより先に、まず二すくい掘る（顔が出た後に襲われると「止めると危ない」と学んでしまう）。
 //  掘る向きは崖の正面でなく、脇の棺：背を向けて立つ姿でなく、横顔と手元が見える。棺の手前の端の、すぐ脇を掘る：仕事場の右手 .75m・前 .1m（棺は右手 .7〜2.3m・前 .3〜1.4m に横たわる。画の角から測った）
 const hitsugi = (f, H) => { const s = Math.sin(H[2]), c = Math.cos(H[2]); return Math.atan2(H[0] - c * .75 + s * .1 - f.pos.x, H[1] + s * .75 + c * .1 - f.pos.z); };
@@ -57,7 +61,7 @@ export function install(E) {
     if (!f.bare && f.cn !== 'pp_crack' && !c?.open && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('pp_crack'); c = f.c; }
     if (f.cn === 'pp_crack' && f.t > c.crack && !f.fl.k) { f.fl.k = 1; f.bare = 1; if (z.first) z.modoru = 2; ctx.WHO?.know(f.who.id); const p = f.body.wp('head', v()); snd(ctx, 'world/salt_spike', p, { dB: -4, r: 1.05 }); snd(ctx, 'breath/gasp', p, { dB: 0, r: f.vo }); for (let i = 0; i < 30; i++) ctx.FX.add(f.body.wp(i % 3 ? 'head' : 'chest', v()), { x: rnd(-1.3, 1.3), y: rnd(-.2, 2), z: rnd(-1.3, 1.3) }, [.64, .62, .57, .8], rnd(.008, .026), rnd(.5, 1.1), -6); z.last = T; z.n = 0; }
     // 一振りごとの数え
-    if (c?.hit && f.t > c.hit[1] && !f.fl.sz) { f.fl.sz = 1; z.w.swing?.(z, f.hitSet?.has(P)); }
+    if (c?.hit && f.t > c.hit[1] && !f.fl.sz) { f.fl.sz = 1; z.w.swing?.(z, f.hitSet?.has(P), f, P); }
     // その人だけの瞬間
     const on = f.cn === z.clip, strike = P.crit === f && P.cn === 'crit';
     if (on) {
@@ -66,7 +70,7 @@ export function install(E) {
     }
     if (!c && !P.dead && f.poise > 0 && (T > z.wait || z.modoru > 0)) {
       const x = { d: near(f, P), P, swing: !!P.c?.hit }, w = z.w, ok = w.ok(z, f, x); z.hold = ok ? z.hold + dt : 0;
-      if (z.modoru > 0 || z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > FALL) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); if (z.modoru > 0) z.modoru--; const H = f.J?.home; z.face = z.first && H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? hitsugi(f, H) : H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? H[2] : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
+      if (z.modoru > 0 || z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > FALL) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); if (z.modoru > 0) z.modoru--; const H = f.J?.home; z.face = z.first && H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? hitsugi(f, H) : H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? muku(f, H[2], Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z), z.clip) : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
     }
     return ai0(f, dt, ctx);
   };

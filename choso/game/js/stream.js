@@ -33,7 +33,7 @@ export class Field {
 export const HIRAKU = { iwa_tobira_l: 1.63, iwa_tobira_r: -1.63 };
 export class Tiles {
   constructor(data, grid) {
-    const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); for (const n in HIRAKU) for (const c of idx.kit[n]?.col ?? []) c.b = 0; const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
+    const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); for (const n in HIRAKU) for (const c of idx.kit[n]?.col ?? []) c.b = 0; for (const n of ['timber_grey', 'timber_tar', 'timber', 'bronze']) if (idx.materials[n]) idx.materials['tobira_' + n] = { ...idx.materials[n], toki: 1 }; const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
     const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); this.kd = new Uint16Array(n); this.fl = new Uint8Array(n); this.tiles = [];
     for (let t = 0; t < NT * NT; t++) {
       const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;
