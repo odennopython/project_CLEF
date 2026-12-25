@@ -15,7 +15,7 @@ def kata(G,use,D):
         if r.returncode==0: break
         if r.returncode!=3: raise SystemExit(r.stderr[-800:])
     os.remove(D+'/geo.bin');L=json.load(open(D+'/lev.json'));return {k:([np.array(a,np.int64).reshape(-1,3) for a in v[:3]],v[3]) if not k.endswith('_toku') else ([np.asarray(G[k][1],np.int64)]*3,[1,1,1]) for k,v in L.items()}
-MEIJI={345:12000,209:10000,334:7000,312:6000}         # 目印の建つ区画の上限：大聖堂・音の都の鐘の塔・七隻・塩税の砦
+MEIJI={345:15000,209:13500,334:7000,312:6000}         # 目印の建つ区画の上限：大聖堂・音の都の鐘の塔・七隻・塩税の砦
 LAM=float(os.environ.get('HL_LAM','.05'));RMIN=float(os.environ.get('HL_RMIN','2.0'))
 KZ=int(os.environ.get('HL_KZ','16'))                    # 位置の丸め（16＝横12cm・縦16cm。440m で画の4分の1点）
 KDM=float(os.environ.get('HL_KDM','4'))                  # これより小さい物は、角を分けない（点を増やさない）
@@ -34,14 +34,29 @@ def kado(J,fn,maru):
             else: NN[b]=NN[b]+n
             T[t,k]=b
     N=np.array(NN);return np.array(U),T,N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
+def _ita(F,S,z=.72):
+    """板の形：正面の三角 F（点の並び）を前後に置き、縁 S を帯でつなぐ"""
+    p=sorted({q for t in F for q in t}|{q for a in S for q in a});ix={q:i for i,q in enumerate(p)};n=len(p);P=np.array([(x,y,z) for x,y in p]+[(x,y,-z) for x,y in p],float);J=[]
+    for t in F:
+        a,b,c=t;w=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);a,b,c=(ix[a],ix[b],ix[c]) if w>0 else (ix[a],ix[c],ix[b]);J+=[(a,b,c),(a+n,c+n,b+n)]
+    for a,b in S: a,b=ix[a],ix[b];J+=[(a,a+n,b),(b,a+n,b+n)]      # S は、外を右に見て回る
+    return P,np.array(J,np.int64)
+def _te():
+    """手で起こした粗い形：いちばん多い二つの壁。まとめて減らすと、尖った窓が三角の裂け目になるので"""
+    a,b,c,d=(-3.4,-.6),(3.4,-.6),(3.4,10.),(-3.4,10.25);h=[(-1.05,2.9),(1.05,2.9),(1.05,6.7),(0.,8.9),(-1.05,6.7)];W=_ita([(a,b,h[1]),(a,h[1],h[0]),(b,c,h[1]),(h[1],c,h[2]),(c,h[3],h[2]),(c,d,h[3]),(d,h[4],h[3]),(d,a,h[4]),(a,h[0],h[4])],[(b,c),(c,d),(d,a)]+[(h[(i+1)%5],h[i]) for i in range(5)])
+    l=[(-3.4,2.3),(-.9,2.3),(-.9,5.6),(-1.9,6.5),(-3.2,6.1)];r=[(1.3,2.3),(3.4,2.3),(3.4,3.4),(1.3,4.4)];V=_ita([(a,b,r[1]),(a,r[1],l[0]),(l[0],l[1],l[2]),(l[0],l[2],l[3]),(l[0],l[3],l[4]),(r[0],r[1],r[2]),(r[0],r[2],r[3])],[(b,r[1]),(r[1],r[2]),(r[2],r[3]),(r[3],r[0]),(r[0],l[1]),(l[1],l[2]),(l[2],l[3]),(l[3],l[4]),(l[4],l[0]),(l[0],a)])
+    return dict(wall=(W,.95),wallb=(V,.96))
+TE=_te();HITOTSU=('belfry','tower')      # いつも一番細かい段：音の都の鐘の塔（粗いと、尖りを支える細い柱が抜けて宙に浮く）・大聖堂などの塔
 def run(I,tile,mats,h,shade,gi,yb,yr,D,limit=5000,meiji=MEIJI,log=print):
     t0=time.time();G=B.geo();al={k:B.tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}};al.update(metal=np.array([.16,.14,.12]),treewood=al['bark'])
-    ok=[i for i in range(len(I)) if not H.NAT.match(I[i][0]) and I[i][0] in G and I[i][8]==0];far=lambda m:m;use={far(I[i][0]) for i in ok};LV=kata(G,use,D);log('形',len(use),'%.0fs'%(time.time()-t0));SR={}
+    ok=[i for i in range(len(I)) if not H.NAT.match(I[i][0]) and I[i][0] in G and I[i][8]==0];far=lambda m:m;use={far(I[i][0]) for i in ok};LV=kata(G,use,D);[LV.__setitem__(k,([LV[k][0][0],q[1],q[1]],[max(LV[k][1][0],c+.01),c,c])) for k,(q,c) in TE.items() if k in LV];[LV.__setitem__(k,([LV[k][0][0]]*3,[LV[k][1][0]]*3)) for k in HITOTSU if k in LV];log('形',len(use),'%.0fs'%(time.time()-t0));SR={}
     def src(m,l):
         if (m,l) in SR: return SR[m,l]
         P0,J0,e=G[far(m)];J=LV[far(m)][0][l];P0=np.asarray(P0,np.float64);c0=np.broadcast_to(al.get(e['mat'],al['rock']),(len(P0),3)).astype(np.float64).copy();J0=np.asarray(J0,np.int64)
         for mt,o,n in e.get('g',[]): c0[np.unique(J0[o//3:(o+n)//3])]=al.get(mt,al['rock'])
         q=np.round(P0*200).astype(np.int64);_,inv=np.unique(q[:,0]*(1<<42)+q[:,1]*(1<<21)+q[:,2],return_inverse=True);inv=inv.ravel();nn=inv.max()+1;w=np.bincount(inv,minlength=nn);c0=np.stack([np.bincount(inv,c0[:,k],nn)/w for k in range(3)],1)[inv]          # 同じ場所の点は、材の色を平らす
+        
+        if far(m) in TE and l: c0=np.broadcast_to(c0[J0].mean((0,1)),(len(TE[far(m)][0][0]),3));P0=TE[far(m)][0][0]
         fn=np.cross(P0[J[:,1]]-P0[J[:,0]],P0[J[:,2]]-P0[J[:,0]]);fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-9);u,iv,N=kado(J,fn,RR[m]<KDM);N=N
         SR[m,l]=(P0[u],iv,c0[u],N);return SR[m,l]
     RR={m:float(np.linalg.norm(G[far(m)][0],axis=1).max()) for m in {I[i][0] for i in ok}};by={};[by.setdefault(int(tile[i]),[]).append(i) for i in ok]
