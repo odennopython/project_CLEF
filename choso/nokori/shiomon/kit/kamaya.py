@@ -111,9 +111,17 @@ def _(m):
     for x in(-1.55,0,1.55):
         for s in(-1,1): z=c+s*1.22;m.tube([(x,4.62,z*.9+c*.1),(x+.01,3.0,z),(x,1.52,c+s*1.40),(x,1.38,c+s*1.50),(x,1.34,c+s*1.60),(x,1.42,c+s*1.66)],[.022,.020,.022,.024,.022,.012],6,'v_kama_tetsu',cap=False);m.tube([(x+math.sin(a)*.045,4.60+math.cos(a)*.07,z*.9+c*.1) for a in np.linspace(0,2*pi,8)],.014,5,'v_kama_tetsu',cap=False)
         m.beam((x,4.62,-2.6),(x,4.60,1.6),.13,.16,'timber_tar',ch=.014,j=.01)
-    # 煙の道：山側の壁を抜けて、岩の煙出しへ登る
-    for k in range(9):
-        t=k/9;x=2.45+t*5.1;y=.50+t*.62;m.box((x+.27,y,-.6),(.285,.34+r.uniform(-.02,.03),.44+r.uniform(-.03,.04)),'v_hai' if k%3==1 else 'v_cut',rz=.12+r.normal(0,.02),ch=.035,j=.022,seed=k*7+3);k%2==0 and m.box((x+.27,y+.37,-.6),(.30,.045,.50),'stone',rz=.12,ch=.02,j=.02,seed=k*3)
+    # 煙の道：山側の壁を抜けて、岩の煙出しへ登る。脇は小さな石を二段、上は欠けた蓋石、目地に焼け土
+    fy=lambda x:.10+(x-2.4)*.121
+    for s in(-1,1):
+        for c_ in range(3):
+            x=2.30+r.uniform(0,.2)
+            while x<7.55:
+                l=min(r.uniform(.22,.50),7.62-x);h=.145;y=fy(x+l/2)+.02+c_*.27+h;m.push(Tr(x+l/2,y,-.6+s*(.375+r.normal(0,.012))),Rz(.12+r.normal(0,.02)));kiriishi(m,(0,0,0),(l/2-r.uniform(.004,.012),h-.010,.115+r.uniform(-.015,.02)),r,'v_cut' if r.random()>.22 else 'stone');m.S.pop();x+=l
+    m.beam((2.3,fy(2.3)+.34,-.6),(7.6,fy(7.6)+.34,-.6),.62,.72,'v_hai',ch=.02,j=.01)
+    x=2.26
+    while x<7.5: l=r.uniform(.34,.62);m.push(Tr(x+l/2,fy(x+l/2)+.90,-.6+r.normal(0,.02)),Rz(.12+r.normal(0,.025)),Rx(r.normal(0,.03)),Ry(r.normal(0,.05)));kiriishi(m,(0,0,0),(l/2-.012,.055+r.uniform(0,.025),.50+r.uniform(-.05,.05)),r);m.S.pop();x+=l
+    for _ in range(16): x=r.uniform(2.6,7.);mori(m,'v_hai',x,fy(x)+.93,-.6+r.normal(0,.2),r.uniform(.06,.18),r.uniform(.02,.05),r,(1.5,.9),n=9,k=3,rough=.25)
     # 塩を垂らす籠：柱と石の壁の間に渡した棒から三つ。下の樋へ苦汁が落ちる
     m.beam((5.9,2.42,1.05),(5.92,2.40,4.9),.11,.13,'timber_grey',ch=.012,j=.01)
     for z in(1.2,4.72): m.tube([(5.9,-.3,z),(5.93,2.52,z)],[.075,.06],7,'timber_grey',rough=.06);shio_ne(m,5.9,z,.08,r,.2)

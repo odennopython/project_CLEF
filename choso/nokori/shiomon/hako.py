@@ -85,10 +85,12 @@ for i,n,t in((-1,'v_ibara_a',0),(-2,'v_ibara_c',math.pi),(1,'v_ibara_b',0),(2,'v
 x=GX+28*math.cos(wa);ok('v_ibara_owari',x,wz(x),wa,9.55)
 ok('shio_yagura',GX+1.2,wz(GX)-.2,wa+math.pi,9.55+13.9,s=.95)
 for n_,(x_,z_,y_) in json.load(open(os.path.dirname(os.path.abspath(__file__))+'/kit/kitc/dan.json')).items(): ok(n_,x_,z_,0.,y_)
+hx_,hz_,hy_=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/kit/kitc/hai.json'));ok('v_haiyama',hx_,hz_,0.,hy_)
+for n_,(x_,z_,y_) in json.load(open(os.path.dirname(os.path.abspath(__file__))+'/kit/kitc/dote.json')).items(): ok(n_,x_,z_,0.,y_)
 ok('v_kama_koya',-829,1595.6,-.38,10.4);ok('v_kama',-829,1595.6,-.38,10.4);ok('chimney',-820.6,1602.4,-.38,y=16);ok('v_shiogura',-885.4,1605.2,.42,13.5)
 for (x,z,y),n in zip(IE,('hamako','kamataki','hakari')): ok('v_ie_'+n,x,z,math.pi/2,y)
 ok('v_hakariya',-867,1612.6,-.32,8.6);
-if os.environ.get('UDE','1')=='1':
+if os.environ.get('UDE','0')=='1':
     ax_,az_=-867+6.6*math.sin(-.32),1612.6+6.6*math.cos(-.32);tl_=.10
     A.append(('v_ude_sao',ax_,8.6+5.5,az_,-.32,1.,0.,tl_,0,1))
     for s_,n_ in((-1,'v_ude_sara_omori'),(1,'v_ude_sara_kara')): d_=s_*2.92;A.append((n_,ax_+d_*math.cos(-.32),8.6+5.5+d_*math.sin(tl_)-.24,az_-d_*math.sin(-.32),-.32,1.,0.,0.,0,2))
@@ -96,7 +98,7 @@ ok('v_toi_a',-822.6,1584.4,1.95,9.8);ok('v_toi_b',-824.2,1588.2,2.0,9.7)
 for n_,t_ in(('v_ishi_a',-5.2),('v_ishi_mannaka',0.),('v_ishi_b',5.2)): x_,z_=-875+.7071*t_,1655+.7071*t_;ok(n_,x_,z_,2.3562,yh(x_,z_)-.045)
 ok('shio_yagura',-868.4,1583.2,.4,33.6);ok('shio_yagura',-812.4,1567.4,2.2,s=.8)
 U=np.array([.7071,.7071]);C0=np.array([-875.,1655.]);NM_=['a','a','b','a','a','c','a','a'];ITA=[-7.2,-5.7,-4.35,-3.0,3.0,4.3,5.75,7.1]
-for t,n in zip(ITA,NM_): p=C0+U*t+rn.normal(0,.08,2);ok('saltman_'+n,p[0],p[1],2.356+rn.normal(0,.06),s=float(rn.uniform(.94,1.04)))
+RETSU=[(C0+U*t) for t in ITA]     # 列の八人は、動く体（敵の班の shio_retsu）。止まった像は置かない
 for x,z in((-883.4,1658.4),(-880.6,1662.9),(-874,1664.4),(-866.4,1662.8)): ok('mooring_post',x,z,rn.uniform(0,6),s=1.3)
 for x,z,a in((-880.4,1626.6,.2),(-893,1625.8,1.),(-905.4,1637,.4),(-886.8,1642.2,1.6),(-898.8,1643,1.5),(-890.6,1658.6,.3)): ok('salt_cones',x,z,a,s=.8)
 for x,z,a in((-904,1650.2,.1),(-893,1648.3,.1),(-880.4,1637.4,0.)): ok('pan_gate',x,z,a,s=1.6)
@@ -133,4 +135,9 @@ if __name__=='__main__':
         if s['id']=='shio_first_look': s['mech']=[]
     import life16;S16=dict(id='shio_shiomon',name='塩門の峠',kind='field',x=-845.,z=1605.,r=70,level=1,region='shio',y=round(float(at(-845.,1605.,HF)),2),foes=[],items=[],mech=[],gates=[],lights=[],life=life16.life(HF),inside=life16.inside());IX['sites']=[s for s in IX['sites'] if s['id']!='shio_shiomon']+[S16]
     IX['lights']+=life16.tomoshi()
+    OK_='/tmp/claude-0/s/678062605581/scratchpad/foes/si/watasu/okiba.json'
+    if os.path.exists(OK_):
+        for s in json.load(open(OK_)): s={'items':[],'mech':[],'gates':[],'lights':[],**s};IX['sites']=[q for q in IX['sites'] if q['id']!=s['id']]+[s]
+        ma=[[round(float(C0[0]+U[0]*t+875),2),round(float(C0[1]+U[1]*t-1655),2)] for t in(-1.45,0.,1.45)]
+        rs=dict(id='shiomon_retsu',kind='site',x=-875.,z=1655.,y=3.6,r=12,level=1,region='shio',items=[],mech=[],gates=[],lights=[],foes=[dict(k='shio_retsu',no=i+1,x=round(float(p[0]+875),2),z=round(float(p[1]-1655),2),a=2.356,ma=ma,when=f'!slain:retsu_{i+1}&!slain:retsu_saru') for i,p in enumerate(RETSU)]);IX['sites']=[q for q in IX['sites'] if q['id']!='shiomon_retsu']+[rs]
     json.dump(IX,open(T+'/assets/world/index.json','w'),ensure_ascii=False,separators=(',',':'));json.dump(K,open(T+'/assets/kit.json','w'),ensure_ascii=False);print('置いた',len(A),'部品',len(MD),len(b)//1024,'KB')

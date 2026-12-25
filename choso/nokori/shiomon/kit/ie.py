@@ -10,15 +10,16 @@ I.PART.clear();MATE={
 I.MAT.update(MATE);B.MATS.update(MATE)
 def omote(m,r,hi,dx,dw,dh,wx,ww=.62,wy=1.2,wh=.55,z=2.9,x0=-2.72,x1=2.72,w=.52):
     """戸口と窓の開いた、石の表。まぐさは太い木"""
-    t=lambda u:hi;a,b=sorted(((dx-dw/2,dx+dw/2),(wx-ww/2,wx+ww/2)));kind=(0,1) if a[0]==dx-dw/2 else (1,0);cur=x0;o=3.
+    t=lambda u:hi;a,b=sorted(((dx-dw/2,dx+dw/2),(wx-ww/2,wx+ww/2)));kind=(0,1) if a[0]==dx-dw/2 else (1,0);cur=x0;o=3.;pk=0
     for (l,q),k in zip((a,b),kind):
-        if l-cur>.12: ishi(m,(cur,z),(l,z),t,w,r,capst=0,ou=cur+o,ends=(1,1))
+        if l-cur>.12: ishi(m,(cur,z),(l,z),t,w,r,capst=0,ou=cur+o,ends=(int(cur==x0 or not pk),int(not k)))
         if k: ishi(m,(l,z),(q,z),lambda u:wy,w,r,capst=0,ou=l+o,ends=(0,0),nv=3);m.box(((l+q)/2,wy+.03,z+.05),(ww/2+.10,.045,w/2+.06),'v_cut',ch=.02,j=.012,seed=int(l*9))
         top=wy+wh if k else dh
         for zz in(-.14,.14): m.beam((l-.24,top+.10,z+zz),(q+.24,top+.10+r.normal(0,.015),z+zz),.27,.21,'timber_grey',ch=.02,j=.014)
         if hi-top-.21>.08: ishi(m,(l-.02,z),(q+.02,z),t,w,r,capst=0,y0=top+.2,ou=l+o,ends=(0,0),nv=2)
-        cur=q
-    if x1-cur>.12: ishi(m,(cur,z),(x1,z),t,w,r,capst=0,ou=cur+o,ends=(1,1))
+        if k: [m.beam((e_,wy+.05,z+.10),(e_,top+.02,z+.10),.075,.30,'timber_grey',ch=.012,j=.008) for e_ in(l+.03,q-.03)]      # 窓は木の枠
+        cur=q;pk=k
+    if x1-cur>.12: ishi(m,(cur,z),(x1,z),t,w,r,capst=0,ou=cur+o,ends=(int(not pk),1))
     m.box((dx,.02,z),(dw/2-.02,.05,w/2+.08),'stone',ch=.02,j=.015)      # 擦り減った敷居
 def waki(m,r,hi,zb=-3.3,zf=2.68,fr=lambda u:0.):
     for s in(-1,1): ishi(m,(s*2.52,zf),(s*2.52,zb),lambda u:hi+.22+fr(u),.46,r,s+1,capst=0,ends=(0,0))

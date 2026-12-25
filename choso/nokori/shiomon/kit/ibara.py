@@ -2,7 +2,7 @@
 import os,sys,math,json,time;import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));os.environ['CHOSO_KIT']=HERE+'/kitc';ARG=sys.argv[1:];sys.argv=['x'];sys.path.insert(0,'/home/user/project_CLEF/choso/tools')
 import bake_kit as B;from bake_kit import Tr,Rx,Ry,Rz,A,rng,raw,finish,pi
-MAT={'v_kansui':dict(tex='ice',scale=.16,bump=.12,tint=[.085,.092,.085],soil=0,note='樋に溜まった濃い塩水'),'v_shiba':dict(uvtex='v_shiba',bump=1.1,detail='bark',detailScale=1.2,soil=.35,note='茨の束。塩の殻が付いた枝',ft=[1.5,1.32,1.1]),'v_shiba_nure':dict(uvtex='v_shiba',bump=1.25,detail='bark',detailScale=1.2,soil=.1,tint=[.70,.64,.59],note='濡れて黒い茨の束',ft=[1.5,1.32,1.1]),'v_shiba_shio':dict(uvtex='v_shiba',bump=1.0,detail='salt',detailScale=1.0,soil=.3,tint=[1.36,1.40,1.46],note='塩の殻で白く固まった古い束',ft=[1.5,1.32,1.1])}
+MAT={'v_tsurara':dict(tex='ice',scale=.22,bump=.35,tint=[1.05,1.0,.92],note='塩の氷柱の、透ける先'),'v_kansui':dict(tex='ice',scale=.16,bump=.12,tint=[.085,.092,.085],soil=0,note='樋に溜まった濃い塩水'),'v_shiba':dict(uvtex='v_shiba',bump=1.1,detail='bark',detailScale=1.2,soil=.35,note='茨の束。塩の殻が付いた枝',ft=[1.5,1.32,1.1]),'v_shiba_nure':dict(uvtex='v_shiba',bump=1.25,detail='bark',detailScale=1.2,soil=.1,tint=[.86,.81,.77],note='濡れて黒い茨の束',ft=[1.5,1.32,1.1]),'v_shiba_shio':dict(uvtex='v_shiba',bump=1.0,detail='salt',detailScale=1.0,soil=.3,tint=[1.36,1.40,1.46],note='塩の殻で白く固まった古い束',ft=[1.5,1.32,1.1])}
 B.MATS.update(MAT);PART={}
 def D(n,size,desc,col,plat,**k):
     def w(f): PART[n]=dict(f=f,size=size,desc=desc,col=col,plat=plat,**k);return f
@@ -49,14 +49,12 @@ def kaya(m,x0,x1,E,T,s,nc,r,th=.30,ana=(),ura=1,verge=1):
     if ura:                                                             # 裏：煤けた茅。落ちた所は抜ける
         nl=nc;Pu=[];Uu=[]
         for l in range(nl+1): Pu.append([pt(x,L*l/nl+(.10 if l==0 else 0),-.02+r.normal(0,.012)) for x in X]);Uu.append([(x/1.55+3,-L*l/nl/1.55+4.4) for x in X])
-        P=A(Pu);U=A(Uu)
+        P=A(Pu);U=A(Uu);W_=nx+1;n=np.cross(np.gradient(P,axis=0),np.gradient(P,axis=1));n/=np.linalg.norm(n,axis=-1)[...,None];n=n if n[...,1].mean()<0 else -n;F=[]
         for l in range(nl):
-            st=0
-            for i in range(nx+1):
-                hole=i<nx and any(c_ in(l,) and a-w/2<(X[i]+X[i+1])/2<a+w/2 for a,c_,w in ana)
-                if hole or i==nx:
-                    if i>st: grid(m,'v_kaya_susu',P[l:l+2,st:i+1],U[l:l+2,st:i+1],flip=s<0)
-                    st=i+1
+            for i in range(nx):
+                if any(c_==l and a-w/2<(X[i]+X[i+1])/2<a+w/2 for a,c_,w in ana): continue
+                p,q,r_,t_=l*W_+i,(l+1)*W_+i,(l+1)*W_+i+1,l*W_+i+1;F+=[(p,q,r_),(p,r_,t_)] if s<0 else [(p,r_,q),(p,t_,r_)]
+        f0=F[0];v0=P.reshape(-1,3);F=F if np.cross(v0[f0[1]]-v0[f0[0]],v0[f0[2]]-v0[f0[0]])@n.reshape(-1,3)[f0[0]]>0 else [f[::-1] for f in F];raw(m,'v_kaya_susu',P.reshape(-1,3),F,U.reshape(-1,2),n.reshape(-1,3))
     if verge:                                                           # けらば：妻の側の、束ねた厚い縁
         for x,e in((x0,-1),(x1,1)): q=[A(pt(x+e*.02,L*t-.05,.14+.03*math.sin(t*9))) for t in np.linspace(0,1.01,7)];m.tube(q,A([.17,.19,.185,.19,.18,.185,.16]),7,'thatch',rough=.14,seed=int(x*9+99));[m.tube([q[k]+A([e*math.cos(a)*.0+math.sin(a)*.195,math.cos(a)*.195*abs(d[0]),-s*0+math.cos(a)*.0]) for a in np.linspace(0,2*pi,7)],.011,4,'thatch',cap=False) for k in(1,3,5)]
 def ishi(m,p0,p1,top,w,r,name=0,capst=1,y0=-.35,ou=0.,ends=(1,1),nv=6):
@@ -66,7 +64,7 @@ def ishi(m,p0,p1,top,w,r,name=0,capst=1,y0=-.35,ou=0.,ends=(1,1),nv=6):
     for s in(-1,1):
         P=[];U=[]
         for j in range(nv+1):
-            t=j/nv;y=y0+(tp-y0)*t;o=w/2*(1.10-.16*t)+A([.10*float(f(A([u]),A([j*.55+s*7]))[0]) for u in us])+r.normal(0,.012,nu+1);P.append([(p0[0]+d[0]*u+n[0]*s*o[i],y[i],p0[1]+d[1]*u+n[1]*s*o[i]) for i,u in enumerate(us)]);U.append([((ou+u if s>0 else 9.-ou-u)/2.1+.3+name*.37,-y[i]/2.1+2.4) for i,u in enumerate(us)])
+            t=j/nv;y=y0+(tp-y0)*t;o=w/2*(1.10-.16*t)+A([.10*float(f(A([u]),A([j*.55+s*7]))[0]) for u in us])+r.normal(0,.012,nu+1);P.append([(p0[0]+d[0]*u+n[0]*s*o[i],y[i],p0[1]+d[1]*u+n[1]*s*o[i]) for i,u in enumerate(us)]);U.append([((ou+u if s>0 else L-u)/2.1+.3+name*.37,-y[i]/2.1+2.4) for i,u in enumerate(us)])
         grid(m,'v_rubble',P,U,flip=s>0)
     if capst:
         u=.0
@@ -76,10 +74,15 @@ def ishi(m,p0,p1,top,w,r,name=0,capst=1,y0=-.35,ou=0.,ends=(1,1),nv=6):
         if not ends[e]: continue
         y=y0;k=0;H_=float(tp[0 if e==0 else -1])
         while y<H_-.05:
-            h=min(r.uniform(.26,.40),H_+.02-y);l=min(.24 if k%2 else .37,L*(.24 if k%2 else .36));q=pe+(d if e==0 else -d)*(l-.05);m.box((q[0],y+h/2,q[1]),(l,h/2-.007,w/2*1.10+(.03 if k%2 else 0)),'v_cut',ry=math.atan2(-d[1],d[0]),ch=.026,j=.018,seed=int(k*13+L*5+e*7));y+=h;k+=1
+            h=min(r.uniform(.17,.40),H_+.02-y);l=min(r.uniform(.13,.24) if k%2 else r.uniform(.22,.40),L*(.22 if k%2 else .34));q=pe+(d if e==0 else -d)*(l-.05+r.normal(0,.012))
+            if r.random()>.10 or y<.1: m.push(Tr(q[0],y+h/2,q[1]),Ry(math.atan2(-d[1],d[0])+r.normal(0,.012)),Rz(r.normal(0,.012)));kiriishi(m,(0,0,0),(l,h/2-r.uniform(.004,.013),w/2*1.08+r.uniform(0,.045)),r,'v_cut' if r.random()>.25 else 'stone');m.S.pop()
+            y+=h;k+=1
 def shio_ne(m,x,z,R,r,h=.34):
-    """柱の根もとに噴いた塩"""
-    with m.push(Tr(x,0,z)): m.lathe([(R*1.55,-.03),(R*1.38,h*.22),(R*1.13,h*.62),(R*1.01,h)],8,'salt',wob=.16,seed=int(abs(x*31+z*7)))
+    """柱の根もとに噴いた塩。登る高さも裾の広がりも、向きごとに違う。上の縁は木に薄く貼り付く"""
+    f=B.vn2(int(r.integers(99)),1.);n=20;a=np.linspace(0,2*pi,n+1);c=lambda k,o:A([float(f(A([math.cos(q)*k+o]),A([math.sin(q)*k+o]))[0]) for q in a]);up=h*(1+1.5*c(1.2,3)+.7*c(3.4,9));sk=R*(1.35+1.1*c(1.,6));P=[]
+    for t,g in((0,1.),(.10,.78),(.28,.46),(.55,.20),(.82,.07),(1.,.015)): P.append([(x+math.cos(q)*(R*1.0+(sk[i])*g*.42+R*.05*float(f(A([q*2.1+t*5]),A([t*4.]))[0])),-.02+up[i]*t,z+math.sin(q)*(R*1.0+(sk[i])*g*.42)) for i,q in enumerate(a)])
+    P=A(P);P[:,-1]=P[:,0];grid(m,'salt',P,np.zeros((6,n+1,2)),flip=0)
+    for _ in range(int(r.integers(2,5))): q=r.uniform(0,6.28);d=R*r.uniform(1.5,2.3);mori(m,'salt',x+math.cos(q)*d,-.01,z+math.sin(q)*d,R*r.uniform(.2,.45),R*r.uniform(.1,.25),r,(1.4,.9),n=9,k=3,rough=.2)
 def fuda(m,p,ry,k):
     """三本釘の小さな板。k の釘にだけ札が残る。札の色は人ごと：0 浜子＝骨の白、1 秤の女＝黒、2 釜焚き＝赤"""
     with m.push(Tr(*p),Ry(ry)):
@@ -89,6 +92,15 @@ def fudaf(m,p,k):
     """名札ひとつ（紐つき）"""
     with m.push(Tr(*p)): m.box((0,-.14,-.003),(.052,.085,.009),('bone','timber_tar','timber_red')[k],rz=.06,ch=.004);m.tube([(0,0,0),(-.017,-.045,.001),(0,-.065,.003),(.016,-.045,.001),(.002,0,0)],.004,4,'thatch',cap=False)
 def norm(v): return v/max(np.linalg.norm(v),1e-9)
+def kiriishi(m,c,h,r,mat='v_cut'):
+    """積み石ひとつ。角ごとに欠け方が違い、二割は大きく欠けている"""
+    p=[]
+    for sx in(-1,1):
+        for sy in(-1,1):
+            for sz in(-1,1):
+                e=r.uniform(.008,.034) if r.random()>.20 else r.uniform(.05,.13);e=min(e,min(h)*.6);b=A([sx*h[0],sy*h[1],sz*h[2]])
+                for k in range(3): v=b.copy();v[k]-=np.sign(v[k])*e*r.uniform(.7,1.4);p.append(A(c)+v+r.normal(0,.003,3))
+    m.hull(p,mat)
 def taba(m,cx,cy,w,h,s,r,mat,sag=0.):
     """柴の束ひとつ。s は表（+1）か裏（-1）。ふくらみ、下が引っ込み、端が垂れる"""
     nu,nv=(5,3) if cy<6 else (4,2);u=np.linspace(-1,1,nu+1);v=np.linspace(-1,1,nv+1);U,V=np.meshgrid(u,v);bl=r.uniform(.11,.27);tl=r.normal(0,.05);x=cx+U*w/2+r.normal(0,.075,U.shape)*(np.abs(U)>.9)+r.normal(0,.02,U.shape);y=cy+V*h/2+tl*U*w/2-sag*(1-U**2)*.0-.05*U**2*r.uniform(-.4,1.4);o=face(y)-.10+bl*(1-np.abs(V)**r.uniform(1.4,2.6))*(1-.8*np.abs(U)**2.2)*(1+.5*r.normal(0,.5,(1,U.shape[1])))+.07*V+r.normal(0,.022,U.shape);z=s*o
@@ -113,7 +125,7 @@ def men(m,s,x0,x1,ytop,r,nure,hole=None,y0=-.35):
             lim=ytop(np.clip(cx,x0,x1))
             if cy<lim and not(hole and hole(cx,cy,w,h)):
                 a,b=max(x-.10,x0-.03),min(x+w+.10,x1+.03)
-                if b-a>.25: taba(m,(a+b)/2,cy,b-a,h*1.42,s,r,(lambda q:'v_shiba_nure' if q>.60 else 'v_shiba_shio' if q<.20 else 'v_shiba')(nure(cx,cy)+r.normal(0,.21)))
+                if b-a>.25: taba(m,(a+b)/2,cy,b-a,h*1.42,s,r,(lambda q:'v_shiba_nure' if q>.60 else 'v_shiba_shio' if q<.20 else 'v_shiba')(nure(cx+r.normal(0,.35),cy+r.normal(0,.6))))
             x+=w
         y+=h;k+=1
 def togari(m,s,x0,x1,ytop,r,near,far,hole=None):
@@ -132,10 +144,23 @@ def togari(m,s,x0,x1,ytop,r,near,far,hole=None):
         x=r.uniform(x0,x1);y=ytop(x)
         if y<2: continue
         eda(m,A([x,y+.02,s*r.uniform(.3,1.9)]),A([r.normal(0,.7),r.uniform(.5,1.2),s*r.uniform(0,.8)]),r.uniform(.4,.95),.012,r,'bark',1,3)
+TARE=[]      # 雫の落ちる所（x,表裏,強さ）。下の樋の塩は、ここへ寄せる
 def tsurara(m,x0,x1,y,z,r,n):
-    """塩の氷柱"""
-    for _ in range(n):
-        x=r.uniform(x0,x1);L=r.uniform(.05,.26)*r.uniform(.5,1.2);R=.008+L*.075;m.tube([(x,y+.01,z),(x+r.normal(0,.004),y-L*.45,z+r.normal(0,.004)),(x+r.normal(0,.008),y-L,z)],[R*1.5,R*.75,.0015],4,'salt',cap=False)
+    """塩の氷柱。群れて付き、半分は折れて根だけ。根は塩の瘤で木につながり、長い物の先は透ける"""
+    g=max(1,int(round(n*.34)))
+    for _ in range(g):
+        c=r.uniform(x0,x1);k=int(r.choice([1,2,2,3,4]));big=r.uniform(.35,1.)**1.6;W=.02+.035*k;f=int(r.integers(99))
+        # 根：木の下の面に沿って流れて固まった塩
+        n_=9;P=[];
+        for a_,q in((0.,.55),(.55,1.),(1.,.62)): P.append([(c+math.cos(w)*W*q*(1.35+.25*math.sin(w*2+f)),y+.018-a_*.042*(1+.35*math.sin(w*3+f)),z+math.sin(w)*.030*q*(1+.2*math.cos(w*2+f))) for w in np.linspace(0,2*pi,n_)])
+        P.append([(c,y-.040,z)]*n_);grid(m,'salt',P,np.zeros((4,n_,2)),flip=1)
+        for i in range(k):
+            x=c+(i-(k-1)/2)*r.uniform(.028,.052)+r.normal(0,.006);L=(.055+.40*big*r.uniform(.25,1.)**1.7)*(1.25 if i==k//2 else .8);R=.0055+L*r.uniform(.026,.046);bx,bz=r.normal(0,.045,2);zz=z+r.normal(0,.008);ku=r.uniform(0,6)
+            pt=lambda u:(x+bx*L*u**1.7+.004*math.sin(u*7+ku),y-.012-L*u,zz+bz*L*u**1.7+.004*math.cos(u*6+ku));rr=lambda u:R*(1-u)**.72*(1+.16*math.sin(u*19+ku))+.0014
+            if r.random()<.5: b=r.uniform(.10,.34);m.tube([pt(0),pt(b*.55),pt(b)],[rr(0)*1.35,rr(b*.5),rr(b)*.92],6,'salt',rough=.16,seed=int(r.integers(9999)));continue      # 折れた根
+            e=.62 if L>.15 else 1.;m.tube([pt(u*e) for u in(0,.2,.45,.72,1.)],[rr(0)*1.4]+[rr(u*e) for u in(.2,.45,.72)]+[rr(e) if e<1 else .0012],6,'salt',rough=.12,cap=False,seed=int(r.integers(9999)))
+            if e<1: m.tube([pt(u) for u in(.60,.74,.88,1.)],[rr(.60)*1.02,rr(.74),rr(.88),.0010],6,'v_tsurara',rough=.06,cap=False)
+        if y<8: TARE.append((c,1 if z>0 else -1,big*k))
 def hone(m,xs,ys,r,shore=(),x0=-3.5,x1=3.5,ytop=None,hole=None,sides=(-1,1)):
     """木の骨：柱・横木・突っかい棒・貫の頭"""
     for s in sides:
@@ -177,15 +202,36 @@ def mizuuke(m,x0,x1,r,sides=(-1,1),gap=None):
             z0,z1=face(0)+.42,face(0)+1.22
             for z,h in((z0,.30),(z1,.34)): m.beam((a,h/2-.04,s*z),(b,h/2-.04+r.normal(0,.008),s*z),.06,h,'timber_tar',ch=.01,j=.006)
             raw(m,'v_kansui',[(a,.17,s*z0),(b,.17,s*z0),(b,.17,s*z1),(a,.17,s*z1)],[(0,2,1),(0,3,2)] if s>0 else [(0,1,2),(0,2,3)],np.zeros((4,2)))
-            u=a+r.uniform(.05,.3)                                          # 縁に沿って噴いた塩。固まりはつながったり切れたり
-            while u<b-.08:
-                R=r.uniform(.05,.15);ln=r.uniform(1.,2.6);z=[z0,z1][int(r.random()<.62)]+r.normal(0,.02);mori(m,'salt',u,(.27 if z<(z0+z1)/2 else .29)-.02,s*z,R,R*r.uniform(.45,.85),r,(ln,.75),n=9,k=3,rough=.16,p=1.3)
-                if r.random()<.45: mori(m,'salt',u+r.normal(0,.12),.165,s*(z0+(z1-z0)*r.uniform(.15,.85)),R*1.2,.03,r,(1.5,1),n=9,k=2,rough=.2)
-                u+=R*ln*r.uniform(.8,1.6)+(r.uniform(.2,.9) if r.random()<.4 else 0)
+            # 縁の薄い膜：幅も切れ目も不揃い
+            for z,yy in((z0,.262),(z1,.282)):
+                u=a+r.uniform(0,.3)
+                while u<b-.2:
+                    l=min(r.uniform(.5,1.9),b-u);n_=max(4,int(l/.09));f=B.vn2(int(r.integers(99)),1.);e=lambda q,k:.018+.055*max(0,float(f(A([q*4.3+k*9]),A([k*3.]))[0])+.42)*math.sin(min(1,max(0,(q-u)/l))*pi)**.5
+                    grid(m,'salt',[[(q,yy-.055*(k0>1)-.02*(k0>1),s*(z+sg*e(q,k0>1.))) if k0 else (q,yy+.004+r.uniform(0,.004),s*z) for q in np.linspace(u,u+l,n_)] for sg,k0 in((-1,1.5),(-1,1),(0,0),(1,1),(1,1.5))],np.zeros((5,n_,2)),flip=int(s>0));u+=l+(r.uniform(.15,1.2) if r.random()<.6 else .05)
+            # 溜まる所：雫の真下と、板の継ぎ目
+            pts=[(c+r.normal(0,.05),q) for c,s_,q in TARE if s_==s and a+.05<c<b-.05 and r.random()<.55]+[(a+(b-a)*q,1.6) for q in(.33,.68)]
+            for c,q in pts:
+                R=.030+.034*min(q,2.6)*r.uniform(.6,1.25);z=z1 if r.random()<.6 else z0;h=R*r.uniform(.5,1.5);ln=r.uniform(.9,2.2);mori(m,'salt',c,.25,s*z,R,h,r,(ln,.8),n=11,k=4,rough=.22,p=r.uniform(.9,1.8))
+                for _ in range(int(r.integers(0,3))): mori(m,'salt',c+r.normal(0,R*1.8),.248,s*(z+r.normal(0,.014)),R*r.uniform(.25,.5),h*r.uniform(.2,.5),r,(r.uniform(.8,1.6),.8),n=8,k=2,rough=.25)
+                if r.random()<.5: mori(m,'salt',c+r.normal(0,.06),.166,s*(z0+(z1-z0)*r.uniform(.25,.75)),R*1.5,.020,r,(1.4,1),n=10,k=2,rough=.3)
 def nure_f(seed):
-    f=B.vn2(seed,3.);g_=B.vn2(seed+40,2.);return lambda x,y: float(np.clip(.44+2.1*float(f(np.array([x*1.5+.5*float(g_(np.array([y*.5]),np.array([x*.3]))[0])]),np.array([y*.16]))[0]),.0,1.))
+    """縦の筋 c(x) が、上ほど濡れて（1）、下ほど塩（0）。束の材を選ぶのは下の塩だけ"""
+    f=B.vn2(seed,3.);g_=B.vn2(seed+40,2.)
+    def c(x,y): return np.clip(.5+1.5*f(np.atleast_1d(x*1.05+.35*g_(np.atleast_1d(y*.35),np.atleast_1d(x*.2))),np.atleast_1d(y*.05)),0,1)
+    def w(x,y): d=np.clip(1-(TOP-np.asarray(y,float))/11.5,0,1);return np.clip(c(x,y)*(.30+.85*d)+.18*d,0,1)
+    def F(x,y):                                    # 束の材：上の濡れた筋＝黒、下の乾いた筋＝塩、ほかは素の枝
+        a=float(c(x,y)[0]);return .70 if float(w(x,y)[0])>.66 else .05 if (1-a)*(1-y/8.5)>.36 else .40
+    F.w=w;return F
+def nure_tone(nu):
+    """濡れた筋を、束の境に関わらず続く暗さにする（陰の濃さへ掛ける）。石は下 1m が潮で暗い"""
+    def tone(P_,N,I_,iv,names):
+        m_=np.zeros(len(P_),int);m_[iv]=np.repeat(I_,3);o=np.ones(len(P_));b=np.isin(m_,[i for i,n in enumerate(names) if n.startswith('v_shiba')]);wt=nu.w(P_[b,0],P_[b,1]) if b.any() else 0;o[b]=1-.46*wt**1.15
+        k=np.isin(m_,[i for i,n in enumerate(names) if n=='v_cut'])
+        if k.any(): h=1.02+.10*np.sin(P_[k,2]*2.1+P_[k,0])+.05*np.sin(P_[k,2]*7.3);o[k]=1-.42/(1+np.exp((P_[k,1]-h)/.055))
+        return o
+    return tone
 def dou(m,seed,top,mast=None,crossing=0,hashigo=False):
-    r=rng(seed);nu=nure_f(seed);ys=[.95,3.25,5.55,7.85,10.15,12.45]
+    TARE.clear();r=rng(seed);nu=nure_f(seed);ys=[.95,3.25,5.55,7.85,10.15,12.45]
     for s in(-1,1): men(m,s,-3.5,3.5,top,r,nu);togari(m,s,-3.5,3.5,top,r,165,70)
     hone(m,(-3.5,0.),ys,r,shore=(-3.5,))
     for s in(-1,1):
@@ -194,7 +240,7 @@ def dou(m,seed,top,mast=None,crossing=0,hashigo=False):
         zf=lambda y:face(y)+.62
         for d in(-.27,.27): m.tube([(1.7+d,-.2,zf(-.2)),(1.72+d,7,zf(7)-.03),(1.70+d,14.9,zf(14.9))],[.05,.045,.038],6,'timber_grey')
         for k in range(38): y=.25+k*.375;m.tube([(1.38,y+r.normal(0,.012),zf(y)+.01),(2.04,y+r.normal(0,.012),zf(y)+.01)],.021,5,'timber_grey') if k not in(11,26) else 0
-    ue(m,-3.5,3.5,r,mast=mast);mizuuke(m,-3.5,3.5,r);return m,dict(aod=.9,rays=28)
+    ue(m,-3.5,3.5,r,mast=mast);mizuuke(m,-3.5,3.5,r);return m,dict(aod=.9,rays=28,tone=nure_tone(nu))
 def taba_t(m,r,y):
     """崩れた段の、横を向いた面の束。今の座標で +z が外"""
     nu,nv=4,2;u=np.linspace(-1,1,nu+1);v=np.linspace(-1,1,nv+1);U,V=np.meshgrid(u,v);b=r.uniform(.12,.30);P=np.stack([U*.76+r.normal(0,.04,U.shape),y+V*.36+r.normal(0,.03,U.shape),b*(1-abs(V)**2)*(1-.6*abs(U)**3)+r.normal(0,.03,U.shape)],-1);n=np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0)).reshape(-1,3);n*=np.sign(n[:,2:]+1e-9);n/=np.linalg.norm(n,axis=1)[:,None];W=nu+1;F=[t for j in range(nv) for i in range(nu) for t in((j*W+i,j*W+i+1,(j+1)*W+i+1),(j*W+i,(j+1)*W+i+1,(j+1)*W+i))];raw(m,('v_shiba','v_shiba_shio','v_shiba_nure')[r.integers(3)],P.reshape(-1,3),F,np.stack([U*.42,V*.23],-1).reshape(-1,2)+r.uniform(1,6,2),n)
@@ -226,17 +272,23 @@ def _(m): f=B.vn2(2,2.);return dou(m,23,lambda x:TOP-.20+.16*float(f(np.array([x
 def _(m): f=B.vn2(3,2.);return dou(m,37,lambda x:TOP-.10+.12*float(f(np.array([x]),np.array([5.]))[0]),crossing=-1)
 @D('v_ibara_mon',(7,16,11),'茨の壁・門。口は幅4.2m・高さ5m。塩の車が通る',[B.B(s*2.8,0,.7,2.45,5.2,-1) for s in(-1,1)]+[B.B(0,0,3.5,2.3,TOP-.26,5.05)],[B.P(0,0,3.5,2.1,TOP)])
 def _(m):
-    r=rng(51);nu=nure_f(5);top=lambda x:TOP-.10+.05*math.sin(x*1.7)
+    TARE.clear();r=rng(51);nu=nure_f(5);top=lambda x:TOP-.10+.05*math.sin(x*1.7)
     for s in(-1,1): men(m,s,-3.5,3.5,top,r,nu,y0=5.35);togari(m,s,-3.5,3.5,top,r,0,90,hole=lambda x,y,w,h:y<5.4)
     for s in(-1,1):      # 石の袖：段ごとに石を積む。内の角は、車の軸で丸く削れている
         y=-.5;k=0
         while y<5.2:
             h=r.uniform(.34,.52);h=min(h,5.22-y) if 5.22-y>.24 else 5.22-y;z=-2.52
             while z<2.5:
-                w=r.uniform(.55,1.15);w=w if 2.52-z-w>.35 else 2.52-z;wear=.075*math.exp(-((y+h/2-.95)/.38)**2);m.box((s*(2.8+wear/2+r.normal(0,.006)),y+h/2,z+w/2),(.70-wear/2,h/2-.006,w/2-.006),'v_cut',ch=.022,j=.010,seed=int(k*31+z*10+s*5));z+=w
+                w=r.uniform(.55,1.15);w=w if 2.52-z-w>.35 else 2.52-z;wear=.075*math.exp(-((y+h/2-.95)/.38)**2);kiriishi(m,(s*(2.8+wear/2+r.normal(0,.012)),y+h/2+r.normal(0,.003),z+w/2),(.70-wear/2,h/2-r.uniform(.003,.016),w/2-r.uniform(.003,.017)),r);z+=w
             y+=h;k+=1
-        for z in(-2.62,2.62):   # 車除けの石
-            m.hull([(s*(2.02+a*.21+r.normal(0,.015)),y_,z+b*.20*(1-y_*.35)+r.normal(0,.015)) for a in(-1,0,1) for b in(-1,0,1) for y_ in(-.4,.45,.78-.1*(a*a+b*b))],'stone')
+        m.box((s*2.90,2.36,0),(.56,2.80,2.44),'stone')                         # 芯：目地の奥が抜けて見えないように
+        # 潮の線に沿って、薄く残った塩
+        for _ in range(16): z=r.uniform(-2.3,2.3);w=r.uniform(.08,.42);y=1.04+.09*math.sin(z*2.1+s*2.1)+r.normal(0,.02);n_=9;grid(m,'salt',[[(s*(2.095-(.012 if 0<k_<4 else -.012)+.075*math.exp(-((y+dy-.95)/.38)**2)),y+dy*(1+.5*math.sin(q*9+w*20)),z+q*w) for q in np.linspace(-1,1,n_)] for k_,dy in enumerate((-.045,-.030,0.,.016,.024))],np.zeros((5,n_,2)),flip=int(s<0))
+        for z in(-2.66,2.66):   # 車除けの石：軸に擦られて丸く、内側だけ磨り減った自然石
+            f_=B.vn2(int(r.integers(99)),1.);nu_=18;Hs=r.uniform(.78,.96);le=r.normal(0,.05);P=[]
+            for y_ in np.linspace(-.35,1.,12):
+                u=max(0,y_);q=(1-max(0,(u-.55)/.45)**2.3*.96)**.5*(1-.16*u);P.append([(s*(2.02+le*u)+math.cos(a_)*.25*q*(1+.42*float(f_(A([math.cos(a_)*1.4+2]),A([math.sin(a_)*1.4+y_*1.8]))[0]))*(1-.22*max(0,-s*math.cos(a_))*math.exp(-((u-.55)/.3)**2)),y_*Hs+.012*math.sin(a_*5+y_*9),z+math.sin(a_)*.27*q*(1+.42*float(f_(A([math.cos(a_)*1.4+7]),A([math.sin(a_)*1.4+y_*1.8+4]))[0]))) for a_ in np.linspace(0,2*pi,nu_+1)])
+            P=A(P);P[:,-1]=P[:,0];grid(m,'v_cut',P,np.zeros((12,nu_+1,2)),flip=0);[mori(m,'salt',s*2.02+math.cos(a_)*.30,-.01,z+math.sin(a_)*.32,r.uniform(.05,.10),r.uniform(.03,.06),r,(1.5,.9),n=9,k=3,rough=.2) for a_ in r.uniform(0,6.3,4)]
         for z in(-2.0,-.7,.7,2.0): m.beam((s*2.24,-.4,z),(s*2.22+r.normal(0,.01),5.02,z),.22,.24,'timber_grey',ch=.02,j=.01);m.beam((s*2.24,3.9,z),(s*1.32,5.0,z),.15,.17,'timber_grey',ch=.014,j=.008)
     for z in(-2.36,-1.25,0.,1.25,2.36): m.beam((-3.62,5.20,z),(3.62,5.20+r.normal(0,.02),z),.28,.34,'timber_grey',ch=.022,j=.012)
     x=-2.15
@@ -248,10 +300,10 @@ def _(m):
     for s in(-1,1): tsurara(m,-2.,2.,5.0,s*2.5,r,20)
     hone(m,(-3.5,),[7.85,10.15,12.45],r,ytop=None)
     for s in(-1,1): m.beam((-3.6,5.66,s*(face(5.6)+.30)),(3.6,5.62,s*(face(5.6)+.30)),.16,.30,'timber_grey',ch=.02,j=.01);[m.beam((x_,5.6,s*(face(5.6)+.12)),(x_,TOP+.3,s*(face(TOP)+.10)),.24,.24,'timber_grey',ch=.02,j=.008) for x_ in(-1.75,1.75)]
-    ue(m,-3.5,3.5,r);mizuuke(m,-3.5,3.5,r,gap=(-3.45,3.45));return m,dict(aod=1.1,rays=28)
+    ue(m,-3.5,3.5,r);mizuuke(m,-3.5,3.5,r,gap=(-3.45,3.45));return m,dict(aod=1.1,rays=28,tone=nure_tone(nu))
 @D('v_ibara_owari',(9,16,10),'茨の壁・崩れた端。+x へ低くなる。骨だけの柱、滑り落ちた束の山。上から段で下りられる',[B.B(-2.62,0,.88,2.3,13.6,-1),B.B(-.88,0,.88,2.2,10.9,-1),B.B(.88,0,.88,2.2,6.7,-1),B.B(2.62,0,.88,2.2,3.2,-1)],[B.P(-2.62,0,.88,2.0,13.9),B.P(-.88,0,.88,2.0,11.2),B.P(.88,0,.88,2.1,7.0),B.P(2.62,0,.88,2.1,3.5)])
 def _(m):
-    r=rng(61);nu=nure_f(6);lv=lambda x:float(np.interp(x,[-3.5,-1.86,-1.6,-.12,.12,1.62,1.88,3.3,3.6],[13.95,13.9,11.35,11.15,7.2,6.95,3.7,3.35,3.3]))
+    TARE.clear();r=rng(61);nu=nure_f(6);lv=lambda x:float(np.interp(x,[-3.5,-1.86,-1.6,-.12,.12,1.62,1.88,3.3,3.6],[13.95,13.9,11.35,11.15,7.2,6.95,3.7,3.35,3.3]))
     for s in(-1,1): men(m,s,-3.5,3.5,lv,r,nu);togari(m,s,-3.5,3.5,lv,r,120,40)
     for a_,b_ in((-3.5,-1.68),(-1.8,.06),(-.08,1.82),(1.66,3.56)): c_=lv((a_+b_)/2);futa(m,a_,b_,lambda x,c_=c_,a_=a_,b_=b_:c_-.22*max(0,(x-b_+.35)/.35)**2+.05*math.sin(x*5+c_),r,('v_shiba','v_shiba_shio')[int(r.random()<.4)])
     for x0_,x1_,y0_,y1_ in((-1.70,0,11.1,13.95),(.04,0,6.9,11.25),(1.80,0,3.3,7.05),(3.50,0,-.2,3.4)):      # 段の立ち上がりの面
@@ -264,7 +316,7 @@ def _(m):
     m.beam((2.2,.12,3.7),(4.9,.30,2.3),.13,.18,'timber_grey',ch=.016,j=.01);m.beam((4.6,3.1,-1.6),(5.6,.05,-2.4),.13,.18,'timber_grey',ch=.016,j=.01)
     for _ in range(14):
         u=r.random();x=3.6+u*2.3;z=r.normal(0,1.5)*(1-.2*u);y=max(.18,.95-.55*u+r.normal(0,.18));mari(m,(x,y,z),(r.uniform(.5,.8),r.uniform(.17,.27),r.uniform(.19,.29)),r,('v_shiba','v_shiba','v_shiba_shio','v_shiba_nure')[r.integers(4)],ry=r.uniform(0,3.1),rz=r.normal(0,.3))
-    ue(m,-3.5,-1.86,r,rail=False);mizuuke(m,-3.5,1.4,r);return m,dict(aod=1.0,rays=24)
+    ue(m,-3.5,-1.86,r,rail=False);mizuuke(m,-3.5,1.4,r);return m,dict(aod=1.0,rays=24,tone=nure_tone(nu))
 def bake(n):
     t=time.time();B.bpy.ops.wm.read_factory_settings(use_empty=True);m=B.Mesh('v_shiba');m.mats=[];m.mat='timber_grey';e=PART[n]['f'](m);m,o=e if isinstance(e,tuple) else (e,{});m.mats=m.mats or ['timber_grey'];d=finish(m,**o);np.savez(f'{HERE}/kitc/{n}.npz',**d);P=d['P'];print(n,len(d['I'])//3,'三角',len(P),'点',P.min(0).round(1),P.max(0).round(1),[(g[0],g[2]//3) for g in json.loads(str(d['g']))],round(time.time()-t,1),'秒',flush=True)
 def meta():
