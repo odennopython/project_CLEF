@@ -8,7 +8,7 @@ import { keep } from './mure.js';
 import { stagger } from './kara.js';
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), FALL = 11, IKI = 9; let ima = null, iki = -99;
 // 動き：[元の動き, 隙の始まり, 終わり, 長さ]。隙の間は、体が仕事のために止まっている
-const CUT = { loom: ['jl_weave', .30, 2.20, 2.7], ticket: ['jt_offer', .85, 3.55, 4.4], fish: ['jf_flip', .35, 1.95, 2.2], kimono: ['jo_hang', .85, 3.55, 4.4], lots: ['jc_lot', 2.05, 4.25, 5.5], caulk: ['ja_feel', .45, 2.35, 3.0], bellows: ['jk_look', .55, 2.75, 3.6], net: ['jm_tie', .55, 2.95, 3.8], haul: ['jh_down', .75, 2.85, 3.9], owan: ['jf_give', 1.50, 4.30, 5.6], stone: ['jp_stack', .4, 1.9, 2.6], dig: ['jg_dig', .30, 2.30, 2.9], saw: ['jb_saw', .70, 2.90, 3.8] };
+const CUT = { loom: ['jl_weave', .30, 2.20, 2.7], ticket: ['jt_offer', .85, 3.55, 4.4], fish: ['jf_flip', .35, 1.95, 2.2], kimono: ['jo_hang', .85, 3.55, 4.4], lots: ['jc_lot', 2.05, 4.25, 5.5], caulk: ['ja_feel', .45, 2.35, 3.0], bellows: ['jk_look', .55, 2.75, 3.6], net: ['jm_tie', .55, 2.95, 3.8], haul: ['jh_down', .75, 2.85, 3.9], owan: ['jf_give', 1.50, 4.30, 5.6], stone: ['jp_stack', .4, 1.9, 2.6], dig: ['jg_dig', .30, 2.30, 2.9], saw: ['jb_saw', .70, 2.90, 3.8], hori: ['jg_dig', .25, 2.90, 3.1] };
 for (const [k, [n, a, b, len]] of Object.entries(CUT)) if (MF[n]) MF['sz_' + k] = { ...MF[n], open: [a, b], look: [a, b], len: Math.min(len, MF[n].len ?? len), hold: 0 };
 /** 手が仕事へ戻る時。どれも、その人が何を待っているかから決める（docs/regions/mura.md §4・§4-2） */
 const WHEN = {
@@ -26,8 +26,11 @@ export const HITO = {
 //  子の父＝詰めている小舟のそば（舟を離れない） ／ 蓋の人夫＝五つ打つごとに継ぎ目を撫でる ／ 水夫＝叩いて三つ、返りを聞く ／ 網の手＝こちらが離れると手が戻る ／ 板の人夫＝空を二度（KATA のまま）
 const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'fifth'], hama_suifu: ['saw', 'three'], hama_ami: ['net', 'away'] };
 const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['fish', 'home'], clothes: ['kimono', 'still'], lots: ['lots', 'fifth'], caulk: ['caulk', 'empty'], bellows: ['bellows', 'blow'], net: ['net', 'still'], haul: ['haul', 'home'], cairn: ['stone', 'still'], dig: ['dig', 'still'], saw: ['saw', 'empty'] };
-// 歩き出して最初に出会う一人。三太刀で倒せるまま（体力72、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
+// 歩き出して最初に出会う一人。三太刀で倒せるまま（体力96、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
 export const HAJIME = 'hama_hori';
+// 最初の一人は、言葉なしで「手を止めて見れば、葬れる」を教える人。人が出たら、襲うより先に、まず二すくい掘る（顔が出た後に襲われると「止めると危ない」と学んでしまう）。
+//  掘る向きは崖の正面でなく、脇の棺：背を向けて立つ姿でなく、横顔と手元が見える。棺は仕事場の右手 1.2m・手前 .7m
+const hitsugi = (f, H) => { const s = Math.sin(H[2]), c = Math.cos(H[2]); return Math.atan2(H[0] - c * 1.2 - s * .7 - f.pos.x, H[1] + s * 1.2 - c * .7 - f.pos.z); };
 export const kataOf = d => HITO[d.who?.id] ?? HAMA[d.who?.id] ?? KATA[d.job?.k] ?? ['owan', 'still'];
 /** 葬れる who か（検査 tools/check_laid.mjs が使う）。体のある者と、resident で who を持つ者 */
 export const canLay = d => !!d.who?.id && (/^mura_(chichi|haha|ami|kan|kagi)$/.test(d.k) || d.k === 'resident');
@@ -35,7 +38,7 @@ export const canLay = d => !!d.who?.id && (/^mura_(chichi|haha|ami|kan|kagi)$/.t
 export function install(E) {
   const { FOES, finish, FACE } = E, R = FOES.resident, mk = R.make, ai0 = R.ai, snd = (ctx, n, p, o) => ctx.A.play?.(n, { p, ...o });
   R.make = (ctx, d) => {
-    if (!d.who?.id || d.mesh) return mk(ctx, d); const f = mk(ctx, { wake: 5, ...d }); /* 一人ずつ向き合えるよう、仲間は 5m の内だけ起こす */ const [clip, when] = kataOf(d), lv = f.max / 72; f.who = d.who;
+    if (!d.who?.id || d.mesh) return mk(ctx, d); const f = mk(ctx, { wake: 5, ...d }); /* 一人ずつ向き合えるよう、仲間は 5m の内だけ起こす */ const [clip, when] = d.who.id === HAJIME ? ['hori', 'still'] : kataOf(d), lv = f.max / 72; f.who = d.who;
     f.sz = { clip: 'sz_' + clip, w: WHEN[when], when, n: 0, hold: 0, last: 0, wait: 0, first: d.who.id === HAJIME, small: !HITO[d.who.id], shown: 0 }; const big = HITO[d.who.id], one = f.sz.first; f.hp = f.max = Math.round((big ? 520 : one ? 96 : 110) * lv); f.pz = f.poise = big ? 40 : one ? f.pz : 30; f.echo = Math.round(f.echo * (big ? 3.4 : one ? 1 : 1.6)); /* 始まりの浜の人は軽く */ f.ph2 = 0;
     const h0 = f.onHit; f.onHit = h => { const r = h0 ? h0(h) : h; f.sz.w.hit?.(f.sz); return f.sz.first ? r : keep(f, r); }; // 人が出るまでは、半分から先へ減らない。だれか分からないまま終わらない
     const p0 = f.play; f.play = (c, b) => { if (c === f.clips.die || c === 's_die' || c === 'b_die') { p0(c, b); if (f.laid) return p0('pp_lay', b); return; } const z = f.sz; if (z.small && !z.shown && (c === 's_hurt' || c === f.clips.hurt)) { z.shown = 1; z.face = f.J?.home?.[2] ?? f.face; return p0(z.clip, .16); } if (c === z.clip) z.shown = 1; return p0(c, b); };
@@ -51,7 +54,7 @@ export function install(E) {
     const { P, T, near, inW } = ctx; let c = f.c;
     // 人が出る：塩が割れて落ち、息をつく
     if (!f.bare && f.cn !== 'pp_crack' && !c?.open && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('pp_crack'); c = f.c; }
-    if (f.cn === 'pp_crack' && f.t > c.crack && !f.fl.k) { f.fl.k = 1; f.bare = 1; ctx.WHO?.know(f.who.id); const p = f.body.wp('head', v()); snd(ctx, 'world/salt_spike', p, { dB: -4, r: 1.05 }); snd(ctx, 'breath/gasp', p, { dB: 0, r: f.vo }); for (let i = 0; i < 30; i++) ctx.FX.add(f.body.wp(i % 3 ? 'head' : 'chest', v()), { x: rnd(-1.3, 1.3), y: rnd(-.2, 2), z: rnd(-1.3, 1.3) }, [.64, .62, .57, .8], rnd(.008, .026), rnd(.5, 1.1), -6); z.last = T; z.n = 0; }
+    if (f.cn === 'pp_crack' && f.t > c.crack && !f.fl.k) { f.fl.k = 1; f.bare = 1; if (z.first) z.modoru = 2; ctx.WHO?.know(f.who.id); const p = f.body.wp('head', v()); snd(ctx, 'world/salt_spike', p, { dB: -4, r: 1.05 }); snd(ctx, 'breath/gasp', p, { dB: 0, r: f.vo }); for (let i = 0; i < 30; i++) ctx.FX.add(f.body.wp(i % 3 ? 'head' : 'chest', v()), { x: rnd(-1.3, 1.3), y: rnd(-.2, 2), z: rnd(-1.3, 1.3) }, [.64, .62, .57, .8], rnd(.008, .026), rnd(.5, 1.1), -6); z.last = T; z.n = 0; }
     // 一振りごとの数え
     if (c?.hit && f.t > c.hit[1] && !f.fl.sz) { f.fl.sz = 1; z.w.swing?.(z, f.hitSet?.has(P)); }
     // その人だけの瞬間
@@ -60,9 +63,9 @@ export function install(E) {
       const [a, b] = c.look; if (strike && f.t > b - .1) f.t = b - .1; if (f.bare && (strike || inW(f.t, c.look))) f.hush = 1;
       if (z.face !== undefined) f.turn(z.face, 5, dt); (c.at ?? []).forEach((t, i) => { if (f.t >= t && t < c.len && !f.fl['s' + i]) { f.fl['s' + i] = 1; if (f.J && z.clip !== 'sz_fish') f.J.K.hit?.(f, f.J, ctx, i); else snd(ctx, 'foley/cloth', f.body.wp('handR', v()), { dB: -8 }); } }); z.last = T; finish(f, dt, ctx, 0, 0); return;
     }
-    if (!c && !P.dead && f.poise > 0 && T > z.wait) {
+    if (!c && !P.dead && f.poise > 0 && (T > z.wait || z.modoru > 0)) {
       const x = { d: near(f, P), P, swing: !!P.c?.hit }, w = z.w, ok = w.ok(z, f, x); z.hold = ok ? z.hold + dt : 0;
-      if (z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > (f.who.id === 'hama_futa' ? 26 : FALL)) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); const H = f.J?.home; z.face = H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? H[2] : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
+      if (z.modoru > 0 || z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > (f.who.id === 'hama_futa' ? 26 : FALL)) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); if (z.modoru > 0) z.modoru--; const H = f.J?.home; z.face = z.first && H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? hitsugi(f, H) : H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? H[2] : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
     }
     return ai0(f, dt, ctx);
   };

@@ -11,7 +11,8 @@ const J=ROOT+'game/js/',s=fs.readFileSync(J+'stream.js','utf8'),w=fs.readFileSyn
 const D=fs.mkdtempSync(path.join(os.tmpdir(),'climbkit-'));process.on('exit',()=>fs.rmSync(D,{recursive:true,force:true}));fs.writeFileSync(D+'/climb.mjs',cl);
 const gr=s.slice(s.indexOf('export class Grid'),s.indexOf('// 人の周りの正方形')),so=s.slice(s.indexOf('  solid(name, r, own, keys)'));const sb=so.slice(0,so.indexOf('\n  }')+4);
 const gm=w.slice(w.indexOf('  ground(x, z, y = 1e9)'),w.indexOf('  normal(x, z, o)')),mv0=w.slice(w.indexOf('  move(p, dx, dz, r)')),mv=mv0.slice(0,mv0.indexOf('\n  }')+4);
-fs.writeFileSync(D+'/w.mjs',`const CELL=8,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));${gr}\nexport class W{constructor(){this.grid=new Grid();this.plat=[];this.dyn=[];this.kit={}}raw(x,z){return this.floor?.(x,z)??0}hid(){return 0}\n${sb}\n${gm}\n${mv}\n}`);
+const nat=(s+w).match(/const NAT *= *\/[^\n]*?\/;/)?.[0];if(!nat)throw Error('NAT（野の岩と木の名）が stream.js・world.js に無い');
+fs.writeFileSync(D+'/w.mjs',`${nat}\nconst CELL=8,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));${gr}\nexport class W{constructor(){this.grid=new Grid();this.plat=[];this.dyn=[];this.kit={}}raw(x,z){return this.floor?.(x,z)??0}hid(){return 0}\n${sb}\n${gm}\n${mv}\n}`);
 const{Climb,V3_}=await import(D+'/climb.mjs'),{W}=await import(D+'/w.mjs');
 const KJ=JSON.parse(fs.readFileSync(KIT)),M=KJ.modules,use={};
 // 村の家は、壁と屋根を組んだ形で見る（家_父の家 など）
