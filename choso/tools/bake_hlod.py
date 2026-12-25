@@ -9,7 +9,10 @@ def simplify(P,I,C,N,cell):
     ax=np.abs(N).argmax(1); f=ax*2+(N[np.arange(len(N)),ax]<0); lo=P.min(0); g=((P-lo)/cell).astype(np.int64); key=(((g[:,0]*4096+g[:,1])*4096+g[:,2])*8)+f; u,inv,cnt=np.unique(key,return_inverse=True,return_counts=True); inv=inv.ravel()
     av=lambda a:np.stack([np.bincount(inv,a[:,k],len(u)) for k in range(3)],-1)/cnt[:,None]
     J=inv[I]; ok=(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2]); J=J[ok]; s=np.sort(J,1); _,k=np.unique(s[:,0]*(1<<42)+s[:,1]*(1<<21)+s[:,2],return_index=True); n=av(N); return av(P),J[k],av(C),n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-6)
-def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=6000,rect=None,root=None):
+def run(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=5000,rect=None,root=None):
+    """2026-12-25 から：升目で丸めず、輪郭を残した粗い形を並べる（hlod_kata.py）。10秒あまりで全部を焼くので、rect は使わない。前の作りは run_mae"""
+    import hlod_kata; return hlod_kata.run(I,tile,mats,h,shade,gi,yb,yr,(root or B.ROOT)+'/build/hl',limit=limit,log=log)
+def run_mae(I,tile,mats,h,shade,gi,yb,yr,log=print,limit=6000,rect=None,root=None):
     import pickle,os; keep=f'{root}/build/hlod_last.pkl' if root else None; old=pickle.load(open(keep,'rb')) if rect and keep and os.path.exists(keep) else None; new=[]   # rect なら、触れる区画だけを作り直す
     t0=time.time(); G=B.geo(); al={k:B.tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}}; al.update(metal=np.array([.16,.14,.12]),treewood=al['bark']); src={}
     def mesh(m):

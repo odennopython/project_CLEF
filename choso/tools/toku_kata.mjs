@@ -1,0 +1,13 @@
+// 遠景の形：部品ごとに、輪郭を残した粗い段を三つ（誤差 0.45・0.9・1.8m）作る。 node toku_kata.mjs <置き場>   置き場の geo.json・geo.bin を読み、lev.json・lev.bin を書く。形が同じ物は前の結果を使う（kako.json）
+import fs from 'fs';import crypto from 'crypto';const D=process.argv[2];const {MeshoptSimplifier:S}=await import(new URL('../game/vendor/meshopt_simplifier.js',import.meta.url));await S.ready;
+const K=JSON.parse(fs.readFileSync(D+'/geo.json')),B=fs.readFileSync(D+'/geo.bin'),C=fs.existsSync(D+'/kako.json')?JSON.parse(fs.readFileSync(D+'/kako.json')):{},T0=performance.now();let n=0;
+// 覆い：三方向から見た影を 0.5m の升で。薄い骨組みや船の板が消えていないかを、これで見る
+const oi=(P,I)=>{const s=[new Set,new Set,new Set];for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;for(let k=0;k<3;k++){const u=k,v=(k+1)%3,L=Math.max(Math.hypot(P[a+u]-P[b+u],P[a+v]-P[b+v]),Math.hypot(P[a+u]-P[c+u],P[a+v]-P[c+v]),Math.hypot(P[c+u]-P[b+u],P[c+v]-P[b+v])),n=Math.min(60,Math.ceil(L/.35)+1);for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const p=i/n,q=j/n,r=1-p-q;s[k].add(Math.floor((P[a+u]*p+P[b+u]*q+P[c+u]*r)*2)*4096+Math.floor((P[a+v]*p+P[b+v]*q+P[c+v]*r)*2));}}}return s;};
+for(const q in K){const {o,v,i}=K[q],b=B.subarray(o,o+v*12+i*4),h=crypto.createHash('md5').update(b).digest('hex');K[q].h=h;if(C[h])continue;if(performance.now()-T0>95000){console.log('続きあり');break;}n++;
+ const P=new Float32Array(new Uint8Array(b.subarray(0,v*12)).buffer),I=new Uint32Array(new Uint8Array(b.subarray(v*12)).buffer);let R=0;for(let k=0;k<v*3;k+=3)R=Math.max(R,Math.hypot(P[k],P[k+1],P[k+2]));const out=[];let last=I;
+ const A=oi(P,I),kou=J=>{if(!J.length)return 0;const Q=oi(P,J);let u=0,w=0;A.forEach((a,k)=>{for(const x of a)u+=Q[k].has(x);w+=a.size;});return u/w;},cov=[];
+ [[.45,.88,1500],[.9,.76,480],[1.8,.55,150]].forEach(([e0,want,cap],l)=>{let e=Math.min(e0,R*[.07,.13,.24][l]),r=I,c=1;if(I.length>36)for(let t=0;t<7;t++){let z=S.simplify(I,P,3,0,e,['ErrorAbsolute','Prune','Permissive'])[0],y=kou(z);if(y<want){const z2=S.simplify(I,P,3,0,e,['ErrorAbsolute','Permissive'])[0],y2=kou(z2);if(y2>y+.04){z=z2;y=y2;}}if(z.length/3>cap&&t&&r!==I)break;r=z;c=y;if(c>=want||z.length/3>cap*.6)break;e*=.62;}
+  if(r.length<12&&last.length>=12){r=last;c=cov.at(-1)??1;}if(r.length>last.length){r=last;c=cov.at(-1)??c;}last=r;out.push(Array.from(r));cov.push(+c.toFixed(3));});out.push(cov);
+ C[h]=out;}
+fs.writeFileSync(D+'/kako.json.t',JSON.stringify(C));fs.renameSync(D+'/kako.json.t',D+'/kako.json');const L={};let all=1;for(const q in K){const h=K[q].h;if(!h||!C[h]){all=0;continue;}L[q]=C[h];}
+if(all){fs.writeFileSync(D+'/lev.json',JSON.stringify(L));console.log('全部できた',Object.keys(L).length);}console.log('作った',n,((performance.now()-T0)/1000).toFixed(0)+'秒');process.exit(all?0:3);
