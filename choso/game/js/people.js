@@ -11,6 +11,7 @@ import { HOLD } from './moves_life.js';
 import { Rope, along } from './haha.js';
 import { keep } from './mure.js';
 import { crust, landed, recoil, stagger } from './kara.js';
+import { yoko } from './shizume.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), UP = v(0, 1, 0);
 export const PEOPLE = {
   mura_ami: { mesh: 'ami', job: 'net', id: 'mura_gyofu', see: '網を結ぶもの', who: '漁師の妻', hp: 560, pz: 64, echo: 210, shell: [3, 2], face: [1], hold: 'none', ph: { lo: .8, hi: 2.6, side: .7 } },
@@ -49,7 +50,7 @@ export function install(E) {
     // 網：掛かったら息が乱れる。空なら覗く
     if (f.cn === 'am_net' && f.hitSet.has(P) && !f.fl.ct) { f.fl.ct = 1; P.stm = Math.min(P.stm ?? 0, 10); f.comb = f.comb.filter(n => n !== 'am_empty'); f.comb.unshift('am_needle'); }
     // 鍵の男：戸の傍で手が空くと、必ず錠を試す
-    if (C.mesh === 'kagi') { if (f.cn === 'kg_try') { f.turn(f.dr.a, 7, dt); if (f.t > .55 && !f.fl.l) { f.fl.l = 1; ctx.A.work?.('keys', { f, p: f.body.wp('handL', v()), v: 1 }); } if (f.t > 1.35 && !f.fl.n) { f.fl.n = 1; play(ctx, 'world/deny', f.body.wp('handL', v()), { dB: -8, r: 1.2 }); } }
+    if (C.mesh === 'kagi') { if (f.cn === 'kg_try') { f.dr.m ??= yoko(f.dr.a, ctx.angTo(f, P), f.dr.l === undefined ? 3.2 : 1.3); /* 錠を試す間、主人公の側へ体を開く。戸の無い所では、手の中の鍵なので、こちらを向く。向きは始めに決め、回り込まれても追わない */ f.turn(f.dr.m, 7, dt); if (f.t > .55 && !f.fl.l) { f.fl.l = 1; ctx.A.work?.('keys', { f, p: f.body.wp('handL', v()), v: 1 }); } if (f.t > 1.35 && !f.fl.n) { f.fl.n = 1; play(ctx, 'world/deny', f.body.wp('handL', v()), { dB: -8, r: 1.2 }); } }
       else if (!c && !P.cl && T > (f.dt8 ?? 0)) { const d = f.dr = doorsOf(f).map(d => ({ ...d, l: Math.hypot(d.x - f.pos.x, d.z - f.pos.z) })).filter(d => d.l < 3.4).sort((a, b) => a.l - b.l)[0]; if (!d && f.bare && T - (f.tr8 ??= T) > 11) { f.tr8 = T; f.dr = { a: f.face }; f.play('kg_try'); finish(f, dt, ctx, 0, 0); return; } /* 戸の無い所では、手の中の鍵を一本ずつ確かめる */ if (d) { f.tr8 = T; const x = d.x - Math.sin(d.a) * .55 - f.pos.x, z = d.z - Math.cos(d.a) * .55 - f.pos.z, l = Math.hypot(x, z); if (l < .35 || (f.dgo = (f.dgo ?? 0) + dt) > 2.4) { f.dgo = 0; f.dt8 = T + 9; if (l < .8) { f.play('kg_try'); finish(f, dt, ctx, 0, 0); return; } } else { f.turn(Math.atan2(x, z), 6, dt); finish(f, dt, ctx, x / l * 2.6, z / l * 2.6); return; } } } }
     brain(f, dt, ctx, { walk: f.ph2 ? 2.2 : 1.9, run: f.ph2 ? 3.9 : 3.4, face: .7, cd: f.ph2 ? [.4, .9] : [.7, 1.5], ...C.ph });
   }

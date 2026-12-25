@@ -32,7 +32,7 @@ const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['f
 export const HAJIME = 'hama_hori';
 // 仕事の手が、主人公の側から背中だけにならないように、仕事の向きから主人公の側へ体を開く（ラジアンの上限）。籤は手の中の物なので、どちらへも向ける。機は織機が動かないので開かない
 //  板の人夫は、右手の脇の台へ向く（仕事の向きのままだと、台に背を向けて空を切る）
-const MUKAU = { hama_ita: -1.9 }, HINERI = { sz_saw: 1, sz_lots: 3.2 }, yoko = (h, p, k) => { const d = Math.atan2(Math.sin(p - h), Math.cos(p - h)), m = Math.max(0, Math.abs(d) - .9); /* 0.9（横顔）までは開かない */ return h + Math.sign(d) * Math.min(k, m); }, muku = (f, h, p, c) => { const m = MUKAU[f.who?.id]; return m === undefined ? yoko(h, p, HINERI[c] ?? 0) : Math.cos(p - h - m) > -.3 ? h + m : h; }; /* 台の側から見て背中になる時は、仕事の向きのまま */
+export const MUKAU = { hama_ita: -1.9 }, HINERI = { sz_saw: 1, sz_lots: 3.2, sz_haul: 3.2 /* 寝床は、抱えている物なのでどちらへも下ろせる */ }, yoko = (h, p, k) => { const d = Math.atan2(Math.sin(p - h), Math.cos(p - h)), m = Math.max(0, Math.abs(d) - .9); /* 0.9（横顔）までは開かない */ return h + Math.sign(d) * Math.min(k, m); }, muku = (f, h, p, c) => { const m = MUKAU[f.who?.id]; return m === undefined ? yoko(h, p, HINERI[c] ?? 0) : Math.cos(p - h - m) > -.3 ? h + m : h; }; /* 台の側から見て背中になる時は、仕事の向きのまま */
 // 最初の一人は、言葉なしで「手を止めて見れば、葬れる」を教える人。人が出たら、襲うより先に、まず二すくい掘る（顔が出た後に襲われると「止めると危ない」と学んでしまう）。
 //  掘る向きは崖の正面でなく、脇の棺：背を向けて立つ姿でなく、横顔と手元が見える。棺の手前の端の、すぐ脇を掘る：仕事場の右手 .75m・前 .1m（棺は右手 .7〜2.3m・前 .3〜1.4m に横たわる。画の角から測った）
 const hitsugi = (f, H) => { const s = Math.sin(H[2]), c = Math.cos(H[2]); return Math.atan2(H[0] - c * .75 + s * .1 - f.pos.x, H[1] + s * .75 + c * .1 - f.pos.z); };

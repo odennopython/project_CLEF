@@ -9,6 +9,7 @@ import { THREE } from './engine.js';
 import { MF, STF } from './moves_foes.js';
 import { POSE, WELL_ST } from './moves_life.js';
 import { keep } from './mure.js';
+import { yoko } from './shizume.js';
 import { crust, landed, recoil, stagger } from './kara.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), UP = v(0, 1, 0), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), Q4 = THREE.Quaternion;
 export const ID = 'mura_haha', WHO_ = 'mura_ido', TETHER = 7.6; // 綱の届く所まで
@@ -95,7 +96,7 @@ export function install(E) {
     if ((!f.ph2 || !f.bare && f.cn !== 'hh_crack' && !c?.open) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('hh_crack'); c = f.c; }
     if (f.cn === 'hh_crack') { if (f.t > c.back2 && !f.fl.b2) { f.fl.b2 = 1; for (const n of [3, 4, 2]) crack(f, ctx, n, P.pos); } if (f.t > c.crack && !f.fl.k) { f.fl.k = 1; crack(f, ctx, 1); f.bare = 1; know(ctx); f.vo *= 1.06; tell(f, ctx, 'breath/gasp', 0); f.br = 2.0; } }
     if (looking(f)) { // 滑車が鳴った。体ごと井戸の口へ
-      f.turn(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), 8, dt); if (f.t > c.rung && !f.fl.r) { f.fl.r = 1; ring(ctx); } if (f.t > .16 && !f.fl.dn) { f.fl.dn = 1; play(ctx, 'work/bucket', f.sling?.at.clone() ?? f.pos.clone(), { dB: 0 }); }
+      f.fl.m ??= yoko(Math.atan2(D.x - f.pos.x, D.z - f.pos.z), angTo(f, P), 1.2); f.turn(f.fl.m, 8, dt); /* 井戸を覗く間、主人公の側へ体を開く（横顔まで） */ if (f.t > c.rung && !f.fl.r) { f.fl.r = 1; ring(ctx); } if (f.t > .16 && !f.fl.dn) { f.fl.dn = 1; play(ctx, 'work/bucket', f.sling?.at.clone() ?? f.pos.clone(), { dB: 0 }); }
       if (f.bare && inW(f.t, c.look)) f.hush = 1; if (P.crit === f && P.cn === 'crit' && f.t > c.look[1] - .1) f.t = c.look[1] - .1; if (P.crit === f && P.cn === 'crit') f.hush = f.bare ? 1 : 0; }
     if (f.cn === 'hh_drop' && f.t > 1.17 && !f.fl.rim) { f.fl.rim = 1; const q = f.sling?.at; if (q && Math.hypot(q.x - D.x, q.z - D.z) < D.R + 1.0) rim(ctx, q); play(ctx, 'work/bucket', (q ?? f.pos).clone(), { dB: 5, r: .8 }); }
     if (f.cn === 'hh_pull') { if (f.t > 1.28 && !f.fl.ld) { f.fl.ld = 1; const q = f.sling?.at.clone() ?? f.pos.clone(); play(ctx, 'work/bucket', q, { dB: 3 }); ctx.dust(q, 6, .5); ctx.splash(q, 5, .6); } // 引き戻しに掛かると、手前まで連れて来られる
