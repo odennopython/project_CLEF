@@ -29,8 +29,8 @@ const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['f
 // 歩き出して最初に出会う一人。三太刀で倒せるまま（体力96、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
 export const HAJIME = 'hama_hori';
 // 最初の一人は、言葉なしで「手を止めて見れば、葬れる」を教える人。人が出たら、襲うより先に、まず二すくい掘る（顔が出た後に襲われると「止めると危ない」と学んでしまう）。
-//  掘る向きは崖の正面でなく、脇の棺：背を向けて立つ姿でなく、横顔と手元が見える。棺は仕事場の右手 1.2m・手前 .7m
-const hitsugi = (f, H) => { const s = Math.sin(H[2]), c = Math.cos(H[2]); return Math.atan2(H[0] - c * 1.2 - s * .7 - f.pos.x, H[1] + s * 1.2 - c * .7 - f.pos.z); };
+//  掘る向きは崖の正面でなく、脇の棺：背を向けて立つ姿でなく、横顔と手元が見える。棺の手前の端の、すぐ脇を掘る：仕事場の右手 .75m・前 .1m（棺は右手 .7〜2.3m・前 .3〜1.4m に横たわる。画の角から測った）
+const hitsugi = (f, H) => { const s = Math.sin(H[2]), c = Math.cos(H[2]); return Math.atan2(H[0] - c * .75 + s * .1 - f.pos.x, H[1] + s * .75 + c * .1 - f.pos.z); };
 export const kataOf = d => HITO[d.who?.id] ?? HAMA[d.who?.id] ?? KATA[d.job?.k] ?? ['owan', 'still'];
 /** 葬れる who か（検査 tools/check_laid.mjs が使う）。体のある者と、resident で who を持つ者 */
 export const canLay = d => !!d.who?.id && (/^mura_(chichi|haha|ami|kan|kagi)$/.test(d.k) || d.k === 'resident');
