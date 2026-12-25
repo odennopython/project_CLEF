@@ -32,7 +32,9 @@ const hama = (W, S, p) => { const i = Math.floor(p.x - HAMA.x), j = Math.floor(p
   const a = (mae ? HM[(j - (HAMA.z1 - HAMA.z)) * HAMA.nx + i] : HA[j * HAMA.nx + i]) * Math.PI / 24, x = p.x + Math.sin(a) * 10, z = p.z + Math.cos(a) * 10; return [x, z, W.ground(x, z, p.y + 2)]; };
 // 浜の鐘は、道から東へ9mの寄り道。稜線を北へ越えた人には、戻らせずに村を指す
 const KANE = SHIMA.findIndex(q => q[0] === -1142 && q[1] === 2160), MURA = SHIMA.findIndex(q => q[2] > 18.4);
-const onShima = (W, S, p) => { const [b, t] = near(p, p.z < 2158.5 && p.z > 2000 ? KANE + 1 : 0), e = SHIMA.at(-1); return { id: 'shima_cathedral', bid: 'boss_oldrek', reg: '始まりの島', name: '沈鐘の大聖堂', x: e[0], z: e[1], y: e[2], via: b === 0 && t < .85 ? SHIMA[1] /* 船の中では、必ず出口そのもの */ : hama(W, S, p) ?? (p.z > 2018 && p.z < 2104 ? saki(p, b, t, 1, 14, 2.5) /* 開けた干潟は、遠くの点へ */ : saki(p, b, t, 1)) }; };
+// 村の石塀の庭（道は塀のすぐ裏。まっすぐ指すと、塀を越えろと言う）：庭の西の口 → 井戸の前 → 道
+const niwa = p => { if (!(p.y > 17.5 && p.y < 20.5 && p.z > 1981.9 && p.z < 1987.6 && p.x > -1151.9 && p.x < -1137.2)) return null; const { x, z } = p; if (x > -1140.9) return [Math.abs(z - 1984.2) < .3 ? -1143 : -1139.9, 1984.2, 18.5]; /* 家の中へは、表の戸が開いてからしか入れない */ if (x > -1149.4) { const t = (x + 1149.3) / (x + 1150.4), k = z + (1984 - z) * t; return Math.abs(k - 1984) < .3 ? [-1150.6, 1984, 18.5] : [-1148.2, 1984, 18.5]; } return [-1150.8, 1980.4, 18.5]; };
+const onShima = (W, S, p) => { const [b, t] = near(p, p.z < 2158.5 && p.z > 2000 ? KANE + 1 : 0), e = SHIMA.at(-1); return { id: 'shima_cathedral', bid: 'boss_oldrek', reg: '始まりの島', name: '沈鐘の大聖堂', x: e[0], z: e[1], y: e[2], via: b === 0 && t < .85 ? SHIMA[1] /* 船の中では、必ず出口そのもの */ : hama(W, S, p) ?? niwa(p) ?? (p.z > 2018 && p.z < 2104 ? saki(p, b, t, 1, 14, 2.5) /* 開けた干潟は、遠くの点へ */ : saki(p, b, t, 1)) }; };
 // 司教の後：頂から本土へ下りる時も、崖でなく、来た石段を村まで戻る（飛べる人は、どこからでも飛べる）
 const kudari = p => { if (p.y < 20) return null; const [b, t] = near(p); if (b <= MURA) return null; const q = mid(b, t); return Math.hypot(q[0] - p.x, q[1] - p.z) > 14 ? null : saki(p, b, t, -1); }; /* 石段から離れた山腹の人を、頂へ登らせない */
 let hirou = null; const yotta = new Set(); // 着いたが、跪かずに行く人には、もう指さない
