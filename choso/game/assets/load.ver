@@ -4,9 +4,9 @@
   "world/ground": "7b61ec182db2802f",
   "world/shade": "434586a83bbdfb88",
   "world/eco": "3fadacac10d4a2a3",
-  "world/inst": "4c2a0e867e94fd93",
+  "world/inst": "1cbbc91c267018cc",
   "world/fine": "b7961204e191448e",
-  "world/index": "a921dbd3b1370abd",
+  "world/index": "915a028e74c3a4e5",
   "js/dan": "0131da620f5029e4",
   "粗い段の式": "d2c49fcdbb621025",
   "chars/ami_color.webp": "c749ab9e0ecc507e",
@@ -236,5 +236,5 @@
   "foeprops_normal.webp": "be9a4ef1b72f21ea",
   "env": "866ae25bc0604879"
  },
- "made": "2624c9fc13f50ad7"
+ "made": "a36a33fe601833ce"
 }
