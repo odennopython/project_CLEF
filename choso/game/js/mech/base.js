@@ -70,8 +70,10 @@ export function wound(b, dm, ps, p) {
 }
 /** そこに住む者（持ち場が中）は、土地の害を受けない。遊び手から 40m より遠い、気づいていない者も同じ。遊び手の居ない間に、敵が勝手に減らないように。押し込まれた者と、追って入った者には効く */
 export const sumu = (M, b) => b !== C.P && !b.pushed && (!!b.home && inside(M, b.home.x, b.home.z, 1.5) || !b.aggro && dist(b, C.P.pos.x, C.P.pos.z) > 40);
+/** まだ遊び手に気づいておらず、誰にも押されていない敵。ひとりでに動く仕掛けは、この者を傷めない（遊び手の居ない間に、敵が勝手に減らないように） */
+export const shiran = b => b !== C.P && !b.aggro && !b.pushed && !(b.wd8 > X.T);
 // 焼ける・溺れる・毒：毎秒 v。気づいていない敵には、遊び手の仕掛けで傷ついた後（8秒）の他は効かない。止めを刺すときだけ hurtMe を通す
-export function sear(b, v) { if (b.dead || b.cool8 > X.T || b !== C.P && !b.aggro && !b.pushed && !(b.wd8 > X.T)) return; if (b.cup8) { b.cup8 = 0; b.cool8 = X.T + 8; snd('world/steam', b.pos, { dB: 4 }); return; } if (b !== C.P) { if (b.hp - v * X.dt <= 0) wound(b, 9, 0, b.pos); else { b.hp -= v * X.dt; b.shown = C.T; } return; } if (b.safe > 0 || C.mode && C.mode !== 'play') return; const n = b.hp - v * X.dt; if (n > .5) b.hp = n; else { b.hp = .5; C.hurtMe(9, 0, { x: b.pos.x + .01, y: b.pos.y, z: b.pos.z }, 0); } if (C.R?.fx) C.R.fx.hurt = Math.max(C.R.fx.hurt, .35); }
+export function sear(b, v) { if (b.dead || b.cool8 > X.T || shiran(b)) return; if (b.cup8) { b.cup8 = 0; b.cool8 = X.T + 8; snd('world/steam', b.pos, { dB: 4 }); return; } if (b !== C.P) { if (b.hp - v * X.dt <= 0) wound(b, 9, 0, b.pos); else { b.hp -= v * X.dt; b.shown = C.T; } return; } if (b.safe > 0 || C.mode && C.mode !== 'play') return; const n = b.hp - v * X.dt; if (n > .5) b.hp = n; else { b.hp = .5; C.hurtMe(9, 0, { x: b.pos.x + .01, y: b.pos.y, z: b.pos.z }, 0); } if (C.R?.fx) C.R.fx.hurt = Math.max(C.R.fx.hurt, .35); }
 
 // ---------- 気配：鳴った所へ敵が見に行く ----------
 const drawn = []; export const lures = drawn;

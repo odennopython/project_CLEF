@@ -136,15 +136,17 @@ export function clear() { HIGH.reset(); MURE.reset(); LORDS.clear(); OLDREK.clea
 // 敵は出身の高さで消えない。いま立っている所の深さだけで決まる：0.35m超で遅い、0.7m超で近くの高い所へ逃げる、1.3m超で3.3秒で沈む。
 //  使い方：足の速さ(vx,vz)を決めた後、go の直前に [vx,vz] = bodyForces(f, dt, ctx, vx, vz) を挟む。f.fleeing の間は新しい技を出さない
 //  f.water で種類ごとに変えられる（潜りだけは水の者なので逃げも沈みもしない）
-export const WATER = { slow: .35, k: .6, flee: .7, drown: 1.3, secs: 3.3 };
+export const WATER = { slow: .35, k: .6, flee: .7, drown: 1.3, secs: 3.3, fumu: .6 /* これより深い方へは、自分からは踏み込まない */ };
 export const MASS = { axe: 1, spear: 1, elite: 2.2, archer: .85, monk: .95, diver: 1, knight: 1.5, icehusk: 1.7, saltstatue: 1.8, resident: 1, mura_chichi: 1.4, mura_haha: 1.2, mura_ami: .9, mura_kan: 1.3, mura_kagi: 1, nagare: 1.6, laundress: .9, hound: .7, giant: 5, boss_salt: 6, boss_oldrek: 5, boss_ashi_yaso: 3.5, boss_oto_mizukagami: 2.6, boss_kuro_kagura: 7, boss_sake_uro: 6, boss_shimo_shigure: 3, boss_ashi_orusu: 8 };
+// 沈む深さは体の高さで決まる：人より頭二つ高い者（巨人）は、丈の6割まで立っていられる。主は戦いの場ごとに決めてあるので、そのまま
+const waterOf = f => { const k = !f.boss && f.h > 2.6 ? f.h * .6 / WATER.drown : 1; return k > 1 ? { ...WATER, slow: WATER.slow * k, flee: WATER.flee * k, drown: WATER.drown * k, fumu: WATER.fumu * k } : WATER; };
 const depthAt = (ctx, x, z, y) => { const g = ctx.W.ground(x, z, y); return ctx.waterDepth({ x, y: g, z }); };
 // 押す。dir は向き（ラジアン、+z が 0）か Vector3。重さで減り、崩れている間は 2.5倍。返り値は実際に押す距離(m)
 export function push(f, dir, metres) { const a = typeof dir === 'number' ? dir : Math.atan2(dir.x, dir.z), m = metres / (f.mass ?? MASS[f.kind] ?? 1) * (f.open ? 2.5 : 1); if (f.dead || f.under) return 0; const p = f.pushed ??= { x: 0, z: 0 }; p.x += Math.sin(a) * m; p.z += Math.cos(a) * m; return m; }
 // 逃げる先：周りを輪に調べ、浅い所のうち近くて、途中が今より深くならない所
 function shore(f, ctx) { let b = null, bs = 1e9; const y = f.pos.y + 1.2, here = ctx.waterDepth(f.pos); for (const R of [1.5, 3, 5, 8, 12, 17, 24, 32]) { for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = f.pos.x + Math.sin(a) * R, z = f.pos.z + Math.cos(a) * R, d = depthAt(ctx, x, z, y); if (d > .25) continue; const m = depthAt(ctx, f.pos.x + Math.sin(a) * R * .5, f.pos.z + Math.cos(a) * R * .5, y), s = R + Math.max(0, m - here) * 14; if (s < bs) { bs = s; b = { x, z }; } } if (b && bs <= R * 1.4) return b; } if (b) return b; let g = here - .05; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = f.pos.x + Math.sin(a) * 3, z = f.pos.z + Math.cos(a) * 3, d = depthAt(ctx, x, z, y); if (d < g) { g = d; b = { x, z }; } } return b; }
 export function bodyForces(f, dt, ctx, vx, vz) {
-  const o = f.water ??= WATER, T = ctx.T, d = f.air ? -9 : ctx.waterDepth(f.pos); f.depth = d;
+  const o = f.water ??= waterOf(f), T = ctx.T, d = f.air || f.still ? -9 : ctx.waterDepth(f.pos); f.depth = d; // 固まったままの塩の像（still）は、息をしない。起きてからは、深い水で溶ける
   if (d > o.slow) { vx *= o.k; vz *= o.k; }
   f.fleeing = d > o.flee || (f.fleeing && d > .3);
   if (f.fleeing) { f.aggro = 1; if (T - (f.shT ?? -9) > .6) { f.shT = T; f.sh = shore(f, ctx); } if (!f.c && f.sh) { const x = f.sh.x - f.pos.x, z = f.sh.z - f.pos.z, l = Math.hypot(x, z), v = (f.fleeV ?? 3.6) * o.k; if (l > .3) { f.turn(Math.atan2(x, z), 6, dt); vx = x / l * v; vz = z / l * v; } } else if (!f.c) vx = vz = 0; if (T - (f.spT ?? 0) > .35) { f.spT = T; ctx.splash(f.pos, 5, Math.min(1.6, f.sc)); } }
@@ -258,7 +260,7 @@ function space(f, dt, ctx, o) { // 間合いの取り方。lo..hi に入ろう�
 function finish(f, dt, ctx, vx, vz) {
   const { near, T } = ctx; for (const o of ctx.foes) if (o !== f && !o.dead && !o.under) { const q = near(f, o), m = f.r + o.r + .2; if (q < m && q > .01) { vx += (f.pos.x - o.pos.x) / q * 1.4; vz += (f.pos.z - o.pos.z) / q * 1.4; } }
   // 自分からは深みへ踏み込まない。技の勢いと、押されたときは入る（誘って落とせる）
-  if (!f.c && f.kind !== 'diver' && Math.hypot(vx, vz) > .05) { const l = Math.hypot(vx, vz), n = depthAt(ctx, f.pos.x + vx / l * (.6 + f.r), f.pos.z + vz / l * (.6 + f.r), f.pos.y + 1); if (n > .6 && n > (f.depth ?? 0)) vx = vz = 0; }
+  if (!f.c && f.kind !== 'diver' && Math.hypot(vx, vz) > .05) { const l = Math.hypot(vx, vz), n = depthAt(ctx, f.pos.x + vx / l * (.6 + f.r), f.pos.z + vz / l * (.6 + f.r), f.pos.y + 1); if (n > (f.water?.fumu ?? .6) && n > (f.depth ?? 0)) vx = vz = 0; }
   // 縁の上で待つ者は、仲間に押されても踏み外さない。間合いを取って下がる足も、崖の縁で止まる
   if (f.cn !== f.clips?.hurt && f.cn !== 's_wall' && f.aggro && f.hi?.role !== 'round' && f.hi?.role !== 'down' && (ctx.P.pos.x - f.pos.x) * vx + (ctx.P.pos.z - f.pos.z) * vz < .3 * ctx.near(f, ctx.P) * Math.hypot(vx, vz) && HIGH.brink(ctx.W, f, vx, vz, 1.5)) vx = vz = 0;
   // 追う足も、崖は越えない：8.5m より深い縁はいつでも、3m より深い縁と、立っていられない急な坂（2.2m 先で 3.4m 下）は、相手が下に居ない限り。縁に沿って回り、道が無ければ止まる（技の勢いと、押された時は落ちる）
