@@ -15,7 +15,7 @@ import { install as lords } from './lords.js';
 import { install as oldrek } from './oldrek.js';
 import * as NUSHI from './nushi.js';
 import { install as halvan } from './halvan.js';
-import { install as roku } from './roku.js';
+import { install as roku } from './roku.js'; import { install as kimori } from './kimori.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), v = () => new V3();
 let G = null, MT = null, C = null, shots = [], pillars = [], beams = [], blocks = null;
 
@@ -410,7 +410,7 @@ export const __shots = () => shots;
 export const __pillars = () => pillars; // 検査が、立っている石を見るため
 const LORDS = lords({ FOES, spawn, strap, rig, run, space, act, finish, FACE, gy, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, SHOOT, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } });
 const OLDREK = oldrek({ FOES, shatter, get MT() { return MT; } });
-export const __oldrek = OLDREK; const HITO_ = { FOES, shatter, finish, FACE, gy, strap, lamps, run, spawn, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, get MT() { return MT; }, get G() { return G; } }, HITO = [halvan(HITO_), roku(HITO_)]; // 葬る道のある主
+export const __oldrek = OLDREK; const HITO_ = { FOES, shatter, finish, FACE, gy, strap, lamps, run, spawn, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, get MT() { return MT; }, get G() { return G; }, brain, HAVE, loadChar, rig }, HITO = [halvan(HITO_), roku(HITO_), kimori(HITO_)]; // 葬る道のある主
 for (const k in FOES) if (FOES[k].mesh8) Object.assign(FOES[k], { ready: () => HAVE.has(FOES[k].mesh8) && HAVE.has('props'), load: () => load(FOES[k].mesh8) });
 for (const k in FOES) if (!FOES[k].load) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
 let _str, _gt; const STR = () => _str ??= new THREE.BoxGeometry(1, 1, 1);

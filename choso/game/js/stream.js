@@ -31,6 +31,8 @@ export class Field {
 }
 // 聖堂の板戸2枚は、内側へ開いたまま（表の釘と帯が通り道を向く）。置き場所の一覧の向きに依らず、ここで決める。足の下は 2.3m の段なので、当たりは戸の裾から上だけ
 export const HIRAKU = { iwa_tobira_l: 1.63, iwa_tobira_r: -1.63 };
+// 置き物を沈める：index.json の shizumu [[x, z, 半径, 深さ]…]。焼いた置き場所はそのまま、場を塞ぐ岩だけを低くする（姿も当たりも同じ所を読む）
+const shizumu = (L, x, z) => { for (const q of L) if (Math.abs(q[0] - x) < q[2] && Math.abs(q[1] - z) < q[2]) return q[3]; return 0; };
 export class Tiles {
   constructor(data, grid) {
     const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); for (const n in HIRAKU) for (const c of idx.kit[n]?.col ?? []) c.b = 0; for (const n of ['timber_grey', 'timber_tar', 'timber', 'bronze']) if (idx.materials[n]) idx.materials['tobira_' + n] = { ...idx.materials[n], toki: 1 }; const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
@@ -38,7 +40,7 @@ export class Tiles {
     for (let t = 0; t < NT * NT; t++) {
       const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;
       for (let i = off[t]; i < off[t + 1]; i++) {
-        const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb + (data.lift ? data.lift(T.x + x, T.z + z, dv.getUint16(o + 16, true), dv.getUint16(o + 6, true) / 8192) : 0), sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); const hk = HIRAKU[idx.kinds[k]]; if (hk) q.set(0, Math.sin(hk / 2), 0, Math.cos(hk / 2)); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.kd[i] = k; this.fl[i] = fl;
+        const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb + (data.lift ? data.lift(T.x + x, T.z + z, dv.getUint16(o + 16, true), dv.getUint16(o + 6, true) / 8192) : 0) - (idx.shizumu ? shizumu(idx.shizumu, T.x + x, T.z + z) : 0), sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); const hk = HIRAKU[idx.kinds[k]]; if (hk) q.set(0, Math.sin(hk / 2), 0, Math.cos(hk / 2)); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.kd[i] = k; this.fl[i] = fl;
         this.count[k]++; const e = this.kit[this.kinds[k]] ?? {}, r = (e.r ?? 1.5) * sc, off2 = (e.cl ?? 1) * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
         if (!b || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
       }

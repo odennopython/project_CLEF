@@ -6,7 +6,7 @@
   "world/eco": "3a4811d0ef68c314",
   "world/inst": "acdb891939753823",
   "world/fine": "d3f8cae9436465ae",
-  "world/index": "516838004bbce029",
+  "world/index": "9a683a7755c306e4",
   "js/dan": "0131da620f5029e4",
   "粗い段の式": "44a65b79f5b24cf0",
   "chars/ami_color.webp": "c749ab9e0ecc507e",
@@ -207,6 +207,9 @@
   "chars/kan_color.webp": "052dfee62a377266",
   "chars/kan_orm.webp": "2580011d82dff8e4",
   "chars/kan_normal.webp": "84ecde3f661d38ff",
+  "chars/kimori_color.webp": "4d24c3612d3e13de",
+  "chars/kimori_orm.webp": "7df67324b894fa66",
+  "chars/kimori_normal.webp": "d2936dd5d5cd083d",
   "chars/knight_color.webp": "11ae712b5f865ff4",
   "chars/knight_orm.webp": "5fa9930809e88e1a",
   "chars/knight_normal.webp": "fabbb7ed6dc3a076",
@@ -236,5 +239,5 @@
   "foeprops_normal.webp": "be9a4ef1b72f21ea",
   "env": "866ae25bc0604879"
  },
- "made": "97117837544ca19a"
+ "made": "7809dca41e4d4efa"
 }
