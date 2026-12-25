@@ -12,7 +12,7 @@ const blank = new THREE.DataArrayTexture(new Uint8Array(4 * 8), 1, 1, 8); blank.
 export const CELL = `vec4 cell(vec2 u,float s,float f){ vec2 c=vec2(mod(f,8.),floor(f/8.)); vec3 p=vec3((c.x+u.x)/8.,1.-(c.y+1.-u.y)/8.,s*2.); return vec4(texture(uK,p).rg,texture(uK,p+vec3(0.,0.,1.)).rg); }
 `, FOUR = `// 四方の絵を、光の向きで混ぜる。後ろから来る光は、薄い所ほど通る
 float four(vec4 t,vec3 l){ vec3 w=l*l; float m=max(t.a,max(t.g,t.b)); return w.x*(l.x>0.?t.g:t.b)+w.y*(l.y>0.?t.a:.10+.30*(1.-t.a))+w.z*(l.z>0.?.35+.65*m:mix(1.25,.16,t.r)); }
-`, HI = `vec3 hiC(float h){ return vec3(h*(1.1+1.5*h),h*h*(.55+.75*h),h*h*h*h*.55); }\n`;
+`, HI = `vec3 hiC(float h){ return vec3(h*(1.1+1.5*h),h*h*(.55+.75*h),h*h*h*h*.55); }\nvec4 hiT(float h,float r,float k){ float m=smoothstep(.10,.55,h); return vec4(hiC(h)*k*mix(vec3(.62,1.25,.6),vec3(1.),m)+vec3(.020,.012,.009)*r*(1.-m),r*mix(.80,.36,m)); } /* 炎一枚の色（掛け合わせ済み）。先は煤が後ろを隠す */\n`;
 
 // 煙で体が読めなくなるのを防ぐ：主人公と近くの二人について、体のまわりと、カメラから体までの間にある煙を薄くする。濃いのは縁と奥。p 煙の点、s 煙の大きさ
 //   uBl[2] 主人公の腹、[3],[4] 近い者の足もと（engine.js の足もとの陰と同じ値）
@@ -52,7 +52,7 @@ ${FOUR}${HI}void main(){ float ty=vK.x, a; vec3 c; float g=1.;
   if(mz){ // 水の飛沫：薄い膜は暗く透け、光を受けた筋と粒だけが明るい。日なたでも白く飛ばさない
    float f1=four(t,vL.xyz), f2=four(t,vM.xyz), kn=ty==3.?1.:0., h=smoothstep(mix(.40,.30,kn),mix(.92,.76,kn),f1*.6+t.a*.4)*smoothstep(0.,.25,t.r); vec3 ti=vec3(.55,.80,.85), lo=(vU*.16+vS*.018*(1.-t.r)+vA*.05)*ti, hi=vU*mix(.16+.46*t.a,.34+.62*t.a,kn)+(vS*f1+vA*f2)*.062;
    a=mix((1.-exp(-2.2*t.r))*mix(.36,.58,kn),mix(.70,.90,kn),h)*min(1.,vC.a*1.1)*g; gl_FragColor=vec4((min(mix(lo,hi,h),vec3(.44,.45,.47))*vT+vFa)*a,a); return; }
-  if(ty==1.){ float h=t.g*t.r; c=hiC(h)*vC.rgb; a=t.r*.42; gl_FragColor=vec4(c*vC.a*vT,a*vC.a*g); return; }
+  if(ty==1.){ float h=t.g*t.r; vec4 f=hiT(h,t.r,1.); gl_FragColor=vec4(f.rgb*vC.rgb*vC.a*vT,f.a*vC.a*g); return; }
   float ky=1.; if(vK.w<0.&&vK.w>-1.5){ vec2 g=u*vec2(118.,118.)+vK.y*97.; float n1=h1(floor(g)), n2=h1(floor(g*.47)+31.); t.r*=smoothstep(1.02-t.r*.95,1.12-t.r*.70,n1*.62+n2*.50); ky=.62+.75*n1; t.gba=mix(t.gba,vec3(.62),.45); }
   a=clamp(t.r*1.2*vC.a,0.,1.); float f1=four(t,vL.xyz), f2=four(t,vM.xyz); vec3 S=vS*f1*mix(ty==3.?.25:.50,1.10,f1)*(ty==3.?.21:.42)+vA*f2*.42+mix(vD,vU,.12+.88*t.a)*(.26+.74*max(t.a,max(t.g,t.b)));
   c=vC.rgb*ky*(S+max(vK.w,0.)); if(ty>2.5&&vK.w>=0.) c+=vS*(ty==3.?.10:.05)*smoothstep(.66,.95,max(t.a,max(t.g,t.b)));
