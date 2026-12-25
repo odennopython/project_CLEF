@@ -119546,8 +119546,8 @@
   },
   "hama_suna_0": {
    "size": [
-    7.79,
-    14.29,
+    7.8,
+    14.0,
     11.89
    ],
    "origin": "",
@@ -119558,16 +119558,16 @@
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    7.79,
-    14.29,
+    7.8,
+    14.0,
     11.89
    ]
   },
   "hama_suna_1": {
    "size": [
-    11.47,
-    8.91,
-    17.39
+    11.65,
+    5.91,
+    17.43
    ],
    "origin": "",
    "material": "bark",
@@ -119577,16 +119577,16 @@
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    11.47,
-    8.91,
-    17.39
+    11.65,
+    5.91,
+    17.43
    ]
   },
   "hama_suna_2": {
    "size": [
-    15.83,
-    8.98,
-    1.83
+    18.66,
+    5.23,
+    1.97
    ],
    "origin": "",
    "material": "bark",
@@ -119596,161 +119596,161 @@
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    15.83,
-    8.98,
-    1.83
+    18.66,
+    5.23,
+    1.97
    ]
   },
   "hama_suna_3": {
    "size": [
-    14.45,
-    11.93,
-    16.9
+    18.25,
+    11.71,
+    17.59
    ],
    "origin": "",
    "material": "bark",
-   "tris": 1800,
+   "tris": 1224,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    14.45,
-    11.93,
-    16.9
+    18.25,
+    11.71,
+    17.59
    ]
   },
   "hama_suna_4": {
    "size": [
-    9.6,
-    6.99,
-    20.25
+    10.07,
+    7.71,
+    18.98
    ],
    "origin": "",
    "material": "bark",
-   "tris": 1488,
+   "tris": 1536,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    9.6,
-    6.99,
-    20.25
+    10.07,
+    7.71,
+    18.98
    ]
   },
   "hama_suna_5": {
    "size": [
-    13.56,
-    4.01,
-    15.14
+    7.55,
+    9.86,
+    10.81
    ],
    "origin": "",
    "material": "bark",
-   "tris": 576,
+   "tris": 504,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    13.56,
-    4.01,
-    15.14
+    7.55,
+    9.86,
+    10.81
    ]
   },
   "hama_suna_6": {
    "size": [
-    1.73,
-    0.79,
-    0.96
+    1.58,
+    1.04,
+    1.58
    ],
    "origin": "",
-   "material": "timber",
+   "material": "timber_grey",
    "tris": 72,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    1.73,
-    0.79,
-    0.96
+    1.58,
+    1.04,
+    1.58
    ]
   },
   "hama_suna_7": {
    "size": [
-    10.05,
-    6.34,
-    10.73
+    4.6,
+    3.6,
+    5.68
    ],
    "origin": "",
    "material": "timber_grey",
-   "tris": 720,
+   "tris": 288,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    10.05,
-    6.34,
-    10.73
+    4.6,
+    3.6,
+    5.68
    ]
   },
   "hama_suna_8": {
    "size": [
-    10.83,
-    6.06,
-    9.74
+    12.04,
+    5.64,
+    9.39
    ],
    "origin": "",
    "material": "timber_grey",
-   "tris": 720,
+   "tris": 648,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    10.83,
-    6.06,
-    9.74
+    12.04,
+    5.64,
+    9.39
    ]
   },
   "hama_suna_9": {
    "size": [
-    3.0,
-    5.54,
-    3.18
+    0.74,
+    0.96,
+    0.34
    ],
    "origin": "",
-   "material": "timber_grey",
-   "tris": 180,
+   "material": "timber_tar",
+   "tris": 36,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    3.0,
-    5.54,
-    3.18
+    0.74,
+    0.96,
+    0.34
    ]
   },
   "hama_suna_10": {
    "size": [
-    9.23,
-    5.79,
-    6.1
+    8.65,
+    5.11,
+    5.92
    ],
    "origin": "",
    "material": "timber_grey",
-   "tris": 720,
+   "tris": 576,
    "col": [],
    "plat": [],
    "built": true,
    "file": "hama_suna.bin",
    "bbox": [
-    9.23,
-    5.79,
-    6.1
+    8.65,
+    5.11,
+    5.92
    ]
   },
   "hama_suna_11": {

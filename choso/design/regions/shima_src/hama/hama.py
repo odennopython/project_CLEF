@@ -58,7 +58,7 @@ SAND,WALL=13,13; _op=np.fromfile(ROOT+'/game/assets/terrain.bin',np.uint8)[513*5
 KIND=np.zeros((nz,nx),'u1'); _s=gaussian_filter(np.hypot(*np.gradient(H,ST)),.5/ST); KIND[_op&(H>.2)]=SAND; KIND[(m>.25)&(d<hf+7.5+1.2*noise(2.,61))]=SAND; KIND[(d<hf+4+noise(2.,63))&(su>ub-3)]=SAND
 # 舷側の板：曲がりの上へ渡して、空をふさぐ（道の始まりからの距離, 足もとからの高さ）
 STRAKES=[(ub+11.5,5.0),(ub+22.5,4.7),(ub+29,5.0),(uc-21.5,4.9),(uc-13.5,4.8)]
-NASHI={3}   # 四本目は窪地の上に当たる。空を開けておくので、渡さない（番号は変えない。mura/boxes.py が見る）
+NASHI={1,2,3,4}   # 舷側の板のうち、曲がり角と窪地と西の口の上の物。通路を広げて、片端が壁に届かなくなったので渡さない（番号は変えない。mura/boxes.py が見る）
 
 # 船体（中が空の殻）：横断面は u（左右）v（上）。屋根は半分落ちている
 def hullw(t): return SHIP['W']/2*(1-abs(t)**3.2*(.95 if t<0 else .35))   # t:-1 艫 〜 1 折れた舳先

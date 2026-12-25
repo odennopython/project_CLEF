@@ -3,7 +3,8 @@ python suna.py <根>   <根>/game/assets/kit/hama_suna.bin と、二つの kit.j
 読める事：下ほど古い。潮で締まった灰色の砂 → 貝の層 → 揃って並ぶ古い棺 → 草の生えた昔の地面（黒い筋） → 乱れて小さい新しい棺 → いまの砂。海がこの砂丘を割って、墓が壁になった"""
 import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from hama import *
-KF='hama_suna.bin'; h5=H[::2,::2].astype(float); C0=dict(wall='suna_kawaki')
+# 棺と根は、焼いた地面（角を均した後）に合わせる。元の地面のままだと、稜線の物が宙に浮く
+KF='hama_suna.bin'; h5=H[::2,::2].astype(float); _FN=ROOT+'/design/fine/shima_hama.npz'; _z=np.load(_FN); h5=_z['h'].astype(float) if 'kubo' in _z and _z['h'].shape==h5.shape else h5;C0=dict(wall='suna_kawaki')
 MATS=dict(suna_kawaki=dict(tex='blacksand',scale=.30,bump=1.0,tint=[6.7,6.0,4.9],soil=.9,note='乾いた砂'),suna_shimeri=dict(tex='blacksand',scale=.30,bump=1.1,tint=[3.5,3.0,2.35],soil=.9,note='潮で締まった、湿った砂'),suna_kata=dict(tex='blacksand',scale=.62,bump=1.5,tint=[5.7,5.05,4.05],soil=.9,note='固まって張り出した砂の層。色は壁の砂とほぼ同じで、形と影だけで段に見せる'),suna_kai=dict(tex='blacksand',scale=1.1,bump=1.9,tint=[5.3,4.6,3.6],soil=.9,note='貝殻の層'),suna_kuro=dict(tex='blacksand',scale=.42,bump=1.2,tint=[3.3,2.75,2.05],soil=.7,note='昔の地面。根の残った、湿って暗い砂。色は壁の影と同じくらい'))
 def G(x,z):
     x=np.asarray(x,float); z=np.asarray(z,float); a=np.clip((x-X0)/.5,0,h5.shape[1]-1.001); b=np.clip((z-Z0)/.5,0,h5.shape[0]-1.001); i=a.astype(int); j=b.astype(int); a=a-i; b=b-j; A,B,C,D=h5[j,i],h5[j,i+1],h5[j+1,i],h5[j+1,i+1]; return np.where(a+b<1,A+(B-A)*a+(C-A)*b,D+(C-D)*(1-a)+(B-D)*(1-b))
@@ -147,7 +148,10 @@ def coffin(v,s,y,w,h_,out,roll,yaw,kind=0,m='timber_grey'):
         for a,b,c_,d_ in((0,-h_/2,w/2,T_),(0,h_/2,w/2,T_)): box(M,m,ce+up*b,(t2,up,o2),(c_,d_,.8),.8)
         for x in(-1,1): box(M,m,ce+t2*x*w/2,(t2,up,o2),(T_,h_/2,.8),.8)
         box(M,'blackcut' if 'blackcut' in KM else 'timber_tar',ce+o2*.35,(t2,up,o2),(w/2-T_,h_/2-T_,.02),.25)
-        pp,oo,tt=surf(v,s,max(y-1.0,q[int(np.searchsorted(u,ub+v)),2]+.35)) if s!=2 else surf2(v,max(y-1.0,FLOOR+.35)); box(M,m,pp+oo*.35+tt*.2,(tt,rot(UP,tt,.9),rot(oo,tt,.9)),(w/2,.02,h_/2),.9)
+        pp,oo,tt=surf(v,s,max(y-1.0,q[int(np.searchsorted(u,ub+v)),2]+.35)) if s!=2 else surf2(v,max(y-1.0,FLOOR+.35)); c3=pp+oo*.35+tt*.2; a3=(tt,rot(UP,tt,.9),rot(oo,tt,.9))
+        kado=lambda c_:[c_+a3[0]*x*w/2+a3[2]*z_*h_/2 for x in(-1,1) for z_ in(-1,1)]
+        while min(e[1]-float(G(e[0],e[2])) for e in kado(c3))>-.03: c3=c3-oo*.02-UP*.02   # 落ちた蓋は、角を砂に刺す（宙に残さない）
+        box(M,m,c3,a3,(w/2,.02,h_/2),.9)
 KUBO=lambda v:math.hypot(*(q[int(np.searchsorted(u,ub+v)),:2]-np.array(KC)))<KR+.9
 def graves():
     # 古い段：高さの揃った棺が、同じ間合いで、頭をそろえて並ぶ（丁寧に葬った時代）。高さは「貝の層」と「黒い筋」の間
@@ -186,7 +190,7 @@ def kakomi():
         if math.hypot(p[0]-KC[0],p[2]-KC[1])>KR+4.6: continue
         sc=gr.choice([.55,.7,1.]); coffin(th,2,y,.50*sc,.34*sc,gr.uniform(.10,.50),gr.normal(0,.33),gr.normal(0,.30),1 if gr.random()<.2 else 0,'timber' if gr.random()<.5 else 'timber_grey')
     print('輪',' '.join(out))
-ANA=float(os.environ.get('ANA','.55'))
+ANA=float(os.environ.get('ANA','.23'))
 def coffin_ana(th,y):
     # 引き出された跡：暗い四角い穴と、上だけ残った枠の板
     M=MO.setdefault(7+int((th+pi_)/(2*pi_)*3.999),Mod()); p,o,t=surf2(th,y); ce=p-o*.02; box(M,'blackcut' if 'blackcut' in KM else 'timber_tar',ce+o*.03,(t,UP,o),(.30,.21,.02),.12); box(M,'timber_grey',ce+UP*.24+o*.05,(t,UP,o),(.36,.022,.09),.8); box(M,'timber_grey',ce-t*.33+o*.04,(t,UP,o),(.022,.22,.07),.7)
