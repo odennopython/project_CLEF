@@ -13,7 +13,7 @@ Q=/tmp/choso_q; mkdir -p $Q; X=${HEAVY_PRI:+0}; [ "$HEAVY_PRI" = 2 ] && X=00; T=
 # 普通の列の先頭。この道具の実体が替わる前から待つ仕事は数えない（それらは順番が来ない）。だからこの道具を直す時は mv で置き替えず、必ず `cat 新しい版 > tools/heavy.sh` で中身だけを書く
 first(){ for f in $(ls $Q | grep -v '^0'); do p=${f##*_}; case "$(readlink /proc/$p/fd/255 2>/dev/null)" in *"(deleted)"|"") ;; *) echo $p; return;; esac; done; }
 M=${HEAVY_MAX:-300}; [ -n "$HEAVY_PRI" ] || { [ "$M" -gt 600 ] && M=600; }
-for n in $(seq 1 3600); do
+for n in $(seq 1 7200); do
   for f in $Q/*; do kill -0 ${f##*_} 2>/dev/null || rm -f $f; done; for f in /tmp/choso_need_*; do [ -e "$f" ] && { kill -0 ${f##*_} 2>/dev/null || rm -f $f; }; done
   A=$(awk '/MemAvailable/{print $2}' /proc/meminfo); ok=; S=
   if [ -n "$HEAVY_PRI" ]; then W=${HEAVY_NEED:-4}; ls $Q | grep "^$X" | grep -v "^${X}0*$" | { [ "$X" = 0 ] && grep -v '^00' || cat; } | head -1 | grep -q "_$$\$" && [ $A -gt $((W*1000000)) ] && { ok=1; S=3; [ "$X" = 0 ] && ! ls $Q | grep -q '^00' && ! ls $Q | grep -qv '^0' && S="3 1 2"; [ "$HEAVY_PRI" = 2 ] && { S="1 2 3"; ls $Q | grep -q '^01' && S="1 2"; }; }
