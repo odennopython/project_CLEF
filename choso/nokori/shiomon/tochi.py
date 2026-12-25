@@ -110,7 +110,7 @@ edge=np.minimum.reduce([X-X0,X1-X,Z-Z0,Z1-Z]);W*=S(0,5,edge);w=np.where(W>.01,W,
 def at(x,z,F=None):
     F=H if F is None else F;i=(x-X0)/ST;j=(z-Z0)/ST;a,b_=int(i),int(j);f,g=i-a,j-b_;return float((F[b_,a]*(1-f)+F[b_,a+1]*f)*(1-g)+(F[b_+1,a]*(1-f)+F[b_+1,a+1]*f)*g)
 if __name__=='__main__':
-    out=sys.argv[1] if len(sys.argv)>1 else 'fine/shio_shiomon.npz';HO=np.where(w>0,H,np.nan).astype('f4');np.savez_compressed(out,h=HO,x0=X0,z0=Z0,step=ST,w=w.astype('f4'),kind=np.where(w>.05,KD,0).astype('u1'),wet=np.where(w>.05,WET,0).astype('u1'))
+    out=sys.argv[1] if len(sys.argv)>1 else 'fine/shio_shiomon.npz';HO=np.where(w>0,H,np.nan).astype('f4');np.savez_compressed(out,h=HO,x0=X0,z0=Z0,step=ST,w=w.astype('f4'),kind=np.where(w>.05,KD,0).astype('u1'),wet=np.where(w>.05,WET,0).astype('u1'),michi=np.concatenate([along(P,dz=1.)[:,:2] for P in(FUNA,MICHI)]).astype('f4'),michi_kesu=np.array([-905,1555,-785,1685],'f4'))      # 導きの道（tools/yaku_michi1b.py が読む）：この四角の前の道の絵を消し、この線を道に数える
     print('描いた㎡',int((w>.05).sum()*ST*ST),os.path.getsize(out)//1024,'KB')
     for n,P in dict(畑=[(*ND[0,1],0),(*ND[1,1],0),(*ND[2,1],0),(*ND[3,1],0)],舟の坂=FUNA,主の道=MICHI,家の前=MISE,上へ=UE,岩の上=WATARI,西=NISHI,東=HIGASHI).items():
         q=along(P,dz=.5);y=np.array([at(a,c) for a,c,_ in q]);ds=np.hypot(np.diff(q[:,0]),np.diff(q[:,1]));gr=np.diff(y)/ds;print(n,'長さ',round(ds.sum()),'高さ',round(y[0],1),'→',round(y[-1],1),'いちばん急',round(float(np.abs(gr).max()),2),'0.7超',int((abs(gr)>.7).sum()),'幅の内の横の傾き',round(float(np.median([abs(at(a+.7,c)-at(a-.7,c))/1.4 for a,c,_ in q])),2))

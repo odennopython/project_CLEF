@@ -83,6 +83,7 @@ export function motion(f, o = {}) {
       m.at = m.on ? 0 : (m.at ?? 0) + dt;
       const g = gy(hx, hz); let gg = g; if (!m.on && moving) { const l = Math.hypot(S.vw.x, S.vw.z) || 1, fw = ((hx - f.pos.x) * S.vw.x + (hz - f.pos.z) * S.vw.z) / l, a = ss(-.55, -.05, fw) * (1 - ss(0, .42, fw) * .85); /* 足が体の下へ来る頃から、着く先の高さへ上げる */ for (const e of [[S.vw.x * .20 * a, S.vw.z * .20 * a], [S.vw.x / l * .12, S.vw.z / l * .12], [S.vw.x * .10 * a, S.vw.z * .10 * a]]) gg = Math.max(gg, gy(hx + e[0], hz + e[1])); }
       { const wg = gg + f.pos.y; m.wy ??= wg; if (Math.abs(m.wy - wg) > .9) m.wy = wg; m.wy += (wg - m.wy) * dmp(gg + f.pos.y > m.wy ? .024 : m.on ? .012 : .04, dt); m.gy = m.wy - f.pos.y; } // 床の高さは世界の側でならす（坂で遅れて足が浮かない）
+      if (!m.on && Math.hypot(hx - (m.wx ?? hx), hz - (m.wz ?? hz)) > (S.ck || !moving ? .9 : 5) * dt) up = Math.max(up, .022);
       m.wx = hx; m.wz = hz; m.ww = hw; toM(hx, hz, w2); m.T.x = w2.x; m.T.z = w2.z; m.T.y = TY + Math.max(up, 0) + m.gy + (up < 0 ? 0 : 0); const dw = wrap(hw - fy - yawF(m.q)); if (Math.abs(dw) > 1e-4) m.q.premultiply(tq.setFromAxisAngle(Y, dw)); if (m.pit) m.q.multiply(tq.setFromAxisAngle(X, m.pit));
       // 坂：踵とつま先の下の高さの差に足裏を合わせる
       const cx = Math.sin(hw), cz = Math.cos(hw), gh = gy(hx - cx * .19, hz - cz * .19), gt = gy(hx + cx * .06, hz + cz * .06), gm = gy(hx - cx * .065, hz - cz * .065), sl = Math.abs(gm - (gh + gt) / 2) > .035 ? 0 : clamp(Math.atan2(gt - gh, .25), -.55, .55); /* 段の角は坂とみなさない */  m.sl = lerp(m.sl ?? 0, sl, dmp(.03, dt)); if (Math.abs(m.sl) > .002) { tv.set(cz, 0, -cx); const ax = v(tv.x * RY.c - tv.z * RY.s, 0, tv.x * RY.s + tv.z * RY.c); m.q.premultiply(tq.setFromAxisAngle(ax, -m.sl * (m.on || m.st ? 1 : .6))); }
@@ -131,7 +132,7 @@ export function motion(f, o = {}) {
     const rel = f.kb === undefined ? PI : wrap(f.kb - f.face), a = Math.abs(rel);
     if (cn === 'hurt') return a > 2.36 ? ['hurtF', false] : a < .785 ? ['hurtB', false] : [rel > 0 ? 'hurtR' : 'hurtL', false];
     if (cn === 'die') return a < .9 ? ['dieF', false] : (f.hurtPs ?? 0) >= 60 ? ['dieB', false] : [['dieS', 'dieF', 'dieB'][dieN++ % 3], false];
-    if (cn === 'wall') return [S.prevCn === 'l2' ? 'wallL' : 'wall', false];
+    if (cn === 'wall') return [f.hjL || S.prevCn === 'l2' ? 'wallL' : 'wall', false];
     if (/roll$/.test(cn)) return [S.ey < -.35 ? 'roll' : S.ey > .35 ? 'rollR' : (S.rollN = !S.rollN) ? 'roll' : 'rollR', false]; return [c.bank ?? cn, !!c.mir]; };
   const spring = (x, vv, to, w, z, dt) => { const a = w * w * (to - x) - 2 * z * w * vv; vv += a * dt; return [x + vv * dt, vv]; };
   const CB = S.cl = climber(f, S, { b, B, WP, WQ, LQ, off, fk, N, inert, fromShown, ground });

@@ -10,7 +10,7 @@ def jimen(cx,cz,R=30):
     I=np.array(F+G,'u4').reshape(-1);np.savez(H+'/kitc/tmp_ji.npz',P=P.astype('f4'),N=np.concatenate([np.round(N.reshape(-1,3)*127),np.full((len(P),1),115)],1).astype('i1'),I=I,g=json.dumps([['peat',0,len(F)*3],['cobble',len(F)*3,len(G)*3]]))
 f=[]
 for i,q in enumerate(json.loads(v)):
-    e=q['eye'];jimen((e[0]+q['look'][0])/2,(e[2]+q['look'][2])/2,q.get('R',30));y=float(TC.at(e[0],e[2]))+e[1];s=dict(put=[['tmp_ji',0,0,0,0]]+[[n,0,0,0,0] for n in('oto_mina_higashi','oto_mina_nishi','oto_mina_gareki','oto_mina_fuchi')],eye=[e[0],y,e[2]],look=q['look'],fov=q.get('fov',75));o=out.replace('.png',f'_{i}.png');subprocess.run([sys.executable,H+'/miru_.py',o,json.dumps([s])]);f.append(o)
+    e=q['eye'];jimen((e[0]+q['look'][0])/2,(e[2]+q['look'][2])/2,q.get('R',30));y=float(TC.at(e[0],e[2]))+e[1];s=dict(put=[['tmp_ji',0,0,0,0]]+[[n,0,0,0,0] for n in('oto_mina_higashi','oto_mina_nishi','oto_mina_gareki','oto_mina_fuchi','oto_mina_heri_w','oto_mina_heri_e')],eye=[e[0],y,e[2]],look=q['look'],fov=q.get('fov',75));o=out.replace('.png',f'_{i}.png');subprocess.run([sys.executable,H+'/miru_.py',o,json.dumps([s])]);f.append(o)
 from PIL import Image;im=[Image.open(o) for o in f];w=Image.new('RGB',(im[0].width,sum(i.height for i in im)));y=0
 for i in im: w.paste(i,(0,y));y+=i.height
 w.save(out)

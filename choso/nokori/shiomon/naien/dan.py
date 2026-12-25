@@ -101,14 +101,42 @@ def nishi(m,gare=0):
     for _ in range(230): a=r.uniform(-.1,1.9);d=r.uniform(1.5,17);koishi(m,XW-d*math.cos(a-.35),FUCHI+d*math.sin(a-.35)*.9,.09+.50*r.random()**2.3,r,mat='rock' if r.random()<.6 else 'stone')
     m=mk if gare else ms
     return m,dict(aod=.8,rays=24)
+MI=(-15.2,-9.0);SH=.15          # 人の通った二筋。敷居の高さ
+def hashira(m,x,z,r,kizu=0,uchi=1):
+    """段の口に立つ石の柱。kizu は、段の側の角が手で擦れて丸く窪んだ深さ(m)。uchi は段の側の向き（+1/-1）"""
+    h=1.42;w=.27;n=16;rows=[]
+    for k in range(n+1):
+        y=-.35+(h+.35)*k/n;t=math.exp(-((y-1.08)/.17)**2)*kizu+(.45*kizu if y>1.3 else 0);row=[]
+        for sx,sz in((-1,-1),(1,-1),(1,1),(-1,1)):
+            for c in(0,1):
+                e=.018 if not kizu else .034;px=sx*w;pz=sz*w;a=sx*e if (c==0)!=(sx*sz>0) else 0;b=sz*e if (c==0)==(sx*sz>0) else 0;q=t if sx==uchi and sz<0 else t*.30 if sx==uchi or sz<0 else 0;row.append((px-a-sx*q*.8,y,pz-b-sz*q))
+        rows.append(row)
+    W_=len(rows[0]);V=[p for q in rows for p in q];F=[]
+    for k in range(n):
+        for a in range(W_): b=(a+1)%W_;p=k*W_;F+=[(p+a,p+W_+a,p+W_+b),(p+a,p+W_+b,p+b)]
+    c=len(V);V.append((0,h+.05,0));F+=[(n*W_+a,c,n*W_+(a+1)%W_) for a in range(W_)]
+    V=A(V);T=V[A(F)];F=F if (np.cross(T[:,0],T[:,1])*T[:,2]).sum()>0 else [f[::-1] for f in F]
+    with m.push(Tr(x,TOP,z)): m.add(V,F,M)
 def fuchi(m):
-    """場の縁の笠石：東はそろい、西は二か所抜けて、下地が見える"""
+    """場の縁の敷居（高さ15cm）と、段の口の柱。場の中から見える：東は一本の真っすぐな線、西は二か所が U の字に擦り減る"""
     r=rng(77)
     for a,b in wari(r,XW-.1,XE+.95,1.1,1.9):
-        c=(a+b)/2;w=c<XM0;n=1.*math.exp(-((c+15.2)/1.1)**2)+math.exp(-((c+9.0)/.9)**2)
-        if w and n>.82: [koishi(m,r.uniform(a,b),FUCHI-r.uniform(.1,.5),r.uniform(.07,.16),r,y=TOP-.10) for _ in range(5)];continue
-        s=n if w else 0
-        with m.push(Tr(c,TOP+.028-s*.03,FUCHI-.27+s*.05),Ry(r.normal(0,.012+.03*s)),Rx(s*.06)): ita(m,b-a-.012,.62,RI+.06,r,[(q-c,.085,.55) for q in(-15.2,-9.0)] if w else (),kake=.5 if w else .06,kado=.02 if w else .011)
+        c=(a+b)/2;w=c<XM0
+        if any(abs(c-x)<.0 for x in MI): continue
+        with m.push(Tr(c+(0 if not w else r.normal(0,.01)),TOP+SH-(0 if not w else r.uniform(0,.012)),FUCHI-.25),Ry(r.normal(0,.004 if not w else .014))): ita(m,b-a-.010,.58,RI+.16,r,[(q-c,SH-.012,.52) for q in MI]+[(-9.0+1.0-c,.05,.4)] if w else (),kake=.6 if w else .04,kado=.026 if w else .010)
+    for x,k,u in((XW-.05,.095,1),(XM0-.10,.115,-1),(XM1+.10,0.,1),(XE+.02,0.,-1)): hashira(m,x,FUCHI-.98,r,k,u)
+    return m,dict(aod=.6,rays=26)
+def heri(m,x,out,Zs,seed):
+    """落ちる側の縁：欠けた縁石。外へずり落ちかけた石、抜けた跡、割れ残り。覗けば谷"""
+    r=rng(seed)
+    for z0,z1 in Zs:
+        for a,b in wari(r,z0,z1,.7,1.5):
+            c=(a+b)/2;u=r.random()
+            if u<.24:      # 抜けた跡：下地の割れ石だけ
+                for _ in range(5): R_=r.uniform(.05,.13);koishi(m,x+out*r.uniform(-.30,-.02),r.uniform(a,b),R_,r,y=TOP-.03)
+                continue
+            s=r.uniform(.4,1.) if u<.46 else 0.       # ずり落ちかけ
+            with m.push(Tr(x+out*(.02+s*.20),TOP+.11-s*.07,c),Ry(out*pi/2+r.normal(0,.02+.12*s)),Rx(s*r.uniform(.10,.24)),Rz(r.normal(0,.02+.05*s))): ita(m,b-a-.014,r.uniform(.40,.52),.40,r,(),kake=1.5,kado=.03,ends=(r.uniform(0,.12)*(u>.8),0))
     return m,dict(aod=.6,rays=24)
 L_=13*TR/2;plat=[dict(x=(XM1+XE)/2,z=FUCHI+L_,a=0,w=(XE-XM1)/2,l=L_,y0=TOP-RI*.5,y1=TOP-RI*13.5)]
 def ncol(x0,x1,t1,ware=()): return [dict(x=(x0+x1)/2,z=FUCHI-.35+i+.5,w=(x1-x0)/2,l=.5,h=TOP-KATA*max(0,i+.15)+(-.12 if any(a<i+.15<b for a,b in ware) else .50),b=TOP-KATA*max(0,i+.15)-2.4) for i in range(int(t1))]
@@ -116,6 +144,8 @@ sp=lambda y,x0,x1,z,l:dict(x=(x0+x1)/2,z=z,a=0,w=(x1-x0)/2,l=l,y0=y,y1=y,t=1)
 I.PART['oto_mina_higashi']=dict(f=higashi,size=(18,10,14),desc='内苑の南、対の石段の東。一度も使われず、角が立つ',col=ncol(XE,XE+.95,9.6,((4.9,6.9),))+ncol(XM0,XM1,8.4),plat=plat)
 I.PART['oto_mina_nishi']=dict(f=nishi,size=(36,16,22),desc='内苑の南、対の石段の西。二筋に擦り減り、崩れて流れた',col=[],plat=[dict(x=(XW+XM0)/2,z=FUCHI+TR,a=0,w=(XM0-XW)/2,l=TR,y0=TOP-RI*.5,y1=TOP-RI*2.5)])
 I.PART['oto_mina_gareki']=dict(f=lambda m:nishi(m,1),size=(40,16,24),desc='内苑の南、崩れた西の段から流れた割れ栗',col=[],plat=[])
-I.PART['oto_mina_fuchi']=dict(f=fuchi,size=(34,1,1),desc='内苑の南の縁の笠石',col=[],plat=[])
+I.PART['oto_mina_fuchi']=dict(f=fuchi,size=(34,2,2),desc='内苑の南の縁の敷居と、段の口の四本の柱',col=[dict(x=x,z=FUCHI-.98,w=.27,l=.27,h=TOP+1.4,b=TOP-.5) for x in(XW-.05,XM0-.10,XM1+.10,XE+.02)],plat=[])
+I.PART['oto_mina_heri_w']=dict(f=lambda m:heri(m,-19.98,-1,((-14.6,-9.2),(1.6,11.4)),31),size=(42,1,30),desc='内苑の西の、落ちる縁の欠けた石',col=[],plat=[])
+I.PART['oto_mina_heri_e']=dict(f=lambda m:heri(m,19.98,1,((-12.4,-8.6),(.8,9.2)),47),size=(42,1,26),desc='内苑の東の、落ちる縁の欠けた石',col=[],plat=[])
 if __name__=='__main__':
     I.meta();[I.bake(n) for n in ARG or I.PART]

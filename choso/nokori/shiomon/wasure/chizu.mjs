@@ -1,0 +1,2 @@
+import { boot } from '/home/user/project_CLEF/choso/tools/honpen_sekai.mjs';const log=console.log;console.error=console.warn=()=>{};const g=await boot(),{W}=g;const [CX,CZ,R,D=2]=process.argv.slice(2).map(Number);W.fit(CX,CZ);log('鐘',JSON.stringify(W.bells.filter(b=>Math.hypot(b.x-CX,b.z-CZ)<60)));
+let h='z\\x  ';for(let x=-R;x<=R;x+=D)h+=String(x).padStart(6);log(h);for(let z=-R;z<=R;z+=D){let l=String(z).padStart(5);for(let x=-R;x<=R;x+=D)l+=W.raw(CX+x,CZ+z).toFixed(1).padStart(6);log(l);}process.exit(0)

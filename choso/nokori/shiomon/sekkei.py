@@ -11,7 +11,7 @@ def write(p,o,ind=None): t=p+'.t';json.dump(o,open(t,'w'),ensure_ascii=False,**(
 # 一、塩門
 s0=SI['shio_shiomon'];y0=s0['y'];import tochi as TC;yr=float(TC.at(s0['x'],s0['z'],HK.HF));B=[]
 for n,x,y,z,a,s,rx,rz,fl,_ in HK.A:
-    if n.startswith('oto_mina_') or (n in('pew','cairn') and math.hypot(x+812,z-1556)<12) or (n in{v[0] for v in HK.Y12B} and math.hypot(x-HK.Y12[0],z-HK.Y12[1])<5): continue
+    if n.startswith(('oto_mina_','sake_wasure')) or (n in('pew','cairn') and math.hypot(x+812,z-1556)<12) or (n in{v[0] for v in HK.Y12B} and math.hypot(x-HK.Y12[0],z-HK.Y12[1])<5): continue
     b=dict(m=n,x=r2(x-s0['x']),z=r2(z-s0['z']),a=r2(a,4),y=r2(y-yr))
     for k,v,d in(('s',s,1.),('rx',rx,0.),('rz',rz,0.)):
         if abs(v-d)>1e-6: b[k]=r2(v,4)
@@ -43,12 +43,13 @@ for f in sorted(glob.glob(D+'/design/regions/shio*.json')):
     if len(g['sites'])!=n or c: write(f,g,1 if raw[:4].count('\n') else None)
 assert set(out)|DEL==DEL and (len(out)==3 or not out),out
 # 三、水鏡の南
-p=D+'/design/regions/oto.json';raw=open(p).read();g=json.loads(raw);s=next(s for s in g['sites'] if s['id']=='oto_naien');MN=json.load(open(H+'/../naien/kitc/meta.json'))['part'];s['build']=[b for b in s['build'] if not b['m'].startswith('oto_mina_')]+[dict(m=n,x=0,z=0,a=0,y=0) for n in MN];write(p,g,1 if raw[:4].count('\n') else None)
+p=D+'/design/regions/oto.json';raw=open(p).read();g=json.loads(raw);s=next(s for s in g['sites'] if s['id']=='oto_naien');MN=json.load(open(H+'/../naien/kitc/meta.json'))['part'];s['build']=[b for b in s['build'] if not b['m'].startswith('oto_mina_')]+[dict(m=n,x=0,z=0,a=0,y=0) for n in MN];s['life']=[l_ for l_ in s.get('life',[]) if l_ not in HK.FUKIAGE]+HK.FUKIAGE;write(p,g,1 if raw[:4].count('\n') else None)
+MW=json.load(open(H+'/../wasure/kitc/meta.json'))['part'];p=D+'/design/regions/sake.json';raw=open(p).read();g=json.loads(raw);s=next(s for s in g['sites'] if s['id']=='sake_himegaki');s['build']=[b for b in s['build'] if b['m']!='sake_wasure_dan']+[dict(m='sake_wasure_dan',x=1.,z=-3.,a=0,y=0)];write(p,g,1 if raw[:4].count('\n') else None)
 # 四、部品の表
-p=D+'/design/kit.json';raw=open(p).read();K=json.loads(raw);MJ=json.load(open(H+'/kit/kitc/meta.json'));A={**MJ['part'],**MN}
-for n in {a[0] for a in HK.A}|set(MJ['part'])|set(MN):
+p=D+'/design/kit.json';raw=open(p).read();K=json.loads(raw);MJ=json.load(open(H+'/kit/kitc/meta.json'));A={**MJ['part'],**MN,**MW}
+for n in {a[0] for a in HK.A}|set(MJ['part'])|set(MN)|set(MW):
     if n in A: K['modules'][n]={k:A[n][k] for k in('size','desc','col','plat')}
     elif n not in K['modules'] and n in HK.MD: q=IX['kit'][n];K['modules'][n]=dict(size=q['size'],desc='塩門の仮の形',col=q['col'],plat=q['plat'])
 K['materials'].update(MJ['mat']);write(p,K,1 if raw[:4].count('\n') else None)
-for f in('shio_shiomon','oto_minami'): shutil.copy(f'{H}/fine/{f}.npz',D+'/design/fine/')
+for f in('shio_shiomon','oto_minami','sake_wasure','kuro_kamazoko'): shutil.copy(f'{H}/fine/{f}.npz',D+'/design/fine/')
 print('書いた：塩門の置き物',len(B),'灯',len(Ls),'拠点',[s['id'] for s in sites],'外した場面',out,'道や家の下に来て外した物',keshi,'腰掛け',ben,'部品',len(A))
