@@ -41,8 +41,10 @@ export class Guide {
       fragmentShader: `varying vec2 q; void main(){ gl_FragColor=q.x>.5?vec4(vec3(.80,.84,.86),q.y*.22):vec4(vec3(.30,.27,.15),q.y*.9); }` }); const o = this.leaf = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 7; scene.add(o);
   }
   // 光の筋を、行く手の坂に沿わせる（平らに流すと、上り坂で地面の中に埋まる）。崖の面は、筋が見える高さまでしか追わない
+  // 家の壁のように、左右 0.9m も一緒に塞がる物だけを壁と見る（柱や鐘の門の脚では、筋を切らない）
+  _kabe(p, d, a, b, y0, y1) { const W = this.W; if (!W.ray) return false; const e = this.e9 ??= new V3(), q = this.q9 ??= new V3(); for (const s of [0, -.9, .9]) { e.set(p.x + d.x * a - d.z * s, y0, p.z + d.z * a + d.x * s); q.set(p.x + d.x * b - d.z * s, y1, p.z + d.z * b + d.x * s); if (!(W.ray(e, q, .05) < .98)) return false; } return true; }
   _ashi(p, dt) { const h = this.su.hg.value, d = this.su.d.value, W = this.W, T = this.hT ??= new Float32Array(9), G = this.hG ??= new Float32Array(9), L = 3.25;
-    if ((this.ht = (this.ht ?? 0) - dt) < 0) { this.ht = .15; let y = p.y, tm = 1.2; for (let i = 1; i < 9; i++) { const x = p.x + d.x * i * L, z = p.z + d.z * i * L, g = Math.max(W.ground(x, z, y + 2.6), W.waterLevel?.(x, z) ?? -1e9); if (tm > 1 && isFinite(g)) { if (g - y > 2.1) tm = (i - .35) / 8; else y = Math.max(y - 4, g); } G[i] = T[i] = y - p.y; } this.tmT = Math.max(.2, tm); /* 一歩で 2.1m を超えて上がる所は、壁か崖。その上の高さは拾わない（拾うと、筋が空へ伸びる） */
+    if ((this.ht = (this.ht ?? 0) - dt) < 0) { this.ht = .15; let y = p.y, tm = 1.2; for (let i = 1; i < 9; i++) { const x = p.x + d.x * i * L, z = p.z + d.z * i * L, g = Math.max(W.ground(x, z, y + 2.6), W.waterLevel?.(x, z) ?? -1e9); if (tm > 1 && isFinite(g)) { if (g - y > 2.1 || this._kabe(p, d, (i - 1) * L, i * L, y + 1.1, g + 1.1)) tm = (i - .35) / 8; else y = Math.max(y - 4, g); } G[i] = T[i] = y - p.y; } this.tmT = Math.max(.2, tm); /* 一歩で 2.1m を超えて上がる所は、壁か崖。その上の高さは拾わない（拾うと、筋が空へ伸びる） */
       // 石段や岩の細かな高低は拾わず、地面の上に張った一本の布のようにならす。上り下りは、1m につき 0.6m まで
       for (let n = 0; n < 5; n++) { for (let i = 1, q = 0; i < 9; i++) { const v = (q + 2 * T[i] + (T[i + 1] ?? T[i])) / 4; q = T[i]; T[i] = Math.max(v, G[i] - .25); } for (let i = 1; i < 9; i++) T[i] = Math.max(T[i - 1] - L * .6, Math.min(T[i - 1] + L * .6, T[i])); } }
     const s = this.k < .05 ? 1 : 1 - Math.exp(-dt * 3); for (let i = 1; i < 9; i++) h[i] += (T[i] - h[i]) * s; this.su.tm.value += ((this.tmT ?? 1.2) - this.su.tm.value) * s; }
