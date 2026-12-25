@@ -14,15 +14,36 @@ async function unpack({ id, url, m, ids, thin, small, rock, keep, got }) {
 const REG = new Map(), map = new Int32Array(65536), stamp = new Uint32Array(65536); let mark = 0;
 // 材質ごとに分けて減らす。質感の位置（U）も誤差に数える（0.05＝約10cm のずれが、形の許す誤差と同じ重さ。遠い段ほど緩める）。質感の継ぎ目をまたいで減らすのは、一枚の広い面だけ：切石や板は面ごとに目の向きが違い、またぐと目が流れる（部品班の build/kit_slim.mjs と同じ決まり）
 const WIDE = /^(v_rubble|v_plaster|rock|peat)/;
-async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre }) {
-  if (big === false) return []; if (pre) { let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); return reg({ id, P, N, U, M, small, big, thin, R, out: pre }); } await S.ready; const na = U ? 5 : 3, A = new Float32Array(P.length / 3 * na), out = []; for (let i = 0, n = P.length / 3; i < n; i++) { for (let c = 0; c < 3; c++) A[i * na + c] = N[i * 4 + c] / 127; if (U) { A[i * 5 + 3] = U[i * 2] / 8191.875; A[i * 5 + 4] = U[i * 2 + 1] / 8191.875; } } gs ??= [[0, I.length, !U]]; const J = gs.map(([o, c]) => Uint32Array.from(I.subarray(o, o + c)));
+// 重ね着の内側を外す：すぐ外（2mm〜5cm）を別の布や鎧に覆われた三角は、粗くすると外の面を突き抜けて出て来る（外套の下の鎖が見える）。三つの角がどれも、同じ一枚の大きな布に四方とも覆われている物だけを捨てる（帯や貝のような小さい物の下は、残す）
+function uchi(P, N, I) {
+  const n = P.length / 3, p = new Int32Array(n), H = new Map(); for (let i = 0; i < n; i++) p[i] = i; const f = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }, un = (a, b) => { p[f(a)] = f(b); };
+  { const K = new Map(); for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 2e4) + ',' + Math.round(P[i * 3 + 1] * 2e4) + ',' + Math.round(P[i * 3 + 2] * 2e4), j = K.get(k); if (j === undefined) K.set(k, i); else un(i, j); } } for (let i = 0; i < I.length; i += 3) { un(I[i], I[i + 1]); un(I[i + 1], I[i + 2]); }
+  const G = .05, key = (x, y, z) => ((x + 512) << 20) | ((y + 512) << 10) | (z + 512), used = new Uint8Array(n); for (const i of I) used[i] = 1; for (let i = 0; i < n; i++) { if (!used[i]) continue; const k = key(Math.floor(P[i * 3] / G), Math.floor(P[i * 3 + 1] / G), Math.floor(P[i * 3 + 2] / G)); (H.get(k) ?? H.set(k, []).get(k)).push(i); }
+  const cn = new Int32Array(n); for (let i = 0; i < n; i++) if (used[i]) cn[f(i)]++; const cov = new Uint8Array(n), Q = new Map(); for (let i = 0; i < n; i++) { if (!used[i]) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * 4] / 127, b = N[i * 4 + 1] / 127, c = N[i * 4 + 2] / 127, me = f(i); let ux = -c, uz = a, ul = Math.hypot(ux, uz); if (ul < .1) { ux = 1; uz = 0; ul = 1; } ux /= ul; uz /= ul; const vx = b * uz, vy = c * ux - a * uz, vz = -b * ux; let hit = 0; Q.clear(); const gx = Math.floor(x / G), gy = Math.floor(y / G), gz = Math.floor(z / G);
+    for (let s = -1; s < 2 && !hit; s++) for (let t = -1; t < 2 && !hit; t++) for (let u = -1; u < 2 && !hit; u++) { const L = H.get(key(gx + s, gy + t, gz + u)); if (!L) continue; for (const j of L) { const dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z, h = dx * a + dy * b + dz * c; if (h < .002 || h > .05 || f(j) === me || cn[f(j)] < 260 || N[j * 4] * a + N[j * 4 + 1] * b + N[j * 4 + 2] * c < 40) continue; const l = dx * ux + dz * uz, m = dx * vx + dy * vy + dz * vz; const r2 = l * l + m * m; if (r2 > .0036 || r2 < .0001) continue; const k = f(j), q = (Q.get(k) ?? 0) | 1 << ((l > 0 ? 1 : 0) + (m > 0 ? 2 : 0)); if (q === 15) { hit = 1; break; } Q.set(k, q); } }
+    cov[i] = hit; }
+  const o = []; for (let i = 0; i < I.length; i += 3) if (!(cov[I[i]] && cov[I[i + 1]] && cov[I[i + 2]])) o.push(I[i], I[i + 1], I[i + 2]); return o.length > 900 ? Uint32Array.from(o) : I;
+}
+// body：人の体。近い二つの段は、絵の縫い目を跨がせない（Permissive を使わない）。一番遠い段だけは跨いで減らし、跨いだ三角の角へ、その三角の絵の座標を持つ別の点を立てる（下の fukuro）
+//  縫い目の上の点には、同じ場所に、隣の島の座標を持つ写しが在る。まずそれへ付け替え、無い角だけ、場所と絵の座標の組を新しく作る
+const BODY_FAR = .027; // 44m より先の誤差（m）
+function fukuro(P, I, q) {
+  const n = P.length / 3, p = new Int32Array(n); for (let i = 0; i < n; i++) p[i] = i; const f = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }; for (let i = 0; i < I.length; i += 3) { p[f(I[i])] = f(I[i + 1]); p[f(I[i + 1])] = f(I[i + 2]); }
+  const K = new Map(), key = i => P[i * 3].toFixed(5) + ',' + P[i * 3 + 1].toFixed(5) + ',' + P[i * 3 + 2].toFixed(5); for (const i of new Set(q)) K.set(key(i), 0); const D = new Map(); for (let i = 0; i < n; i++) { const k = key(i); if (K.has(k)) (D.get(k) ?? D.set(k, []).get(k)).push(i); }
+  const T = new Map(), pu = [], ix = new Uint16Array(q.length), v = (a, u) => { const k = a * 65536 + u; let i = T.get(k); if (i === undefined) { T.set(k, i = pu.length / 2); pu.push(a, u); } return i; };
+  for (let i = 0; i < q.length; i += 3) { const t = [q[i], q[i + 1], q[i + 2]], s = t.map(f), g = s[0] === s[1] || s[0] === s[2] ? s[0] : s[1] === s[2] ? s[1] : s[0], own = t.find((_, k) => s[k] === g); const d = t.map((a, k) => s[k] === g ? a : D.get(key(a)).find(b => f(b) === g)), e = d.every(b => b !== undefined); t.forEach((a, k) => { ix[i + k] = e ? v(d[k], d[k]) : v(a, own); /* 写しの無い角が一つでも在れば、その三角は一色で塗る */ }); }
+  return { pu: Uint16Array.from(pu), ix };
+}
+async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre, body }) {
+  if (big === false) return []; if (pre) { let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); return reg({ id, P, N, U, M, small, big, thin, R, out: pre }); } await S.ready; if (body) I = uchi(P, N, I); const na = U ? 5 : 3, A = new Float32Array(P.length / 3 * na), out = []; for (let i = 0, n = P.length / 3; i < n; i++) { for (let c = 0; c < 3; c++) A[i * na + c] = N[i * 4 + c] / 127; if (U) { A[i * 5 + 3] = U[i * 2] / 8191.875; A[i * 5 + 4] = U[i * 2 + 1] / 8191.875; } } gs ??= [[0, I.length, !U]]; const J = gs.map(([o, c]) => Uint32Array.from(I.subarray(o, o + c)));
   let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); const E = err ?? (small ? [Math.min(.012, R * .008), Math.min(.04, R * .024), Math.min(.15, R * .07)] : (q => [Math.min(.035, R * .016) * q, Math.min(.1, R * .026) * q, Math.min(.3, R * .05) * q])(rock ? 2.2 : 1)), T = thin ? small ? [600, 200, 60] : [3000, 1100, 420] : [0, 0, 0]; let last = J;
   if (I.length > 300) for (let k = 0; k < 3; k++) {
-    const e = E[k], u8 = U ? e * [20, 5, 1][k] : 0, w = U ? [e * .5, e * .5, e * .5, u8, u8] : [e * .5, e * .5, e * .5], R = [];
-    gs.forEach(([, c, wide], j) => { const u = last[j]; if (u.length < 36) { R.push(u); return; } const f = ['ErrorAbsolute']; if (!thin) f.push('Prune'); if (wide || thin || k > 0) f.push('Permissive'); let [q] = S.simplifyWithAttributes(J[j], P, 3, A, na, w, null, Math.min(Math.round(T[k] * c / I.length) * 3, J[j].length), thin ? 1 : e, f); if (q.length > u.length * .85) q = u; R.push(q); });
+    const e = E[k], u8 = body ? [.006, .012, .025][k] : U ? e * [20, 5, 1][k] : 0, w = U ? [e * .5, e * .5, e * .5, u8, u8] : [e * .5, e * .5, e * .5], R = [];
+    gs.forEach(([, c, wide], j) => { const u = last[j]; if (u.length < 36) { R.push(u); return; } const f = ['ErrorAbsolute']; if (!thin) f.push('Prune'); if (body ? k === 2 : wide || thin || k > 0) f.push('Permissive'); let [q] = S.simplifyWithAttributes(J[j], P, 3, A, na, w, null, Math.min(Math.round(T[k] * c / I.length) * 3, J[j].length), thin ? 1 : body && k === 2 ? BODY_FAR : e, f); if (q.length > u.length * .85) q = u; R.push(q); });
     if (R.reduce((a, q) => a + q.length, 0) < 36) R.splice(0, R.length, ...last); last = R; const o = new Uint16Array(R.reduce((a, q) => a + q.length, 0)); let v = 0; for (const q of R) { o.set(q, v); v += q.length; } out.push(o);
   }
   else out.push(I.slice(), I.slice(), I.slice());
+  if (body) { const far = fukuro(P, I, out[2]); return postMessage({ id, out, far }, [...out.map(o => o.buffer), far.pu.buffer, far.ix.buffer]); }
   return reg({ id, P, N, U, M, small, big, thin, R, out });
 }
 // 粗い段を覚えて（小物は束に使う）返す

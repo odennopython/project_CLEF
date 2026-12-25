@@ -27,12 +27,16 @@ export const detTex = { value: null }; const DET_V = s => s.replace('#include <c
   DET_F = s => s.replace('#include <common>', '#include <common>\nuniform sampler2D uDet; varying vec2 vDu; varying vec3 vDk;').replace('#include <map_fragment>', '#include <map_fragment>\n float dt=dot(texture2D(uDet,vDu).rgb,vDk)-.5*(vDk.x+vDk.y+vDk.z); diffuseColor.rgb*=1.+dt*dot(vDk,vec3(.50,.36,.22));').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { float h=dt*dot(vDk,vec3(.00020,.00024,.00020)); vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); vec3 gd=sign(de)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(de)*normal-gd*faceDirection); }');
 let detP; export const loadDet = () => detP ??= new THREE.TextureLoader().loadAsync('assets/chars/detail.webp').then(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.colorSpace = THREE.NoColorSpace; detTex.value = x; });
 // 素材ごとの光の返し方。cl：布（毛羽が縁で光を拾い、正面では照らない）、残りは革・肌、mt：鉄。日なたの光は影の中では0なので、影の中で縁だけが光ることは無い
-export const LIT = `{ vec3 vd=normalize(vViewPosition); float g1=1.-clamp(dot(normal,vd),0.,1.), g2=g1*g1, g4=g2*g2, nl=dot(normal,directLight.direction), wr=clamp((nl+.35)/1.35,0.,1.), dl=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 fz=mix(vec3(dl),diffuseColor.rgb,.6)+.010;
+// 逆光の縁に、日の届き（崖や雲の陰と、自分の体の影）を掛ける。輪郭は（影の問い合わせが横へずれるので）光るまま、胸や前掛けの上に在る布の端は体の陰になる。掛けないと、布の端がどれも金色の点線に光る
+const KAGE = 'clamp(dot(directLight.color,vec3(1.))/max(1e-4,dot(directionalLights[NUM_DIR_LIGHTS-1].color,vec3(1.))),0.,1.)';
+export const LIT = `{ vec3 vd=normalize(vViewPosition); float g1=1.-clamp(dot(normal,vd),0.,1.), g2=g1*g1, g4=g2*g2, nl=dot(normal,directLight.direction), wr=clamp((nl+.35)/1.35,0.,1.), dl=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 fz=mix(vec3(dl),diffuseColor.rgb,.6)+.010; float ut=smoothstep(-.12,.10,dot(normal,vd)); /* 向こうを向いた細い縁（布の折り返し）は、毛羽で光らせない */
   reflectedLight.directSpecular*=(1.-.92*cl)*mix(.25,1.,cav); reflectedLight.indirectSpecular*=1.-.80*cl;
-  reflectedLight.directDiffuse+=cl*fz*directLight.color*wr*(g2*.12+g4*.50)*cav; reflectedLight.indirectDiffuse+=cl*fz*irradiance*(g2*.26+g4*.85)*cav;
-  float bl=max(0.,-dot(directLight.direction,vd)); if(bl>.05&&g1>.4){ vec3 sw=inverseTransformDirection(directLight.direction,viewMatrix); float rm=pow(g1,7.)*bl*sunVis(vFogW,sw); reflectedLight.directDiffuse+=vec3(4.7,2.8,1.5)*rm*(cl*fz*2.2+(1.-cl)*.035); } }`; // 逆光：輪郭の毛羽だけが細く光る。建物や崖の陰では光らない
+  reflectedLight.directDiffuse+=ut*cl*fz*directLight.color*wr*(g2*.12+g4*.50)*cav; reflectedLight.indirectDiffuse+=ut*cl*fz*irradiance*(g2*.26+g4*.85)*cav;
+  float bl=max(0.,-dot(directLight.direction,vd)); if(bl>.05&&g1>.4){ float rm=pow(g1,7.)*bl*${KAGE}; reflectedLight.directDiffuse+=vec3(4.7,2.8,1.5)*rm*(cl*fz*2.2+(1.-cl)*.035); } }`; // 逆光：輪郭の毛羽だけが細く光る。建物や崖の陰では光らない
 // 照りの止め：法線の暴れは、粗さそのものでなく照りの広さ（α²）に足す。粗さに足すと、磨いた鉄まで石に見える
-export const GLO = `#include <lights_physical_fragment>
+// 画素より細い縁（布や帯の折り返し）は、一画素の中で面が半回転する。向きを一点で拾うと、縁の光が点線になるので、見えている側の平均＝こちら向きへ寄せる
+const HOSOI = `{ float hs=length(dFdx(vNormal))+length(dFdy(vNormal)); normal=normalize(mix(normal,normalize(vViewPosition),.96*smoothstep(.34,.95,hs))); }\n`;
+export const GLO = HOSOI + `#include <lights_physical_fragment>
   { vec3 a=dFdx(normal),b=dFdy(normal); float r=max(roughnessFactor,.08),a2=r*r; material.roughness=min(1.,sqrt(sqrt(a2*a2+min(.5*(dot(a,a)+dot(b,b)),.16)))); }`;
 const got = {}; // 同じ体を二度読まない
 // half：始める前は半分の大きさの絵（chars/h/、tools/half_tex.py）で出し、題名の後に charFull で本物へ替える

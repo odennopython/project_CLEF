@@ -1,6 +1,6 @@
 // 描く回数を減らす、裏方のまとめ役。物を作る側は何も変えなくてよい
 //  1. 同じ形・同じ材の動く小物（釘、同じ武器、道具）が3つ以上あれば、1回で描く
-//  2. 人の体は、遠いほど粗い形へ替える（頂点は同じ。索引だけ）。影は粗い形で落とし、影の届かない人は落とさない
+//  2. 人の体は、遠いほど粗い形へ替える（頂点は同じ。索引だけ）。大きな体は、大きいぶん遠くまで細かいまま（誤差は体の寸法に掛かるので、距離を体の倍率で割る）。影は粗い形で落とし、影の届かない人は落とさない
 //  3. 拾い物の光は、全部を1回で描く
 import * as THREE from 'three';
 import { geoJob } from './engine.js';
@@ -8,7 +8,9 @@ const M4 = THREE.Matrix4, V3 = THREE.Vector3, SH = 25, EVERY = 14;   // SH：影
 const FAR = [9, 21, 44], ERR = [.012, .030, .065];                       // 体の形を替える距離（m）と、その形の誤差（m）
 const lods = new WeakMap(), cuts = new Map(), CUTS = 48, out = o => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q.isScene) return true; } return false; };
 const mkLod = (g, I, L) => { const P = g.attributes.position?.array, n = g.attributes.normal; if (!P?.length || !n || n.itemSize !== 4 || !I || I.length < 9000 || g.groups.length || P.length / 3 > 65535) return L;
-  geoJob({ P: P.slice(), N: n.array.slice(), I: Uint32Array.from(I), err: ERR }).then(d => { if (d.err || !d.out || L.dead) return; for (const ix of d.out) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(ix, 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; L.push(q); } }); return L; };
+  const u = g.attributes.uv?.array, U = !u ? undefined : u instanceof Uint16Array ? u.slice() : Uint16Array.from(u, x => Math.min(65535, Math.max(0, Math.round(x * 65535)))); // 絵の座標も渡す。渡さないと、絵の縫い目を跨いで点がつながり、9mより遠い体の鎧や顔に、別の所の絵が三角に貼り付く
+  geoJob({ P: P.slice(), N: n.array.slice(), U, body: 1, I: Uint32Array.from(I), err: ERR }).then(d => { if (d.err || !d.out || L.dead) return; for (const ix of d.out) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(ix, 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; L.push(q); }
+    if (d.far && L.length === 4) { const q = L[3], { pu, ix } = d.far, n = pu.length / 2; for (const k in g.attributes) { const a = g.attributes[k], s = a.itemSize, t = a.array, o = new t.constructor(n * s), h = k === 'uv' ? 1 : 0; for (let i = 0; i < n; i++) { const j = pu[i * 2 + h] * s; for (let c = 0; c < s; c++) o[i * s + c] = t[j + c]; } q.setAttribute(k, new THREE.BufferAttribute(o, s, a.normalized)); } q.kage = q.index; q.setIndex(new THREE.BufferAttribute(ix, 1)); } /* 一番遠い形だけは、自分の点を持つ。影は、点を分け合う索引（kage）で落とす */ }); return L; };
 function bodyLod(g) { let L = lods.get(g); if (!L) { lods.set(g, L = [g]); mkLod(g, g.index?.array, L); } return L; }
 // 殻や釘を外した体：索引が一体ずつ違うので、残っている部品の組み合わせごとに粗い形を作り、同じ組み合わせの体で分け合う。使っていない物から捨てる
 function cutLod(g, o, now) {
@@ -47,9 +49,9 @@ export class Crowd {
     // まとまらない小物（一つずつ違う武器など）の影は、影が見分けられる大きさの間だけ
     for (const o of this.S ?? []) { const e = o.matrixWorld.elements, b = o.geometry.boundingSphere; if (!b) { o.geometry.computeBoundingSphere(); continue; } const far = (b.radius * Math.hypot(e[0], e[1], e[2])) / Math.max(.5, Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z)) < .045 || Math.hypot(e[12] - f.x, e[14] - f.z) > SH + 4; if (far) { if (o.castShadow) { o.castShadow = false; o.userData.noSh = 1; } } else if (o.userData.noSh) { o.castShadow = true; delete o.userData.noSh; } }
     if (this.gl?.length && this.gm) { const g = this.gm.geometry, p = g.attributes.gp.array, q = g.attributes.gc.array; let n = 0; for (const o of this.gl) { if (!out(o)) continue; const e = o.matrixWorld.elements; if (Math.hypot(e[12] - c.x, e[14] - c.z) > 150) continue; p.set([e[12], e[13], e[14]], n * 3); const k = o.material.uniforms.c.value; q.set([k.r, k.g, k.b], n++ * 3); } g.instanceCount = n; this.gm.visible = n > 0; for (const n1 of ['gp', 'gc']) { const at = g.attributes[n1]; at.clearUpdateRanges(); at.addUpdateRange(0, n * 3); at.needsUpdate = true; } }
-    const now = performance.now(); for (const o of this.P) { const e = o.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] + 1 - c.y, e[14] - c.z), df = Math.hypot(e[12] - f.x, e[14] - f.z), g0 = o.geometry; if (!out(o)) continue; const cut = g0.drawRange.count !== Infinity, L = cut ? cutLod(g0, o, now) : bodyLod(g0),
+    const now = performance.now(); for (const o of this.P) { const e = o.matrixWorld.elements, sc = Math.max(1, Math.hypot(e[0], e[1], e[2])), d = Math.hypot(e[12] - c.x, e[13] + sc - c.y, e[14] - c.z) / sc, df = Math.hypot(e[12] - f.x, e[14] - f.z), g0 = o.geometry; if (!out(o)) continue; const cut = g0.drawRange.count !== Infinity, L = cut ? cutLod(g0, o, now) : bodyLod(g0),
         h = o.userData.lv ?? 0; o.userData.lods = L; bodySphere(o, this.n); let k = d < FAR[0] ? 0 : d < FAR[1] ? 1 : d < FAR[2] ? 2 : 3; if (k < h && d > FAR[k] * .92) k = h; o.userData.lv = k; if (L.length > 1 && k) { o.geometry = L[Math.min(k, L.length - 1)]; this.sw.push(o, g0); }
-      if (!Object.hasOwn(o, 'onBeforeShadow')) { let keep; o.onBeforeShadow = () => { const g = o.geometry, L = o.userData.lods, l = L?.length > 1 ? L[Math.min(L.length - 1, o.userData.lv > 0 ? 3 : 2)] : null; if (l && l !== g) { keep = g.index; g.index = l.index; } }; o.onAfterShadow = () => { if (keep) { o.geometry.index = keep; keep = null; } }; }
+      if (!Object.hasOwn(o, 'onBeforeShadow')) { let keep; o.onBeforeShadow = () => { const g = o.geometry, L = o.userData.lods, l = L?.length > 1 ? L[Math.min(L.length - 1, o.userData.lv > 0 ? 3 : 2)] : null; if (l && l !== g) { keep = g.index; g.index = l.kage ?? l.index; } }; o.onAfterShadow = () => { if (keep) { o.geometry.index = keep; keep = null; } }; }
       if (df > SH + 2) { if (o.castShadow) { o.castShadow = false; o.userData.noSh = 1; } } else if (o.userData.noSh) { o.castShadow = true; delete o.userData.noSh; } }
   }
 }
