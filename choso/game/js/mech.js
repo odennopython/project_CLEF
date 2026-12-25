@@ -10,6 +10,11 @@ import * as burst from './mech/burst.js';
 import * as sound from './mech/sound.js';
 import * as hand from './mech/hand.js';
 import * as kini from './mech/kini.js';
+import { tamaM as tama } from './mech/tama.js';
+import { nui } from './mech/nui.js';
+import { ori } from './mech/ori.js';
+import { entotsu } from './mech/entotsu.js';
+import { kane } from './mech/kane.js';
 import { ki } from './mech/ki.js';
 import { gonin } from './mech/gonin.js';
 import { nami } from './mech/nami.js';
@@ -29,7 +34,7 @@ export const TYPES = {
   skin: floor.skin, mire: floor.mire, sink: floor.sink, tilt: floor.tilt, scale: floor.scale, spin: floor.spin, turn: floor.turn, fold: floor.fold, plate: floor.plate, snare: floor.snare, jaw: floor.jaw, kelp: floor.kelp, breath: floor.breath, beam: floor.beam, pulse: floor.pulse,
   vent: burst.vent, gust: burst.gust, cannon: burst.cannon, wave: burst.wave, bolt: burst.bolt, gas: burst.gas, fire: burst.fire, fog: burst.fog, fogdam: burst.fogdam, pour: burst.pour, drop: burst.drop, starfall: burst.starfall, swarm: burst.swarm, fuse: burst.fuse,
   chime: sound.chime, sound: sound.sound, silence: sound.silence, listen: sound.listen, decoy: sound.decoy, shadow: sound.shadow, ring_mark: sound.ring_mark,
-  ferry: hand.ferry, rope: hand.rope, ride: hand.ride, zip: hand.zip, oneway: hand.oneway, act, hitsugi, nokosu, ki, gonin, nami, ootenbin, tsuri, tsurube, naru, mawaru, usu
+  ferry: hand.ferry, rope: hand.rope, ride: hand.ride, zip: hand.zip, oneway: hand.oneway, act, hitsugi, nokosu, tama, nui, ori, entotsu, kane, ki, gonin, nami, ootenbin, tsuri, tsurube, naru, mawaru, usu
 };
 const RAD = { ootenbin: 19, tsuri: 6, tsurube: 3, naru: 1, mawaru: 5, hitsugi: 1, nokosu: 1, chime: 1, act: 1, sound: 6, float: 0, sluice: 0, floodroom: 0, lift: 2, ferry: 1, fogdam: 1, scale: 2, zip: 1, oneway: 2, pour: 2, fuse: 1, cannon: 2, plate: 1.3, beam: 1, hole: 1.2, ring_mark: 12, dune: 0, floatship: 0 }; // 半径の書かれていない型の既定
 let ctx = null, sites = [], idx = new WeakMap(); const recs = [];
