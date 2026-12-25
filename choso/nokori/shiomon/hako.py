@@ -106,18 +106,28 @@ for j,(x,z) in enumerate(SEKI):
     if j not in(3,5,10): ok('salt_loaves',x,z,BA+rn.normal(0,.2),s=.85)
 for x,z in((-876.6,1641.6),(-872.6,1634.4)): ok('salt_rakes',x,z,.6);ok('brine_yoke',x+1.6,z+.6,.3)
 for n,x,z,a in(('woodpile',-836.2,1599.8,.4),('woodpile',-834.4,1601.6,.5),('firewood',-834.6,1590,.8),('firewood',-833.6,1591.4,2.),('sledge',-839.4,1593.2,.3),('shio_yama',-857.4,1649.6,2.6),('salt_blocks',-862.4,1609,.4),('salt_bag',-863.4,1614.8,.2),('salt_bag',-862.8,1614.2,1.),('tally_desk',-869.6,1611.6,1.2),('sack_stack',-881.8,1608.6,.4),('sack_stack',-883,1602.6,.9),('crane_frame',-870.6,1583.4,-1.9),('salt_bag',-866.6,1647,.3),('salt_bag',-867.3,1646.4,1.3),('salt_rakes',-862,1585,.2),('salt_loaves',-860.4,1583.8,.8),('cart',-834.6,1527.4,1.9),('handcart_tipped',-812.4,1550.6,2.),('tub',-842.6,1586.6,0),('tub',-841.8,1587.4,0),('salt_pillar_c',-846.6,1626,.4),('salt_pillar_c',-849.6,1657.4,1.),('fish_rack',-849.6,1599.4,1.57)): ok(n,x,z,a)
+# 門を抜けた先の腰掛け二脚（白みの段）：一脚は原へ、もう一脚は壁の裏へ向く。壁の立つ前は、沖が見えた
+FL=(-812.,1556.);HAJIME=[('pew',6.6,-5.6,2.45),('pew',2.4,-.3,.09),('cairn',9.6,-2.6,0.)];HAJI_I=(3.9,-.8)
+# 西の道の上に来てしまう「石を割る」場面は、道の南脇へ。家の前の銭函は、庭の壁ぎわへ
+Y12=(-899.3,1541.6);Y12B=[('salt_blocks',3.55,-2.3,1.146,1.1,-.2,0.),('rubble_small',.77,-1.45,1.54,1.,-.17,0.),('plank_single',2.67,.63,1.314,1.,.22,-.086),('nomi',-1.43,-2.02,1.184,1.,-.3,0.)]
 if __name__=='__main__':
     b=b'';K=json.load(open(T+'/assets/kit.json'));IX=json.load(open(T+'/assets/world/index.json'))
     kn=IX['kinds']
-    for n,m in MD.items(): q,e,sz=m.pack(len(b),'kit/shiomon_box.bin');b+=q;K[n]=e;IX['kit'][n]=dict(col=m.col,plat=m.plat,size=sz,r=e['r'],cl=1);n in kn or kn.append(n)
+    for n,m in MD.items():
+        if n not in {v[0] for v in A}: continue
+        q,e,sz=m.pack(len(b),'kit/shiomon_box.bin');b+=q;K[n]=e;IX['kit'][n]=dict(col=m.col,plat=m.plat,size=sz,r=e['r'],cl=1);n in kn or kn.append(n)
     # 造った部品（kit/kitc）。箱と入れ替わった分だけ
     KC=os.path.dirname(os.path.abspath(__file__))+'/kit/';MJ=json.load(open(KC+'kitc/meta.json'));b2=b''
+    NAIEN=os.path.dirname(os.path.abspath(__file__))+'/../naien/kitc/';MN=json.load(open(NAIEN+'meta.json'));MJ['part'].update(MN['part'])      # 水鏡の場の南の、対の石段（同じ便で焼く）
+    [A.append((n,-58.,209.91,194.,0.,1.,0,0,0,len(A)*37%251)) for n in MN['part']]
     for n,p in MJ['part'].items():
-        z=np.load(f'{KC}kitc/{n}.npz');P_=z['P'];uv='U' in z.files;q=P_.tobytes()+z['N'].tobytes()+(z['U'].astype('<u2').tobytes() if uv else b'')+z['I'].astype('<u2').tobytes();q+=b'\0'*(-len(q)%4);g=json.loads(str(z['g']));assert len(P_)<65535
+        z=np.load(f'{NAIEN if n in MN["part"] else KC+"kitc/"}{n}.npz');P_=z['P'];uv='U' in z.files;q=P_.tobytes()+z['N'].tobytes()+(z['U'].astype('<u2').tobytes() if uv else b'')+z['I'].astype('<u2').tobytes();q+=b'\0'*(-len(q)%4);g=json.loads(str(z['g']));assert len(P_)<65535
         K[n]=dict(f='kit/shiomon_1.bin',mat=g[0][0],v=len(P_),i=len(z['I']),o=len(b2),r=round(float(np.linalg.norm(P_,axis=1).max()),2),g=g,**({'uv':1} if uv else {}));b2+=q;IX['kit'][n]=dict(col=p['col'],plat=p['plat'],size=p['size'],r=K[n]['r'],cl=1);n in kn or kn.append(n)
     open(T+'/assets/kit/shiomon_1.bin','wb').write(b2);IX['materials'].update(MJ['mat']);print('造った部品',len(MJ['part']),len(b2)//1024,'KB')
+    [ok(n,FL[0]+x_,FL[1]+z_,a_) for n,x_,z_,a_ in HAJIME]
+    [ok(n,Y12[0]+x_,Y12[1]+z_,a_,y=float(yh(*Y12))+y_,s=s_,rx=r_) for n,x_,z_,a_,s_,y_,r_ in Y12B]
     miss=[a[0] for a in A if a[0] not in kn];assert not miss,miss
-    open(T+'/assets/kit/shiomon_box.bin','wb').write(b)
+    if b: open(T+'/assets/kit/shiomon_box.bin','wb').write(b)
     # 場面の物で、ここに重なる前の置き物を外す（箱の段だけ。本番は設計から外す）
     p=T+'/assets/world/inst.bin';d=zlib.decompress(open(p,'rb').read(),-15);off=np.frombuffer(d[:1604],'<u4');r=np.frombuffer(d[1604:],SK.D).copy();t_=np.repeat(np.arange(400),np.diff(off));x=t_%20*256-2560+r['x']/65535*256;zz=t_//20*256-2560+r['z']/65535*256;y=r['y']/65535*640-64
     i=np.clip(((x-X0)/ST).round().astype(int),0,nx-1);j=np.clip(((zz-Z0)/ST).round().astype(int),0,nz-1);inn=(x>X0)&(x<X1)&(zz>Z0)&(zz<Z1);gr=np.where(TC.w[j,i]>.05,1,0)*inn;fl=np.isin(KD[j,i],(1,2,3,4,5,8,10,12))&(gr>0);dg=HF[j,i]-E0[j,i];kill=inn&(fl|((gr>0)&(abs(dg)>1.2)));from scipy.spatial import cKDTree as KT;kill|=inn&(KT(along(MICHI,dz=.5)[:,:2]).query(np.c_[x,zz])[0]<5.)&(r['s']/8192>.35)
@@ -128,11 +138,18 @@ if __name__=='__main__':
     for cx_,cz_,w_,l_,a_ in[(-829,1595.6,15,12,-.38),(-867,1612.6,9.4,7.4,-.32),(-885.4,1605.2,10,8.4,.42)]+[(x_,z_,5.4,6.8,math.pi/2) for x_,z_,_ in IE]:
         lx=(x-cx_)*math.cos(a_)-(zz-cz_)*math.sin(a_);lz=(x-cx_)*math.sin(a_)+(zz-cz_)*math.cos(a_);dd_=np.hypot(np.maximum(abs(lx)-w_/2,0),np.maximum(abs(lz)-l_/2,0));kill|=inn&iw[r['k']]&(dd_<rr[r['k']]*r['s']/8192*.62)
     for P_ in(NISHI,HIGASHI,UE,MISE,WATARI,FUNA): kill|=inn&(rad[r['k']]>0)&(KT(along(P_,dz=.4)[:,:2]).query(np.c_[x,zz])[0]<.75+rad[r['k']]*r['s']/8192)
+    kill|=(abs(x+52.2)<1.5)&(abs(zz-210.6)<1.5)&(r['k']==kn.index('face_a'))        # 石段の下に埋まる崖の板
+    kill|=(np.hypot(x-FL[0],zz-FL[1])<11)&np.isin(r['k'],[kn.index(q) for q in('pew','statue','cairn','column_fallen','stub','tree_a')])
     dy=np.where(inn&~kill,dg,0);r['y']=np.clip(np.round((y+dy+64)/640*65535),0,65535);from collections import Counter;print('外した',int(kill.sum()),Counter(kn[k] for k in r['k'][kill]).most_common(12),'高さを合わせた',int((abs(dy)>.02).sum()),'残る',int((inn&~kill).sum()))
     ra,ta=SK.rec(A,{k:n for n,k in enumerate(kn)});R=np.concatenate([r[~kill],ra]);UU=np.concatenate([t_[~kill],ta]);cx=np.clip(R['x']/65535*256//32,0,7).astype(int);cz=np.clip(R['z']/65535*256//32,0,7).astype(int);o=np.lexsort((R['k'],cz*8+cx,UU));R,UU=R[o],UU[o];n=np.searchsorted(UU,np.arange(401)).astype('<u4');c=zlib.compressobj(9,zlib.DEFLATED,-15);z_=c.compress(n.tobytes()+R.tobytes())+c.flush();open(p,'wb').write(z_)
+    # 白みの段の物は外してから、置き直す
     IX['sites']=[s for s in IX['sites'] if not(s['id'] in('shio_m_saltmen','ume_shio_y36','ume_shio_y246'))]
     for s in IX['sites']:
-        if s['id']=='shio_first_look': s['mech']=[]
+        if s['id']=='ume_shio_y12': s['x'],s['z']=Y12;s['y']=round(float(yh(*Y12)),2)
+        if s['id']=='iwa_shio_124':
+            for i_ in s['items']: i_['x'],i_['z']=-2.,.7
+        if s['id']=='shio_first_look':
+            for i_ in s['items']: i_['x'],i_['z']=HAJI_I
     import life16;S16=dict(id='shio_shiomon',name='塩門の峠',kind='field',x=-845.,z=1605.,r=70,level=1,region='shio',y=round(float(at(-845.,1605.,HF)),2),foes=[],items=[],mech=[],gates=[],lights=[],life=life16.life(HF),inside=life16.inside());IX['sites']=[s for s in IX['sites'] if s['id']!='shio_shiomon']+[S16]
     IX['lights']+=life16.tomoshi()
     OK_='/tmp/claude-0/s/678062605581/scratchpad/foes/si/watasu/okiba.json'

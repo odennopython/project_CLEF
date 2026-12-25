@@ -1,0 +1,2 @@
+cd /home/user/project_CLEF/choso; export HONPEN=/tmp/claude-0/s/678062605581/scratchpad/tomo/U16/game; for t in check_climb_world check_toushi check_michi check_laid check_ochi; do echo "== $t"; nice -n 6 timeout 1500 node tools/$t.mjs 2>&1 | tail -n 6 | cut -c1-300; done
+cd /tmp/claude-0/s/678062605581/scratchpad/tomo/iwa; HONPEN=/tmp/claude-0/s/678062605581/scratchpad/tomo/U16/game nice -n 6 node nobori.mjs 70 nb_new.json; echo 終わり

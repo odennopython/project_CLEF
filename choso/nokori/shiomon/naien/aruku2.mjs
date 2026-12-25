@@ -1,0 +1,6 @@
+// 場の縁から南へ後ずさりで落ちるか・下から上がれるか。 HONPEN=<game> node aruku.mjs
+import { boot } from '/home/user/project_CLEF/choso/tools/honpen_sekai.mjs';const log=console.log;console.error=console.warn=()=>{};const g=await boot(),{W,P,IN,S}=g;const CX=-58,CZ=194;S.inv=1;for(const s of W.sites)s.foes=[];
+const go=async(x,z,tx,tz,T)=>{g.renew?.();await g.at(CX+x,CZ+z);await g.run(.3);let mxf=0,py=P.pos.y,air=0,t=0,hp0=P.hp,mn=1e9;for(;t<T;t+=1/30){const a=Math.atan2(CX+tx-P.pos.x,CZ+tz-P.pos.z);g.cam.yaw=a;IN.mx=0;IN.my=1;P.stm=100;g.step(1/30);if(P.inAir)air+=1/30;mxf=Math.max(mxf,(P.fy??P.pos.y)-P.pos.y);mn=Math.min(mn,P.hp);if(Math.hypot(P.pos.x-CX-tx,P.pos.z-CZ-tz)<1)break;}IN.my=0;await g.run(.5);return{x,着:[+(P.pos.x-CX).toFixed(1),+(P.pos.z-CZ).toFixed(1),+(P.pos.y-209.91).toFixed(1)],秒:+t.toFixed(1),空:+air.toFixed(1),落差:+mxf.toFixed(1),体:Math.min(mn,P.hp),届:Math.hypot(P.pos.x-CX-tx,P.pos.z-CZ-tz)<1.6?'○':'×'};};
+log('下り');for(const x of process.env.ALL?[]:[-21.5,-19.5,-17,-14,-12,-9,-6,-4.1,-2,2.5,6,10,12.6,14,17])log(JSON.stringify(await go(x,9.5,x,27,16)));
+log('上り');for(const x of[-19,-12,-4.1,2.5,12.7,13])log(JSON.stringify(await go(x,29,x,10,20)));
+log('西の角');if(0)for(const [a,b,c,d]of[[-19,8,-40,14],[-19,11,-32,26],[-40,28,-19,9]])log(JSON.stringify(await go(a,b,c,d,20)));process.exit(0)
