@@ -3,7 +3,7 @@
 // 持ち分は息（スタミナ）だけ。緩い所に着けば立って休める。息が切れたら落ちる。
 import { THREE } from './engine.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), V3 = THREE.Vector3;
-export const C = { gap: .36, up: 1.02, side: .86, down: 1.35, cost: 5.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5 };   // 満タン100で約22m
+export const C = { gap: .36, up: 1.02, side: .86, down: 1.35, cost: 5.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5, waitHama: .6 };   // 満タン100で約22m
 export class Climb {
   constructor(W) { this.W = W; Climb.cur = this; }   // cur：動きの側（anim/climb.js）が手足の先を壁に当てるのに使う
   // その点は固いか
@@ -19,7 +19,7 @@ export class Climb {
   try(P, d, dt, foe) {
     if (!d || d.m < .55) { P.clT = 0; return false; } const fw = ((P.pos.x - (P.lx ?? 1e6)) * Math.sin(d.a) + (P.pos.z - (P.lz ?? 0)) * Math.cos(d.a)) / dt; P.lx = P.pos.x; P.lz = P.pos.z; const lw = Math.abs(fw) < .7 ? this.low(P, d.a) : null; if (lw) { P.clT = (P.clT ?? 0) + dt; if (P.clT < (foe ? C.waitFoe : (P.sp ?? 0) > 3.4 ? .02 : .10)) return false; P.clT = 0; P.stm -= 2 + 3 * lw.up; P.cl = { a: d.a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: P.pos.y }; P.face = d.a; P.sp = 0; P.yv = 0; return true; }
     if (P.stm < C.start) { P.clT = 0; return false; } const p = P.pos, a = d.a, h1 = this.dist(p.x, p.y + .75, p.z, a, P.r + .34), h2 = Math.min(...[1.45, 1.85, 2.25].map(y => this.dist(p.x, p.y + y, p.z, a, P.r + .75)));
-    if (h1 >= P.r + .33 || h2 >= P.r + .74 || this.solid(p.x + Math.sin(a) * (h1 + .06), p.y + .75, p.z + Math.cos(a) * (h1 + .06)) === 3) { P.clT = 0; return false; } P.clT = (P.clT ?? 0) + dt; if (P.clT < (foe ? C.waitFoe : (P.sp ?? 0) > 3.4 ? .02 : C.wait)) return false;
+    if (h1 >= P.r + .33 || h2 >= P.r + .74 || this.solid(p.x + Math.sin(a) * (h1 + .06), p.y + .75, p.z + Math.cos(a) * (h1 + .06)) === 3) { P.clT = 0; return false; } if (P.hama && fw > 1.2) { P.clT = 0; return false; } P.clT = (P.clT ?? 0) + dt; if (P.clT < (foe ? C.waitFoe : P.hama ? C.waitHama : (P.sp ?? 0) > 3.4 ? .02 : C.wait)) return false;
     P.clT = 0; const f = this.face(p, p.y + 1.1, a); if (Math.abs(wrap(f - a)) > .95) return false; P.cl = { a: f, ph: 0, t: 0, dx: 0, dy: 0, m: null, leap: 0, y0: p.y }; P.face = f; P.sp = 0; P.yv = 0; return true;
   }
   // 膝から胸の高さの段：足では上がれず、壁として掴むには低い。手を突いて乗る。薄い塀や尾根なら向こうへ越える。返り値：行き先

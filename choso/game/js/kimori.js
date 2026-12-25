@@ -44,7 +44,7 @@ Object.assign(MF, {
   ki_modoru: k([{ t: 1.2, ln: .30, hp: .05, R: [-.62, .10, .36], L: [.66, .06, .32], hy: -.08, e: 'io' }, { ...rest(N, 2.4) }, { t: 4.4, hp: .12, hh: .12, e: 'io' }, { t: 7.8, hp: .06, hh: -.10, e: 'io' }, { t: 8.6, ln: .44, R: [-.62, .0, .40], L: [.66, .0, .36], e: 'io' }, rest(K, 9.4)], { matsu: [2.4, 7.9] }),
   ki_hurt: k([{ t: .28, ln: .34, tw: .16, sd: .08, hh: .2, R: [-.56, -.52, .16], e: 'out' }, rest(K, 1.1)], { mv: [0, .25, -.5], uke: 1 }),
   // 崩れ：膝をつき、片手で支える。頭が、人の手の届く所まで下りる
-  ki_stag: kg([{ t: .55, ln: .80, hy: -.44, tw: .10, yaw: 0, w: { R: [-.42, .10, .72], L: [.46, .50, .62] }, hp: .15, fL: [.22, 0, .30, 0], fR: [-.22, .02, -.44, 1.05], e: 'in' }, { t: .85, ln: 1.04, hy: -.50, hp: .28, w: { R: [-.40, .05, .84], L: [.42, .08, .80] }, e: 'out' }, { t: 4.3, ln: 1.02, hp: .20, w: { R: [-.40, .05, .84], L: [.42, .08, .80] }, e: 'io' }, { t: 5.1, ln: .74, hy: -.30, w: { R: [-.46, .26, .66], L: [.46, .30, .66] }, e: 'io' }, rest(K, 5.9)], { open: [.5, 4.5], hiza: 1 }),
+  /* hizaK：名を hiza にすると、oldrek.js が「ひざまずいて待つ人」と見て、その場で立たせてしまう */ ki_stag: kg([{ t: .55, ln: .80, hy: -.44, tw: .10, yaw: 0, w: { R: [-.42, .10, .72], L: [.46, .50, .62] }, hp: .15, fL: [.22, 0, .30, 0], fR: [-.22, .02, -.44, 1.05], e: 'in' }, { t: .85, ln: 1.04, hy: -.50, hp: .28, w: { R: [-.40, .05, .84], L: [.42, .08, .80] }, e: 'out' }, { t: 4.3, ln: 1.02, hp: .20, w: { R: [-.40, .05, .84], L: [.42, .08, .80] }, e: 'io' }, { t: 5.1, ln: .74, hy: -.30, w: { R: [-.46, .26, .66], L: [.46, .30, .66] }, e: 'io' }, rest(K, 5.9)], { open: [.5, 4.5], hizaK: 1 }),
   // 半分：顔の塩が落ち、名が戻る。自分の両手に、巣を探す
   ki_ware: k([{ t: .50, ln: .30, hp: -.35, tw: .20, R: [-.60, -.10, .20], L: [.34, .04, .30], e: 'out' }, { t: 1.2, ln: .66, hy: -.30, hp: .50, R: [-.18, .02, .34], L: [.18, .04, .34], e: 'io' }, { t: 2.2, hp: .46, e: 'io' }, { t: 3.1, ln: .30, hy: -.12, hp: -.40, R: [-.40, -.20, .50], L: [.42, -.20, .50], e: 'io' }, { t: 4.1, hp: -.44, hh: .35, e: 'io' }, { t: 4.9, hh: -.35, e: 'io' }, rest(K, 5.7)], { crack: 1.2 }),
   // 葬られる：膝を折り、袋の種を一粒、土に埋める。両手で覆ったまま、丘になる
@@ -58,7 +58,7 @@ COMBOS.kimori = [{ w: 3, near: 1.3, far: 6.5, c: ['ki_nagi'] }, { w: 2.4, near: 
 const KIZU = [['shinL', 'footL', .45], ['handR', 'foreR', -.18], ['footL', 'shinL', .20], ['shinR', 'footR', .40], ['handL', 'foreL', -.18], ['footR', 'shinR', .15]];
 const TAMA = [['footL', 'shinL', .15, .42], ['shinL', 'footL', .35, .46], ['shinL', 'footL', 0, .50], ['footR', 'shinR', .15, .42], ['shinR', 'footR', .35, .46], ['shinR', 'footR', 0, .50], ['handL', 'foreL', -.22, .55], ['foreL', 'handL', .62, .46], ['foreL', 'handL', .15, .46], ['handR', 'foreR', -.22, .55], ['foreR', 'handR', .62, .46], ['foreR', 'handR', .15, .46], ['chest', 'neck', .4, 1.15], ['head', 'neck', -.4, .62]];
 export function install(E) {
-  const { FOES, spawn, finish, FACE, gy, run, shot, pillars } = E, HAVE = E.HAVE ?? new Set(); let me = null;
+  const { FOES, spawn, finish, FACE, gy, run, shot, pillars } = E, HAVE = E.HAVE ?? new Set(); let me = null, fallT = -9; /* 落ちながらの斬りの、最後の時刻 */
   const at = (f, a, b, u, o) => { const p = f.body.wp(a, o), q = f.body.wp(b, v()); return p.lerp(q, u); };
   const kizuP = f => { const [a, b, u] = f.kz; return at(f, a, b, u, v()); };
   /** 腕の当たり：前のこまからいままで、前腕と手が通った所。跳んでも伏せてもよいように、太さは見た目どおり */
@@ -80,7 +80,7 @@ export function install(E) {
     if (f.cn === 'ki_oriru') { f.ki.tori = 0; if (f.t > 3.5) f.turn(angTo(f, P), .7, dt); if (once(f, 'z', 3.15)) { utsu(f, ctx, f.body.wp('handR', v()), 1, 0, 0); } return finish(f, dt, ctx, 0, 0); }
     if (!h.st1) { h.st1 = 1; f.st = K; f.cd = 1.4; f.c = null; f.cn = ''; c = null; }
     // ---- 半分：人が出る ----
-    const bz = c && !c.hiza && (c.ude && f.t < c.ude[2] || c.te && f.t < c.te[0] || c.ashi && f.t < c.ashi[0] || c.tane && f.t < c.tane); if (!f.bare && f.hp <= f.max * .5 && h.mise && !bz && f.cn !== 'ki_ware' && !(P.crit === f && P.cn === 'crit')) { f.comb = []; f.open = 0; f.play('ki_ware'); }
+    const bz = c && !c.hizaK && (c.ude && f.t < c.ude[2] || c.te && f.t < c.te[0] || c.ashi && f.t < c.ashi[0] || c.tane && f.t < c.tane); if (!f.bare && f.hp <= f.max * .5 && h.mise && !bz && f.cn !== 'ki_ware' && !(P.crit === f && P.cn === 'crit')) { f.comb = []; f.open = 0; f.play('ki_ware'); }
     if (f.cn === 'ki_ware') { if (once(f, 'k', f.c.crack)) { f.bare = 1; const p = f.body.wp('head', v()); ctx.dust(p, 20, 1.2); snd(ctx, 'world/salt_spike', p, { dB: 2, r: .7 }); snd(ctx, 'breath/gasp', p, { dB: 6, r: .55 }); ctx.WHO?.know(f.who.id); } f.ki.tori = f.t > 1.6 ? 1 : 0; tomaru(f, S, dt, 0); h.cdm = 3; return finish(f, dt, ctx, 0, 0); }
     // ---- 木に戻る：前半は短く一度（前触れ）、人が出た後は、三手ごと ----
     if (!c && !P.dead && f.cn !== 'ki_modoru' && (f.bare ? h.te >= 3 : !h.mise && (f.hp < f.max * .74 || h.te >= 4))) { h.te = 0; h.nd = 0; f.comb = []; f.play('ki_modoru'); c = f.c; if (!f.bare) h.mise = 1; }
@@ -90,7 +90,7 @@ export function install(E) {
     }
     f.ki.yasumu = 0;
     // ---- 鳥：止まっている間だけ降りる。技が始まれば、当たるずっと前に飛び立つ ----
-    const w = c && (c.ude?.[1] ?? c.te?.[0] ?? c.ashi?.[0] ?? c.tane), ume = c?.ume && inW(f.t, c.ume), hz = c?.hiza && f.t > .6 && f.t < 4.3; f.ki.ugoku = c && w && f.t < w ? w - f.t : -1; f.ki.tori = ume || hz || c?.open && inW(f.t, c.open) || !c && f.cd > .45 ? 1 : 0; tomaru(f, S, dt, f.ki.tori ? 1 : -2.2); if (c && f.cn !== h.cn) { h.cn = f.cn; if (w) h.te = (h.te ?? 0) + 1; } if (!c) h.cn = '';
+    const w = c && (c.ude?.[1] ?? c.te?.[0] ?? c.ashi?.[0] ?? c.tane), ume = c?.ume && inW(f.t, c.ume), hz = c?.hizaK && f.t > .6 && f.t < 4.3; f.ki.ugoku = c && w && f.t < w ? w - f.t : -1; f.ki.tori = ume || hz || c?.open && inW(f.t, c.open) || !c && f.cd > .45 ? 1 : 0; tomaru(f, S, dt, f.ki.tori ? 1 : -2.2); if (c && f.cn !== h.cn) { h.cn = f.cn; if (w) h.te = (h.te ?? 0) + 1; } if (!c) h.cn = '';
     // ためらう：人が出た後は、上げた腕に鳥が降りて来る。潰したくなくて、下ろせない。鳥が飛び立った 0.4 秒後に、下りる
     if (f.cn === 'ki_tataki' && f.bare && f.t > 1.60 && f.t < 1.74) { h.ta ??= rnd(.45, 1.0); h.tt = (h.tt ?? 0) + dt; if (h.tt < h.ta + .4) { f.t = 1.62; f.ki.tori = h.tt < h.ta ? 1 : 0; f.ki.ugoku = h.ta + .4 - h.tt + .5; } } else if (f.cn !== 'ki_tataki') { h.ta = undefined; h.tt = 0; }
     // ---- 技 ----
@@ -107,11 +107,13 @@ export function install(E) {
     make(ctx, d) {
       const f = spawn(Object.create(ctx, { rnd: { value: () => 1 } }) /* 殻と寸法が合うよう、大きさを揺らさない */, d, { kind: 'kimori', mesh: 'kimori', sc: SC, r: .24, h: 1.7, hp: 900, pz: 170, echo: 2600, view: 18, br: .5, tough: 1, step: 2.2, quake: .34, clips: { hurt: 'ki_hurt', stag: 'ki_stag', die: 'ki_die' } }); f.exact = 1; f.kind = 'kimori'; f.tr = 1.15; f.mass = 3; f.named = 1; f.who = d.who ?? { id: 'kini_kimori', see: '鳥の木', who: '木を植えた男', name: '〔仮〕' }; f.end = '木は、鳥に返った'; f.k9 = { te: 0, nd: 0 }; f.h8 = {}; f.st = KI;
       f.ki = { tori: 1, ugoku: -1, kizu: ['shinL', .45], yasumu: 0 }; f.kz = KIZU[0]; f.parts = TAMA.map(q => ({ p: v(), r: q[3] * (SC / 5), kn: q[0], solid: /foot|shin/.test(q[0]) ? 1 : 0 }));
+      f.wakeUp = () => { (f.ki_ ??= { mae: 1, wareta: 0, tomatta: 0 }).mae = 0; f.k9.oki = 1; }; // 木の姿（根を張り、歩かず、押されない）を解く。検査が、起きた姿で測るため。本編では、割れるのを仕掛け（mech/ki.js）が決める
       f.onHit = q => {
-        if (f.dead) return q; const crit = ctx.P.cn === 'crit', w = kizuP(f), a = q.at, on = crit || a && a.distanceTo(w) < 1.35 || f.c?.hiza && f.hitPart && /head|chest/.test(f.hitPart.kn); f.k9.nd += q.dm; let r = q;
+        if (f.dead) return q; const crit = ctx.P.cn === 'crit', w = kizuP(f), a = q.at, fall = q.hv && q.ps >= 60 && ctx.T - fallT < .15, on = crit || a && a.distanceTo(w) < 1.35 || f.c?.hizaK && f.hitPart && /head|chest/.test(f.hitPart.kn); f.k9.nd += q.dm; let r = q;
         if (!crit) { if (on) { r = { ...q, dm: q.dm * 1.75, ps: q.ps * 1.5 }; f.kzN = (f.kzN ?? 0) + 1; ctx.ichor?.(w, v().subVectors(w, f.pos).setY(.2).normalize(), 26); snd(ctx, 'impact/flesh', w, { dB: 2, r: .7 }); f.ki.kiri = { p: w, t: ctx.T }; if (!f.dead) later(ctx.T + .25, () => f.dead || utsuru(f, ctx)); } else { r = { ...q, dm: q.dm * .62, ps: q.ps * .5 }; ctx.A.play?.('guard/wood', { p: a ?? f.pos, dB: 0, r: .62 }); ctx.dust(a ?? f.pos, 5, .5); } }
+        if (fall) { r = { ...r, dm: Math.max(r.dm, q.dm), ps: Math.max(r.ps, f.pz * 1.05) }; f.kzN = (f.kzN ?? 0) + 1; ctx.dust(a ?? f.pos, 14, 1.2); } // 高い所から斬り込むと、どこに当たっても膝が落ちる（樹皮に守られない）。割れる前の体力の底（lim）は、そのまま
         const lim = f.bare ? 0 : f.max * .46; if (lim && f.hp - r.dm < lim) r = { ...r, dm: Math.max(0, f.hp - lim) }; if (f.cn === 'ki_ware' || f.cn === 'ki_oriru') r = { ...r, ps: 0 }; return r; };
       const pl = f.play; f.play = (c, b) => (f.cn === 'ki_ware' && f.t < 4.9 || f.cn === 'ki_oriru') && !f.dead && /hurt|stag/.test(c) ? undefined : pl.call(f, f.laid && (c === f.clips.die || c === 's_die' || c === 'b_die') ? 'ki_lay' : c, b); return f;
     } };
-  return { update(dt, ctx) { const f = me; if (!f?.dead) return; f.ki.tori = f.laid ? 1 : 0; f.ki.yasumu = 0; if (f.laid && f.cn === 'ki_lay' && f.t > f.c.umeru && !f.fl.um) { f.fl.um = 1; const p = at(f, 'handR', 'handL', .5, v()); snd(ctx, 'step/gravel', p, { dB: 0, r: .7 }); ctx.dust(p, 8, .6); f.ki.umeta = p; } }, clear() { me = null; } };
+  return { update(dt, ctx) { if (ctx.P?.plunge) fallT = ctx.T; const f = me; if (!f?.dead) return; f.ki.tori = f.laid ? 1 : 0; f.ki.yasumu = 0; if (f.laid && f.cn === 'ki_lay' && f.t > f.c.umeru && !f.fl.um) { f.fl.um = 1; const p = at(f, 'handR', 'handL', .5, v()); snd(ctx, 'step/gravel', p, { dB: 0, r: .7 }); ctx.dust(p, 8, .6); f.ki.umeta = p; } }, clear() { me = null; } };
 }
