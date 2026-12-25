@@ -35,6 +35,16 @@ class Fine:
             self.t.append((tx,tz)); self.H.append(a[0]); self.M.append(a[1]); self.W.append(a[2]); self.idx[tz,tx]=len(self.t)
         assert len(self.t)<=961,'細かい地面は 961 タイル（約0.98km²）まで'
         self.q=[np.clip(np.round((h+64)/640*65535),1,65535).astype(np.int64) for h in self.H]; self.HQ=np.stack(self.q)/65535*640-64 if self.t else np.zeros((0,S,S))
+        if self.t:      # 段の面の上と下の升で種類が違うと、石積みを岩が縦に突き抜けて見える
+            for f in sorted(glob.glob(os.environ.get('FINE_DIR',root+'/design/fine')+'/*.npz')):      # 札 ishi の升は石積み
+                z=np.load(f)
+                if 'ishi' not in z: continue
+                for j,i in zip(*np.nonzero(z['ishi'])):
+                    a=round((float(z['x0'])+i*.5+H0)*2); b=round((float(z['z0'])+j*.5+H0)*2)
+                    for tx in {a//64,(a-1)//64}:
+                        for tz in {b//64,(b-1)//64}:
+                            if (tx,tz) in self.t and 0<=a-tx*64<=64 and 0<=b-tz*64<=64: self.M[self.t.index((tx,tz))][b-tz*64,a-tx*64]=1
+            import soroeru; M_,n_=soroeru.soroeru(self.t,self.HQ,np.stack(self.M)); self.M=list(M_); log('段の面の種類をそろえた 石積みへ',n_[0],'岩へ',n_[1])
         if self.t: log('細かい地面',len(self.t),'タイル',self.names)
     def raw(self,x,z,base):
         """base（全域地形の高さ）の上から、細かい所だけ差し替える"""
