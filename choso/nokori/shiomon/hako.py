@@ -85,9 +85,15 @@ for i,n,t in((-1,'v_ibara_a',0),(-2,'v_ibara_c',math.pi),(1,'v_ibara_b',0),(2,'v
 x=GX+28*math.cos(wa);ok('v_ibara_owari',x,wz(x),wa,9.55)
 ok('shio_yagura',GX+1.2,wz(GX)-.2,wa+math.pi,9.55+13.9,s=.95)
 for n_,(x_,z_,y_) in json.load(open(os.path.dirname(os.path.abspath(__file__))+'/kit/kitc/dan.json')).items(): ok(n_,x_,z_,0.,y_)
-ok('v_kama_koya',-829,1595.6,-.38,10.4);ok('v_kama',-829,1595.6,-.38,10.4);ok('chimney',-820.6,1602.4,-.38,y=16);ok('hk_kura',-885.4,1605.2,.42,13.5)
-for (x,z,y),n in zip(IE,'abc'): ok('hk_ie_'+n,x,z,math.pi/2,y)
-ok('hk_hakari',-867,1612.6,-.32,8.6);ok('hk_toi',-822.6,1584.4,1.95,9.8);ok('hk_toi',-824.2,1588.2,2.0,9.7)
+ok('v_kama_koya',-829,1595.6,-.38,10.4);ok('v_kama',-829,1595.6,-.38,10.4);ok('chimney',-820.6,1602.4,-.38,y=16);ok('v_shiogura',-885.4,1605.2,.42,13.5)
+for (x,z,y),n in zip(IE,('hamako','kamataki','hakari')): ok('v_ie_'+n,x,z,math.pi/2,y)
+ok('v_hakariya',-867,1612.6,-.32,8.6);
+if os.environ.get('UDE','1')=='1':
+    ax_,az_=-867+6.6*math.sin(-.32),1612.6+6.6*math.cos(-.32);tl_=.10
+    A.append(('v_ude_sao',ax_,8.6+5.5,az_,-.32,1.,0.,tl_,0,1))
+    for s_,n_ in((-1,'v_ude_sara_omori'),(1,'v_ude_sara_kara')): d_=s_*2.92;A.append((n_,ax_+d_*math.cos(-.32),8.6+5.5+d_*math.sin(tl_)-.24,az_-d_*math.sin(-.32),-.32,1.,0.,0.,0,2))
+ok('v_toi_a',-822.6,1584.4,1.95,9.8);ok('v_toi_b',-824.2,1588.2,2.0,9.7)
+for n_,t_ in(('v_ishi_a',-5.2),('v_ishi_mannaka',0.),('v_ishi_b',5.2)): x_,z_=-875+.7071*t_,1655+.7071*t_;ok(n_,x_,z_,2.3562,yh(x_,z_)-.045)
 ok('shio_yagura',-868.4,1583.2,.4,33.6);ok('shio_yagura',-812.4,1567.4,2.2,s=.8)
 U=np.array([.7071,.7071]);C0=np.array([-875.,1655.]);NM_=['a','a','b','a','a','c','a','a'];ITA=[-7.2,-5.7,-4.35,-3.0,3.0,4.3,5.75,7.1]
 for t,n in zip(ITA,NM_): p=C0+U*t+rn.normal(0,.08,2);ok('saltman_'+n,p[0],p[1],2.356+rn.normal(0,.06),s=float(rn.uniform(.94,1.04)))
@@ -115,11 +121,16 @@ if __name__=='__main__':
     i=np.clip(((x-X0)/ST).round().astype(int),0,nx-1);j=np.clip(((zz-Z0)/ST).round().astype(int),0,nz-1);inn=(x>X0)&(x<X1)&(zz>Z0)&(zz<Z1);gr=np.where(TC.w[j,i]>.05,1,0)*inn;fl=np.isin(KD[j,i],(1,2,3,4,5,8,10,12))&(gr>0);dg=HF[j,i]-E0[j,i];kill=inn&(fl|((gr>0)&(abs(dg)>1.2)));from scipy.spatial import cKDTree as KT;kill|=inn&(KT(along(MICHI,dz=.5)[:,:2]).query(np.c_[x,zz])[0]<5.)&(r['s']/8192>.35)
     # 小道の上に掛かる物：当たりの大きさの分まで空ける
     rad=np.array([max([abs(c.get('x',0))+c.get('w',c.get('r',0)) for c in IX['kit'][k].get('col',[])]+[abs(c.get('z',0))+c.get('l',c.get('r',0)) for c in IX['kit'][k].get('col',[])]+[0]) if k in IX['kit'] else 0 for k in kn])
+    # 建物の中へ食い込む崖の岩：岩の大きさの半分まで空ける
+    iw=np.array([k.startswith(('face_','cliff_','mossrock','boulder','greyrock')) for k in kn]);rr=np.array([K[k]['r'] if k in K else 0 for k in kn])
+    for cx_,cz_,w_,l_,a_ in[(-829,1595.6,15,12,-.38),(-867,1612.6,9.4,7.4,-.32),(-885.4,1605.2,10,8.4,.42)]+[(x_,z_,5.4,6.8,math.pi/2) for x_,z_,_ in IE]:
+        lx=(x-cx_)*math.cos(a_)-(zz-cz_)*math.sin(a_);lz=(x-cx_)*math.sin(a_)+(zz-cz_)*math.cos(a_);dd_=np.hypot(np.maximum(abs(lx)-w_/2,0),np.maximum(abs(lz)-l_/2,0));kill|=inn&iw[r['k']]&(dd_<rr[r['k']]*r['s']/8192*.62)
     for P_ in(NISHI,HIGASHI,UE,MISE,WATARI,FUNA): kill|=inn&(rad[r['k']]>0)&(KT(along(P_,dz=.4)[:,:2]).query(np.c_[x,zz])[0]<.75+rad[r['k']]*r['s']/8192)
     dy=np.where(inn&~kill,dg,0);r['y']=np.clip(np.round((y+dy+64)/640*65535),0,65535);from collections import Counter;print('外した',int(kill.sum()),Counter(kn[k] for k in r['k'][kill]).most_common(12),'高さを合わせた',int((abs(dy)>.02).sum()),'残る',int((inn&~kill).sum()))
     ra,ta=SK.rec(A,{k:n for n,k in enumerate(kn)});R=np.concatenate([r[~kill],ra]);UU=np.concatenate([t_[~kill],ta]);cx=np.clip(R['x']/65535*256//32,0,7).astype(int);cz=np.clip(R['z']/65535*256//32,0,7).astype(int);o=np.lexsort((R['k'],cz*8+cx,UU));R,UU=R[o],UU[o];n=np.searchsorted(UU,np.arange(401)).astype('<u4');c=zlib.compressobj(9,zlib.DEFLATED,-15);z_=c.compress(n.tobytes()+R.tobytes())+c.flush();open(p,'wb').write(z_)
-    IX['sites']=[s for s in IX['sites'] if not(s['id'] in('shio_m_saltmen','ume_shio_y36'))]
+    IX['sites']=[s for s in IX['sites'] if not(s['id'] in('shio_m_saltmen','ume_shio_y36','ume_shio_y246'))]
     for s in IX['sites']:
         if s['id']=='shio_first_look': s['mech']=[]
     import life16;S16=dict(id='shio_shiomon',name='塩門の峠',kind='field',x=-845.,z=1605.,r=70,level=1,region='shio',y=round(float(at(-845.,1605.,HF)),2),foes=[],items=[],mech=[],gates=[],lights=[],life=life16.life(HF),inside=life16.inside());IX['sites']=[s for s in IX['sites'] if s['id']!='shio_shiomon']+[S16]
+    IX['lights']+=life16.tomoshi()
     json.dump(IX,open(T+'/assets/world/index.json','w'),ensure_ascii=False,separators=(',',':'));json.dump(K,open(T+'/assets/kit.json','w'),ensure_ascii=False);print('置いた',len(A),'部品',len(MD),len(b)//1024,'KB')
