@@ -7,6 +7,7 @@
 import { THREE } from './engine.js';
 import { step, struck } from './mure.js';
 import { NOMI } from './nomi.js';
+import { kawa } from './mochimono.js';
 const V3 = THREE.Vector3, FARN = 26, FAR = 165; let t0 = -9;
 const HALF = f => f.hp < f.max * .5;
 export function rules(dt, ctx) {
@@ -46,12 +47,12 @@ function chief(f, dt, ctx) {
 // ---- 装い ----
 const PAL = [[1, 1, 1], [1.12, .98, .80], [.78, .86, 1.02], [1.10, .80, .70], [.84, .94, .80], [.70, .70, .74], [1.18, 1.12, 1.02], [.92, .82, .96]];
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 17);
-/** 雑兵の体に、色と背負い物と塩を付ける。G は道具の形、prop は道具の材、salt は塩の材 */
-export function dress(f, d, G, prop, salt) {
+/** 雑兵の体に、色と背負い物と塩を付ける。G は道具の形、prop は道具の材 */
+export function dress(f, d, G, prop) {
   const h = hash(`${d.site?.id ?? ''}${Math.round(d.x * 3)},${Math.round(d.z * 3)}${d.own ?? ''}`), r = i => ((h >>> (i * 3)) & 7), m = f.body.mat; if (!m || !G) return; const c = PAL[r(0)], j = .94 + .02 * r(1); m.color.r *= c[0] * j; m.color.g *= c[1] * j; m.color.b *= c[2] * j;
   const on = (bone, g, mat, p, e, s) => { if (!g) return; const o = new THREE.Mesh(g, mat); o.position.set(...p); o.rotation.set(...e); o.scale.setScalar(s); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; (f.body.b[bone] ?? f.body.root).add(o); };
   // 背：何も無い者が半分。荷・棺板・釣り籠の代わりの桶・束ねた布・円匙
   [null, () => on('chest', G.load, prop, [0, -.05, -.20], [0, 0, 0], .8), null, () => on('chest', G.spade, prop, [.06, .02, -.19], [0, .3, 2.5], .9), () => on('hips', G.bucket, prop, [.20, -.02, -.06], [0, .4, .1], .62), null, () => on('chest', G.futon, prop, [0, .10, -.20], [1.5, 0, 1.57], .62), null][r(2)]?.();
   // 塩：片方の肩、兜の上、背。大きい者ほど多い
-  const k = (r(3) < 3 ? 0 : r(3) < 6 ? 1 : 2) + (d.sc > 1.3 || d.chief ? 3 : 0), at = [['clavR', [-.10, .06, 0]], ['head', [.03, .17, -.02]], ['chest', [.07, .16, -.13]], ['clavL', [.11, .05, -.01]], ['chest', [-.08, .02, -.15]]]; for (let i = 0; i < k && i < 5; i++) { const [b, p] = at[(i + r(4)) % 5]; on(b, G.rock, salt, p, [i * 1.7 + r(5), r(1), i], (.20 + .03 * r(i % 5)) * (d.sc > 1.3 ? 1.25 : 1)); }
+  const k = (r(3) < 3 ? 0 : r(3) < 6 ? 1 : 2) + (d.sc > 1.3 || d.chief ? 3 : 0), L = []; for (let i = 0; i < k && i < 5; i++) L.push([(i + r(4)) % 5, (r(5) + i) % 3]); if (L.length) kawa(f, L); // 右肩・兜・背の右・左肩・背の左。丸い石を白く塗って乗せていたのを、体の面に沿う薄い鱗に替えた（mochimono.js）
 }
