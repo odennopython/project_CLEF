@@ -51,7 +51,7 @@ const oka = (W, f) => { const e = .35, { x, z } = f.pos, y = f.pos.y + .6, a = (
 /** 毎コマ呼ぶ（生きている敵も、死んだ体も）。打たれてから 1.5秒の間だけ坂を見る。滑り終えたら f.onFall に、落ちた高さの6割を渡す */
 export function suberi(f, dt, W, T) {
   let s = f.sb; if (!s && !(f.uk && T - f.uk.T < 1.5) || f.air || f.under || f.boss || !(dt > 0)) return; if (!s && f.hi?.role === 'round') return; if (f.pos.y - W.ground(f.pos.x, f.pos.z, f.pos.y) > .6) { f.sb = null; return; } /* 宙に居る間は go に任せる */ const [a, b, k] = oka(W, f);
-  if (!s) { if (k < 1.35 || k > 12) return; s = f.sb = { v: 1.2, y: f.pos.y, x: a / k, z: b / k, t: 0 }; if (!f.dead && !f.c?.open) { f.poise = f.pz; f.comb = []; f.play('b_stag'); } }
+  if (!s) { if (k < 1.35 || k > 12 || f.pos.y - W.ground(f.pos.x + a / k, f.pos.z + b / k, f.pos.y + .3) < .8) return; /* 1m 先が本当に下っている時だけ。壁や崖の足もとに立つ者（傾きは急でも、下は平ら）を滑らせると、一太刀で必ず崩れて致命になる */ s = f.sb = { v: 1.2, y: f.pos.y, x: a / k, z: b / k, t: 0 }; if (!f.dead && !f.c?.open) { f.poise = f.pz; f.comb = []; f.play('b_stag'); } }
   s.t += dt; if (k > .9) { s.v = min(8, s.v + 9.8 * min(1, k * .55) * dt); s.x = L3(s.x, a / k, .2); s.z = L3(s.z, b / k, .2); } else s.v *= Math.exp(-5 * dt); if (!f.dead && f.c?.open) { f.open = 1; f.t = min(f.t, .9); }
   const x0 = f.pos.x, z0 = f.pos.z; W.move(f.pos, s.x * s.v * dt, s.z * s.v * dt, f.r); const g = W.ground(f.pos.x, f.pos.z, f.pos.y); if (f.pos.y - g < .6) f.pos.y += (g - f.pos.y) * min(1, dt * 30); if (hypot(f.pos.x - x0, f.pos.z - z0) < s.v * dt * .2) s.v *= .6;
   if (s.v < .9 || s.t > 6) { f.sb = null; if (f.uk) f.uk.T = -9; const h = (s.y - f.pos.y) * .6; if (h > 1) f.onFall?.(h, 1); }
