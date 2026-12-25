@@ -1,0 +1,17 @@
+[
+ [
+  "moves.js",
+  "tab: 'k2', len: 1, hit: [.24, .37, 26, 17], mv: [.05, .31, M.l2.mv[2]]",
+  "tab: 'k2', len: 1, hit: [.24, .37, 26, 17], mv: [.05, .27, M.l2.mv[2]]"
+ ],
+ [
+  "game.js",
+  "for (let s = 1; s <= 4 && !hit; s++) for (let i = 0; i <= 6; i++) { const u = i / 6, f = s / 4, x = (a.x + (g.x - a.x) * f) * (1 - u) + (e.x + (t.x - e.x) * f) * u, y = (a.y + (g.y - a.y) * f) * (1 - u) + (e.y + (t.y - e.y) * f) * u, z = (a.z + (g.z - a.z) * f) * (1 - u) + (e.z + (t.z - e.z) * f) * u;",
+  "const N = this.me ? 6 : 4; for (let s = 1; s <= N && !hit; s++) { const f = s / N; let hx = 0, hy = 0, hz = 0; if (this.me) { /* 主人公の刃：一コマの間も、弧の上を通る（直線でつなぐと、30コマで届く距離が 0.3m 縮む） */ const px = e.x - a.x, py = e.y - a.y, pz = e.z - a.z, qx = t.x - g.x, qy = t.y - g.y, qz = t.z - g.z, mx = px + (qx - px) * f, my = py + (qy - py) * f, mz = pz + (qz - pz) * f, l = Math.hypot(mx, my, mz), L = Math.hypot(px, py, pz) * (1 - f) + Math.hypot(qx, qy, qz) * f, k = l > L * .2 ? L / l - 1 : 0; hx = mx * k; hy = my * k; hz = mz * k; } for (let i = 0; i <= 6; i++) { const u = i / 6, x = (a.x + (g.x - a.x) * f) * (1 - u) + (e.x + (t.x - e.x) * f) * u + hx * u, y = (a.y + (g.y - a.y) * f) * (1 - u) + (e.y + (t.y - e.y) * f) * u + hy * u, z = (a.z + (g.z - a.z) * f) * (1 - u) + (e.z + (t.z - e.z) * f) * u + hz * u;"
+ ],
+ [
+  "game.js",
+  "hit.u = u; /* 刃のどこか（0 手もと〜1 先） */ break; } }",
+  "hit.u = u; /* 刃のどこか（0 手もと〜1 先） */ break; } } }"
+ ]
+]

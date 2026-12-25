@@ -53,6 +53,6 @@ export const M = {
 // mae：前の時刻と動き。ほかの武器（arms.js の TEMPO）は、まだこちらを伸び縮みさせて使う。esc：回避だけが抜けられる時刻
 {
   M.l1 = { ...M.l1, mae: M.l1, tab: 'k1', len: .98, hit: [.27, .4, 26, 17], mv: [.05, .33, M.l1.mv[2]], free: .58, esc: .44, track: .25 };
-  M.l2 = { ...M.l2, mae: M.l2, tab: 'k2', len: 1, hit: [.24, .37, 26, 17], mv: [.05, .31, M.l2.mv[2]], free: .56, esc: .44, track: .21 };
+  M.l2 = { ...M.l2, mae: M.l2, tab: 'k2', len: 1, hit: [.24, .37, 26, 17], mv: [.05, .27, M.l2.mv[2]], free: .56, esc: .44, track: .21 };
   M.l3 = { ...M.l3, mae: M.l3, tab: 'k3', len: 1.3, hit: [.4, .54, 40, 32], mv: [.1, .46, M.l3.mv[2]], free: .84, esc: .62, track: .37 };
 }
