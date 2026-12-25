@@ -1,5 +1,5 @@
 // 噴く・降る・流れる・燃える・覆う物。害のある物は必ず 0.8 秒以上前に、音と形の両方で予告する
-import { THREE, openGate, C, W, X, clamp, lerp, sm, PI, wrap, st, mem, keep, miss, rot, lx, lz, inside, under, on, dist, mass, heavyBody, shove, drag, knock, jump, hold, wound, sear, high, struck, noise, lure, murk, snd, note, emit, mates, space, Shape, deckGeo, oval, slab, catenary, mesh, mat, piece, sub, plume, meltMat, plat, discPlats, col, drape, ride, placeAt, rn, beat, three, along, flags } from './base.js';
+import { THREE, openGate, C, W, X, clamp, lerp, sm, PI, wrap, st, mem, keep, miss, rot, lx, lz, inside, under, on, dist, mass, heavyBody, shove, drag, knock, jump, hold, wound, sear, sumu, high, struck, noise, lure, murk, snd, note, emit, mates, space, Shape, deckGeo, oval, slab, catenary, mesh, mat, piece, sub, plume, meltMat, plat, discPlats, col, drape, ride, placeAt, rn, beat, three, along, flags } from './base.js';
 const q = { x: 0, z: 0 }, bt = {}, pt = { x: 0, y: 0, z: 0 }, near = r => dist(C.P, pt.x, pt.z) < r;
 const quake = (M, r, v) => { const d = dist(C.P, M.x, M.z); if (d < r) C.shake(v * (1 - d / r)); };
 const RIM = {}; // 孔の縁：形は地方ごとに一つだけ作って使い回す
@@ -21,8 +21,8 @@ export function vent(M, d) {
     const h = hot(), sub8 = W.waterLevel(M.x, M.z) - M.y > .4, main = wet && sub8 ? wet : red && h ? red : jet; for (const p of [jet, red, wet]) if (p) p.want = O.s === 2 && p === main ? 1 : 0; if (d.white && O.s === 2) jet.want = 1; wisp.want = O.s === 1 ? .4 + .6 * O.u : up || push ? .12 : X.hi ? .8 : .25; if (mkF) mkF.k += clamp((O.s === 2 ? 1 : 0) - mkF.k, -dt * 1.5, dt * 1.5); if (M.lt) M.lt.want = O.s ? 1 : .45;
     if (O.s === 1) three(M, O.u, wide ? 330 : 470); else M.n3 = 0; if (O.s === 2 && last !== 2) { snd(wide ? 'amb/gust' : 'world/steam', M, { dB: 4 + (up > 6 ? 2 : 0), max: 70, r: h ? 1.1 : .9 }); if (!wide) quake(M, 16, .2); M.id2 = (M.id2 ?? 0) + 1; } last = O.s; if (O.s !== 2) return; const kk = Math.sin(Math.min(1, O.u) * PI) ** .4;
     for (const b of X.B) {
-      if (!inside(M, b.pos.x, b.pos.z, wide ? 0 : b.r * .5)) continue; const dy = b.pos.y - M.y; if (dy < -1.5 || dy > (wide ? 6 : Math.max(2.4, up + 1))) continue; if (forge) { sear(b, 6); if (b === C.P || b.metal || b.max) { if (!(b.red8 > X.T)) snd('world/fire', b.pos, { dB: 4 }); b.red8 = X.T + 14; } continue; }
-      if (h && b.vh8 !== M.id + M.id2) { b.vh8 = M.id + M.id2; wound(b, (up > 3 ? 8 : 16) * M.lvl, up > 3 ? 0 : 34, M); } else if (h) sear(b, 4);
+      if (!inside(M, b.pos.x, b.pos.z, wide ? 0 : b.r * .5)) continue; const dy = b.pos.y - M.y; if (dy < -1.5 || dy > (wide ? 6 : Math.max(2.4, up + 1))) continue; const su = sumu(M, b); /* 持ち上げはするが、住む者は焼けない */ if (forge) { if (!su) sear(b, 6); if (b === C.P || b.metal || b.max) { if (!(b.red8 > X.T)) snd('world/fire', b.pos, { dB: 4 }); b.red8 = X.T + 14; } continue; }
+      if (h && !su && b.vh8 !== M.id + M.id2) { b.vh8 = M.id + M.id2; wound(b, (up > 3 ? 8 : 16) * M.lvl, up > 3 ? 0 : 34, M); } else if (h && !su) sear(b, 4);
       if (up > 0 && !b.fl8 && dy < 1.6) { const big = heavyBody(b) ? .3 : 1; if (b.boss) continue; const v = push || 5; jump(b, high(up * big * boost), dl ? vx * v : 0, dl ? vz * v : 0); }
       else if (push && !b.fl8) { let x = vx, z = vz; if (!dl) { x = b.pos.x - M.x; z = b.pos.z - M.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l; } shove(b, x * push * kk, z * push * kk); }
     }
