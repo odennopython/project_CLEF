@@ -19,6 +19,7 @@ float four(vec4 t,vec3 l){ vec3 w=l*l; float m=max(t.a,max(t.g,t.b)); return w.x
 export const MIRU = `float miru(vec3 p,float s){ float k=1.; for(int i=2;i<5;i++){ vec3 h=uBl[i].xyz+vec3(0.,i==2?.35:.8,0.); if(h.y<-500.||i>2&&uBl[i].w<=0.) continue; vec3 d=h-cameraPosition; float L=length(d); if(L>40.||L<.3) continue; d/=L; vec3 e=p-cameraPosition; float t=clamp(dot(e,d),0.,L), q=length(e-d*t); float a=smoothstep(.45+s*.35,1.7+s*.8,q); if(i==2) a=min(a,mix(.25,1.,smoothstep(1.3,2.7,length(p-h)))); k=min(k,mix(.10,1.,a)); } return k; }\n`;
 // 重ね描きの上限。画面何枚ぶんか（板の四角で数える）を毎コマ足し、超えそうなら間引く。仕掛けの噴煙（mech/base.js）も同じ枠を分け合う
 export const OMOSA = { p: 0, now: 0, keep: { value: 1 } }; const HABA = 1.0, MEN = [0.5, 0.49, 0.33, 0.36, 0.68]; // 絵の種類ごとの、板のうち塗る面の割合
+export const TOKI = { t: 0 }; // 見た目の時計（FX.step が進める。止めの間は進まない）
 export const LIT = () => THREE.ShaderChunk.fog_pars_fragment.replace('varying vec3 vFogW;', 'vec3 vFogW;');
 const VS = () => `
 attribute vec4 aP,aV,aC,aT,aG; uniform float uPx;
@@ -264,7 +265,7 @@ ${LIT()}
     for (; n < 4; n++) U[n].set(0, 0, 0, 0);
   }
   step(dt) {
-    const L = this.p, R = this.R, W = this.wind; this.t += dt; if (!this.ok && !this.ld && this.on && this.R.r?.extensions && this.t > (this.rt ?? 0)) this.load();
+    const L = this.p, R = this.R, W = this.wind; TOKI.t += dt; this.t += dt; if (!this.ok && !this.ld && this.on && this.R.r?.extensions && this.t > (this.rt ?? 0)) this.load();
     for (const s of this.src) s.tick(dt, this); if (this.sr && this.t > this.sr.end && this.t > (this.sr.t0 ??= this.t + 1)) this.sr.o9.visible = false;
     { const H = this.hm; if (H?.on) { let n = 0; for (const q of H.L) { q.t += dt; const u = q.t / q.T; if (u >= 1) continue; const R0 = q.s * (.10 + 1.05 * Math.pow(u, .72)); H.A.setXYZW(n, q.x, q.y + .006, q.z, R0); H.B.setXY(n, Math.pow(1 - u, 1.4) * Math.min(1, u * 9), (q.x * 7.3 + q.z * 3.1) % 1); n++; } H.g.instanceCount = n; H.on = n; H.o.visible = n > 0; H.A.needsUpdate = H.B.needsUpdate = true; } }
     const T = this.t, C = R.cam, cx = C.position.x, cy = C.position.y, cz = C.position.z, E = C.matrixWorldInverse.elements;
