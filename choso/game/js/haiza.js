@@ -1,0 +1,50 @@
+// 残響の姿：倒れた自分が、膝をつき剣を支えにした形のまま、灰で立っている。胸にだけ冷たい光が残る
+//   体・剣・マントを、一つの動かない形へ一度だけ焼き込む（毎コマの骨の計算も布の計算も無い）。描くのは1回、影で1回
+import { THREE, G, SUN } from './engine.js';
+import { Body, Cape, PCAPE, evalClip, clip } from './char.js';
+import { LIT } from './kemuri.js';
+const V3 = THREE.Vector3, rnd = (a = 0, b = 1) => a + Math.random() * (b - a), GRAIN = 5, EMBER = 6;
+
+/** 膝をついた姿を焼く。at 足もとの点、face 向き。返す形は at を原点にした値 */
+function yaku(R, W, P, st, at, face) {
+  const gr = (x, z, y) => W.ground(x, z, y), B = new Body('player', R.scene, R), w0 = P.body?.weapon, C = [], a = new V3(); let cape = null;
+  try {
+    if (w0?.geometry) B.arm(w0.geometry, B.mat, w0.scale.x, P.body.wlen); for (const n of P.body?.hid ?? []) B.part(n, false); const buf = Float32Array.from(st); evalClip(clip(st, [{ t: .1, hy: -.46, ln: .40, yaw: 0, tw: 0, hp: .52, two: .9, R: [-.03, .03, .40], B: [0, -1, .10], fL: [.14, 0, .28, 0], fR: [-.13, .03, -.36, 1.0] }], { hold: 1, len: 99 }), 9, st, buf); /* 頭を垂れ、逆さに突いた剣へ両手を置く */ B.apply(buf, at, face, gr); B.apply(buf, at, face, gr); B.root.updateMatrixWorld(true);
+    const put = (g, f, k) => { const p = g.attributes.position, n = p.count, I = g.index ? g.index.array : null, r = g.drawRange, i0 = r.start, i1 = Math.min(I ? I.length : n, r.count === Infinity ? 1e9 : i0 + r.count), pos = new Float32Array(n * 3), kk = new Float32Array(n * 2); for (let i = 0; i < n; i++) { f(i, a); a.sub(at); a.toArray(pos, i * 3); kk[i * 2] = k; kk[i * 2 + 1] = k === 2 ? g.attributes.uv.getY(i) : 0; } C.push({ pos, kk, n, ix: I ? I.subarray(i0, i1) : Array.from({ length: i1 - i0 }, (_, i) => i + i0) }); };
+    const mw = B.mesh.matrixWorld; put(B.mesh.geometry, (i, o) => B.mesh.getVertexPosition(i, o).applyMatrix4(mw), 0); if (B.weapon && B.weapon.visible) { const m = B.weapon.matrixWorld; put(B.weapon.geometry, (i, o) => o.fromBufferAttribute(B.weapon.geometry.attributes.position, i).applyMatrix4(m), 1); }
+    cape = new Cape(B, R.scene, PCAPE); for (let i = 0; i < 34; i++) cape.step(1 / 24, i / 24, gr); put(cape.g, (i, o) => o.fromBufferAttribute(cape.attr, i), 2);
+    const N = C.reduce((s, c) => s + c.n, 0), L = C.reduce((s, c) => s + c.ix.length, 0), pos = new Float32Array(N * 3), kk = new Float32Array(N * 2), ix = new (N > 65535 ? Uint32Array : Uint16Array)(L); let v = 0, e = 0; for (const c of C) { pos.set(c.pos, v * 3); kk.set(c.kk, v * 2); for (let i = 0; i < c.ix.length; i++) ix[e++] = c.ix[i] + v; v += c.n; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aK', new THREE.BufferAttribute(kk, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeVertexNormals(); g.computeBoundingSphere(); return { g, mune: B.wp('chest', new V3()).sub(at) };
+  } finally { B.dispose(); cape?.dispose(); }
+}
+export const haiMat = (R, W) => new THREE.ShaderMaterial({ name: 'haiza', defines: { STANDARD: 1, USE_FOG: 1 }, side: THREE.DoubleSide, uniforms: { ...G, fogDensity: { value: W.scene?.fog?.density ?? .0011 }, fogColor: { value: new THREE.Color() }, t: R.time, nr: { value: 0 }, ch: { value: 0 }, mu: { value: new V3(0, .9, 0) }, fd: { value: new V3(0, 0, 1) }, kz: { value: new V3(.8, 0, .6) } }, vertexShader: `attribute vec2 aK; uniform float t,ch; uniform vec3 mu,kz; varying vec3 vP,vN,vL,w; varying vec2 k;
+${LIT()}
+  void main(){ vP=position; k=aK; vN=normalize(mat3(modelMatrix)*normal); vec3 p=position; float n=vn(p.xy*6.+p.z*5.); p+=(kz*(.5+1.3*n)+vec3(0.,.7*n,0.))*ch*ch; w=(modelMatrix*vec4(p,1.)).xyz; vec3 N=vN; if(dot(N,cameraPosition-w)<0.) N=-N; vL=vec3(4.7,2.8,1.5)*sunVis(w,N)*max(0.,dot(N,SUN))*.32+giLight(w,N,N)*.318+lampLight(w,N)*.3; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+  fragmentShader: `uniform float t,nr,ch; uniform vec3 mu,kz,fd; varying vec3 vP,vN,vL,w; varying vec2 k;
+${LIT()}
+  void main(){ vFogW=w; vec3 q=vP-kz*t*.045; float n=vn(q.xy*11.+q.z*8.)*.50+vn(q.zy*31.+q.x*19.)*.34+vn(q.xy*83.+q.z*47.)*.16, m=vn(vP.xz*37.+vP.y*19.)*.5+vn(vP.xy*97.+vP.z*41.)*.5, lw=dot(vP.xz-mu.xz,kz.xz);
+    // 灰は、風下の縁・マントの裾から剥がれる。近づくほど崩れる。胸と頭は最後まで残る
+    float er=.24+.18*smoothstep(-.05,.42,lw)+.26*smoothstep(.30,1.,k.y)*step(1.5,k.x)+.16*nr+1.1*ch-.13*smoothstep(.55,.15,length(vP-mu-vec3(0.,.14,0.))); if(n<er) discard; float dz=smoothstep(.06,0.,n-er);
+    vec3 N=normalize(vN), V=normalize(cameraPosition-w); float ri=pow(1.-abs(dot(N,V)),3.), up=smoothstep(.15,.95,abs(N.y)*step(0.,N.y)); vec3 a=mix(vec3(.030,.030,.032),vec3(.098,.097,.098),clamp(m*.75+.22*up-.08,0.,1.)); a=mix(a,vec3(.27),dz*.6);
+    vec3 l=mix(vL,vec3(dot(vL,vec3(.3,.5,.2))),.55), c=a*l+vec3(.016,.032,.038)*ri*(.4+.6*m); vec3 e=vP-mu; float g=exp(-dot(e,e)*46.), hb=.80+.20*sin(t*1.5), ush=smoothstep(.05,-.25,dot(N*(gl_FrontFacing?1.:-1.),fd)), yo=dot(e,vec3(fd.z,0.,-fd.x)), wa=vn(vP.xy*5.5+vP.z*4.7);
+    float mae=smoothstep(.034,.004,abs(wa-.5)), se=smoothstep(.016,.003,abs(yo+(vn(vec2(vP.y*13.,3.))-.5)*.035))*smoothstep(.34,.60,vn(vec2(vP.y*9.+4.,7.)))*smoothstep(.34,.10,abs(e.y+.02))*1.6;
+    c+=vec3(.26,.80,.95)*hb*mix(g*(.03+1.25*mae+.25*dz),se,ush)*(1.-ch); /* 冷えた光は、胸では二、三本の割れ目から。背では、背骨の線に沿って途切れながら */ gl_FragColor=vec4(applyFog(c,w),1.); }` });
+
+/** 残響。p は地面から 0.7m 上（game.js の dropSoul と同じ）。返す物を場面から外すか、chiru(P) で終わる */
+export function haiza({ FX, R, W, P, st }, p, face = P.face) {
+  const o = new THREE.Object3D(), K = R.time, me = { o, a: 0, e: 0, f: 0 }; o.position.copy(p); let m = null, S = null, ch = 0, to = null;
+  const tsukuru = () => { const y = W.ground(p.x, p.z, p.y + .3), at = new V3(p.x, y > p.y - 2.2 && y < p.y + .5 ? y : p.y - .7, p.z), q = yaku(R, W, P, st, at, face); m = new THREE.Mesh(q.g, haiMat(R, W)); m.position.copy(at).sub(p); m.material.uniforms.mu.value.copy(q.mune); m.material.uniforms.fd.value.set(Math.sin(face), 0, Math.cos(face)); m.castShadow = true; m.renderOrder = 1; o.add(m); const w = FX.wind, l = Math.hypot(w.x, w.z) || 1; m.material.uniforms.kz.value.set(w.x / l, 0, w.z / l); // 剥がれた灰が出る点
+    const A = q.g.attributes.position, N = 320; S = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const j = Math.random() * A.count | 0; S[i * 3] = A.getX(j) + at.x; S[i * 3 + 1] = A.getY(j) + at.y; S[i * 3 + 2] = A.getZ(j) + at.z; } };
+  const ten = () => { const i = (Math.random() * S.length / 3 | 0) * 3; return { x: S[i], y: S[i + 1], z: S[i + 2] }; }, iro = () => { const v = Math.random(); return v < .55 ? [.055, .054, .056] : v < .9 ? [.17, .168, .165] : [.42, .43, .43]; };
+  const owari = () => { R.scene.remove(o); FX.src.delete(me); if (m) { m.geometry.dispose(); m.material.dispose(); m = null; } };
+  me.tick = dt => {
+    if (!o.parent) { owari(); return; } dt = Math.min(dt, .1); const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), cd = R.cam.position.distanceTo(p); o.visible = !P.dead || !!to; if (!m) { if (cd > 150 || me.ng || P.dead && (me.w = (me.w ?? 0) + dt) < 1.3) return; /* 倒れた瞬間を止めない。幕が下りてから焼く */ try { tsukuru(); } catch (e) { me.ng = 1; console.warn('残響の姿を作れない', e.message ?? e); return; } } if (!o.visible) return; m.visible = cd < 170; const U = m.material.uniforms;
+    if (to) { ch += dt / .6; U.ch.value = Math.min(1, ch); if (ch >= 1) owari(); return; }
+    const near = 1 - Math.min(1, Math.max(0, (d - 1.8) / 5)); U.nr.value += (near - U.nr.value) * Math.min(1, dt * 3); if (cd > 45) return; const w = U.kz.value;
+    for (me.e += dt * (22 + 60 * U.nr.value); me.e > 1; me.e--) { const q = ten(), v = rnd(.5, 1.5); FX.put(GRAIN, q, { x: w.x * v + rnd(-.15, .15), y: rnd(-.05, .45), z: w.z * v + rnd(-.15, .15) }, rnd(.0035, .010), iro(), .95, rnd(.9, 2.2), { g: .05, d: .25, tu: .8, wi: .35, st: .022 }); }
+    for (me.f += dt * 3; me.f > 1; me.f--) { const c = U.mu.value; FX.put(EMBER, { x: p.x + c.x + rnd(-.14, .14), y: p.y + m.position.y + c.y + rnd(-.16, .16), z: p.z + c.z + rnd(-.14, .14) }, { x: w.x * .15, y: rnd(.12, .4), z: w.z * .15 }, rnd(.003, .006), [.9, 2.4, 2.8], .9, rnd(.9, 1.8), { g: .1, d: .6, tu: .8, wi: .1, st: .02 }); }
+  };
+  /** 触れた：一気に崩れ、灰と光が触れた者の胸へ吸い込まれる */
+  o.chiru = Q => { if (!m || !S) { owari(); return; } to = Q; const c = Q.body?.wp?.('chest', new V3()) ?? Q.pos.clone().setY(Q.pos.y + 1.2); for (let i = 0; i < 150; i++) { const q = ten(), T = rnd(.38, .85), hi = i % 5 === 0; FX.put(hi ? EMBER : GRAIN, q, { x: (c.x - q.x) / T + rnd(-.5, .5), y: (c.y - q.y) / T + rnd(-.3, .8), z: (c.z - q.z) / T + rnd(-.5, .5) }, hi ? rnd(.004, .008) : rnd(.004, .011), hi ? [.9, 2.4, 2.8] : iro(), 1, T * .96, { d: .05, st: .03 }); } };
+  R.scene.add(o); FX.src.add(me); return o;
+}
