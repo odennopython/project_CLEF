@@ -35,23 +35,25 @@ const N = {
   doro: { ink: [.050, .038, .027, .32], drop: [.42, .35, .28], liq: [.024, .018, .013], chip: [.044, .032, .023], R: 1.15 },
   ki: { ink: [.27, .19, .115, .8], dry: 1, chip: [.120, .084, .050], sliver: 1, dust: [.088, .072, .052], liq: [.060, .052, .032], few: .2, R: .8 },
   sumi: { ink: [.006, .006, .010, .12], drop: [.16, .16, .19], liq: [.004, .004, .006], thin: [.080, .088, .096], mist: [.008, .008, .010], R: 1.2 },
-  ishi: { chip: [.108, .100, .090], dust: [.120, .112, .100], fire: .45 }
+  hone: { ink: [.50, .46, .36, .7], dry: 1, chip: [.215, .195, .155], sliver: 1, dust: [.150, .138, .115], R: .7 },
+  ishi: { ink: [.30, .28, .25, .85], dry: 1, chip: [.108, .100, .090], dust: [.120, .112, .100], fire: .45, R: .7 }
 };
-const KIND = [['shio', /salt|shio/], ['koori', /ice|icicle|rime|frost/], ['tetsu', /^(knight|chamberknight|elite_iron|chainworm|cagebird|boss_ashi_kaneo|boss_oldrek)$/], ['kara', /crab|kani|slagcrab|panfrog|tubeworm/], ['hai', /^(ash(?!i)|ember|cinder|fire)/], ['doro', /doro|tsubo/], ['ki', /root|reed/], ['sumi', /^(sumi|potocto)/]], KC = new Map();
+const KIND = [['hone', /^bone|^ribwalker|honeban$/], ['ishi', /^(statue|obsidian|cliffeater|pillarmonk|golem)|_iwa/], ['shio', /salt(?!eater)|shio_melt/], ['koori', /ice|icicle|rime|frost/], ['tetsu', /^(knight|chamberknight|elite_iron|chainworm|cagebird|boss_ashi_kaneo|boss_oldrek)$/], ['kara', /crab|kani|slagcrab|panfrog|tubeworm|^coral/], ['hai', /^(ash(?!i)|ember|cinder|fire)/], ['doro', /doro|tsubo/], ['ki', /root|reed/], ['sumi', /^(sumi|potocto)/]], KC = new Map();
 /** 相手の体の中身。敵が f.naka を持てばそれを使う */
 export function naka(f) { if (f.naka) return f.naka; const k = (f.kind ?? '') + (f.metal ? '+' : ''); let r = KC.get(k); if (!r) KC.set(k, r = KIND.find(q => q[1].test(f.kind ?? ''))?.[0] ?? (f.metal ? 'tetsu' : 'niku')); return r; }
 
 // 光を受ける物の色（kemuri.js の飛沫と粉に使う）
-const ALB = { niku: [.044, .0032, .0025], shio: [.62, .63, .61], koori: [.64, .73, .80], kara: [.36, .37, .34], doro: [.115, .085, .058], ki: [.22, .18, .11], sumi: [.016, .016, .024], tetsu: [.20, .18, .16], hai: [.10, .095, .09], ishi: [.36, .33, .29] };
+const ALB = { niku: [.044, .0032, .0025], shio: [.62, .63, .61], koori: [.64, .73, .80], kara: [.36, .37, .34], doro: [.115, .085, .058], ki: [.22, .18, .11], sumi: [.016, .016, .024], tetsu: [.20, .18, .16], hai: [.10, .095, .09], ishi: [.36, .33, .29], hone: [.52, .48, .38] };
 // ---------- 飛ぶ物 ----------
 const ZAI = { wood: 'ki', iron: 'tetsu', salt: 'shio', shell: 'kara' }; // 床の材（audio.js の floorOf）→ 中身
-const NP = 260, ND = 40, FLASH = 2.4 / 60; // 飛ぶ物・地面の跡の数、光の長さ
+const NP = 360, ND = 40, FLASH = 2.4 / 60; // 飛ぶ物・地面の跡の数、光の長さ
 // 種類：0 液の筋と粒 1 欠片 2 もやと粉 3 火花 4 刃の通った線
-const FV = `attribute vec4 aP,aV,aC; uniform float uPx; varying vec2 q; varying vec4 vC; varying float vT,vS,vR;
+const FV = () => `attribute vec4 aP,aV,aC; uniform float uPx; varying vec2 q; varying vec4 vC; varying float vT,vS,vR;
+${LIT()}
 void main(){ float ty=floor(aV.w+.001), sd=fract(aV.w+.001); vec4 m=viewMatrix*vec4(aP.xyz,1.); vec3 s=(viewMatrix*vec4(aV.xyz,0.)).xyz; float px=-m.z*2./(projectionMatrix[1][1]*uPx), w=max(aP.w,px*(ty==3.?.95:.62)), L=length(s.xy); if(ty==5.) w=max(w,L*.30);
  vec2 ax=L>1e-4?s.xy/L:vec2(1.,0.), p=position.xy; float hl=max(w,L*.5); if(ty==1.||ty==2.){ float a=sd*6.283; ax=vec2(cos(a),sin(a)); hl=ty==1.?w*(1.+length(s)):w; }
  m.xy+=ax*p.x*hl+vec2(-ax.y,ax.x)*p.y*w; if(ty==0.||ty==3.) m.xy-=ax*(hl-w); if(ty==5.) m.xy+=ax*hl*.86; if(ty>=4.) m.xyz*=1.-.38/length(m.xyz); else m.xyz*=1.-.05/length(m.xyz);
- q=p; vC=aC; vC.a*=clamp(aP.w/w,.45,1.); vT=ty; vS=sd; vR=hl/w; gl_Position=projectionMatrix*m; }`;
+ q=p; vC=aC; if(ty<2.5){ vec3 U9=vec3(0.,1.,0.), l9=vec3(4.7,2.8,1.5)*sunVis(aP.xyz,U9)*.26+giLight(aP.xyz,U9,U9)*.318+lampLight(aP.xyz,U9)*.5; vC.rgb*=clamp(l9/vec3(1.35,.95,.72),vec3(.16),vec3(1.5)); } vC.a*=clamp(aP.w/w,.45,1.); vT=ty; vS=sd; vR=hl/w; gl_Position=projectionMatrix*m; }`;
 const FF = `varying vec2 q; varying vec4 vC; varying float vT,vS,vR; float h1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float n1(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 void main(){ float u=q.x, v=q.y, a=0., op=1.; vec3 c=vC.rgb;
  if(vT<.5){ float e=(1.-u)*vR, k=mix(.10,1.,smoothstep(-1.,.9,u))*sqrt(clamp(e*(2.-min(e,1.)),0.,1.)); k=vR<1.3?sqrt(max(0.,1.-u*u)):k; k*=.80+.4*n1(vec2(u*vR*1.7+vS*40.,vS*9.)); a=smoothstep(1.,.55,abs(v)/max(k,.02)); if(vR>3.) a*=mix(1.,smoothstep(.26,.44,n1(vec2(u*vR*.75+vS*53.,vS*23.))),smoothstep(3.,6.,vR)); c=c*(.8+.5*vS)+.035*smoothstep(.42,.0,abs(v/max(k,.02)-.38))*smoothstep(-.4,.7,u); }
@@ -78,18 +80,18 @@ export class Kizu {
   constructor(scene, R, W, wet, yuka) {
     this.R = R; this.W = W; this.wet = wet; this.yuka = yuka; this.p = []; this.free = [...Array(NP)].map(() => ({ x: 0, y: 0, z: 0, u: 0, v: 0, w: 0 })); this.lit = new Set(); this.fade = new Set();
     const mk = (n, k, m, o) => { const g = quad(), A = k.map(q => { const t = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(q, t); return t; }), h = new THREE.Mesh(g, m); h.frustumCulled = false; h.renderOrder = o; scene.add(h); return { g, A, h }; };
-    this.F = mk(NP, ['aP', 'aV', 'aC'], new THREE.ShaderMaterial({ name: 'kizu-tobu', transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { uPx: { value: 800 } }, vertexShader: FV, fragmentShader: FF }), 11);
+    this.F = mk(NP, ['aP', 'aV', 'aC'], new THREE.ShaderMaterial({ name: 'kizu-tobu', transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide, defines: { STANDARD: 1, USE_FOG: 1 }, uniforms: { ...G9, uPx: { value: 800 } }, vertexShader: FV(), fragmentShader: FF }), 11);
     this.D = mk(ND, ['aP', 'aN', 'aC'], new THREE.ShaderMaterial({ name: 'kizu-ato', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, uniforms: { ...G9 }, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, defines: { STANDARD: 1, USE_FOG: 1 }, vertexShader: DV(), fragmentShader: DF() }), 6); this.dn = 0; this.da = new Float32Array(ND).fill(1e9); this.dq = 0;
   }
   // 一つ飛ばす。t 種類、w 半分の幅 m、L 寿命、o: g 重さ d 空気の抵抗 st 伸び（秒）al 濃さ dr 地面の跡の色 ln 細長さ bo 跳ねる gw 広がり
   add(p, v, t, w, col, L, o = {}) { let q = this.free.pop(); if (!q) { q = this.p[this.k = ((this.k ?? 0) + 1) % this.p.length]; } else this.p.push(q); q.x = p.x; q.y = p.y; q.z = p.z; q.u = v.x; q.v = v.y; q.w = v.z; q.t = t; q.r = w; q.c = col; q.l = q.L = L; q.g = o.g ?? -9.8; q.d = o.d ?? 1; q.st = o.st ?? .022; q.al = o.al ?? 1; q.dr = o.dr; q.ln = o.ln ?? 0; q.bo = o.bo; q.gw = o.gw ?? 0; q.s = Math.random(); q.sp = o.bo ? rnd(-3, 3) : 0; { const e = t >= 4 || t === 2 ? 0 : rnd(0, .030); q.x += v.x * e; q.y += v.y * e; q.z += v.z * e; } q.y0 = o.y0 ?? -1e9; q.nw = 1; return q; }
   /** 刃の通った線。当たった事を最初に伝える。細く、4コマで消える */
-  line(p, d, len, k = 1) { this.fx?.yugami(p, .25, .75 + .5 * k, .0065 * k, .16); this.add(p, a.copy(d).multiplyScalar(len), 4, .017 + .013 * k, [3.4 * k, 2.9 * k, 2.2 * k], .075, { g: 0, d: 0, st: 1 }); }
+  line(p, d, len, k = 1) { this.fx?.yugami(p, .15, .55 + .4 * k, .0028 * k, .13); /* 強いと、体に灰色の丸い板が貼り付いて見えた */ this.add(p, a.copy(d).multiplyScalar(len * .52), 4, .0035 + .0025 * k, [.85 * k, .78 * k, .68 * k], .042, { g: 0, d: 0, st: 1 }); }
   /** 向き d（刃の進む側）へ、切り口から外（n は相手の奥への向き）へ、扇に飛ばす */
   fan(o, d, n, s0, s1, sp = .34) { return o.copy(d).multiplyScalar(.80).addScaledVector(n, -.18).addScaledVector(UP, .16).add(b.set(rnd(-1, 1), rnd(-.8, 1), rnd(-1, 1)).multiplyScalar(sp)).normalize().multiplyScalar(rnd(s0, s1)); }
   /** 中身 k を、量 n で飛ばす */
   burst(p, d, n, num, k = 'niku', lv = 0) {
-    const q = N[k], y0 = this.W.ground?.(p.x, p.z, p.y) ?? -1e9, big = 1 + lv * .22, X = this.fx, al9 = ALB[k] ?? ALB.ishi; let j = 0; if (X && num > 6) { if (q.liq && !q.omo && (q.few ?? 1) > .24) X.chi(p, a.copy(d).multiplyScalar(.85).addScaledVector(n, .22).addScaledVector(UP, .12).normalize().clone(), al9, big * (q.few ? .8 : 1.05), q.mist ? 1 : 0); if (q.dust || q.chip) X.kona(p, a.copy(d).multiplyScalar(.6).addScaledVector(n, -.5).clone(), al9, big * (q.dust ? 1 : .6)); if (q.fire > .3) X.hikari(p, [1, .58, .24], 7 * big, 3, .11); }
+    const q = N[k], y0 = this.W.ground?.(p.x, p.z, p.y) ?? -1e9, big = 1 + lv * .22, X = this.fx, al9 = ALB[k] ?? ALB.ishi; let j = 0; if (X && num > 6) { if (q.liq && !q.omo && (q.few ?? 1) > .24) X.chi(p, a.copy(d).multiplyScalar(.85).addScaledVector(n, .22).addScaledVector(UP, .12).normalize().clone(), al9, big * (q.few ? .8 : 1.05), q.mist ? 1 : 0); if (q.dust || q.chip) X.kona(p, a.copy(d).multiplyScalar(.6).addScaledVector(n, -.5).clone(), al9, big * (q.dust ? 1 : .6)); if (q.fire > .3) X.hikari(p, [1, .58, .24], 2.6 * big, 1.8, .07); }
     if (q.omo) this.suji(p, d, n, num * q.few, q, lv, y0, big); const liq = q.liq && !q.omo ? Math.round(num * (q.few ?? 1)) : 0; for (let i = 0; i < liq; i++) { const f = i / liq, thin = q.thin && i % 5 === 4, col = thin ? q.thin : q.liq, al = thin ? .4 : .96; if (f < .56) this.add(p, this.fan(a, d, n, 3.0, 10.5 * big, .34), 0, rnd(.012, .024) * big, col, rnd(.18, .36), { d: 2.6, st: .034, al }); else if (f < .74) this.add(p, this.fan(a, d, n, 2.4, 6 * big, .20), 0, rnd(.027, .047) * big, col, rnd(.18, .32), { d: 1.4, st: .062, al }); else this.add(p, this.fan(a, d, n, 1.4, 4.8, .50), 0, rnd(.013, .025) * big, col, 1.3, { d: .5, st: .030, al, y0, dr: q.drop && j++ < 3 + lv ? q.drop : 0 }); }
     if (q.chip) { const m = Math.round(num * (k === 'tetsu' ? .15 : .55)); for (let i = 0; i < m; i++) this.add(p, this.fan(a, d, n, 1.4, 6 * big, .55), 1, rnd(.010, .027) * big * (q.sliver ? .65 : 1), q.chip, rnd(.5, 1.5), { d: .7, ln: q.sliver ? rnd(1.6, 4) : rnd(0, .7), bo: 1, y0 }); }
     if (q.fire) { const m = Math.round(num * q.fire); for (let i = 0; i < m; i++) this.add(p, this.fan(a, d, n, 2.5, 11 * big, .42), 3, rnd(.0045, .0085) * big, i % 3 ? [7, 3.6, 1.2] : [9, 6.4, 3.4], rnd(.12, .42), { d: 2.2, st: .026, bo: 1, y0 }); }
@@ -98,7 +100,7 @@ export class Kizu {
   }
   /** 血の出方：刃の通った線に沿う、つながった細い一筋（脈を打って太り、先で切れて粒になる）と、周りの大きさの不揃いな粒 */
   suji(p, d, n, num, q, lv, y0, big) {
-    const v = new V3().copy(d).multiplyScalar(.92), nl = Math.min(1, n.length()); if (nl > .3) { /* 斬りは、画の横へ抜ける（縦に斬った血が、斬った者の背に隠れて一滴も見えなかった） */ const E = this.R.cam?.matrixWorld.elements, l = new V3(n.z, 0, -n.x).normalize(); let g = d.x * l.x + d.z * l.z; if (E) { const r = l.x * E[0] + l.z * E[2], m = G9.uBl.value[2], w = (p.x - m.x) * E[0] + (p.z - m.z) * E[2]; /* 斬った者の体から見て、傷の在る側へ */ g = Math.sign(r * w) || g; } { const c9 = v.dot(l); v.addScaledVector(l, -c9).multiplyScalar(.62).addScaledVector(l, Math.sign(g) * 1.0); } v.addScaledVector(n, -.10); } v.addScaledVector(UP, .10 + .14 * nl).normalize(); if (nl > .3) { big *= 1.75; num *= 1.35; } /* 斬りは遠目でも読める太さに。致命の一筋は細いまま */ if (num > 3) this.fx?.chi(p, v, ALB.niku, big * .50, 0, 1); const T = (.045 + .03 * lv) * Math.min(1.3, .5 + num / 40); (this.sj ??= []).push({ x: p.x, y: p.y, z: p.z, d: v, t: 0, T, v: (3.0 + lv * .8) * (1 + .30 * n.length()), q, y0, big, s: rnd(0, 99), k: 0 }); if (this.sj.length > 8) this.sj.shift();
+    const v = new V3().copy(d).multiplyScalar(.92), nl = Math.min(1, n.length()); if (nl > .3) { /* 斬りは、画の横へ抜ける（縦に斬った血が、斬った者の背に隠れて一滴も見えなかった） */ const E = this.R.cam?.matrixWorld.elements, l = new V3(n.z, 0, -n.x).normalize(); let g = d.x * l.x + d.z * l.z; if (E) { const r = l.x * E[0] + l.z * E[2], m = G9.uBl.value[2], w = (p.x - m.x) * E[0] + (p.z - m.z) * E[2]; /* 斬った者の体から見て、傷の在る側へ */ if (Math.abs(g) < .40) g = Math.sign(r * w) || g; } { const c9 = v.dot(l); v.addScaledVector(l, -c9).multiplyScalar(.62).addScaledVector(l, Math.sign(g) * 1.0); } v.addScaledVector(n, -.10); v.normalize(); v.y = Math.max(v.y, .10); } v.addScaledVector(UP, .10 + .14 * nl).normalize(); if (nl > .3) { big *= 1.75; num *= 1.35; } /* 斬りは遠目でも読める太さに。致命の一筋は細いまま */ if (num > 3) this.fx?.chi(p, v, ALB.niku, big * .50, 0, 1); const T = (.045 + .03 * lv) * Math.min(1.3, .5 + num / 40); (this.sj ??= []).push({ x: p.x, y: p.y, z: p.z, d: v, t: 0, T, v: (3.0 + lv * .8) * (1 + .30 * n.length()), q, y0, big, s: rnd(0, 99), k: 0 }); if (this.sj.length > 8) this.sj.shift();
     const h = this.hoso ?? .30; for (let i = 0, m = Math.round(num * .55); i < m; i++) { const r = Math.random(), e = r * r * r; a.copy(v).addScaledVector(b.set(rnd(-1, 1), rnd(-.7, 1), rnd(-1, 1)), h * (1.3 - e)).normalize().multiplyScalar(rnd(.7, 3.6) * (1.1 - .5 * e) * (1 + .3 * n.length())); this.add(p, a, 0, (.0022 + .0110 * e) * big, q.liq, rnd(.45, .85), { g: -12, d: rnd(.6, 1.4), st: rnd(.005, .020), al: .96, y0, dr: i < 3 + lv || e > .4 ? q.drop : 0 }); }
   }
   sujiStep(dt) {
@@ -124,6 +126,22 @@ export class Kizu {
   hit(f, p, d, n, lv = 0, num = [28, 38, 54][lv]) {
     const k = naka(f), B = f.hitPart?.m?.b?.mesh ? f.hitPart.m.b : f.body, at = this.mark(B, p, d, n, lv, k, f) ?? p; this.line(at, d, [.80, 1.05, 1.40][lv] * cl(f.sc ?? 1, .8, 1.5), [.75, .9, 1.15][lv]); this.burst(at, d, n, num, k, lv); return at;
   }
+  /** 足が跳ね上げた草の葉・小石 */
+  kakera(p, a9, n, k, q, y0) { for (let i = 0; i < n; i++) { const e = a9 + rnd(-.8, .8), v = rnd(.7, 2.6) * q, u = k === 'kusa'; this.add(p, a.set(Math.sin(e) * v, rnd(.9, 2.4) * q, Math.cos(e) * v), 1, u ? rnd(.0035, .0065) : rnd(.005, .013) * q, u ? (Math.random() < .5 ? [.085, .082, .038] : [.120, .100, .055]) : [.105, .098, .088], rnd(.5, .9), { d: u ? 2.2 : .5, g: u ? -6 : -9.8, ln: u ? rnd(3, 6) : rnd(0, .6), bo: 1, y0 }); } }
+  /** 最後の一撃。体の三か所から、斬った向きへ中身が抜け、倒れるまでの間こぼれ続ける。光は足さない。飛ばすのは次の step（同じコマの終わり）。
+   *  体の曲がりに合わせる口：動きの側が、同じコマのうちに f.mage = { x, y, z, k } を入れる（x,y,z は体が折れて張り出す向き・世界、k は強さ 0〜2。後のコマで変えてもよい）。
+   *  抜ける場所がその側の表へ寄り、向きの半分がそちらへ傾き、量が k 倍になる。入れなければ f.nk・f.uk（打たれた向きと重さ）から、それも無ければ斬った向きのまま */
+  todome(f, p, d, n) { (this.td ??= []).push({ f, k: naka(f), t: -1, e: 0, p: p.clone(), d: d.clone(), n: n.clone() }); if (this.td.length > 4) this.td.shift(); }
+  mage(f) { const G = f.mage ?? (f.nk && Number.isFinite(f.nk.x) ? { x: f.nk.x, y: (f.uk?.dy ?? 0) * .3, z: f.nk.z, k: [.8, 1, 1.3][f.uk?.lv ?? 1] ?? 1 } : null); if (!G) return null; const v = new V3(G.x, G.y ?? 0, G.z); if (!(v.length() > 1e-3)) return null; return { v: v.normalize(), k: cl(G.k ?? 1, 0, 2) }; }
+  todome1(s) {
+    const { f, k, p, d, n } = s, q = N[k], sc = s.sc = cl(f.sc ?? 1, .8, 2.4), wet = s.wet = q.omo || (q.liq && !q.chip), G = this.mage(f), e = d.clone(); s.q = q; s.t = 0; if (G) e.lerp(G.v, .5).normalize(); e.y = Math.max(e.y, .05); s.d = e; this.fx?.yugami(p, .3, 1.8 * sc, .0050, .26);
+    for (const [b9, m] of [['chest', wet ? 30 : 26], ['head', wet ? 8 : 16], ['hips', wet ? 12 : 18]]) { const w = f.body?.wp?.(b9, new V3()) ?? p.clone(); if (w.distanceTo(p) > 2.2 * sc) continue; w.lerp(p, .35); if (G) w.addScaledVector(G.v, .16 * sc); this.burst(w, e, n, Math.round(m * (G?.k ?? 1)), k, 2); }
+    if (this.fx?.put && !wet) for (let i = 0; i < 3; i++) this.fx.kona(p, new V3(e.x * 2.2 + rnd(-.4, .4), .5 + i * .3, e.z * 2.2 + rnd(-.4, .4)), ALB[k] ?? ALB.ishi, 1.5 * sc);
+  }
+  tdStep(dt) {
+    for (let i = this.td.length - 1; i >= 0; i--) { const s = this.td[i]; if (s.t < 0) this.todome1(s); const T = s.wet ? .75 : .60; s.t += dt; if (s.t > T || !s.f.body?.root?.parent) { this.td.splice(i, 1); continue; } const u = 1 - s.t / T; for (s.e += dt * (s.wet ? 60 : 85) * u; s.e > 1; s.e--) { const w = s.f.body.wp?.(s.wet ? 'chest' : ['chest', 'head', 'hips', 'armL', 'armR', 'thighL', 'thighR'][Math.random() * 7 | 0], new V3()); if (!w) break; const y0 = this.W.ground?.(w.x, w.z, w.y) ?? -1e9; w.x += rnd(-.12, .12) * s.sc; w.y += rnd(-.12, .12) * s.sc; w.z += rnd(-.12, .12) * s.sc; const G = this.mage(s.f), a9 = s.d.clone(); if (G) { a9.lerp(G.v, .6); w.addScaledVector(G.v, .12 * s.sc); } a9.multiplyScalar(rnd(.2, 1.5) * (.4 + u) * (G ? cl(G.k, .3, 1.6) : 1)); a9.y += rnd(-.4, .9) * u;
+      if (s.wet) { const pu = .5 + .5 * Math.sin(s.t * 26); this.add(w, a9, 0, rnd(.003, .008 + .008 * pu) * s.sc, s.q.liq, rnd(.5, .9), { g: -11, d: .8, st: .022, al: .96, y0, dr: Math.random() < .3 ? s.q.drop : 0 }); } else if (s.q.chip) this.add(w, a9, 1, rnd(.008, .030) * s.sc * (s.q.sliver ? .7 : 1), s.q.chip, rnd(.6, 1.6), { d: .6, ln: s.q.sliver ? rnd(1.6, 4) : rnd(0, .8), bo: 1, y0 }); } }
+  }
   /** 壁・物に当たった：欠片と粉。鉄は火花、木は木屑 */
   wall(p, d, k = 'ishi', num = 14) { const n = mv.copy(d).multiplyScalar(-1); n.y = .25; n.normalize(); this.burst(p, n, n, num, k, 0); }
   /** 刃の当たった壁の材。近い当たり判定の名から（stream.js の solid が n を付ける） */
@@ -139,7 +157,7 @@ export class Kizu {
   drop(q, y) { const W = this.W; if (this.wet?.({ x: q.x, y, z: q.z }) > .01) return; const i = this.dq++ % ND, e = .1, gx = cl((W.ground(q.x - e, q.z, y + .3) - W.ground(q.x + e, q.z, y + .3)) / (2 * e), -1.2, 1.2), gz = cl((W.ground(q.x, q.z - e, y + .3) - W.ground(q.x, q.z + e, y + .3)) / (2 * e), -1.2, 1.2), v = Math.hypot(q.u, q.w), [P, Nn, C] = this.D.A; P.setXYZW(i, q.x, y, q.z, (.045 + q.r * 5.2) * rnd(.7, 1.15) * (Math.random() < .22 ? 1.7 : 1)); Nn.setXYZW(i, gx, gz, Math.atan2(q.w, q.u), 1 + Math.min(.45, v * .12)); C.setXYZW(i, ...q.dr, .9); this.da[i] = 0; this.dn = Math.max(this.dn, i + 1); this.D.g.instanceCount = this.dn; P.needsUpdate = Nn.needsUpdate = C.needsUpdate = true; }
   step(dt) {
     if (this.sj?.length) this.sujiStep(dt);
-    if (this.nk) this.nuku(dt);
+    if (this.nk) this.nuku(dt); if (this.td?.length) this.tdStep(dt);
     for (const u of this.lit) { u.lt -= dt; if (u.lt < FLASH * .5) u.uHL.value.w *= .6; if (u.lt <= 0) { u.uHL.value.w = 0; this.lit.delete(u); } }
     for (const u of this.fade) { let on = 0; for (const h of u.uHd.value) { h.w = Math.max(0, h.w - dt / 45); if (h.w > 0) on = 1; } if (!on) { u.uHn.value = 0; this.fade.delete(u); } }
     const L = this.p, [P, V, C] = this.F.A, x = P.array, y = V.array, z = C.array; this.F.h.material.uniforms.uPx.value = this.R.rt?.height ?? 800;
