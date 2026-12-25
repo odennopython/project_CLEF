@@ -1,0 +1,4 @@
+set -eo pipefail; S=/tmp/claude-0/s/678062605581/scratchpad/tomo; R=/home/user/project_CLEF/choso; T=$S/tA; . $R/tools/guard.sh; guard cp $T; [ -d $T ] && { echo 在る; exit 1; }
+mkdir -p $T/game/assets; for f in $(ls $R/game | grep -v assets); do cp -r $R/game/$f $T/game/; done; for f in $(ls $R/game/assets); do case $f in audio|bgm|sfx|sound) ln -s $R/game/assets/$f $T/game/assets/$f;; *) cp -r $R/game/assets/$f $T/game/assets/;; esac; done
+cp -r $R/design $T/design; cp -r $R/tools $T/tools; ln -s $R/build $T/build; du -sh $T
+bash $S/watasu_A/ireru.sh $T; (cd $T; find game design tools -type f ! -name '*.pyc' | sort | xargs md5sum) > $S/tA_1.md5; echo ==二度目; bash $S/watasu_A/ireru.sh $T; (cd $T; find game design tools -type f ! -name '*.pyc' | sort | xargs md5sum) > $S/tA_2.md5; diff $S/tA_1.md5 $S/tA_2.md5 && echo 二度回して同じ

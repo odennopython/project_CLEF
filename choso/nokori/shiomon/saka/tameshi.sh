@@ -1,0 +1,1 @@
+set -eo pipefail; cd /tmp/claude-0/s/678062605581/scratchpad/tomo; bash watasu_mura/ireru.sh $PWD/V42 2>&1 | tail -9; (cd V42; find . -type f | sort | xargs md5sum) > saka/f1.txt; echo ---二度目; bash watasu_mura/ireru.sh $PWD/V42 2>&1 | tail -9; (cd V42; find . -type f | sort | xargs md5sum) > saka/f2.txt; cmp saka/f1.txt saka/f2.txt && echo 二度とも同じ

@@ -18,8 +18,8 @@ TANA=[([(1943.5,-62.9,263.0),(1949,-62.7,263.4),(1954,-63.4,263.8),(1958,-64.6,2
 for P,hw in TANA:
     P=np.array(P);s=np.r_[0,np.cumsum(np.hypot(*np.diff(P[:,:2],axis=0).T))];t=np.arange(0,s[-1]+.01,.2);L=np.stack([np.interp(t,s,P[:,k]) for k in range(3)],1)
     d=np.hypot(X[...,None]-L[:,0],Z[...,None]-L[:,1]);k=d.argmin(-1);D=d.min(-1);y=L[k,2]+.10*n1+.07*n2_+.13*n3;e=np.minimum(t[k],s[-1]-t[k]);w=hw+.32*n1+.12*n2_-.5*S(2.5,0,e)
-    m=(D<w)&(np.abs(E0-y)<9.5);H[m]=y[m];W[m]=1;KD[m]=6
-    r=(D>=w)&(D<w+1.2)&(E0<y)&(W==0);H[r]=np.maximum(H,E0+(y-E0)*S(w+1.2,w,D)*.62)[r];W[r]=1;KD[r]=6          # 棚の先の丸み：垂直の板にしない
+    m=(D<w)&(np.abs(E0-y)<9.5);H[m]=y[m];W[m]=1
+    r=(D>=w)&(D<w+1.2)&(E0<y)&(W==0);H[r]=np.maximum(H,E0+(y-E0)*S(w+1.2,w,D)*.62)[r];W[r]=1          # 棚の先の丸み：垂直の板にしない
 at=lambda x,z:_at(H*W+E0*(1-W),x,z)
 def _at(A_,x,z):
     u=np.clip((np.asarray(x,float)-X0)/ST,0,nx-1.001);v=np.clip((np.asarray(z,float)-Z0)/ST,0,nz-1.001);i=u.astype(int);j=v.astype(int);f=u-i;g=v-j;return np.where(f+g<1,A_[j,i]+(A_[j,i+1]-A_[j,i])*f+(A_[j+1,i]-A_[j,i])*g,A_[j+1,i+1]+(A_[j+1,i]-A_[j+1,i+1])*(1-f)+(A_[j,i+1]-A_[j+1,i+1])*(1-g))

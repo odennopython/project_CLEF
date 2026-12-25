@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/tomo; [ $1 = mae ] && node shiomon/toru3.cjs /home/user/project_CLEF/choso/game tsuta/ga/mae tsuta/v_mae.json || node shiomon/toru3.cjs /tmp/claude-0/s/678062605581/scratchpad/tomo/V13d/game tsuta/ga/ato tsuta/v_ato.json

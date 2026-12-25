@@ -1,0 +1,3 @@
+. /home/user/project_CLEF/choso/tools/guard.sh; set -e; cd /tmp/claude-0/s/678062605581/scratchpad/tomo; export PY=/tmp/claude-0/s/678062605581/scratchpad/tomo/../ven/bin/python; G=/home/user/project_CLEF/choso/game
+guard cp /tmp/claude-0/s/678062605581/scratchpad/tomo/V41/game; cp saka/out/assets/world/* V41/game/assets/world/; cp saka/out/assets/kit/*.bin V41/game/assets/kit/
+cd V41; $PY tools/pack_kit.py | tail -1; bash tools/load_pack.sh /tmp/claude-0/s/678062605581/scratchpad/tomo/V41/game | tail -2; cd ..; node shiomon/toru3.cjs /tmp/claude-0/s/678062605581/scratchpad/tomo/V41/game saka/ga/at3 saka/v.json 8

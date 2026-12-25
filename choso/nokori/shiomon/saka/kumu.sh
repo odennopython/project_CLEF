@@ -1,0 +1,4 @@
+. /home/user/project_CLEF/choso/tools/guard.sh; set -e; cd /tmp/claude-0/s/678062605581/scratchpad/tomo; export PY=/tmp/claude-0/s/678062605581/scratchpad/tomo/../ven/bin/python
+mkdir -p V41; guard cp /tmp/claude-0/s/678062605581/scratchpad/tomo/V41; [ -d V41/game ] || { mkdir -p V41/game; cp -r /home/user/project_CLEF/choso/game/. V41/game/; cp -r /home/user/project_CLEF/choso/tools V41/tools; mkdir -p V41/design; cp /home/user/project_CLEF/choso/design/kit.json V41/design/; }
+cp saka/out/assets/world/*.* V41/game/assets/world/; cp saka/out/assets/kit/*.bin V41/game/assets/kit/; cp saka/out/assets/kit.json V41/game/assets/kit.json
+cd V41; $PY tools/pack_kit.py | tail -1; bash tools/load_pack.sh /tmp/claude-0/s/678062605581/scratchpad/tomo/V41/game | tail -2; cd ..; node shiomon/toru3.cjs /tmp/claude-0/s/678062605581/scratchpad/tomo/V41/game saka/ga/ato saka/v.json 1,2,4,5,6

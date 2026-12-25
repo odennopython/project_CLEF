@@ -1,0 +1,4 @@
+import { boot } from '/home/user/project_CLEF/choso/tools/honpen_sekai.mjs';const log=console.log;console.error=console.warn=()=>{};const g=await boot(),{W}=g;const [x0,z0,x1,z1,st]=process.argv.slice(2).map(Number);W.fit((x0+x1)/2,(z0+z1)/2);const C=[...new Set([...W.grid.m.values()].flatMap(v=>v.c))];
+const hit=(x,z,y)=>{for(const c of C){const dx=x-c.x,dz=z-c.z;let d;if(c.r&&!c.w)d=Math.hypot(dx,dz)-c.r;else{const a=dx*c.c-dz*c.s,b=dx*c.s+dz*c.c;d=Math.max(Math.abs(a)-c.w,Math.abs(b)-c.l);}if(d<.3&&c.top>y+.55&&c.bot<y+1.2)return c;}return null;};
+log('        '+Array.from({length:Math.round((x1-x0)/st)+1},(_,i)=>(x0+i*st+1100).toFixed(1).padStart(6)).join(''));const N={};
+for(let z=z0;z<=z1+1e-6;z+=st){let l=z.toFixed(2).padStart(8);for(let x=x0;x<=x1+1e-6;x+=st){const y=W.raw(x,z),q=hit(x,z,y);if(q)N[q.n]=(N[q.n]??0)+1;l+=y.toFixed(1).padStart(5)+(q?'#':' ');}log(l);}log(N);process.exit(0)

@@ -28,8 +28,8 @@ for a,b_ in SEG:
         kake=.45*S(.2,1.1,np.sin(np.radians(ff)*9.+a)+.5*n2_)                                                       # 内の縁は、所々欠けて細い
         inn=(q>-HB+kake)&(q<HB)&(e<=.01)
         up=(q>=HB)&(q<HB+3.2)&(e<2.5)                                                                                    # 棚の上の壁：切り立てて、元の壁へ戻す
-        H[inn]=(ys-.16)[inn];W[inn]=1;KD[inn]=5;wv=S(3.2,.0,q-HB)*S(2.5,0,e);y_=np.maximum(E0,ys+.4+(q-HB)*2.6);H[up]=np.maximum(H,E0+(y_-E0)*wv)[up];W[up]=np.maximum(W[up],(wv>.02)[up]);KD[up&(H<ys+2.4+1.5*n2_)&(wv>.02)&(KD==0)]=5;KD[up&(wv>.02)&(KD==0)]=6
-        dn=(q<=-HB+kake)&(q>-HB-2.6)&(e<2.5)&~inn;wv=S(2.6,.0,-q-HB)*S(2.5,0,e);y_=np.minimum(np.maximum(E0,ys-1.6-(-q-HB)*3.6),ys-.5);yy=E0+(np.maximum(y_,E0)-E0)*wv;H[dn]=np.where(W>0,np.maximum(H,yy),yy)[dn];W[dn]=np.maximum(W[dn],(wv>.02)[dn]);KD[dn&(H>ys-3.4-1.6*n2_)&(wv>.02)&(KD==0)]=5;KD[dn&(wv>.02)&(KD==0)]=6
+        H[inn]=(ys-.16)[inn];W[inn]=1;KD[inn]=10;wv=S(3.2,.0,q-HB)*S(2.5,0,e);y_=np.maximum(E0,ys+.4+(q-HB)*2.6);H[up]=np.maximum(H,E0+(y_-E0)*wv)[up];W[up]=np.maximum(W[up],(wv>.02)[up]);KD[up&(wv>.02)&(KD==0)]=6
+        dn=(q<=-HB+kake)&(q>-HB-2.6)&(e<2.5)&~inn;wv=S(2.6,.0,-q-HB)*S(2.5,0,e);y_=np.minimum(np.maximum(E0,ys-1.6-(-q-HB)*3.6),ys-.5);yy=E0+(np.maximum(y_,E0)-E0)*wv;H[dn]=np.where(W>0,np.maximum(H,yy),yy)[dn];W[dn]=np.maximum(W[dn],(wv>.02)[dn]);KD[dn&(R-r>-HB-.62)&(wv>.02)&(KD==0)]=5;KD[dn&(wv>.02)&(KD==0)]=6
 def _at(A_,x,z):
     u=np.clip((np.asarray(x,float)-X0)/ST,0,nx-1.001);v=np.clip((np.asarray(z,float)-Z0)/ST,0,nz-1.001);i=u.astype(int);j=v.astype(int);f=u-i;g=v-j;return np.where(f+g<1,A_[j,i]+(A_[j,i+1]-A_[j,i])*f+(A_[j+1,i]-A_[j,i])*g,A_[j+1,i+1]+(A_[j+1,i]-A_[j+1,i+1])*(1-f)+(A_[j,i+1]-A_[j+1,i+1])*(1-g))
 at=lambda x,z:_at(H*W+E0*(1-W),x,z)

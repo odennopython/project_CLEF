@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/678062605581/scratchpad/tomo; cd /home/user/project_CLEF/choso; HEAVY_PRI=1 HEAVY_MAX=1500 tools/heavy.sh node $S/tsuta/kabu.cjs $S/V42/game $S/tsuta/kabu/k $S/saka/v.json > $S/tsuta/kabu/log.txt 2>&1

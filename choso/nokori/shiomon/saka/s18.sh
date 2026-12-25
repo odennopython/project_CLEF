@@ -1,0 +1,1 @@
+set -eo pipefail; S=/tmp/claude-0/s/678062605581/scratchpad/tomo; PY=$S/../ven/bin/python; T=$S/T18; $PY $T/tools/split_world.py $T/game $T/game | tail -1; node $T/tools/load_fuda.mjs $T/game --kaku | tail -1

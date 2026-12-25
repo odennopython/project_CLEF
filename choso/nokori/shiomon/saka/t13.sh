@@ -1,0 +1,1 @@
+set -eo pipefail; cd /tmp/claude-0/s/678062605581/scratchpad/tomo; for i in 1 2; do bash watasu_13d/ireru.sh $PWD/V42 2>&1 | tail -5; (cd V42; find game design tools -type f | sort | xargs md5sum) > saka/g$i.txt; done; cmp saka/g1.txt saka/g2.txt && echo 二度とも同じ

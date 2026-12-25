@@ -1,0 +1,2 @@
+import { boot } from '/home/user/project_CLEF/choso/tools/honpen_sekai.mjs';const log=console.log;console.error=console.warn=()=>{};const g=await boot(),{W}=g;const {gcol}=await import((process.env.HONPEN)+'/js/flora.js');const [X,Z]=process.argv[2].split(',').map(Number);W.fit?.(X,Z);
+for(let j=-4;j<=4;j++){let s='';for(let i=-4;i<=4;i++){const x=X+i,z=Z+j,c=gcol(W,x,z,W.raw(x,z));s+=c.map(v=>(v*100).toFixed(0)).join('/')+'c'+W.t.code(x,z)+' ';}log(s);}log('Bloom',W.bloomAt?.(X,Z),'地方',W.region(X,Z));process.exit(0)
