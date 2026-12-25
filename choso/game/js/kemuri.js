@@ -64,7 +64,7 @@ void main(){ float ty=vK.x, a; vec3 c; float g=1.;
    vec3 ti=vec3(.60,.82,.86), lo=(vU*.24+vS*.030+vA*.05)*ti, hi=vU*(.34+.42*t.a)+vS*(.03+.115*f1)+vA*f2*.13, ko=vU*.70+vS*.17+vA*f2*.18;
    a=min(.88,(1.-exp(-2.*d2))*(.50-.26*sw+(.36+.02*sw)*h)+sp*.5)*min(1.,vC.a*1.1)*g; if(a<.004) discard; gl_FragColor=vec4((min(mix(mix(lo,hi,h),ko,sp),vec3(.62,.63,.65))*vT+vFa)*a,a); return; }
   if(ty==1.){ float h=t.g*t.r; vec4 f=hiT(h,t.r,1.); gl_FragColor=vec4(f.rgb*vC.rgb*vC.a*vT,f.a*vC.a*g); return; }
-  float ky=1.; if(vK.w<0.&&vK.w>-1.5){ vec2 g=u*vec2(118.,118.)+vK.y*97.; float n1=h1(floor(g)), n2=h1(floor(g*.47)+31.); t.r*=smoothstep(1.02-t.r*.95,1.12-t.r*.70,n1*.62+n2*.50); ky=.62+.75*n1; t.gba=mix(t.gba,vec3(.62),.45); }
+  float ky=1.; if(vK.w<0.&&vK.w>-1.5){ vec2 g=u*vec2(118.,118.)+vK.y*97.; float m9=h1(floor(g*.13)+7.), n1=m9<.45?h1(floor(g*1.75)):m9<.82?h1(floor(g)+3.):h1(floor(g*.52)+9.), n2=h1(floor(g*.31)+31.); t.r*=smoothstep(1.02-t.r*.95,1.12-t.r*.70,n1*.62+n2*.50); ky=.62+.75*n1; t.gba=mix(t.gba,vec3(.62),.45); }
   a=clamp(t.r*1.2*vC.a,0.,1.); float f1=four(t,vL.xyz), f2=four(t,vM.xyz); if(ty==4.&&vK.w>-1.5&&min(vC.r,min(vC.g,vC.b))>.04) f1=mix(f1,.50,.65); vec3 S=vS*f1*mix(ty==3.?.25:.50,1.10,f1)*(ty==3.?.21:.42)+vA*f2*.42+mix(vD,vU,.12+.88*t.a)*(.26+.74*max(t.a,max(t.g,t.b)));
   c=vC.rgb*ky*(S+max(vK.w,0.)); if(ty>2.5&&vK.w>=0.) c+=vS*(ty==3.?.10:.05)*smoothstep(.66,.95,max(t.a,max(t.g,t.b)));
  } else if(ty<5.5){ float r=vK.z<1.4?1.+.35*(h1(vec2(floor(atan(q.y,q.x)*1.6+vK.y*9.),vK.y*31.))-.5):1.; vec2 e=vec2(max(0.,abs(q.x)*vK.z-(vK.z-1.)),q.y); a=smoothstep(1.,.55,length(e)*r); if(vK.w>.5){ float ex=q.x, kk=mix(.18,1.,smoothstep(-1.,.75,ex)); a=smoothstep(1.,.25,abs(q.y)/kk)*smoothstep(1.,.8,ex)*smoothstep(-1.,-.4,ex)*.8; } if(a<.01) discard; vec3 n=vec3(q,sqrt(max(0.,1.-dot(q,q)))); c=vC.rgb*(vS*(.10+.26*max(0.,dot(n,vL.xyz)))+vA*.3+mix(vD,vU,.5+.5*n.y)); if(vK.w>.5) c=c*.55+vS*.55*pow(max(0.,dot(n,normalize(vL.xyz+vec3(0.,0.,1.)))),24.); a*=vC.a;
@@ -173,7 +173,7 @@ ${LIT()}
   }
   /** 一歩。s 足もとの材（audio.js の surf）、soak 靴の濡れ 0〜1 */
   ashiato(p, face, s, soak, sc = 1, beast = 0) {
-    if (beast || (this.wet?.(p) ?? -9) > .01) return; const kubo = { sand: 1, salt: .85, mud: .40, snow: .70 }[s]; if (kubo) this.shirusu(3, p, .150 * sc, face + rnd(-.07, .07), s === 'snow' ? 60 : 34, kubo); else if (soak > .12 && /stone|wood|gravel|iron/.test(s)) this.shirusu(4, p, .150 * sc, face + rnd(-.07, .07), 5 + soak * 9, Math.min(1, soak * 1.3));
+    if (beast || (this.wet?.(p) ?? -9) > .01) return; const kubo = { sand: 1, salt: .85, mud: .40, snow: .70 }[s]; if (kubo && s === 'mud' && !this.W.t?.code?.(p.x, p.z) && p.y > (this.W.waterLevel?.(p.x, p.z) ?? this.W.tide ?? -9) + 1.0) return; if (kubo) this.shirusu(3, p, .150 * sc, face + rnd(-.07, .07), s === 'snow' ? 60 : 34, kubo); else if (soak > .12 && /stone|wood|gravel|iron/.test(s)) this.shirusu(4, p, .150 * sc, face + rnd(-.07, .07), 5 + soak * 9, Math.min(1, soak * 1.3));
   }
   /** 足が着いた瞬間を拾う（毎コマ）。音の仕組みとは別：音を切っていても、まだ鳴らせなくても付く。A は足もとの材を見る式（surf）だけを借りる */
   fumu(P, foes, A, busy) {

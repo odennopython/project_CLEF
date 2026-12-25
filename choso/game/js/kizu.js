@@ -27,7 +27,7 @@ export function hitSkin(s, B) { Object.assign(s.uniforms, B.hu ??= mkU()); s.fra
 //   飛ぶ物の色は光を受けないので、日なたの画の明るさ（撮った画で約4倍）を見込んで暗く置く
 const N = {
   niku: { ink: [.050, .006, .005, .20], drop: [.24, .050, .040], liq: [.040, .0030, .0022], few: .5, omo: 1 },
-  shio: { ink: [.60, .59, .55, .92], dry: 1, drop: [.62, .60, .56], liq: [.144, .156, .156], few: .25, chip: [.264, .260, .240], dust: [.208, .204, .192], R: .9 },
+  shio: { ink: [.60, .59, .55, .92], dry: 1, drop: [.62, .60, .56], liq: [.144, .156, .156], few: .05, chip: [.42, .41, .385], dust: [.208, .204, .192], R: .9 },
   tetsu: { ink: [.46, .43, .39, .34], dry: 1, chip: [.040, .038, .036], fire: 1, R: .55 },
   koori: { ink: [.60, .70, .76, .14], dry: 1, drop: [.70, .76, .80], liq: [.168, .200, .216], few: .3, chip: [.200, .256, .288], dust: [.200, .228, .240], R: .8 },
   kara: { ink: [.055, .045, .040, .30], drop: [.52, .50, .46], liq: [.096, .104, .100], few: .55, chip: [.120, .084, .060], fire: .2, R: .8 },
@@ -35,12 +35,12 @@ const N = {
   doro: { ink: [.050, .038, .027, .32], drop: [.42, .35, .28], liq: [.024, .018, .013], chip: [.044, .032, .023], R: 1.15 },
   ki: { ink: [.27, .19, .115, .8], dry: 1, chip: [.120, .084, .050], sliver: 1, dust: [.088, .072, .052], liq: [.060, .052, .032], few: .2, R: .8 },
   sumi: { ink: [.006, .006, .010, .12], drop: [.16, .16, .19], liq: [.004, .004, .006], thin: [.080, .088, .096], mist: [.008, .008, .010], R: 1.2 },
-  hone: { ink: [.50, .46, .36, .7], dry: 1, chip: [.215, .195, .155], sliver: 1, dust: [.150, .138, .115], R: .7 },
+  hone: { ink: [.50, .46, .36, .7], dry: 1, chip: [.250, .215, .155], big: 1.5, dust: [.150, .138, .115], R: .7 },
   ishi: { ink: [.30, .28, .25, .85], dry: 1, chip: [.108, .100, .090], dust: [.120, .112, .100], fire: .45, R: .7 }
 };
-const KIND = [['hone', /^bone|^ribwalker|honeban$/], ['ishi', /^(statue|obsidian|cliffeater|pillarmonk|golem)|_iwa/], ['shio', /salt(?!eater)|shio_melt/], ['koori', /ice|icicle|rime|frost/], ['tetsu', /^(knight|chamberknight|elite_iron|chainworm|cagebird|boss_ashi_kaneo|boss_oldrek)$/], ['kara', /crab|kani|slagcrab|panfrog|tubeworm|^coral/], ['hai', /^(ash(?!i)|ember|cinder|fire)/], ['doro', /doro|tsubo/], ['ki', /root|reed/], ['sumi', /^(sumi|potocto)/]], KC = new Map();
+const KIND = [['hone', /^bonesnake|^ribwalker|honeban$/], ['ishi', /^(statue|obsidian|cliffeater|pillarmonk|golem)|_iwa/], ['shio', /salt(?!eater)|shio_melt/], ['koori', /ice|icicle|rime|frost/], ['tetsu', /^(knight|chamberknight|elite_iron|chainworm|cagebird|boss_ashi_kaneo|boss_oldrek)$/], ['kara', /crab|kani|slagcrab|panfrog|tubeworm|^coral/], ['hai', /^(ash(?!i)|ember|cinder|fire)/], ['doro', /doro|tsubo/], ['ki', /root|reed/], ['sumi', /^(sumi|potocto)/]], KC = new Map();
 /** 相手の体の中身。敵が f.naka を持てばそれを使う */
-export function naka(f) { if (f.naka) return f.naka; const k = (f.kind ?? '') + (f.metal ? '+' : ''); let r = KC.get(k); if (!r) KC.set(k, r = KIND.find(q => q[1].test(f.kind ?? ''))?.[0] ?? (f.metal ? 'tetsu' : 'niku')); return r; }
+export function naka(f) { if (f.naka) return f.naka; const o9 = f.def?.own ?? '', k = o9 + '|' + (f.kind ?? '') + (f.metal ? '+' : ''); let r = KC.get(k); if (!r) KC.set(k, r = (o9 && KIND.find(q => q[1].test(o9)) || KIND.find(q => q[1].test(f.kind ?? '')))?.[0] ?? (f.metal ? 'tetsu' : 'niku')); return r; }
 
 // 光を受ける物の色（kemuri.js の飛沫と粉に使う）
 const ALB = { niku: [.044, .0032, .0025], shio: [.62, .63, .61], koori: [.64, .73, .80], kara: [.36, .37, .34], doro: [.115, .085, .058], ki: [.22, .18, .11], sumi: [.016, .016, .024], tetsu: [.20, .18, .16], hai: [.10, .095, .09], ishi: [.36, .33, .29], hone: [.52, .48, .38] };
@@ -53,11 +53,11 @@ ${LIT()}
 void main(){ float ty=floor(aV.w+.001), sd=fract(aV.w+.001); vec4 m=viewMatrix*vec4(aP.xyz,1.); vec3 s=(viewMatrix*vec4(aV.xyz,0.)).xyz; float px=-m.z*2./(projectionMatrix[1][1]*uPx), w=max(aP.w,px*(ty==3.?.95:.62)), L=length(s.xy); if(ty==5.) w=max(w,L*.30);
  vec2 ax=L>1e-4?s.xy/L:vec2(1.,0.), p=position.xy; float hl=max(w,L*.5); if(ty==1.||ty==2.){ float a=sd*6.283; ax=vec2(cos(a),sin(a)); hl=ty==1.?w*(1.+length(s)):w; }
  m.xy+=ax*p.x*hl+vec2(-ax.y,ax.x)*p.y*w; if(ty==0.||ty==3.) m.xy-=ax*(hl-w); if(ty==5.) m.xy+=ax*hl*.86; if(ty>=4.) m.xyz*=1.-.38/length(m.xyz); else m.xyz*=1.-.05/length(m.xyz);
- q=p; vC=aC; if(ty<2.5){ vec3 U9=vec3(0.,1.,0.), l9=vec3(4.7,2.8,1.5)*sunVis(aP.xyz,U9)*.26+giLight(aP.xyz,U9,U9)*.318+lampLight(aP.xyz,U9)*.5; vC.rgb*=clamp(l9/vec3(1.35,.95,.72),vec3(.16),vec3(1.5)); } vC.a*=clamp(aP.w/w,.45,1.); vT=ty; vS=sd; vR=hl/w; gl_Position=projectionMatrix*m; }`;
+ q=p; vC=aC; if(ty<2.5){ vec3 U9=vec3(0.,1.,0.), l9=vec3(4.7,2.8,1.5)*sunVis(aP.xyz,U9)*.26+giLight(aP.xyz,U9,U9)*.318+lampLight(aP.xyz,U9)*.5; vec3 r9=l9/vec3(1.35,.95,.72); vC.rgb*=clamp(mix(vec3(dot(r9,vec3(.34,.48,.18))),r9,.12),vec3(.16),vec3(1.5)); } vC.a*=clamp(aP.w/w,.45,1.); vT=ty; vS=sd; vR=hl/w; gl_Position=projectionMatrix*m; }`;
 const FF = `varying vec2 q; varying vec4 vC; varying float vT,vS,vR; float h1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float n1(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 void main(){ float u=q.x, v=q.y, a=0., op=1.; vec3 c=vC.rgb;
  if(vT<.5){ float e=(1.-u)*vR, k=mix(.10,1.,smoothstep(-1.,.9,u))*sqrt(clamp(e*(2.-min(e,1.)),0.,1.)); k=vR<1.3?sqrt(max(0.,1.-u*u)):k; k*=.80+.4*n1(vec2(u*vR*1.7+vS*40.,vS*9.)); a=smoothstep(1.,.55,abs(v)/max(k,.02)); if(vR>3.) a*=mix(1.,smoothstep(.26,.44,n1(vec2(u*vR*.75+vS*53.,vS*23.))),smoothstep(3.,6.,vR)); c=c*(.8+.5*vS)+.035*smoothstep(.42,.0,abs(v/max(k,.02)-.38))*smoothstep(-.4,.7,u); }
- else if(vT<1.5){ float d=0.; for(int i=0;i<5;i++){ float t=float(i)*1.2566+vS*3.; d=max(d,dot(q,vec2(cos(t),sin(t)))*(1.05+.55*h1(vec2(float(i),floor(vC.r*997.))))); } a=smoothstep(.98,.84,d); c*=.62+.75*smoothstep(-.3,.5,v+u*.5); }
+ else if(vT<1.5){ float d=0.; for(int i=0;i<5;i++){ float t=float(i)*1.2566+vS*3.; d=max(d,dot(q,vec2(cos(t),sin(t)))*(.92+1.05*h1(vec2(float(i),floor(vS*89.))))); } a=smoothstep(.98,.84,d); c*=.62+.75*smoothstep(-.3,.5,v+u*.5); }
  else if(vT<2.5){ float r=length(q)+(n1(q*2.3+vS*31.)-.5)*.7; a=smoothstep(1.,.15,r)*(.35+.9*n1(q*4.+vS*17.)); }
  else if(vT<3.5){ float k=mix(.15,1.,smoothstep(-1.,.8,u)); a=smoothstep(1.,.2,abs(v)/k)*smoothstep(-1.,.2,u)*(1.-smoothstep(.85,1.,u)*.6); op=0.; }
  else if(vT>4.5){ float X=(u+.86)*vR, R=length(vec2(X,v)), g=atan(v,X), s=n1(vec2(g*13.+vS*50.,vS*19.))*.55+n1(vec2(g*37.+vS*31.,3.))*.45, E=1.86*vR; a=smoothstep(.46,.80,s)*smoothstep(s*1.35*E,0.,R)*smoothstep(.70,.05,abs(g))*.9+exp(-R*R*(120.+160.*s))*1.6; a*=smoothstep(1.,.72,abs(v))*smoothstep(1.,.6,u); c*=mix(1.,.45,smoothstep(.0,.7*E,R)); op=0.; }
@@ -93,7 +93,7 @@ export class Kizu {
   burst(p, d, n, num, k = 'niku', lv = 0) {
     const q = N[k], y0 = this.W.ground?.(p.x, p.z, p.y) ?? -1e9, big = 1 + lv * .22, X = this.fx, al9 = ALB[k] ?? ALB.ishi; let j = 0; if (X && num > 6) { if (q.liq && !q.omo && (q.few ?? 1) > .24) X.chi(p, a.copy(d).multiplyScalar(.85).addScaledVector(n, .22).addScaledVector(UP, .12).normalize().clone(), al9, big * (q.few ? .8 : 1.05), q.mist ? 1 : 0); if (q.dust || q.chip) X.kona(p, a.copy(d).multiplyScalar(.6).addScaledVector(n, -.5).clone(), al9, big * (q.dust ? 1 : .6)); if (q.fire > .3) X.hikari(p, [1, .58, .24], 2.6 * big, 1.8, .07); }
     if (q.omo) this.suji(p, d, n, num * q.few, q, lv, y0, big); const liq = q.liq && !q.omo ? Math.round(num * (q.few ?? 1)) : 0; for (let i = 0; i < liq; i++) { const f = i / liq, thin = q.thin && i % 5 === 4, col = thin ? q.thin : q.liq, al = thin ? .4 : .96; if (f < .56) this.add(p, this.fan(a, d, n, 3.0, 10.5 * big, .34), 0, rnd(.012, .024) * big, col, rnd(.18, .36), { d: 2.6, st: .034, al }); else if (f < .74) this.add(p, this.fan(a, d, n, 2.4, 6 * big, .20), 0, rnd(.027, .047) * big, col, rnd(.18, .32), { d: 1.4, st: .062, al }); else this.add(p, this.fan(a, d, n, 1.4, 4.8, .50), 0, rnd(.013, .025) * big, col, 1.3, { d: .5, st: .030, al, y0, dr: q.drop && j++ < 3 + lv ? q.drop : 0 }); }
-    if (q.chip) { const m = Math.round(num * (k === 'tetsu' ? .15 : .55)); for (let i = 0; i < m; i++) this.add(p, this.fan(a, d, n, 1.4, 6 * big, .55), 1, rnd(.010, .027) * big * (q.sliver ? .65 : 1), q.chip, rnd(.5, 1.5), { d: .7, ln: q.sliver ? rnd(1.6, 4) : rnd(0, .7), bo: 1, y0 }); }
+    if (q.chip) { const m = Math.round(num * (k === 'tetsu' ? .15 : .55)); for (let i = 0; i < m; i++) this.add(p, this.fan(a, d, n, 1.4, 6 * big, .55), 1, rnd(.010, .027) * big * (q.sliver ? .65 : q.big ?? 1), q.chip, rnd(.5, 1.5), { d: .7, ln: q.sliver ? rnd(1.6, 4) : rnd(0, .7), bo: 1, y0 }); }
     if (q.fire) { const m = Math.round(num * q.fire); for (let i = 0; i < m; i++) this.add(p, this.fan(a, d, n, 2.5, 11 * big, .42), 3, rnd(.0045, .0085) * big, i % 3 ? [7, 3.6, 1.2] : [9, 6.4, 3.4], rnd(.12, .42), { d: 2.2, st: .026, bo: 1, y0 }); }
     if (q.dust) for (let i = 0; i < 2 + lv; i++) this.add(p, this.fan(a, d, n, .6, 1.8, .4), 2, rnd(.06, .11) * big, q.dust, rnd(.24, .46), { g: -.6, d: 3, al: .42, gw: .55 });
     if (q.mist) for (let i = 0; i < 1 + (lv > 0); i++) { const o = this.fan(a, d, n, 1.6, 2.6, .2); o.y = Math.min(o.y, 0); this.add(c.copy(p).addScaledVector(d, .06), o, 2, .045 * big, q.mist, .075, { g: 0, d: 2, al: .20, gw: .9 }); }
@@ -106,12 +106,12 @@ export class Kizu {
   sujiStep(dt) {
     for (let i = this.sj.length - 1; i >= 0; i--) { const s = this.sj[i]; for (const e = s.t + dt; s.t < e && s.t < s.T; s.t += .0032) { const u = s.t / s.T, w = .5 + .5 * Math.sin(s.t * 95 + s.s) * Math.sin(s.t * 61 + s.s * 2.3), sp = s.v * (1.18 - .85 * u) * rnd(.93, 1.07); a.copy(s.d).addScaledVector(b.set(Math.sin(s.t * 47 + s.s), Math.cos(s.t * 39 + s.s * 1.7), Math.sin(s.t * 53 + s.s * 2.9)), .055).multiplyScalar(sp); const g = e - s.t, q = this.add({ x: s.x + a.x * g, y: s.y + a.y * g, z: s.z + a.z * g }, a, 0, (.0024 + .0080 * w * w * (1 - .45 * u)) * s.big, s.q.liq, rnd(.45, .75), { g: -12, d: rnd(.75, 1.25), st: .020, al: .97, y0: s.y0, dr: s.k++ % 7 === 2 ? s.q.drop : 0 }); q.nw = 1; } if (s.t >= s.T) this.sj.splice(i, 1); }
   }
-  spark(p, num = 14) { if (!p) return; this.fx?.hikari(p, [1, .60, .26], 5 + num * .28, 3.4, .12); if (num > 9) this.fx?.kona(p, UP, [.30, .27, .24], .7); const y0 = this.W.ground?.(p.x, p.z, p.y) ?? -1e9; for (let i = 0; i < num; i++) this.add(p, a.set(rnd(-1, 1), rnd(-.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1.5, 8)), 3, rnd(.0045, .0085), i % 3 ? [7, 3.6, 1.2] : [9, 6.4, 3.4], rnd(.12, .42), { d: 2.2, st: .026, bo: 1, y0 }); }
+  spark(p, num = 14) { if (!p) return; this.fx?.hikari(p, [1, .60, .26], 1.8 + num * .09, 2.0, .08); if (num > 9) this.fx?.kona(p, UP, [.30, .27, .24], .7); const y0 = this.W.ground?.(p.x, p.z, p.y) ?? -1e9; for (let i = 0; i < num; i++) this.add(p, a.set(rnd(-1, 1), rnd(-.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1.5, 8)), 3, rnd(.0045, .0085), i % 3 ? [7, 3.6, 1.2] : [9, 6.4, 3.4], rnd(.12, .42), { d: 2.2, st: .026, bo: 1, y0 }); }
   /** 弾いた瞬間。e 相手の刃の向き（切っ先へ）、o 力の抜ける向き。火花は当たった点から刃に沿って裂け、根もとに 0.05 秒だけ光が開く */
   hajiki(p, e, o, k = 1) {
     if (!p) return; const y0 = this.W.ground?.(p.x, p.z, p.y) ?? -1e9; for (const s of [1, -1]) this.add(p, a.copy(e).multiplyScalar(s > 0 ? .15 * k : -.11 * k).addScaledVector(o, .05 * k), 5, .035 * k, [3.2, 2.0, .9], .040, { g: 0, d: 0, st: 1 });
     for (let i = 0, n = Math.round(38 * k); i < n; i++) { const s = i % 9 !== 4 ? 1 : -.7, far = i % 9 === 0, w = far ? .6 : .24; a.copy(e).multiplyScalar(s).addScaledVector(o, .34).addScaledVector(UP, .06).add(b.set(rnd(-1, 1), rnd(-.8, 1), rnd(-1, 1)).multiplyScalar(w)).normalize().multiplyScalar(far ? rnd(3, 7) : rnd(5, 15)); this.add(c.copy(p).addScaledVector(a, rnd(.010, .052)), a, 3, rnd(.0024, .0056), i % 3 ? [5.2, 2.2, .6] : [9, 6, 3], far ? rnd(.30, .55) : rnd(.07, .20), { d: 2.6, st: .032, bo: 1, y0 }); }
-    this.fx?.hikari(p, [1, .66, .36], 11 * k, 3, .07); this.fx?.yugami(p, .15, .9, .010, .14);
+    this.fx?.hikari(p, [1, .66, .36], 6 * k, 2.4, .06); this.fx?.yugami(p, .15, .9, .010, .14);
   }
   /** 致命の突き。at 相手の胸、B 主人公の体。切っ先の抜けた側から中身が出て、剣を抜く時（step）に傷から抜ける向きへもう一度出る */
   tsuki(f, at, B, me, k0 = 1) {
