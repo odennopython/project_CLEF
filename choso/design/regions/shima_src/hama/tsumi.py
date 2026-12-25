@@ -5,10 +5,11 @@ def P(m,x,z,a=0.,s=None,y=None,**k): X_,Z_=W_(x,z); return dict(m=m,x=X_,z=Z_,a=
 at5=lambda v:int(np.searchsorted(u,ub+v)); hd=lambda v:math.atan2(TG[at5(v),0],TG[at5(v),1])
 def side(v,s,r): k=at5(v); return q[k,:2]+NR[k]*(q[k,3]/2+r)*(1 if s else -1)
 B=[dict(b) for b in json.load(open(HERE+'/suna.json'))]
-# 窪みの墓掘り：崩れた壁から、棺を引き出している。遊び手へ背を向ける
-DV,DS=39.5,0; dx_,dz_=side(DV,DS,-.05); da=math.atan2(-NR[at5(DV)][0]*-1*(-1 if DS else 1)*-1,0) if 0 else math.atan2(*( (NR[at5(DV)]*(1 if DS else -1))*.75+TG[at5(DV)]*.66)); c1=side(41.6,0,.25); B+=[P('coffin_open',c1[0],c1[1],hd(41.6)+.25,.9),P('soil_mound',*side(37.6,0,.45),1.1,.9),P('lantern_ground',*side(41.0,0,-.75),.4)]
-L1=side(41.0,0,-.75)
-FO=[dict(k='resident',x=W_(dx_,dz_)[0],z=W_(dx_,dz_)[1],a=round(da,3),job=dict(k='dig',at=[round(dx_-SB[0]+math.sin(da)*.75,3),round(dz_-SB[1]+math.cos(da)*.75,3),round(da,3)]),role='砂の壁から棺を引き出す墓掘り。背中',who=dict(id='hama_hori',see='砂を掘るもの',who='墓掘り',name='〔仮〕'))]
+# 墓掘りは谷の真ん中（村の班 hori.py。拠点からの差）。船の側から来る遊び手と、谷の長い向きで向かい合う
+_s=lambda x,z:(x+SB[0],z+SB[1]); (dx_,dz_),da=_s(2.5,9.1),1.25
+B+=[P('coffin_open',*_s(3.553,10.999),0.658,.9,rx=.058),P('lantern_ground',*_s(2.417,10.814),2.55)]
+L1=_s(*(2.417, 10.814))
+FO=[dict(k='resident',x=W_(dx_,dz_)[0],z=W_(dx_,dz_)[1],a=da,job=dict(k='dig',at=[round(dx_-SB[0]+math.sin(da)*.75,3),round(dz_-SB[1]+math.cos(da)*.75,3),da]),role='砂の窪地の真ん中で、壁から引き出した棺の墓を掘る墓掘り。船の側から来る者と向かい合う',who=dict(id='hama_hori',see='砂を掘るもの',who='墓掘り',name='〔仮〕'))]
 INS=[]
 for v in np.arange(1.5,uc-ub-3,4.5): k=at5(v); INS.append(dict(x=W_(*q[k,:2])[0],z=W_(*q[k,:2])[1],w=round(float(q[k,3]+7.4),2),d=5.6,a=round(hd(v),3),k='dirt'))
 L_=[dict(x=W_(*L1)[0],z=W_(*L1)[1],y=round(at(H,*L1)+.45,2),c=[1,.55,.25],r=7)]

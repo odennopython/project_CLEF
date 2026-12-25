@@ -18,8 +18,17 @@ WALK=[(SHIP['x']-fx*10,SHIP['z']-fz*10,1.25,2.6),(SHIP['x'],SHIP['z'],1.35,2.8),
 def along(P,dz=.12):
     P=np.array(P,float); s=np.r_[0,np.cumsum(np.hypot(*np.diff(P[:,:2],axis=0).T))]; u=np.linspace(0,s[-1],max(2,int(s[-1]/dz))); A=np.stack([PchipInterpolator(s,P[:,i])(u) for i in range(P.shape[1])],1)
     A[:,:2]=gaussian_filter(A[:,:2],(1.5/dz,0),mode='nearest'); u=np.r_[0,np.cumsum(np.hypot(*np.diff(A[:,:2],axis=0).T))]; return A,u
-q,u=along(WALK); d,i=cKDTree(q[:,:2]).query(np.c_[X.ravel(),Z.ravel()]); d=d.reshape(nz,nx); i=i.reshape(nz,nx); fl=q[i,2]; hf=q[i,3]/2; su=u[i]; uc=u[np.argmin(np.hypot(q[:,0]-1.2,q[:,1]-197.4))]; ub=u[np.argmin(np.hypot(q[:,0]-BOWX,q[:,1]-BOWZ))]
+q,u=along(WALK); _w=np.hypot(q[:,0]-12.7,q[:,1]-216.5); q[:,3]*=1-.24*np.exp(-(_w/2.3)**2)      # 窪地の手前だけ細く。筋の位置と長さは変えない（変えると、先の壁の凹凸がずれる）
+d,i=cKDTree(q[:,:2]).query(np.c_[X.ravel(),Z.ravel()]); d=d.reshape(nz,nx); i=i.reshape(nz,nx); fl=q[i,2]; hf=q[i,3]/2; su=u[i]; uc=u[np.argmin(np.hypot(q[:,0]-1.2,q[:,1]-197.4))]; ub=u[np.argmin(np.hypot(q[:,0]-BOWX,q[:,1]-BOWZ))]
+# 窪地：狭い切り通しから出る、丸い所。墓掘りが一人居る。輪の半径 KR（中心は L 座標）。筋からの距離と、輪からの距離を、角を丸めて一つにする
+KC,KR=(2.5+3.,9.1+205.),6.3
+_ep,_ec=d-hf,np.hypot(X-KC[0],Z-KC[1])*(1+.030*np.sin(3*np.arctan2(X-KC[0],Z-KC[1])+.8)+.022*np.sin(5*np.arctan2(X-KC[0],Z-KC[1])+2.1))-KR
+_h=np.clip(.8-abs(_ep-_ec),0,None)/.8; EK=np.minimum(_ep,_ec)-_h*_h*_h*.8/6; d=EK+hf
 TG=np.gradient(q[:,:2],u,axis=0); TG/=np.hypot(*TG.T)[:,None]; NR=np.stack([-TG[:,1],TG[:,0]],1)   # NR：進む向きの右手（側 +1）
+RE=np.zeros((2,len(u)))
+for _s in(0,1):
+    for _k in range(len(u)):
+        _n=NR[_k]*(1 if _s else -1); _r=np.arange(0,9.,.05); _v=map_coordinates(EK,[(q[_k,1]+_n[1]*_r-Z0)/ST,(q[_k,0]+_n[0]*_r-X0)/ST],order=1,mode='nearest'); _j=np.nonzero(_v>0)[0]; RE[_s,_k]=_r[_j[0]] if len(_j) else 9.
 sd=((X-q[i,0])*NR[i,0]+(Z-q[i,1])*NR[i,1]>0).astype(int)   # 0 左 1 右
 # 砂の壁の形。海が砂丘を割った溝なので、下は潮で締まって立ち、途中に崩れ残りの棚、上は乾いて寝る。根もとには落ちた砂の山が溜まる
 def n1(sc,seed): r=np.random.default_rng(seed).normal(size=(2,len(u)+400)); g=gaussian_filter(r,(0,sc/.12),mode='wrap')[:,200:-200]; return g/g.std()
@@ -49,6 +58,7 @@ SAND,WALL=13,13; _op=np.fromfile(ROOT+'/game/assets/terrain.bin',np.uint8)[513*5
 KIND=np.zeros((nz,nx),'u1'); _s=gaussian_filter(np.hypot(*np.gradient(H,ST)),.5/ST); KIND[_op&(H>.2)]=SAND; KIND[(m>.25)&(d<hf+7.5+1.2*noise(2.,61))]=SAND; KIND[(d<hf+4+noise(2.,63))&(su>ub-3)]=SAND
 # 舷側の板：曲がりの上へ渡して、空をふさぐ（道の始まりからの距離, 足もとからの高さ）
 STRAKES=[(ub+11.5,5.0),(ub+22.5,4.7),(ub+29,5.0),(uc-21.5,4.9),(uc-13.5,4.8)]
+NASHI={3}   # 四本目は窪地の上に当たる。空を開けておくので、渡さない（番号は変えない。mura/boxes.py が見る）
 
 # 船体（中が空の殻）：横断面は u（左右）v（上）。屋根は半分落ちている
 def hullw(t): return SHIP['W']/2*(1-abs(t)**3.2*(.95 if t<0 else .35))   # t:-1 艫 〜 1 折れた舳先

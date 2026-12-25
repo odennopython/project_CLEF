@@ -215,6 +215,7 @@ def ship():
     for i in range(6): v0,v1=i/6*1.0,(i+1)/6*1.0; P=[pt(-.98,v0,-1),pt(-.98,v0,1),pt(-.98,v1,1),pt(-.98,v1,-1)]; B_.quad('timber_tar',*P); B_.quad('timber_tar',*P[::-1])
     # 砂の壁へ渡した、折れた舷側。隙間のある板の束で、曲がりの上の空をふさぐ
     for si,(ds,hh) in enumerate(Hm.STRAKES):
+        if si in getattr(Hm,'NASHI',()): continue
         g=np.random.default_rng(40+si); D_=M(); k=int(np.searchsorted(Hm.u,ds)); a_,b_=Hm.q[k-4,:2],Hm.q[k+4,:2]; t=(b_-a_)/np.hypot(*(b_-a_)); an=math.atan2(-t[1],t[0]); o=Hm.q[k,:3]; tl=.16*math.sin(si*2.1+.6)   # an：道に直角
         def reach(sg):   # 道の芯から、板の高さで砂の壁に当たるまで。両端は壁に0.5m食い込ませる
             for r in np.arange(1.5,7.6,.1):

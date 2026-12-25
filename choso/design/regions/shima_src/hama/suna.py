@@ -25,7 +25,7 @@ def cols(s):
     """列ごとに、壁の水平距離 e を高さの関数にする"""
     out=[]; es=np.arange(-.3,8.2,.04)
     for v in VV:
-        k=int(np.searchsorted(u,ub+v)); c=q[k,:2]; n=NR[k]*(1 if s else -1); r=q[k,3]/2+es; hh=G(c[0]+n[0]*r,c[1]+n[1]*r); mx=np.maximum.accumulate(hh); t=int(np.argmax(hh)); out.append((c,n,r[:t+1],mx[:t+1]+np.arange(t+1)*1e-6,hh))
+        k=int(np.searchsorted(u,ub+v)); c=q[k,:2]; n=NR[k]*(1 if s else -1); r=RE[1 if s else 0,k]+es; hh=G(c[0]+n[0]*r,c[1]+n[1]*r); mx=np.maximum.accumulate(hh); t=int(np.argmax(hh)); out.append((c,n,r[:t+1],mx[:t+1]+np.arange(t+1)*1e-6,hh))
     return out
 TAI=('suna_kata','suna_kai','suna_kuro'); PT_,PV_=(0.,.3,.72,1.),(.82,1.,.90,.12)   # 帯の断面：下の角が張り出して影を落とし、上の面は寝て砂へ潜る
 def wall(s,M):
@@ -139,14 +139,16 @@ def hull():
             for e_ in(-1,1): box(M,'iron',ce+ax[2]*e_*(L_-.18)+ax[0]*.04,ax,(.012,.03,.03),.9)
         for x_ in(-1.1,.15,1.25): pts=[p+t*x_+UP*yy+o*(.16-.10*yy*yy) for yy in np.linspace(-.9,1.5,6)]; tube(M,'timber_tar',pts,np.linspace(.085,.055,6),5,.8)
 def coffin(v,s,y,w,h_,out,roll,yaw,kind=0,m='timber_grey'):
-    M=MO.setdefault(seg_of(v),Mod()); p,o,t=surf(v,s,y); o2=rot(o,UP,yaw); t2=np.cross(UP,o2); t2=rot(t2,o2,roll); up=np.cross(o2,t2); ce=p+o2*(out-.8)
+    if s!=2 and KUBO(v): return
+    M=MO.setdefault(seg_of(v) if s!=2 else 7+int((v+pi_)/(2*pi_)*3.999),Mod()); p,o,t=surf(v,s,y) if s!=2 else surf2(v,y); o2=rot(o,UP,yaw); t2=np.cross(UP,o2); t2=rot(t2,o2,roll); up=np.cross(o2,t2); ce=p+o2*(out-.8)
     if kind==0: box(M,m,ce,(t2,up,o2),(w/2,h_/2,.8),.9); box(M,m,ce+up*(h_/2+.018)+o2*.03,(t2,up,o2),(w/2+.03,.022,.82),.95); [box(M,'iron',ce+o2*(.8-.10)+t2*x*(w/2+.004)+up*yy*h_*.3,(t2,up,o2),(.008,.014,.014)) for x in(-1,1) for yy in(-1,1)]
     else:   # 開いてしまった棺：小口の板が落ち、中は暗い
         T_=.03
         for a,b,c_,d_ in((0,-h_/2,w/2,T_),(0,h_/2,w/2,T_)): box(M,m,ce+up*b,(t2,up,o2),(c_,d_,.8),.8)
         for x in(-1,1): box(M,m,ce+t2*x*w/2,(t2,up,o2),(T_,h_/2,.8),.8)
         box(M,'blackcut' if 'blackcut' in KM else 'timber_tar',ce+o2*.35,(t2,up,o2),(w/2-T_,h_/2-T_,.02),.25)
-        pp,oo,tt=surf(v,s,max(y-1.0,q[int(np.searchsorted(u,ub+v)),2]+.35)); box(M,m,pp+oo*.35+tt*.2,(tt,rot(UP,tt,.9),rot(oo,tt,.9)),(w/2,.02,h_/2),.9)
+        pp,oo,tt=surf(v,s,max(y-1.0,q[int(np.searchsorted(u,ub+v)),2]+.35)) if s!=2 else surf2(v,max(y-1.0,FLOOR+.35)); box(M,m,pp+oo*.35+tt*.2,(tt,rot(UP,tt,.9),rot(oo,tt,.9)),(w/2,.02,h_/2),.9)
+KUBO=lambda v:math.hypot(*(q[int(np.searchsorted(u,ub+v)),:2]-np.array(KC)))<KR+.9
 def graves():
     # 古い段：高さの揃った棺が、同じ間合いで、頭をそろえて並ぶ（丁寧に葬った時代）。高さは「貝の層」と「黒い筋」の間
     for i_,v in enumerate(np.arange(25.2,45,1.55)):
@@ -164,7 +166,52 @@ def graves():
             if y>WALLS[s][1][int(round((v-VV[0])/.22))][3][-1]-.6: continue
             sc=g5.choice([.55,.7,1.]); coffin(v,s,y,.50*sc,.34*sc,g5.uniform(.10,.55),g5.normal(0,.35),g5.normal(0,.35),1 if g5.random()<.22 else 0,'timber' if g5.random()<.5 else 'timber_grey')
 KM=json.load(open(ROOT+'/design/kit.json'))['modules'] and {**json.load(open(ROOT+'/design/kit.json')).get('materials',{})}
-roots(); graves()   # hull()：砂に呑まれた舷側の板は、薄い板が宙に浮いて見えたので外した
+pi_=math.pi; FLOOR=float(G(*KC))
+def surf2(th,y):
+    """窪地の壁：中心から th の向きに出て、地面が y になる所"""
+    n=np.array([math.sin(th),math.cos(th)]); r=np.arange(KR-1.2,KR+8,.04); hh=np.maximum.accumulate(G(KC[0]+n[0]*r,KC[1]+n[1]*r)); j=int(np.searchsorted(hh,y)); j=min(j,len(r)-1); return np.array([KC[0]+n[0]*r[j],y,KC[1]+n[1]*r[j]]),np.array([-n[0],0,-n[1]]),np.array([n[1],0,-n[0]])
+def takasa(th): n=np.array([math.sin(th),math.cos(th)]); r=np.arange(KR-.5,KR+7,.1); return float(G(KC[0]+n[0]*r,KC[1]+n[1]*r).max())
+def kakomi():
+    # 窪地を囲む棺。下の段は、頭をそろえ、間合いをそろえ、みな輪の真ん中を向く。上の段は、急いで埋めた小さい物。二つの口と、墓掘りが一つ引き出した所だけが空く
+    gr=np.random.default_rng(77); n=27; out=[]
+    for i_ in range(n):
+        th=-pi_+(i_+.5)*2*pi_/n; p,o,t=surf2(th,FLOOR+2.35); y=FLOOR+2.30+.10*math.sin(th*2+1)
+        if takasa(th)<y+.75 or math.hypot(p[0]-KC[0],p[2]-KC[1])>KR+3.2: out.append('口'); continue
+        if abs(((th-ANA+pi_)%(2*pi_))-pi_)<pi_/n: coffin_ana(th,y); out.append('穴'); continue
+        coffin(th,2,y,.56,.38,.20+.09*gr.random(),gr.normal(0,.025),gr.normal(0,.03),1 if i_ in(4,17) else 0); out.append('棺')
+    for i_ in range(34):
+        th=-pi_+(i_+gr.uniform(.2,.8))*2*pi_/34; y=FLOOR+gr.uniform(3.65,5.5)
+        if gr.random()<.24 or takasa(th)<y+.6: continue
+        p,o,t=surf2(th,y)
+        if math.hypot(p[0]-KC[0],p[2]-KC[1])>KR+4.6: continue
+        sc=gr.choice([.55,.7,1.]); coffin(th,2,y,.50*sc,.34*sc,gr.uniform(.10,.50),gr.normal(0,.33),gr.normal(0,.30),1 if gr.random()<.2 else 0,'timber' if gr.random()<.5 else 'timber_grey')
+    print('輪',' '.join(out))
+ANA=float(os.environ.get('ANA','.55'))
+def coffin_ana(th,y):
+    # 引き出された跡：暗い四角い穴と、上だけ残った枠の板
+    M=MO.setdefault(7+int((th+pi_)/(2*pi_)*3.999),Mod()); p,o,t=surf2(th,y); ce=p-o*.02; box(M,'blackcut' if 'blackcut' in KM else 'timber_tar',ce+o*.03,(t,UP,o),(.30,.21,.02),.12); box(M,'timber_grey',ce+UP*.24+o*.05,(t,UP,o),(.36,.022,.09),.8); box(M,'timber_grey',ce-t*.33+o*.04,(t,UP,o),(.022,.22,.07),.7)
+def hori_ato():
+    # 墓掘りの手もと：掘り上げた湿った砂の山が二つと、棺の端の脇の、掘りかけの黒い窪み（低い縁で囲む）
+    M=MO.setdefault(11,Mod()); gr=np.random.default_rng(91)
+    def yama(cx,cz,rx,rz,h,m,ph,ana=0.,n=30,k=10):
+        f=lambda a,b:float(N2(1,np.array([a*3.1+ph]),np.array([b*3.1+210]))[0]); W=[]
+        for i_ in range(k+1):
+            t=i_/k; row=[]
+            for j in range(n):
+                q_=2*math.pi*j/n; c_,s_=math.cos(q_),math.sin(q_); e=1+.12*f(c_*.8,s_*.8)+.06*f(c_*2.2+5,s_*2.2); x=cx+c_*rx*t*e; z=cz+s_*rz*t*e; g=float(G(x,z))
+                y=h*((1-t)**1.25+.05*f(x*2,z*2)*(1-t)) if not ana else h*math.exp(-((t-.72)/.17)**2)+.012-.03*(t>.97)
+                row.append((x,g+y-.03*(t>.99),z))
+            W.append(row)
+        W=np.array(W); P=W.reshape(-1,3); T=[]
+        for i_ in range(k):
+            for j in range(n): a,b,c,d=i_*n+j,i_*n+(j+1)%n,(i_+1)*n+j,(i_+1)*n+(j+1)%n; T+=[(a,b,d),(a,d,c)]
+        T=np.array(T); fn=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]); sg=np.sign(fn[:,1].sum()); T=T if sg>0 else T[:,[0,2,1]]; nn=np.zeros_like(P); [np.add.at(nn,T[:,i_],fn*sg) for i_ in range(3)]; nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9
+        if ana: ri=np.repeat(np.arange(k+1),n)[T].max(1); M.add('suna_kuro',P,nn,np.repeat(np.linspace(.35,1,k+1),n),T[ri<=int(k*.62)]); M.add(m,P,nn,.95,T[(ri>int(k*.62))&(ri<=k-2)]); M.add('suna_kawaki',P,nn,.92,T[ri>k-2])
+        else: ri=np.repeat(np.arange(k+1),n)[T].max(1); u_=.45+.20*np.sin(np.arange(len(T))%(2*n)/(2*n)*2*math.pi*3+ph); M.add(m,P,nn,1.,T[ri<=k*u_]); M.add('suna_kawaki',P,nn,np.repeat(np.linspace(1,.88,k+1),n),T[ri>k*u_])      # 頂は掘ったばかりで湿り、裾は乾いて周りの砂へ馴染む
+    X_,Z_=KC; yama(X_-.15,Z_-1.75,.98,.80,.55,'suna_shimeri',1.); yama(X_+.95,Z_-1.45,.52,.44,.24,'suna_shimeri',7.); yama(X_+.42,Z_+.86,.74,.52,.13,'suna_shimeri',4.,ana=1.)
+    for _ in range(9):      # 崩れた塊
+        a=gr.uniform(0,6.28); r_=gr.uniform(.9,1.5); x=X_-.1+math.cos(a)*r_; z=Z_-1.7+math.sin(a)*r_*.8; s_=gr.uniform(.035,.085); v=np.array([(x+gr.normal(0,s_*.8),float(G(x,z))+s_*.5+gr.normal(0,s_*.6),z+gr.normal(0,s_*.8)) for _ in range(4)]); T=v[np.array([(0,1,2),(0,2,3),(0,3,1),(1,3,2)])]; M.flat('suna_shimeri',np.concatenate([T,T[:,::-1]]),.9)
+roots(); graves(); kakomi(); hori_ato()   # hull()：砂に呑まれた舷側の板は、薄い板が宙に浮いて見えたので外した
 def pack(M,o,org):
     P=np.concatenate(M.P)-org; N=np.concatenate(M.N); A=np.concatenate(M.A); U=np.clip(np.round(np.concatenate(M.U)/8*65535),0,65535).astype('<u2'); assert len(P)<65535,len(P); I=[]; gg=[]
     for m,L_ in M.I.items(): t=np.concatenate(L_).ravel(); gg.append([m,len(I),len(t)]); I+=t.tolist()

@@ -14,7 +14,10 @@ def kata(G,use,D):
         r=subprocess.run(['node',os.path.dirname(os.path.abspath(__file__))+'/toku_kata.mjs',D],capture_output=True,text=True)
         if r.returncode==0: break
         if r.returncode!=3: raise SystemExit(r.stderr[-800:])
-    os.remove(D+'/geo.bin');L=json.load(open(D+'/lev.json'));return {k:([np.array(a,np.int64).reshape(-1,3) for a in v[:3]],v[3]) if not k.endswith('_toku') else ([np.asarray(G[k][1],np.int64)]*3,[1,1,1]) for k,v in L.items()}
+    os.remove(D+'/geo.bin');L=json.load(open(D+'/lev.json'))
+    for v in L.values():                       # いちばん粗い段で脚や柱が抜け、屋根だけが浮く物（葦の小屋など）は、一つ上の段で代える
+        if v[3][2]<.66 and len(v[1])<=300: v[2]=v[1];v[3][2]=v[3][1]
+    return {k:([np.array(a,np.int64).reshape(-1,3) for a in v[:3]],v[3]) if not k.endswith('_toku') else ([np.asarray(G[k][1],np.int64)]*3,[1,1,1]) for k,v in L.items()}
 MEIJI={345:15000,209:13500,334:7000,312:6000}         # 目印の建つ区画の上限：大聖堂・音の都の鐘の塔・七隻・塩税の砦
 LAM=float(os.environ.get('HL_LAM','.05'));RMIN=float(os.environ.get('HL_RMIN','2.0'))
 KZ=int(os.environ.get('HL_KZ','16'))                    # 位置の丸め（16＝横12cm・縦16cm。440m で画の4分の1点）
@@ -47,8 +50,20 @@ def _te():
     l=[(-3.4,2.3),(-.9,2.3),(-.9,5.6),(-1.9,6.5),(-3.2,6.1)];r=[(1.3,2.3),(3.4,2.3),(3.4,3.4),(1.3,4.4)];V=_ita([(a,b,r[1]),(a,r[1],l[0]),(l[0],l[1],l[2]),(l[0],l[2],l[3]),(l[0],l[3],l[4]),(r[0],r[1],r[2]),(r[0],r[2],r[3])],[(b,r[1]),(r[1],r[2]),(r[2],r[3]),(r[3],r[0]),(r[0],l[1]),(l[1],l[2]),(l[2],l[3]),(l[3],l[4]),(l[4],l[0]),(l[0],a)])
     return dict(wall=(W,.95),wallb=(V,.96))
 TE=_te();HITOTSU=('belfry','tower')      # いつも一番細かい段：音の都の鐘の塔（粗いと、尖りを支える細い柱が抜けて宙に浮く）・大聖堂などの塔
+def ugoku(G):
+    """仕掛けが持つ動く目印（大天秤の腕と皿・風車）を、止まった形で足す。440m より遠くでは、仕掛けの方が隠れる（mech.js の tooi）"""
+    p=B.ROOT+'/game/assets/world/index.json';A=[]
+    if not os.path.exists(p): return A
+    for s in json.load(open(p))['sites']:
+        for d in s.get('mech') or []:
+            if d.get('type') not in('ootenbin','mawaru'): continue
+            x,y,z,a=s['x']+d['x'],s['y']+d['y'],s['z']+d['z'],d.get('a',0);n=lambda k:k+'_toku' if k+'_toku' in G else k
+            if d['type']=='mawaru': A.append((n(d['buhin']),x,y,z,a,1.,0,0,0));continue
+            th=-np.radians(d.get('hira',5));U=d.get('ude',14.5);A.append((n(d['hari']),x,y,z,a,1.,0,th,0))
+            for k,q in zip(d['sara'],(-1,1)): lx=q*U*np.cos(th);A.append((n(k),x+lx*np.cos(a),y+q*U*np.sin(th),z-lx*np.sin(a),a,1.,0,0,0))
+    return [q for q in A if q[0] in G]
 def run(I,tile,mats,h,shade,gi,yb,yr,D,limit=5000,meiji=MEIJI,log=print):
-    t0=time.time();G=B.geo();al={k:B.tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}};al.update(metal=np.array([.16,.14,.12]),treewood=al['bark'])
+    t0=time.time();G=B.geo();UG=ugoku(G);I=list(I)+UG;tile=np.r_[np.asarray(tile),[int((q[3]+2560)//256)*20+int((q[1]+2560)//256) for q in UG]].astype(int);UG and log('止まった形',[(q[0],*[round(float(v),1) for v in q[1:4]]) for q in UG]);al={k:B.tex(next((v for q in('uvtex','scan','tex') if (v:=(mats.get(k) or {}).get(q))),k))*np.array((mats.get(k) or {}).get('tint',[1,1,1])) for k in set(mats)|{'masonry','rock','wood','bark','iron'}};al.update(metal=np.array([.16,.14,.12]),treewood=al['bark'])
     ok=[i for i in range(len(I)) if not H.NAT.match(I[i][0]) and I[i][0] in G and I[i][8]==0];far=lambda m:m;use={far(I[i][0]) for i in ok};LV=kata(G,use,D);[LV.__setitem__(k,([LV[k][0][0],q[1],q[1]],[max(LV[k][1][0],c+.01),c,c])) for k,(q,c) in TE.items() if k in LV];[LV.__setitem__(k,([LV[k][0][0]]*3,[LV[k][1][0]]*3)) for k in HITOTSU if k in LV];log('形',len(use),'%.0fs'%(time.time()-t0));SR={}
     def src(m,l):
         if (m,l) in SR: return SR[m,l]
