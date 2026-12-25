@@ -30,6 +30,19 @@ def ita(m,a,b,w,r,mat='timber_grey',t=.055):
 def nuno(m,a,b,l,r,mat='linen',nu=7,nv=8,fuku=.25):
     """綱から垂れた裂けた布"""
     a=A(a,float);b=A(b,float);d=b-a;n=np.cross(d,[0,1,0]);n/=np.linalg.norm(n);p=r.uniform(0,6.3);c=r.uniform(.55,1.,nu+1);m.sheet(lambda u,v:a+d*u+A([0,-l*v*(.75+.25*math.sin(u*5+p)),0])+n*fuku*v*math.sin(u*6+p+v*2.)+n*.05*math.sin(u*19),nu,nv,mat,.012,keep=lambda u,v:v<c[int(u*nu)] and not(abs(u-.5)<.09 and v>.45))
+def yama(m,x,z,y,R,h,r,to=None,mat='v_shio_kabe',n=30,k=10):
+    """掃き寄せた塩の山：安息角の円錐。片側は鋤で切り取られて立ち、裾は薄く流れて不揃いに終わる。崩れた塊が転がる"""
+    f=B.vn2(int(r.integers(99)),1.);N=lambda a,b:float(f(A([a]),A([b]))[0]);a0=r.uniform(0,6.3) if to is None else to;W=[];pk=(R*r.uniform(-.12,.12),R*r.uniform(-.12,.12))
+    for i in range(k+1):
+        t=i/k;row=[]
+        for j in range(n+1):
+            q=(j%n)/n*2*pi;c,s=math.cos(q),math.sin(q);e=1+.55*N(c*1.2+3,s*1.2+3)+.16*N(c*3.8+7,s*3.8)+.05*N(c*9,s*9+4);d=(1-math.cos(q-a0))/2;cut=max(0,.42-d)/.42   # cut：鋤の入った側
+            rr=R*t**(1.12)*e*(1-.30*cut);H=h*(max(0,1-t)**(1.0+.55*t) if cut<.05 else (max(0,1-t)**(1.0+.55*t))*(1-cut)+cut*(1-max(0,min(1,(t-.55)/.22)))*(.92-.15*t))
+            H+=h*.10*N(c*t*4+9,s*t*4+9)*(1-t)*min(1,t*4);row.append((x+pk[0]*(1-t)+c*rr,y+H-.03*(t>.99),z+pk[1]*(1-t)+s*rr))
+        W.append(row)
+    grid(m,mat,W,np.zeros((k+1,n+1,2)),flip=1)
+    for _ in range(int(5+R*5)):                 # 転がった塊。切り口の下に多い
+        q=a0+r.normal(0,.7) if r.random()<.6 else r.uniform(0,6.3);d=R*r.uniform(.72,1.25);g=r.uniform(.035,.12)*(.6+R*.4);m.hull(A([x+math.cos(q)*d,y+g*.45,z+math.sin(q)*d])+r.normal(0,1,(9,3))*A([g,g*.6,g]),mat)
 def fukuro(m,p,ry,L,W,T,r,mat='burlap',rx=0,rz=0,shio=0):
     """塩袋：重みで潰れ、口を縄で括ってある。一つずつ形が違う"""
     f=B.vn2(int(r.integers(99)),1.);n=11;k=9;P=[];U=[]
@@ -41,7 +54,7 @@ def fukuro(m,p,ry,L,W,T,r,mat='burlap',rx=0,rz=0,shio=0):
     m.push(Tr(*p),Ry(ry),Rx(rx),Rz(rz));grid(m,mat,P,U,flip=int(np.cross(A(P[4][2])-A(P[3][2]),A(P[3][3])-A(P[3][2]))[1]<0));x=L*.39;m.tube([(x,T*.40+math.sin(a)*T*.20,math.cos(a)*W*.20) for a in np.linspace(0,2*pi,7)[:-1]],.022,4,'thatch',closed=True)
     if shio: mori(m,'salt',-.1*L,T*.66,0,W*.42,T*.20,r,(1.6,.9),n=9,k=3,rough=.25)
     m.S.pop()
-def hitsugi(m,p,ry,L,W,Hh,r,mat='timber_grey',rx=0,rz=0,aki=0.,naka=None,T=None):
+def hitsugi(m,p,ry,L,W,Hh,r,mat='timber_grey',rx=0,rz=0,aki=0.,naka=None,T=None,shirushi=None):
     """棺：六角に張った側板、反った蓋。aki は蓋のずれ"""
     m.push(*([T] if T is not None else [Tr(*p),Ry(ry),Rx(rx),Rz(rz)]));X=(-L/2,-L*.18,L/2);w=(W*.36,W*.5,W*.30);t=.035
     for s in(-1,1):
@@ -52,7 +65,11 @@ def hitsugi(m,p,ry,L,W,Hh,r,mat='timber_grey',rx=0,rz=0,aki=0.,naka=None,T=None)
     n=3;o=A([aki*.35,0,aki])
     for i in range(n):
         u0,u1=-1+2*i/n,-1+2*(i+1)/n;V=[(X[k]+o[0],Hh+.012+h+.02*(1-abs(u))*2+(aki>0)*.0,u*(w[k]+.03)*.985+o[2]) for k in range(3) for u in(u0+.02,u1-.02) for h in(0,.045)];m.hull(A(V)+r.normal(0,.004,(12,3)),mat)
-    for x in(-L*.30,L*.24): m.beam((x+o[0],Hh+.085,-W*.40+o[2]),(x+o[0],Hh+.085,W*.40+o[2]),.075,.035,mat)
+    if shirushi:                                                                 # 蓋の十字の桟：明るい木。縁も薄い桟で縁取る
+        m.beam((-L*.44+o[0],Hh+.092,o[2]),(L*.44+o[0],Hh+.092,o[2]),.105,.05,shirushi,j=.006);m.beam((-L*.20+o[0],Hh+.10,-W*.42+o[2]),(-L*.20+o[0],Hh+.10,W*.42+o[2]),.105,.05,shirushi,j=.006)
+        E=[(X[k]*.985+o[0],Hh+.075,s*w[k]*.96+o[2]) for s,ks in((1,(0,1,2)),(-1,(2,1,0))) for k in ks];[m.beam(E[i],E[(i+1)%6],.06,.045,shirushi,j=.005) for i in range(6)]
+    else:
+        for x in(-L*.30,L*.24): m.beam((x+o[0],Hh+.085,-W*.40+o[2]),(x+o[0],Hh+.085,W*.40+o[2]),.075,.035,mat)
     m.S.pop()
 def tsurara(m,p,L,R,r,mat='salt',n=6):
     p=A(p,float);m.tube([p+A([0,R*.8,0]),p-A([r.normal(0,.03)*L,L*.35,r.normal(0,.03)*L]),p-A([r.normal(0,.04)*L,L,r.normal(0,.04)*L])],[R,R*.55,.008],n,mat,rough=.16,seed=int(r.integers(9999)))

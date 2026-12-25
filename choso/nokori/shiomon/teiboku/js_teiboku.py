@@ -25,4 +25,6 @@ rep('  shrub: [0, 1].map(F => () => { const g = new Geo()','  shrub: [0, 1].map(
 i=s.index('// ---- 種類。形, 届く距離');s=s[:i]+'const KINJO = {\n'+NEAR.replace('return g.done(); }\n  // 若木','return g.done(); },\n  // 若木')+'};\n'+s[i:]
 rep('int pt=int(k.z+.5);','int pt=int(k.z+.5); bool tb=pt==6; if(tb) pt=1; /* 6＝断面のある枝 */')
 rep('if(pt==1||pt==3&&sp!=2||pt==5){ vec3 ax','if(!tb&&(pt==1||pt==3&&sp!=2||pt==5)){ vec3 ax')
+# 近くの草の葉：目の前で幅 6〜8cm の帯に見えていた。葉を半分の細さにし、枚数を増やす（近くの形だけ。7.5〜8m より先は今のまま）
+rep("long: [() => blades(15, 3, .021, .55, { r: .3, head: 5 })","long: [() => blades(23, 3, .0092, .55, { r: .3, head: 5 })");rep("turf: [() => blades(12, 2, .021, .34)","turf: [() => blades(18, 2, .0115, .34)")
 open(f+'.t','w',encoding='utf-8').write(s);os.replace(f+'.t',f);print('低い木の枝を筒にした')
