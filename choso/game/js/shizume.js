@@ -27,7 +27,7 @@ export const HITO = {
 //  子の父＝詰めている小舟のそば（舟を離れない） ／ 蓋の人夫＝背へ回ると、継ぎ目を撫でに戻る（前は五つ打つごと。何をしても15〜18秒で、見つける手がかりが無かった） ／ 水夫＝叩いて、静かになると返りを聞く（墓掘りで覚えた「手を止める」が、二人目でも効く） ／ 網の手＝こちらが離れると手が戻る ／ 板の人夫＝空を二度（KATA のまま）
 const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'ura'], hama_suifu: ['saw', 'still'], hama_ami: ['net', 'away'] };
 const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['fish', 'home'], clothes: ['kimono', 'still'], lots: ['lots', 'fifth'], caulk: ['caulk', 'empty'], bellows: ['bellows', 'blow'], net: ['net', 'still'], haul: ['haul', 'home'], cairn: ['stone', 'still'], dig: ['dig', 'still'], saw: ['saw', 'empty'] };
-// 歩き出して最初に出会う一人。三太刀で倒せるまま（体力96、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
+// 歩き出して最初に出会う一人。三太刀で倒せるまま（体力118、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
 export const HAJIME = 'hama_hori';
 // 最初の一人は、言葉なしで「手を止めて見れば、葬れる」を教える人。人が出たら、襲うより先に、まず二すくい掘る（顔が出た後に襲われると「止めると危ない」と学んでしまう）。
 //  掘る向きは崖の正面でなく、脇の棺：背を向けて立つ姿でなく、横顔と手元が見える。棺の手前の端の、すぐ脇を掘る：仕事場の右手 .75m・前 .1m（棺は右手 .7〜2.3m・前 .3〜1.4m に横たわる。画の角から測った）
@@ -40,7 +40,7 @@ export function install(E) {
   const { FOES, finish, FACE } = E, R = FOES.resident, mk = R.make, ai0 = R.ai, snd = (ctx, n, p, o) => ctx.A.play?.(n, { p, ...o });
   R.make = (ctx, d) => {
     if (!d.who?.id || d.mesh) return mk(ctx, d); const f = mk(ctx, { wake: 5, ...d }); /* 一人ずつ向き合えるよう、仲間は 5m の内だけ起こす */ const [clip, when] = d.who.id === HAJIME ? ['hori', 'still'] : kataOf(d), lv = f.max / 72; f.who = d.who;
-    f.sz = { clip: 'sz_' + clip, w: WHEN[when], when, n: 0, hold: 0, last: 0, wait: 0, first: d.who.id === HAJIME, small: !HITO[d.who.id], shown: 0 }; const big = HITO[d.who.id], one = f.sz.first; f.hp = f.max = Math.round((big ? 520 : one ? 96 : 110) * lv); f.pz = f.poise = big ? 40 : one ? f.pz : 30; f.echo = Math.round(f.echo * (big ? 3.4 : one ? 1 : 1.6)); /* 始まりの浜の人は軽く */ f.ph2 = 0;
+    f.sz = { clip: 'sz_' + clip, w: WHEN[when], when, n: 0, hold: 0, last: 0, wait: 0, first: d.who.id === HAJIME, small: !HITO[d.who.id], shown: 0 }; const big = HITO[d.who.id], one = f.sz.first; f.hp = f.max = Math.round((big ? 520 : one ? 118 : 110) * lv); f.pz = f.poise = big ? 40 : one ? f.pz : 30; f.echo = Math.round(f.echo * (big ? 3.4 : one ? 1 : 1.6)); /* 始まりの浜の人は軽く */ f.ph2 = 0;
     const h0 = f.onHit; f.onHit = h => { const r = h0 ? h0(h) : h; f.sz.w.hit?.(f.sz); return f.sz.first ? r : keep(f, r); }; // 人が出るまでは、半分から先へ減らない。だれか分からないまま終わらない
     const p0 = f.play; f.play = (c, b) => { if (c === f.clips.die || c === 's_die' || c === 'b_die') { p0(c, b); if (f.laid) return p0('pp_lay', b); return; } const z = f.sz; if (z.small && !z.shown && (c === 's_hurt' || c === f.clips.hurt)) { z.shown = 1; z.face = f.J?.home?.[2] ?? f.face; return p0(z.clip, .16); } if (c === z.clip) z.shown = 1; return p0(c, b); };
     stagger(f, ctx); return f;

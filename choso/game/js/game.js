@@ -167,7 +167,7 @@ function gaze(dt) { P.gz ??= [0, 0]; let to = lock?.body.wp('head', new V3()), b
 // 主人公の止めは一振りに一度分。もっと重い当たりが後から来た時だけ、差の分を延ばす（何体斬っても連撃の間が伸びない）
 const stopMe = s => { P.hs = Math.max(P.hs ?? 0, 0) + Math.max(0, s - (P.fl.hs ?? 0)); P.fl.hs = Math.max(P.fl.hs ?? 0, s); };
 // 当たりの重さ三段（docs/19 §7）：[自分の止め, 相手の止め, 相手の震え m, 視点の押し m, 血]。締めの一振りと、振りかぶりの長い武器は中、溜めは重
-const TOME = [[.050, .083, .02, .03, 36], [.067, .117, .03, .045, 54], [.100, .150, .04, .06, 72]];
+const TOME = [[.050, .083, .02, .03, 36], [.080, .135, .036, .055, 60], [.100, .150, .04, .06, 72]];
 // 相手の重さ（foes.js の MASS）：犬 .8、人 1、騎士・像・大男 1.3、主 1.5。相手の側の止めに掛ける
 const omoi = f => { const m = f.mass ?? EXT.mass?.[f.kind] ?? clamp((f.h ?? 1.8) / 1.8, .6, 3); return f.boss ? OMOI_NUSHI : m >= 1.45 ? 1.3 : m <= .75 ? .8 : 1; }, OMOI_NUSHI = 1.5;
 const omosa = hv => { const c = P.c; return hv ? 2 : c?.hit && ((c.last ?? c === M.l3) || c.hit[0] > .36 && c.hit[0] < 9) ? 1 : 0; };

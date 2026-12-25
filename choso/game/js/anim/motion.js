@@ -134,7 +134,7 @@ export function motion(f, o = {}) {
     if (cn === 'hurt') return a > 2.36 ? ['hurtF', false] : a < .785 ? ['hurtB', false] : [rel > 0 ? 'hurtR' : 'hurtL', false];
     if (cn === 'die') return a < .9 ? ['dieF', false] : (f.hurtPs ?? 0) >= 60 ? ['dieB', false] : [['dieS', 'dieF', 'dieB'][dieN++ % 3], false];
     if (cn === 'wall') return [f.hjL || S.prevCn === 'l2' ? 'wallL' : 'wall', false];
-    if (/roll$/.test(cn)) return [S.ey < -.35 ? 'roll' : S.ey > .35 ? 'rollR' : (S.rollN = !S.rollN) ? 'roll' : 'rollR', false]; return [c.bank ?? cn, !!c.mir]; };
+    if (/roll$/.test(cn)) return [S.ey < -.35 ? 'roll' : S.ey > .35 ? 'rollR' : (S.rollN = !S.rollN) ? 'roll' : 'rollR', false]; return [c.tab ?? c.bank ?? cn, !!c.mir]; };
   const spring = (x, vv, to, w, z, dt) => { const a = w * w * (to - x) - 2 * z * w * vv; vv += a * dt; return [x + vv * dt, vv]; };
   const CB = S.cl = climber(f, S, { b, B, WP, WQ, LQ, off, fk, N, inert, fromShown, ground });
   function frame(dt, idle) {
