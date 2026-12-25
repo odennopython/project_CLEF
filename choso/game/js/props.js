@@ -4,7 +4,7 @@ import { STEP } from './rock.js';
 import { gcol } from './flora.js';
 const SM = [[.135, .109, .074], [.08, .055, .029], [.135, .109, .074], [.049, .043, .039], [.135, .109, .074], [.537, .546, .573], [.135, .109, .074]], g5 = (v, n) => Math.min(n, Math.round(Math.sqrt(Math.max(0, v) / 9) * n));
 // 寄せた土の色：その場の地面の色 ÷ 土の絵の平均。5・6・5 で 16bit に詰める（engine.js の kitMat が解く）
-const soilC = (W, x, z) => { const c = gcol(W, x, z, W.raw(x, z)), m = SM[W.region(x, z)]; return Math.max(1, (g5(c[0] / m[0], 31) * 64 + g5(c[1] / m[1], 63)) * 32 + g5(c[2] / m[2], 31)); };
+const soilC = (W, x, z) => { const c = gcol(W, x, z, W.raw(x, z)), r = W.region(x, z), m = SM[r]; if (r === 5) for (let i = 0; i < 3; i++) c[i] *= 7.2; return Math.max(1, (g5(c[0] / m[0], 31) * 64 + g5(c[1] / m[1], 63)) * 32 + g5(c[2] / m[2], 31)); };
 const CELL = 32, PAD = 16, HY = 5, MID = 1.1; // 段の替わる距離（区画の縁まで）、見える限り、行き来で点滅しない幅
 export class Cells {
   // one：世界に数個しか無い大きな部品（家、塀、段）の束。一つずつ描くと種類の数だけ命令が要るので、同じ仕組みで区画ごとに1つの形へ。影は粗い形で落とす
