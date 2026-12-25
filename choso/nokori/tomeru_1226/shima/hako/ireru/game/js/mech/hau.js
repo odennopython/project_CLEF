@@ -1,0 +1,33 @@
+// 地を這う群れ（蟹など）：置き場所と向きは CPU（一匹に数を8つ）、脚・鋏の動きは全部 GPU。何百匹でも描く命令は一つ
+//  const G = hau(M, { n:300, h:.085（甲の半分の幅 m）, iro:[甲,脚,鋏] })   形は世界座標で置く（M.root の子）
+//  G.set(i, x, y, z, 向き, 脚の進み, 鋏の上がり 0..1, 伏せ 0..1)  → 最後に G.nagasu(描く数, 遠いか)。向き：+z が顔。蟹は ±x へ歩く
+//  鳥のように、置いた後は計算を渡さない群れは tori.js の mure()
+import { THREE, C } from './base.js';
+// 一匹：甲の半分の幅が 1。k.x 種（0 甲・1 脚・2 鋏・3 目）、k.y 脚の番号と左右（±1..4）、k.z 付け根からの割合
+const KATA = {}; function kata(far) {
+  if (KATA[far]) return KATA[far]; const P = [], N = [], A = [], t = (n, k, ...v) => { const g = nrm(v[0], v[1], v[2]); if (g[0] * n[0] + g[1] * n[1] + g[2] * n[2] < 0) v = [v[0], v[2], v[1]]; /* 両面の材は、裏の面で法線を返す。向きを法線にそろえる */ for (const q of v) { P.push(q[0], q[1], q[2]); N.push(...n); A.push(k[0], k[1], q[3] ?? 0); } };
+  function nrm(a, b, c) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; return n.map(q => q / l); } const f = (k, a, b, c) => { let n = nrm(a, b, c); if (n[1] < -.2) n = n.map(q => -q); t(n, k, a, b, c); };
+  // 甲：前が広く後ろが狭い台形。縁は低く、背は盛り上がる
+  const Y = .62, R = far ? [[-1, .55], [1, .55], [.55, -.72], [-.55, -.72]] : [[-.62, .74], [.62, .74], [1, .34], [.80, -.30], [.44, -.74], [-.44, -.74], [-.80, -.30], [-1, .34]], n = R.length, top = far ? [[0, Y + .34, 0]] : [[-.42, Y + .30, .22], [.42, Y + .30, .22], [.24, Y + .26, -.40], [-.24, Y + .26, -.40]], k0 = [0, 0, 0];
+  if (far) for (let i = 0; i < n; i++) f(k0, [R[i][0], Y, R[i][1]], top[0], [R[(i + 1) % n][0], Y, R[(i + 1) % n][1]]);
+  else { const T = i => top[[0, 1, 1, 2, 2, 3, 3, 0][i]]; for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = [R[i][0], Y, R[i][1]], b = [R[j][0], Y, R[j][1]]; f(k0, a, T(i), b); if (T(i) !== T(j)) f(k0, b, T(i), T(j)); } f(k0, top[0], top[3], top[1]); f(k0, top[1], top[3], top[2]); f(k0, [-.62, Y, .74], [.62, Y, .74], [0, Y - .32, .5]); }
+  // 脚：左右四本ずつ。付け根から膝へ上がり、つま先へ落ちる
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = .40 - i * .30, sp = .42 - i * .36, k = [1, s * (i + 1), 0], h = [s * .74, Y - .08, z], kn = [s * 1.52, Y + .40 - .05 * i, z + sp * .62], ft = [s * 2.12, .0, z + sp * 1.05], w = .12; if (far) { t([0, 1, 0], k, [...h, 0], [kn[0], kn[1], kn[2] + .1, .5], [...ft, 1]); continue; } t([0, .9, .3], k, [h[0], h[1], h[2] - w, 0], [h[0], h[1], h[2] + w, 0], [kn[0], kn[1], kn[2] + w * .8, .5]); t([0, .9, -.3], k, [h[0], h[1], h[2] - w, 0], [kn[0], kn[1], kn[2] + w * .8, .5], [kn[0], kn[1], kn[2] - w * .8, .5]); t([s * .7, .5, 0], k, [kn[0], kn[1], kn[2] - w * .8, .5], [kn[0], kn[1], kn[2] + w * .8, .5], [...ft, 1]); }
+  // 鋏：右が大きい
+  for (const s of [-1, 1]) { const b = s > 0 ? 1.25 : .85, k = [2, s, 0], a = [s * .62, Y - .1, .62], e = [s * 1.02, Y - .05, 1.02], p = [s * .48, Y - .12, 1.30 + .3 * b], q = [s * .30, Y + .16 * b, 1.18 + .22 * b]; if (far) { t([0, 1, .2], k, [...a, .2], [...e, .6], [...p, 1]); continue; } t([0, .9, .4], k, [...a, 0], [a[0], a[1] + .22, a[2], 0], [...e, .5]); f(k, [e[0], e[1] + .24 * b, e[2] - .02, .5], [e[0] - s * .1, e[1] - .16 * b, e[2] + .1, .5], [...p, 1]); f(k, [e[0], e[1] + .24 * b, e[2] - .02, .5], [e[0] + s * .22, e[1], e[2] + .26, .6], [...p, 1]); f(k, [e[0], e[1] + .24 * b, e[2] - .02, .5], [e[0] - s * .24 * b, e[1] + .16 * b, e[2] + .12, .6], [...q, 1]); }
+  if (!far) for (const s of [-1, 1]) t([0, .6, .8], [3, s, 0], [s * .26, Y + .12, .66], [s * .36, Y + .12, .66], [s * .31, Y + .42, .76]);
+  const F = (a, m) => new THREE.BufferAttribute(new Float32Array(a), m); return KATA[far] = { p: F(P, 3), n: F(N, 3), k: F(A, 3), tri: P.length / 9 };
+}
+const VH = `
+attribute vec3 k; attribute vec4 A,B; varying vec3 vCo; uniform vec3 uI0,uI1,uI2; uniform float uH;
+vec3 hau(vec3 p){ float g=B.x, up=B.y, fu=B.z;
+ if(k.x>.5&&k.x<1.5){ float j=abs(k.y), s=sign(k.y), ph=g+j*2.4+(s>0.?0.:1.9), u=k.z; p.x+=cos(ph)*.34*u; p.y+=max(0.,sin(ph))*.42*u*u*step(.001,abs(B.w)); }
+ else if(k.x>1.5&&k.x<2.5){ float a=up*1.15+.10*sin(g*.5+A.w*9.)*up; vec3 o=vec3(sign(k.y)*.62,.5,.62), q=p-o; p=o+vec3(q.x,q.y*cos(a)+q.z*sin(a),q.z*cos(a)-q.y*sin(a)); }
+ p.y+=(k.x<.5||k.x>2.5?.05*sin(g*2.):0.); p.y*=1.-.45*fu; return p; }`;
+export function hau(M, o) {
+  const n = o.n, A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), B = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), mk = far => { const q = kata(far), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', q.p); g.setAttribute('normal', q.n); g.setAttribute('k', q.k); g.setAttribute('A', A); g.setAttribute('B', B); g.instanceCount = 0; g.own = 1; return g; }, g0 = mk(0), g1 = mk(1);
+  const col = c => ({ value: new THREE.Color(...c) }), I = o.iro ?? [[.060, .040, .030], [.120, .055, .034], [.215, .045, .026]], u = { uI0: col(I[0]), uI1: col(I[1]), uI2: col(I[2]), uH: { value: o.h ?? .085 } };
+  const m = Object.assign(new THREE.MeshStandardMaterial({ roughness: .42, side: THREE.DoubleSide }), { world: 1, own: 1 }); m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VH).replace('#include <beginnormal_vertex>', 'float cY=cos(A.w),sY=sin(A.w); vec3 objectNormal=vec3(normal.x*cY+normal.z*sY,normal.y,-normal.x*sY+normal.z*cY);').replace('#include <begin_vertex>', 'vec3 q0=hau(position)*uH*(B.w==0.?1.:abs(B.w)); vec3 transformed=A.xyz+vec3(q0.x*cY+q0.z*sY,q0.y,-q0.x*sY+q0.z*cY); { float r=fract(sin(float(gl_InstanceID)*12.9898)*43758.5); vCo=k.x<.5?mix(uI0,uI0*1.7,smoothstep(.6,.95,position.y)):k.x<1.5?mix(uI1,uI0,k.z*.6):k.x<2.5?mix(uI1,uI2,smoothstep(.2,.7,k.z)):vec3(.01); vCo*=.7+.7*r; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCo;').replace('#include <map_fragment>', 'diffuseColor.rgb=vCo;'); }; m.customProgramCacheKey = () => 'hau1';
+  const q = new THREE.Mesh(g0, m); q.frustumCulled = false; q.castShadow = false; q.receiveShadow = true; M.root.add(q); const a = A.array, b = B.array, hs = Float32Array.from({ length: n }, (_, i) => .78 + .5 * (Math.sin(i * 91.7) * 43758.5 % 1 + 1) % 1);
+  return { q, n, u, tri: [kata(0).tri, kata(1).tri], set(i, x, y, z, yaw, g = 0, up = 0, fu = 0) { const j = i * 4; a[j] = x; a[j + 1] = y; a[j + 2] = z; a[j + 3] = yaw; b[j] = g; b[j + 1] = up; b[j + 2] = fu; b[j + 3] = hs[i]; }, nagasu(k, far) { const g = far ? g1 : g0; if (q.geometry !== g) q.geometry = g; g.instanceCount = k; q.visible = k > 0; for (const t of [A, B]) { t.clearUpdateRanges(); t.addUpdateRange(0, k * 4); t.needsUpdate = true; } }, close() { g0.dispose(); g1.dispose(); } };
+}
