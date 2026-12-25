@@ -6,10 +6,10 @@ import { THREE, C, W, X, rot } from './base.js';
 import { triMat } from '../engine.js';
 const B = 'assets/kini/', got = new Map();
 const geo = (b, q) => { const n = q.v, U = q.u ?? 1500, P0 = new Int16Array(b, 0, n * 4), P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = P0[i * 4] / U; P[i * 3 + 1] = P0[i * 4 + 1] / U; P[i * 3 + 2] = P0[i * 4 + 2] / U; } const g = new THREE.BufferGeometry(), N = new Int8Array(b, n * 8, n * 4), I = q.w === 4 ? new Uint32Array(b, n * 16, q.i) : new Uint16Array(b, n * 16, q.i); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('nao', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('kz', new THREE.BufferAttribute(new Uint8Array(b, n * 12, n * 4), 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
-const js = n => got.get(n + '.json') ?? got.set(n + '.json', fetch(`${B}${n}.json`).then(r => { if (!r.ok) throw Error(n); return r.json(); })).get(n + '.json'), bin = f => fetch(B + f).then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); });
+const js = n => got.get(n + '.json') ?? got.set(n + '.json', fetch(`${B}${n}.json`, { pri: 0 }).then(r => { if (!r.ok) throw Error(n); return r.json(); })).get(n + '.json'), bin = f => fetch(B + f, { pri: /_far/.test(f) ? 0 : .4 }) /* 遠い形（約10KB）は、渡る幕の間にも読む。遠くからの目印なので、景色の部品（1）と人の体（.5）より先に。付けないと、渡った直後は何百もの部品の後ろに並ぶ */.then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); });
 const hodoku = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
 /** 形を一つ読む。part は 'near' か 'far' か、json にある名 */
-export const katachi = (n, part = 'near') => { const k = n + '/' + part; if (!got.has(k)) got.set(k, js(n).then(async j => ({ j, g: geo(await hodoku(await bin(part === 'near' ? n + '.bin' : `${n}_${part}.bin`)), j[part]) }))); return got.get(k); };
+export const katachi = (n, part = 'near') => { const k = n + '/' + part; if (!got.has(k)) { const b = bin(part === 'near' ? n + '.bin' : `${n}_${part}.bin`); b.catch(() => { }); got.set(k, js(n).then(async j => ({ j, g: geo(await hodoku(await b), j[part]) }))); } return got.get(k); };
 export const sura = (n, f) => { const k = n + '#' + f; if (!got.has(k)) got.set(k, Promise.all([js(n), bin(f)]).then(([j, b]) => ({ j, a: new Float32Array(b) }))); return got.get(k); };
 /** 塩の付いた材。色（kz.z）は iro の表。hone は動く部分の数 */
 export function zai(tex, o = {}) {
