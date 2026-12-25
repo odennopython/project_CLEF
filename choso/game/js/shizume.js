@@ -17,14 +17,15 @@ const WHEN = {
   away: { ok: (z, f, x) => x.d > 2.7 && x.d < 12, hold: .35 },                                                 // 背を向けて離れる者へ、札を差し出す
   still: { ok: (z, f, x) => !x.swing && x.d < 7, hold: 2.4 },                                                   // 誰も打って来ない間があると、小さな服の丈を測る
   fifth: { swing(z) { z.n++; }, ok: z => z.n >= 5 },                                                            // 五度に一度、籤を引く
+  ura: { ok: (z, f, x) => x.d < 5 && Math.cos(Math.atan2(x.P.pos.x - f.pos.x, x.P.pos.z - f.pos.z) - f.face) < -.1, hold: .2 },           // 脇や背へ回られると、背後の棺の継ぎ目が気になって、手がそこへ戻る
   home: { ok: (z, f) => f.J?.home && Math.hypot(f.J.home[0] - f.pos.x, f.J.home[1] - f.pos.z) < 2.6, hold: .3 }, // 自分の仕事場のそばへ引き寄せられると、手が動く
   blow: { ok: (z, f, x) => x.P.c?.hit && x.d < 6, hold: .05, gap: 7 } };                                        // 刃の音がすると、継いだ鐘を体で隠す
 export const HITO = {
   mura_hata: ['loom', 'three'], mura_azukari: ['ticket', 'away'], mura_hosu: ['fish', 'home'], mura_nuu: ['kimono', 'still'], mura_osa: ['lots', 'fifth'], mura_funadaiku: ['caulk', 'empty'],
   mura_kaji: ['bellows', 'blow'], mura_tsuna: ['net', 'still'], mura_yado: ['haul', 'home'], mura_gonin: ['owan', 'still'] };
 // 浜の五人：同じ仕事の人が、同じ癖・同じ瞬間にならないように、待つ物を一人ずつ変える（仕事中の音 uta.js も同じ癖）
-//  子の父＝詰めている小舟のそば（舟を離れない） ／ 蓋の人夫＝五つ打つごとに継ぎ目を撫でる ／ 水夫＝叩いて三つ、返りを聞く ／ 網の手＝こちらが離れると手が戻る ／ 板の人夫＝空を二度（KATA のまま）
-const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'fifth'], hama_suifu: ['saw', 'three'], hama_ami: ['net', 'away'] };
+//  子の父＝詰めている小舟のそば（舟を離れない） ／ 蓋の人夫＝背へ回ると、継ぎ目を撫でに戻る（前は五つ打つごと。何をしても15〜18秒で、見つける手がかりが無かった） ／ 水夫＝叩いて、静かになると返りを聞く（墓掘りで覚えた「手を止める」が、二人目でも効く） ／ 網の手＝こちらが離れると手が戻る ／ 板の人夫＝空を二度（KATA のまま）
+const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'ura'], hama_suifu: ['saw', 'still'], hama_ami: ['net', 'away'] };
 const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['fish', 'home'], clothes: ['kimono', 'still'], lots: ['lots', 'fifth'], caulk: ['caulk', 'empty'], bellows: ['bellows', 'blow'], net: ['net', 'still'], haul: ['haul', 'home'], cairn: ['stone', 'still'], dig: ['dig', 'still'], saw: ['saw', 'empty'] };
 // 歩き出して最初に出会う一人。三太刀で倒せるまま（体力96、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
 export const HAJIME = 'hama_hori';
@@ -65,7 +66,7 @@ export function install(E) {
     }
     if (!c && !P.dead && f.poise > 0 && (T > z.wait || z.modoru > 0)) {
       const x = { d: near(f, P), P, swing: !!P.c?.hit }, w = z.w, ok = w.ok(z, f, x); z.hold = ok ? z.hold + dt : 0;
-      if (z.modoru > 0 || z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > (f.who.id === 'hama_futa' ? 26 : FALL)) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); if (z.modoru > 0) z.modoru--; const H = f.J?.home; z.face = z.first && H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? hitsugi(f, H) : H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? H[2] : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
+      if (z.modoru > 0 || z.small && !z.shown && x.d < 9 || ok && z.hold >= (w.hold ?? 0) || f.bare && T - z.last > FALL) { z.n = z.hold = 0; z.wait = T + (w.gap ?? 5) * (f.bare ? .7 : 1); if (z.modoru > 0) z.modoru--; const H = f.J?.home; z.face = z.first && H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? hitsugi(f, H) : H && Math.hypot(H[0] - f.pos.x, H[1] - f.pos.z) < 4 ? H[2] : z.when === 'away' ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : f.face; f.comb = []; f.play(z.clip, .22); finish(f, dt, ctx, 0, 0); return; }
     }
     return ai0(f, dt, ctx);
   };
