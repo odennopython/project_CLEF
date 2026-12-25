@@ -98,7 +98,7 @@ export const note = (p, f, sec = .5, v = .06, r = 30) => { const d = Math.hypot(
 
 // ---------- 形 ----------
 let seed = 1; export const reseed = s => { seed = (Math.abs(s * 7919 | 0) % 2147483646) + 1; }; export const rn = (a = 0, b = 1) => a + (seed = seed * 16807 % 2147483647) / 2147483647 * (b - a);
-const h2 = (x, z) => { const s = Math.sin(x * 12.99 + z * 78.23) * 43758.5; return s - Math.floor(s); }, vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = sm(x - i), g = sm(z - j); return lerp(lerp(h2(i, j), h2(i + 1, j), f), lerp(h2(i, j + 1), h2(i + 1, j + 1), f), g); };
+export const h2 = (x, z) => { const s = Math.sin(x * 12.99 + z * 78.23) * 43758.5; return s - Math.floor(s); }, vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = sm(x - i), g = sm(z - j); return lerp(lerp(h2(i, j), h2(i + 1, j), f), lerp(h2(i, j + 1), h2(i + 1, j + 1), f), g); };
 // 頂点を貯めて一つの形にする。角ごとに面を分け、法線と陰り（nao）を付ける
 export class Shape {
   constructor() { this.p = []; this.a = []; this.i = []; this.b = []; this.nb = 0; this.at = null; } // b：木目のための、長手・幅・何枚めか
