@@ -1,5 +1,6 @@
 // 床：割れる皮・沈む泥・傾く板・上がる床・回る床・折れる面・踏み板・罠・骨の顎・海藻・息で溶ける壁・光の道・脈の根
 import { THREE, openGate, C, W, X, clamp, lerp, sm, PI, st, mem, keep, miss, rot, lx, lz, inside, under, on, dist, mass, heavyBody, shove, drag, knock, jump, hold, wound, sear, sumu, shiran, high, struck, noise, murk, snd, note, emit, mates, space, live, Shape, deckGeo, oval, slab, outline, segs, catenary, mesh, mat, piece, sub, plume, plat, discPlats, col, drape, ride, placeAt, standing, rn, beat, three } from './base.js';
+import { yuka } from './yuka.js';
 const q = { x: 0, z: 0 }, bt = {}, isStep = b => b.sp2 > .5; // いま足を動かしている
 
 // 片方の潮でだけある面。割れる・垂れる・押し返す・通り抜けられる
@@ -45,7 +46,7 @@ export function mire(M, d) {
   };
 }
 // 立ち止まると膝まで、歩けば足首まで沈む床。引き潮は締まって遅い。上に敷いた板の上では沈まない
-export function sink(M, d) { const S = st(M), R = M.r; mesh(M, drape(M, { up: .06, amp: .16 }), 'sand', { cast: false }); const B = [0, 1, 2].map(i => { const a = M.ph + i * 2.1; rot(M, Math.cos(a) * R * .55, Math.sin(a) * R * .55, q); return { x: q.x, z: q.z, r: 1.2, a }; }); for (const b of B) { const g = mesh(M, deckGeo(.6, 1.2, { beams: [0] }).done(), 'plank', { x: b.x - M.x, y: W.raw(b.x, b.z) - M.y + .08, z: b.z - M.z, a: b.a }); b.g = g; } M.update = dt => { for (const b of X.B) { if (b.air || !inside(M, b.pos.x, b.pos.z) || b.pos.y - W.raw(b.pos.x, b.pos.z) > .5) { if (b.mi8 === M) { b.mi8 = null; b.dp8 = 0; } continue; } if (b.mi8 !== M) { b.mi8 = M; b.dp8 = 0; } let ok = 0; for (const p of B) if (Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < p.r) ok = 1; const mv = isStep(b), to = ok ? 0 : mv ? .16 : .62, v = (X.hi ? .30 : .15) * (heavyBody(b) ? 2 : 1); b.dp8 += clamp(to - b.dp8, -dt * .8, dt * v); if (b.dp8 > .02) { b.pos.y = W.raw(b.pos.x, b.pos.z) - b.dp8 * .8; drag(b, clamp(b.dp8 * 1.15, 0, .7)); } if (mv && b.dp8 > .1 && Math.random() < dt * 2) snd('step/sand', b.pos, { r: .7, dB: 2 }); } }; }
+export function sink(M, d) { const S = st(M), R = M.r; yuka(M, 'sand', { amp: .16 }); const B = [0, 1, 2].map(i => { const a = M.ph + i * 2.1; rot(M, Math.cos(a) * R * .55, Math.sin(a) * R * .55, q); return { x: q.x, z: q.z, r: 1.2, a }; }); for (const b of B) { const g = mesh(M, deckGeo(.6, 1.2, { beams: [0] }).done(), 'plank', { x: b.x - M.x, y: W.raw(b.x, b.z) - M.y + .08, z: b.z - M.z, a: b.a }); b.g = g; } M.update = dt => { for (const b of X.B) { if (b.air || !inside(M, b.pos.x, b.pos.z) || b.pos.y - W.raw(b.pos.x, b.pos.z) > .5) { if (b.mi8 === M) { b.mi8 = null; b.dp8 = 0; } continue; } if (b.mi8 !== M) { b.mi8 = M; b.dp8 = 0; } let ok = 0; for (const p of B) if (Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < p.r) ok = 1; const mv = isStep(b), to = ok ? 0 : mv ? .16 : .62, v = (X.hi ? .30 : .15) * (heavyBody(b) ? 2 : 1); b.dp8 += clamp(to - b.dp8, -dt * .8, dt * v); if (b.dp8 > .02) { b.pos.y = W.raw(b.pos.x, b.pos.z) - b.dp8 * .8; drag(b, clamp(b.dp8 * 1.15, 0, .7)); } if (mv && b.dp8 > .1 && Math.random() < dt * 2) snd('step/sand', b.pos, { r: .7, dB: 2 }); } }; }
 
 // 重さで傾く床
 export function tilt(M, d) {
