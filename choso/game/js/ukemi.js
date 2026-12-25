@@ -1,7 +1,7 @@
 // 打たれ方と倒れ方（docs/33 §11）。刃の進む向きと相手の向きから、その一撃だけのひるみ・死を作る
 //  game.js の hurtFoe が mark() で一撃の向きを書き、いつもの f.play('s_hurt' など) の後に kae() で姿だけを差し替える。
 //  動きの名（f.cn）と長さは元のままなので、ひるみの長さ・割り込み・組の決まりは変わらない。差し替えるのは、moves の hurt()・die() が印（uke・shi）を付けた動きだけ
-import { clip, pose, K } from './char.js';
+import * as THREE from 'three'; import { clip, pose, K } from './char.js';
 const I = Object.fromEntries(K.map((k, i) => [k, i])), { sin, cos, abs, atan2, hypot, PI, max, min } = Math, wrap = a => atan2(sin(a), cos(a)), L3 = (a, b, k) => a + (b - a) * k;
 /** 一撃の向きを書く。sv 刃の進む向き、d 遊び手から相手への向き（どちらも世界の座標）、lv 三段、T 今の時刻。f.oshi があれば（矢・波）その向き、f.osu は武器が押す m */
 export function mark(f, sv, d, lv, T) {
@@ -58,3 +58,20 @@ export function suberi(f, dt, W, T) {
 }
 /** 着いた時に呼ぶ。h 落ちた高さ m。返り値：{dm 痛み, k 'hiza' 膝をつく・'shi' 死ぬ} か null。自分から飛び降りた者（hi.role 'down'）は 6m まで傷つかない */
 export function ochi(f, h) { if (f.air || f.under || h < 3) return null; if (h > 40) h = 40; const nushi = f.boss || f.chief || f.who, self = f.hi?.role === 'down'; if (self && h < 6.5) return null; let dm = max(0, h - 3) * .12 * f.max, k = h > 12 ? 'shi' : h > 6 ? 'hiza' : ''; if (nushi) { dm = min(dm, max(0, f.hp - 1), f.max * .15); k = h > 6 ? 'hiza' : ''; } return { dm, k }; }
+// ---------- のけぞりの上乗せ（docs/40 §9）：崩れない相手・受けた相手も、打たれたその1コマ目から、刃の進む側へ体が折れる ----------
+// 見た目だけ。技の進みと刃の当たりを決め終えた後で骨を傾け、次のコマの頭で足もとの傾きを戻す（nkModosu）。止めの間は折れたまま固まり、解けたら揺れ戻る
+const NA = new THREE.Vector3(), NQ = new THREE.Quaternion(), NP = new THREE.Quaternion(), UP_ = [.05, .075, .10], OR_ = [.17, .26, .36], KUBI = [.15, .24, .34];
+/** 打たれた時に一度。d 遊び手から相手への向き、sv 刃の進む向き、lv 三段、g 強さ（受けた時は .8） */
+export function nkOsu(f, d, sv, lv, g = 1) {
+  if (!f.body?.b) return; const l = hypot(d.x, d.z) || 1, dx = d.x / l, dz = d.z / l, dn = min(1, max(0, -sv.y - .35) * 1.6), up = max(0, sv.y - .4); const x = sv.x * .9 + dx * .5, z = sv.z * .9 + dz * .5, q = hypot(x, z) || 1; /* 打ち下ろしは、崩れない相手なら頭が下へ折れる（bx,bz）。ひるむ相手は、ひるみの姿と同じ向きへ */
+  f.nk = { x: x / q, z: z / q, bx: x / q * (1 - dn) - dx * dn, bz: z / q * (1 - dn) - dz * dn, lv, g: g * (f.boss ? .75 : 1) * (1 + up * .3), k: f.nk ? f.nk.k * .4 : 0, v: 0, w: 2 * PI * 2.5 / Math.sqrt(max(.8, min(1.6, f.sc ?? 1))) };
+}
+const NAMAE = [['spine', .4], ['chest', .6], ['thorax', .6], ['neck', 0], ['head', 0]];
+export function nkNokoru(f, dt) {
+  const n = f.nk; if (!n) return; const o = f.body?.root; if (!o || !(dt > 0)) return;
+  if (f.hs > 0) { n.k += (1 - n.k) * (1 - Math.exp(-dt / .016)); n.v = 0; } else { const s = max(1, Math.ceil(dt / .009)), h = dt / s; for (let i = 0; i < s; i++) { n.v += (-n.w * n.w * n.k - .62 * n.w * n.v) * h; n.k += n.v * h; } if (abs(n.k) < .012 && abs(n.v) < .2) { f.nk = null; return; } }
+  const c = f.c, g = n.g * n.k * (f.dead ? .35 : c?.uke || c?.shi || f.open ? .45 : c?.hit || c?.shoot || c?.cast ? .5 /* 技の間は半分：揺れるが、止まらない */ : 1), B = f.body.b, own = c?.uke || c?.shi; if (own) NA.set(n.z, 0, -n.x); else NA.set(n.bz, 0, -n.bx).normalize();
+  for (const [b, r] of NAMAE) { const j = B[b]; if (!j?.parent) continue; const a = g * (r ? OR_[n.lv] * r : KUBI[n.lv] * .5); j.parent.getWorldQuaternion(NP); j.quaternion.premultiply(NP).premultiply(NQ.setFromAxisAngle(NA, a)).premultiply(NP.invert()); }
+  if (!f.dead) { o.quaternion.premultiply(NQ.setFromAxisAngle(NA, g * UP_[n.lv])); n.r = 1; } o.updateMatrixWorld(true);
+}
+export function nkModosu(f) { if (f.nk?.r || f.nr) { const r = f.body?.root?.rotation; if (r) r.x = r.z = 0; f.nr = f.nk ? 1 : 0; } }
