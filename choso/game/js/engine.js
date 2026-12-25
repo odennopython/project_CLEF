@@ -37,11 +37,11 @@ vec3 cliffTone(vec3 w,vec3 n,float px,out vec3 o){
   float f=bedAt(w)+(vn(w.xz*.19)-.5)*.09, k=floor(f), t=f-k, f2=f+(vn(vec2(w.x+w.z,w.y)*.085)-.5)*.44+(vn(vec2(w.x-w.z,w.y*1.4)*.31+7.)-.5)*.20+(vn(vec2(w.x+w.z,w.y*2.)*.95)-.5)*.10*(1.-smoothstep(.15,.6,px)), k2=floor(f2), kb=smoothstep(.0,.36,f2-k2), hh=mix(h21(vec2(k2-1.,3.)),h21(vec2(k2,3.)),kb), en=smoothstep(0.,.18,t)*smoothstep(1.,.80,t), u=abs(n.x)>abs(n.z)?w.z:w.x, fine=1.-smoothstep(.25,.9,px);
   float t3=fract(f+(vn(vec2(w.x+w.z,w.y)*.16+3.)-.5)*.15+(vn(vec2(w.x-w.z,w.y)*.6)-.5)*.05), soft=smoothstep(0.,.11,t3)*(1.-smoothstep(.13,.36,t3));
   vec3 a=mix(vec3(.76,.74,.73),vec3(1.16,1.06,.92),smoothstep(.2,.8,hh)); a=mix(a,vec3(1.06,.86,.67),mix(smoothstep(.62,.9,h21(vec2(k2-1.,9.))),smoothstep(.62,.9,h21(vec2(k2,9.))),kb)*.6); soft*=smoothstep(.25,.6,vn(w.xz*.055+k*3.)); a*=mix(1.,.62,soft); a*=mix(1.,.72+.56*vn(vec2(t*21.+vn(w.xz*.31)*1.6,k*7.+vn(w.xz*.07)*2.)),fine*en);
-  float s=2.4+2.4*h21(vec2(k,21.)), q=u/s+h21(vec2(k,5.))*9.+(vn(vec2(w.y*.31,k*5.+u*.13))-.5)*.55, id=floor(q), e=(fract(q)-.22-.56*h21(vec2(mod(id,256.),k)))*s, j=(1.-smoothstep(0.,.13+px*1.3,abs(e)))/(1.+px*5.)*(1.-soft*.7); a*=mix(1.,.86+.28*h21(vec2(mod(id,256.),k+40.)),en)*(1.-.62*j);
+  float j=0.; a*=1.;
   float bk=0., sa=0.; { /* 水の筋：棚の下の縁（t=1）から始まる。dn は縁からの下がり（0〜1 で約 11.5m） */ float dn=1.-t, q2=u/2.3+h21(vec2(k,31.))*7., i2=floor(q2), d2=mod(i2,256.), ln=.16+.70*h21(vec2(d2,k+61.)); if(dn<ln&&h21(vec2(d2,k+60.))<.62){
       float ho=dn/ln, wd=mix(.17,.02,ho)*(.55+.9*h21(vec2(d2,k+63.))), e2=abs((fract(q2)-.30-.40*h21(vec2(d2,k+62.)))*2.3-(vn(vec2(w.y*.55,d2*3.+k))-.5)*.34)+(vn(vec2(u*6.5,w.y*2.1))-.5)*.15*(.4+ho)+(vn(vec2(u*17.,w.y*6.3))-.5)*.07, m2=px*.8+.018, gp=smoothstep(.40,.58,vn(vec2(u*.075,k*9.+2.)))/(1.+px*5.)*(1.-smoothstep(.55,1.,ho)), wa=1.-smoothstep(wd-m2,wd+m2,e2);
       bk=wa*gp; sa=(1.-smoothstep(wd+.035-m2,wd+.075+m2,e2))*(1.-wa)*gp*smoothstep(34.,5.,w.y)*smoothstep(.35,.65,vn(vec2(u*9.,w.y*3.))); } }
-  a*=mix(vec3(1.),vec3(.40,.40,.41),bk*.9); o=vec3(sign(e)*j,bk,sa); return a; }
+  a*=mix(vec3(1.),vec3(.40,.40,.41),bk*.9); o=vec3(0.,bk,sa); return a; }
 vec3 atmos(vec3 d){
   float s=max(dot(d,SUN),0.), y=max(d.y,0.);
   vec3 hor=mix(vec3(.285,.345,.405),vec3(.98,.70,.44),pow(s,2.4)*.86);
