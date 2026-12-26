@@ -101,6 +101,7 @@ export class World {
   }
   // ---- 高さと当たり
   raw(x, z) { return this.t.raw(x, z); }
+  over(x, z, y) { return this.t.over ? this.t.over(x, z, y) : this.t.raw(x, z) > y; }   // 地面が y より高いか
   raw0(x, z) { return this.t.raw(x, z) - this.t.lift(x, z); }   // 段と溝を足す前
   // 潮は連続した高さ。k は 0（いちばん引いた）〜1（いちばん満ちた）
   kOf(y) { return clamp((y - LOW) / (HIGH - LOW), 0, 1); }
@@ -127,7 +128,7 @@ export class World {
   ray(a, b, rad = .25, cam = 0) {
     this.rayDyn = 0; if (this.blind?.(a, b)) return 0;
     const n = Math.ceil(a.distanceTo(b) / .25), dx = (b.x - a.x) / n, dy = (b.y - a.y) / n, dz = (b.z - a.z) / n; let py = a.y; const hit = (c, x, y, z) => { if (c.off || c.thin || cam && (c.nt ? (c.r ? c.r < 1.3 : c.w < 1.8 && c.l < 1.8) : c.r ? c.r < .45 : c.w < .33 && c.l < .33) || y > c.top || y < c.bot || this.hid(c.tide)) return false; const X = x - c.x, Z = z - c.z; return c.r ? X * X + Z * Z < (c.r + rad) ** 2 : Math.abs(X * c.c - Z * c.s) < c.w + rad && Math.abs(X * c.s + Z * c.c) < c.l + rad; };
-    for (let i = 1; i <= n; i++) { const x = a.x + dx * i, y = a.y + dy * i, z = a.z + dz * i; if (y < this.raw(x, z) + rad) return (i - 1) / n; if (cam === 2) continue; const L = this.grid.at(x, z); if (L) { for (const c of L.c) if (hit(c, x, y, z)) { if (cam && c.n?.startsWith('v_fune')) this.rayDyn = 1; /* 難破船の外板は、内と外の板が重なっていて、向こうへ出ると板しか見えない */ return (i - 1) / n; } for (const p of L.p) { const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l || cam && p.w < .5 && p.l < .5) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if ((y - h - rad) * (py - h - rad) < 0 || Math.abs(y - h) < rad) return (i - 1) / n; } } for (const c of this.dyn) if (hit(c, x, y, z)) { this.rayDyn = 1; return (i - 1) / n; } py = y; } return 1;
+    for (let i = 1; i <= n; i++) { const x = a.x + dx * i, y = a.y + dy * i, z = a.z + dz * i; if (this.over(x, z, y - rad)) return (i - 1) / n; if (cam === 2) continue; const L = this.grid.at(x, z); if (L) { for (const c of L.c) if (hit(c, x, y, z)) { if (cam && c.n?.startsWith('v_fune')) this.rayDyn = 1; /* 難破船の外板は、内と外の板が重なっていて、向こうへ出ると板しか見えない */ return (i - 1) / n; } for (const p of L.p) { const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l || cam && p.w < .5 && p.l < .5) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if ((y - h - rad) * (py - h - rad) < 0 || Math.abs(y - h) < rad) return (i - 1) / n; } } for (const c of this.dyn) if (hit(c, x, y, z)) { this.rayDyn = 1; return (i - 1) / n; } py = y; } return 1;
   }
   // ---- 地方と水
   ri(x, z) { return (clamp(Math.round((z + 2560) / 8), 0, 640) * 641 + clamp(Math.round((x + 2560) / 8), 0, 640)) * 4; }
@@ -183,12 +184,12 @@ export class World {
   // 目から区画の上の縁へ線を引き、全部が地形に遮られた区画（120m より先）は描かない。1コマに12区画ずつ見直す
   occl(c) {
     const T = this.tiles.tiles, n = this.vp2 && this.vp2.distanceTo(c) < 40 ? 12 : 400; (this.vp2 ??= new V3()).copy(c); for (let k = 0; k < n; k++) { const t = T[this.oi = ((this.oi ?? -1) + 1) % 400], dx = Math.max(t.x - c.x, 0, c.x - t.x - 256), dz = Math.max(t.z - c.z, 0, c.z - t.z - 256); if (Math.hypot(dx, dz) < 120 || !t.B.length) { t.occ = false; continue; } let see = false; const top = Math.max(t.y1, t.hy ?? -99) + 2;
-      for (let j = 0; j < 3 && !see; j++) for (let i = 0; i < 3 && !see; i++) { const x = t.x + i * 128, z = t.z + j * 128, d = Math.hypot(x - c.x, z - c.z), m = Math.min(90, Math.ceil(d / 16)); let hit = false; for (let s = 1; s < m; s++) { const u = s / m; if (this.raw(c.x + (x - c.x) * u, c.z + (z - c.z) * u) > c.y + (top - c.y) * u + 1.5) { hit = true; break; } } see = !hit; } t.occ = !see; }
+      for (let j = 0; j < 3 && !see; j++) for (let i = 0; i < 3 && !see; i++) { const x = t.x + i * 128, z = t.z + j * 128, d = Math.hypot(x - c.x, z - c.z), m = Math.min(90, Math.ceil(d / 16)); let hit = false; for (let s = 1; s < m; s++) { const u = s / m; if (this.over(c.x + (x - c.x) * u, c.z + (z - c.z) * u, c.y + (top - c.y) * u + 1.5)) { hit = true; break; } } see = !hit; } t.occ = !see; }
     for (const s of this.sup) if (s) s.occ = s.T.every(t => t.occ);
   }
   // 32m・128m の束と、大きい部品の塊が、手前の地面に隠れているか。1コマに 90 個ずつ見直す（27m より近い物は隠さない）。上の四隅と真ん中の5本の線が、どれも地面に当たる時だけ隠す
   _ray5(c, x0, z0, x1, z1, y) {
-    for (const [x, z] of [[(x0 + x1) / 2, (z0 + z1) / 2], [x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const dx = x - c.x, dz = z - c.z, n = Math.min(48, Math.ceil(Math.hypot(dx, dz) / 5)); let hit = false; for (let s = 1; s < n; s++) { const u = s / n; if (this.raw(c.x + dx * u, c.z + dz * u) > c.y + (y - c.y) * u + .6) { hit = true; break; } } if (!hit) return false; } return true;
+    for (const [x, z] of [[(x0 + x1) / 2, (z0 + z1) / 2], [x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const dx = x - c.x, dz = z - c.z, n = Math.min(48, Math.ceil(Math.hypot(dx, dz) / 5)); let hit = false; for (let s = 1; s < n; s++) { const u = s / n; if (this.over(c.x + dx * u, c.z + dz * u, c.y + (y - c.y) * u + .6)) { hit = true; break; } } if (!hit) return false; } return true;
   }
   // 球が、今の目から見て地形に隠れているか（草木など、別の仕組みが使う口）。地形だけを見る。1回で最大240点を読むので、答えは覚えておいて何コマかに一度だけ聞く
   hidden(x, y, z, r) { return !!this.vp && this._ray5(this.vp, x - r, z - r, x + r, z + r, y + r + .5); }

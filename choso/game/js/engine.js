@@ -249,15 +249,16 @@ export class Renderer {
   // 枚数と細かさの決め方。ms は、描いた1枚あたりの間隔。45枚を並べて、六割の所を見る（平均だと、読み込みの引っかかり二つ三つで「足りない」と決めてしまう）
   //  1. 細かさ .85（縁は mBig が立て直す。画素は 28% 少ない）で始め、60枚が1分続いたら一度だけ 1 へ → 2. 60枚に届かなくなれば .85 へ戻し、以後上げない → 3. それでも届かなければ .85 のまま30枚に整える → 4. 30枚も割る時だけ .70
   // 描く先の作り直しは1回で約150MB が入れ替わる。何度もやると、置き場の足りない端末で頁ごと落ちるので、下げるのは段ごとに一度きり。60枚を試し直す時は、細かさを変えない。上げるのは一度だけ（始まりの忙しい時に、作り直しを重ねない）
+  // ★指への返りは枚数で決まる。.85 で60枚に届かない時は、30枚に落とす前に .70 で60枚を試す（一度だけ。だめなら .85 へ戻して30枚）
   // pref：0 自動、1 きれい（いつも30枚・細かさ1）、2 なめらか（60枚を保つ。.70 まで）
   adapt(ms) {
     const a = this.ad ??= { L: [], up: 0, bad: 0, ok: 0, n: 0 }; if (ms > 250) return; a.L.push(ms); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27]; a.L.length = 0; const P = this.pref ?? 0, now = performance.now();
     if (P !== a.P) { a.P = P; a.bad = a.up = a.n = 0; this.half = P === 1 ? 1 : 0; if (P === 1) this.setScale(1); } if (P === 1) return; /* 選び直した時 */
     const lim = this.half ? 36.5 : 19.5; if (!this.half) a.ok = m <= lim ? a.ok + 1 : 0; if (a.ok > 26) a.tr = 0;
     if (m > lim) { a.up = 0; if (++a.bad < 2) return; a.bad = 0; a.t = now;
-      if (!this.half && this.scale > .86) this.setScale(.85, true); else if (!this.half && P !== 2) { this.half = 1; a.tr = Math.min(5, (a.tr ?? -1) + 1); a.w = 0; } else if (this.scale > .71) this.setScale(.70, true); else if (this.tier > 1) this.tier = 1; return; }
+      if (!this.half && this.scale > .86) this.setScale(.85, true); else if (!this.half && this.scale > .71 && !((a.tr ?? -1) >= 0)) this.setScale(.70, true); else if (!this.half && P !== 2) { this.half = 1; a.tr = Math.min(5, Math.max(1, (a.tr ?? -1) + 1)); a.w = 0; if (this.scale < .84 && !a.h1) { a.h1 = 1; this.setScale(.85, true); } } else if (this.scale > .71) this.setScale(.70, true); else if (this.tier > 1) this.tier = 1; return; }
     a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.half) { if ((a.w = (a.w ?? 0) + 1) > 2 ** a.tr) { a.w = 0; a.ok = 0; this.half = 0; } return; } /* 重い場面を抜けたかもしれない：間をあけて、60枚を試す（しくじるたびに間を延ばす。約7分まで） */
-    if (this.scale < 1 && P === 0 && !SAVE && !a.n && a.ok > 80 && (!a.t || now - a.t > 600000)) { a.n = 1; this.setScale(1, true); } else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
+    if (this.scale < 1 && P === 0 && !SAVE && !a.n && a.ok > 80 && (!a.t || now - a.t > 600000)) { if (this.scale > .8) a.n = 1; this.setScale(this.scale > .8 ? 1 : .85, true); } else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
   }
   // 目の慣れ：画面の明るさの平均を1画素に溜め、暗がりでは少し開き、明るい所では絞る
   _eye(src, dt) {

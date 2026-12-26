@@ -105,6 +105,8 @@ export class Body {
 const CAPE_BODY = [[0, 1, .165, .205, 1.35], [1, 1, .215, .215, 1.25], [2, 3, .145, .095, 0], [4, 5, .145, .095, 0], [6, 6, .135, .135, 0], [7, 8, .115, .115, 0], [9, 10, .085, .075, 0]]; // 終わりは、背に納めた剣（納めている時だけ）
 // 主人公のマント：肩掛けの裾（足もとから約1.22m）の下から出る
 export const PCAPE = { ay: -.02, az: -.100, ax: .200, av: .075, w0: .47, w1: .88, len: .80, up: 45 /* 短い分、振った時に肩の上まで跳ねないように */, color: [.088, .039, .033], core: [[0, 1, .150, .175, 1.5], [1, 1, .185, .185, 1.3], ...CAPE_BODY.slice(2)] };
+// three の computeVertexNormals と同じ式を、配列のまま（布は毎コマなので）
+function muki(g) { const I = g.index?.array, P = g.attributes.position.array, at = g.attributes.normal, N = at?.array; if (!I || !(N instanceof Float32Array)) return g.computeVertexNormals(); N.fill(0); for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, x = P[c] - P[b], y = P[c + 1] - P[b + 1], z = P[c + 2] - P[b + 2], u = P[a] - P[b], v = P[a + 1] - P[b + 1], w = P[a + 2] - P[b + 2], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u; N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz; } for (let i = 0; i < N.length; i += 3) { const l = 1 / (Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1); N[i] *= l; N[i + 1] *= l; N[i + 2] *= l; } at.needsUpdate = true; }
 export class Cape {
   constructor(body, scene, o = {}) {
     this.B = body; const S = this.S = body.scale, W = this.W = 13, H = this.H = 17; this.len = (o.len ?? 1.0) * S; this.w0 = (o.w0 ?? .36) * S; this.w1 = (o.w1 ?? .78) * S; this.ax = o.ax ?? .19; this.ay = o.ay ?? .19; this.az = o.az ?? -.115; this.av = o.av ?? -.02; this.ak = o.ay === undefined ? 1 : .4; this.core = o.core ?? CAPE_BODY; this.upk = o.up ?? 12; this.run = { up: 6, back: 8, wide: 2, hit: 34, split: 12, wave: 40 }; this.n = W * H; this.p = new Float32Array(this.n * 3); this.o = new Float32Array(this.n * 3); this.first = true;
@@ -165,7 +167,7 @@ export class Cape {
       for (let k = W; k < n; k++) { const i = k * 3, q = (k % W) * 3, x = p[i] - p[q], y = p[i + 1] - p[q + 1], z = p[i + 2] - p[q + 2], d = Math.sqrt(x * x + y * y + z * z), m = L.far[k]; if (d > m) { const e = m / d - 1; p[i] += x * e; p[i + 1] += y * e; p[i + 2] += z * e; const s = e * .8; o[i] += x * s; o[i + 1] += y * s; o[i + 2] += z * s; } }
       if (ground) for (let k = W; k < n; k++) { const i = k * 3; if (p[i + 1] > b.low + .5 * S) continue; const g = ground(p[i], p[i + 2], p[i + 1] + .4) + .025; if (p[i + 1] < g) { p[i + 1] = Math.min(g, p[i + 1] + .10); /* 急な斜面で、一点だけが高く跳ね上げられないように */ if (o[i + 1] < g) o[i + 1] = g; o[i] += (p[i] - o[i]) * .7; o[i + 2] += (p[i + 2] - o[i + 2]) * .7; } }
     }
-    this.copyB(L.b1, L.b0); this.smooth(); this.attr.needsUpdate = true; this.g.computeVertexNormals();
+    this.copyB(L.b1, L.b0); this.smooth(); this.attr.needsUpdate = true; muki(this.g);
   }
   // 節どうしの決まった長さ。伸びは許さず、縮み（しわ・折れ）はほぼ自由。肩からの道のりを超えて離れることも許さない
   setup() {

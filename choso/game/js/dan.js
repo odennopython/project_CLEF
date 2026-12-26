@@ -4,7 +4,8 @@
 //   段の急な所は、どこでも歩いて登れる傾き（1.25）に収まる量にしてある
 const N = 1281, HALF = 2560, TH = 1.7, sm = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const fr = Math.fround, fx = x => fr(x - Math.floor(x)), wh = (x, y) => { x = fx(fr(x * fr(123.34))); y = fx(fr(y * fr(456.21))); const d = fr(fr(x * fr(x + fr(45.32))) + fr(y * fr(y + fr(45.32)))); return fx(fr(fr(x + d) * fr(y + d))); };
-const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = i & 255, b = i + 1 & 255, c = j & 255, d = j + 1 & 255; return (wh(a, c) * (1 - u) + wh(b, c) * u) * (1 - v) + (wh(a, d) * (1 - u) + wh(b, d) * u) * v; };
+let WT = null; const wt = () => { WT = new Float64Array(65536); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) WT[j * 256 + i] = wh(i, j); return WT; }; // 升目の角の値は 256×256 通りしか無いので、覚えておく（答えは同じ）
+const vn = (x, y) => { const T = WT ?? wt(), i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = i & 255, b = i + 1 & 255, c = j & 255, d = j + 1 & 255; return (T[c * 256 + a] * (1 - u) + T[c * 256 + b] * u) * (1 - v) + (T[d * 256 + a] * (1 - u) + T[d * 256 + b] * u) * v; };
 // H 2561² の高さ（0〜65535）、path 同じ目の道、FI 細かい地面の番号（160²）。idx 世界の索引、inst 置き物の記録
 export function danMap({ H, path, F, inst, idx }) {
   const n2 = N * N, M = 2561, K = idx.yr / 65535, D = new Float32Array(n2).fill(1e3), o = new Uint8Array(n2 * 2);

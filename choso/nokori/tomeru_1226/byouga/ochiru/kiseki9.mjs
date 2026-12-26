@@ -1,0 +1,3 @@
+let sd = 7; Math.random = () => (sd = sd * 16807 % 2147483647) / 2147483647; const { boot } = await import(process.env.TOOLS + '/honpen_sekai.mjs'); const g = await boot(), { P, IN, S } = g, dt = 1 / 30; S.inv = 1; console.warn = console.error = () => { }; const out = [];
+for (const [x, z, a] of [[-764, 1511, .6], [-1150, 1985, 2.4], [2132, 12, 1]]) { await g.at(x, z, 0); g.cam.yaw = a; for (let i = 0; i < 420; i++) { P.hp = 100; P.stm = 100; P.safe = 1; IN.my = 1; IN.mx = Math.sin(i / 70) * .5; IN.run = 1; g.step(dt); if (i % 10 === 0) await g.wait(); if (i % 140 === 139) out.push([P.pos.x, P.pos.y, P.pos.z, g.cam.yaw, g.cam.d].map(v => v.toFixed(3)).join(',')); } }
+console.log(out.join('\n')); process.exit(0);

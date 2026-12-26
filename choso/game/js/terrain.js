@@ -188,6 +188,8 @@ export class Terrain {
     return [];
   }
   _danW(dn) { const w = this.dw = new Uint8Array(25600); for (let j = 0; j < 1280; j++) for (let i = 0; i < 1280; i++) if (dn[(j * 1281 + i) * 2] > 8 || dn[(j * 1281 + i) * 2 + 1] > 8) w[(j >> 3) * 160 + (i >> 3)] = 1; }   // 段のある 32m 四方は、近くで細かい目に割る
+  // raw(x, z) > y と同じ答え。段と溝の足し引き（-1.85〜+0.7m に必ず収まる：dan.js の dsp）で答えが変わり得ない時は、段と溝を解かない。目線と隠れの判定が1コマに千回ほど聞く
+  over(x, z, y) { const D = this.dan; if (!D) return this.raw(x, z) > y; this.dan = null; const h = this.raw(x, z); this.dan = D; if (h + .7 <= y) return false; if (h - 1.85 > y) return true; return this.raw(x, z) > y; }
   raw(x, z) { const X0 = x, Z0 = z;
     x = (x + HALF) * .5; z = (z + HALF) * .5; x = x < 0 ? 0 : x > 2559.999 ? 2559.999 : x; z = z < 0 ? 0 : z > 2559.999 ? 2559.999 : z; const F = this.F, t = F.n ? F.I[(z >> 4) * 160 + (x >> 4)] : 0;
     if (t) { const X = (x - (x >> 4) * 16) * 4, Z = (z - (z >> 4) * 16) * 4, i = X > 63.9999 ? 63 : X | 0, j = Z > 63.9999 ? 63 : Z | 0, a = X - i, b = Z - j, w = F.w, k = (((t - 1) / 31 | 0) * 65 + j) * w + (t - 1) % 31 * 65 + i, h = F.H; return YB + K * (a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + w] - h[k]) * b : h[k + w + 1] + (h[k + w] - h[k + w + 1]) * (1 - a) + (h[k + 1] - h[k + w + 1]) * (1 - b)); }
