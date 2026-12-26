@@ -3,13 +3,13 @@
 import './net.js';
 import { MeshoptSimplifier as S } from '../vendor/meshopt_simplifier.js';
 import { boxes, STEP } from './rock.js';
-const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）
+const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）。ほどくのは閉じる裏方、溜めるのは閉じない裏方1本（engine.js の mkW が so を渡す）
 // tools/pack_kit.py の詰めた部品をほどく
 async function unpack({ id, url, m, ids, thin, small, rock, keep, got }) {
   const g0 = await got; if (g0.err) throw g0.err; const b = g0.b, v = m.v, n = m.i, P = new Float32Array(v * 3), N = new Int8Array(v * 4), U = m.uv ? new Uint16Array(v * 2) : null, I = new Uint16Array(n), M = new Uint8Array(v); let o = 0;
   const w16 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) { const z = b[o + i] | b[o + c + i] << 8; a = a + ((z >>> 1) ^ -(z & 1)) & 65535; put(i, a); } o += c * 2; }, K = m.sc / 65535;
   for (let k = 0; k < 3; k++) { const l = m.lo[k]; w16(v, (i, a) => P[i * 3 + k] = l + a * K); } for (let k = 0; k < 4; k++) { let a = 0; for (let i = 0; i < v; i++) N[i * 4 + k] = a = a + b[o + i] << 24 >> 24; o += v; } if (U) for (let k = 0; k < 2; k++) w16(v, (i, a) => U[i * 2 + k] = a); w16(n, (i, a) => I[i] = a);
-  let q = 0; const g = m.g.map(([, c], j) => { for (let i = q; i < q + c; i++) M[I[i]] = ids[j]; const s = [q, c]; q += c; return s; }); /* 先に作ってある粗い段（tools/pack_lod.mjs）。無ければここで作る */ const idx = c => { const J = new Uint16Array(c); w16(c, (i, a) => J[i] = a); return J; }, pre = m.l && b.length > o ? m.l.map(idx) : null, L = await lod({ P, N, U, M, I, thin, small, rock, big: small || n >= 900, gs: m.g.map(([a], j) => [...g[j], WIDE.test(a)]), pre }); if (keep && pre && m.r) SOLID.set(keep, { P: P.slice(), I: idx(m.r) }); else if (keep) { const [S0] = await lod({ P, N, U: null, M, I, thin, small: null, rock, big: 1 }); SOLID.set(keep, { P: P.slice(), I: (S0 ?? I).slice() }); } /* 当たりの形は、質感を数えない減らし方のまま。見た目の減らし方を変えても、登れる所を動かさない */ postMessage({ id, P, N, U, M, I, g, out: L }, [P.buffer, N.buffer, U?.buffer, M.buffer, I.buffer, ...L.map(x => x.buffer)].filter(Boolean));
+  let q = 0; const g = m.g.map(([, c], j) => { for (let i = q; i < q + c; i++) M[I[i]] = ids[j]; const s = [q, c]; q += c; return s; }); /* 先に作ってある粗い段（tools/pack_lod.mjs）。無ければここで作る */ const idx = c => { const J = new Uint16Array(c); w16(c, (i, a) => J[i] = a); return J; }, pre = m.l && b.length > o ? m.l.map(idx) : null, L = await lod({ P, N, U, M, I, thin, small, rock, big: small || n >= 900, gs: m.g.map(([a], j) => [...g[j], WIDE.test(a)]), pre }); let so; if (keep && pre && m.r) so = { k: keep, P: P.slice(), I: idx(m.r) }; else if (keep) { const [S0] = await lod({ P, N, U: null, M, I, thin, small: null, rock, big: 1 }); so = { k: keep, P: P.slice(), I: (S0 ?? I).slice() }; } /* 当たりの形は、質感を数えない減らし方のまま。見た目の減らし方を変えても、登れる所を動かさない */ postMessage({ id, P, N, U, M, I, g, out: L, so }, [...new Set([P.buffer, N.buffer, U?.buffer, M.buffer, I.buffer, so?.P.buffer, so?.I.buffer, ...L.map(x => x.buffer)])].filter(Boolean));
 }
 const REG = new Map(), map = new Int32Array(65536), stamp = new Uint32Array(65536); let mark = 0;
 // 材質ごとに分けて減らす。質感の位置（U）も誤差に数える（0.05＝約10cm のずれが、形の許す誤差と同じ重さ。遠い段ほど緩める）。質感の継ぎ目をまたいで減らすのは、一枚の広い面だけ：切石や板は面ごとに目の向きが違い、またぐと目が流れる（部品班の build/kit_slim.mjs と同じ決まり）
@@ -151,6 +151,6 @@ async function far({ id, hl, x, z }) {
 const grab = async (url, pri, by) => { try { const r = by ? new Response(by) : await fetch(url, { pri }); /* by：画面側が一包みから渡した中身 */ if (!r.ok) throw Error(url); return { b: new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) }; } catch (err) { return { err }; } };
 // 急ぐ順に一つずつ。幕の向こうで待つ部品（pri 0）が先で、人や獣の粗い形（err）は後。前は届いた順で、獣の多い所から渡ると、その粗い形を全部作り終えるまで部品が待たされた
 const Q = []; let on = 0; const rank = d => d.feet ? -1 : d.hl ? 4 : d.err ? d.pri ?? 3 : d.url ? d.pri ?? 1 : 1, put = d => { Q.push(d); if (!on) { on = 1; go(); } };
-onmessage = ({ data: d }) => { if (d.url && !d.hl && !d.got) { d.got = grab(d.url, d.pri, d.by); d.got.then(() => put(d)); return; } put(d); };
+onmessage = ({ data: d }) => { if (d.so) { SOLID.set(d.so.k, d.so); return; } if (d.url && !d.hl && !d.got) { d.got = grab(d.url, d.pri, d.by); d.got.then(() => put(d)); return; } put(d); };
 const go = async () => { while (Q.length) { let b = 0; for (let i = 1; i < Q.length; i++) if (rank(Q[i]) < rank(Q[b])) b = i; await run(Q.splice(b, 1)[0]); await new Promise(r => setTimeout(r)); /* 次を選ぶ前に、届いた頼みを受け取る */ } on = 0; };
 const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
