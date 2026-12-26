@@ -1,6 +1,6 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
 import { Mizuto, IRO } from './mizuto.js';
-import { THREE, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
+import { THREE, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT, setGI, giPart, groundTex } from './terrain.js';
 import { danMap } from './dan.js';
 import { Grid, Tiles, Field } from './stream.js';
@@ -158,7 +158,7 @@ export class World {
 
   // ---- 静止物の影（±118m）。離れたときだけ描き直す
   _mid() {
-    const n = 2048, rt = shadowRT(n); /* 900m を 16bit で 1.4cm 刻み */ const s = new THREE.Scene(); s.matrixWorldAutoUpdate = true; const mm = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false }); const rt2 = shadowRT(n); this.mid = { mat: mm, rt, back: rt2, phase: -1, scene: s, cam: new THREE.OrthographicCamera(-150, 150, 95, -95, 1, 900), R: 118, x: 1e9, z: 1e9, age: 0 };
+    const n = SMAP, rt = shadowRT(n); /* 900m を 16bit で 1.4cm 刻み */ const s = new THREE.Scene(); s.matrixWorldAutoUpdate = true; const mm = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false }); const rt2 = shadowRT(n); this.mid = { mat: mm, rt, back: rt2, phase: -1, scene: s, cam: new THREE.OrthographicCamera(-150, 150, 95, -95, 1, 900), R: 118, x: 1e9, z: 1e9, age: 0 };
   }
   // 裏の一枚へ4コマに分けて描き、揃ったら入れ替える
   _midDraw(p) {

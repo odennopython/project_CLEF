@@ -1,0 +1,21 @@
+import sys
+d=sys.argv[1]; p=d+'/engine.js'; s=open(p,encoding='utf8').read()
+def one(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:80]); s=s.replace(a,b)
+p=d+'/audio.js'; s=open(p,encoding='utf8').read()
+one("(async () => { for (const k of ['cave', 'hall', 'nave']) { await new Promise(r => setTimeout(r, 400)); await this._cv(k); } })(); ","")
+one("if (!e.on) try { this.rv.disconnect(e.g); } catch { }","if (!e.on) { try { this.rv.disconnect(e.g); e.v.disconnect(); e.g.disconnect(); e.v.buffer = null; } catch { } if (this.cv[q] === e) { delete this.cv[q]; (this.cvF ??= []).push(e); } } /* 鳴り終えた部屋の響きは、その場で空にして使い回す。作り直すと、古い物が掃除されるまで重なり、WebKit（Safari）で 150MB 積もっていた */")
+one("for (let i = 0; i < n; i++) x[i] *= g; const er","for (let i = 0; i < n; i++) x[i] *= g * fe(i); const er")
+one("const n = this.cv[k] = { g: this.c.createGain(), v: this.c.createConvolver() };","const n = this.cv[k] = this.cvF?.pop() ?? { g: this.c.createGain(), v: this.c.createConvolver() }; n.on = 0;")
+one("n = sr * Math.min(rt * 1.05, 4.2) | 0,","n = sr * Math.min(rt * .76, 3.6) | 0, /* -45dB より後ろは聞こえないので持たない（終わりの 60ms は 0 へ寄せる） */ fe = i => Math.min(1, (n - i) / (sr * .06)),")
+one("const k = LAND[r]?.room; if (k) setTimeout(() => this._cv(k), 50);","")
+one("bq.get(e.data[0])?.(e.data[1]); bq.delete(e.data[0]); };","bq.get(e.data[0])?.(e.data[1]); bq.delete(e.data[0]); clearTimeout(BZ); BZ = setTimeout(() => { if (!bq.size && BW) { BW.terminate(); BW = null; } }, 4000); };")
+one("let BW = null, bn = 0;","let BW = null, bn = 0, BZ = 0;")
+open(p,'w',encoding='utf8').write(s)
+p=d+'/engine.js'; s=open(p,encoding='utf8').read()
+one("export function dropCopy() { this.bytes = this.array.byteLength; this.array = new this.array.constructor(0); }","export const dropCopy = dropFree; // 参照を外すだけにすると、WebKit（Safari）では掃除されるまで残り、村で 70MB 積もっていた")
+open(p,'w',encoding='utf8').write(s)
+p=d+'/mochimono.js'; s=open(p,encoding='utf8').read()
+one("const kt = KWT[0], r = kt.it.next();","const kt = KWT[0]; let r; try { r = kt.it.next(); } catch (e) { console.warn('かけら', kt.k, e.message); r = { done: 1 }; } /* 一つの形づくりの誤りで、コマ全体を止めない */")
+open(p,'w',encoding='utf8').write(s)
