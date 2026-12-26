@@ -246,10 +246,12 @@ export class Renderer {
   // 枚数と細かさの決め方：画を荒らして速さを稼がない。
   // ms は、描いた1枚あたりの間隔。60枚で間に合わなければ、細かさは .85 までしか下げず、それでも足りなければ30枚に整えて細かさを戻す（half）。30枚でも足りない時だけ、.70 まで下げる
   // 端末の側で30枚に抑えられている時（低電力など）は、下げても間隔が縮まないので、すぐ half とみなして戻す。pref：0 自動、1 きれい（いつも30枚・細かさ最大）、2 なめらか（60枚を保つ。.70 まで）
+  // 平均でなく、並べて六割の所を見る：読み込みの引っかかりが二つ三つ混じるだけで「60枚から遠い」と決め、三度しくじると、その後ずっと30枚に固まっていた（2026-12-26）。60枚を試すのは何度でも。間は、しくじるたびに延ばし（約7分まで）、20秒続けば元へ
   adapt(ms) {
-    const a = this.ad ??= { s: 0, n: 0, up: 0, bad: 0 }; if (ms > 250) return; a.s += ms; if (++a.n < 45) return; const m = a.s / a.n; a.s = a.n = 0; const P = this.pref ?? 0; if (P === 1) { this.half = 1; } if (P === 2) this.half = 0;
-    const lim = this.half ? 36.5 : 19.5, lo = this.half || P === 2 ? .70 : .85; if (m > lim) { a.up = 0; if (!this.half && P !== 2 && m > 27) { this.half = 1; a.bad = 0; this.setScale(1, true); return; } /* 60枚から遠い、または端末が30枚に抑えている：荒らさずに30枚へ整える */ if (++a.bad < 2) return; a.bad = 0; if (this.scale > lo + .01) this.setScale(Math.max(lo, this.scale - .08), true); else if (!this.half && P !== 2) { this.half = 1; a.t60 = performance.now(); this.setScale(1, true); } else if (this.tier > 1 && this.half) this.tier = 1; }
-    else { a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.half && P === 0 && this.scale >= 1 && (a.tr ?? 0) < 3 && (a.w = (a.w ?? 0) + 1) > 2 * 2 ** (a.tr ?? 0)) { a.w = 0; a.tr = (a.tr ?? 0) + 1; this.half = 0; return; } /* 重い場面を抜けたかもしれない：間をあけて三度まで、60枚を試す */ if (this.scale < 1 && m < lim * .93) this.setScale(Math.min(1, this.scale + .05), true); else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; } }
+    const a = this.ad ??= { L: [], up: 0, bad: 0, ok: 0 }; if (ms > 250) return; a.L.push(ms); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27]; a.L.length = 0; const P = this.pref ?? 0; if (P === 1) { this.half = 1; } if (P === 2) this.half = 0;
+    const top = performance.now() < (a.capT ?? 0) ? a.cap : 1; if (!this.half && m <= 19.5 && ++a.ok > 26) a.tr = 0; if (m > 19.5) a.ok = 0; const down = () => { this.half = 1; a.t60 = performance.now(); a.tr = Math.min(5, (a.tr ?? -1) + 1); a.w = 0; a.capT = 0; this.setScale(1, true); };
+    const lim = this.half ? 36.5 : 19.5, lo = this.half || P === 2 ? .70 : .90; if (m > lim) { a.up = 0; if (++a.bad < 2) return; a.bad = 0; if (!this.half && P !== 2) { if (this.scale > lo + .01) { a.cap = lo; a.capT = performance.now() + 120000; this.setScale(lo, true); } else down(); return; } /* 画面の更新に合わせるので、18ms でも 33ms に見える：一度だけ、目で分からない .90 で60枚に届くかを試し、だめなら30枚に整えて細かさを戻す */ if (this.scale > lo + .01) this.setScale(Math.max(lo, this.scale - .08), true); else if (this.tier > 1 && this.half) this.tier = 1; }
+    else { a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.half && P === 0 && this.scale >= 1 && (a.w = (a.w ?? 0) + 1) > 2 ** (a.tr ?? 0)) { a.w = 0; a.ok = 0; this.half = 0; return; } /* 重い場面を抜けたかもしれない：間をあけて、60枚を試す */ if (this.scale < top && m < lim * .93) this.setScale(Math.min(top, this.scale + .05), true); else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; } }
   }
   // 目の慣れ：画面の明るさの平均を1画素に溜め、暗がりでは少し開き、明るい所では絞る
   _eye(src, dt) {
