@@ -127,6 +127,7 @@ function noColor(t) { const r = RR; if (!r?.initRenderTarget) return; r.initRend
 const BAD = 'bool bad(float x){ return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u; } bool bad3(vec3 c){ return bad(c.x)||bad(c.y)||bad(c.z); }\n';
 // 材質の出口の守り：数でない色は、地の色で置き替える。明る過ぎる照り（16bit の上限を越えると無限大になり、黒い画素になる）は 64 で止める
 THREE.ShaderChunk.dithering_fragment += '\n{ vec3 qz=gl_FragColor.rgb; bvec3 bz=equal(floatBitsToUint(qz)&uvec3(0x7f800000u),uvec3(0x7f800000u)); gl_FragColor.rgb=any(bz)?vec3(.05):clamp(qz,0.,64.); }\n';
+const r9 = (R, m) => R.r.compileAsync(new THREE.Mesh(R.quad.geometry, m), R.qc, R.qs).catch(() => { });
 export class Renderer {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r;
@@ -134,7 +135,7 @@ export class Renderer {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', '画の置き場が消えた（' + (localStorage.getItem('choso.boot') ?? '') + '）'); localStorage.setItem('choso.fell2', +(localStorage.getItem('choso.fell2') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     { const test = /[?&]test\b/.test(location.search); this.hold = test ? 0 : -60; r.debug.checkShaderErrors = test; } // 遊ぶ時は、組み立ての結果を待って読まない（止まるため）。GLSL の誤りは tools/check_glsl.mjs と ?test で見つける
-    this.scale = SAVE ? .85 : 1; this.fx = { hurt: 0, hd: new THREE.Vector2() /* 打たれた側（画の右・上が正。0,0 は向き無し） */, dead: 0, flash: 0 };
+    this.scale = .85 /* 始まりは .85。60枚が1分続いた端末だけ、adapt が 1 へ上げる */; this.fx = { hurt: 0, hd: new THREE.Vector2() /* 打たれた側（画の右・上が正。0,0 は向き無し） */, dead: 0, flash: 0 };
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0xffffff, .0011);
     this.cam = new THREE.PerspectiveCamera(56, 1, .16, 9000);
     const sun = this.sun = new THREE.DirectionalLight(0xffcb98, 4.7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1.3; sun.shadow.bias = -.0004; sun.shadow.normalBias = .07; sun.shadow.map = shadowRT(2048); /* three に任せると、使わない色4B＋奥行き4B で 34MB。1B＋2B で 13MB。奥行きは 190m を 16bit で 3mm 刻み */
@@ -246,8 +247,8 @@ export class Renderer {
     for (let i = 0, a = W >> 1, b = H >> 1; i < 5; i++, a >>= 1, b >>= 1) { a = Math.max(a, 2); b = Math.max(b, 2); this.dn.push(new THREE.WebGLRenderTarget(a, b, o)); if (i < 4) this.up.push(new THREE.WebGLRenderTarget(a, b, o)); }
   }
   // 枚数と細かさの決め方。ms は、描いた1枚あたりの間隔。45枚を並べて、六割の所を見る（平均だと、読み込みの引っかかり二つ三つで「足りない」と決めてしまう）
-  //  1. 細かさ 1 で60枚に届くか → 2. 届かなければ .85（縁は mBig が立て直す。画素は 28% 減る）で60枚 → 3. それでも届かなければ .85 のまま30枚に整える → 4. 30枚も割る時だけ .70
-  // 描く先の作り直しは1回で約150MB が入れ替わる。何度もやると、置き場の足りない端末で頁ごと落ちるので、下げるのは段ごとに一度きり。60枚を試し直す時は、細かさを変えない。細かさを戻すのは、60枚が10分続いた後に一度だけ
+  //  1. 細かさ .85（縁は mBig が立て直す。画素は 28% 少ない）で始め、60枚が1分続いたら一度だけ 1 へ → 2. 60枚に届かなくなれば .85 へ戻し、以後上げない → 3. それでも届かなければ .85 のまま30枚に整える → 4. 30枚も割る時だけ .70
+  // 描く先の作り直しは1回で約150MB が入れ替わる。何度もやると、置き場の足りない端末で頁ごと落ちるので、下げるのは段ごとに一度きり。60枚を試し直す時は、細かさを変えない。上げるのは一度だけ（始まりの忙しい時に、作り直しを重ねない）
   // pref：0 自動、1 きれい（いつも30枚・細かさ1）、2 なめらか（60枚を保つ。.70 まで）
   adapt(ms) {
     const a = this.ad ??= { L: [], up: 0, bad: 0, ok: 0, n: 0 }; if (ms > 250) return; a.L.push(ms); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27]; a.L.length = 0; const P = this.pref ?? 0, now = performance.now();
@@ -256,7 +257,7 @@ export class Renderer {
     if (m > lim) { a.up = 0; if (++a.bad < 2) return; a.bad = 0; a.t = now;
       if (!this.half && this.scale > .86) this.setScale(.85, true); else if (!this.half && P !== 2) { this.half = 1; a.tr = Math.min(5, (a.tr ?? -1) + 1); a.w = 0; } else if (this.scale > .71) this.setScale(.70, true); else if (this.tier > 1) this.tier = 1; return; }
     a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.half) { if ((a.w = (a.w ?? 0) + 1) > 2 ** a.tr) { a.w = 0; a.ok = 0; this.half = 0; } return; } /* 重い場面を抜けたかもしれない：間をあけて、60枚を試す（しくじるたびに間を延ばす。約7分まで） */
-    if (this.scale < 1 && P === 0 && !a.n && now - (a.t ?? 0) > 600000) { a.n = 1; this.setScale(1, true); } else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
+    if (this.scale < 1 && P === 0 && !SAVE && !a.n && a.ok > 80 && (!a.t || now - a.t > 600000)) { a.n = 1; this.setScale(1, true); } else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
   }
   // 目の慣れ：画面の明るさの平均を1画素に溜め、暗がりでは少し開き、明るい所では絞る
   _eye(src, dt) {
@@ -274,13 +275,16 @@ export class Renderer {
   _try(n, f) { try { f(); } catch (e) { const k = n + e.message; if (!(this.errs ??= new Set()).has(k)) { this.errs.add(k); console.error('描画の誤り（続ける）', n, e.stack ?? e.message); } } }
   pass(m, out) { this.quad.material = m; this.r.setRenderTarget(out); this.r.render(this.qs, this.qc); }
   render(focus, dt) {
+    // 組んだ式は捨てない。three は、最後の材質が片付くと式も捨てる。敵が減って、また出るたびに、9万文字の式を数本ずつ組み直していた（2026-12-26。オーナーの「止まって落ちる」の、いちばん濃い元）
+    { const L = this.r.info.programs; for (let i = L.length - 1; i >= 0 && !L[i].keep9; i--) { L[i].keep9 = 1; L[i].usedTimes++; } }
+    if (!this.sakiP && this.big) { this.sakiP = 1; for (const m of [this.mBig, this.mSh, this.mEnd, this.mFx]) r9(this, m); } /* 仕上げの式は、使う前に裏で組む */
     this.time.value += dt; const c = this.cam, r = this.r, R = this.shadowR; r.info.reset();
     const g = 2 * R / 2048 * 4, f = focus.clone(); f.x = Math.round(f.x / g) * g; f.y = Math.round(f.y / g) * g; f.z = Math.round(f.z / g) * g;
     this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(SUN, 95);
     { const h = this.tube !== 0 ? this.hero : null, u = G.uHero.value, on = h && this.hid; /* hid：主人公の体が3割より多く隠れている（world.js の _hidden が決める）。0.2秒で抜き、0.2秒で戻す */ this.heroK = clamp01((this.heroK ?? 0) + (on ? 5 : -5) * dt); if (h) u.set(h.x, h.y, h.z, this.heroK); else u.w = this.heroK; } /* 値は game.js が R.hero に入れる（胸の位置。null で切る） */
     this._try('絵の出し入れ', () => figTick(this.scene, c.position, this.aim)); /* this.aim：狙った相手の体（game.js が入れる） */ if (this.hold) { this._warm(c); if (this.hold < 0 && ++this.hold === 0) this.hold = 1; }
     c.updateMatrixWorld(); this._try('映す物を選ぶ', () => this.view?.(c, dt)); // 映す物を選ぶのは、描く直前の視点で（視点だけを動かして撮っても欠けない）
-    (this.crowd ??= new Crowd(this)).tick(c); this.scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.rt); r.render(this.scene, c); this.scene.matrixWorldAutoUpdate = true; this.crowd.done();
+    (this.crowd ??= new Crowd(this)).tick(c); this.scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.rt); r.matazu = this.hold > 0; /* 遊んでいる間は、式の組み上がりを待って画を止めない。間に合わない物は、組み上がるまで描かずに飛ばす（vendor/three.module.js に足した口） */ r.render(this.scene, c); r.matazu = false; this.scene.matrixWorldAutoUpdate = true; this.crowd.done();
     let aoTex = this.white; { const n = c.near, f = c.far, t = Math.tan(c.fov * Math.PI / 360); this.aoU.P.value.set(-f * n / (f - n), f / (f - n), t * c.aspect, t); }
     if (this.tier > 1) { const u = this.aoU; u.z.value = this.rt.depthTexture; u.px.value.set(1 / this.aoT[0].width, 1 / this.aoT[0].height); u.sv.value.copy(SUN).transformDirection(c.matrixWorldInverse); this.pass(this.mAO, this.aoT[0]); this.mAB.uniforms.a.value = this.aoT[0].texture; this.pass(this.mAB, this.aoT[1]); aoTex = this.aoT[1].texture; }
     let src = this.rt; const D = this.mDown.uniforms, U = this.mUp.uniforms;

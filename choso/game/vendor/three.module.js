@@ -17028,6 +17028,8 @@ class WebGLRenderer {
 
 			const program = setProgram( camera, scene, geometry, material, object );
 
+			if ( program === null ) return; // choso: the program is still compiling, skip this draw
+
 			state.setMaterial( material, frontFaceCW );
 
 			//
@@ -18398,6 +18400,14 @@ class WebGLRenderer {
 					_nodesHandler.onUpdateProgram( material, program, materialProperties );
 
 				}
+
+			}
+
+			// choso: while playing, never wait for a compile. Skip the object until its program is ready (at most 6 s)
+			if ( _this.matazu === true && program.isReady() === false ) {
+
+				program.matiT ??= performance.now();
+				if ( performance.now() - program.matiT < 6000 ) return null;
 
 			}
 
