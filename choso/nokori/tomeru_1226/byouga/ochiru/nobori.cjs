@@ -1,0 +1,5 @@
+// 坂を登る・壁を登る時の画：node nobori.cjs <形> x,z,向き 出力の頭
+const src = require('fs').readFileSync(__dirname + '/jsprof.cjs', 'utf8').split('const cd = await')[0]; eval(src + `
+ const [x, z, a] = PL[0]; await p.waitForTimeout(9000); await p.evaluate(([x, z]) => { const g = __g; g.P.pos.set(x, g.W.ground(x, z, 999) + .1, z); g.W.fit?.(x, z); }, [x, z]); await p.waitForTimeout(13000);
+ await p.evaluate(a => { const g = __g, I = g.IN; g.cam.yaw = a; window.GO = setInterval(() => { g.P.hp = 100; g.P.stm = 100; g.P.safe = 1; I.my = 1; I.run = 0; g.cam.yaw = a; }, 16); window.LG = []; setInterval(() => LG.push([g.P.pos.x.toFixed(1), g.P.pos.y.toFixed(1), g.P.pos.z.toFixed(1), g.P.cl ? '登' : g.P.cn].join(' ')), 1000); }, a);
+ for (let i = 0; i < 3; i++) { await p.waitForTimeout(5000); await p.evaluate('KARA=0; __g.R.half=0'); await p.waitForTimeout(4500); await p.screenshot({ path: __dirname + '/' + process.argv[4] + i + '.png', timeout: 60000 }).catch(e => console.log('撮れず')); await p.evaluate('KARA=1'); } console.log(await p.evaluate(() => LG.join('｜'))); await b.close(); process.exit(0); })();`);

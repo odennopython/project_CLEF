@@ -172,7 +172,8 @@ ${LIT()}
     H.P.setXYZW(i, p.x, P.y0, p.z, r); H.N.setXYZW(i, P.gx, P.gz, a, ty); H.C.setXYZW(i, this.R.time.value, L, Math.random(), k); H.P.needsUpdate = H.N.needsUpdate = H.C.needsUpdate = true; H.o9.visible = true; H.end = Math.max(H.end, this.t + L);
   }
   /** 一歩。s 足もとの材（audio.js の surf）、soak 靴の濡れ 0〜1 */
-  ashiato(p, face, s, soak, sc = 1, beast = 0) {
+  ashiato() { return; } // 付けない（オーナー、2026-12-26「足跡みたいなの不自然だからいらない」）。戻す時は下の ashiato0 を使う
+  ashiato0(p, face, s, soak, sc = 1, beast = 0) {
     if (beast || (this.wet?.(p) ?? -9) > .01) return; const kubo = { sand: 1, salt: .85, mud: .40, snow: .70 }[s]; if (kubo && s === 'mud' && !this.W.t?.code?.(p.x, p.z) && p.y > (this.W.waterLevel?.(p.x, p.z) ?? this.W.tide ?? -9) + 1.0) return; if (kubo) this.shirusu(3, p, .150 * sc, face + rnd(-.07, .07), s === 'snow' ? 60 : 34, kubo); else if (soak > .12 && /stone|wood|gravel|iron/.test(s)) this.shirusu(4, p, .150 * sc, face + rnd(-.07, .07), 5 + soak * 9, Math.min(1, soak * 1.3));
   }
   /** 足が着いた瞬間を拾う（毎コマ）。音の仕組みとは別：音を切っていても、まだ鳴らせなくても付く。A は足もとの材を見る式（surf）だけを借りる */
