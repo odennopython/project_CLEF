@@ -75,7 +75,7 @@ export function install(E) {
   function kotae(ctx, w, dB) { for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + .3; const q = dB + rnd(-2, 2); oto(ctx, 'nushi/kaishu', v(w.c.x + Math.sin(a) * w.R, w.c.y + 1.5, w.c.z + Math.cos(a) * w.R), { dB: q + 6, r: rnd(.93, 1.07), ref: 8, max: 60, delay: rnd(0, .9), occ: 0 }, 'breath/out_soft', { dB: q, r: rnd(.62, 1.05) }); } }
 
   // ---- 葬る手（ctx.uses）：待つ司教の前で、剣を止めて立つと、跪ける ----
-  const use = { x: 0, z: 0, r: REACH, s: '跪く', id8: ID, ok() { const c = D?.ctx, f = D?.f; if (!f || f.dead || f.cn !== 'o_machi' || f.o8.cut) return false; /* 前半の前触れでも出る：立ち止まって息をついた者が、偶然気づける */ const P = c.P; return !P.c && !P.cl && (P.still8 ?? 0) > .3 && (!f.o8.w || f.o8.w.r > .7); }, f() { const { ctx, f } = D, P = ctx.P; P.play('o_hiza'); P.face = ctx.angTo(P, f); snd(ctx, 'foley/cloth', P.pos, { dB: -6 }); f.o8.kn = ctx.T; } };
+  const use = { x: 0, z: 0, r: REACH, s: '祈る', id8: ID, ok() { const c = D?.ctx, f = D?.f; if (!f || f.dead || f.cn !== 'o_machi' || f.o8.cut) return false; /* 前半の前触れでも出る：立ち止まって息をついた者が、偶然気づける */ const P = c.P; return !P.c && !P.cl && (P.still8 ?? 0) > .3 && (!f.o8.w || f.o8.w.r > .7); }, f() { const { ctx, f } = D, P = ctx.P; P.play('o_hiza'); P.face = ctx.angTo(P, f); snd(ctx, 'foley/cloth', P.pos, { dB: -6 }); f.o8.kn = ctx.T; } };
 
   // ---- 塩の殻：体に殻の部品が無いので、顔と肩から割れて散る欠片だけを出す ----
   function crack(f, ctx) { warete(f, ctx); const h = f.body.wp('head', v()); kuzu(f, ctx, { shatter, MT: E.MT }, .6); snd(ctx, 'world/salt_spike', h, { dB: 0, r: .8 }); snd(ctx, 'breath/gasp', h, { dB: 3, r: .7 }); }
@@ -141,7 +141,7 @@ export function install(E) {
 
   FOES[ID] = { state: 'candidate', mesh8: 'boss', // ready・load は foes.js が mesh8 から付ける
     make(ctx, d) {
-      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '沈鐘の司教'; f.end = '錨の司教、潮へ還る'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
+      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '錨の司教オルドレク'; f.end = '錨の司教、潮へ還る'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
       f.onHit = h => { const o = f.o8; let r = h; if (f.cn === 'o_machi') { r = { ...h, dm: h.dm * 1.3 }; f.lur8 = ctx.T; if (f.bare && !o.cut) o.cut = ctx.T; } else if (f.cn === 'o_kiku' && f.bare) { o.heard = 0; f.lur8 = ctx.T; if (f.t < 2.4) { f.comb = ['b_slam']; f.play('o_inai'); } } return keep(f, r); };
       const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; sodate(f, ctx); return f;
     }, ai };

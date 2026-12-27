@@ -161,7 +161,7 @@ def('cormorant', {
     const gy0 = gy(f.pos.x, f.pos.z, f.pos.y + 1), c = f.c;
     if (f.fly) { let want = 3.1; if (c?.dive) { const [a, b] = c.dive; if (f.t < a) want = 3.4; else { const u = cl((f.t - a) / (b - a), 0, 1); want = 3.4 * (1 - u * u); if (!f.fl.aim) { f.fl.aim = 1; f.jv = cl((near(f, P) - .5) / (b - a), 0, 17); } if (f.t < b) { f.pos.x += Math.sin(f.face) * f.jv * dt; f.pos.z += Math.cos(f.face) * f.jv * dt; } else if (!f.fl.ld) { f.fl.ld = 1; f.land(); f.nf = T + 4; ctx.dust(f.pos, 14, 1.2); ctx.A.slam?.(.15); } } } else if (c?.skim) { want = f.t < 1.0 ? lerpN(3, .55, f.t) : lerpN(.55, 3, f.t - 1.1); { const v0 = f.fl.sk ??= cl(near(f, P) / 1.05, 3, 11); f.pos.x += Math.sin(f.face) * v0 * dt; f.pos.z += Math.cos(f.face) * v0 * dt; } }
       const ty = gy0 + want; f.pos.y += (ty - f.pos.y) * dmp(c?.dive && f.t > c.dive[0] ? 26 : 4.5, dt); if (f.pos.y < gy0) f.pos.y = gy0; if (!c && T - f.ft > 6.5) f.cd = 0; o.move = (f, dt) => { const a = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z) + f.or * .9, R0 = 5.2, tx = P.pos.x + Math.sin(a) * R0, tz = P.pos.z + Math.cos(a) * R0; f.turn(Math.atan2(tx - f.pos.x, tz - f.pos.z), 2.6, dt); return [Math.sin(f.face) * 5.4, Math.cos(f.face) * 5.4]; }; f.tmpP = 1; } else f.air = 0;
-    f.mood = t => { if (f.fly) { t[WI.fold] = 0; t[WI.flap] = .9; t[WI.nz] = .1; t[WI.ny] = -.05; } }; if (f.fly && P.dead && !f.c) { f.land(); f.pos.y = gy0; } const hp0 = f.loot; brain(f, dt, ctx, o); if (c?.steal && f.hitSet.has(P) && !f.loot) { const n = Math.min(120, ctx.G?.echo ?? 0); if (n) ctx.G.echo -= n; f.loot = n || 1; f.echo += n; ctx.tip?.('鵜が残響を咥えて逃げた'); }
+    f.mood = t => { if (f.fly) { t[WI.fold] = 0; t[WI.flap] = .9; t[WI.nz] = .1; t[WI.ny] = -.05; } }; if (f.fly && P.dead && !f.c) { f.land(); f.pos.y = gy0; } const hp0 = f.loot; brain(f, dt, ctx, o); if (c?.steal && f.hitSet.has(P) && !f.loot) { const n = Math.min(120, ctx.G?.echo ?? 0); if (n) ctx.G.echo -= n; f.loot = n || 1; f.echo += n; ctx.tip?.('鳥に魂を盗まれた'); }
   }
 });
 const lerpN = (a, b, t) => a + (b - a) * cl(t, 0, 1), WI = Object.fromEntries(['hx', 'hy', 'hz', 'pit', 'yaw', 'rol', 'nx', 'ny', 'nz', 'hp', 'hh', 'hr', 'jaw', 'fold', 'up', 'sw', 'tw', 'upR', 'swR', 'foldR', 'flap', 'tail', 'fan', 'tuck'].map((k, i) => [k, i]));
@@ -229,11 +229,11 @@ def('rimeweaver', {
     f.cast = (k, tell) => { const P = ctx.P, a = ctx.angTo(f, P), n = Math.max(1.5, ctx.near(f, P)); for (let i = 0; i < 3; i++) { const r = n * (i === 0 ? 1 : .62), q = i === 0 ? 0 : i === 1 ? .30 : -.30; addProjectile({ k: 'zone', p: v(f.pos.x + Math.sin(a + q) * r, f.pos.y + .5, f.pos.z + Math.cos(a + q) * r), r: 1.15, tell: tell + i * .12, dm: 10 * f.dmg, ps: 14 }); } }; return f;
   }, ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: 1.2, hi: 2.4, bk: 1, walk: 2.0, run: 5.2, dash: 2, side: 1.8, cd: [.6, 1.4], roam: 7, chores: ['mend'] })
 });
-// ==== 主：鐘負い蟹 ジュウニモン ====
+// ==== 主：鐘を背負う大蟹 ====
 // 澄んだ面（左・後ろ）は弾き、濁った面（右）に罅。蟹は右を隠して回る。横へ走らせると右が来る。割れたら空の鐘へ入り直す：先に塞げば3.2秒の隙
 def('boss_ashi_kaneo', {
   asset: 'c_bellcrab', more: ['c_emptybell'], make(ctx, d) {
-    const f = spawn(ctx, d, { kind: 'boss_ashi_kaneo', boss: 1, name: '鐘負い蟹 ジュウニモン', end: '鐘は岸に伏せ、里の名だけが残った', sc: 2.05, r: .62, h: 1.25, hp: 1700, pz: 150, echo: 3000, tough: 1, tr: 1.5, step: .8, quake: .10, br: .8, swims: 1, body: (s, sc, t) => new BellBody('c_bellcrab', s, sc, { grain: 3.2, gamt: .0022, spring: 260, steps: { reach: .22, time: .30, lift: .13 } }) }); f.bell = f.bmax = 520; f.parts = [{ p: v(), r: .50 * f.sc }, { p: v(), r: .34 * f.sc, solid: 0 }, { p: v(), r: .34 * f.sc, solid: 0 }, { p: v(), r: .46 * f.sc, bell: 1 }]; f.comb = []; f.pits = [];
+    const f = spawn(ctx, d, { kind: 'boss_ashi_kaneo', boss: 1, name: '鐘を背負う大蟹', end: '鐘は岸に伏せ、里の名だけが残った', sc: 2.05, r: .62, h: 1.25, hp: 1700, pz: 150, echo: 3000, tough: 1, tr: 1.5, step: .8, quake: .10, br: .8, swims: 1, body: (s, sc, t) => new BellBody('c_bellcrab', s, sc, { grain: 3.2, gamt: .0022, spring: 260, steps: { reach: .22, time: .30, lift: .13 } }) }); f.bell = f.bmax = 520; f.parts = [{ p: v(), r: .50 * f.sc }, { p: v(), r: .34 * f.sc, solid: 0 }, { p: v(), r: .34 * f.sc, solid: 0 }, { p: v(), r: .46 * f.sc, bell: 1 }]; f.comb = []; f.pits = [];
     f.hold = () => { const b = f.body; b.toWorld(b.w.body.p, f.parts[0].p); for (const [i, n] of [[1, 'CL'], [2, 'CR']]) b.toWorld(b.w[n + 'c'].p, f.parts[i].p); b.toWorld(b.at('bell', tv.copy(b.T.bell), tv), f.parts[3].p); f.parts[3].off = b.nobell; };
     f.alias = n => n === 'rush' ? (Math.sin(ctx.angTo(f, ctx.P) - f.face) > 0 ? 'rushL' : 'rushR') : n;
     // 音が答えを教える：澄んだ高い余韻＝硬い、濁って短い音＝罅
@@ -264,12 +264,12 @@ def('drifter', {
   }
 });
 
-// ==== 主：臼背負い ゴトウ ====
+// ==== 主：石臼の巨人 ====
 // 背の上臼は三回りごとに噛んで一拍（0.95秒）止まる。回りと逆に回り込んでいた時だけ、その一拍に背へ刃が入り、臼が噛む（3.0秒）。潮で回る向きが変わる
 class MillBody extends LimbBody { constructor(...a) { super(...a); this.ax = v(...this.info.axis); this.mill = 0; } extra() { this.rel('mill', QT.setFromAxisAngle(this.ax, this.mill)); this.b.mill.scale.setScalar(this.off ? .0001 : 1); } }
 def('boss_ashi_usu', {
   asset: 'c_millback', more: ['c_millstone'], make(ctx, d) {
-    const f = spawn(ctx, d, { kind: 'boss_ashi_usu', boss: 1, name: '臼背負い ゴトウ', end: '臼が止まり、村が静かになった', sc: 2.75, r: .40, h: 1.62, hp: 1650, pz: 150, echo: 2900, tough: 1, tr: 1.7, step: 1.3, quake: .18, br: .8, body: (s, sc) => new MillBody('c_millback', s, sc, { grain: 3, gamt: .0014, sss: .3, spring: 220, sway: .5, dip: .02, phase: [0, 1], steps: { reach: .28, time: .42, lift: .12 }, dangle: { g: 10, d: .95 } }) }); f.trail = new ctx.Trail(ctx.R.scene, [.62, .58, .5]); f.dir = 1; f.turns = 0; f.rate = 1.9; f.pause = 0; f.parts = [{ p: v(), r: .30 * f.sc }, { p: v(), r: .40 * f.sc, back: 1, solid: 0 }]; f.orb = 0;
+    const f = spawn(ctx, d, { kind: 'boss_ashi_usu', boss: 1, name: '石臼の巨人', end: '臼が止まり、村が静かになった', sc: 2.75, r: .40, h: 1.62, hp: 1650, pz: 150, echo: 2900, tough: 1, tr: 1.7, step: 1.3, quake: .18, br: .8, body: (s, sc) => new MillBody('c_millback', s, sc, { grain: 3, gamt: .0014, sss: .3, spring: 220, sway: .5, dip: .02, phase: [0, 1], steps: { reach: .28, time: .42, lift: .12 }, dangle: { g: 10, d: .95 } }) }); f.trail = new ctx.Trail(ctx.R.scene, [.62, .58, .5]); f.dir = 1; f.turns = 0; f.rate = 1.9; f.pause = 0; f.parts = [{ p: v(), r: .30 * f.sc }, { p: v(), r: .40 * f.sc, back: 1, solid: 0 }]; f.orb = 0;
     f.hold = () => { f.body.wp('body', f.parts[0].p); f.body.toWorld(f.body.at('chest', tv.copy(f.body.J.mill), tv), f.parts[1].p); };
     f.onHit = h => { if (f.dead) return h; const back = f.hitPart?.back; if (!back) return h; if (f.body.off) return { ...h, dm: h.dm * 1.2 }; const counter = f.orb * f.dir < -.25; if (f.pause > 0 && counter && !f.open) { ctx.A.clang?.(1.3); ctx.spark(h.at ?? f.pos, 30); f.pause = 0; f.comb = []; f.open = 1; f.play('jam'); f.jams = (f.jams ?? 0) + 1; return { ...h, dm: h.dm * 1.6, ps: 0, broke: 1 }; } ctx.spark(h.at ?? f.pos, 14); ctx.A.clang?.(.5); return { ...h, dm: h.dm * (f.pause > 0 ? .6 : .2), ps: h.ps * .3, blocked: 1 }; };
     f.cast = (k, tell) => { for (const [r, a] of [[2.6, -.7], [2.6, 0], [2.6, .7], [4.4, -.45], [4.4, .45]]) { const p = v(f.pos.x + Math.sin(f.face + a) * r, f.pos.y + .5, f.pos.z + Math.cos(f.face + a) * r); addProjectile({ k: 'zone', kind: 'rock', p, r: 1.25, tell, dm: 14 * f.dmg, ps: 18 }); } };

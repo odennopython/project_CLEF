@@ -30,14 +30,14 @@ const atama = (m, t, r) => { const h = el('div', 'mt', m); el('h2', '', h, t); i
 const kotoba = (b, t, s) => { el('b', '', b, t); if (s) el('span', '', b, s); return b; };
 /** 鐘のもと。o：{ name, echo, cost, rows:[{ t, lv, na, a, b, off, f }], yuku:[{ t, f }], tatsu } */
 export function kane(m, o) {
-  kasane(m, 'kane'); const p = document.createElement('p'); if (o.rows.length) { p.append('次の段'); el('b', '', p, o.cost.toLocaleString()); p.append('　残響'); el('b', '', p, o.echo.toLocaleString()); } atama(m, o.name, p); const L = el('div', 'ml', m);
-  for (const r of o.rows) { const b = el('button', 'r', L); el('b', '', b, r.t); el('i', '', b, r.lv || ''); const s = el('span', '', b, r.na + '　' + r.a + ' → '); el('em', '', s, r.b); b.disabled = !!r.off; b.onclick = r.f; }
-  const y = el('div', 'yuku', m); for (const q of o.yuku) { const b = kotoba(el('button', '', y), q.t, q.s); b.onclick = q.f; } const t = kotoba(el('button', 'tatsu', m), '立ち上がる'); t.onclick = o.tatsu; tsuzuki(L);
+  kasane(m, 'kane'); const p = document.createElement('p'); if (o.rows.length) { p.append('必要な魂'); el('b', '', p, o.cost.toLocaleString()); p.append('　所持'); el('b', '', p, o.echo.toLocaleString()); } atama(m, o.name, p); const L = el('div', 'ml', m);
+  for (const r of o.rows) { const b = el('button', 'r', L); el('b', '', b, r.t); el('i', '', b, r.lv || ''); const s = el('span', '', b, (r.na ? r.na + '　' : '') + r.a + ' → '); el('em', '', s, r.b); b.disabled = !!r.off; b.onclick = r.f; }
+  const y = el('div', 'yuku', m); for (const q of o.yuku) { const b = kotoba(el('button', '', y), q.t, q.s); b.onclick = q.f; } const t = kotoba(el('button', 'tatsu', m), '戻る'); t.onclick = o.tatsu; tsuzuki(L);
 }
 let tab = 0;
 /** 整える。o：{ gumi:[{ t, miru, rows:[{ t, v, now, set } | { t, text } | { t, text, f }] }], back }。選べる値を全部見せ、触れた値になる */
 export function totonoe(m, o) {
-  const top = m.querySelector('.ml')?.scrollTop ?? 0, same = kasane(m, 'totonoe'); m.classList.add('hiroi'); if (!same) tab = 0; const g = o.gumi[tab] ?? o.gumi[0], T = document.createElement('div'); T.className = 'ta'; o.gumi.forEach((q, i) => { const b = el('button', q === g ? 'now' : '', T, q.t); b.onclick = () => { tab = i; totonoe(m, o); m.querySelector('.ml').scrollTop = 0; }; }); atama(m, '整える', T);
+  const top = m.querySelector('.ml')?.scrollTop ?? 0, same = kasane(m, 'totonoe'); m.classList.add('hiroi'); if (!same) tab = 0; const g = o.gumi[tab] ?? o.gumi[0], T = document.createElement('div'); T.className = 'ta'; o.gumi.forEach((q, i) => { const b = el('button', q === g ? 'now' : '', T, q.t); b.onclick = () => { tab = i; totonoe(m, o); m.querySelector('.ml').scrollTop = 0; }; }); atama(m, '設定', T);
   document.body.classList.toggle('miru', !!g.miru); m.classList.toggle('mi', !!g.miru); /* 釦の見本を出す間は、戻るを左の下へ */ const L = el('div', 'ml', m); for (const r of g.rows()) { const q = el('div', 'rs', L); el('b', '', q, r.t); if (r.v) { const V = el('div', 'vs', q); for (const [k, t] of r.v) { const b = el('button', 'v' + (k === r.now ? ' now' : ''), V, t); b.setAttribute('aria-pressed', k === r.now); b.onclick = () => { r.set(k); totonoe(m, o); }; } } else if (r.f) { const b = el('button', 'v', q, r.text); b.onclick = r.f; } else el('small', '', q, r.text); }
   const t = kotoba(el('button', 'tatsu', m), '戻る'); t.onclick = () => { document.body.classList.remove('miru'); m.dataset.k = ''; o.back(); }; tsuzuki(L); if (same) L.scrollTop = top;
 }
@@ -45,6 +45,6 @@ export function totonoe(m, o) {
 export function erabu(m, o, sel) {
   const top = m.querySelector('.es')?.scrollTop ?? 0, same = kasane(m, 'erabu'); m.classList.add('hiroi'); sel ??= o.now ?? o.items.find(i => !i.off)?.id; const p = document.createElement('p'); p.textContent = o.note ?? ''; atama(m, o.name, p); const w = el('div', 'ew', m), E = el('div', 'es', w), D = el('div', 'ed', w);
   for (const i of o.items) { const b = el('button', 'e' + (i.id === sel ? ' now' : ''), E); el('b', '', b, i.t); if (i.id === o.now) el('small', '', b, 'いま'); else if (i.off) el('small', '', b, i.off); b.onclick = () => erabu(m, o, i.id); }
-  const i = o.items.find(i => i.id === sel); if (i) { el('h3', '', D, i.t); for (const [c, k, s] of [['', '効き', i.kiki], ['kk', '欠点', i.kake]]) if (s) { const q = el('p', c, D); el('u', '', q, k); q.append(s); } if (i.sub) el('p', 'n', D, i.sub); const b = kotoba(el('button', 'ok', D), i.id === o.now ? 'いまの' + (o.mono ?? '物') : i.off ? i.off : o.ok ?? 'これにする'); b.disabled = i.id === o.now || !!i.off; b.onclick = () => o.kime(i.id); }
+  const i = o.items.find(i => i.id === sel); if (i) { el('h3', '', D, i.t); for (const [c, k, s] of [['', '効果', i.kiki], ['kk', '欠点', i.kake]]) if (s) { const q = el('p', c, D); el('u', '', q, k); q.append(s); } if (i.sub) el('p', 'n', D, i.sub); const b = kotoba(el('button', 'ok', D), i.id === o.now ? 'いまの' + (o.mono ?? '物') : i.off ? i.off : o.ok ?? 'これにする'); b.disabled = i.id === o.now || !!i.off; b.onclick = () => o.kime(i.id); }
   const t = kotoba(el('button', 'tatsu', m), '戻る'); t.onclick = () => { m.dataset.k = ''; o.back(); }; tsuzuki(E); if (same) E.scrollTop = top;
 }

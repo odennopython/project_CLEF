@@ -83,7 +83,7 @@ export function install(E) {
 
   // ==== ヤソ ====
   hito(E, 'boss_ashi_yaso', { see: '床を突くもの', who: '渡し守', ware: 'ya_ware', lay: 'ya_lay', end: '渡し賃は、返った', putS: 'impact/wood_hammer', putR: .5,
-    use: { s: '渡し賃を返す', r: 2.4, clip: 'n_kaesu', t: .5, ok: f => f.cn === 'ya_mimi' && f.t > .35 && f.t < 3.2 && !f.h8.cut, f: (f, ctx) => { if (f.cn === 'ya_mimi' && !f.h8.go) { f.comb = []; f.play('ya_sweep'); return; } /* 数の違う時に渡すと、払いのけられる */ if (f.cn === 'ya_mimi') { f.h8.oi = 1; oto(ctx, 'nushi/zeni', f.pos, { dB: 3 }, 'world/pickup', { dB: 0, r: .8 }); lay(f, ctx, '渡し賃は、返った'); } } },
+    use: { s: '銭を渡す', r: 2.4, clip: 'n_kaesu', t: .5, ok: f => f.cn === 'ya_mimi' && f.t > .35 && f.t < 3.2 && !f.h8.cut, f: (f, ctx) => { if (f.cn === 'ya_mimi' && !f.h8.go) { f.comb = []; f.play('ya_sweep'); return; } /* 数の違う時に渡すと、払いのけられる */ if (f.cn === 'ya_mimi') { f.h8.oi = 1; oto(ctx, 'nushi/zeni', f.pos, { dB: 3 }, 'world/pickup', { dB: 0, r: .8 }); lay(f, ctx, '渡し賃は、返った'); } } },
     hit(f, r, ctx) { if (f.cn === 'ya_mimi') { f.lur8 = ctx.T; if (!f.h8.cut) f.h8.cut = ctx.T; return { ...r, dm: r.dm * 1.3 }; } },
     think(f, dt, ctx) { const h = f.h8, { P, T } = ctx, c = f.c; h.t0 = Math.max(h.t0, h.s0 ??= T);
       if (!c && !P.dead && ctx.near(f, P) < 14 && (f.bare ? T - h.t0 > 8.5 : f.phase === 1 && !h.sign && T - h.t0 > 9)) { h.t0 = T; const n = h.k = 1 + (Math.random() * 3 | 0); h.sd = Math.random() < .5 ? -1 : 1; h.eq = f.bare ? (h.miss ?? 0) >= 2 || (h.miss ?? 0) === 1 && Math.random() < .5 : 1; /* 人が出て最初の一度は、必ず食い違う（数の違いを先に見せる） */ let r = n; if (!h.eq) do r = 1 + (Math.random() * 3 | 0); while (r === n); h.re = f.bare ? r : 1; h.miss = h.eq ? 0 : (h.miss ?? 0) + 1; f.comb = []; f.play('ya_yobu' + n, .2); return; }
@@ -114,7 +114,7 @@ export function install(E) {
 
   // ==== オルス ====
   hito(E, 'boss_ashi_orusu', { see: '鳴る方を叩くもの', who: '聴き女', ware: 'or_ware', lay: 'or_lay', end: '名を聴いて、水が静まる', bare(f, ctx) { f.h8.t0 = ctx.T; },
-    use: { s: '名を告げる', r: 3.0, clip: 'n_tsugeru', t: .9, ok: f => f.cn === 'or_yuka' && f.t > .6 && f.t < 4.6, f: (f, ctx) => { if (f.cn === 'or_yuka') { snd(ctx, 'breath/out_soft', ctx.P.pos, { dB: 2 }); lay(f, ctx, '名を聴いて、水が静まる'); } } },
+    use: { s: '名前を呼ぶ', r: 3.0, clip: 'n_tsugeru', t: .9, ok: f => f.cn === 'or_yuka' && f.t > .6 && f.t < 4.6, f: (f, ctx) => { if (f.cn === 'or_yuka') { snd(ctx, 'breath/out_soft', ctx.P.pos, { dB: 2 }); lay(f, ctx, '名を聴いて、水が静まる'); } } },
     think(f, dt, ctx) { const h = f.h8, { P, T, near } = ctx, d = near(f, P) - f.r, q = T - (f.snd?.t ?? T); if (f.phase === 1 && !h.sign && f.cn === 'or_call' && f.t > 2.5) { h.sign = 1; f.comb = []; f.play('or_yuka1', .4); return; }
       if (f.cn === 'or_yuka' && q < .1 && !h.act) { f.comb = []; f.c = null; f.cn = ''; f.cd = 0; return; } // 鳴れば、そこを叩く
       if (f.bare && !f.c && !P.dead && T - h.t0 > 9 && q > 2.2 && d < 3.0) { f.play('or_yuka', .4); f.qt = T; } } });
