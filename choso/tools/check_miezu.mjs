@@ -1,7 +1,7 @@
 // 画面の外から殴られないか（監査 A34）と、瓶を飲む所へ踏み込むか（A40）を、本編（game.js）を画面なしで動かして数える
 //  tools/light.sh node tools/check_miezu.mjs [組…]     組：hito（人の三人）kemono（生き物三体）yumi（射手入り）nushi（主と二人）など。省けば全部
 import { boot } from './honpen_rig.mjs'; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; Math.random = rnd;
-const GUMI = { hito: ['axe', 'spear', 'elite'], hito2: ['knight', 'axe', 'resident'], yumi: ['archer', 'axe', 'spear'], kemono: ['saltcrab', 'handcrawler', 'hammerer'], kemono2: ['hunter', 'rakeman', 'hound'], nushi: ['boss_ashi_yaso'], nushi2: ['boss_oto_mizukagami'], nushi3: ['boss_oldrek'], nushi4: ['boss_shio_lancer'] };
+const GUMI = { hito: ['axe', 'spear', 'elite'], hito2: ['knight', 'axe', 'resident'], yumi: ['archer', 'axe', 'spear'], kemono: ['saltcrab', 'handcrawler', 'hammerer'], kemono2: ['hunter', 'rakeman', 'hound'], nushi: ['boss_ashi_yaso'], nushi2: ['boss_oto_mizukagami'], nushi3: ['boss_oldrek'], nushi4: ['boss_shio_lancer'], nushi5: ['boss_shio_ferryman'] };
 const SEC = +(process.env.SEC ?? 150), want = process.argv.slice(2), names = want.length ? want : Object.keys(GUMI), sites = names.map((n, i) => ({ id: n, x: i * 400, z: 0, y: 0, r: 20, level: 1, kind: 'fill', foes: GUMI[n].map((k, j) => ({ k, x: Math.sin(j * 2.1) * 6, z: Math.cos(j * 2.1) * 6, a: j * 2.1 + 3.14 })), arena: { x: 0, z: 0, w: 24, l: 24 } }));
 const g = await boot({ sites, bells: [{ id: 'b', x: -900, y: 0, z: -900, a: 0, name: '鐘' }] }), P = g.P, IN = g.IN, dt = 1 / 30, wait = () => new Promise(r => setTimeout(r, 3)), V = new g.THREE.Vector3(), bad = [];
 // 本編の式とは別に、行列で確かめる

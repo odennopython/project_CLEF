@@ -70,3 +70,7 @@ for k,x,z,a,ro,wh in [
     if wh: f['when']=wh
     s5['foes'].append(f)
 wr('assets/world/index.json',w5)
+w6=rd('assets/world/index.json')
+for s6 in w6['sites']:
+    if s6['id']=='shio_b_ferryman': s6['name']='渡し場'
+wr('assets/world/index.json',w6)

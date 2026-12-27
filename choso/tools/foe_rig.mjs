@@ -1,6 +1,6 @@
 // 画面なしで敵を動かすための土台。check_motion.mjs と check_fight.mjs が使う
 import { registerHooks } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import path from 'node:path'; import fs from 'node:fs';
-const G = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game'), url = p => pathToFileURL(G + p).href;
+const G = process.env.HONPEN || path.join(path.dirname(fileURLToPath(import.meta.url)), '../game'), url = p => pathToFileURL(G + p).href;
 registerHooks({ resolve: (s, c, n) => s === 'three' ? { url: url('/vendor/three.module.js'), shortCircuit: true, format: 'module' } : n(s, c), load: (u, c, n) => { if (!(u.endsWith('.js') && u.startsWith('file:'))) return n(u, c); const r = n(u, { ...c, format: 'module' }); if (u.endsWith('/js/engine.js')) { const k = /export async function loadTex\([^)]*\) \{/, q = String(r.source); if (!k.test(q)) throw Error('engine.js の loadTex の形が変わった'); return { ...r, source: q.replace(k, m => m + ' return new THREE.Texture(); ') }; } return r; } }); // 画像は読まない（画面が無い）。形と動きだけを確かめる
 const alt = process.env.CHOSO_DRAFT; globalThis.fetch = async u => { let f = path.join(G, u); if (alt && !fs.existsSync(f)) f = path.join(alt, path.basename(u)); const b = fs.readFileSync(f); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 const E = await import(url('/js/engine.js')), { THREE } = E, C = await import(url('/js/char.js')); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
