@@ -30,7 +30,7 @@ const atama = (m, t, r) => { const h = el('div', 'mt', m); el('h2', '', h, t); i
 const kotoba = (b, t, s) => { el('b', '', b, t); if (s) el('span', '', b, s); return b; };
 /** 鐘のもと。o：{ name, echo, cost, rows:[{ t, lv, na, a, b, off, f }], yuku:[{ t, f }], tatsu } */
 export function kane(m, o) {
-  kasane(m, 'kane'); const p = document.createElement('p'); if (o.rows.length) { p.append('必要な魂'); el('b', '', p, o.cost.toLocaleString()); p.append('　所持'); el('b', '', p, o.echo.toLocaleString()); } atama(m, o.name, p); const L = el('div', 'ml', m);
+  kasane(m, 'kane'); const p = document.createElement('p'); if (o.rows.length) { p.append('必要な名残'); el('b', '', p, o.cost.toLocaleString()); p.append('　所持'); el('b', '', p, o.echo.toLocaleString()); } atama(m, o.name, p); const L = el('div', 'ml', m);
   for (const r of o.rows) { const b = el('button', 'r', L); el('b', '', b, r.t); el('i', '', b, r.lv || ''); const s = el('span', '', b, (r.na ? r.na + '　' : '') + r.a + ' → '); el('em', '', s, r.b); b.disabled = !!r.off; b.onclick = r.f; }
   const y = el('div', 'yuku', m); for (const q of o.yuku) { const b = kotoba(el('button', '', y), q.t, q.s); b.onclick = q.f; } const t = kotoba(el('button', 'tatsu', m), '戻る'); t.onclick = o.tatsu; tsuzuki(L);
 }

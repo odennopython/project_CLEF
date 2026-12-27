@@ -21,7 +21,7 @@ export const WATASHI = {
 export const aru = id => Object.hasOwn(WATASHI, id), sunda = (S, id) => !!S.watashi?.[id];
 /** 鐘の板に札を出すか */
 export const mada = (S, id) => aru(id) && !sunda(S, id);
-export const ban = (S, id) => { const w = WATASHI[id], t = w.ne.toLocaleString(); return { name: '修繕', note: `魂 ${(S.echo ?? 0).toLocaleString()}`, mono: '修繕', ok: `修繕する`, items: [{ id, t: w.na, kiki: w.kiki, kake: `魂 ${t}`, sub: '', off: S.echo >= w.ne ? undefined : '魂が足りない' }] }; };
+export const ban = (S, id) => { const w = WATASHI[id], t = w.ne.toLocaleString(); return { name: '修繕', note: `名残 ${(S.echo ?? 0).toLocaleString()}`, mono: '修繕', ok: `修繕する`, items: [{ id, t: w.na, kiki: w.kiki, kake: `名残 ${t}`, sub: '', off: S.echo >= w.ne ? undefined : '名残が足りない' }] }; };
 /** 沈める。足りなければ・もう沈めてあれば false */
 export function shizumeru(S, id, T = Date.now()) { if (!mada(S, id) || !(S.echo >= WATASHI[id].ne)) return false; S.echo -= WATASHI[id].ne; (S.watashi ??= {})[id] = T; return true; }
 const WAIT = 3200, NAMI = 6e5; // 沈めてから変わり始めるまで（ato.js の got と同じ）／流れ着く間（ミリ秒）

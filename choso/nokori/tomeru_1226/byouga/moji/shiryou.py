@@ -26,7 +26,7 @@ for s in w['sites']:
     I=[]
     for i in s.get('items',[]):
         if i['kind']=='lore' and not i.get('gear'): C['物語の紙']+=1; continue
-        C['品']+=1; i['name']={'key':KEY.get(i.get('name'),'鍵'),'flask':'回復薬','echo':'魂'}.get(i['kind']); i.pop('text',None); i.pop('na',None)
+        C['品']+=1; i['name']={'key':KEY.get(i.get('name'),'鍵'),'flask':'回復薬','echo':'名残'}.get(i['kind']); i.pop('text',None); i.pop('na',None)
         if i['name'] is None: i.pop('name')
         I.append(i)
     if 'items' in s: s['items']=I
@@ -49,7 +49,11 @@ def r(a,b,n=None):
     global h
     if a not in h: print('頁に無い',a[:50]); return
     h=h.replace(a,b)
-r('<title>潮葬 CHOSO','<title>海鳴り'); r('>始める<','>はじめる<'); r('>整える<','>設定<'); r('触れて戻る','タップで再開'); r('題名へ戻る','タイトルへ戻る'); r('まだ、潮の中','読み込み中'); r('潮を待つ','読み込み中'); r('aria-label="潮葬"','aria-label="海鳴り"')
-h=re.sub(r'(<meta name="claude:search" content=")[^"]*','\\1海が引いて現れた島を舞台にした、三人称視点のソウルライク・アクション。',h)
-d,x=ji.line('yuji-syuku','400','海鳴り',size=720,gap=-20); k=re.search(r'<path id="dj" d="[^"]*"/>',h).group(0); h=h.replace(k,f'<path id="dj" transform="translate({(2120-x)/2:.0f},120)" d="{d}"/>')
-q=O+'/index.html'; open(q,'w',encoding='utf8').write(h); m=rd('manifest.webmanifest'); m['name']=m['short_name']='海鳴り'; wr('manifest.webmanifest',m); print('残り',set(re.findall('[^>"]*(?:潮|残響|題名|葬)[^<"]{0,20}',re.sub('/\\*.*?\\*/','',h,flags=re.S))))
+r('<title>潮葬 CHOSO','<title>殯 MOGARI'); r('>始める<','>はじめる<'); r('>整える<','>設定<'); r('触れて戻る','タップで再開'); r('題名へ戻る','タイトルへ戻る'); r('まだ、潮の中','読み込み中'); r('潮を待つ','読み込み中'); r('aria-label="潮葬"','aria-label="殯 MOGARI"')
+h=re.sub(r'(<meta name="claude:search" content=")[^"]*','\\1海が退き、沈んだ国が現れた。死にきれぬ者の名を知り、葬れ。三人称視点のアクション。',h)
+import daiji,re as _r
+k9=_r.search(r'<path id="dj" d="[^"]*"/>',h).group(0); h=h.replace(k9,'<g id="dj">'+_r.sub(r' fill="[^"]*"| opacity="[^"]*"','',daiji.an(0))+'</g>')
+# clipPath は g を読めないので、一つずつの path を入れる
+KP=_r.sub(r' fill="[^"]*"| opacity="[^"]*"','',daiji.an(0)); i9=KP.index('<path',5); KP=KP[:i9]+KP[i9:].replace('<path','<path clip-rule="evenodd"'); h=h.replace('<clipPath id="dk"><use href="#dj"/></clipPath>','<clipPath id="dk">'+KP+'</clipPath>')
+h=h.replace('</style><script type="importmap">','#dai{top:5%!important;width:min(calc(var(--vw)*56),calc(var(--vh)*118),640px)!important}#big b.hitoji{width:min(calc(var(--vh)*42),190px)}#big b.hitoji svg{display:block;width:100%;fill:#efe8d8;filter:drop-shadow(0 2px 14px #000a)}#jobun{position:fixed;left:0;right:0;top:calc(var(--vh)*44);z-index:6;text-align:center;pointer-events:none;font-size:clamp(19px,calc(var(--vw)*2.7),26px);letter-spacing:.2em;color:#efe8d8;text-shadow:0 0 12px #000,0 1px 3px #000;opacity:1;transition:opacity .6s}</style><script type="importmap">',1)
+q=O+'/index.html'; open(q,'w',encoding='utf8').write(h); m=rd('manifest.webmanifest'); m['name']='殯 MOGARI'; m['short_name']='殯'; wr('manifest.webmanifest',m); print('残り',set(re.findall('[^>"]*(?:潮|残響|題名|葬)[^<"]{0,20}',re.sub('/\\*.*?\\*/','',h,flags=re.S))))

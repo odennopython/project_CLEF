@@ -391,7 +391,7 @@ export const FOES = {
   },
   boss_salt: {
     make(ctx, d) {
-      const f = spawn(ctx, d, { kind: 'boss_salt', sc: 2.2, r: .42, h: 2.2, hp: 2100, pz: 150, echo: 4200, boss: 1, br: .9, tough: 1, step: 1.6, quake: .14, metal: 1, clips: { hurt: 'bs_hurt', stag: 'bs_stag', die: 'bs_die' } }); f.boss = true; f.name = '灯台守ハルヴァン'; f.end = '灯は消え、塩だけが残る'; f.tr = 3.4; f.sleep = 1; f.comb = []; f.phase = 1; f.dmg = 1 + ((ctx.level?.(d.site) ?? 1) - 1) * .5;
+      const f = spawn(ctx, d, { kind: 'boss_salt', sc: 2.2, r: .42, h: 2.2, hp: 2100, pz: 150, echo: 4200, boss: 1, br: .9, tough: 1, step: 1.6, quake: .14, metal: 1, clips: { hurt: 'bs_hurt', stag: 'bs_stag', die: 'bs_die' } }); f.boss = true; f.name = '消えずの灯 ハルヴァン'; f.end = '灯は消え、塩だけが残る'; f.tr = 3.4; f.sleep = 1; f.comb = []; f.phase = 1; f.dmg = 1 + ((ctx.level?.(d.site) ?? 1) - 1) * .5;
       strap(f, [G.mast, MT.prop], [], 2.52); f.trail = new ctx.Trail(ctx.R.scene, [1, .9, .7]); const c = f.core = new THREE.Mesh(new THREE.SphereGeometry(.062, 12, 10), MT.core.clone()); c.scale.y = 1.7; c.position.set(0, .295, 0); f.body.b.head.add(c); const gl = f.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(1.6, 1.0, .42), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(1.1); gl.position.copy(c.position); f.body.b.head.add(gl);
       f.dispose = () => { f.beams?.forEach(b => { ctx.R.scene.remove(b); b.mat.dispose(); beams = beams.filter(x => x !== b); }); }; rig(f, ctx); return f;
     },

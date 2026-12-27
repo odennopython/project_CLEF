@@ -1,9 +1,10 @@
-import glob,sys
+import glob,sys,os
+KO=os.path.dirname(os.path.abspath(__file__))+'/'
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 def glyph(fam,w,ch):
-    for p in glob.glob(f'fontsource-{fam}-6.0.0/package/files/{fam}-*-{w}-normal*.woff2'):
+    for p in glob.glob(KO+f'fontsource-{fam}-6.0.0/package/files/{fam}-*-{w}-normal*.woff2'):
         f=TTFont(p,lazy=True); c=f.getBestCmap()
         if ord(ch) in c:
             gs=f.getGlyphSet(); return gs[c[ord(ch)]],gs,f['head'].unitsPerEm
