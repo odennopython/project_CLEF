@@ -25,7 +25,8 @@ export function fumi(P, dt, d, W, o) {
   if (P.slv > 0 || P.inAir || o.tobi || !f.s || hypot(f.s.x - x, f.s.z - z) > 1.3 || f.s.y - y > (k ? .9 : 9) || y - f.s.y > .9 || f.t >= MATSU) { end(); return 0; }
   let ux, uz; if (k) { ux = k[0]; uz = k[1]; } else { ux = x - f.s.x; uz = z - f.s.z; const l = hypot(ux, uz) || 1; ux /= l; uz /= l; }
   const dn = d ? d.m * (sin(d.a) * ux + cos(d.a) * uz) : 0, hajime = P.cn !== 'fumi'; if (k && hajime && d && dn <= .45 && (f.yk ?? 0) < .7) { f.yk = (f.yk ?? 0) + dt; P.pos.x -= ux * 1.8 * dt; P.pos.z -= uz * 1.8 * dt; P.pos.y = W.ground(P.pos.x, P.pos.z, P.pos.y); P.slv = 0; return 1; } /* 縁に沿って歩く人は止めない。足もとを山側へ寄せるだけ（0.7秒まで） */ if (hajime) { P.play('fumi'); f.n = 0; } if (d && dn <= .3) f.t = max(0, f.t - dt); else if (dn > .3) f.t += dt;
-  if (f.t >= MATSU && dn > .3) { const c = o.kake?.(f.s, ux, uz); if (c) { end(); f.t = 0; P.cl = c; P.sp = 0; P.vx = P.vz = 0; P.yv = 0; P.inAir = 0; P.fy = undefined; P.slv = 0; return 1; } }
+  if (f.t >= MATSU && fukasa(W, f.s, ux, uz) >= 5.5) f.t = MATSU - .01; /* 落ちて傷つく高さでは、押し続けても落とさない。跳べば落ちられる */
+  if (dn > .3) f.oriru = () => { const c = o.kake?.(f.s, ux, uz); if (!c) return 0; end(); f.t = 0; P.cl = c; P.sp = 0; P.vx = P.vz = 0; P.yv = 0; P.inAir = 0; P.fy = undefined; P.slv = 0; return 1; }; /* 勝手に縁へ掴まらない。札「伝って下りる」を押した時だけ（game.js の near1） */ f.oT = .3;
   const q = dn > .3 ? fuchi ? .08 : .16 : -.18, tx = f.s.x + ux * q, tz = f.s.z + uz * q, ex = tx - P.pos.x, ez = tz - P.pos.z, l = hypot(ex, ez), v = min(1, (dn > .3 ? 1.6 : 2.4) * dt / max(l, 1e-4)); P.pos.x += ex * v; P.pos.z += ez * v; { const gy = W.ground(P.pos.x, P.pos.z, max(f.s.y, y)); P.pos.y = gy < f.s.y - .9 ? f.s.y : gy; } P.sp = 0; P.vx = P.vz = 0; P.yv = 0; P.ma = undefined; P.fy = undefined; P.slv = 0;
   if ((f.n -= dt) <= 0) { f.n = .085; o.koishi?.({ x: P.pos.x + ux * .25, y: P.pos.y + .05, z: P.pos.z + uz * .25 }, ux, uz, hajime); } return 1;
 }

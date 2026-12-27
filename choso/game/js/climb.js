@@ -15,7 +15,17 @@ export class Climb {
   dist(x, y, z, a, max = 1.1) { const s = Math.sin(a), c = Math.cos(a); let d = 0; for (; d < max; d += .09) if (this.solid(x + s * d, y, z + c * d)) { let lo = Math.max(0, d - .09), hi = d; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; this.solid(x + s * m, y, z + c * m) ? hi = m : lo = m; } return hi; } return max; }
   // 壁の向き：左右の少し離れた所で距離を測り、面の向きへ合わせる
   face(p, y, a) { const s = Math.sin(a), c = Math.cos(a), w = .22, l = this.dist(p.x + c * w, y, p.z - s * w, a, 1.3), r = this.dist(p.x - c * w, y, p.z + s * w, a, 1.3); return l < 1.3 && r < 1.3 ? wrap(a + clamp(Math.atan2(l - r, 2 * w), -.7, .7) * -1) : a; }
-  // 歩いて壁へ押し付けているか。登り始めるなら真
+  // その向きの先に、掴める壁があるか（reach：体の縁からの距離）。向きが面から外れ過ぎていれば掴まない
+  kabe(P, a, reach = .75) { const p = P.pos, h1 = this.dist(p.x, p.y + .75, p.z, a, P.r + reach + .01), h2 = Math.min(...[1.45, 1.85].map(y => this.dist(p.x, p.y + y, p.z, a, P.r + reach + .35))); if (h1 >= P.r + reach || h2 >= P.r + reach + .34 || this.solid(p.x + Math.sin(a) * (h1 + .06), p.y + .75, p.z + Math.cos(a) * (h1 + .06)) === 3) return null; const f = this.face(p, p.y + 1.1, a); return Math.abs(wrap(f - a)) > .70 ? null : f; }
+  tsukamu(P, f) { P.clT = 0; P.cl = { a: f, ph: 0, t: 0, dx: 0, dy: 0, m: null, leap: 0, y0: P.pos.y }; P.face = f; P.sp = 0; P.yv = 0; return true; }
+  // te：0 地上、1 泳ぎ、2 跳んでいる。**地上では壁を掴まない**（オーナー、2026-12-27「壁登りの判定が緩すぎてすぐに壁登りをしてしまう」。前は、走って触れて 0.02秒で掴んでいた）。
+  //   地上で勝手に越えるのは、膝の高さ（.8m まで）の段へ、ほぼ正面から押し続けた時だけ。それより高い段と壁は、跳んで掴む
+  tryte(P, d, dt, foe, te) {
+    if (te === 1) return this.try(P, d, dt, foe); if (!d || d.m < .55) { P.clT = 0; return false; } const p = P.pos, a = d.a;
+    if (te === 2) { if (P.yv > 5.2) return false; const f = P.stm >= C.start ? this.kabe(P, a, .46) : null; if (f !== null) return this.tsukamu(P, f); const lw = this.low(P, a); if (!lw) return false; P.stm -= 2; P.cl = { a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: p.y }; P.face = a; P.sp = 0; P.yv = 0; return true; }
+    const fw = ((p.x - (P.lx ?? 1e6)) * Math.sin(a) + (p.z - (P.lz ?? 0)) * Math.cos(a)) / dt; P.lx = p.x; P.lz = p.z; const lw = Math.abs(fw) < .7 && !foe ? this.low(P, a) : null; if (!lw || lw.up > .8 || Math.abs(wrap(this.face(p, p.y + .3, a) - a)) > .5) { P.clT = 0; return false; } P.clT = (P.clT ?? 0) + dt; if (P.clT < .18) return false; P.clT = 0; P.stm -= 2 + 3 * lw.up; P.cl = { a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: p.y }; P.face = a; P.sp = 0; P.yv = 0; return true;
+  }
+  // 歩いて壁へ押し付けているか。登り始めるなら真（水から上がる時）
   try(P, d, dt, foe) {
     if (!d || d.m < .55) { P.clT = 0; return false; } const fw = ((P.pos.x - (P.lx ?? 1e6)) * Math.sin(d.a) + (P.pos.z - (P.lz ?? 0)) * Math.cos(d.a)) / dt; P.lx = P.pos.x; P.lz = P.pos.z; const lw = Math.abs(fw) < .7 ? this.low(P, d.a) : null; if (lw) { P.clT = (P.clT ?? 0) + dt; if (P.clT < (foe ? C.waitFoe : (P.sp ?? 0) > 3.4 ? .02 : .10)) return false; P.clT = 0; P.stm -= 2 + 3 * lw.up; P.cl = { a: d.a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: P.pos.y }; P.face = d.a; P.sp = 0; P.yv = 0; return true; }
     if (P.stm < C.start) { P.clT = 0; return false; } const p = P.pos, a = d.a, h1 = this.dist(p.x, p.y + .75, p.z, a, P.r + .34), h2 = Math.min(...[1.45, 1.85, 2.25].map(y => this.dist(p.x, p.y + y, p.z, a, P.r + .75)));
