@@ -7,11 +7,11 @@ export const BIN = { hajime: 4, saidai: 12, kuchi: [.45, .50, .55], fukaku: 7 };
 /** 拾った数 → { b 瓶の数, kuchi 一口の量（命の割合）, ato 次まであと何つ（0 はもう先が無い）, michi 瓶が満ちたか } */
 export function bin(n) { let r = num(n), b = BIN.hajime, k = 1; while (b < BIN.saidai && r >= k) { r -= k++; b++; } if (b < BIN.saidai) return { b, kuchi: BIN.kuchi[0], ato: k - r, michi: 0 }; const i = min(BIN.kuchi.length - 1, fl(r / BIN.fukaku)); return { b, kuchi: BIN.kuchi[i], ato: i < BIN.kuchi.length - 1 ? BIN.fukaku - r % BIN.fukaku : 0, michi: 1 }; }
 /** 一つ拾った時の札の言葉と、その場で戻る分。[言葉, 戻る瓶の数]（いつでも、少なくとも一本は戻る） */
-export function binFuda(n) { const a = bin(n), b = bin(num(n) + 1); if (b.b > a.b) return [`回復薬が1本増えた（${b.b}本）` + (b.michi ? '\n回復薬は最大になった' : ''), 1]; if (b.kuchi > a.kuchi) return ['回復量が上がった', 1]; if (b.ato) return [b.michi ? `あと${b.ato}つで、回復量が上がる` : `あと${b.ato}つで、1本増える`, 1]; return ['回復薬は最大になった', BIN.saidai]; }
+export function binFuda(n) { const a = bin(n), b = bin(num(n) + 1); if (b.b > a.b) return [`回復薬が増えた（${b.b}本）` + (b.michi ? '\n回復薬は最大になった' : ''), 1]; if (b.kuchi > a.kuchi) return ['回復量が上がった', 1]; if (b.ato) return [b.michi ? `あと${b.ato}つで、回復量が上がる` : `あと${b.ato}つで、1本増える`, 1]; return ['回復薬は最大になった', BIN.saidai]; }
 
 // ---------- 鍛え石 ----------
 // 三段。どの段かは品でなく、拾った土地で決まる（world.region の並び：白塩・葦・王都・炉浜・裂け目・霜・始まりの島）
-export const DAN = [0, 0, 1, 1, 1, 2, 0], DANNA = ['強化石・小', '強化石・中', '強化石・大'], DANTO = ['塩の平原・水没林で拾える', '王都・黒砂海岸・大裂け目で拾える', '氷の山・大ボスから手に入る'], MAXF = 10;
+export const DAN = [0, 0, 1, 1, 1, 2, 0], DANNA = ['砥石', '荒砥', '名砥'], DANTO = ['塩ヶ原・葦原', '王都・黒砂浜・大裂け目', '白嶺'], MAXF = 10;
 const HI = [2, 3, 4, 4, 5, 6, 5, 6, 7, 8];                 // +1〜+10 に要る数（9・15・26、合わせて50）
 export const FUKURO = [5, 6, 9];                           // 袋に入る数。合わせて20。どの段も、一番高い一打ちより多い
 const NOKOSU = [.15, .20, .60], ZANKYO = [80, 140, 220];   // 置いてある石のうち、石のまま残す割合。残りはその土地の残響になる
@@ -36,7 +36,7 @@ export const TE = { axe: ['hokiori', .03, .01], spear: ['shiozao', .03, .01], el
 export const teMikomi = (k, n) => Object.hasOwn(TE, k) ? min(1, TE[k][1] + TE[k][2] * num(n)) : 0;
 
 // ---------- 効く相手 ----------
-export const ATE = { hito: '人', kemono: '獣・鳥', kyo: '巨人', tetsu: '鎧を着た敵', shio: '塩・氷の敵', kara: '殻のある敵', ki: '植物の敵', hai: '火の敵', doro: '泥の敵' };
+export const ATE = { hito: '人型', kemono: '獣', kyo: '巨人', tetsu: '鎧', shio: '結晶', kara: '甲殻', ki: '草木', hai: '炎', doro: '泥' };
 export const KIKU = 1.35, KUZU = 1.25;                      // 効く相手への、威力と崩しの倍
 const KEMONO = /hound|wolf|kawauso|gull|cormorant|heron|funamushi|leech|gutterbeast|bird|bat|flea|goat|fly|same$|mosquito/, YOROI = /^(elite|knight|chamberknight|coralknight|crabhelm_)$/, OKINA = 160;
 /** 敵がどの相手に当たるか。naka は kizu.js の体の中身。肉の体だけは、大きさと暮らしで 人・獣・大きな者 に分ける */

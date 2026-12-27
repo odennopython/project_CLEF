@@ -10,7 +10,7 @@ const MOCHI = { hama_hori: 'spade', hama_chichi: 'mallet', hama_ami: 'gutknife',
 const V3 = THREE.Vector3;
 export const HIKU = -30, KANE = 'shima_1', FUNE = [-1165.5, 2196.5], BIDS = GOALS.map(g => g[1]);
 // 文は docs/27・28 の言葉から。葬った数で二行目が変わる
-export const BUN = (left, all) => ['六体のボスは倒れた。', left === 0 ? '死者は、すべて眠りについた。' : left >= all ? 'だが死者は、まだ島をさまよっている。' : 'だが、まだ眠れない者が残っている。', '船は島を離れた。'];
+export const BUN = (left, all) => ['六人の主は、もういない。', left === 0 ? '浜には、誰も残っていなかった。' : left >= all ? '浜には、大勢の人影が立っていた。' : '浜には、まだ人影があった。', '船を出した。'];
 export const ready = S => BIDS.length > 0 && BIDS.every(b => S.slain.includes(b));
 export class Owari {
   constructor(x) { this.x = x; this.men = []; this.t = 0; }
@@ -22,12 +22,12 @@ export class Owari {
   who() { return this.W8 ??= (this.x.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(d => d.who?.id).map(d => ({ ...d.who, prop: d.prop ?? MOCHI[d.who.id] }))); }
   left() { const { S } = this; return this.who().filter(w => (S.who[w.id] ?? 0) < 2); }
   goal() {
-    const { W, GD } = this.x, st = this.stage; if (!GD) return; let q = null; if (st === 1) { const b = W.bells.find(b => b.id === KANE); q = b && { id: 'owari', bid: '', reg: 'はじまりの島', name: '最後の鐘', x: b.x, z: b.z, y: b.y }; } else if (st === 2) q = { id: 'owari', bid: '', reg: 'はじまりの島', name: '船', x: FUNE[0], z: FUNE[1], y: W.raw(...FUNE) }; if (GD.last?.name !== q?.name) GD.setLast?.(q);
+    const { W, GD } = this.x, st = this.stage; if (!GD) return; let q = null; if (st === 1) { const b = W.bells.find(b => b.id === KANE); q = b && { id: 'owari', bid: '', reg: '鐘ヶ島', name: '最後の鐘', x: b.x, z: b.z, y: b.y }; } else if (st === 2) q = { id: 'owari', bid: '', reg: '鐘ヶ島', name: '船', x: FUNE[0], z: FUNE[1], y: W.raw(...FUNE) }; if (GD.last?.name !== q?.name) GD.setLast?.(q);
   }
   use(u) { const C = this.x.ctx; if (u && !C.uses?.includes(u)) C.uses = [...(C.uses ?? []), u]; }
   tick(dt) {
     const { S, x } = this, { W, P } = x; if (!W?.sites || (this.t -= dt) > 0) return; this.t = .3; const st = this.stage; if (st === 3 || !st && !ready(S)) { if (st === 3) this.goal(); return; }
-    if (!st) { if (x.calm() && x.T - (this.w0 ??= x.T) > 9) { S.owari = 1; x.save(); x.big('最後の鐘', '大聖堂へ戻れ'); this.goal(); } return; } this.goal();
+    if (!st) { if (x.calm() && x.T - (this.w0 ??= x.T) > 9) { S.owari = 1; x.save(); x.big('最後の鐘', '大聖堂'); this.goal(); } return; } this.goal();
     if (st === 1) { const b = W.bells.find(b => b.id === KANE); if (b) this.use(this.u1 ??= { x: b.x, z: b.z, r: 3, s: '最後の鐘を鳴らす', ok: () => this.stage === 1 && Math.abs(P.pos.y - b.y) < 3, f: () => this.ring(b) }); return; }
     if (W.tideTo !== HIKU) { W.tideTo = HIKU; if (!this.now) W.tide = HIKU; } this.use(this.u2 ??= { x: FUNE[0], z: FUNE[1], r: 7, s: '船に乗る', ok: () => this.stage === 2, f: () => this.end() }); this.beach();
   }
