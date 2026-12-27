@@ -1,7 +1,7 @@
 // 主人公の体が地面の上をどう進むか（見た目ではなく、本当の位置）。走り出し・止まり・切り返しを時間の約束として持つ
 //  step(P, d, run, sl, lockAngle, dt) → [vx, vz]。d は { a: 向き, m: 0〜1 } か null
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-export const BRAKE = 26.5, PIV = { brake: .20, face: .38, len: .56, min: 3.6, ang: 2.2 };
+export const BRAKE = 26.5, PIV = { brake: .14, face: .30, len: .46, min: 3.6, ang: 2.2 };
 export const stopDist = v => v * v / (2 * BRAKE);
 export function step(P, d, run, sl, la, dt) {
   const v0 = P.sp ?? 0; P.mst ??= { k: 'idle', t: 0 }; const m = P.mst; m.t += dt; const go = k => { m.k = k; m.t = 0; }; const f0 = P.face; let mv = P.ma;

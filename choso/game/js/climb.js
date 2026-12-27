@@ -3,7 +3,7 @@
 // 持ち分は息（スタミナ）だけ。緩い所に着けば立って休める。息が切れたら落ちる。
 import { THREE } from './engine.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), V3 = THREE.Vector3;
-export const C = { gap: .36, up: 1.02, side: .86, down: 1.35, cost: 5.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5, waitHama: .6 };   // 満タン100で約22m
+export const C = { gap: .36, up: 1.25, side: 1.0, down: 1.6, cost: 6.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5, waitHama: .6 };   // 満タン100で約22m
 export class Climb {
   constructor(W) { this.W = W; Climb.cur = this; }   // cur：動きの側（anim/climb.js）が手足の先を壁に当てるのに使う
   // その点は固いか
@@ -23,7 +23,7 @@ export class Climb {
   tryte(P, d, dt, foe, te) {
     if (te === 1) return this.try(P, d, dt, foe); if (!d || d.m < .55) { P.clT = 0; return false; } const p = P.pos, a = d.a;
     if (te === 2) { if (P.yv > 5.2) return false; const f = P.stm >= C.start ? this.kabe(P, a, .46) : null; if (f !== null) return this.tsukamu(P, f); const lw = this.low(P, a); if (!lw) return false; P.stm -= 2; P.cl = { a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: p.y }; P.face = a; P.sp = 0; P.yv = 0; return true; }
-    const fw = ((p.x - (P.lx ?? 1e6)) * Math.sin(a) + (p.z - (P.lz ?? 0)) * Math.cos(a)) / dt; P.lx = p.x; P.lz = p.z; const lw = Math.abs(fw) < .7 && !foe ? this.low(P, a) : null; if (!lw || lw.up > .8 || Math.abs(wrap(this.face(p, p.y + .3, a) - a)) > .5) { P.clT = 0; return false; } P.clT = (P.clT ?? 0) + dt; if (P.clT < .18) return false; P.clT = 0; P.stm -= 2 + 3 * lw.up; P.cl = { a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: p.y }; P.face = a; P.sp = 0; P.yv = 0; return true;
+    const fw = ((p.x - (P.lx ?? 1e6)) * Math.sin(a) + (p.z - (P.lz ?? 0)) * Math.cos(a)) / dt; P.lx = p.x; P.lz = p.z; const lw = Math.abs(fw) < .7 && !foe ? this.low(P, a) : null; if (!lw || lw.up > .8 || Math.abs(wrap(this.face(p, p.y + .3, a) - a)) > .5) { P.clT = 0; return false; } P.clT = (P.clT ?? 0) + dt; if (P.clT < ((P.sp ?? 0) > 3.4 ? .07 : .16)) return false; P.clT = 0; P.stm -= 2 + 3 * lw.up; P.cl = { a, ph: 0, t: 0, dx: 0, dy: 0, m: lw, leap: 0, y0: p.y }; P.face = a; P.sp = 0; P.yv = 0; return true;
   }
   // 歩いて壁へ押し付けているか。登り始めるなら真（水から上がる時）
   try(P, d, dt, foe) {

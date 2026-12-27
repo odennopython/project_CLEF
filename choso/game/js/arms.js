@@ -352,6 +352,7 @@ export const tideTurned = () => { st.flipT = C.T; };
 const SKSRC = { dR: 'l1', hR: 'l1', dL: 'l2', hL: 'l2', ov: 'l3', uR: 'rl', uL: 'rl', th: 'th', tl: 'th', tu: 'th', stab: 'th' };   // 技の一振りも、剣と同じ全身の動きから作る
 const canAct = () => { const p = P(); return !p.dead && (!p.c || (p.c.free !== undefined && p.t >= p.c.free) || (p.c.name === 'l1' && p.t < .30)); };
 function scaled(o, k) { return { ...o, dm: 1, hit: o.hit && o.hit[0] < 9 ? [o.hit[0], o.hit[1], W1.w.dmg * o.hit[2] * k, W1.w.poise * o.hit[3]] : o.hit }; }
+export const wazaOK = () => { const s = DATA.skill[P().skillOf]; return !!s && P().stm > 0 && st.mana >= s.cost * (1 + stat('manacost')); }; // 溜め切った時に、技が出せるか
 export function skill() {
   const s = DATA.skill[P().skillOf], p = P(); if (!s || !canAct()) return false; const cost = s.cost * (1 + stat('manacost')); if (p.stm <= 0 || st.mana < cost) { if (stat('hpcast')) OPS.cost({ hp: (cost - st.mana) / 220 }); else { C.A.deny?.(); return false; } } st.mana = Math.max(0, st.mana - cost); base = W1.w.dmg * (C.dmgK?.() ?? 1); const x = { hand: 1 }, cx = s.ops.find(o => o.o === 'cutx'), k = cx?.k ?? 1; let t = 0;
   if (/^c:|^(dash|back|throw|stab)$/.test(s.anim[0])) { const n = s.anim[0].replace('c:', '').replace('throw', 'toss'), c = castClip(W1.w.class, n); play({ ...c, name: 'sk', hit: undefined }); after(c.at, () => { base = W1.w.dmg * (C.dmgK?.() ?? 1); run(s.ops, x); }); }
