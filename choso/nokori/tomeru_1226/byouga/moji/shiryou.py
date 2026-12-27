@@ -56,3 +56,17 @@ i9=h.index('<h1 id="dai"'); j9=h.index('</h1>',i9); h=h[:i9]+'<h1 id="dai" aria-
 h=_r.sub(r'<link rel="(?:apple-touch-)?icon"[^>]*>','',h).replace('</title>','</title><link rel="icon" href="assets/ui/icon-192.png"><link rel="apple-touch-icon" href="assets/ui/icon-180.png"><meta name="apple-mobile-web-app-title" content="DROVVN"><meta property="og:title" content="DROVVN"><meta property="og:description" content="海が退き、沈んだ国が現れた。死にきれぬ者の名を知り、葬れ。"><meta property="og:image" content="https://odennopython.github.io/project_soul/assets/ui/og.jpg"><meta name="twitter:card" content="summary_large_image">',1)
 h=h.replace('</style><script type="importmap">',drovvn.CSS+'#big b.hitoji{width:min(calc(var(--vh)*42),190px)}#big b.hitoji svg{display:block;width:100%;fill:#efe8d8;filter:drop-shadow(0 2px 14px #000a)}#jobun{position:fixed;left:0;right:0;top:calc(var(--vh)*44);z-index:6;text-align:center;pointer-events:none;font-size:clamp(19px,calc(var(--vw)*2.7),26px);letter-spacing:.2em;color:#efe8d8;text-shadow:0 0 12px #000,0 1px 3px #000;opacity:1;transition:opacity .6s}</style><script type="importmap">',1)
 q=O+'/index.html'; open(q,'w',encoding='utf8').write(h); m=rd('manifest.webmanifest'); m['name']='DROVVN'; m['short_name']='DROVVN'; m['icons']=[{'src':f'assets/ui/icon-{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':u} for n in (192,512) for u in ('any','maskable')]; wr('manifest.webmanifest',m); print('残り',set(re.findall('[^>"]*(?:潮|残響|題名|葬)[^<"]{0,20}',re.sub('/\\*.*?\\*/','',h,flags=re.S))))
+# はじまりの島の山道（村 → 頂の大聖堂）。行きも帰りも25秒、誰も居なかった（docs/45）。行きは待つ者、帰りは司教が倒れたので上がって来る者
+w5=rd('assets/world/index.json'); s5=next(s for s in w5['sites'] if s['id']=='shima_nanzan')
+for k,x,z,a,ro,wh in [
+ ('axe',-1144.2,1945.5,2.8,'石段の砂を掃く。背を向けている',None),
+ ('spear',-1123,1946.4,-1.5,'曲がり角で、登って来る者を止める',None),('axe',-1117.4,1944.2,-1.4,'槍の後ろで待つ',None),
+ ('axe',-1100.6,1930,3.0,'石段に腰を折って休む',None),
+ ('axe',-1099,1906,3.1,'主が倒れたので上がって来る','slain:boss_oldrek'),('hound',-1099,1912,3.1,'先を走る','slain:boss_oldrek'),
+ ('spear',-1129,1947,1.5,'主が倒れたので上がって来る','slain:boss_oldrek'),('axe',-1133,1948,1.5,'槍に付いて行く','slain:boss_oldrek'),
+ ('axe',-1077.5,1959.4,-.8,'村の東の下りを上がって来る',None),('hound',-1084,1964.6,-.8,'先を走る',None),
+ ('hound',-1138,1959,3.1,'石段を嗅ぐ','slain:boss_oldrek')]:
+    f={'k':k,'x':round(x-s5['x'],2),'z':round(z-s5['z'],2),'a':a,'role':ro}
+    if wh: f['when']=wh
+    s5['foes'].append(f)
+wr('assets/world/index.json',w5)
