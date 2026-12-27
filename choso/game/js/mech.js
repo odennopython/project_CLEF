@@ -62,7 +62,8 @@ const wakeUp = (r, all) => { if (!r.on) { r.on = 1; r.q = 0; live.set(r.s, live.
 const nap = r => { for (const M of live.get(r.s) ?? []) clean(M); live.delete(r.s); r.on = 0; r.q = 0; };
 const sky = () => { const W = B.W; X.T = ctx.T; X.k = W.mk ?? W.kOf(W.tideTo); X.hi = W.kOf(W.tideTo) > .5; }; // 潮のいま。作る時にも要る
 /** 周りの拠点を起こし、離れた拠点を眠らせる。all なら一度に全部作る */
-export function awake(all) { sky(); const p = ctx.P.pos; for (const r of recs) { const D = Math.hypot(p.x - r.s.x, p.z - r.s.z); if (D < r.R) { if (!r.on || r.q < r.s.mech.length) wakeUp(r, all); } else if (r.on && D > r.R + 40 && !live.get(r.s)?.some(m => m.busy)) nap(r); } }
+const CK = { x: 1e9, z: 0, n: -1, r0: null, L: [] };
+export function awake(all) { sky(); const p = ctx.P.pos; if (CK.n !== recs.length || CK.r0 !== recs[0] || Math.hypot(p.x - CK.x, p.z - CK.z) > 30) { CK.n = recs.length; CK.r0 = recs[0]; CK.x = p.x; CK.z = p.z; CK.L = recs.filter(r => r.on || Math.hypot(p.x - r.s.x, p.z - r.s.z) < r.R + 35); } for (const r of CK.L) { const D = Math.hypot(p.x - r.s.x, p.z - r.s.z); if (D < r.R) { if (!r.on || r.q < r.s.mech.length) wakeUp(r, all); } else if (r.on && D > r.R + 40 && !live.get(r.s)?.some(m => m.busy)) nap(r); } }
 
 // このコマの当たり：武器が通っている間の刃の線。敵の一撃も同じに数える
 let sid = 0; const push = (who, heavy, first, a, b) => { const h = X.hit[X.nh] ??= {}; X.nh++; h.who = who; h.heavy = heavy; h.first = first; h.id = who.sid8; h.ax = a.x; h.ay = a.y; h.az = a.z; h.bx = b.x; h.by = b.y; h.bz = b.z; };
