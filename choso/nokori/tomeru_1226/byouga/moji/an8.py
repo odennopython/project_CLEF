@@ -22,7 +22,8 @@ def a3(): # 下へ行くほど水に沈んで消える
     L=oku('DROVN',430,120); y=Y-90
     return '<linearGradient id="su" gradientUnits="userSpaceOnUse" x1="0" y1="-90" x2="0" y2="0"><stop offset="0" stop-color="#efe8d8"/><stop offset="0" stop-color="#7fa3a8" stop-opacity=".62"/><stop offset="1" stop-color="#5d8086" stop-opacity=".08"/></linearGradient>'+''.join(P(d,x,Y,f='url(#su)') for d,x,w in L)+sen(L[0][1]-90,L[4][1]+L[4][2]+90,y)+kana('ドラウン',590)
 def a(w,k,size,gap): return ''.join(P(d,x,Y) for d,x,_ in oku(w,size,gap))+kana(k)
-L=[a1(),a2(),a3(),a('DROVNIR','ドラウニル',340,70),a('DROVGR','ドラウグル',370,90),a('DROVNED','ドラウンド',340,70)]
-H='<body style="margin:0;background:#101416;width:1704px">'
-for i,s in enumerate(L): H+=f'<div style="position:relative;float:left;width:852px;height:393px;background:url(../omoi/haikei.png) 0 0/852px 393px"><div style="position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 42%,#080b0dcc,#080b0d00)"></div><b style="position:absolute;left:18px;top:12px;font:700 26px sans-serif;color:#fff;text-shadow:0 0 6px #000">{i+1}</b><svg style="position:absolute;left:50%;top:9%;width:500px;margin-left:-250px;overflow:visible" viewBox="0 0 2120 1000">{s}</svg></div>'
-open('an8.html','w').write(H)
+if __name__=='__main__':
+    L=[a1(),a2(),a3(),a('DROVNIR','ドラウニル',340,70),a('DROVGR','ドラウグル',370,90),a('DROVNED','ドラウンド',340,70)]
+    H='<body style="margin:0;background:#101416;width:1704px">'
+    for i,s in enumerate(L): H+=f'<div style="position:relative;float:left;width:852px;height:393px;background:url(../omoi/haikei.png) 0 0/852px 393px"><div style="position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 42%,#080b0dcc,#080b0d00)"></div><b style="position:absolute;left:18px;top:12px;font:700 26px sans-serif;color:#fff;text-shadow:0 0 6px #000">{i+1}</b><svg style="position:absolute;left:50%;top:9%;width:500px;margin-left:-250px;overflow:visible" viewBox="0 0 2120 1000">{s}</svg></div>'
+    open('an8.html','w').write(H)

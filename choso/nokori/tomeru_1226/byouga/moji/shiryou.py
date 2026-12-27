@@ -49,12 +49,10 @@ def r(a,b,n=None):
     global h
     if a not in h: print('頁に無い',a[:50]); return
     h=h.replace(a,b)
-r('<title>潮葬 CHOSO','<title>殯 MOGARI'); r('>始める<','>はじめる<'); r('>整える<','>設定<'); r('触れて戻る','タップで再開'); r('題名へ戻る','タイトルへ戻る'); r('まだ、潮の中','読み込み中'); r('潮を待つ','読み込み中'); r('aria-label="潮葬"','aria-label="殯 MOGARI"')
+r('<title>潮葬 CHOSO','<title>DROVVN'); r('>始める<','>はじめる<'); r('>整える<','>設定<'); r('触れて戻る','タップで再開'); r('題名へ戻る','タイトルへ戻る'); r('まだ、潮の中','読み込み中'); r('潮を待つ','読み込み中'); r('aria-label="潮葬"','aria-label="DROVVN"')
 h=re.sub(r'(<meta name="claude:search" content=")[^"]*','\\1海が退き、沈んだ国が現れた。死にきれぬ者の名を知り、葬れ。三人称視点のアクション。',h)
-import daiji,re as _r
-k9=_r.search(r'<path id="dj" d="[^"]*"/>',h).group(0); KP=_r.sub(r' fill="[^"]*"| opacity="[^"]*"','',daiji.an(0)); i9=KP.index('<path',5)
-# 水が満ちる切り抜きは漢字だけ。英字まで通すと O の穴が塗りつぶれる（切り抜きの形の足し算が崩れる）
-h=h.replace(k9,'<g id="dj">'+KP[:i9]+'</g>').replace('<clipPath id="dk"><use href="#dj"/></clipPath>','<clipPath id="dk">'+KP[:i9]+'</clipPath>')
-assert h.count('</g></g></svg></h1>')==1; h=h.replace('</g></g></svg></h1>','</g></g><g class="ei">'+KP[i9:]+'</g></svg></h1>')
-h=h.replace('</style><script type="importmap">','#dai .ei{fill:#efe8d8;opacity:.3;transition:opacity 1.1s}.ui #dai .ei{opacity:1}#dai{top:5%!important;width:min(calc(var(--vw)*56),calc(var(--vh)*118),640px)!important}#big b.hitoji{width:min(calc(var(--vh)*42),190px)}#big b.hitoji svg{display:block;width:100%;fill:#efe8d8;filter:drop-shadow(0 2px 14px #000a)}#jobun{position:fixed;left:0;right:0;top:calc(var(--vh)*44);z-index:6;text-align:center;pointer-events:none;font-size:clamp(19px,calc(var(--vw)*2.7),26px);letter-spacing:.2em;color:#efe8d8;text-shadow:0 0 12px #000,0 1px 3px #000;opacity:1;transition:opacity .6s}</style><script type="importmap">',1)
-q=O+'/index.html'; open(q,'w',encoding='utf8').write(h); m=rd('manifest.webmanifest'); m['name']='殯 MOGARI'; m['short_name']='殯'; wr('manifest.webmanifest',m); print('残り',set(re.findall('[^>"]*(?:潮|残響|題名|葬)[^<"]{0,20}',re.sub('/\\*.*?\\*/','',h,flags=re.S))))
+import drovvn,re as _r
+i9=h.index('<h1 id="dai"'); j9=h.index('</h1>',i9); h=h[:i9]+'<h1 id="dai" aria-label="DROVVN"><svg viewBox="0 0 2120 1000" aria-hidden="true">'+drovvn.dai()+'</svg>'+h[j9:]
+h=_r.sub(r'<link rel="(?:apple-touch-)?icon"[^>]*>','',h).replace('</title>','</title><link rel="icon" href="assets/ui/icon-192.png"><link rel="apple-touch-icon" href="assets/ui/icon-180.png"><meta name="apple-mobile-web-app-title" content="DROVVN"><meta property="og:title" content="DROVVN"><meta property="og:description" content="海が退き、沈んだ国が現れた。死にきれぬ者の名を知り、葬れ。"><meta property="og:image" content="https://odennopython.github.io/project_soul/assets/ui/og.jpg"><meta name="twitter:card" content="summary_large_image">',1)
+h=h.replace('</style><script type="importmap">',drovvn.CSS+'#big b.hitoji{width:min(calc(var(--vh)*42),190px)}#big b.hitoji svg{display:block;width:100%;fill:#efe8d8;filter:drop-shadow(0 2px 14px #000a)}#jobun{position:fixed;left:0;right:0;top:calc(var(--vh)*44);z-index:6;text-align:center;pointer-events:none;font-size:clamp(19px,calc(var(--vw)*2.7),26px);letter-spacing:.2em;color:#efe8d8;text-shadow:0 0 12px #000,0 1px 3px #000;opacity:1;transition:opacity .6s}</style><script type="importmap">',1)
+q=O+'/index.html'; open(q,'w',encoding='utf8').write(h); m=rd('manifest.webmanifest'); m['name']='DROVVN'; m['short_name']='DROVVN'; m['icons']=[{'src':f'assets/ui/icon-{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':u} for n in (192,512) for u in ('any','maskable')]; wr('manifest.webmanifest',m); print('残り',set(re.findall('[^>"]*(?:潮|残響|題名|葬)[^<"]{0,20}',re.sub('/\\*.*?\\*/','',h,flags=re.S))))
