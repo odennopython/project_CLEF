@@ -10,8 +10,8 @@ export function bin(n) { let r = num(n), b = BIN.hajime, k = 1; while (b < BIN.s
 export function binFuda(n) { const a = bin(n), b = bin(num(n) + 1); if (b.b > a.b) return [`回復薬が増えた（${b.b}本）` + (b.michi ? '\n回復薬は最大になった' : ''), 1]; if (b.kuchi > a.kuchi) return ['回復量が上がった', 1]; if (b.ato) return [b.michi ? `あと${b.ato}つで、回復量が上がる` : `あと${b.ato}つで、1本増える`, 1]; return ['回復薬は最大になった', BIN.saidai]; }
 
 // ---------- 鍛え石 ----------
-// 三段。どの段かは品でなく、拾った土地で決まる（world.region の並び：白塩・葦・王都・炉浜・裂け目・霜・始まりの島）
-export const DAN = [0, 0, 1, 1, 1, 2, 0], DANNA = ['砥石', '荒砥', '名砥'], DANTO = ['塩ヶ原・葦原', '王都・黒砂浜・大裂け目', '白嶺'], MAXF = 10;
+// 三段。どの段かは品でなく、拾った土地で決まる（world.region の並び：白塩・葦・溺れ都・炉浜・裂け目・霜・始まりの島）
+export const DAN = [0, 0, 1, 1, 1, 2, 0], DANNA = ['砥石', '荒砥', '名砥'], DANTO = ['海の骸・息止めの森', '溺れ都・火葬の浜・千尋の喉', '座礁の嶺'], MAXF = 10;
 const HI = [2, 3, 4, 4, 5, 6, 5, 6, 7, 8];                 // +1〜+10 に要る数（9・15・26、合わせて50）
 export const FUKURO = [5, 6, 9];                           // 袋に入る数。合わせて20。どの段も、一番高い一打ちより多い
 const NOKOSU = [.15, .20, .60], ZANKYO = [80, 140, 220];   // 置いてある石のうち、石のまま残す割合。残りはその土地の残響になる

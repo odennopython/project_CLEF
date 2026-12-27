@@ -1,6 +1,6 @@
 // 地図：土地の高さと道から、その場で描く。指で動かし、二本指で広げ、鐘に触れて「渡る」
 import { rin } from './ato.js';
-const REG = { shio: '塩ヶ原', ashi: '葦原', oto: '王都', kuro: '黒砂浜', sake: '大裂け目', shimo: '白嶺' };
+const REG = { shio: '海の骸', ashi: '息止めの森', oto: '溺れ都', kuro: '火葬の浜', sake: '千尋の喉', shimo: '座礁の嶺' };
 const FF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif'; // canvas の素の serif は、端末で角ばった書体になる事がある
 // 地図の主の名簿：会うまでは ''、会った後は頭の上の名と同じ段、葬れば本当の名。前の版の保存（mita が無い）は、相手を知った印か、すぐ近くの鐘を打った事から、会った主を起こす
 export function meibo(S, goals, bells, WHO, done) {

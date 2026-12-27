@@ -57,7 +57,8 @@ h=_r.sub(r'<link rel="(?:apple-touch-)?icon"[^>]*>','',h).replace('</title>','</
 h=h.replace('</style><script type="importmap">',drovvn.CSS+'#big b.hitoji{width:min(calc(var(--vh)*42),190px)}#big b.hitoji svg{display:block;width:100%;fill:#efe8d8;filter:drop-shadow(0 2px 14px #000a)}#jobun{position:fixed;left:0;right:0;top:calc(var(--vh)*44);z-index:6;text-align:center;pointer-events:none;font-size:clamp(19px,calc(var(--vw)*2.7),26px);letter-spacing:.2em;color:#efe8d8;text-shadow:0 0 12px #000,0 1px 3px #000;opacity:1;transition:opacity .6s}</style><script type="importmap">',1)
 q=O+'/index.html'; open(q,'w',encoding='utf8').write(h); m=rd('manifest.webmanifest'); m['name']='DROVVN'; m['short_name']='DROVVN'; m['icons']=[{'src':f'assets/ui/icon-{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':u} for n in (192,512) for u in ('any','maskable')]; wr('manifest.webmanifest',m); print('残り',set(re.findall('[^>"]*(?:潮|残響|題名|葬)[^<"]{0,20}',re.sub('/\\*.*?\\*/','',h,flags=re.S))))
 # はじまりの島の山道（村 → 頂の大聖堂）。行きも帰りも25秒、誰も居なかった（docs/45）。行きは待つ者、帰りは司教が倒れたので上がって来る者
-w5=rd('assets/world/index.json'); s5=next(s for s in w5['sites'] if s['id']=='shima_nanzan')
+rO=lambda p: json.load(open(O+'/'+p,encoding='utf8'))
+w5=rO('assets/world/index.json'); s5=next(s for s in w5['sites'] if s['id']=='shima_nanzan')
 for k,x,z,a,ro,wh in [
  ('axe',-1144.2,1945.5,2.8,'石段の砂を掃く。背を向けている',None),
  ('spear',-1123,1946.4,-1.5,'曲がり角で、登って来る者を止める',None),('axe',-1117.4,1944.2,-1.4,'槍の後ろで待つ',None),
@@ -70,12 +71,24 @@ for k,x,z,a,ro,wh in [
     if wh: f['when']=wh
     s5['foes'].append(f)
 wr('assets/world/index.json',w5)
-w6=rd('assets/world/index.json')
+w6=rO('assets/world/index.json')
 for s6 in w6['sites']:
     if s6['id']=='shio_b_ferryman': s6['name']='渡し場'
 wr('assets/world/index.json',w6)
 # 足裏のサキガケは一対一：場の中の船長と、対岸の弓は、倒した後に出る（docs/46）
-w7=rd('assets/world/index.json'); s7=next(s for s in w7['sites'] if s['id']=='shimo_kagami')
+w7=rO('assets/world/index.json'); s7=next(s for s in w7['sites'] if s['id']=='shimo_kagami')
 for f7 in s7['foes']:
     if f7['k'] in ('captain','archer'): f7['when']='slain:boss_shimo_zou'
 wr('assets/world/index.json',w7)
+# 名（na.py、docs/47-na.md）。いちばん後に載せる
+import na; w9=rO('assets/world/index.json')
+for g in w9['regions']: g['name']=na.CHI.get(g['name'],g['name'])
+for b in w9['bells']: b['name']=na.KANE[b['id']]; b['region']=na.CHI.get(b.get('region'),b.get('region'))
+for s in w9['sites']:
+    if s.get('name'): s['name']=na.TOKO[s['id']]
+    if s.get('region') in na.CHI: s['region']=na.CHI[s['region']]
+    N9={**{'boss_'+k:v for k,v in na.KATAKI.items()},**na.NUSHI}
+    if s.get('boss') and s['boss']['k'] in N9: s['boss']['name']=N9[s['boss']['k']]
+    for f in s.get('foes',[]):
+        if f.get('name') and f['k'] in N9: f['name']=N9[f['k']]
+wr('assets/world/index.json',w9); print('名',[g['name'] for g in w9['regions']],[g['name'] for g in w9['bells']][:4])

@@ -141,7 +141,7 @@ export function install(E) {
 
   FOES[ID] = { state: 'candidate', mesh8: 'boss', // ready・load は foes.js が mesh8 から付ける
     make(ctx, d) {
-      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '錨の司教オルドレク'; f.end = '錨の司教、潮へ還る'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
+      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '国沈めの司教オルドレク'; f.end = '国沈めの司教、潮へ還る'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
       f.onHit = h => { const o = f.o8; let r = h; if (f.cn === 'o_machi') { r = { ...h, dm: h.dm * 1.3 }; f.lur8 = ctx.T; if (f.bare && !o.cut) o.cut = ctx.T; } else if (f.cn === 'o_kiku' && f.bare) { o.heard = 0; f.lur8 = ctx.T; if (f.t < 2.4) { f.comb = ['b_slam']; f.play('o_inai'); } } return keep(f, r); };
       const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; sodate(f, ctx); return f;
     }, ai };

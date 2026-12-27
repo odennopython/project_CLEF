@@ -19,7 +19,7 @@ export function sao({ E, lord, ctxA }) {
     const m = f.saki = new THREE.Mesh(E.G.mast, E.MT.prop); m.scale.set(f.sc, f.sc * .5, f.sc); m.position.copy(p).add(FACE(f).multiplyScalar(1.4)); m.rotation.set(1.35, f.face, .2); m.castShadow = true; ctx.R.scene.add(m); f.left8.push(m); m.vy = 1.5;
     ctxA(ctx, 'impact/wood_axe', p, { dB: 8, r: .55, ref: 12, max: 90 }); ctx.dust(p, 26, 1.6); ctx.shake(.5); f.st = STF.sao2; ctx.tip('竿が折れた。懐から離れろ', 3.2);
   };
-  lord('boss_shio_ferryman', { p: 'sa8', v8: ['v_monk/alert', .62], mesh: 'ami', name: '客待ちのサオ', say: '竿は長い。懐へ入れ', end: '', tint: [.80, .84, .80], tr: 3.0, cd: [.75, .7], gap,
+  lord('boss_shio_ferryman', { p: 'sa8', v8: ['v_monk/alert', .62], mesh: 'ami', name: '岸なき渡し守', say: '竿は長い。懐へ入れ', end: '', tint: [.80, .84, .80], tr: 3.0, cd: [.75, .7], gap,
     body: { sc: 1.85, r: .36, h: 1.72, hp: 1200, pz: 120, echo: 1500 }, arm(f) { strap(f, [E.G.mast, E.MT.prop], [], 2.52); },
     make(f, ctx) {
       const s0 = f.strike.bind(f); f.strike = (L, on) => s0(L, on && f.phase === 1 && !f.oreta ? (o, h) => { if (H(ctx.P.pos.x - f.pos.x, ctx.P.pos.z - f.pos.z) - f.r - ctx.P.r < 1.45) { if (!f.fl.fu) { f.fl.fu = 1; ctxA(ctx, 'work/knock_in', ctx.P.pos, { dB: -4, r: .8 }); } return; } on(o, h); } : on); // 懐：刃の無い所
