@@ -9,6 +9,7 @@
 import { THREE } from './engine.js';
 import { MF, COMBOS } from './moves_foes.js';
 import { sao } from './sao.js';
+import { itsutsu } from './itsutsu.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), S = Math.sin, C = Math.cos;
 export function install(E) {
   const { FOES, spawn, strap, rig, run, space, act, finish, FACE, gy, shot, glow } = E;
@@ -122,6 +123,7 @@ export function install(E) {
       if (fr && far > 5) return [S(f.face) * 1.7, C(f.face) * 1.7]; return [0, 0]; } });
 
   sao({ E, lord, ctxA }); // 白塩の道：客待ちのサオ
+  itsutsu({ E, lord, ctxA }); // 葦原・王都・大裂け目・白嶺
 
   // 火の跡：踏んでいる間だけ熱い
   let fire = []; function burn(ctx, p, r, t) { ctx.FX.shirusu?.(1, p, r * 1.2, undefined, t + 26); const m = E.fx('col', 'col', { c: { value: new THREE.Color(3.0, .62, .08) } }, 1), d = E.fx('disc', COALS, {}, 0); m.position.copy(p); d.position.copy(p); d.position.y += .08; m.renderOrder = d.renderOrder = 8; d.scale.set(r, 1, r); ctx.R.scene.add(m, d); fire.push({ p, r, t, m, d, L: t }); } const put = q => { for (const m of [q.m, q.d]) { m.removeFromParent(); m.material.dispose(); } };

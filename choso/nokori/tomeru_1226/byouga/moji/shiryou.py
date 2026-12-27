@@ -74,3 +74,8 @@ w6=rd('assets/world/index.json')
 for s6 in w6['sites']:
     if s6['id']=='shio_b_ferryman': s6['name']='渡し場'
 wr('assets/world/index.json',w6)
+# 足裏のサキガケは一対一：場の中の船長と、対岸の弓は、倒した後に出る（docs/46）
+w7=rd('assets/world/index.json'); s7=next(s for s in w7['sites'] if s['id']=='shimo_kagami')
+for f7 in s7['foes']:
+    if f7['k'] in ('captain','archer'): f7['when']='slain:boss_shimo_zou'
+wr('assets/world/index.json',w7)

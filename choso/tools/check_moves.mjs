@@ -35,7 +35,7 @@ function clipRules(n, c, st, lastInCombo, bad = fail) {
   if (c.beam && c.beam[1] - c.beam[0] < 1.5) bad(n, '光の一巡が速すぎる');
   for (let i = 1; i < c.ks.length; i++) { const a = c.ks[i - 1], b = c.ks[i]; if (b.t <= f.s && b.t - a.t > R.FREEZE && dist(a.p, b.p) < .015) bad(n, `溜めの途中で ${(b.t - a.t).toFixed(2)}s 止まる`); }
   const last = Math.max(...ev.map(e => e.e), c.beam?.[1] ?? 0), rec = c.len - last, big = Math.max(...ev.map(e => e.d ?? 0)) >= 36; if (lastInCombo && !c.hold && rec < (big ? R.RECB : R.REC) - 1e-6) bad(n, `隙 ${rec.toFixed(2)}s < ${big ? R.RECB : R.REC}s`);
-  if (st && !c.hold) { const d = dist(c.ks[c.ks.length - 1].p, st); if (d > R.POP && !(/^sb_/.test(n) && dist(c.ks[c.ks.length - 1].p, STF.sao2) <= R.POP) /* サオの後半は、短い二本の構えへ戻る */) bad(n, `終わりの姿勢が構えと ${d.toFixed(2)} ずれる`); }
+  if (st && !c.hold) { const d = dist(c.ks[c.ks.length - 1].p, st); if (d > R.POP && !(/^(sb|hk)_/.test(n) && dist(c.ks[c.ks.length - 1].p, STF[/^sb/.test(n) ? 'sao2' : 'ho2']) <= R.POP) /* サオの後半は、短い二本の構えへ戻る */) bad(n, `終わりの姿勢が構えと ${d.toFixed(2)} ずれる`); }
   for (let i = 1; i < c.ks.length; i++) if (c.ks[i].t <= c.ks[i - 1].t) bad(n, `時刻が戻る ${c.ks[i].t}`);
   if (c.chain !== undefined && c.chain < last) bad(n, 'つなぎが判定より早い');
   rows.push({ 技: n, 溜め: +W.toFixed(2), 追尾差: c.track === undefined ? '' : +(f.s - c.track).toFixed(2), 判定: c.hit ? `${c.hit[0]}-${c.hit[1]}` : f.k + '@' + f.s, 二段: c.hit2 ? `${c.hit2[0]}-${c.hit2[1]}` : '', 威力: ev.map(e => e.d).filter(Boolean).join('/'), 隙: c.hold ? '' : +rec.toFixed(2) });
