@@ -1,0 +1,1 @@
+const src = require('fs').readFileSync(__dirname + '/jsprof.cjs', 'utf8').split("await p.evaluate('window.KARA=1')")[0]; process.argv[3] = '0,0'; eval(src + ` await p.waitForTimeout(4500); await p.screenshot({ path: __dirname + '/daimei2.png', timeout: 80000 }); console.log('撮れた'); await b.close(); process.exit(0); })();`);
