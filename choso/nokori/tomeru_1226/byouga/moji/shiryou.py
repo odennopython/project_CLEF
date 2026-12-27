@@ -1,6 +1,6 @@
 # 資料の言葉：python3 shiryou.py <元の一式> <書き出し先>。書き出し先には、変わった物だけを置く
 import json,sys,os,re
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from hyou import *; import ji
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from hyou import *; from kouka import *; import ji
 M,O=sys.argv[1:3]
 def rd(p): return json.load(open(M+'/'+p,encoding='utf8'))
 def wr(p,o):
@@ -36,12 +36,12 @@ for s in w['sites']:
 wr('assets/world/index.json',w); print('index.json',n0,'→',os.path.getsize(O+'/assets/world/index.json'),C)
 a=rd('assets/arsenal/pick.json')
 for k,v in a['weapon'].items():
-    v['name'],t=BUKI[k]; v.pop('text',None)
+    v['name'],t=BUKI[k][0],KOUKA[k]; v.pop('text',None)
     for x in v['answers']:
         if x['by']=='癖': x['text']=t
-for k,v in a['class'].items(): v['name'],v['rule']=KATA[k]
-for k,v in a['skill'].items(): v['name'],v['answer']=WAZA[k]; v.pop('text',None)
-for k,v in a['charm'].items(): v['name'],v['text']=MAMORI[k]
+for k,v in a['class'].items(): v['name'],v['rule'],v['tame']=KATA[k][0],*KATA2[k]
+for k,v in a['skill'].items(): v['name'],v['answer']=WAZA[k][0],WAZA2[k]; v.pop('text',None)
+for k,v in a['charm'].items(): v['name'],v['text']=MAMORI[k][0],MAMORI2[k]
 wr('assets/arsenal/pick.json',a)
 # 頁：題字と、題名の画面
 h=open(M+'/index.html',encoding='utf8').read() if len(sys.argv)<4 else open(sys.argv[3],encoding='utf8').read()
