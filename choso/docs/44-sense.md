@@ -5,6 +5,7 @@
 > 却下済み：潮葬 CHOSO、海鳴り、殯 MOGARI。
 > 提出中の案：GRAVETIDE／DROWNED CROWN／鬼籍 KISEKI／名斬 NAKIRI／BLACK EBB／LAST TOLL（並べた絵を作る道具は `nokori/tomeru_1226/byouga/moji/an6.py`）。
 > 題名の条件（オーナー、同日）：**検索しやすい・覚えやすい・かっこいい・異質な綴り**。これに沿った二度目の案：KNYLL／DROVN／LYKEWAKE／GRAVETYDE／VNDROWN／EBBYSS（`an7.py`）。
+> 三度目（オーナー「DROVN をもう少し工夫して」）：綴り DROVVN／DROVN／DROVNIR／DROVGR／DROVNED、題字は「V が剣になって水面を貫く」「下が水に沈む」（`an8.py`）。返事待ち。
 > 公開中の画面の題名は、決まるまで仮のまま。「殯人」（序文）も、題名と一緒に直す。
 
 オーナー：「海鳴りか、ダサいなぁ。エルデンリング、ダークソウルみたいなセンスがほしい。漢字でも SEKIRO はセンスあった。カメラはもっと引きでもいいと思う、スマホだと画面が小さいからね。センスについて研究してほしい」
