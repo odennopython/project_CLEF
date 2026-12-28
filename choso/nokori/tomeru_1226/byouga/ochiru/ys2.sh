@@ -1,0 +1,2 @@
+cd /tmp/claude-0/s/678062605581/scratchpad/omoi; [ "$1" = ku ] && bash tsukuru.sh > tsu.txt 2>&1; Q="(KT.oo.L.find(q=>q.id==='nagi'))"; H="(ob.st?0:(L=>L&&ob.hajime(P.pos,L))(ob._sagasu(P.pos)))"
+XZ=-1615,-1197 bash toru.sh new utsu5.cjs "h1|-1615|-1197|h|-.06|$H,(ob.st===1&&W.tide<-12?ob.u=Math.max(ob.u,82.5):0,ob.st===2&&ob.f>-120)|40000" "h2|-1615|-1197|h|-.10|i>1&&ob.f>-45|20000" "h3|-1212|-100|s|-.24|sz.kage&&i>30"; node q9.cjs dbg.js > dbg.txt

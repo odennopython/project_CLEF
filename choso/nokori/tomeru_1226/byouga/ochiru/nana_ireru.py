@@ -3,7 +3,7 @@ import json,os,shutil,sys
 O=sys.argv[1]+'/assets'; N='/tmp/claude-0/s/678062605581/scratchpad/omoi/nana/'; A=O+'/arsenal'
 def oku(a,b): os.path.exists(b) and os.remove(b); shutil.copy(a,b)
 os.makedirs(O+'/nana',exist_ok=True)
-for k in ('ryuu','toudai'):
+for k in ('ryuu','toudai','nagi'):
     for e in ('bin','json'): oku(f'{N}{k}.{e}',f'{O}/nana/{k}.{e}')
 p=A+'/pick.json'; J=json.load(open(p,encoding='utf8')); W=J['weapon']
 # id: (名, 種類, 元にする武器, 段, 威力の倍, 癖k, 癖v, 文, 技, 土地, 相性)
