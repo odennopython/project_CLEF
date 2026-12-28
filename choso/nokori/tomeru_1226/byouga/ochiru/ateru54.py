@@ -4,7 +4,7 @@ exec(open('/tmp/claude-0/s/678062605581/scratchpad/omoi/ateru52.py',encoding='ut
 N='/tmp/claude-0/s/678062605581/scratchpad/omoi/nana/'
 # ---- 血の跡
 shutil.copy(N+'teoi.js',B+'teoi.js')
-R('kyouteki.js',[("import { Obiki } from './obiki.js';","import { Obiki } from './obiki.js'; import { Teoi } from './teoi.js';"),("this.ob = new Obiki(c);","this.ob = new Obiki(c); this.te = new Teoi(c);"),("this.ob.tick(dt, T);","this.ob.tick(dt, T); this.te.tick(dt, T);")])
+R('kyouteki.js',[("import { Obiki } from './obiki.js';","import { Obiki } from './obiki.js'; import { Teoi, Tori } from './teoi.js';"),("this.ob = new Obiki(c);","this.ob = new Obiki(c); this.te = new Teoi(c); this.to = new Tori(c);"),("this.ob.tick(dt, T);","this.ob.tick(dt, T); this.te.tick(dt, T); this.to.tick(dt);")])
 R('game.js',[("import { narabe4 } from './obiki.js';","import { narabe4 } from './obiki.js'; import { narabe6 } from './teoi.js';"),("narabe5(W); }","narabe5(W); narabe6(W); }"),("KT = new Kyouteki({","KT = new Kyouteki({ live,")])
 # ---- 盾か跳ぶを一度押すと、指の記録が毎コマ例外を出し、コマの後半（敵と品の出現・武器の効果・音）が全部飛んでいた
 R('yubi.js',[("const osu = k => { if (D.off ||","const osu = k => { if (!OSU[k] || D.off ||")])
@@ -17,3 +17,5 @@ R('game.js',[("const held9 = () => !!globalThis.__held9?.();","const held9 = () 
 ("{ sitesTick(); itemsTick();","{ mamo('拠点', sitesTick); mamo('品', itemsTick);"),
 ("AR?.teki(f) ? kawari(f, d8) : f.ext ? f.ext.ai(f, d8, ctx) : f.boss ? bossAI(f, d8) : soldier(f, d8);","mamo('敵 ' + (f.kind ?? f.bid ?? ''), () => AR?.teki(f) ? kawari(f, d8) : f.ext ? f.ext.ai(f, d8, ctx) : f.boss ? bossAI(f, d8) : soldier(f, d8));"),
 ("...($('lt') ? [{ t: '読み込み',","...(ls0('choso.aya') ? [{ t: '不具合の記録', text: ls0('choso.aya') }] : []), ...($('lt') ? [{ t: '読み込み',")])
+# 新しい品の印を、ポーズの釦へ
+R('gear.js',[("  C = ctx; style(); button('bSk'","  C = ctx; style(); el('i', 'n9', $('bPa')); button('bSk'"),("const g = $('bGe'); g.classList.toggle('no',","const g = $('bGe'); $('bPa')?.classList.toggle('new', g.classList.contains('new')); g.classList.toggle('no',")])

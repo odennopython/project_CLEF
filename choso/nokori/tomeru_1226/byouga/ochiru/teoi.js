@@ -1,22 +1,26 @@
 // 血の跡（docs/68 §6）：歩いていると、何かが傷を負って通った跡に行き当たる。辿った先に何が居るかは、着くまで分からない
 //  三つのうちの一つ：手負いの強い敵／獲物を囲む狩人／もう息の無い者と、残された品。空では鳥が回り、終わりの場所だけは遠くから見える
 import { THREE } from './engine.js';
-const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, rnd = (a, b) => a + Math.random() * (b - a), V3 = THREE.Vector3, N = 260, TORI = 7;
+const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, rnd = (a, b) => a + Math.random() * (b - a), V3 = THREE.Vector3, N = 260;
 const TSUYO = ['elite', 'knight', 'reedknight', 'hammerer', 'netter', 'ashghoul', 'icehusk', 'frostwolf', 'hound', 'spear', 'axe'];
+// 鳥を後から置く（life.js の群れと同じ物）。古い物は、離れて消えた後に一覧から外す
+const okuTori = (W, k, x, z, d, R = 110) => { const L = W.life?.src; if (!L) return null; for (let i = L.length - 1; i >= 0; i--) if (L[i].ato9 && L[i].off && !L[i].L) L.splice(i, 1); const s = { k, x, z, g: W.raw(x, z), y: undefined, d, s: { x, z }, R, ato9: 1 }; L.push(s); return s; };
+/** 行く手に、時々、鳥の群れが降りている。近づくと一斉に立つ */
+export class Tori {
+  constructor(c) { this.c = c; this.t = rnd(14, 26); this.L = []; }
+  tick(dt) {
+    const { W, ctx } = this.c, P = ctx.P; if ((P.sp ?? 0) > 2 && !P.gl && !P.cl && !P.swim) this.t -= dt; if (this.t > 0) return; this.t = 3; for (const s of this.L) if (!s.off && H(s.x - P.pos.x, s.z - P.pos.z) > 150) s.off = 1; this.L = this.L.filter(s => !s.off); if (this.L.length > 2 || W.inside) return;
+    for (let i = 0; i < 10; i++) { const a = (P.ma ?? P.face) + rnd(-.75, .75), r = rnd(30, 52), x = P.pos.x + S(a) * r, z = P.pos.z + C(a) * r, y = W.raw(x, z), w = W.waterLevel(x, z); if (y < w + .15 || abs(y - P.pos.y) > 9 || [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([u, v]) => abs(W.raw(x + u, z + v) - y) > .9) || W.grid?.at(x, z)?.c.length > 2) continue; const umi = y < w + 3.2 || [0, 1.57, 3.14, 4.71].some(q => W.raw(x + S(q) * 26, z + C(q) * 26) < w); this.L.push(okuTori(W, umi ? 'gull' : 'crow', x, z, { n: 7 + (Math.random() * 8 | 0), r: rnd(3.2, 6) }, 100)); if (umi && y < w + 2 && Math.random() < .6) this.L.push(okuTori(W, 'crab', x + rnd(-6, 6), z + rnd(-6, 6), { n: 7, r: 5 }, 60)); this.L = this.L.filter(Boolean); this.t = rnd(26, 60); return; }
+  }
+}
 export const narabe6 = W => W.sites.push({ id: 'teoi0', kind: 'kakure', kt: 'hoshi', x: 9.4e3, z: 9e3, r: 5, level: 2, region: 'shima', foes: [], doors: [], life: [], items: [] });
 export class Teoi {
-  constructor(c) { this.c = c; this.s = c.W.sites.find(s => s.id === 'teoi0'); this.t = rnd(70, 130); this.st = 0; this._chi(c.W); this._tori(c.W); }
+  constructor(c) { this.c = c; this.s = c.W.sites.find(s => s.id === 'teoi0'); this.t = rnd(70, 130); this.st = 0; this._chi(c.W); }
   // 血：不揃いの滴り。濡れて、日を返す
   _chi(W) {
-    const g = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), m = new THREE.MeshStandardMaterial({ color: 0x8a0f0a, roughness: .2, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); m.world = 1;
-    m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vC=vec3(position.xz,fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.73)*40.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <map_fragment>', '{ vec2 q=vC.xy; float r=length(q), n=vn(q*1.7+vC.z)*.6+vn(q*4.3+vC.z*1.7)*.4, e=r-.18-.62*n, d=vn(q*6.+vC.z*3.1), k=smoothstep(.06,-.05,e)+smoothstep(.74,.80,d)*smoothstep(1.,.55,r)*.9; if(k<.03) discard; diffuseColor.a=min(1.,k)*.93; diffuseColor.rgb*=mix(1.35,.55,smoothstep(.0,-.35,e)); }'); }; m.customProgramCacheKey = () => 'chi';
+    const g = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), m = new THREE.MeshStandardMaterial({ color: new THREE.Color(.105, .010, .007), roughness: .22, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); m.world = 1;
+    m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vC=vec3(position.xz,fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.73)*40.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <map_fragment>', '{ vec2 q=vC.xy; float r=length(q), n=vn(q*1.7+vC.z)*.6+vn(q*4.3+vC.z*1.7)*.4, e=r-.18-.62*n, d=vn(q*6.+vC.z*3.1), k=smoothstep(.06,-.05,e)+smoothstep(.74,.80,d)*smoothstep(1.,.55,r)*.9; if(k<.03) discard; diffuseColor.a=min(1.,k)*mix(.62,.92,smoothstep(.05,-.25,e)); diffuseColor.rgb*=mix(1.3,.45,smoothstep(.0,-.4,e))*(.75+.5*vn(q*9.)); }'); }; m.customProgramCacheKey = () => 'chi';
     const o = this.chi = new THREE.InstancedMesh(g, m, N); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; o.visible = false; o.matrixAutoUpdate = false; W.scene.add(o);
-  }
-  // 鳥：終わりの場所の上を回る
-  _tori(W) {
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .55, 0, 0, -.5, 1, 0, -.05, 0, 0, .55, 0, 0, -.5, -1, 0, -.05, 1, 0, -.05, 1.9, 0, -.42, .85, 0, -.36, -1, 0, -.05, -1.9, 0, -.42, -.85, 0, -.36, 0, 0, -.4, .22, 0, -1, -.22, 0, -1], 3)); g.setAttribute('h', new THREE.InstancedBufferAttribute(new Float32Array(TORI * 4).map(() => Math.random()), 4)); g.instanceCount = TORI;
-    const m = new THREE.ShaderMaterial({ side: 2, uniforms: { t: W.R.time, c: { value: new V3() }, fogDensity: { value: W.scene.fog?.density ?? .001 } }, vertexShader: 'attribute vec4 h; uniform float t; uniform vec3 c; varying vec3 vFogW; void main(){ float a=h.x*6.283+t*(.22+.16*h.y)*(h.z>.5?1.:-1.), r=5.+9.*h.w, s=h.z>.5?1.:-1.; vec3 o=c+vec3(sin(a)*r,16.+9.*h.y+sin(t*.3+h.x*9.)*1.5,cos(a)*r); vec2 d=vec2(cos(a),-sin(a))*s; float fl=smoothstep(.1,.5,sin(t*.5+h.w*20.)), w=sin(t*9.+h.y*30.)*fl*.55+.12; vec3 p=position*.62; p.y+=abs(p.x)*w; vec3 q=vec3(d.x*p.z+d.y*p.x,p.y,d.y*p.z-d.x*p.x); vFogW=o+q; gl_Position=projectionMatrix*viewMatrix*vec4(vFogW,1.); }', fragmentShader: `#define USE_FOG\n#define STANDARD\n${THREE.ShaderChunk.fog_pars_fragment}\nvarying vec3 vFogW; void main(){ gl_FragColor=vec4(applyFog(vec3(.018,.017,.018),vFogW),1.); }`, fog: false });
-    const o = this.tori = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; W.scene.add(o);
   }
   /** 通れる道を、少しずつ曲がりながら伸ばす。急な坂・水・物・鐘のそばは避ける */
   _michi(p, a0) {
@@ -31,13 +35,13 @@ export class Teoi {
     s.foes = this.t0 === 'teoi' ? [{ k: k[0], x: 0, z: 0, a: a + PI, sc: 1.28 }] : this.t0 === 'kariudo' ? [0, 1, 2].map(i => { const q = a + PI * .4 + i * 2.1; return { k: k[min(k.length - 1, 1 + i % 2)] ?? k[0], x: S(q) * 1.9, z: C(q) * 1.9, a: q + PI }; }) : []; this.c.yobi();
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), up = new V3(0, 1, 0), nn = new V3(), o = this.chi; let c = 0; const oku = (u, v, r, sx, th) => { if (c >= N) return; const e = .5, h = W.raw(u, v); nn.set(W.raw(u - e, v) - W.raw(u + e, v), 2 * e, W.raw(u, v - e) - W.raw(u, v + e)).normalize(); Q.setFromUnitVectors(up, nn).multiply(q2.setFromAxisAngle(up, th)); M.compose(new V3(u, h + .025, v), Q, new V3(r, 1, r * sx)); o.setMatrixAt(c++, M); };
     L.forEach(([u, v, th], i) => { const e = i / L.length, sd = rnd(-.45, .45); oku(u + C(th) * sd, v - S(th) * sd, rnd(.22, .46) * (1 + e * .5), rnd(1.2, 2.3), th); oku(u + C(th) * rnd(-.5, .5) + S(th) * rnd(.6, 2.4), v - S(th) * rnd(-.5, .5) + C(th) * rnd(.6, 2.4), rnd(.10, .24), rnd(1, 2), th); if (Math.random() < .7) oku(u + C(th) * rnd(-.7, .7) + S(th) * rnd(0, 2), v - S(th) * rnd(-.7, .7) + C(th) * rnd(0, 2), rnd(.07, .18), rnd(1, 1.8), th); if (i % 11 === 6) oku(u, v, rnd(.8, 1.15), 1.15, rnd(0, 6)); }); oku(x, z, 1.9, 1.1, rnd(0, 6)); oku(x + 1.1, z - .8, 1.1, 1.2, rnd(0, 6));
-    o.count = c; o.instanceMatrix.needsUpdate = true; o.visible = true; this.tori.material.uniforms.c.value.set(x, s.y, z); this.tori.visible = true;
+    o.count = c; o.instanceMatrix.needsUpdate = true; o.visible = true; this.tori = okuTori(W, 'crow', x, z, { fly: 1, n: 8, R: 11, up: 13 }, 340);
   }
   tick(dt, T) {
     const { ctx, S: Sv, W, tip, live } = this.c, P = ctx.P, s = this.s; if (!this.st) { if (this.c.shizuka() && !P.gl && !P.cl && !P.swim && !P.inAir && !W.inside && (P.sp ?? 0) > 2) this.t -= dt; if (this.t > 0 || H(s.x - P.pos.x, s.z - P.pos.z) < 230) return; this.t = 5; for (let i = 0; i < 3; i++) { const L = this._michi(P.pos, (P.ma ?? P.face) + rnd(-.9, .9)); if (L) { this.hajime(L); break; } } return; }
     this.u += dt; const [x0, z0] = this.L[0], d0 = H(x0 - P.pos.x, z0 - P.pos.z), d = H(s.x - P.pos.x, s.z - P.pos.z); if (!this.mi && d0 < 7) { this.mi = 1; (Sv.osh ??= {}).chi = (Sv.osh.chi ?? 0) + 1; if (Sv.osh.chi < 3) tip('血の跡が続いている', 3); }
     if (this.t0 === 'teoi') { const L = live?.get(s.id); if (L?.length) { const f = L[0]; if (!f.te9) { f.te9 = 1; f.hp = f.max * .62; } if (f.dead && !s.items.length && !this.deta) { this.deta = 1; s.x = f.pos.x; s.z = f.pos.z; s.items = [{ id: s.id + '_m', kind: 'weapon', gear: this.hou, name: '', x: 0, z: 0, y: 0 }]; this.c.yobi(); } } }
-    const got = Sv.got.includes(s.id + '_m'); if (got && !this.g9) { this.g9 = 1; this.u = max(this.u, 1e3); } this.tori.visible = !got; if ((got || this.u > 260 && d0 > 60) && d > 130 || d > 420 && d0 > 300) this.owari();
+    const got = Sv.got.includes(s.id + '_m'); if (got && !this.g9) { this.g9 = 1; this.u = max(this.u, 1e3); } if (got && this.tori) this.tori.off = 1; if ((got || this.u > 260 && d0 > 60) && d > 130 || d > 420 && d0 > 300) this.owari();
   }
-  owari() { this.st = this.mi = this.deta = this.g9 = 0; this.chi.visible = this.tori.visible = false; this.t = rnd(170, 320); this.s.items = []; this.s.foes = []; this.s.x = 9.4e3; this.s.z = 9e3; this.c.yobi(); }
+  owari() { this.st = this.mi = this.deta = this.g9 = 0; this.chi.visible = false; if (this.tori) this.tori.off = 1; this.t = rnd(170, 320); this.s.items = []; this.s.foes = []; this.s.x = 9.4e3; this.s.z = 9e3; this.c.yobi(); }
 }
