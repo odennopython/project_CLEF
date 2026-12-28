@@ -64,3 +64,10 @@ R('audio.js',[("this._pack('v_' + k); return this.S.roar(); }","this._pack('v_' 
 R('mech/acts.js',[("  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / w, v = j / h, k = (j * w + i) * 4, X = u * 3.3, Y = v * .78;","  for (let i = 0; i < a.length; i += 4) { a[i] = 196; a[i + 1] = 189; a[i + 2] = 172; a[i + 3] = 255; } const gyo = j => { for (let i = 0; i < w; i++) { const u = i / w, v = j / h, k = (j * w + i) * 4, X = u * 3.3, Y = v * .78;"),
 ("al = 0; a[k + 3] = al * 255; }\n  const t = new THREE.DataTexture(","al = 0; a[k + 3] = al * 255; } };\n  const t = new THREE.DataTexture("),
 ("t.anisotropy = 4; t.needsUpdate = true;\n  NUNO =","t.anisotropy = 4; t.needsUpdate = true; { let j = 0; const tsugi = () => { const t0 = performance.now(); while (j < h && performance.now() - t0 < 2.5) gyo(j++); if (j < h) setTimeout(tsugi, 24); else t.needsUpdate = true; }; setTimeout(tsugi, 60); }\n  NUNO =")])
+# 低木と若木の幹：一色の平らな帯に見えていた。幅の座標（-1〜1）を渡し、筒の陰・縦の樹皮・根もとの湿りと苔を塗る。形も描く回数も増えない
+R('flora.js',[("vT=vec3(pt==1?0.:","vT=vec3(pt==1?(sp==10||sp==11?-2.+sign(sd.x+1e-9):0.):"),
+("diffuseColor.rgb=gc;\\n#ifdef MOSS","if(vT.x<-.5){ float u=vT.x+2., ax=dot(vFogW,vec3(3.1,4.3,3.7)), q=1.-smoothstep(9.,30.,vT.z), f=vn(vec2(u*3.6+ax*.35,ax*1.7)), f2=vn(vec2(u*8.+ax*.6,ax*4.2+7.)), wr=smoothstep(.50,.30,f)*.75+smoothstep(.42,.22,f2)*.45; float tu=1.-.62*u*u; gc*=mix(.74,tu*(1.12-.80*min(wr,1.))*(.86+.4*vn(vec2(ax*.9,3.))),q); gc=mix(gc,vec3(.045,.047,.026),.42*q*smoothstep(.52,.72,vn(vec2(ax*.55+u*.5,ax*.21)))*(1.-smoothstep(.1,.65,vT.y))); gc*=mix(.42,1.,smoothstep(0.,.22,vT.y)); }\\n diffuseColor.rgb=gc;\\n#ifdef MOSS"),
+("pow(max(dot(vd,SUN),0.),3.)*vT.x*","pow(max(dot(vd,SUN),0.),3.)*max(vT.x,0.)*")])
+# 低木・若木・背の高い草の葉：陰の中で地面の二倍明るく、のっぺり白く浮いていた
+R('flora.js',[("m=min(m,hi?2.2:1.55)","m=min(m,hi?1.62:1.55)"),
+("diffuseColor.rgb=gc;\\n#ifdef MOSS","if(vT.x>.9){ float q=1.-smoothstep(8.,26.,vT.z); gc*=mix(1.,.62+.62*vn(vec2(dot(vFogW,vec3(23.,31.,17.)),dot(vFogW,vec3(-19.,7.,29.)))),q); }\\n diffuseColor.rgb=gc;\\n#ifdef MOSS")])
