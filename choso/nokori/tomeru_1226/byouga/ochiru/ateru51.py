@@ -60,3 +60,7 @@ R('foes.js',[("float r=length(p.xz)+1e-4; if(r>1.) discard; vec2 d=p.xz/r; float
 ("o.m.scale.set(o.r, 1, o.r); lay(o.m, o.p); }\n  else if (o.k === 'spike')","o.m.scale.set(o.r * 1.06, 1, o.r * 1.06); lay(o.m, o.p); o.m.rotateY(Math.random() * 6.283); }\n  else if (o.k === 'spike')")])
 
 R('audio.js',[("this._pack('v_' + k); return this.S.roar(); }","this._pack('v_' + k); this.play('amb/moan', { p: o.p, dB: 8, r: .7, ref: 22, max: 200 }); return; }")]) # 計算で作った吠え声は使わない
+# 棺の白布の模様を、その場で一度に計算して 0.4 秒止まっていた（始まりの村）。数行ずつ、何コマにも分けて描く
+R('mech/acts.js',[("  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / w, v = j / h, k = (j * w + i) * 4, X = u * 3.3, Y = v * .78;","  for (let i = 0; i < a.length; i += 4) { a[i] = 196; a[i + 1] = 189; a[i + 2] = 172; a[i + 3] = 255; } const gyo = j => { for (let i = 0; i < w; i++) { const u = i / w, v = j / h, k = (j * w + i) * 4, X = u * 3.3, Y = v * .78;"),
+("al = 0; a[k + 3] = al * 255; }\n  const t = new THREE.DataTexture(","al = 0; a[k + 3] = al * 255; } };\n  const t = new THREE.DataTexture("),
+("t.anisotropy = 4; t.needsUpdate = true;\n  NUNO =","t.anisotropy = 4; t.needsUpdate = true; { let j = 0; const tsugi = () => { const t0 = performance.now(); while (j < h && performance.now() - t0 < 2.5) gyo(j++); if (j < h) setTimeout(tsugi, 24); else t.needsUpdate = true; }; setTimeout(tsugi, 60); }\n  NUNO =")])
