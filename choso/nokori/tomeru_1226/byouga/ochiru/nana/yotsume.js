@@ -49,7 +49,7 @@ export class Yotsume {
       if (o.k === 'hi') { while (o.e > .06) { o.e -= .06; const p = at(20); FX.add({ ...p, y: p.y + .1 }, { x: rnd(-.3, .3), y: rnd(.5, 1.7), z: rnd(-.3, .3) }, [5, 1.4, .25], .03, rnd(1.4, 2.6), .8); } }
       else if (o.k === 'shimo') { while (o.e > .10) { o.e -= .10; const p = at(22); FX.put(5, { ...p, y: p.y + rnd(1, 7) }, { x: rnd(-.4, .4), y: -.35, z: rnd(-.4, .4) }, rnd(.006, .014), [.8, .86, .92], .9, 3.2, { g: -.05, d: .2, wi: .8, tu: .6, em: 1 }); } }
       else if (o.k === 'rai') { if (o.e > (o.w ?? 2)) { o.e = 0; o.w = rnd(2.2, 6.5); const p = at(24); inazuma(ctx, p, rnd(16, 26), .8); if (d < 60) ctx.A.play?.('amb/boom', { p, dB: -3, r: rnd(1.1, 1.5), max: 90 }); } }
-      else while (o.e > .22) { o.e -= .22; const p = at(20); FX.put(0, { ...p, y: p.y + .35 }, { x: 0, y: .05, z: 0 }, rnd(1.2, 2.2), [.40, .47, .48], .16, 4.2, { gw: .4, d: .6, wi: .5, tu: .15 }); } } } }
+      else while (o.e > .22) { o.e -= .22; const p = at(20); FX.put(0, { ...p, y: p.y + .35 }, { x: 0, y: .05, z: 0 }, rnd(1.2, 2.2), [.40, .47, .48], .11, 4.2, { gw: .4, d: .6, wi: .5, tu: .15, ro: rnd(0, 6.283), rs: rnd(-.1, .1) }); } } } }
 export function yotsume({ E, lord, ctxA }) {
   waza(); const { FACE, gy, shot } = E, hyou = p => ({ x: p.x, y: gy(p.x, p.z, p.y + 1.5), z: p.z });
   const motsu = (f, id, k) => { f.body.arm(E.G.mast, E.MT.prop, .01, 1); f.body.weapon.visible = false; loadWeapon(id).then(L => { if (!f.body?.root) return; f.body.arm(L.geo, L.mat, k, L.length); f.body.weapon.castShadow = true; f.buki = L; const u = L.mat.U?.uMei; if (u) u.value.set(...KETSU[f.zoku], 1); }).catch(e => console.warn('得物', id, e.message)); };
