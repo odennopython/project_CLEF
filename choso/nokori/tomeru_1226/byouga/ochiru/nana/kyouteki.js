@@ -6,7 +6,7 @@ import { Oogata, RYUU } from './oogata.js';
 import { SHICHI, NA } from './renshu.js';
 const { sin: S, cos: C, hypot: H, abs, PI } = Math;
 // 七人の居る所：空の船が下ろした錨のそばの、平らな所（nana/oki.mjs が選んだ）。一番櫓だけは、陸に上がった王の船の跡
-const OKU3 = [[300.1, 1452, 'shio', 4], [-1873.1, 184.6, 'ashi', 2], [425.4, 72.5, 'oto', 3], [-1604.3, 1700.6, 'ashi', 2], [1785.6, 1583.4, 'kuro', 3], [1437.4, -1661.5, 'shimo', 4], [-1688, 1000, 'ashi', 3]];
+const OKU3 = [[310.5, 1446, 'shio', 4], [-1805.2, 252.5, 'ashi', 2], [408, 67.8, 'oto', 3], [-1604.3, 1700.6, 'ashi', 2], [1787.2, 1589.2, 'kuro', 3], [1395.4, -1588.8, 'shimo', 4], [-1612.7, 979.8, 'ashi', 3]]; // 道しるべの道から 26m 以上離す（望まない人を戦わせない）
 export const narabe3 = W => SHICHI.forEach(([id], i) => { const [x, z, region, level] = OKU3[i]; if (W.sites.some(s => s.id === 'ro_' + id)) return; for (const s of W.sites) if (s.kind === 'fill' && H(s.x - x, s.z - z) < 30 + (s.r ?? 10)) s.foes = s.foes.filter(f => f.who || H(s.x + f.x - x, s.z + f.z - z) > 24); W.sites.push({ id: 'ro_' + id, kind: 'boss', x, z, r: 22, level, region, boss: { k: 'boss_' + id }, arena: { x: 0, z: 0, w: 15, l: 15 }, foes: [{ k: 'boss_' + id, x: 0, z: 0, a: i * .9 }], items: [], mech: [], life: [], doors: [] }); });
 const MITSU = [2, 7, 14, 24, 38]; // 奇物の品を、これだけ拾った後に来る
 export const megumi = s => ({ hi: !!s.kimo?.oki, iki: s.kimo?.shimo ? 1.35 : 1, mizu: s.kimo?.senjin ? .35 : 1, tobi: !!s.kimo?.oishio, kaze: s.nana7 ? 0 : 1, ma: (s.nana?.n ?? 0) * .02, modoru: (s.nana?.n ?? 0) >= 5 });

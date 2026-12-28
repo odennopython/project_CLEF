@@ -12,7 +12,7 @@ export const UGOKI = { uke: { ...g0, ks: [{ ...g0.ks[0], t: .05 }, { ...g0.ks[0]
 /** その技を 2 弾ける・1 受けるだけ・0 受けられない（避けるしかない） */
 export function ukeru(c, h = c?.hit) { if (!c || !h) return 0; if (c.parry) return 2; const b = (h === c.hit2 ? c.dir2 : c.dir) === 'b' || c.grab; return b || h[3] >= 60 ? 0 : 1; }
 /** 構える前に呼ぶ。続けて連打すると、弾ける幅が半分になる（押しっぱなしの代わりにさせない） */
-export function kamae(P, T) { const t9 = T - (P.ukT ?? -9); P.uw = P.ukOk || t9 > .95 ? HAJIKU : t9 < .40 ? .03 : HAJIKU / 2; /* 連打では弾けない */ P.ukT = T; P.ukOk = 0; }
+export function kamae(P, T, ma = 0) { const t9 = T - (P.ukT ?? -9); P.uw = P.ukOk || t9 > .95 ? HAJIKU + ma : t9 < .40 ? .03 : HAJIKU / 2; /* 連打では弾けない */ P.ukT = T; P.ukOk = 0; }
 /** 当たる瞬間に呼ぶ。返り値：null 受けていない／{k:'haji'|'uke'|'break', dm, stm}。src は打った敵（矢なら無し） */
 export function uke(P, src, from, dm, ps, big) {
   const c = P.c; if (!c?.uke && c !== UGOKI.ukehit && c !== UGOKI.haji) return null; if (c.uke && P.t > UKE) return null; if (abs(wrap(atan2(from.x - P.pos.x, from.z - P.pos.z) - P.face)) > MAE) return null;

@@ -1,5 +1,6 @@
 // 世界のデータの受け取りと、近くだけを「生きた」状態にする区画（256m）。
 // 実測で全域の置き物が約0.4MBしかないため、通信で流すのではなく最初に全部受け取り、当たり判定だけを近くで組み立てる
+import { orosu } from './orosu.js';
 import { THREE, compOK, FIRST } from './engine.js';
 import { ATARI } from './atari.js';
 // 見た目の形から作った当たりの直しを、部品の表に一度だけ重ねる
@@ -46,7 +47,7 @@ export class Tiles {
     for (let t = 0; t < NT * NT; t++) {
       const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;
       for (let i = off[t]; i < off[t + 1]; i++) {
-        const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb + (data.lift ? data.lift(T.x + x, T.z + z, dv.getUint16(o + 16, true), dv.getUint16(o + 6, true) / 8192) : 0), sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); const hk = HIRAKU[idx.kinds[k]]; if (hk) q.set(0, Math.sin(hk / 2), 0, Math.cos(hk / 2)); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.kd[i] = k; this.fl[i] = fl;
+        const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb + (data.lift ? data.lift(T.x + x, T.z + z, dv.getUint16(o + 16, true), dv.getUint16(o + 6, true) / 8192) : 0) - orosu(T.x + x, T.z + z, dv.getUint16(o + 16, true)), sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); const hk = HIRAKU[idx.kinds[k]]; if (hk) q.set(0, Math.sin(hk / 2), 0, Math.cos(hk / 2)); m.compose(p.set(x, y, z), q, s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.kd[i] = k; this.fl[i] = fl;
         this.count[k]++; const e = this.kit[this.kinds[k]] ?? {}, r = (e.r ?? 1.5) * sc, off2 = (e.cl ?? 1) * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
         if (!b || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
       }

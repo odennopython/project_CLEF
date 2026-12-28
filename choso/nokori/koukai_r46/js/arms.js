@@ -7,7 +7,7 @@ import { moveset, STANCE, customCut, castClip } from './moves_arms.js';
 import { loadBank } from './anim/bank.js';
 import { BIN, ate, KIKU, KUZU } from './kitae.js';
 import { naka } from './kizu.js';
-const FULL = /[?&]arms=all/.test(location.search) || !!globalThis.ARSENAL; // 全320を見る開発用。普段は、選んで詰めた物（tools/arsenal/pack.py）だけを、要る時に一つずつ読む
+const FULL = /[?&]arms=all/.test(globalThis.location?.search ?? '') || !!globalThis.ARSENAL; // 全320を見る開発用。普段は、選んで詰めた物（tools/arsenal/pack.py）だけを、要る時に一つずつ読む
 const V3 = THREE.Vector3, B = 'assets/arsenal/', N = FULL ? 512 : 256;
 const LAYER = ['steel', 'iron', 'brass', 'wood', 'leather', 'rope', 'bone', 'salt', 'basalt', 'ice', 'coral', 'cloth', 'stone'];
 // 材ごと：[質感の層, 地の色, 金属, 粗さの掛け・足し, 法線の強さ]

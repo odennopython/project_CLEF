@@ -59,3 +59,21 @@ R('game.js',[("cam.pitch = clamp(cam.pitch + IN.cy, -.42, 1.05);","cam.pitch = c
 ("clamp(((boss.h ?? 3) - 2) * .45, 0, 1.6)","clamp(((boss.h ?? 3) - 2) * .45, 0, boss.oo ? 3.6 : 1.6)")])
 R('arms.js',[("/[?&]arms=all/.test(location.search)","/[?&]arms=all/.test(globalThis.location?.search ?? '')")])
 R('chou.js',[("|| m.world || m.transparent","|| m.world && !o.userData.oo || m.transparent")])
+R('game.js',[("nanD = f => f.bid === 'boss_saigo' ? 5 :","nanD = f => f.bid === 'boss_saigo' ? 5 : f.oo ? f.oo.k === 'ryuu' ? 4 : 3 : f.bid === 'boss_nz' ? 2 : f.bid === 'boss_ro1' ? 4 : /^boss_ro/.test(f.bid) ? 3 :")])
+# 目的地の光の柱：白い管に見えていた。細い光の糸が縒れて昇る形にし、明るさも落とす
+R('guide.js',[("float e=exp(-q.x*q.x*7.)+.25*exp(-q.x*q.x*1.8); float a=e*pow(1.-q.y,1.35)*smoothstep(0.,.03,q.y)*(.82+.18*sin(q.y*34.-t*.9));","float h=q.y*760., w1=sin(h*.045-t*.42)*.30+sin(h*.113+t*.31)*.12, w2=sin(h*.037+t*.36+2.1)*.34+sin(h*.151-t*.27)*.10, x1=q.x-w1, x2=q.x-w2, e=exp(-x1*x1*46.)*(.55+.45*sin(h*.071-t*.8))+exp(-x2*x2*60.)*(.45+.45*sin(h*.053-t*.63+1.7))+.10*exp(-q.x*q.x*3.2); float a=e*pow(1.-q.y,1.7)*smoothstep(0.,.05,q.y);")])
+# 主人公や枝の輪郭に、背景より明るい縁が 1 画素出ていた。強い境目では、鮮明さの式が元の色の幅を越えないようにする
+R('engine.js',[("g9=min((h9-l9)*.18,vec3(.03));","g9=min((h9-l9)*.18,vec3(.03))*(1.-smoothstep(.12,.34,max(h9.g-l9.g,max(h9.r-l9.r,h9.b-l9.b))));")])
+# 道しるべの道をふさいでいた奇物を、道の脇へ動かす（fusagi4.mjs が 1,440 本の道筋から選んだ）。扉は、最初の主へ向かう道の上に立っていて、歩くだけで遠くへ飛ばされていた
+p=D+'/kib_oku.js'; s=open(p,encoding='utf8').read()
+s+='\n// 道の上に在った物の、移した先\nfor (const [i, x, z] of [[106, -665.7, 1432.6], [211, -1412.8, 659.2], [157, -1469, -457.8], [249, 420.4, -204.6], [161, -1073, -68.9], [254, -741.9, 120.4], [8, -1595.2, 995.3], [68, -2161.5, 1023.6], [28, -2011.4, 338.1], [109, 356.8, -2006.9], [134, -677.5, -1271]]) { OKU2[i][1] = x; OKU2[i][2] = z; }\n'; open(p,'w',encoding='utf8').write(s)
+# 花びら：近くで白い紙切れに見えていた。明るさを落とし、つけ根を暗く、先へ明るく
+R('flora.js',[("if(pt==2) c=C3[sp]*(.75+.5*k.w);","if(pt==2) c=C3[sp]*(.46+.40*k.w)*mix(.50,1.,smoothstep(0.,.9,k.x));")])
+# 竜の吐く息：炎の舌・灼けた煙・火の粉を混ぜた、広がる固まり。霜と潮は、光らない霧で
+R('kemuri.js',[("  burst(p, n, sp, col, sz, l, o = {}) {","""  iki(p, v, k = 'hi', s = 1) {
+    const L = rnd(.62, .95), ro = rnd(0, 6.283), rs = rnd(-1.4, 1.4);
+    if (k === 'hi') { const u = Math.random(); if (u < .52) this.put(FIRE, p, v, .42 * s, [4.2, 1.7, .52], .95, L * .8, { gw: 1.9 * s, d: 1.1, ro, rs, fps: 27, tu: .8 }); else if (u < .84) this.put(SMOKE, p, v, .40 * s, [1.0, .34, .075], .72, L, { gw: 2.2 * s, d: 1.2, ro, rs, em: 2.2, tu: .8, fr: .6 }); else this.put(SMOKE, p, { x: v.x * .8, y: v.y * .8 + 1.4, z: v.z * .8 }, .5 * s, [.045, .038, .034], .5, L * 1.9, { gw: 2.0 * s, d: 1.5, ro, rs, g: 1.2, wi: .5, tu: .8 }); if (u < .4) this.put(EMBER, p, { x: v.x + rnd(-4, 4), y: v.y + rnd(-1, 4), z: v.z + rnd(-4, 4) }, rnd(.006, .013) * s, [6, 2.2, .5], 1, L * 1.6, { g: -3, d: 1.4, st: .05, tu: 3, wi: .8 }); }
+    else if (k === 'kori') { this.put(SMOKE, p, v, .36 * s, [.70, .80, .90], .62, L * 1.1, { gw: 1.9 * s, d: 1.2, ro, rs, em: .22, g: -1.6, tu: .6, fr: .6 }); if (Math.random() < .7) this.put(GRAIN, p, { x: v.x + rnd(-3, 3), y: v.y + rnd(-1, 3), z: v.z + rnd(-3, 3) }, rnd(.010, .030) * s, [.86, .92, .97], 1, L * 1.4, { g: -5, d: .7, em: 1 }); }
+    else { this.put(SMOKE, p, v, .30 * s, [.46, .56, .56], .60, L, { gw: 1.6 * s, d: 1.0, ro, rs, em: .10, g: -3, tu: .5, fr: .6 }); for (let i = 0; i < 2; i++) this.put(GRAIN, p, { x: v.x + rnd(-2.6, 2.6), y: v.y + rnd(-1, 2.6), z: v.z + rnd(-2.6, 2.6) }, rnd(.010, .026) * s, [.60, .70, .70], .9, L * 1.3, { g: -9, d: .5 }); }
+  }
+  burst(p, n, sp, col, sz, l, o = {}) {""")])

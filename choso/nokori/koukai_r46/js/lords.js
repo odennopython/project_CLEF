@@ -11,6 +11,7 @@ import { MF, COMBOS } from './moves_foes.js';
 import { sao } from './sao.js';
 import { itsutsu } from './itsutsu.js';
 import { saigo } from './saigo.js';
+import { renshu } from './renshu.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), S = Math.sin, C = Math.cos;
 export function install(E) {
   const { FOES, spawn, strap, rig, run, space, act, finish, FACE, gy, shot, glow } = E;
@@ -124,6 +125,7 @@ export function install(E) {
       if (fr && far > 5) return [S(f.face) * 1.7, C(f.face) * 1.7]; return [0, 0]; } });
 
   sao({ E, lord, ctxA }); // 白塩の道：客待ちのサオ
+  renshu({ E, lord, ctxA }); // 連ねの強敵
   saigo({ E, lord, ctxA }); // 最後の主
   itsutsu({ E, lord, ctxA }); // 葦原・王都・大裂け目・白嶺
 

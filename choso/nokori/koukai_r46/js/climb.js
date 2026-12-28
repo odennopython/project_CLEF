@@ -50,7 +50,7 @@ export class Climb {
     if (g < .15 || k.sx === undefined || Math.hypot(p.x - k.sx, p.y - k.sy, p.z - k.sz) > .3) { k.sx = p.x; k.sy = p.y; k.sz = p.z; k.sT = 0; } else if ((k.sT += dt) > 1 && k.leap <= 0) { k.sT = 0; if (p.y - W.ground(p.x, p.z, p.y) < .7) { P.cl = null; return 'stuck'; } }
     if (ev.leap && k.leap <= 0 && P.stm > 4) { k.leap = C.leapT; k.lx = g > .3 ? mx : 0; k.ly = g > .3 ? my : 1; P.stm -= C.leapCost; k.leapN = (k.leapN ?? 0) + 1; }
     let vy, vx; if (k.leap > 0) { const q = clamp(k.leap / C.leapT, 0, 1), v = C.leapT - k.leap < .06 ? 0 : C.leap / C.leapT * 1.98 * q; k.leap -= dt; vy = k.ly * v; vx = k.lx * v; } else { vy = my > 0 ? my * C.up : my * C.down; vx = mx * C.side; }
-    P.stm -= (g > .15 || k.leap > 0 ? C.cost * (.45 + .55 * Math.min(1, g)) : C.hang) * dt; if (P.stm <= 0) { P.cl = null; P.stm = -12; return 'fall'; }
+    P.stm -= (g > .15 || k.leap > 0 ? C.cost * (.45 + .55 * Math.min(1, g)) : C.hang) * dt * (this.mizu ?? 1); if (P.stm <= 0) { P.cl = null; P.stm = -12; return 'fall'; }
     // 横と上へ。体の中に物があれば進まない
     const nx = p.x - c * vx * dt, nz = p.z + s * vx * dt; if (!vx || this.dist(p.x, p.y + 1.0, p.z, k.a - Math.sign(vx) * Math.PI / 2, P.r + .12) >= P.r + .11) { p.x = nx; p.z = nz; }
     if (vy > 0 && this.solid(p.x, p.y + 1.92, p.z)) { vy = 0; // 軒や張り出し：頭がつかえたら、外へ乗り出して縁の上へ
