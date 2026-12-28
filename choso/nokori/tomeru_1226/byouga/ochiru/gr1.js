@@ -1,0 +1,5 @@
+(async () => { const g = __g, R = g.R, P = g.P, W = g.W, cv = R.r.domElement, nap = ms => new Promise(o => setTimeout(o, ms)); R.half = 0; const M = R.mEnd, F0 = window.F00 ??= M.fragmentShader, H = R.mSh, H0 = window.H00 ??= H.fragmentShader;
+const rep = (s, L) => { for (const [a, b] of L) { if (!s.includes(a)) throw Error('無い ' + a); s = s.replace(a, b); } return s; };
+const V = { o: [[], []], n: GRN };
+for (const [n, x, z, a, h = 0] of KE9) { KARA = 1; P.pos.set(x, W.ground(x, z, 999) + .1, z); W.fit?.(x, z); P.c = null; P.cl = null; P.face = a; g.cam.yaw = a; const T0 = performance.now(); let i = 0; while (performance.now() - T0 < 15000) { P.hp = 100; g.step(1 / 30); if (i++ % 6 === 0) RF.call(R, P.pos, 1 / 30); await nap(30); }
+ KARA = 0; for (const k in V) { M.fragmentShader = rep(F0, V[k][0]); M.needsUpdate = true; H.fragmentShader = rep(H0, V[k][1]); H.needsUpdate = true; let s; for (let i = 0; i < 6; i++) { P.hp = 100; g.step(1 / 240); RF.call(R, P.pos, 1 / 60); s = cv.toDataURL(); await nap(0); } OUT[n + '_' + k] = s; } } M.fragmentShader = F0; H.fragmentShader = H0; M.needsUpdate = H.needsUpdate = true; return 'ok'; })()

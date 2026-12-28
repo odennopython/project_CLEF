@@ -1,0 +1,8 @@
+// 石像の置き場を探す：土地ごとに、鐘と道から見える数が一番多い、広く平らな所
+import { boot } from '/home/user/project_CLEF/choso/tools/honpen_sekai.mjs'; console.warn = console.error = () => { };
+const g = await boot(), { W } = g, H = Math.hypot, raw = (x, z) => W.raw(x, z), REG = process.argv[2], S = W.sites, by = {}; const top0 = 46;
+const pts = []; for (const b of W.bells) pts.push([b.x, b.z, 3]); for (const s of S) if (s.kind !== 'fill') pts.push([s.x, s.z, 1]); for (const p of pts) p[3] = raw(p[0], p[1]) + 2;
+const big = []; for (const s of S) if (s.kind !== 'fill' && s.kind !== 'field') big.push(s); const L = [];
+for (let x = -2380; x < 2380; x += 40) for (let z = -2380; z < 2380; z += 40) { let nb = null, nd = 1e9; for (const s of S) { const d = H(s.x - x, s.z - z); if (d < nd) { nd = d; nb = s; } } if (nb.region !== REG) continue; let lo = 1e9, hi = -1e9; for (let a = 0; a < 8; a++) for (const q of [0, 9, 17]) { const y = raw(x + Math.sin(a * .785) * q, z + Math.cos(a * .785) * q); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (hi - lo > 7 || lo < -7) continue; if (big.some(s => H(s.x - x, s.z - z) < Math.min(s.r ?? 20, 90) + 18) || W.bells.some(b => H(b.x - x, b.z - z) < 60)) continue;
+  let v = 0; const y = lo + top0 * .8; for (const p of pts) { const d = H(p[0] - x, p[1] - z); if (d > 1100 || d < 60) continue; const n = Math.ceil(d / 24); let ok = 1; for (let i = 1; i < n; i++) { const u = i / n; if (raw(p[0] + (x - p[0]) * u, p[1] + (z - p[1]) * u) > p[3] + (y - p[3]) * u) { ok = 0; break; } } if (ok) v += p[2] / (1 + d / 700); } L.push([v, x, z, lo, hi, W.waterLevel(x, z)]); }
+L.sort((a, b) => b[0] - a[0]); console.log(REG, L.length, L.slice(0, 9).map(q => q.map(k => +k.toFixed(1)).join(',')).join(' | ')); process.exit(0);
