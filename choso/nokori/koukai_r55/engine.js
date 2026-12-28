@@ -140,10 +140,10 @@ export class Renderer {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r;
     { const gl = r.getContext(), pv = gl.getExtension('WEBGL_provoking_vertex'); try { pv?.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); } catch { } /* flat の値を三角の最初の点から取る。Metal はこの決まりなので、描くたびの番号表の作り直しが要らなくなる */ }
     { const gl = r.getContext(), b = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (s, d, sa, da) => s === gl.SRC_ALPHA && d === gl.ONE ? b(s, d, gl.ZERO, gl.ONE) : b(s, d, sa, da); } // 足し算の光は透明度を書かない（仕上げが透明度を陰の濃さとして読むため、光の周りに暗い四角が出ていた）
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', '画の置き場が消えた（' + (localStorage.getItem('choso.boot') ?? '') + '）'); localStorage.setItem('choso.fell3', +(localStorage.getItem('choso.fell3') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', '画の置き場が消えた（' + (localStorage.getItem('choso.boot') ?? '') + '）'); localStorage.setItem('choso.fell5', +(localStorage.getItem('choso.fell5') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     { const test = /[?&]test\b/.test(location.search); this.hold = test ? 0 : -60; r.debug.checkShaderErrors = test; } // 遊ぶ時は、組み立ての結果を待って読まない（止まるため）。GLSL の誤りは tools/check_glsl.mjs と ?test で見つける
-    this.scale = MIN ? .70 : .85 /* 始まりは .85。60枚が1分続いた端末だけ、adapt が 1 へ上げる */; this.fx = { hurt: 0, hd: new THREE.Vector2() /* 打たれた側（画の右・上が正。0,0 は向き無し） */, dead: 0, flash: 0 };
+    this.scale = MIN ? .70 : SAVE ? .85 : (() => { try { const v = +localStorage.getItem('choso.ks'); return v >= .7 && v <= 1.2 ? v : 1; } catch { return 1; } })() /* 始まりは .85。60枚が1分続いた端末だけ、adapt が 1 へ上げる */; this.fx = { hurt: 0, hd: new THREE.Vector2() /* 打たれた側（画の右・上が正。0,0 は向き無し） */, dead: 0, flash: 0 };
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0xffffff, .0011);
     this.cam = new THREE.PerspectiveCamera(56, 1, .16, 9000);
     const sun = this.sun = new THREE.DirectionalLight(0xffcb98, 4.7); sun.castShadow = true; sun.shadow.mapSize.set(SMAP, SMAP); sun.shadow.radius = 1.3; sun.shadow.bias = -.0004; sun.shadow.normalBias = .07; sun.shadow.map = shadowRT(SMAP); /* three に任せると、使わない色4B＋奥行き4B で 34MB。1B＋2B で 13MB。奥行きは 190m を 16bit で 3mm 刻み */
@@ -248,7 +248,7 @@ export class Renderer {
     this.cam.aspect = w / h; this.cam.fov = w > h ? 50 : 66; this.cam.updateProjectionMatrix(); this.setScale(this.scale, true);
   }
   setScale(s, force) {
-    if (!force && Math.abs(s - this.scale) < .04) return; this.scale = s; const z9 = s * (this.chou ? this.sk ?? .9 : 1), W = Math.round(this.w * this.dpr * z9), H = Math.round(this.h * this.dpr * z9);
+    if (!force && Math.abs(s - this.scale) < .04) return; this.scale = s; const z9 = Math.min(s * (this.chou ? this.sk ?? .9 : 1), this.oW / Math.max(1, this.w * this.dpr)), W = Math.round(this.w * this.dpr * z9), H = Math.round(this.h * this.dpr * z9);
     const o = { ...(this.hdr ??= small11(this.r)), magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, depthBuffer: false };
     { const q = { type: THREE.UnsignedByteType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }; this.ld?.forEach(x => x.dispose()); this.ld = [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, W), Math.max(2, H), q)); if (this.chou) { this.big?.dispose(); this.big = null; } else if (!this.big || this.big.width !== this.oW || this.big.height !== this.oH) { this.big?.dispose(); this.big = new THREE.WebGLRenderTarget(this.oW, this.oH, q); } }
     this.rt?.dispose(); this.dn?.forEach(x => x.dispose()); this.up?.forEach(x => x.dispose());
@@ -261,13 +261,15 @@ export class Renderer {
   // ★指への返りは枚数で決まる。.85 で60枚に届かない時は、30枚に落とす前に .70 で60枚を試す（一度だけ。だめなら .85 へ戻して30枚）
   // pref：0 自動、1 きれい（いつも30枚・細かさ1）、2 なめらか（60枚を保つ。.70 まで）
   adapt(ms) {
-    const a = this.ad ??= { L: [], up: 0, bad: 0, ok: 0, n: 0 }; if (!a.o9) { a.o9 = 1; let v = 0; try { v = +(localStorage.getItem('choso.ma') ?? 0) || 0; } catch { } if (v && !(this.pref > 0)) { this.half = 1; a.tr = Math.min(5, Math.max(3, v - 1)); a.w = 0; } } if (ms > 250) return; a.L.push(ms); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27]; a.L.length = 0; const P = this.pref ?? 0, now = performance.now();
-    if (P !== a.P) { a.P = P; a.bad = a.up = a.n = 0; this.half = P === 1 ? 1 : 0; if (P === 1) this.setScale(1); } if (P === 1) return; /* 選び直した時 */
-    const lim = this.half ? 36.5 : 19.5; if (!this.half) a.ok = m <= lim ? a.ok + 1 : 0; if (a.ok > 26) { a.tr = 0; try { localStorage.removeItem('choso.ma'); } catch { } }
-    if (m > lim) { a.up = 0; if (++a.bad < 2) return; a.bad = 0; a.t = now;
-      if (!this.half && this.scale > .86) this.setScale(.85, true); else if (!this.half && this.scale > .71 && !((a.tr ?? -1) >= 0)) this.setScale(.70, true); else if (!this.half && P !== 2) { this.half = 1; a.tr = Math.min(6, Math.max(1, (a.tr ?? 2) + 1)); try { localStorage.setItem('choso.ma', a.tr); } catch { } a.w = 0; if (this.scale < .84 && !a.h1) { a.h1 = 1; this.setScale(.85, true); } } else if (this.scale > .71) this.setScale(.70, true); else if (this.tier > 1) this.tier = 1; return; }
-    a.bad = 0; if (++a.up < 8) return; a.up = 0; if (this.half) { if ((a.w = (a.w ?? 0) + 1) > 2 ** a.tr) { a.w = 0; a.ok = 0; this.half = 0; } return; } /* 重い場面を抜けたかもしれない：間をあけて、60枚を試す（しくじるたびに間を延ばす。約7分まで） */
-    if (this.scale < 1 && P === 0 && !SAVE && !a.n && a.ok > 80 && (!a.t || now - a.t > 600000)) { if (this.scale > .8) a.n = 1; this.setScale(this.scale > .8 ? 1 : .85, true); } else if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
+    const a = this.ad ??= { L: [], up: 0, bad: 0, w: 0, tr: 0, hi: 0 }, ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } return null; }, P = this.pref ?? 0; if (!a.o9) { a.o9 = 1; const v = +(ls('choso.ma') ?? 0) || 0; if (v && !(P > 0)) { this.half = 1; a.tr = Math.min(5, Math.max(3, v - 1)); } }
+    if (ms > 250) return; a.L.push(ms); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27]; a.L.length = 0;
+    const D = [.70, .85, 1, 1.2], i = D.reduce((b, q, j) => Math.abs(q - this.scale) < Math.abs(D[b] - this.scale) ? j : b, 0), top = SAVE ? 1 : 3, go = j => { this.setScale(D[j], true); a.up = a.bad = 0; ls('choso.ks', D[j]); };
+    if (P !== a.P) { a.P = P; a.bad = a.up = 0; this.half = P === 1 ? 1 : 0; if (P === 1) go(top); } if (P === 1) return;
+    if (m > (this.half ? 36.5 : 19.5)) { a.up = 0; if (++a.bad < 2) return; a.bad = 0; if (a.t9) { a.t9 = 0; a.hi = 1; return go(Math.max(0, i - 1)); } /* 試しに上げて足りなかった：戻して、以後は上げない */
+      if (i > 1) return go(i - 1); if (!this.half && P !== 2) { this.half = 1; a.w = 0; a.tr = Math.min(6, Math.max(1, a.tr + 1)); ls('choso.ma', a.tr); return go(SAVE ? 1 : 2); } if (i > 0) return go(0); if (this.tier > 1) this.tier = 1; return; }
+    a.bad = 0; if (++a.up < 8) return; a.up = 0; a.t9 = 0; a.w++; if (!this.half && a.w > 8) { a.tr = 0; ls('choso.ma', null); }
+    if (i < top && !a.hi && a.w > (this.half ? 2 : 6)) { a.w = 0; go(i + 1); a.t9 = 1; return; } /* 余りがある：一段だけ細かくしてみる */
+    if (this.half) { if (a.w > 2 ** a.tr) { a.w = 0; this.half = 0; a.t9 = 0; } return; } if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
   }
   // 目の慣れ：画面の明るさの平均を1画素に溜め、暗がりでは少し開き、明るい所では絞る
   _eye(src, dt) {
@@ -321,7 +323,7 @@ export const TEX = { tC: { value: null }, tN: { value: null }, tR: { value: null
 // 前に読み込みの途中で落ちた端末は、軽い設定で始める（game.js の boot が印を付ける）
 // 落ちにくい構えの段（頁が消えた数。index.html と game.js が数える）。一度落ちるごとに一段、落ちなくなる所まで軽くする。10分以上を三度もった時だけ、一段戻す
 //  0 ふつう  1 質感の層 38→32、響きなし、細かさ .85 のまま  2 層 28、縁の標本 2、体の絵 1024²  3 層 24、細かさ .70、影の図 1024²、体の絵 512²
-export const DAN = (() => { try { return Math.min(3, Math.max(+(localStorage.getItem('choso.fell3') ?? 0) || 0, +(/[?&]dan=(\d)/.exec(location.search)?.[1] ?? 0), /[?&]lite/.test(location.search) ? 2 : /[?&]save/.test(location.search) ? 1 : 0)); } catch { return 0; } })(); globalThis.CHOSO_DAN = DAN;
+export const DAN = (() => { try { return Math.min(3, Math.max(+(localStorage.getItem('choso.fell5') ?? 0) || 0, +(/[?&]dan=(\d)/.exec(location.search)?.[1] ?? 0), /[?&]lite/.test(location.search) ? 2 : /[?&]save/.test(location.search) ? 1 : 0)); } catch { return 0; } })(); globalThis.CHOSO_DAN = DAN;
 export const SAVE = DAN > 0, LITE = DAN > 1, MIN = DAN > 2, SMAP = MIN ? 1024 : 2048;
 // 初めての回は、端末に残す係（sw.js）を通さない。頁は受け持たれていなくても、後から作る裏方は係に受け持たれ、取り寄せる物が全部そこで写され、記憶の山が 200MB 近く上がっていた。裏方の道に印を付け、係は印のある所からの頼みを素通しにする
 export const FIRST = globalThis.SW0 === false ? '?hatsu' : '';
@@ -419,18 +421,18 @@ export async function loadTex(u, kind = 'c', o = {}) {
   return loadTex1(u, kind, o);
 }
 async function loadTex1(u, kind, o) {
-  const comp = canComp(RR), src = [url(u)], J = kind === 'l' ? [{ kind: 'c', src, lin: 1 }] : kind === 'n' ? [{ kind: 'n', src, a: 0, b: 1 }] : kind === 'orm' ? [{ kind: 'n', src, a: 0, b: 1 }, { kind: 'c', src, gray: 2 }] : [{ kind: 'c', src }], R = await texJob(J, comp, MIN ? 512 : LITE ? 1024 : 0, o.pri ?? (/chars\/|foeprops|arsenal\//.test(u) ? .5 : 1)); /* 敵の体は、景色の細部より先（主が20秒遅れて出ていた） */
+  const comp = canComp(RR), src = [url(u)], J = kind === 'l' ? [{ kind: 'c', src, lin: 1 }] : kind === 'n' ? [{ kind: 'n', src, a: 0, b: 1 }] : kind === 'orm' ? [{ kind: 'n', src, a: 0, b: 1 }, { kind: 'c', src, gray: 2 }] : [{ kind: 'c', src }], R = await texJob(J, comp, MIN ? 512 : LITE && !/chars\/h\//.test(u) ? 1024 : 0, o.pri ?? (/chars\/|foeprops|arsenal\//.test(u) ? .5 : 1)); /* 敵の体は、景色の細部より先（主が20秒遅れて出ていた） */
   const T = R.map(t0 => { const k = t0.kind; let w = t0.w, h = t0.h; const M = t0.L.map(d => { const m = { data: d, width: w, height: h }; w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); return m; }), t = comp ? new THREE.CompressedTexture(M, t0.w, t0.h, k === 'n' ? THREE.RG11_EAC_Format : THREE.RGBA_ASTC_4x4_Format) : new THREE.DataTexture(M[0].data, t0.w, t0.h, k === 'n' ? THREE.RGFormat : THREE.RGBAFormat); if (!comp) { t.mipmaps = M; t.unpackAlignment = 1; } t.colorSpace = kind === 'c' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4; t.flipY = false; t.needsUpdate = true; RR.initTexture(t); if (o.keep) { for (const m of M) { letGo(m.data); m.data = null; } if (!comp) t.image = { data: null, width: t0.w, height: t0.h }; t.source.dataReady = false; } else figPut(t, M, J[0], comp); return t; }); return kind === 'orm' ? T : T[0];
 }
 // 人・獣・武具の絵の出し入れ：場面のどこからも使われなくなった絵は GPU から降ろし、128² の小さい絵だけ残す。次に使われたら読み直す（保存した圧縮済みの絵から）。
 // 使っているかは、場面にある物の材質を見て決める。だから、同じ絵を分け合う体や武具は、誰か一人でも居る間は降りない。敵の種類が増えても、歩いた分だけ増え続けることがない
-const FIG = { on: new Map(), at: 0, fresh: [], MAX: 110e6 }, FMAP = ['map', 'normalMap', 'roughnessMap', 'emissiveMap'];
+const FIG = { on: new Map(), at: 0, fresh: [], MAX: 72e6 }, FMAP = ['map', 'normalMap', 'roughnessMap', 'emissiveMap'];
 const figSet = (t, M) => { t.dispose(); t.mipmaps = M.map(m => ({ ...m })); t.image = t.isCompressedTexture ? { width: M[0].width, height: M[0].height } : { data: M[0].data, width: M[0].width, height: M[0].height }; t.source.dataReady = true; t.needsUpdate = true; };
 function figPut(t, M, job, comp) { let e = FIG.on.get(t); if (!e) FIG.on.set(t, e = { t, job, comp, small: M.filter(m => m.width <= 128 && m.height <= 128).map(m => ({ ...m })), bytes: M.reduce((a, m) => a + m.data.byteLength, 0) }); e.out = e.busy = 0; e.seen = performance.now(); for (const m of t.mipmaps) { if (m.width > 128 || m.height > 128) letGo(m.data); m.data = null; } if (!t.isCompressedTexture) t.image = { data: null, width: M[0].width, height: M[0].height }; t.source.dataReady = false; }
 const figMips = q => { let w = q.w, h = q.h; return q.L.map(d => { const m = { data: d, width: w, height: h }; w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); return m; }); };
 // 半分の大きさで出した絵を、本物へ替える（同じ絵を使う材質は、そのまま）
 export const texFull = (t, u) => { const e = FIG.on.get(t), src = [url(u)]; if (!e || e.job.src[0] === src[0]) return Promise.resolve(); e.job = { ...e.job, src }; return e.out ? Promise.resolve() : figLoad(e); };
-function figLoad(e) { return e.p ??= texJob([e.job], e.comp, MIN ? 512 : LITE ? 1024 : 0, .5).then(([q]) => { const M = figMips(q); figSet(e.t, M); RR.initTexture(e.t); figPut(e.t, M); }).catch(x => { console.warn('絵を読み直せない', x.message); e.seen = performance.now(); }).finally(() => { e.p = null; }); }
+function figLoad(e) { return e.p ??= texJob([e.job], e.comp, MIN ? 512 : LITE && !/chars\/h\//.test(e.job.src[0]) ? 1024 : 0, .5).then(([q]) => { const M = figMips(q); figSet(e.t, M); RR.initTexture(e.t); figPut(e.t, M); }).catch(x => { console.warn('絵を読み直せない', x.message); e.seen = performance.now(); }).finally(() => { e.p = null; }); }
 // 本物への差し替え：一度に一枚。狙った相手と 10m 以内が先、次に近い順。25m より遠い体は写しのまま。幕の間と、写しがまだ並んでいる間は始めない
 const figNext = () => { FIG.near = 0; for (const e of FIG.on.values()) if (e.full && e.job !== e.full && !e.out && e.d < 25) FIG.near = 1; if ((FIG.fb ?? 0) >= (LS.see ? 2 : 1) || LS.fast || globalThis.NET?.hold || TW.q.some(j => j.pri < .55)) return; let b = null; const k = e => e.d + (e.d < 10 ? 0 : 100); for (const e of FIG.on.values()) if (e.full && e.job !== e.full && !e.out && !e.p && !e.fl && !(e.ng > performance.now()) && e.d < 25 && (!b || k(e) < k(b))) b = e; if (!b) return; FIG.fb = (FIG.fb ?? 0) + 1; b.fl = 1;
   texJob([b.full], b.comp, MIN ? 512 : LITE ? 1024 : 0, b.d < 10 ? .6 : .8).then(([q]) => { if (b.out) return; const M = figMips(q); b.job = b.full; b.bytes = M.reduce((a, m) => a + m.data.byteLength, 0); figSet(b.t, M); RR.initTexture(b.t); figPut(b.t, M); }).catch(x => { console.warn('本物の絵を後で読み直す', x.message); b.ng = performance.now() + 8000; }).finally(() => { FIG.fb--; b.fl = 0; figNext(); /* 続けて次の一枚へ */ }); if (LS.see) figNext(); };

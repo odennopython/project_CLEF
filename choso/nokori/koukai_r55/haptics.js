@@ -34,8 +34,11 @@ const seq = p => { const o = []; let t = 0; for (const e of p) { const a = e.t *
 const fam = n => /hit3?$|heavy$/.test(n) ? 'hit' : /swing$/.test(n) ? 'swing' : /hurt|down/.test(n) ? 'hurt' : n;
 let lf = '', last = 0, lv = 0, on = true; export const setHaptics = v => { on = v; };
 const RANK = { gallop: 0, nearmiss: 1, dodge: 1, pickup: 1, bell_hold: 1, heart: 1, charged: 1 };
+let LB = null; const pon = () => { try { if (!LB) { LB = document.createElement('label'); LB.setAttribute('aria-hidden', 'true'); LB.style.display = 'none'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); LB.append(i); LB.addEventListener('click', e => e.stopPropagation()); document.head.append(LB); } LB.click(); } catch { } };
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent ?? '') || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+function iosu(p, k) { if (!IOS || typeof document === 'undefined') return; const L = []; for (const e of p) { if (e.i * k < .18) continue; const t = e.t * 1000, n = e.d ? Math.min(5, Math.max(1, Math.round(e.d * 1000 * e.i / 45))) : e.i * k > .85 ? 2 : 1; for (let j = 0; j < n; j++) L.push(t + j * 38); } L.sort((a, b) => a - b); let q = -99; for (const t of L) { if (t - q < 28) continue; q = t; t < 5 ? pon() : setTimeout(pon, t); } }
 export function hap(name, k = 1) {
   if (!on) return false; const p = PATTERNS[name]; if (!p) return false; const now = performance.now(), r = /_swing$/.test(name) ? 1 : RANK[name] ?? 3; if (now - last < 90 && r < lv || now - last < 45 && fam(name) === lf) return false; last = now; lv = r; lf = fam(name); // 強い出来事の直後に弱い物で上書きしない。音と game.js の両方から同じ瞬間に呼ばれても一度だけ
   const h = globalThis.webkit?.messageHandlers?.haptic; if (h) { h.postMessage({ name, k, events: p }); return true; }
-  if (r === 0 || !navigator.vibrate) return false; try { return navigator.vibrate(seq(p.map(e => ({ ...e, i: e.i * k })))); } catch { return false; }
+  if (r > 0 && !navigator.vibrate) { iosu(p, k); return true; } if (r === 0 || !navigator.vibrate) return false; try { return navigator.vibrate(seq(p.map(e => ({ ...e, i: e.i * k })))); } catch { return false; }
 }

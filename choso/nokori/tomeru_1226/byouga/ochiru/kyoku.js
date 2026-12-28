@@ -1,0 +1,29 @@
+// 主題曲の試聴（docs/69）：アドレスに ?kyoku=A（〜E）を付けた時だけ鳴る。付けなければ、何も読まず何もしない
+//  題名＝ピアノ一台、始まりの船を出た所＝本編、道中＝節のかけらを間を空けて一つずつ、強敵＝刻みの上の節
+export const KYOKU = (/[?&]kyoku=([A-Ea-e])\b/.exec(globalThis.location?.search ?? '')?.[1] ?? '').toUpperCase();
+const rnd = (a, b) => a + Math.random() * (b - a), LOOP = {"A": [4.004, 36.036], "B": [2.4064, 21.6578], "C": [3.5714, 32.1429], "D": [3.8095, 34.2857], "E": [3.6742, 33.068]}; // 強敵の曲の、輪の始まりと終わり（秒）
+export class Kyoku {
+  constructor(A) { this.A = A; this.b = new Map(); this.cur = null; this.last = -1; this.next = 0; this.hon = 0; }
+  get c() { return this.A.c; }
+  // 一曲ずつ読んで、使い終わったら手放す
+  _get(n) { let q = this.b.get(n); if (!q) this.b.set(n, q = fetch(`assets/kyoku/${KYOKU}_${n}.mp3`).then(r => r.arrayBuffer()).then(b => { const O = window.OfflineAudioContext ?? window.webkitOfflineAudioContext; return new Promise((ok, no) => new O(2, 1, 32000).decodeAudioData(b, ok, no)); }).catch(e => { console.warn('曲', n, e?.message ?? e); return null; })); return q; }
+  async play(n, v = 1, o = {}) {
+    if (!this.c || this.busy) return; this.busy = 1; const b = await this._get(n); this.busy = 0; if (!b || this.c.state !== 'running' || o.if && !o.if()) return; this.stop(o.x ?? 1.2); const c = this.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + .05; s.buffer = b; s.connect(g).connect(this.A.out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (o.in ?? .02)); if (o.loop) { s.loop = true; [s.loopStart, s.loopEnd] = o.loop; } s.start(t); const q = this.cur = { n, s, g, end: o.loop ? 1e9 : t + b.duration }; s.onended = () => { if (this.cur === q) this.cur = null; if (n !== 'ikusa') this.b.delete(n); }; return q;
+  }
+  stop(t = 1.5) { const q = this.cur; if (!q) return; this.cur = null; const n = this.c.currentTime; q.g.gain.cancelScheduledValues(n); q.g.gain.setTargetAtTime(0, n, t / 3.5); try { q.s.stop(n + t * 1.4); } catch { } }
+  title() { this.dt = 0; this.play('dai', .9); }
+  /** 毎コマ。x：{ mode, P, foes, boss, near(f,P), T } */
+  tick(x, dt) {
+    if (!this.c || this.c.state !== 'running') return; const { P, mode } = x, now = this.c.currentTime;
+    if (mode === 'title') { if (this.dt === undefined) return; if (!this.cur && !this.busy && (this.dt += dt) > 14) this.title(); return; }
+    if (mode === 'play' && !this.st) { this.st = { x: P.pos.x, z: P.pos.z, t: now }; this.next = now + 26; if (this.cur?.n === 'dai') this.stop(4); }
+    const teki = x.foes.some(f => !f.dead && !f.hid && f.aggro && x.near(f, P) < 18), nu = x.foes.find(f => !f.dead && f.aggro && (f.boss || f.chief) && x.near(f, P) < 60) ?? (x.boss && !x.boss.dead ? x.boss : null);
+    if (P.dead) { this.cur && this.stop(1); this.next = now + 20; return; }
+    if (nu) { if (this.cur?.n !== 'ikusa' && !this.busy) this.play('ikusa', .85, { loop: LOOP[KYOKU], in: .05, x: .8 }); this.nu = now; return; }
+    if (this.cur?.n === 'ikusa') { if (now - this.nu > 1.2) { this.stop(3); this.next = now + rnd(30, 50); } return; }
+    if (teki) { if (this.cur) this.stop(2.2); this.next = Math.max(this.next, now + rnd(12, 20)); return; }
+    if (mode !== 'play' || this.cur || this.busy) return;
+    if (!this.hon && this.st && x.hajime && Math.hypot(P.pos.x - this.st.x, P.pos.z - this.st.z) > 16) { this.hon = 1; this.play('hon', .75, { in: 1 }); this.next = now + 150; return; }
+    if (now > this.next) { let i; do i = Math.random() * 8 | 0; while (i === this.last); this.last = i; this.next = now + rnd(34, 85); this.play('f' + i, .62); }
+  }
+}
