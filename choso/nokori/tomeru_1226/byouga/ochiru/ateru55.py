@@ -1,0 +1,25 @@
+import sys, shutil
+B=sys.argv[1]+'/'
+exec(open('/tmp/claude-0/s/678062605581/scratchpad/omoi/ateru52.py',encoding='utf8').read().split('# ---- 描く細かさ')[0].split("B=sys.argv[1]+'/'")[1])
+# ---- 片付け：消えた敵の骨の画・剣の跡・品の光を、その場で返す（歩くほど溜まっていた）
+R('char.js',[("dispose() { this.scene.remove(this.root); this.mat.dispose(); this.cape?.dispose(); this.trail && this.scene.remove(this.trail.m); }","dispose() { this.scene.remove(this.root); this.mat.dispose(); this.mesh?.skeleton?.dispose(); this.cape?.dispose(); this.trail?.dispose?.(); }")])
+R('quad.js',[("dispose() { this.scene.remove(this.root); for (const m of this.mats) m.dispose(); this.kelp?.dispose(); }","dispose() { this.scene.remove(this.root); for (const m of this.mats) m.dispose(); this.mesh?.skeleton?.dispose(); this.kelp?.dispose(); }")])
+R('kiseki.js',[("  /** 毎コマ呼ぶ。on：","  dispose() { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); }\n  /** 毎コマ呼ぶ。on：")])
+G=open(B+'game.js',encoding='utf8').read(); assert G.count("if (f.trail) R.scene.remove(f.trail.m);")==2
+open(B+'game.js','w',encoding='utf8').write(G.replace("if (f.trail) R.scene.remove(f.trail.m);","f.trail?.dispose();"))
+R('game.js',[("function glow(c) { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.ShaderMaterial({","let hikG = null; const hikM = {}; function glow(c) { const s = new THREE.Mesh(hikG ??= new THREE.PlaneGeometry(1.5, 1.5), hikM[c] ??= new THREE.ShaderMaterial({")])
+# 動きの下描き（一つ前のコマの形）：四秒見えない体の分は返す
+C=open(B+'chou.js',encoding='utf8').read(); import re
+C2=C.replace("scan(c, now) { if (now - this.t < 250) return; this.t = now;","kata(n) { for (const [o, k] of this.K) if (k.n < n - 180) { this.K.delete(o); k.m.dispose(); if (k.pp) k.q.geometry.dispose(); const s = o.skeleton; if (s?.pv9 && s.pn9 < n - 180) { s.pv9.dispose(); s.pv9 = null; } } }\n  scan(c, now) { if (now - this.t < 250) return; this.t = now; this.kata(this.n ?? 0);",1).replace("this.K = new WeakMap()","this.K = new Map()",1)
+assert C2!=C; open(B+'chou.js','w',encoding='utf8').write(C2)
+# ---- 斜面にも石を。落ち葉の地面に、枯れかけの羊歯の群れ
+R('litter.js',[
+("RK = { iwa: 34, ita: 34, hone: 30 };","RK = { iwa: 34, ita: 34, hone: 30, shida: 22 }, SL = { iwa: [.56, .70], twig: [.60, .74], shida: [.52, .66] };"),
+("  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position'","""  const QQ = []; if (kind === 'shida') for (let s = 0; s < 6; s++) { const n = 4, a = s * 2.4 + Math.sin(s * 5.) * .3, L = .70 + .30 * Math.sin(s * 3.1 + 1), hi = .44 + .20 * Math.sin(s * 1.7), ca = Math.cos(a), sa = Math.sin(a), o = P.length / 3, cv = .35 * Math.sin(s * 4.3); for (let i = 0; i <= n; i++) { const t = i / n, x = .03 + t * L, y = hi * Math.sin(t * 2.35) * (1 - .25 * t) - .02, w = L * .25 * Math.pow(Math.sin(Math.min(3.13, .30 + t * 2.84)), .8), z0 = cv * t * t; for (const q of [-1, 0, 1]) { add([x * ca - (q * w + z0) * sa, y - Math.abs(q) * w * .34, x * sa + (q * w + z0) * ca], [-ca * .5 * Math.cos(t * 2.35) - sa * q * .4, .85, -sa * .5 * Math.cos(t * 2.35) + ca * q * .4], .15 + .85 * t); QQ.push(t, q); } if (i < n) { const b = o + i * 3; I.push(b, b + 3, b + 1, b + 1, b + 3, b + 4, b + 1, b + 4, b + 2, b + 2, b + 4, b + 5); } } }
+  const g = new THREE.InstancedBufferGeometry(); if (QQ.length) g.setAttribute('qq', new THREE.Float32BufferAttribute(QQ, 2)); g.setAttribute('position'"""),
+("  chip: `p=0.;","  shida: `float cl=smoothstep(.34,.52,n2)*smoothstep(.26,.48,vv(c*.075+19.)); p=(r==1?1.:r==2?.75:r==6?.5:r==4?.6:0.)*cl*1.1*smoothstep(wy+.7,wy+1.6,y); p*=1.-smoothstep(.06,.28,pa); sz=mix(.28,.78,s.w*s.w)*(.7+.4*cl); float kr=smoothstep(.30,.72,vv(c*.21+7.)*.6+s.x*.4); ca=mix(vec3(.085,.095,.030),vec3(.130,.078,.030),kr); cb=mix(vec3(.180,.195,.066),vec3(.400,.215,.075),kr); rg=.72; sq=vec3(1.,mix(.55,1.15,s.y),1.);`,\n  chip: `p=0.;"),
+("ita: 1700, hone: 1000 }","ita: 1700, hone: 1000, shida: 1300 }"),
+("side: kind === 'kelp' || kind === 'shell' ?","side: kind === 'kelp' || kind === 'shell' || kind === 'shida' ?"),
+("smoothstep(.70,.84,gn.y)","smoothstep(${(SL[kind] ?? [.70, .84]).map(v => v.toFixed(2)).join()},gn.y)"),
+("q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vCo; varying vec2 vRg;')","if (kind === 'shida') q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize(vNormal);').replace('#include <common>', '#include <common>\\nvarying vec2 vQ;').replace('#include <map_fragment>', '#include <map_fragment>\\n{ float q=abs(vQ.y), u=vQ.x*17.-q*1.5, f=abs(fract(u)-.5)*2., e=fwidth(u); if(e<.7&&q>.05&&f>.90*sqrt(max(0.,1.-q*q*.92))) discard; }'), q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec2 qq; varying vec2 vQ;').replace('#include <project_vertex>', '#include <project_vertex>\\nvQ=qq;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vCo; varying vec2 vRg;')"),
+("return y > w - 2.5 && y < w + 4.5; } : null)","return y > w - 2.5 && y < w + 4.5; } : kind === 'shida' ? (x, z) => { const g = W.region(x, z); return g !== 0 && g !== 3 && g !== 5; } : null)")])

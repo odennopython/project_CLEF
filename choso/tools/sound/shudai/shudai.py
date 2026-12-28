@@ -20,7 +20,7 @@ T = {
   Ac='Dm:4 F/C:2 C:2 Bbmaj7:4 Am7:4 Dm:4 F/A:4 Bb:2 C:2 Asus4:2 A:2',
   B='F5:1 G5:1 C6:2 | Bb5:.5 A5:.5 G5:1 D5:2 | E5:1 F5:1 Bb5:1.5 A5:.5 | A5:4 | D6:1.5 C6:.5 A5:2 | G5:1 A5:1 F5:1 E5:1 | D5:2 C5:1 E5:1 | D5:4',
   Bc='F:4 Gm7:4 C7/E:4 F:4 Dm/F:4 Gm7:2 C:2 Bbmaj7:2 C:2 Dm:4',
-  ctr='F4:2 E4:2 | A4:2 G4:2 | D4:2 F4:2 | C4:3 B3:1 | F4:2 E4:2 | C4:2 F4:2 | D4:2 G4:2 | D4:2 C#4:2', arp=[0, 2, 4, 3, 5, 4, 3, 4], ost=[0, 3, 2, 3, 4, 3, 2, 3]),
+  ctr='F4:2 D4:2 | A4:2 G4:2 | D4:2 F4:2 | C4:3 G3:1 | F4:2 D4:2 | C4:2 F4:2 | D4:2 G4:2 | D4:2 C#4:2', arp=[0, 2, 4, 3, 5, 4, 3, 4], ost=[0, 3, 2, 3, 4, 3, 2, 3]),
  # 沈んだ国：E 短調、三拍子。子守唄のように揺れる
  'B': dict(na='沈んだ国', bpm=88, bt=3, room='hall', wet=.6, lead='fl', lead2='vn',
   A='B4:1 E5:1.5 F#5:.5 | G5:2 F#5:1 | D5:1 E5:1 B4:1 | A4:3 | B4:1 E5:1.5 F#5:.5 | A5:2 G5:1 | F#5:1 D5:1 E5:1 | E5:3',
@@ -50,13 +50,16 @@ T = {
   Bc='D5:4 Bm7:2 E5:2 Gmaj7:4 A5:4 D/F#:4 Bm7:2 E5:2 Gm/Bb:4 A5:4',
   ctr='A3:2 E4:2 | D4:2 E4:2 | A3:2 D4:2 | E4:4 | D4:4 | B3:2 E4:2 | Bb3:2 D4:2 | E4:4', arp=[0, 2, 3, 2, 4, 3, 2, 3], ost=[0, 2, 0, 3, 0, 2, 4, 3]),
 }
+def sukasu(C): return [(b, d, r, ba, [x for x in p if x != r] if (r + 11) % 12 in p and len(p) > 3 else p) for b, d, r, ba, p in C]
 class K(Piece):
+    def pad(s, C, *a, **k): return super().pad(sukasu(C), *a, **k)
+    def choir(s, C, *a, **k): return super().choir(sukasu(C), *a, **k)
     def __init__(s, k, beats, bpm=None, room=None, wet=None, seed=7, rub=.035):
         s.d = d = T[k]; s.k = k; s.bt = d['bt']; super().__init__(beats, bpm or d['bpm'], seed, room or d['room'], wet or d['wet'], False, rub, d['bt'] * 4, ('a',), 8.); s.A, s.LA = mel(d['A']); s.Ac = chd(d['Ac'])[0]; s.B, s.LB = mel(d['B']); s.Bc = chd(d['Bc'])[0]; s.ctr = mel(d['ctr'])[0]
         for L, n in ((s.A, 'A'), (s.B, 'B')): pass
         assert abs(s.LA - chd(d['Ac'])[1]) < .01 and abs(s.LB - chd(d['Bc'])[1]) < .01 and abs(mel(d['ctr'])[1] - s.LA) < .01, k
     def p(s, t, d, p, v, g=1., rel=1.2): s.M(None).note('pno', s.t(t), d * s.spb, p, float(np.clip(v * s.rng.normal(1, .06), .04, 1)), g, rel=rel)
-    def deg(s, c, lo): b, d, r, ba, pcs = c; base = min(x for x in range(lo, lo + 12) if x % 12 == ba); up = sorted({(x - ba) % 12 for x in pcs}); return [base] + [base + 12 * o + u for o in (0, 1, 2) for u in up if o or u]
+    def deg(s, c, lo): b, d, r, ba, pcs = c; base = min(x for x in range(lo, lo + 12) if x % 12 == ba); up = sorted({(x - ba) % 12 for x in pcs}); return [base] + [base + 12 * o + u for o in (0, 1, 2) for u in up if (o or u) and not (u == 0 and 11 in up)]
     def arp9(s, C, at, step, pat, lo=36, v=.34, ped=True, inst=None, thin=0., top=99):
         """左手の分散。和音の間はペダルで伸ばす。拍の頭をわずかに重く"""
         for c in C:
