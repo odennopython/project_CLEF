@@ -417,7 +417,7 @@ function stepSpirits(dt) {
   spirits = spirits.filter(a => !a.gone);
 }
 // ================= 画面と指 =================
-const mountUI = () => addEventListener('keydown', e => { if (!e.repeat && e.code === 'KeyK') skill(); }); // 潮気は、技の釦の中の水が言う（docs/37 §13）
+const mountUI = () => addEventListener('keydown', e => {  }); // 潮気は、技の釦の中の水が言う（docs/37 §13）
 /** 技を出せるだけの潮気があるか（ボタンの濃さに使う） */
 export const ready = () => { const s = DATA.skill[P()?.skillOf]; return !!s && st.mana >= s.cost * (1 + stat('manacost')); };
 export async function register(ctx) { C = ctx; await loadData(); loadFeel(); const all = new URLSearchParams(location.search).get('arms') === 'all'; if (all) { S.own = Object.keys(DATA.weapon); S.spellOwn = Object.keys(DATA.spell); S.charmOwn = Object.keys(DATA.charm); S.spiritOwn = Object.keys(DATA.spirit); } if (new URLSearchParams(location.search).get('push') === '0') opt.push = 0; wrapBody(P()); await equip(DATA.weapon[S.hand] ? S.hand : 'hyouchaku', 1); setCharms(S.charms.filter(i => DATA.charm[i])); mountUI(); return true; }

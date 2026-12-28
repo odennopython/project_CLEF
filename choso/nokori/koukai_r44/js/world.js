@@ -101,6 +101,7 @@ export class World {
   }
   // ---- 高さと当たり
   raw(x, z) { return this.t.raw(x, z); }
+  rawK(x, z) { const t = this.t, k = t.kib; if (!k) return t.raw(x, z); t.kib = null; const y = t.raw(x, z); t.kib = k; return y; } // 奇物を除いた地面
   over(x, z, y) { return this.t.over ? this.t.over(x, z, y) : this.t.raw(x, z) > y; }   // 地面が y より高いか
   raw0(x, z) { return this.t.raw(x, z) - this.t.lift(x, z); }   // 段と溝を足す前
   // 潮は連続した高さ。k は 0（いちばん引いた）〜1（いちばん満ちた）
@@ -138,7 +139,7 @@ export class World {
     if (cam !== 2) for (const c of this.dyn) pick(c, D);
     let py = ay, ck = -1, tk = -1, tm = 0;
     for (let i = 1; i <= n; i++) { const x = ax + dx * i, y = ay + dy * i, z = az + dz * i;
-      if (Q0) { const k = (z + 2560 >> 6) * Q0.n + (x + 2560 >> 6); if (k !== tk) { tk = k; tm = Q0.mx[k] + 4; } } if (!(Q0 && y - rad > tm) && this.over(x, z, y - rad)) return (i - 1) / n; if (cam === 2) continue;
+      if (Q0) { const k = (z + 2560 >> 6) * Q0.n + (x + 2560 >> 6); if (k !== tk) { tk = k; tm = Q0.mx[k] + 4; const q9 = (z + 2560 >> 7) * 40 + (x + 2560 >> 7); if (T.kib?.m[q9] || T.zou?.m[q9]) tm += 55; /* 石像と掌の分 */ } } if (!(Q0 && y - rad > tm) && this.over(x, z, y - rad)) return (i - 1) / n; if (cam === 2) continue;
       const k = Math.floor((z + 4096) / 8) * 1024 + Math.floor((x + 4096) / 8); if (k !== ck) { ck = k; C.length = F.length = 0; const L = G.get(k); if (L) { for (const c of L.c) pick(c, C); for (const p of L.p) if (!(cam && p.w < .5 && p.l < .5) && !far(p.x, p.z, Math.hypot(p.w, p.l) + .01)) F.push(p); } }
       for (let q = 0; q < C.length; q++) { const c = C[q]; if (y > c.top || y < c.bot) continue; const X = x - c.x, Z = z - c.z; if (c.r ? X * X + Z * Z < (c.r + rad) ** 2 : Math.abs(X * c.c - Z * c.s) < c.w + rad && Math.abs(X * c.s + Z * c.c) < c.l + rad) { if (cam && c.n?.startsWith('v_fune')) this.rayDyn = 1; /* 難破船の外板は、内と外の板が重なっていて、向こうへ出ると板しか見えない */ return (i - 1) / n; } }
       for (let q = 0; q < F.length; q++) { const p = F[q], X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if ((y - h - rad) * (py - h - rad) < 0 || Math.abs(y - h) < rad) return (i - 1) / n; }

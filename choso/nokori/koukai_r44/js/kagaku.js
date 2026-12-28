@@ -36,7 +36,7 @@ export class Kagaku {
     if (P.hiT > 0 && P.body?.tip) { const a = P.body.mid, b = P.body.tip, me = this.kn ??= {}; const p = { x: a.x + (b.x - a.x) * .55, y: a.y + (b.y - a.y) * .55 - .12, z: a.z + (b.z - a.z) * .55 }; FX.hi(me, p, .26 * Math.min(1, P.hiT / 1.5), HI, .9); if (Math.random() < dt * 22) { const k = Math.random(); FX.add({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }, { x: rnd(-.4, .4), y: rnd(.5, 1.4), z: rnd(-.4, .4) }, [5, 1.7, .4], .03, rnd(.5, .9), 1.2); } if ((this.lt = (this.lt ?? 0) - dt) < 0) { this.lt = .07; FX.hikari?.(b, HI, 3.6 * Math.min(1, P.hiT / 1.5), 4.2, .12); } }
   }
   tick(dt, T) {
-    const { W, P, FX, A, foes } = this.c; if (!FX || dt <= 0) return; const up = this.up ??= p => Math.max(this.un?.(p) ?? 0, this.nobori(p)); if (W.updraft !== up) { this.un = W.updraft; W.updraft = up; }
+    const { W, P, FX, A, foes } = this.c; if (!FX || dt <= 0) return; const up = this.up ??= p => Math.max(this.un?.(p) ?? 0, this.nobori(p), this.c.kib9?.(p) ?? 0); if (W.updraft !== up) { this.un = W.updraft; W.updraft = up; }
     this._ken(dt); if (!this.m.size && !foes.some(f => f.arms?.ember > 35)) return; this.t += dt;
     for (const f of foes) if (!f.dead && f.arms?.ember > 35 && Math.random() < dt * 1.6) this.hi(f.pos.x, f.pos.z); // 燃えている敵が、草に火を移す
     const g = this.hot.length ? gustAt(P.pos.x, P.pos.z) : 0; let k = 0;
