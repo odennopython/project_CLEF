@@ -1,0 +1,8 @@
+# 権利表記の頁（設定から開く）
+import re,glob,sys,html,os
+s=''.join(open(f,encoding='utf8').read() for f in ['/home/user/project_CLEF/choso/docs/16-sound.md']+glob.glob('/home/user/project_CLEF/choso/docs/53-*.md')+glob.glob('/home/user/project_CLEF/choso/docs/58-*.md')); u=[]
+for m in re.findall(r'https?://[^\s)|）、。`>]+',s):
+    if m not in u and re.search(r'opengameart\.org/content|archive\.org/details|freesound',m): u.append(m)
+na=lambda m:html.escape(m.rstrip('/').split('/')[-1].replace('%C2%B7','').replace('-',' '))
+V=os.path.join(sys.argv[1],'vendor'); mit=''.join(f'<pre>{html.escape(open(os.path.join(V,f),encoding="utf8").read())}</pre>' for f in ('THREE-LICENSE','MESHOPT-LICENSE.md') if os.path.exists(os.path.join(V,f)))
+open(os.path.join(sys.argv[1],'kenri.html'),'w',encoding='utf8').write(f'''<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DROVVN　権利表記</title><style>body{{margin:0 auto;max-width:44rem;padding:28px 22px 60px;background:#0b0e10;color:#d9d4c7;font:16px/1.8 "Hiragino Mincho ProN","Yu Mincho",serif}}h1{{font-weight:400;font-size:22px;letter-spacing:.14em}}h2{{font-weight:400;font-size:17px;margin:34px 0 8px;border-bottom:1px solid #3a3d3c;padding-bottom:6px}}a{{color:#cdb27a;text-decoration:none}}li{{margin:2px 0;word-break:break-word}}ul{{padding-left:1.2em;font-size:14px}}pre{{white-space:pre-wrap;font:12px/1.6 ui-monospace,monospace;color:#a7a397}}</style><h1>DROVVN　権利表記</h1><h2>音</h2><p>音楽と効果音は、著作権の放棄された録音（CC0・パブリックドメイン）を編集して使用。提供者に感謝する。</p><ul>{''.join(f'<li><a href="{html.escape(m)}">{na(m)}</a></li>' for m in u)}</ul><h2>ソフトウェア</h2><p>Three.js、meshoptimizer（MIT ライセンス）</p>{mit}</html>'''); print('権利表記',len(u))

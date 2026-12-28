@@ -1,0 +1,36 @@
+// 外套（防具）：一枚だけ羽織る。色は、背の布・頭巾・翼に出る。値は arms.js の効きの言葉
+import * as THREE from 'three';
+export const MOTO = [.080, .036, .030]; // 元の布の色
+export const GAITOU = {
+  hyouchaku_g: { name: '漂着の外套', c: MOTO, fx: [], text: '特性なし', r: 'shima' },
+  hai_g: { name: '灰被りの外套', c: [.066, .063, .060], fx: [{ k: 'def', v: .10 }], text: '被ダメージ|-10%', r: 'shio' },
+  mino_g: { name: '葦編みの蓑', c: [.098, .076, .034], fx: [{ k: 'def', v: .05 }, { k: 'stamregen', v: .18 }], text: 'スタミナ回復速度|+18%\n被ダメージ|-5%', r: 'ashi' },
+  kon_g: { name: '近衛の紺衣', c: [.020, .030, .072], fx: [{ k: 'def', v: .14 }], text: '被ダメージ|-14%', r: 'oto' },
+  mo_g: { name: '弔いの黒衣', c: [.013, .012, .014], fx: [{ k: 'def', v: .04 }, { k: 'foenotice', v: -.35 }], text: '敵の気づく距離|-35%\n被ダメージ|-4%', r: 'ashi' },
+  ro_g: { name: '炉守りの革衣', c: [.120, .046, .014], fx: [{ k: 'def', v: .08 }, { k: 'poise', v: 24 }], text: '強靭度|+24\n被ダメージ|-8%', r: 'kuro' },
+  shio_g: { name: '塩織りの白衣', c: [.230, .220, .200], fx: [{ k: 'def', v: .04 }, { k: 'drinkheal', v: .25 }], text: '回復薬の回復量|+25%\n被ダメージ|-4%', r: 'shio' },
+  shimo_g: { name: '霜狼の毛皮', c: [.120, .148, .176], fx: [{ k: 'def', v: .12 }], text: '被ダメージ|-12%', r: 'shimo' },
+  hi_g: { name: '提督の緋衣', c: [.092, .016, .015], fx: [{ k: 'def', v: .04 }, { k: 'atk', v: .10 }], text: '攻撃力|+10%\n被ダメージ|-4%', r: 'shimo' },
+  kamome_g: { name: '鴎羽の外套', c: [.170, .170, .178], fx: [{ k: 'glide', v: -.35 }, { k: 'rollcost', v: -.12 }], text: '滑空の消費スタミナ|-35%\n回避の消費スタミナ|-12%', r: 'sake' },
+  mo2_g: { name: '藻纏いの衣', c: [.022, .066, .044], fx: [{ k: 'def', v: .06 }, { k: 'climb', v: -.25 }], text: '壁登りの消費スタミナ|-25%\n被ダメージ|-6%', r: 'sake' },
+  ki_g: { name: '司祭の黄衣', c: [.160, .102, .022], fx: [{ k: 'def', v: .04 }, { k: 'gain', v: .2 }], text: '獲得する名残|+20%\n被ダメージ|-4%', r: 'oto' },
+  yoru_g: { name: '夜光の外套', c: [.044, .024, .082], fx: [{ k: 'def', v: .04 }, { k: 'rollcost', v: -.28 }], text: '回避の消費スタミナ|-28%\n被ダメージ|-4%', r: 'sake' },
+  ryuu_g: { name: '竜鱗の外套', c: [.026, .034, .026], fx: [{ k: 'def', v: .20 }], text: '被ダメージ|-20%', r: 'kuro' },
+  // ---- 防具（docs/67）：一揃いで一つ。yo：体に付く形。後の土地と強い相手ほど、守りが厚い ----
+  moraiki_y: { yo: 'moraiki', name: '葦葺きの具足', c: [.085, .062, .034], fx: [{ k: 'def', v: .18 }, { k: 'stamregen', v: .20 }], text: '被ダメージ|-18%\nスタミナ回復速度|+20%' },
+  kujira_y: { yo: 'kujira', name: '鯨骨の具足', c: [.070, .058, .048], fx: [{ k: 'def', v: .20 }, { k: 'poise', v: 30 }], text: '被ダメージ|-20%\n強靭度|+30' },
+  kamome_y: { yo: 'kamome', name: '鴎羽の具足', c: [.150, .152, .165], fx: [{ k: 'def', v: .18 }, { k: 'rollcost', v: -.35 }], text: '被ダメージ|-18%\n回避の消費スタミナ|-35%' },
+  rofu_y: { yo: 'rofu', name: '炉守りの具足', c: [.085, .030, .012], fx: [{ k: 'def', v: .25 }, { k: 'atk', v: .08 }], text: '被ダメージ|-25%\n攻撃力|+8%' },
+  konoe_y: { yo: 'konoe', name: '白銀の具足', c: [.020, .030, .072], fx: [{ k: 'def', v: .28 }, { k: 'gain', v: .15 }], text: '被ダメージ|-28%\n獲得する名残|+15%' },
+  shimogitsune_y: { yo: 'shimogitsune', name: '霜狼の具足', c: [.110, .125, .150], fx: [{ k: 'def', v: .26 }, { k: 'drinkheal', v: .35 }], text: '被ダメージ|-26%\n回復薬の回復量|+35%' },
+  nanazao_y: { yo: 'nanazao', name: '船板の具足', c: [.105, .086, .060], fx: [{ k: 'def', v: .30 }, { k: 'poise', v: 40 }], text: '被ダメージ|-30%\n強靭度|+40' },
+  todai_y: { yo: 'todai', name: '灯台守の具足', c: [.044, .050, .040], fx: [{ k: 'def', v: .29 }, { k: 'stamregen', v: .25 }], text: '被ダメージ|-29%\nスタミナ回復速度|+25%' },
+  noubi_y: { yo: 'noubi', name: '野火の具足', c: [.050, .020, .016], fx: [{ k: 'def', v: .33 }, { k: 'atk', v: .12 }], text: '被ダメージ|-33%\n攻撃力|+12%' },
+  taruhi_y: { yo: 'taruhi', name: '垂氷の具足', c: [.300, .340, .380], fx: [{ k: 'def', v: .30 }, { k: 'chargefull', v: .25 }], text: '被ダメージ|-30%\n溜め攻撃の威力|+25%' },
+  enrai_y: { yo: 'enrai', name: '遠雷の具足', c: [.022, .026, .050], fx: [{ k: 'def', v: .27 }, { k: 'rollcost', v: -.30 }, { k: 'afterroll', v: .20 }], text: '被ダメージ|-27%\n回避の消費スタミナ|-30%\n回避直後の攻撃力|+20%' },
+  hikishio_y: { yo: 'hikishio', name: '引潮の具足', c: [.022, .038, .036], fx: [{ k: 'def', v: .28 }, { k: 'foenotice', v: -.45 }, { k: 'farstart', v: .40 }], text: '被ダメージ|-28%\n敵の気づく距離|-45%\n気づかれる前の攻撃力|+40%' },
+  mumei_y: { yo: 'mumei', name: '名乗らずの黒具足', c: [.012, .012, .014], fx: [{ k: 'def', v: .34 }, { k: 'break', v: .30 }], text: '被ダメージ|-34%\n敵の体勢を崩す力|+30%' },
+  ryuurin_y: { yo: 'ryuurin', name: '竜鱗の具足', c: [.026, .038, .030], fx: [{ k: 'def', v: .40 }, { k: 'poise', v: 40 }], text: '被ダメージ|-40%\n強靭度|+40' },
+  kaerazu_y: { yo: 'kaerazu', name: '孵らずの殻', c: [.300, .310, .320], fx: [{ k: 'def', v: .45 }, { k: 'stamregen', v: .20 }], text: '被ダメージ|-45%\nスタミナ回復速度|+20%' },
+};
+export const uGai = { value: new THREE.Vector3(1, 1, 1) }; // 色の比（元の布を1とする）。頭巾（char.js の体）と翼（glide.js）が読む

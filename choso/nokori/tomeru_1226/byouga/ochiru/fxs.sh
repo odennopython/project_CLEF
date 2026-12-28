@@ -1,0 +1,15 @@
+# 効果の見本を並べて撮る：bash fxs.sh x z yaw 
+X=$1; Z=$2; Y=$3; shift 3; A=(
+"spark|$X|$Z|$Y|.34|const p=q.clone();p.y+=1.2;C.spark(p,26)|.05"
+"blood|$X|$Z|$Y|.34|const p=q.clone();p.y+=1.2;C.ichor(p,new T.Vector3(.8,.3,.4),22)|.10"
+"dust|$X|$Z|$Y|.5|C.dust(q,30,1.8)|.35"
+"ring|$X|$Z|$Y|.6|C.ring(q.clone(),7,9,0)|.35"
+"fire|$X|$Z|$Y|.5|g.ctx.shot9({k:'zone',kind:'fire',p:q.clone(),r:1.5,tell:.05,dm:0,ps:0})|.30"
+"rai|$X|$Z|$Y|.7|g.ctx.shot9({k:'zone',kind:'rai',p:q.clone(),r:1.5,tell:.05,dm:0,ps:0})|.09|.8"
+"tell|$X|$Z|$Y|.5|g.ctx.shot9({k:'zone',kind:'fire',p:q.clone(),r:1.8,tell:1,dm:0,ps:0})|.6"
+"mizu|$X|$Z|$Y|.5|g.ctx.shot9({k:'zone',p:q.clone(),r:1.5,tell:.05,dm:0,ps:0})|.28"
+"nami|$X|$Z|$Y|.7|g.ctx.shot9({k:'front',p:q.clone(),dir:$Y+1.5,w:2.2,len:22,sp:11,tell:.05,dm:0,ps:0,h:1.5})|.30"
+"koori|$X|$Z|$Y|.5|g.ctx.shot9({k:'spike',kind:'kori',p:q.clone(),r:1,tell:.05,dm:0,ps:0,stand:1.2})|.30"
+"ken|$X|$Z|$Y|.4|P.play('l1')|.30"
+"hajiki|$X|$Z|$Y|.4|C.haji9?.(q)|.05"
+); node fx.cjs "${A[@]}" "$@"
