@@ -5,6 +5,8 @@ NA='睨み柱 肋坂 蝸牛塔 欠け輪の磯 車捨て場 冠沈め 灰掴み 
 assert len(NA)==len(N)==len(set(NA)),(len(NA),len(N),len(set(NA)))
 old={b['name'] for b in I['bells']}; assert not old&set(NA), old&set(NA)
 RN={r['id']:r['name'] for r in I['regions']}; RN['shima']='弔鐘の島'
+import shutil
+q=sys.argv[1]+'/assets/chizu'; shutil.rmtree(q,ignore_errors=True); shutil.copytree(D+'../chizu/out',q)
 if any(b['id'].startswith('kane_') for b in I['bells']): sys.exit()
 for i,(b,n) in enumerate(zip(N,NA)):
     k=f'kane_{i}'; I['bells'].append(dict(id=k,x=b['x'],y=b['y'],z=b['z'],a=b['a'],name=n,region=RN[b['r']],site=k)); I['sites'].append(dict(id=k,kind='bell',x=b['x'],z=b['z'],r=13,level=1,foes=[],items=[],mech=[],region=b['r'],y=b['y']))

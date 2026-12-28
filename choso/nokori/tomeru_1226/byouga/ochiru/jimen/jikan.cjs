@@ -1,0 +1,3 @@
+// 始めてから、粗い物が本物に替わるまで：node jikan.cjs <形>
+const src = require('fs').readFileSync(__dirname + '/jsprof645.cjs', 'utf8').replace("await p.tap('#go')", "await p.evaluate('__g.go()')").split('const cd = await')[0]; process.argv[3] = '0,0'; eval(src + `
+ const t0 = Date.now(); let last = ''; for (let i = 0; i < 95; i++) { const s = await p.evaluate(() => { const g = __g, W = g.W, q = W.layers(); return JSON.stringify({ 箱: W.box ? 1 : 0, 足: q.足もと, 半: q['半分の絵'], 法: W.t.uGB?.value.x < -5 ? 0 : 1, 升: W.t.kime?.L.size, rest: W.rest, 待: W.job?.length }); }); if (s !== last) { console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', s); last = s; } await p.waitForTimeout(1000); } process.exit(0); })();`);

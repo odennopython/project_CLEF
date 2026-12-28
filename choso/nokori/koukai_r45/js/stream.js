@@ -34,9 +34,14 @@ export class Field {
 }
 // 聖堂の板戸2枚は、内側へ開いたまま（表の釘と帯が通り道を向く）。置き場所の一覧の向きに依らず、ここで決める。足の下は 2.3m の段なので、当たりは戸の裾から上だけ
 export const HIRAKU = { iwa_tobira_l: 1.63, iwa_tobira_r: -1.63 };
+// 後から足した鐘（id が kane_）の枠。一つ 20B の並びを、その区画の終わりへ足す
+function waku(inst, idx) {
+  const K = idx.kinds.indexOf('shrine'), L = K < 0 ? [] : idx.bells.filter(b => b.id.startsWith('kane_')), n = NT * NT; if (!L.length) return inst; const o = new Uint32Array(inst, 0, n + 1), h = o.byteLength, B = new Uint8Array(inst), O = new Uint8Array(inst.byteLength + L.length * 20), P = new Uint32Array(O.buffer, 0, n + 1), dv = new DataView(O.buffer), M = new Map(); for (const b of L) { const t = Math.floor((b.z + HALF) / TILE) * NT + Math.floor((b.x + HALF) / TILE); (M.get(t) ?? M.set(t, []).get(t)).push(b); }
+  let p = h; for (let t = 0; t < n; t++) { P[t] = (p - h) / 20; const q = B.subarray(h + o[t] * 20, h + o[t + 1] * 20); O.set(q, p); p += q.length; for (const b of M.get(t) ?? []) { const x = b.x + HALF - (t % NT) * TILE, z = b.z + HALF - (t / NT | 0) * TILE; dv.setUint16(p, x / TILE * 65535, true); dv.setUint16(p + 2, z / TILE * 65535, true); dv.setUint16(p + 4, (b.y - idx.yb) / idx.yr * 65535, true); dv.setUint16(p + 6, 8192, true); dv.setInt16(p + 10, Math.sin(b.a / 2) * 32767, true); dv.setInt16(p + 14, Math.cos(b.a / 2) * 32767, true); dv.setUint16(p + 16, K, true); p += 20; } } P[n] = (p - h) / 20; return O.buffer;
+}
 export class Tiles {
   constructor(data, grid) {
-    const { idx, inst } = data; this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); for (const n in HIRAKU) for (const c of idx.kit[n]?.col ?? []) c.b = 0; for (const n of ['timber_grey', 'timber_tar', 'timber', 'bronze']) if (idx.materials[n]) idx.materials['tobira_' + n] = { ...idx.materials[n], toki: 1 }; const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
+    const { idx } = data, inst = data.inst = waku(data.inst, idx); this.idx = idx; this.grid = grid; this.kit = idx.kit; this.live = new Map(); for (const n in HIRAKU) for (const c of idx.kit[n]?.col ?? []) c.b = 0; for (const n of ['timber_grey', 'timber_tar', 'timber', 'bronze']) if (idx.materials[n]) idx.materials['tobira_' + n] = { ...idx.materials[n], toki: 1 }; const off = this.off = new Uint32Array(inst, 0, NT * NT + 1), n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
     const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); this.kd = new Uint16Array(n); this.fl = new Uint8Array(n); this.tiles = [];
     for (let t = 0; t < NT * NT; t++) {
       const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;

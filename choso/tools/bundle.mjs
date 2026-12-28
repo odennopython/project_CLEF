@@ -11,7 +11,7 @@ const names=new Set(),plug={name:'import-u',setup(b){b.onLoad({filter:/\/js\/gam
 // audio.js は、関数の文字をそのまま裏方へ渡す。束ねると名が縮むので、裏方の中では元の名で受ける
 b.onLoad({filter:/\/js\/audio\.js$/},a=>{let s=fs.readFileSync(a.path,'utf8');const x='`${bellData}\\n${irData}\\nonmessage';if(s.split(x).length!==2)throw Error('audio.js の裏方の形が変わった');return{contents:s.replace(x,()=>'`const bellData = ${bellData}, irData = ${irData};\\nonmessage'),loader:'js',resolveDir:J};});
 // ほかに、関数の文字を使う所が増えていたら止まる
-b.onLoad({filter:/\/js\/[\w\/-]+\.js$/},a=>{const s=fs.readFileSync(a.path,'utf8');if(/new Blob\(\[`/.test(s))throw Error('関数の文字から裏方を作る所が、audio.js のほかにも在る '+a.path);return{contents:s,loader:'js',resolveDir:path.dirname(a.path)};});}};
+b.onLoad({filter:/\/js\/[\w\/-]+\.js$/},a=>{const s=fs.readFileSync(a.path,'utf8');if(/new Blob\(\[`/.test(s)&&!a.path.endsWith('/kime.js')/* 外の名を使わない関数一つだけなので、束ねても壊れない */)throw Error('関数の文字から裏方を作る所が、audio.js のほかにも在る '+a.path);return{contents:s,loader:'js',resolveDir:path.dirname(a.path)};});}};
 // 名は縮めない：質感の式の鍵（engine.js の customProgramCacheKey）が関数の文字そのものなので、縮めると別の式が同じ文字になり、画が混ざる恐れがある
 const r=await es.build({...opt,minify:false,minifyWhitespace:true,minifySyntax:true,entryPoints:[J+'/game.js'],outfile:J+'/all.js',plugins:[plug],metafile:true,write:false}),miss=r.warnings.filter(w=>/import|resolve/i.test(w.text));if(miss.length)throw Error(miss.map(w=>w.text).join('\n'));
 const left=[...r.outputFiles[0].text.matchAll(/[^.\w]import\(([^)]{0,60})\)/g)].map(m=>m[1]);if(left.length)throw Error('束ねきれない import が残った：'+left.join(' ／ '));

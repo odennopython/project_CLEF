@@ -140,7 +140,7 @@ export class Renderer {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r;
     { const gl = r.getContext(), pv = gl.getExtension('WEBGL_provoking_vertex'); try { pv?.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); } catch { } /* flat の値を三角の最初の点から取る。Metal はこの決まりなので、描くたびの番号表の作り直しが要らなくなる */ }
     { const gl = r.getContext(), b = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (s, d, sa, da) => s === gl.SRC_ALPHA && d === gl.ONE ? b(s, d, gl.ZERO, gl.ONE) : b(s, d, sa, da); } // 足し算の光は透明度を書かない（仕上げが透明度を陰の濃さとして読むため、光の周りに暗い四角が出ていた）
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', '画の置き場が消えた（' + (localStorage.getItem('choso.boot') ?? '') + '）'); localStorage.setItem('choso.fell2', +(localStorage.getItem('choso.fell2') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', '画の置き場が消えた（' + (localStorage.getItem('choso.boot') ?? '') + '）'); localStorage.setItem('choso.fell3', +(localStorage.getItem('choso.fell3') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     { const test = /[?&]test\b/.test(location.search); this.hold = test ? 0 : -60; r.debug.checkShaderErrors = test; } // 遊ぶ時は、組み立ての結果を待って読まない（止まるため）。GLSL の誤りは tools/check_glsl.mjs と ?test で見つける
     this.scale = MIN ? .70 : .85 /* 始まりは .85。60枚が1分続いた端末だけ、adapt が 1 へ上げる */; this.fx = { hurt: 0, hd: new THREE.Vector2() /* 打たれた側（画の右・上が正。0,0 は向き無し） */, dead: 0, flash: 0 };
@@ -321,7 +321,7 @@ export const TEX = { tC: { value: null }, tN: { value: null }, tR: { value: null
 // 前に読み込みの途中で落ちた端末は、軽い設定で始める（game.js の boot が印を付ける）
 // 落ちにくい構えの段（頁が消えた数。index.html と game.js が数える）。一度落ちるごとに一段、落ちなくなる所まで軽くする。10分以上を三度もった時だけ、一段戻す
 //  0 ふつう  1 質感の層 38→32、響きなし、細かさ .85 のまま  2 層 28、縁の標本 2、体の絵 1024²  3 層 24、細かさ .70、影の図 1024²、体の絵 512²
-export const DAN = (() => { try { return Math.min(3, Math.max(+(localStorage.getItem('choso.fell2') ?? 0) || 0, +(/[?&]dan=(\d)/.exec(location.search)?.[1] ?? 0), /[?&]lite/.test(location.search) ? 2 : /[?&]save/.test(location.search) ? 1 : 0)); } catch { return 0; } })(); globalThis.CHOSO_DAN = DAN;
+export const DAN = (() => { try { return Math.min(3, Math.max(+(localStorage.getItem('choso.fell3') ?? 0) || 0, +(/[?&]dan=(\d)/.exec(location.search)?.[1] ?? 0), /[?&]lite/.test(location.search) ? 2 : /[?&]save/.test(location.search) ? 1 : 0)); } catch { return 0; } })(); globalThis.CHOSO_DAN = DAN;
 export const SAVE = DAN > 0, LITE = DAN > 1, MIN = DAN > 2, SMAP = MIN ? 1024 : 2048;
 // 初めての回は、端末に残す係（sw.js）を通さない。頁は受け持たれていなくても、後から作る裏方は係に受け持たれ、取り寄せる物が全部そこで写され、記憶の山が 200MB 近く上がっていた。裏方の道に印を付け、係は印のある所からの頼みを素通しにする
 export const FIRST = globalThis.SW0 === false ? '?hatsu' : '';
@@ -360,7 +360,7 @@ const NEARL = 12, SEEN = 45, layD = k => LS.gr.has(k) ? 0 : LS.far.get(k) ?? (k 
 // ground：足もとの地面の質感の名
 export const layerFar = (m, ground) => { LS.far = m; if (ground) LS.gr = ground; };   // 走査の質感 → いちばん近い使い手までの距離。world.js が 0.3 秒ごとに渡す
 export const layerMiss = k => LS.miss.has(k);
-export const layerStat = () => ({ 半分の絵: LS.later.length + (LS.lb ? 1 : 0), 枠: LS.cap, 使用: LS.used.size, 走査: [...LS.used.keys()].filter(k => !(k in LAYERS)).length, 近い色: [...LS.miss] });
+export const layerStat = () => ({ 足もと: [...LS.half].filter(k => layD(k) < NEARL).join(),  半分の絵: LS.later.length + (LS.lb ? 1 : 0), 枠: LS.cap, 使用: LS.used.size, 走査: [...LS.used.keys()].filter(k => !(k in LAYERS)).length, 近い色: [...LS.miss] });
 export const layerOf = k => LS.lay.get(k) ?? LS.lay.set(k, { value: LAYERS[k] ?? 0 }).get(k);
 // 読み込みの幕の間は、画像の変換を4本で進める
 export const texFast = v => { LS.fast = v; if (v) texNext(); };
