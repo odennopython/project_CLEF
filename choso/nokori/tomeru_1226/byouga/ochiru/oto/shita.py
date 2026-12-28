@@ -24,11 +24,11 @@ def mk(n):
     if n=='surf': return N(f(g('05_Ocean_Surf_Chuburna.mp3')[SR*20:SR*110],hp=45))+.5*N(nami(90,W,(.6,1.1)))
     if n=='sea': return f(g('05_Ocean_Surf_Chuburna.mp3')[SR*120:SR*210],hp=40,lp=1900)
     if n=='wind': return f(nara(f(g('park_ambience_wind.wav'),hp=110),.75)[SR*3:SR*93],lp=9000)
-    if n=='high': return nara(f(g('storm_arwen_2022.flac'),hp=90),.35)[SR*2:SR*122]
+    if n=='high': return nara(f(g('storm_arwen_2022.flac'),hp=90,lp=5000),.35)[SR*2:SR*122]
     if n=='hiss': return N(nara(f(g('park_ambience_wind.wav'),hp=700),.6)[SR*60:SR*150])
     if n=='flow': return f(g('02_River_High_Flow.mp3')[SR*20:SR*110],hp=60)
-    if n=='marsh': return f(g('09_Night_River_Crickets_Frogs.mp3')[SR*5:SR*95],hp=120)
-    if n=='deep': return N(f(g('06_Cavern_Waves_Pico.mp3')[SR*10:SR*100],hp=35))+.45*N(wa(f(g('atmosbasement.mp3_.flac'),hp=60),90))
+    if n=='marsh': return f(g('08_Autumn_Forest_Morasko.mp3')[SR*20:SR*110],hp=70,lp=7000) # 虫と蛙の録音は、高い粒ばかりで耳に刺さった。風に揺れる林へ
+    if n=='deep': return N(f(g('06_Cavern_Waves_Pico.mp3')[SR*10:SR*100],hp=35,lp=7000)) # 地下室の水滴は、弾ける音に聞こえるので外した
     if n=='ember': return N(f(g('07_Fire_After_Rain_Forest.mp3')[SR*10:SR*100],hp=60,lp=9000))+.6*N(f(wa(g('fire.wav'),90),hp=45))
 if __name__=='__main__':
     J=json.load(open(OLD+'index.json'))['beds']; o={}
