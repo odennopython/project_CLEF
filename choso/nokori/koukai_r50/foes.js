@@ -90,7 +90,7 @@ const gy = (x, z, y = 1e4) => C.W.ground(x, z, y);
 const ground = p => (p.y = gy(p.x, p.z, p.y + 1.5), p);
 function lay(m, p) { m.position.copy(p); m.position.y += .07; const n = C.W.normal?.(p.x, p.z, v()); if (n && n.y > .5 && Math.abs((C.W.raw?.(p.x, p.z) ?? p.y) - p.y) < .3) m.quaternion.setFromUnitVectors(UP, n); }
 function drop(o) { C.R.scene.remove(o.m); if (o.m.material.isShaderMaterial) o.m.material.dispose(); o.own?.dispose(); if (o.col) { C.R.scene.remove(o.col); o.col.material.dispose(); } }
-const hitP = (o, big) => { const r = C.hurtMe(o.dm, o.ps, o.from ?? o.p, big); if (r) HIGH.knock(C.P, o.ps); return r; };
+const hitP = (o, big) => { if (o.grp?.n) return 0; const r = C.hurtMe(o.dm, o.ps, o.from ?? o.p, big); if (r && o.grp) o.grp.n = 1; if (r) HIGH.knock(C.P, o.ps); return r; };
 function stepShot(o, dt) {
   const P = C.P, t0 = o.t; o.t += dt;
   if (o.k === 'arrow') {

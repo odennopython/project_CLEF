@@ -7,7 +7,8 @@ const C3 = a => new THREE.Vector3(...a), got = {};
 // 色：a 小札・鱗、p 板[r,g,b,金属]、b 緒と毛、c 金物、d 布革、g 光る割れ目
 const T = { a: [.11, .016, .012], p: [.10, .10, .105, 1], b: [.40, .34, .25], c: [.58, .42, .16], d: [.050, .038, .030], g: [0, 0, 0] };
 export const IRO = {
-  noubi: { a: [.095, .014, .010], p: [.055, .050, .050, 1], b: [.46, .13, .035], c: [.40, .24, .09], d: [.035, .026, .022], g: [1.5, .28, .035] },
+  sabi: { mesh: 'konoe', p: [.150, .088, .056, .85], a: [.05, .03, .02], b: [.16, .12, .08], c: [.20, .13, .07], d: [.055, .040, .030] }, // 初めの島の主が着けていた、潮で錆びた近衛の具足
+  noubi: { a: [.070, .017, .013], p: [.055, .050, .050, 1], b: [.46, .13, .035], c: [.40, .24, .09], d: [.035, .026, .022], g: [1.5, .28, .035] },
   taruhi: { a: [.30, .34, .38], p: [.42, .47, .52, 1], b: [.70, .74, .78], c: [.72, .74, .76], d: [.16, .20, .25], g: [.10, .32, .50] },
   enrai: { a: [.022, .030, .060], p: [.032, .038, .062, .35], b: [.50, .44, .24], c: [.56, .46, .22], d: [.028, .032, .050], g: [.20, .28, .70] },
   hikishio: { a: [.030, .070, .062], p: [.06, .10, .10, .6], b: [.15, .185, .150], c: [.28, .30, .22], d: [.040, .062, .058], g: [.05, .3, .3] },
@@ -50,7 +51,7 @@ const patch = (m, B) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, m
 const URL9 = 'assets/yoroi/';
 export const load = id => got[id] ??= Promise.all([fetch(`${URL9}${id}.json`).then(r => r.json()), fetch(`${URL9}${id}.bin`).then(r => { if (!r.ok) throw Error('防具の形 ' + id); return r.arrayBuffer(); })]).then(([j, b]) => { const n = j.v, g = new THREE.BufferGeometry(); let o = 0; const at = (k, A, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new A(b, o, n * s), s, nm)); o += n * s * A.BYTES_PER_ELEMENT; }; at('position', Float32Array, 3); at('aU', Float32Array, 2); at('nao', Int8Array, 4, true); at('am', Uint8Array, 4, false); at('skinIndex', Uint8Array, 4); at('skinWeight', Uint8Array, 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, j.i), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6); return { g, j }; }).catch(e => { delete got[id]; throw e; });
 /** 体に着せる。id が無ければ脱ぐ。saya：鞘も見せる（四人だけ） */
-export async function kiseru(B, id, o = {}) { B.yoId = id; if (o.gai && B.gai) B.gai.value.set(...o.gai); if (!id || !IRO[id]) { nugu(B); return null; } let q; try { q = await load(id); } catch (e) { console.warn('防具', e.message); return null; } if (B.yoId !== id || !B.root) return null; nugu(B, 1);
+export async function kiseru(B, id, o = {}) { B.yoId = id; if (o.gai && B.gai) B.gai.value.set(...o.gai); if (!id || !IRO[id]) { nugu(B); return null; } let q; try { q = await load(IRO[id].mesh ?? id); } catch (e) { console.warn('防具', e.message); return null; } if (B.yoId !== id || !B.root) return null; nugu(B, 1);
   const m = mk(id); patch(m, B); let g = q.g; const s = q.j.parts?.saya; const M = new THREE.SkinnedMesh(g, m); if (s && !o.saya) { g = M.geometry = new THREE.BufferGeometry(); for (const k in q.g.attributes) g.setAttribute(k, q.g.attributes[k]); g.setIndex(q.g.index); g.boundingSphere = q.g.boundingSphere; g.setDrawRange(0, s[0]); M.userData.own = 1; }
   M.castShadow = M.receiveShadow = true; M.frustumCulled = false; B.root.add(M); M.bind(B.mesh.skeleton, B.mesh.bindMatrix); B.yo = M; return M; }
 export function nugu(B, k) { const M = B.yo; if (!k) B.yoId = null; if (!M) return; M.removeFromParent(); M.material.dispose(); if (M.userData.own) { M.geometry.setIndex(null); for (const a in { ...M.geometry.attributes }) M.geometry.deleteAttribute(a); M.geometry.dispose(); } B.yo = null; }

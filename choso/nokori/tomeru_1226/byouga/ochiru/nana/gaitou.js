@@ -17,6 +17,7 @@ export const GAITOU = {
   yoru_g: { name: '夜光の外套', c: [.044, .024, .082], fx: [{ k: 'def', v: .04 }, { k: 'rollcost', v: -.28 }], text: '回避の消費スタミナ|-28%\n被ダメージ|-4%', r: 'sake' },
   ryuu_g: { name: '竜鱗の外套', c: [.026, .034, .026], fx: [{ k: 'def', v: .20 }], text: '被ダメージ|-20%', r: 'kuro' },
   // ---- 防具（docs/67）：一揃いで一つ。yo：体に付く形。後の土地と強い相手ほど、守りが厚い ----
+  sabi_y: { yo: 'sabi', name: '錆びた具足', c: [.075, .040, .030], fx: [{ k: 'def', v: .12 }], text: '被ダメージ|-12%' },
   moraiki_y: { yo: 'moraiki', name: '葦葺きの具足', c: [.085, .062, .034], fx: [{ k: 'def', v: .18 }, { k: 'stamregen', v: .20 }], text: '被ダメージ|-18%\nスタミナ回復速度|+20%' },
   kujira_y: { yo: 'kujira', name: '鯨骨の具足', c: [.070, .058, .048], fx: [{ k: 'def', v: .20 }, { k: 'poise', v: 30 }], text: '被ダメージ|-20%\n強靭度|+30' },
   kamome_y: { yo: 'kamome', name: '鴎羽の具足', c: [.150, .152, .165], fx: [{ k: 'def', v: .18 }, { k: 'rollcost', v: -.35 }], text: '被ダメージ|-18%\n回避の消費スタミナ|-35%' },
