@@ -5,6 +5,7 @@ import { THREE, G, feetOf } from './engine.js';
 import { HATD as HAT } from './terrain.js';
 import { TILE, HALF, NT } from './stream.js';
 G.uAir ??= { value: new THREE.Vector4(0, 0, .56, 0) };
+import { uYk } from './yaki.js';
 export const WINDDIR = [.848, .53], AIRK = .0029; // engine.js の cloudAt と同じ目の大きさ。雲の影・靄・草が、同じ風で流れる
 // ---- 風。gust(p)：0〜1。突風の前線が、約45m の間をおいて秒速13m で走る。前は急に立ち、後ろはゆっくり静まる。布・煙・水面もこれを使う（uniform vec4 uAir が要る）
 export const WIND = /* glsl */`
@@ -92,7 +93,7 @@ const GN = Object.keys(GEO), GI = Object.fromEntries(GN.map((n, i) => [n, i]));
 //        種の番号ごとの色：若い・盛り・枯れ・花・種と茎（枯れ）
 const v3 = a => a.map(v => `vec3(${v})`).join(','), SPC = [['turf', '.185,.215,.055', '.106,.134,.038', '.255,.20,.115', '.5,.4,.3', '.27,.20,.10'], ['long', '.17,.205,.055', '.108,.138,.040', '.30,.24,.14', '.5,.4,.3', '.36,.26,.13'], ['reed', '.15,.18,.07', '.10,.125,.052', '.31,.25,.155', '.4,.3,.2', '.24,.175,.12'], ['fern', '.16,.23,.045', '.055,.10,.027', '.215,.105,.035', '.3,.3,.1', '.12,.07,.03'], ['succ', '.17,.14,.05', '.235,.034,.032', '.175,.10,.085', '.4,.1,.1', '.20,.06,.05'], ['moss', '.098,.118,.030', '.052,.068,.020', '.105,.095,.05', '.3,.3,.1', '.1,.1,.05'], ['creep', '.115,.145,.055', '.062,.088,.038', '.25,.185,.09', '.56,.36,.42', '.16,.10,.06'], ['fla', '.15,.19,.06', '.085,.125,.05', '.28,.21,.12', '.78,.50,.05', '.30,.17,.05'], ['flb', '.13,.17,.07', '.070,.105,.05', '.27,.20,.12', '.30,.20,.58', '.22,.15,.12'], ['tall', '.15,.19,.06', '.080,.115,.04', '.27,.20,.12', '.80,.77,.68', '.25,.19,.12'], ['shrub', '.14,.165,.055', '.068,.088,.036', '.20,.13,.065', '.6,.5,.4', '.115,.09,.07'], ['sap', '.17,.21,.055', '.075,.105,.032', '.27,.155,.05', '.7,.6,.6', '.15,.125,.10'], ['vine', '.14,.20,.055', '.070,.112,.034', '.19,.115,.05', '.74,.70,.60', '.10,.075,.05'], ['sprout', '.26,.37,.07', '.16,.24,.05', '.27,.21,.11', '.5,.5,.2', '.24,.20,.09'], ['root', '.2,.15,.1', '.2,.15,.1', '.21,.155,.105', '.3,.3,.2', '.2,.15,.1']], SP = Object.fromEntries(SPC.map((q, i) => [q[0], i]));
 const VERT = /* glsl */`
-attribute vec3 sd; attribute vec4 k; attribute vec4 iA,iB,iC; /* iC.x：種＋地方16＋枯れ128 */ uniform vec4 uAir; uniform vec4 uF; uniform vec4 uF2; uniform vec3 uEye; uniform float uPx; uniform vec4 uStep[8]; varying vec4 vCo; varying vec3 vT;
+attribute vec3 sd; attribute vec4 k; attribute vec4 iA,iB,iC; /* iC.x：種＋地方16＋枯れ128 */ uniform vec4 uAir; uniform vec4 uF; uniform vec4 uF2; uniform vec3 uEye; uniform float uPx; uniform vec4 uStep[8]; uniform sampler2D uYk; varying vec4 vCo; varying vec3 vT;
 ${HAT} ${WIND}
 const vec3 C0[15]=vec3[15](${v3(SPC.map(q => q[1]))}), C1[15]=vec3[15](${v3(SPC.map(q => q[2]))}), C2[15]=vec3[15](${v3(SPC.map(q => q[3]))}), C3[15]=vec3[15](${v3(SPC.map(q => q[4]))}), C4[15]=vec3[15](${v3(SPC.map(q => q[5]))});
 const vec3 RT[7]=vec3[7](vec3(1.04,.97,.92),vec3(.92,.98,.88),vec3(1.,1.,.96),vec3(.78,.72,.70),vec3(.86,.98,.98),vec3(1.10,1.16,1.24),vec3(1.,1.,1.));
@@ -100,7 +101,7 @@ vec3 fP,fN;
 //  uF＝届く距離, 近遠の替わり目, 遠くに残る割合, しなり　uF2＝1＝地面に貼る 2＝壁に貼る -1＝遠くだけの株, 上向き, 遠い方の形か, 影の描画か
 void plant(){ vec3 o=iA.xyz; float d=distance(o,uEye), rk=fract(iB.w), hs=fract(rk*37.7), cq=floor(iB.z/128.), ag=(iB.z-cq*128.)/127., vig=iC.y; vec3 gd=vec3(floor(cq/2048.)/63.,mod(floor(cq/32.),64.)/63.,mod(cq,32.)/31.); gd*=gd*.6; bool gk=cq>.5; /* gd：足もとの地面の色 */ int id=int(iC.x*255.+.5), sp=id&15, rg=(id>>4)&7; bool dead=id>127;   // dead＝塩に殺されて、立ったまま白く残った株
   float Dm=uF.x*(1.-.60*rk), vis=1.-smoothstep(Dm*.76,Dm,d), gs=smoothstep(0.,.36,ag), fall=smoothstep(.93,1.,ag); int pt=int(k.z+.5); if(uF2.x<-.5) vis*=smoothstep(20.,40.,d);
-  float H=iB.x*mix(.10,1.,gs)*(.35+.65*vis), Wd=abs(iB.y)*mix(.28,1.,sqrt(gs)); bool wal=uF2.x>1.5, hug=uF2.x>.5&&!wal&&iB.y>0.; if(iB.x>.10&&!hug&&!wal) vis*=smoothstep(.9,1.4,min(distance(o+vec3(0.,H*.7,0.),uEye),distance(o+vec3(0.,H*.2,0.)+vec3(iC.z*2.-1.,0.,iC.w*2.-1.)*H*.8,uEye))-min(H,1.)*.45);   // 目の前の葉は、長い線になって主人公に重なるので消す
+  float yk=texelFetch(uYk,ivec2(mod(floor(o.xz/1.5),96.)),0).r; /* 焼けた草（yaki.js） */ float H=(1.-.84*yk)*iB.x*mix(.10,1.,gs)*(.35+.65*vis), Wd=abs(iB.y)*mix(.28,1.,sqrt(gs)); bool wal=uF2.x>1.5, hug=uF2.x>.5&&!wal&&iB.y>0.; if(iB.x>.10&&!hug&&!wal) vis*=smoothstep(.9,1.4,min(distance(o+vec3(0.,H*.7,0.),uEye),distance(o+vec3(0.,H*.2,0.)+vec3(iC.z*2.-1.,0.,iC.w*2.-1.)*H*.8,uEye))-min(H,1.)*.45);   // 目の前の葉は、長い線になって主人公に重なるので消す
   float an=iA.w, ca=cos(an), sa=sin(an); vec3 lp=position*vec3(Wd,H,Wd), s=sd*vec3(Wd,uF2.w>1.5?H:Wd,Wd), n=normal; mat3 ro=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca); if(wal){ float y=(iC.z*2.-1.), z=sqrt(max(0.,1.-y*y)); ro=ro*mat3(1.,0.,0.,0.,z,-y,0.,y,z); } lp=ro*lp; s=ro*s; n=normalize(ro*n);
   // 年齢：葉は落ち、花は盛りだけ、穂と種は後から
   float la=dead?1.:clamp(ag*(wal?.52:.80)+(1.-vig)*.42+(k.w-.5)*.36+k.x*.06,0.,1.), sz=1.;
@@ -122,7 +123,7 @@ void plant(){ vec3 o=iA.xyz; float d=distance(o,uEye), rk=fract(iB.w), hs=fract(
   float gy=dot(c,vec3(.3,.6,.1)); if(!dead) c=mix(vec3(gy)*vec3(1.08,1.,.88),c,mix(.72,1.12,vig)); if(pt!=2) c*=RT[rg]; c*=.80+.40*hs; if(!dead) c*=mix(1.,1.22,vig); c*=1.+.5*gu*k.x*min(fx*1.6,1.)*(pt==0?1.:.3); // 風に裏返った葉は明るい
   // 地面とのなじみ：明るさの差を縮め、根もとと遠くは地面の色へ。背の高い草木は、遠くでも形が残るよう弱く
   if(gk){ vec3 l3=vec3(.3,.6,.1); bool hi=sp>8&&sp<13; float lg=max(dot(gd,l3),.035), lc=max(dot(c,l3),.004), q=lc/lg; if(pt!=2){ float m=q<1.?q:1.+(q-1.)*(hi?.45:.28); m=min(m,hi?2.2:1.55); if(rg==1||rg==5) m*=1.+.32*smoothstep(.40,1.,k.x); /* 葦と霜：葉先だけ明るく */ c=mix(c,gd*q,hi?.12:.30)*(m/q); } float up=smoothstep(0.,hi?.30:.70,k.x), fr=1.-smoothstep(12.,40.,d)*(hi?.35:.70); c=mix(gd*.92,c,(pt==2?1.:up)*fr*(hi?mix(1.,cv,.5):cv)); }
-  float ao=sp==5?mix(.55,1.,k.x):sp==6?.85:mix(mix(gk?.52:.26,.80,1.-vis),1.,smoothstep(0.,.75,k.x)); vCo=vec4(c,ao); vT=vec3(pt==1?0.:sp==4?.25:sp==5?.05:1.,k.x,d); }
+  float ao=sp==5?mix(.55,1.,k.x):sp==6?.85:mix(mix(gk?.52:.26,.80,1.-vis),1.,smoothstep(0.,.75,k.x)); c=mix(c,vec3(.016,.013,.011),yk*.92); vCo=vec4(c,ao); vT=vec3(pt==1?0.:sp==4?.25:sp==5?.05:1.,k.x,d); }
 `;
 const seedOf = (x, z, l) => { let h = Math.imul(x + 40000, 374761393) ^ Math.imul(z + 40000, 668265263) ^ Math.imul(l + 7, 2246822519); h = Math.imul(h ^ h >>> 13, 1274126177); return (h ^ h >>> 16) >>> 0; };
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -179,7 +180,7 @@ const agc = (W, gi, x, y, z, ag) => { let c = 0; if (gi !== GI.climb && gi !== G
 
 export class Flora {
   constructor(W) {
-    this.W = W; this.ch = new Map(); this.q = []; this.fm = new Map(); this.low = {}; this.fires = []; this.over = []; this.job = null; this.at = new THREE.Vector3(1e9, 0, 0); this.ver = 0; this.n = 0; this.ms = 0; this.stp = Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)); this.U = { ...W.t.hU, uEye: { value: new THREE.Vector3() }, uPx: { value: .0013 }, uStep: { value: this.stp } }; this.D = []; this.root = new THREE.Group(); W.scene.add(this.root);
+    this.W = W; this.ch = new Map(); this.q = []; this.fm = new Map(); this.low = {}; this.fires = []; this.over = []; this.job = null; this.at = new THREE.Vector3(1e9, 0, 0); this.ver = 0; this.n = 0; this.ms = 0; this.stp = Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)); this.U = { ...W.t.hU, uEye: { value: new THREE.Vector3() }, uPx: { value: .0013 }, uStep: { value: this.stp }, uYk }; this.D = []; this.root = new THREE.Group(); W.scene.add(this.root);
     this.one = W.idx.sites.flatMap(s => (s.sprouts ?? []).map(q => ({ x: s.x + q.x, z: s.z + q.z, y: q.y === undefined ? null : s.y + q.y, h: q.h ?? .06 }))); this.go = this._load(); // one：決まった一本（始まりの船の、板の隙間の光の下）。拠点の sprouts:[{x,z,y}]
     for (const n of GN) { const [R, sw, q, fx, hug, up, cast] = GEO[n]; MAKE[n].forEach((mk, F) => { const g = mk(), cap = { v: 0 }, m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: n === 'succ' ? .55 : .82, defines: n === 'moss' ? { MOSS: 1 } : {} }), U = { ...this.U, uF: { value: new THREE.Vector4(R, sw, q, fx) }, uF2: { value: new THREE.Vector4(hug, up, F, n === 'moss' || n === 'creep' || n === 'vine' ? 1 : n === 'fern' || n === 'shrub' || n === 'sap' || n === 'sprout' || n.startsWith('fl') ? 2 : 0) } }; if (n === 'fern' || n === 'shrub' || n === 'sap' || n === 'sprout' || n.startsWith('fl')) U.uF2.value.w = 0; m.world = 1;
         m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'plant(); vec3 objectNormal=fN;').replace('#include <begin_vertex>', 'vec3 transformed=fP;');

@@ -15,7 +15,7 @@ export const TUNE = {
 /** 馬が戦いを無意味にしないための決まり。騎乗攻撃は弱く、致命は出ない。強く打たれると落ちる */
 export const MOUNT_RULES = { dmgK: .60, poiseK: .35, crit: false, throwPoise: 48, balance: 60, balanceRegen: 14, hurtK: 1.15, noFlask: false, aggroCallSlow: 1.8 };
 /** 乗れない場所の印。拠点データや敵の側に付ける。W.noMount = [{x,z,r,why}] か ctx.noMount(pos) が理由の文字列を返す */
-export const NO_MOUNT = { boss: '馬は、ここへは来ない', roof: '天井が低い', holy: '鐘の音に怯えている', deep: '水が深すぎる', fallen: '馬はまだ、海に還っている', steep: '足場が悪い' };
+export const NO_MOUNT = { boss: '馬を呼べない場所', roof: '天井が低い', holy: '鐘の音に怯えている', deep: '水が深すぎる', fallen: '馬はまだ、海に還っている', steep: '足場が悪い' };
 
 const REST = pose(ZERO, { R: [-.30, -.34, .20], B: [-.30, .62, .72], L: [.07, -.33, .36], fL: [.3, .3, .2, -.12], fR: [-.3, .3, .2, -.12] });
 // 騎乗攻撃：上半身だけの三つの姿勢（溜め・当たり・抜け）

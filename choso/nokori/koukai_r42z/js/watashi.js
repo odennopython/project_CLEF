@@ -5,23 +5,23 @@ import { THREE } from './engine.js';
 const { sin, cos, min, max, atan2, hypot } = Math, lin = (x, a, b) => min(1, max(0, (x - a) / (b - a)));
 /** na 板の見出し、kiki 変わる物、ne 値、me 沈めた時に一度だけ見る所 */
 export const WATASHI = {
-  shio_bell_fork: { ne: 6000, na: '灯台', kiki: '灯りがともり、遠くからも見える', me: [3, -8],
+  shio_bell_fork: { ne: 6000, na: '灯台', kiki: '灯台の点灯。遠方からの目印', me: [3, -8],
     ato: [{ k: 'hi', do: 'on', c: [1.25, .74, .34], add: [[7.6, -8, 7.4, 30], [-3.6, -4.2, 3.0, 10], [3.4, -4.4, 2.1, 7]] }, { k: 'mono', add: [{ m: 'wind_chimes_shell', x: 3.4, z: -4.6, a: .5 }, { m: 'wind_chimes_shell', x: -.6, z: -7.4, a: .2 }, { m: 'wind_chimes_shell', x: 7.2, z: -2.6, a: 1.0 }] }, { k: 'hikari', c: [1, .74, .42], add: [{ x: 7.6, z: -8, y0: 6, y1: 46, w: 5, tooi: 1 }] }, { k: 'oto', add: [{ x: 3.4, z: -4.6, y: 1.8, play: [['nushi/zeni', 1.7], ['nushi/zeni', 2.1], ['nushi/zeni', 1.5]], every: [1.2, 4.5], r: 34, dB: -13, ref: 3 }] }] },
-  shio_bell_well: { ne: 6000, na: '井戸', kiki: '休むたび、回復薬を一本多く汲める', me: [-9, -3],
+  shio_bell_well: { ne: 6000, na: '井戸', kiki: '休息時の回復薬 +1', me: [-9, -3],
     ato: [{ k: 'inochi', add: [{ k: 'flow', x: 0, z: 0, pts: [[-4.2, 2.0], [-4.4, -.8], [-2.8, -3.2], [.6, -4.0], [4.4, -2.2], [8, -1.2], [12, -.8], [14, -.7]], w: 1.4, deep: .1 }] }, { k: 'oto', add: [{ x: -3.2, z: 3.4, y: .6, play: [['water/bubble', 1.2], ['water/drip', .9]], every: [.6, 2.2], r: 22, dB: -6, ref: 3 }] }], ido: [-3.2, 3.4] },
-  ashi_bell3: { ne: 20000, na: '風抜き', kiki: '一帯の霧が晴れる', me: [1.5, -14],
+  ashi_bell3: { ne: 20000, na: '風抜き', kiki: '一帯の霧の消滅', me: [1.5, -14],
     ato: [{ k: 'kiri', v: .06, R: 95 }, { k: 'hikari', add: [{ x: 2, z: -13.5, y0: -1.6, y1: 15, w: 2.6, hi: 1 }, { x: -3.4, z: -17, y0: -1.8, y1: 17, w: 1.7, hi: 1 }, { x: 7.5, z: -19, y0: -1.6, y1: 18, w: 2.1, hi: 1 }] }], mono: [{ id: 'watashi_kiri_1', kind: 'flask', name: '回復薬', text: '', x: 2, z: -13.5 }] },
-  ashi_k_kakashi: { ne: 20000, na: '案山子', kiki: '案山子が近くの敵の方を向く', me: [-4, -12],
+  ashi_k_kakashi: { ne: 20000, na: '案山子', kiki: '案山子による敵の探知', me: [-4, -12],
     ato: [{ k: 'mono', add: [[3, -4], [-6, -1], [-8, -4.4], [1, -9], [-4, -9]].map(([x, z], i) => ({ m: 'scarecrow_net', x, z, a: 3.1 + i * .5, s: [1.35, 1.3, 1.4, 1.35, 1.25][i], w: .36, H: 2.6 })) }] },
-  kuro_bell_nami: { ne: 20000, na: '船着き場', kiki: '満潮のたび、荷が流れ着く', me: [8.7, 4.2], nami: [[7.0, 4.4], [6.9, 1.0], [6.6, 3.2]],
+  kuro_bell_nami: { ne: 20000, na: '船着き場', kiki: '満潮ごとの漂着物', me: [8.7, 4.2], nami: [[7.0, 4.4], [6.9, 1.0], [6.6, 3.2]],
     ato: [{ k: 'mono', add: [{ m: 'boat', x: 9.4, z: 6.2, a: 2.4, w: 1.4, H: 1 }, { m: 'driftwood_a', x: 9.6, z: 2.6, a: .4 }, { m: 'crate_open', x: 7.8, z: 2.6, a: 1.9 }] }, { k: 'hi', do: 'on', c: [1.25, .74, .34], add: [[9.2, 5.8, 1.5, 10]] }] },
-  oto_b_c5: { ne: 20000, na: '水道橋', kiki: '町に水が戻る', me: [-15, 4.6],
+  oto_b_c5: { ne: 20000, na: '水道橋', kiki: '町の水路の復旧', me: [-15, 4.6],
     ato: [{ k: 'inochi', add: [{ k: 'fall', x: -15, z: -4.1, a: Math.PI, y: 16.3, h: 16.3, w: 1.3 }, { k: 'flow', x: 0, z: 0, pts: [[-15, -5.6], [-17.8, -3.4], [-18.6, 2], [-18.8, 10], [-18.4, 18], [-18, 27]], w: 1.3, deep: .06 }] }, { k: 'oto', add: [{ x: -15, z: -5.4, y: 1, play: [['work/fall', 1]], every: [2, 3.5], r: 70, dB: 0, ref: 7 }] }] },
 };
 export const aru = id => Object.hasOwn(WATASHI, id), sunda = (S, id) => !!S.watashi?.[id];
 /** 鐘の板に札を出すか */
 export const mada = (S, id) => aru(id) && !sunda(S, id);
-export const ban = (S, id) => { const w = WATASHI[id], t = w.ne.toLocaleString(); return { name: '修繕', note: `名残 ${(S.echo ?? 0).toLocaleString()}`, mono: '修繕', ok: `修繕する`, items: [{ id, t: w.na, kiki: w.kiki, kake: `名残 ${t}`, sub: '', off: S.echo >= w.ne ? undefined : '名残が足りない' }] }; };
+export const ban = (S, id) => { const w = WATASHI[id], t = w.ne.toLocaleString(); return { name: '修繕', note: `名残 ${(S.echo ?? 0).toLocaleString()}`, mono: '修繕', ok: `修繕`, items: [{ id, t: w.na, kiki: w.kiki, kake: `名残 ${t}`, sub: '', off: S.echo >= w.ne ? undefined : '名残不足' }] }; };
 /** 沈める。足りなければ・もう沈めてあれば false */
 export function shizumeru(S, id, T = Date.now()) { if (!mada(S, id) || !(S.echo >= WATASHI[id].ne)) return false; S.echo -= WATASHI[id].ne; (S.watashi ??= {})[id] = T; return true; }
 const WAIT = 3200, NAMI = 6e5; // 沈めてから変わり始めるまで（ato.js の got と同じ）／流れ着く間（ミリ秒）

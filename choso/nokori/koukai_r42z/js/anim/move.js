@@ -15,7 +15,7 @@ export function step(P, d, run, sl, la, dt) {
     if (v0 > PIV.min && la === null && P.ma !== undefined && Math.abs(wrap(d.a - P.ma)) > PIV.ang) { go('pivot'); m.from = P.ma; m.f0 = P.face; m.v0 = v0; m.br = PIV.brake * clamp(v0 / 5.2, .6, 1); m.s = Math.sign(wrap(d.a - P.ma)) || 1; m.to = d.a; return step(P, d, run, sl, la, 0); }
     if (la !== null && !run) P.face = turn(P.face, la, 9 * dt); else P.face = turn(P.face, d.a, (13 - Math.min(6, v0) * .9) * dt);
     P.yawR = (P.yawR ?? 0) + (wrap(P.face - f0) / Math.max(dt, 1e-3) - (P.yawR ?? 0)) * damp(9, dt); const k = la !== null && !run ? .82 : clamp(1 - Math.abs(wrap(d.a - P.face)) * .35, .3, 1), tv = (run ? 5.2 : speed(d.m)) * sl;
-    P.sp = v0 + (tv * k - v0) * damp(run ? 6 : 9, dt); P.ma = P.ma === undefined || P.sp < .6 ? d.a : P.ma + wrap(d.a - P.ma) * damp(P.sp > 4.4 ? 9 : 16, dt); return [Math.sin(P.ma) * P.sp, Math.cos(P.ma) * P.sp];
+    P.sp = v0 + (tv * k - v0) * damp(run ? 10 : 13.5, dt); P.ma = P.ma === undefined || P.sp < .6 ? d.a : P.ma + wrap(d.a - P.ma) * damp(P.sp > 4.4 ? 9 : 16, dt); return [Math.sin(P.ma) * P.sp, Math.cos(P.ma) * P.sp];
   }
   if (m.k !== 'stop' && m.k !== 'idle') { go('stop'); m.v0 = v0; } P.sp = Math.max(0, v0 - BRAKE * dt); if (P.sp <= .02) { P.sp = 0; P.ma = undefined; if (m.k === 'stop') go('idle'); } if (la !== null) P.face = turn(P.face, la, 7 * dt); P.yawR = (P.yawR ?? 0) * Math.exp(-9 * dt); const a = P.ma ?? P.face; return [Math.sin(a) * P.sp, Math.cos(a) * P.sp];
 }
