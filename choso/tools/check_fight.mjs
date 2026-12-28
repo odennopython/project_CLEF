@@ -35,7 +35,7 @@ const SELF = process.argv.includes('--self'); if (SELF) {
   COMBOS.monk = [{ w: 1, near: 3, far: 14, c: ['x_flash'] }, { w: 1, near: 3, far: 14, c: ['m_pool'] }];
 }
 for (const [k, L] of Object.entries(COMBOS)) {
-  if (want.length && !want.includes(k)) continue; if (MISSING.includes(k)) { bad.push(`${k}: 体か持ち物の資産が無く、調べていない`); continue; } const list = L.map(o => ({ ...o })); if (k === 'diver') list.push({ c: ['d_rise'], near: .4, far: 2.4 });
+  if (want.length && !want.includes(k)) continue; if (MISSING.includes(k)) { bad.push(`${k}: 体か持ち物の資産が無く、調べていない`); continue; } const KUMI9 = process.argv.find(q => q.startsWith('--kumi=')), list = L.map(o => ({ ...o })).filter((_, i) => !KUMI9 || KUMI9.slice(7).split(',').includes(String(i))); /* --kumi=0,3：その番号の組だけ（長い組を持つ主を分けて回す） */ if (k === 'diver') list.push({ c: ['d_rise'], near: .4, far: 2.4 });
   for (const o of list) {
     const at = o.c.findIndex(n => { const c = MF[n]; return c.hit || c.boom || c.ring || c.cast || c.shoot; }); if (at < 0) continue; const c = MF[o.c[at]], b0 = o.c.slice(0, at).reduce((s, n) => s + (MF[n].chain ?? MF[n].len) + (MF[n].wait8 ?? 0), 0); // 前ぶれの動き（床を突く・雪に消える）から始まる組も、その先の技で調べる
     const ph = o.p ?? 1, far = Math.min(o.far, 16), ds = [0, .25, .5, .75, 1].map(u => o.near + (far - o.near) * u), opt = { phase: ph, behind: o.q === 'behind', mark: o.q === 'marked', secs: o.q === 'tide' ? 11 : undefined, prep: o.prep }; if (opt.behind) ds.splice(3);
