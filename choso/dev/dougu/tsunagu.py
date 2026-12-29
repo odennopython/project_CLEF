@@ -8,8 +8,8 @@ def yomu(src):
         if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name):
             try: env[n.targets[0].id] = ast.literal_eval(n.value)
             except Exception: pass
-        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and getattr(n.value.func, 'id', '') == 'nao':
-            a = [eval(compile(ast.Expression(x), '', 'eval'), {}, env) for x in n.value.args]; L.append((a[0], a[1], a[2]))
+        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and getattr(n.value.func, 'id', '') in ('nao', 'kae'):
+            a = [eval(compile(ast.Expression(x), '', 'eval'), {}, env) for x in n.value.args]; L.append((a[0] if a[0].startswith('js/') else 'js/' + a[0], a[1], a[2]))
     for x in env.get('KAE', []): L.append(('js/' + x[0], x[1], x[2]))
     return L
 old = yomu(subprocess.run(['git', '-C', str(R), 'show', f'{c}:{f}'], capture_output=True, text=True, check=True).stdout); new = yomu((R / f).read_text()); O = {(q, a): b for q, a, b in old}; F = {}; n = [0, 0, 0]
