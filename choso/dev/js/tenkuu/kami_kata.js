@@ -3,12 +3,13 @@ import { THREE } from '../engine.js';
 import { loadMats, makeMat } from '../arms.js';
 import { kiseru, load as yoLoad, IRO } from '../yoroi.js';
 import { KA } from './kami_mono.js';
+import { hodoku } from './kami_hodoku.js';
 export const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const got = {};
 // 大きな置き物の白い石：塩の粒の絵は大きくすると砂に見えるので、筋の入った滑らかな石に替える。金は日陰でも色が残る
 const shiro = m => { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); const a = 'vec3 col=BC[id]*cd/.42;'; if (!s.fragmentShader.includes(a)) return console.warn('白い石の式を入れる所が無い'); s.fragmentShader = s.fragmentShader.replace(a, 'vec3 col=BC[id]*cd/.42; if(id==7){ float s1=vn(vOP.xy*5.+vOP.z*4.1), s2=vn(vOP.zy*15.+vOP.x*9.); col=vec3(.46,.425,.365)*(.86+.24*s2); col=mix(col,col*vec3(.60,.61,.66),smoothstep(.05,.0,abs(s1*.7+s2*.3-.5))*.55); nd.b=.45; aN=normalize(gN); } else if(id==12) col+=vec3(.05,.032,.010);').replace("else if(id==7){ col=mix(col,vec3(.62,.61,.585)", "else if(id==7){ col=mix(col,vec3(.55,.52,.47)"); }; const k = m.customProgramCacheKey; m.customProgramCacheKey = () => k() + 'kami'; };
 /** 置き物・武器の形を一つ読む。{ geo, mat, len } */
-export const kata = id => got[id] ??= Promise.all([fetch(KA + 'w/' + id + '.json').then(r => r.json()), fetch(KA + 'w/' + id + '.bin').then(r => { if (!r.ok) throw Error('神々の形 ' + id); return r.arrayBuffer(); })]).then(async ([j, b]) => {
+export const kata = id => got[id] ??= Promise.all([fetch(KA + 'w/' + id + '.json').then(r => r.json()), fetch(KA + 'w/' + id + '.bin').then(r => { if (!r.ok) throw Error('神々の形 ' + id); return hodoku(r); })]).then(async ([j, b]) => {
   await loadMats(j.mats); const g = new THREE.BufferGeometry(); let o = 0; const at = (n, T, s, nm) => { g.setAttribute(n, new THREE.BufferAttribute(new T(b, o, j.v * s), s, nm)); o += j.v * s * T.BYTES_PER_ELEMENT; }; at('position', Float32Array, 3); at('uvm', Float32Array, 2); at('nao', Int8Array, 4, true); at('am', Uint8Array, 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, j.i), 1)); g.computeBoundingSphere();
   const mat = makeMat('sword', .28, id); mat.side = THREE.DoubleSide; shiro(mat); return got[id].ok = { geo: g, mat, len: j.len, j }; }).catch(e => { delete got[id]; throw e; });
 export const aru = id => got[id]?.ok;

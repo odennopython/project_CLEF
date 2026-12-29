@@ -1,5 +1,5 @@
 // 武具：網と質感の読み込み、装備、癖・技・術・護符の働き。設計は docs/15-arsenal.md、データは design/arsenal/*.json
-import { GAITOU } from './gaitou.js'; import { kamiW } from './tenkuu/kami_mono.js';
+import { GAITOU } from './gaitou.js'; import { kamiW } from './tenkuu/kami_mono.js'; import { hodoku } from './tenkuu/kami_hodoku.js';
 import { ataru } from './mei.js';
 import { tatsu, toma } from './kamae.js';
 import { THREE, G as LAMP } from './engine.js';
@@ -79,7 +79,7 @@ export function makeMat(cls, age = .5, seed = '') {
 }
 const packs = {}; export const DATA = {};
 export const pack = cls => packs[cls] ??= Promise.all([fetch(`${B}${cls}.json`).then(r => r.json()), fetch(`${B}${cls}.bin`).then(r => r.arrayBuffer())]).then(([j, b]) => ({ j, b, g: {} }));
-const one = (id, w) => packs['#' + id] ??= fetch(`${w.at ?? B + 'w/'}${id}.bin`).then(r => { if (!r.ok) throw Error('武器の形 ' + id); return r.arrayBuffer(); }).then(b => ({ j: { [id]: { ...w.m, o: 0 } }, b, g: {} }));
+const one = (id, w) => packs['#' + id] ??= fetch(`${w.at ?? B + 'w/'}${id}.bin`).then(r => { if (!r.ok) throw Error('武器の形 ' + id); return hodoku(r); }).then(b => ({ j: { [id]: { ...w.m, o: 0 } }, b, g: {} }));
 /** 使わなくなった形を捨てる（世界に突き立つ武器から離れた時） */
 export function drop(id) { const q = packs['#' + id]; if (!q || S.hand === id) return; delete packs['#' + id]; q.then(p => p.g[id]?.dispose()).catch(() => { }); }
 // 武器を一本読む。{geo, mat, length, class}
