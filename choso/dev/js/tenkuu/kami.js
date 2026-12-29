@@ -8,12 +8,12 @@ import { ireru } from './kami_ugoki.js';
 import { hikage } from './kami_no.js';
 import * as HI from './kami_fx.js';
 import { install2 } from './kami_mutsu.js';
-import { install3 } from './kami_sora.js';
+import { install3, henjiUgoku } from './kami_sora.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, random } = Math;
 let made = 0;
 export function install(E, ctx0) {
   EK.load9 = E.load9; E.ctx = ctx0; E.glow = () => { const n = 64, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = (i % n + .5) / n * 2 - 1, y = ((i / n | 0) + .5) / n * 2 - 1, k = max(0, 1 - H(x, y)) ** 2.6 * 255; a.set([k, k, k, 255], i * 4); } const t = new THREE.DataTexture(a, n, n); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
-  HI.setup(E); ireru(ctx0); install3(E, ctx0); if (made) return; made = 1; E.hito.push({ update(dt, ctx) { E.ctx = ctx; HI.update(dt); }, clear() { HI.clear(); } }); hikage(E);
+  HI.setup(E); ireru(ctx0); install3(E, ctx0); if (made) return; made = 1; E.hito.push({ update(dt, ctx) { E.ctx = ctx; HI.update(dt); henjiUgoku(dt, ctx); }, clear() { HI.clear(); } }); hikage(E);
   const { FOES, spawn, rig, brain, shot } = E;
   /** 種を一つ登録する。o：{ body, yo, W 要る置き物, sp spawn の数, hold(f) 体の後, make, think(f,dt,c)→[vx,vz]|undefined, gap } */
   const tane = (k, p, o) => { let ok = 0; FOES[k] = { ready: () => ok, load: () => junbi(E, o.body ?? 'player', o.yo ?? k, o.W ?? []).then(() => { ok = 1; }), state: 'candidate',
