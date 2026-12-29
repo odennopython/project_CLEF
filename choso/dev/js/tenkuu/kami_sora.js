@@ -4,7 +4,7 @@
 import { THREE } from '../engine.js';
 import { pose, clip, ZERO } from '../char.js';
 import { MF, STF, COMBOS, rest, stag, hurt, die, mark } from '../moves_foes.js';
-import { v, rnd, cl, kata, aru, junbi, EK } from './kami_kata.js';
+import { v, rnd, cl, kata, aru, junbi, EK, chime } from './kami_kata.js';
 import * as HI from './kami_fx.js';
 import { ZAN } from './kami_zan.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, atan2, random, exp } = Math, V3 = THREE.Vector3, UP = v(0, 1, 0);
@@ -198,7 +198,7 @@ export function install3(E, ctx0) {
     make(c, d) {
       const f = spawn(c, d, { kind: 'tk_soramori', mesh: 'player', sc: SC * OO, r: .30, h: 1.9, hp: 1750, pz: 280, echo: 2600, tough: 1, metal: 1, br: 0, step: 2.0, quake: .20, view: 38, clips: { hurt: 'so_hurt', stag: 'so_stag', die: 'so_die' } });
       f.oh = 3 * OO; f.sc0 = SC; f.hiki = 5.2; f.tr = 2.0; f.dmg *= 1.3; const so = kiso(f, c, { ...(d.kowa9 ? { fu: 2, kowa: 1 } : { fu: 0 }), k9: OO }); f.shizuka = d.role === 'shizuka' ? 1 : 0;
-      f.onHit = h => { if (f.dead) return h; f.shizuka = 0; f.aggro = 1; const hi = so.hi; if (hi > .5 && !f.open) { c.A.clang?.(.7); c.spark(h.at ?? f.pos, 9); return { ...h, dm: h.dm * (1 - .62 * hi), ps: h.ps * (1 - .5 * hi) }; } return { ...h, dm: h.dm * (f.open ? 1.2 : 1.25) }; }; return f; },
+      f.onHit = h => chime(f, c, ut(h), .10); const ut = h => { if (f.dead) return h; f.shizuka = 0; f.aggro = 1; const hi = so.hi; if (hi > .5 && !f.open) { c.A.clang?.(.7); c.spark(h.at ?? f.pos, 9); return { ...h, dm: h.dm * (1 - .62 * hi), ps: h.ps * (1 - .5 * hi) }; } return { ...h, dm: h.dm * (f.open ? 1.2 : 1.25) }; }; return f; },
     ai(f, dt, c) {
       const so = f.so, PP = c.P, q = f.c; dt = hi9(f, dt, c);
       so.tm += ((q?.tame && f.t > q.tame[0] && f.t < (q.maku?.[1] ?? 9) ? 1 : 0) - so.tm) * min(1, dt * 3);

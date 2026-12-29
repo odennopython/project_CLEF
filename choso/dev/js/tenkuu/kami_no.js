@@ -4,7 +4,7 @@
 import { THREE } from '../engine.js';
 import { pose, clip, ZERO } from '../char.js';
 import { MF, STF, COMBOS, rest, stag, die } from '../moves_foes.js';
-import { v, rnd, cl, kata, junbi } from './kami_kata.js';
+import { v, rnd, cl, kata, junbi, chime } from './kami_kata.js';
 import { karada, hinata, NB, NK as K, SC, FUMU } from './kami_sora.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, atan2, random } = Math, ID = 'boss_tk_no';
 const ss = x => (x = cl(x, 0, 1)) * x * (3 - 2 * x), WA = 0, SHIN = 1, RT = 5, LT = 8, AF = 11, BF = 14;
@@ -33,7 +33,7 @@ export function no9({ E, lord }) {
   const oreru = (f, c) => { const N = niwa(c); if (!N || N.hashira.filter(h => !h.on).length >= 2) return null; let b = null, bd = 17.5; for (const h of N.hashira) { const d = H(h.x - f.pos.x, h.z - f.pos.z); if (h.on && d < bd) { bd = d; b = h; } } return b; };
   COMBOS[ID] = [[3, 3.5, 13, 'no_tsuku', 1], [2.6, 3.5, 13, 'no_tsuku no_tsuku2', 2], [3, 5, 15, 'no_nagi'], [3, 0, 4.2, 'no_fumu'], [1.4, 0, 6, 'no_tsuku'], [3.4, 0, 40, 'no_yaku', 0, f => f.T9 > (f.ykT ?? 0)], [4, 0, 40, 'no_oru', 2, f => f.T9 > (f.orT ?? 0) && !!oreru(f, f.ctx9)]].map(([w, near, far, c, p, ok]) => ({ w, near, far, c: c.split(' '), ...(p && { p }), ...(ok && { ok }) }));
   lord(ID, { yuka: 1, p: 'no', v8: ['v_giant/alert', .30], mesh: 'player', name: '日縛りのバルドゥーム', say: '影の中でだけ、刃が通る', end: '', tr: .85, cd: [.7, .8], gap: { lo: 3, hi: 9, walk: 2.6, run: 4.4, dash: 9, side: .15, bk: .2, face: .5 },
-    body: { sc: SC * K, r: .16, h: 1.9, hp: 2350, pz: 1e9, echo: 52000, metal: 1, step: 9, quake: 0, br: 0 },
+    body: { sc: SC * K, r: .16, h: 1.9, hp: 2600, pz: 1e9, echo: 52000, metal: 1, step: 9, quake: 0, br: 0 },
     arm(f) { E.strap(f, [E.G.none, E.MT.string], [], .2); },
     make(f, c) {
       f.kami = 1; f.ctx9 = c; f.oo = { k: 'no' }; f.far8 = 150; f.onStep = () => { }; f.body.mesh.visible = false; const wp0 = f.body.wp.bind(f.body), so = karada(f, c, { no: 1, fu: 1 }), W = c.W; f.body.mesh.castShadow = false; so.m.material.envMapIntensity = .38; so.m.material.color.setRGB(.33, .34, .38); so.hi = 0; so.me = .02; so.kz = 1; so.c.y = 1.72; f.hibi = 0; f.hie = 0; f.trail = null; so.te = v(-1.4, .1, 4.4); so.tl = v(2.3, .1, 1.6);
@@ -46,7 +46,7 @@ export function no9({ E, lord }) {
       f.yk = [[1.05, 1], [2.95, 2.95], [2.95, 2.95]].map(([w, l]) => ({ x: 0, z: 0, y0: -9999, y1: -9999, w, l, c: 1, s: 0, own: 'tk', off: true })); W.plat.push(...f.yk);
       const fx = (frag, col, u) => { const m = E.fx('disc', frag, { c: { value: new THREE.Color(...col) }, a: { value: 0 }, k: { value: 0 }, ...u }, frag === YAKU ? 1 : 0); m.frustumCulled = false; m.renderOrder = frag === YAKU ? 8 : 4; m.visible = false; c.R.scene.add(m); f.left8.push(m); return m; };
       const N = niwa(c), U = { p6: { value: [...Array(6)].map((_, i) => new THREE.Vector3(N?.hashira[i]?.x ?? 0, N?.hashira[i]?.z ?? 0, N ? 1 : 0)) }, d9: { value: new THREE.Vector2(0, 1) }, a9: { value: 0 }, o9: { value: new THREE.Vector3(N?.x ?? 0, N?.z ?? 0, N?.r ?? 40) } }; f.yaku = fx(YAKU, [.80, .98, 1.05], U); f.yaku.U = U; Object.assign(f.yaku.material, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); /* 焦げは暗く、火は足す */ f.ato = [...Array(6)].map((_, i) => { const m = fx(ATO, [1, 1, 1]); m.material.uniforms.k.value = i * .37; return m; }); f.an = 0; f.asi = [0, 0];
-      f.onHit = h => { if (f.dead || f.sleep) return { ...h, dm: 0, ps: 0 }; const q = f.hitPart, at = h.at ?? f.pos; f.hitPart = null;
+      f.onHit = h => chime(f, c, ut(h), .08); const ut = h => { if (f.dead || f.sleep) return { ...h, dm: 0, ps: 0 }; const q = f.hitPart, at = h.at ?? f.pos; f.hitPart = null;
         if (f.noru > 0 && q === f.shin) { c.FX.burst?.(at.clone?.() ?? at, 16, 4, [2.2, 2.9, 3.2, 1], .05, .5); c.shake(.12); return { ...h, dm: h.dm * 3.2, ps: 0 }; }
         const k = max(kg(f, c, at.x, at.z), q?.sa ?? 0, f.hie > 0 ? .7 : 0), dm = h.dm * (.10 + (f.open ? .25 : 0) + (f.open ? .85 : 1.05) * k); if (k < .4) { c.A.clang?.(.8); c.spark(at, 14); } else { c.FX.burst?.(at.clone?.() ?? at, 7, 3, [1.5, 2.0, 2.2, 1], .04, .4); if (f.cn !== 'no_kuzu') f.hibi += dm; } return { ...h, dm, ps: 0, ...(k < .4 ? { blocked: 1 } : {}) }; };
       f.after = () => { f.body.mesh.visible = false; ugoki(f, min(.05, f.hdt ?? .016), c); };
