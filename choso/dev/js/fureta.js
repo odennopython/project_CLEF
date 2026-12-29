@@ -6,7 +6,7 @@ const v = new THREE.Vector3();
 const ten = b => { const k = b.weapon?.uuid ?? '', c = b.ten9; if (c && c.k === k) return c; const L = []; let n = 0; b.root.traverse(m => { const A = m.isMesh && m.geometry?.attributes?.position; if (!A) return; const st = Math.max(1, A.count / (m.isSkinnedMesh ? 700 : 160) | 0); L.push([m, A, st]); n += A.count / st; }); return b.ten9 = { k, L, n }; };
 /** 敵 f の見える形が、主人公 P に触れて見えるか。形の点が取れない敵（板だけの虫など）は、今まで通り当てる */
 export function fureta(f, P) {
-  const c = f.body?.root ? ten(f.body) : null; if (!c || c.n < 60) return true; const y0 = P.pos.y + .15, y1 = P.pos.y + (P.h ?? 1.8) - .2, q = (KARADA + SUKI) ** 2;
+  const c = f.body?.root?.traverse ? ten(f.body) : null; if (!c || c.n < 60) return true; const y0 = P.pos.y + .15, y1 = P.pos.y + (P.h ?? 1.8) - .2, q = (KARADA + SUKI) ** 2;
   for (const [m, A, st] of c.L) { if (!m.visible) continue; for (let i = 0; i < A.count; i += st) { if (m.isSkinnedMesh) m.getVertexPosition(i, v); else v.fromBufferAttribute(A, i); v.applyMatrix4(m.matrixWorld); const dx = v.x - P.pos.x, dz = v.z - P.pos.z, d = dx * dx + dz * dz; if (d < q && d + (v.y - Math.min(y1, Math.max(y0, v.y))) ** 2 < q) return true; } }
   return false;
 }
