@@ -6,6 +6,7 @@ import { H, clamp, ss, vn, hs, kishi, kita, ue, ueA, sita, michi, IKE, ZANGAI, N
 import { SAKAI, NOZU, zuIreru, zuSasu, zuNuku } from './no_ga.js';
 import { Kusa } from './no_ga_kusa.js';
 import { Ki } from './no_ga_ki.js';
+import { Mizu } from './no_ga_mizu.js';
 import { zangai } from './kami_sora.js';
 function* kataG(x0, z0, s, n, shita) { // 一枚。縁を跨ぐ升は、縁の上へ点を寄せる
   const w = n + 1, P = [], N = [], K = [], I = [], T = new Float32Array(w * w), M = new Float32Array(w * w), X = new Float32Array(w * w), Z = new Float32Array(w * w), st = s / n;
@@ -48,16 +49,16 @@ function shitsu(iwa = 0) {
 vec2 hibi(vec2 p){ vec2 i=floor(p), f=p-i; float a=9., b=9., id=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(float(x),float(y)), h=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453), r=g+h-f; float d=dot(r,r); if(d<a){ b=a; a=d; id=fract(h.x*17.3+h.y*5.1); } else if(d<b) b=d; } return vec2(sqrt(b)-sqrt(a),id); }
 void main() {`)
       .replace('#include <map_fragment>', `vec3 wN=normalize(vWN), wp=vFogW-vec3(0.,900.,-3120.); float ud=distance(vFogW,cameraPosition); vec2 nu=noU(vFogW.xz); vec4 qa=texture(uGI,vec3(nu,0.)), qb=texture(uGI,vec3(nu,1.)); float ura=step(vE,.5);
-        if(ud>70.&&ura<.5){ vec2 m9=qb.rg*2.-1.; wN=normalize(mix(wN,vec3(m9.x,sqrt(max(.02,1.-dot(m9,m9))),m9.y),smoothstep(70.,190.,ud)*.85)); } gN9=wN;
+        if(ud>170.&&ura<.5){ vec2 m9=qb.rg*2.-1.; wN=normalize(mix(wN,vec3(m9.x,sqrt(max(.02,1.-dot(m9,m9))),m9.y),smoothstep(170.,270.,ud)*.85)); } gN9=wN;
         vec2 q=wp.xz; float a1=vn(q*.013), a2=vn(q*.06+4.), a3=vn(q*.5), a4=vn(q*2.3+9.); Ku k=kuAt(q,wp.y,qa); if(ura>.5){ k.kg=.0; k.hi=1.; } float px=max(fwidth(wp.x),fwidth(wp.z))+fwidth(wp.y); float chi=smoothstep(26.,7.,ud);
         // ---- 岩：二つの面から貼って混ぜる。層の帯は高さで決まる
         vec3 aw=abs(wN); float wx=smoothstep(.38,.62,aw.x/(aw.x+aw.z+1e-4)); vec2 uA=wp.zy, uB=wp.xy; float lr=k.tn+k.mt*.6>.55+(a2-.5)*.5?lN[5]:lN[2]; vec3 r1=mix(texture(tC,vec3(uB/6.2,lN[2])).rgb,texture(tC,vec3(uA/6.2,lN[2])).rgb,wx); vec2 uD=wx>.5?uA:uB; if(aw.y>.80) uD=q; vec3 r2=texture(tC,vec3(uD/1.35+.37,lN[2])).rgb, r3=texture(tC,vec3(uD/41.+.2,lN[2])).rgb;
-        float lu=dot(r1,vec3(.333))/.29, lu2=mix(1.,dot(r2,vec3(.333))/.29,.62*smoothstep(60.,14.,ud)), lu3=dot(r3,vec3(.333))/.29, ql=wp.y+2.2*vn(q*.021+9.)+.8*vn(q*.09), ob=vn(vec2(ql*.36,3.5)), ob2=vn(vec2(ql*1.35,8.5)), tate=vn(vec2((wp.x+wp.z)*.42+(wp.x-wp.z)*.11,wp.y*.045)); float rl=mix(1.,lu,smoothstep(520.,160.,ud)*.75+.25)*lu2*mix(1.,lu3,.6);
+        float lu=dot(r1,vec3(.333))/.133, lu2=mix(1.,dot(r2,vec3(.333))/.133,.62*smoothstep(60.,14.,ud)), lu3=dot(r3,vec3(.333))/.133, ql=wp.y+2.2*vn(q*.021+9.)+.8*vn(q*.09), ob=vn(vec2(ql*.36,3.5)), ob2=vn(vec2(ql*1.35,8.5)), tate=vn(vec2((wp.x+wp.z)*.42+(wp.x-wp.z)*.11,wp.y*.045)); float rl=mix(1.,lu,smoothstep(520.,160.,ud)*.75+.25)*lu2*mix(1.,lu3,.6);
         float li=dot(normalize(wN.xz+1e-5),normalize(SUN.xz))*.5+.5, ya=smoothstep(.36,.62,li+(tate-.5)*.34+(a3-.5)*.10+(aw.y>.7?.3:0.))*k.hi; // 日の側だけ焼けて白い
         vec3 yC=k.yk*mix(vec3(.50,.385,.265),vec3(.80,.70,.555),ob)+k.st*mix(vec3(.46,.325,.205),vec3(.66,.52,.36),ob)+k.sk*mix(vec3(.36,.29,.205),vec3(.52,.44,.32),ob)+k.tn*mix(vec3(.19,.185,.18),vec3(.30,.29,.27),ob)+k.mt*mix(vec3(.30,.255,.215),vec3(.55,.475,.39),ob);
         vec3 kC=k.yk*vec3(.170,.128,.100)+k.st*vec3(.150,.112,.085)+k.sk*vec3(.115,.100,.078)+k.tn*vec3(.082,.090,.102)+k.mt*vec3(.110,.112,.125); vec3 rk=rl*mix(kC,yC,ya)*(.70+.52*ob2); rk*=1.-.42*smoothstep(.55,.85,tate)*(1.-aw.y)*(1.-.55*ya); /* 垂れた筋 */ float hR=.92-.34*(1.-ya)*(k.tn+.45*k.mt);
         // ---- 地面：区ごとの層を一枚選び（むらで縁を食い込ませる）、明るさだけを取って区の色を付ける
-        float j9=(a4-.5)*.55+(a3-.5)*.35; float g0=k.yk+j9>.5?lN[0]:k.st+j9>.5?(a2+j9*.5>.52?lN[1]:lN[0]):k.sk+j9>.5?lN[1]:k.tn+j9>.5?(a2+j9*.6>.50?lN[4]:lN[8]):lN[7]; if(k.mt+j9>.5) g0=lN[7]; vec3 g1=texture(tC,vec3(q/2.3,g0)).rgb, g2=texture(tC,vec3(q.yx/.71+.3,g0)).rgb, g3=texture(tC,vec3(q/27.,lN[0])).rgb; float mg=g0==lN[1]?.125:g0==lN[4]?.115:g0==lN[8]?.055:g0==lN[7]?.22:.215; float gl=mix(1.,clamp(dot(g1,vec3(.333))/mg,.35,1.9),smoothstep(150.,45.,ud))*mix(1.,clamp(dot(g2,vec3(.333))/mg,.4,1.8),.60*smoothstep(26.,8.,ud))*mix(1.,clamp(dot(g3,vec3(.333))/.215,.5,1.6),.55);
+        float j9=(a4-.5)*.55+(a3-.5)*.35; float g0=k.yk+j9>.5?lN[0]:k.st+j9>.5?(a2+j9*.5>.52?lN[1]:lN[0]):k.sk+j9>.5?lN[1]:k.tn+j9>.5?(a2+j9*.6>.50?lN[4]:lN[8]):lN[7]; if(k.mt+j9>.5) g0=lN[7]; vec3 g1=texture(tC,vec3(q/2.3,g0)).rgb, g2=texture(tC,vec3(q.yx/.71+.3,g0)).rgb, g3=texture(tC,vec3(q/27.,lN[0])).rgb; float mg=g0==lN[1]?.073:g0==lN[4]?.051:g0==lN[8]?.043:g0==lN[7]?.163:.104; float gl=mix(1.,clamp(dot(g1,vec3(.333))/mg,.35,1.9),smoothstep(150.,45.,ud))*mix(1.,clamp(dot(g2,vec3(.333))/mg,.4,1.8),.60*smoothstep(26.,8.,ud))*mix(1.,clamp(dot(g3,vec3(.333))/.104,.5,1.6),.55);
         float gR=.95, sp=0.; vec3 tB=vec3(0.); vec3 gc=vec3(0.);
         // 焼け野：白くひび割れた土と、溶けて硝子になった砂の帯
         float hbk=0.; if(k.yk>.02){ vec3 c=mix(vec3(.50,.415,.305),vec3(.74,.665,.540),smoothstep(.30,.72,a1*.55+a2*.45))*mix(vec3(1.),vec3(1.04,.90,.74),smoothstep(.5,.8,vn(q*.031+17.))); float w=smoothstep(.34,.52,a2*.6+vn(q*.17+3.)*.4); if(ud<95.){ vec2 h1=hibi(q/1.45+(a3-.5)*.35), h2=hibi(q/.37+(a4-.5)*.25); float e1=smoothstep(.006+px*.5,.045+px*1.3,h1.x), e2=smoothstep(.02+px*3.,.13+px*4.5,h2.x); float n1=smoothstep(95.,45.,ud), n2=smoothstep(26.,10.,ud); hbk=(1.-e1)*n1*w; c*=1.-.55*hbk*smoothstep(.0,.35,1.-px*9.); c*=1.-.40*(1.-e2)*n2*w; c*=mix(1.,.84+.32*h1.y,n1*w); c*=mix(1.,.90+.20*h2.y,n2*w); tB.xz+=((vec2(h1.y,fract(h1.y*7.3))-.5)*.22*n1+(vec2(h2.y,fract(h2.y*9.1))-.5)*.30*n2)*w; }
@@ -71,14 +72,14 @@ void main() {`)
         // 峰：崩れた石の原
         if(k.mt>.02) gc+=k.mt*mix(vec3(.205,.190,.178),vec3(.40,.355,.300),ya)*(.8+.4*a2);
         gc*=gl;
-        float tr=clamp(vE-1.,0.,100.)/100.; if(tr>.01){ vec3 pt=gl*(k.yk*vec3(.56,.47,.35)+k.st*vec3(.45,.335,.215)+k.sk*vec3(.33,.255,.165)+k.tn*vec3(.115,.112,.110)+k.mt*vec3(.27,.245,.220)); gc=mix(gc,pt,tr*(.72+.28*a3)); sp*=1.-tr; gR=mix(gR,.93,tr); }
+        float yami=clamp((vE-200.)/100.,0.,1.); /* 洞の中 */ float tr=vE>150.?0.:clamp(vE-1.,0.,100.)/100.; if(tr>.01){ vec3 pt=gl*(k.yk*vec3(.56,.47,.35)+k.st*vec3(.45,.335,.215)+k.sk*vec3(.33,.255,.165)+k.tn*vec3(.115,.112,.110)+k.mt*vec3(.27,.245,.220)); gc=mix(gc,pt,tr*(.72+.28*a3)); sp*=1.-tr; gR=mix(gR,.93,tr); }
         float fl=smoothstep(.70,.86,wN.y+(a3-.5)*.12+(a2-.5)*.10-(k.mt*.02)); if(ura<.5) fl=max(fl,smoothstep(.48,.78,wN.y)*smoothstep(.55,.72,a2+j9*.3)*.7); else { fl=0.; rk=rl*mix(vec3(.13,.115,.10),vec3(.50,.40,.29),ya)*(.7+.5*ob2); rk=mix(rk,rk*vec3(.52,.68,.40),smoothstep(-150.,10.,wp.y)*smoothstep(.45,.7,a2)); }
         ${iwa ? 'fl=vLy>50.?smoothstep(.80,.93,wN.y+(a3-.5)*.2)*.85:smoothstep(.34,.02,vLy+(a4-.5)*.3)*.9;' : ''} vec3 dc=mix(rk,gc,fl); gR=mix(hR,gR,fl); sp*=fl;
         // 苔（陰の湿った棚）、霜（永久の影の上向き）、雪（峰）
         float mo=(k.tn*.9+k.sk*.35)*(1.-fl)*smoothstep(.30,.62,wN.y+ob2*.25-.1)*smoothstep(.42,.62,a2*.5+a3*.5); dc=mix(dc,vec3(.060,.090,.036)*(.6+.8*a4),mo*.8);
-        float fr=k.kg*smoothstep(.45,.80,wN.y+(a4-.5)*.22)*smoothstep(.50,.66,vn(q*.085+21.)*.42+vn(q*.7+3.)*.22+a4*.20+vn(q*9.)*.18*chi+.09*(1.-chi)+.07*k.mt-.08*qb.b)*(1.-ura); dc=mix(dc,vec3(.36,.405,.445)*(.72+.40*a4),fr*(.40+.25*(1.-tr))); gR=mix(gR,.62,fr*.7);
+        float fr=k.kg*smoothstep(.45,.80,wN.y+(a4-.5)*.22)*smoothstep(.52,.64,vn(q*.085+21.)*.38+vn(q*.7+3.)*.20+a4*.16+mix(.13,vn(q*5.3)*.14+vn(q*17.)*.12,chi)+.09*k.mt-.08*qb.b)*(1.-ura); dc=mix(dc,vec3(.36,.405,.445)*(.72+.40*a4),fr*(.40+.25*(1.-tr))); gR=mix(gR,.62,fr*.7);
         float yu=k.mt*(1.-ura)*smoothstep(.56,.80,wN.y+(a3-.5)*.16+(vn(q*.21)-.5)*.14)*smoothstep(150.,235.,wp.y+(a1-.5)*80.+44.*k.kg-20.*ya); if(yu>.01){ vec3 sn=mix(vec3(.66,.70,.77),vec3(.80,.81,.83),k.hi)*(.88+.18*vn(q*.35)); dc=mix(dc,sn,yu*(1.-tr*.6)); gR=mix(gR,.72,yu); }
-        gTk=vE>.5?vec2(.985*mix(.42,1.,qa.a)*(1.-.35*hbk*chi),mix(.50,.16,k.kg)):vec2(.42,.62); gR9=gR; gSp9=sp;
+        gTk=vE>.5?vec2(.985*mix(.42,1.,qa.a)*(1.-.35*hbk*chi),mix(.50,.16,k.kg))*(1.-.86*yami):vec2(.42,.62); if(vE>150.) dc*=1.-.55*yami; gR9=gR; gSp9=sp;
         // ---- 面の細かい凹凸
         { float w9=smoothstep(170.,20.,ud); if(w9>.01){ vec2 gn=(texture(tN,vec3(q/2.3,g0)).rg*2.-1.)*fl, gd=(texture(tN,vec3(q.yx/.71+.3,g0)).rg*2.-1.)*fl*chi; vec2 rn=(texture(tN,vec3(uD/6.2,lN[2])).rg*2.-1.)*1.15*(1.-fl)+(texture(tN,vec3(uD/1.35+.37,lN[2])).rg*2.-1.)*.75*(1.-fl)*smoothstep(50.,12.,ud); float ym=1.-.75*yu-.35*fr-sp*.8; tB+=vec3(gn.x+gd.y*.75,0.,-(gn.y+gd.x*.75))*.80*ym; if(aw.y>.80) tB+=vec3(rn.x,0.,-rn.y)*ym; else tB+=(wx>.5?vec3(0.,-rn.y,rn.x):vec3(rn.x,-rn.y,0.))*ym; if(sp>.01) tB+=vec3(vn(q*3.1)-.5,0.,vn(q*3.3+7.)-.5)*.34*sp+vec3(vn(q*19.)-.5,0.,vn(q*21.+7.)-.5)*.22*sp*chi; gB9=tB*w9; } else gB9=vec3(0.); }
         diffuseColor.rgb=clamp(dc,vec3(.012),vec3(.86));`)
@@ -92,7 +93,7 @@ function matome(L) { let n = 0, m = 0; for (const g of L) { n += g.attributes.po
 // 三段：[升の幅, 目, 目の数, 塊の目, 持つ近さ, 捨てる遠さ, 裾]
 const DAN3 = [[32, .5, 64, 64, 46, 58, .7], [128, 2, 64, 16, 176, 214, 2.2]];
 export class Tairiku {
-  constructor(R) { this.R = R; this.root = new THREE.Group(); this.root.position.set(O.x, O.y, O.z); this.m = shitsu(); zuIreru(); this.L = [new Map(), new Map()]; this.C = []; this.fr = new THREE.Frustum(); this.nokori = 1; this.kusa = new Kusa(this.root); this.mi = shitsu(1); this.root.updateMatrixWorld(true); this.ki = new Ki(this.root, this.mi); this.zangai(); }
+  constructor(R) { this.R = R; this.root = new THREE.Group(); this.root.position.set(O.x, O.y, O.z); this.m = shitsu(); zuIreru(); this.L = [new Map(), new Map()]; this.C = []; this.fr = new THREE.Frustum(); this.nokori = 1; this.kusa = new Kusa(this.root); this.mi = shitsu(1); this.root.updateMatrixWorld(true); this.ki = new Ki(this.root, this.mi); this.mz = new Mizu(this.root, this.m); this.zangai(); }
   /** 見せる・隠す：地上に居る間は、借りた光の図を元へ戻す */
   miseru(v) { this.root.visible = !!v; zuSasu(v); }
   /** 描く直前（カメラが決まった後） */
@@ -100,7 +101,7 @@ export class Tairiku {
   /** 影の図を描き直す直前 */
   mid(x, z) { this.ki.mid(x, z); }
   /** 全部手放す（残骸の形は神々の係の物なので、外すだけ） */
-  hanatsu() { this.yame = 1; for (const L of this.L) for (const t of L.values()) this._sute(t); this.ki.dispose(); this.mi.dispose(); this.root.removeFromParent(); this.root.traverse(o => { if (!o.isMesh || /^zan_/.test(o.name)) return; o.geometry.dispose(); if (o.material !== this.m) o.material.dispose(); }); this.m.dispose(); this.kusa.dispose(); this.root.clear(); this.C = []; this.L = [new Map(), new Map()]; this.shita = null; zuNuku(); }
+  hanatsu() { this.yame = 1; for (const L of this.L) for (const t of L.values()) this._sute(t); this.ki.dispose(); this.mz.dispose(); this.mi.dispose(); this.root.removeFromParent(); this.root.traverse(o => { if (!o.isMesh || /^zan_/.test(o.name)) return; o.geometry.dispose(); if (o.material !== this.m) o.material.dispose(); }); this.m.dispose(); this.kusa.dispose(); this.root.clear(); this.C = []; this.L = [new Map(), new Map()]; this.shita = null; zuNuku(); }
   /** 動かない巨人兵の残骸（形は神々の係の kami_sora.js） */
   async zangai() { for (const [k, x, z, a, s] of ZANGAI) try { const m = await zangai(k, k === 'suwari' ? 1 : 2); if (this.yame) return; m.position.set(x, (ue(x, z) ?? 40) - .25 * s, z); m.rotation.y = a; m.scale.setScalar(s); this.root.add(m); m.updateMatrixWorld(true); } catch (e) { console.warn('残骸', k, e.message); } }
   _me(q, mid) { const g = katachi(q), m = new THREE.Mesh(g, this.m), k = 1 / (q.k ?? QK); m.receiveShadow = true; m.matrixAutoUpdate = false; m.matrix.makeScale(k, k, k).setPosition(q.cx, q.cy, q.cz); this.root.add(m); m.updateMatrixWorld(true); if (mid) { const d = m.md = new THREE.Mesh(g, globalThis.TK.W.mid.mat); d.matrixAutoUpdate = d.matrixWorldAutoUpdate = false; d.matrixWorld.copy(m.matrixWorld); d.frustumCulled = false; globalThis.TK.M.ms.add(d); } return m; }

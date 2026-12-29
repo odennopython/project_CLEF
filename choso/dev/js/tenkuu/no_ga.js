@@ -20,7 +20,7 @@ float noHi(vec3 w){ vec2 u=noU(w.xz); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 
 float noKg(vec2 w){ vec2 u=noU(w); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 0.; return smoothstep(1.,17.,textureLod(uGI,vec3(u,0.),0.).g*32.-4.); }
 /** 影の谷に溜まる霧：谷の底に沿う層を、目から物まで三つの点で量る */
 vec3 noKiri(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); if(L<3.) return c; vec3 d=r/L; float m=0., g=0.; for(int i=0;i<3;i++){ vec3 p=cameraPosition+r*(i==0?.30:i==1?.66:.98); vec2 u=noU(p.xz); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) continue; vec4 q=textureLod(uGI,vec3(u,0.),0.); float k=smoothstep(3.,20.,q.g*32.-4.)*smoothstep(-1000.,-1040.,p.z+3120.+40.*sin(p.x*.008))*(.35+1.1*vn(p.xz*.011+uAir.xy*1.7)); m+=k; g+=k*noTakasa(q); }
-  if(m<.02) return c; float y0=min(g/m,34.)+uTk.w; m/=3.; float M=slab(cameraPosition.y-y0-3.,d.y,L,1./7.)*.0125*m+slab(cameraPosition.y-y0,d.y,L,1./34.)*.0016*m; float T=exp(-min(M,8.)); float s=max(dot(d,SUN),0.); vec3 S=vec3(.098,.124,.150)*(.85+.35*max(d.y,0.))+vec3(.55,.40,.26)*pow(s,6.)*.30; return mix(S,c,T); }
+  if(m<.02) return c; float y0=min(g/m,34.)+uTk.w; m/=3.; float M=slab(cameraPosition.y-y0-3.,d.y,L,1./7.)*.0080*m+slab(cameraPosition.y-y0,d.y,L,1./34.)*.0009*m; float T=exp(-min(M,8.)); float s=max(dot(d,SUN),0.); vec3 S=vec3(.072,.094,.108)*(.85+.35*max(d.y,0.))+vec3(.55,.40,.26)*pow(s,6.)*.30; return mix(S,c,T); }
 `;
 // 光と霧の式へ継ぎ足す（どの材も、組まれるのは初めて描く時なので、ここで足せば全部に入る）
 { const C = THREE.ShaderChunk, k = (n, a, b) => { if (C[n].split(a).length !== 2) throw Error('野の光：engine.js の式が変わった ' + a.slice(0, 40)); C[n] = C[n].replace(a, () => b); };
@@ -30,7 +30,7 @@ vec3 noKiri(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); if(L<3.)
   k('fog_fragment', 'gl_FragColor.rgb=applyFog(min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.)),vFogW);', 'vec3 cF9=min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.));\n#ifdef STANDARD\n if(uTk.x>.5) cF9=noKiri(cF9,vFogW);\n#endif\n gl_FragColor.rgb=applyFog(cF9,vFogW);'); }
 /** 土地の図を焼く（手元で 0.1 秒ほど。都へ渡る幕の間に一度） */
 export function yakuZu() {
-  const S = kageZu(), N = W * Hh, P = new Uint8Array(N * 8), h = new Float32Array(N); for (let o = 0; o < N; o++) h[o] = Q[o] ? Q[o] / 10 - 80 : -80;
+  const S = kageZu(), N = W * Hh, P = new Uint8Array(N * 8), h = new Float32Array(N); for (let o = 0; o < N; o++) h[o] = Q[o] ? Q[o] / 100 - 80 : -80;
   const boke = (a, r) => { const t = new Float32Array(N), d = new Float32Array(N), q = 1 / (2 * r + 1); for (let j = 0; j < Hh; j++) { let c = 0; for (let i = -r; i <= r; i++) c += a[j * W + clamp(i, 0, W - 1)]; for (let i = 0; i < W; i++) { t[j * W + i] = c * q; c += a[j * W + Math.min(W - 1, i + r + 1)] - a[j * W + Math.max(0, i - r)]; } } for (let i = 0; i < W; i++) { let c = 0; for (let j = -r; j <= r; j++) c += t[clamp(j, 0, Hh - 1) * W + i]; for (let j = 0; j < Hh; j++) { d[j * W + i] = c * q; c += t[Math.min(Hh - 1, j + r + 1) * W + i] - t[Math.max(0, j - r) * W + i]; } } return d; };
   const a = boke(h, 2), b = boke(h, 9), B = N * 4;
   for (let j = 0, o = 0; j < Hh; j++) for (let i = 0; i < W; i++, o++) { const y = h[o], l = i ? o - 1 : o, r = i < W - 1 ? o + 1 : o, u = j ? o - W : o, d = j < Hh - 1 ? o + W : o, nx = (h[l] - h[r]) / (2 * D), nz = (h[u] - h[d]) / (2 * D), q = 1 / Math.sqrt(1 + nx * nx + nz * nz), c = (a[o] - y) * .16 + (b[o] - y) * .030, k = o * 4;

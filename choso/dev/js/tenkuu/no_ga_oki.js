@@ -1,15 +1,16 @@
 // 天空の野の、木と石の置き場（形は no_ga_ki.js）。高さは ue に尋ねる。node からも読める
 //  焼け野＝日に背を向けて傾いだ枯れ木の列／日除けの里＝衝立の陰と段の下にだけ立つ傘の木・石の柱／境＝実のなる木／影の谷＝黒い樅と大きな茸／どこでも＝崖の足もとの崩れた石
-import { H, clamp, ss, vn, fb, hs, kita, ue, ueA, michi, miyako, ku, hinataNo, sakaiZ, tani, IKE, NIWA, TSUI, HIRA } from './chikei.js';
+import { H, clamp, ss, vn, fb, hs, kita, ue, ueA, michi, miyako, ku, hinataNo, sakaiZ, tani, IKE, NIWA, TSUI, HIRA, HORA, mizuK } from './chikei.js';
+import { horaYuka } from './no_ga_hora.js';
 /** 種 → [[x, y, z, 向き, 大きさ, 傾き, 番号]…] */
 export const SHIZEN = {};
 /** 縁に鎖で繋いだ岩：[x,y,z,大きさ, 岸の x,y,z] */
 export const KUSARI = [];
 const sl = (x, z, d = 4) => H(ueA(x + d, z) - ueA(x - d, z), ueA(x, z + d) - ueA(x, z - d)) / (2 * d);
 /** aku(x,z,r)＝拠点・道・湖・都に掛かるか。c＝当たりの一覧へ足す */
-export function* shizenG(c, aku) {
+export function* shizenG(c, aku, p) { horaYuka(p);
   for (const k in SHIZEN) delete SHIZEN[k]; KUSARI.length = 0; const K = {}, put = (k, x, z, a, s, t = 0, r = 0, h = 6, dy = 0) => { const y = ue(x, z); if (y === null) return; (SHIZEN[k] ??= []).push([x, y + dy, z, a, s, t, hs(x * 8 | 0, z * 8 | 0)]); if (r) c.push([+x.toFixed(2), +z.toFixed(2), r, y - 2, y + h, 0]); };
-  const G = 17; for (let j = -120; j < 29; j++) for (let i = -109; i < 109; i++) { if (!(i & 7)) yield; const u = hs(i + 500, j + 900), v = hs(i + 77, j + 31), w = hs(i + 9, j + 5), q = hs(i + 211, j + 63), x = i * G + (u - .5) * 15, z = j * G + (v - .5) * 15; if (z < -2050 || kita(x, z) < 9 || miyako(x, z, 14) || H(x - NIWA[0], z - NIWA[1]) < 62) continue; if (z > -372 && Math.abs(x + 30) < 730) continue; ku(x, z, K); const s = sl(x, z), y = ueA(x, z), hi = hinataNo(x, z, y + 1), f = fb(x / 160 + 70, z / 160 + 33, 3), a = u * 6.283;
+  const G = 17; for (let j = -120; j < 29; j++) for (let i = -109; i < 109; i++) { if (!(i & 7)) yield; const u = hs(i + 500, j + 900), v = hs(i + 77, j + 31), w = hs(i + 9, j + 5), q = hs(i + 211, j + 63), x = i * G + (u - .5) * 15, z = j * G + (v - .5) * 15; if (mizuK(x, z) || HORA.some(h => H(h[0] - x, h[1] - z) < 26)) continue; if (z < -2050 || kita(x, z) < 9 || miyako(x, z, 14) || H(x - NIWA[0], z - NIWA[1]) < 62) continue; if (z > -372 && Math.abs(x + 30) < 730) continue; ku(x, z, K); const s = sl(x, z), y = ueA(x, z), hi = hinataNo(x, z, y + 1), f = fb(x / 160 + 70, z / 160 + 33, 3), a = u * 6.283;
     // 焼け野：日へ直角の列（北西から南東へ）。列ごとに長さと間を変える
     if (K.yake > .6 && s < .5) { const l = (x + z) * .7071 / 58, n = Math.round(l), e = Math.abs(l - n) * 58, r9 = hs(n, 71); if (r9 > .30 && e < 9 && vn((x - z) / 90 + n * 3, n) > .40 && w < .80 && !aku(x, z)) put('kareki', x, z, 2.356 + (v - .5) * .9, .75 + q * .75, .10 + .22 * u, .34, 5, -.1); else if (w < .05 && !aku(x, z)) put('kareki', x, z, 2.356 + (v - .5), .7 + q * .5, .25 + .3 * u, .3, 4, -.1); }
     // 日除けの里：衝立の陰、段の下
@@ -18,7 +19,7 @@ export function* shizenG(c, aku) {
     if (K.sakai > .55 && s < .5 && w < .30 + .35 * ss(.5, .62, f) && !aku(x, z, 1)) { const e = z - sakaiZ(x); if (e < 4 || e > 58 || w < .10) put('minoki', x, z, a, .8 + q * .55, 0, .42, 5, -.12); }
     // 影の谷と、山の日陰の裾：黒い樅
     if ((K.tani > .5 || K.mine > .4 && y < 190) && s < .95 && hi < .5 && f > .47 && w < (f - .44) * 5 && !aku(x, z)) put('momi', x, z, a, .75 + q * q * 1.1, 0, .40, 7, -.2);
-    if (K.tani > .7 && s < .4 && w > .86 && !aku(x, z)) for (let e = 0, n = 2 + (q * 4 | 0); e < n; e++) { const t = e * 2.3 + a, r = e ? 1.4 + e * .8 : 0, z9 = (e ? .35 + hs(e, i) * .5 : 1) * (1 + u * 1.6); put('kinoko', x + Math.sin(t) * r, z + Math.cos(t) * r, t, z9, .06 + .16 * hs(i + e, j), z9 > .8 ? .16 * z9 : 0, 2 * z9, -.05); }
+    if (K.tani > .7 && hi < .3 && s < .4 && w > .88 && !aku(x, z)) for (let e = 0, n = 2 + (q * 4 | 0); e < n; e++) { const t = e * 2.3 + a, r = e ? 1.4 + e * .8 : 0, z9 = (e ? .35 + hs(e, i) * .5 : 1) * (1 + u * 1.6); put('kinoko', x + Math.sin(t) * r, z + Math.cos(t) * r, t, z9, .06 + .16 * hs(i + e, j), z9 > .8 ? .16 * z9 : 0, 2 * z9, -.05); }
     // 崩れた石：崖の下に多く、平らな所はまばらに
     { const up = Math.max(ueA(x + 14, z), ueA(x - 14, z), ueA(x, z + 14), ueA(x, z - 14)) - y, ga = ss(9, 20, up) * (s < .9 ? 1 : .3), p = .05 + .75 * ga + .10 * K.mine + .06 * K.yake; if (q < p && s < 1.2 && !aku(x, z, 2)) { const n = 1 + (ga * 4.5 * w | 0); for (let e = 0; e < n; e++) { const t = a + e * 2.4, r = e * (1.8 + 1.2 * v), z9 = e ? .35 + hs(i * 5 + e, j) * .8 : (.7 + 2.6 * hs(i, j + 400) ** 2.4 * (.5 + ga)), X = x + Math.sin(t) * r, Z = z + Math.cos(t) * r; if (aku(X, Z, z9 * .8)) continue; put('iwa' + (hs(i + e * 3, j + 9) * 3 | 0), X, Z, t * 3, z9, (hs(e, j) - .5) * .5, z9 > .7 ? z9 * .82 : 0, z9 * .95, -.22 * z9); } } }
     // 茂み
