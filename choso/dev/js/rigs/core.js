@@ -74,6 +74,8 @@ export class Rig {
   dispose() { this.scene.remove(this.root); this.mat.dispose(); this.mesh.skeleton.dispose(); }
 }
 const tq = new Q(), I0 = new Q();
+/** 獣の式を、始めの幕の裏で先に組むための見本（毛の無い体・有る体、骨の無い部品）。初めて湧いた獣が、式を組む間 0.5 秒ほど見えないのを防ぐ。絵は主人公の体の物を借りる（式は、絵の中身でなく形式で決まる）。B は主人公の体 */
+let MI9 = 0; export function mihonKemono(B) { const t = B?.mat; if (MI9 || !t?.normalMap) return null; MI9 = 1; const G = new THREE.Group(), g = new THREE.BufferGeometry(), at = (n, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)), P = { uf: { value: 0 }, dis: { value: 0 }, glow: { value: new V3() }, scale0: 1 }; at('position', 3); at('uv', 2); at('normal', 4); at('skinIndex', 4); at('skinWeight', 4); at('aKe', 4); for (const ke of [0, 1]) G.add(new THREE.SkinnedMesh(g, skinMat({ c: t.map, r: t.roughnessMap, nn: t.normalMap, gr: t.roughnessMap, ke }, P, {}))); G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, metalnessMap: t.metalnessMap, aoMap: t.aoMap, normalMap: t.normalMap, transparent: true }))); for (const m of G.children) m.castShadow = m.receiveShadow = true; return G; }
 /** 二節の蝶番。根もと o、的 tg、曲がる向き pole。rest は restLimb の戻り値。肘の位置を返す */
 export function restLimb(J, a, b, c, pole) { const d1 = J[b].clone().sub(J[a]), d2 = (c.isVector3 ? c : J[c]).clone().sub(J[b]), h = v().crossVectors(d1, d2); if (h.lengthSq() < 1e-6) h.crossVectors(d1, pole).negate(); const r = { A: d1.length(), B: d2.length(), h: h.normalize() }; const s = v().crossVectors(d1, pole).dot(h) > 0 ? -1 : 1; r.sg = s; r.qa = basis(d1, h).invert(); r.qb = basis(d2, h).invert(); return r; }
 const s1 = v(), s2 = v(), s3 = v(), s4 = v(), s5 = v();

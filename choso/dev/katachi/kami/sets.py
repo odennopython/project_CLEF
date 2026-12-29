@@ -249,6 +249,25 @@ def kageoi(m):  # 影を負う者：灰まみれの布で頭まで巻き、縄�
     # 頭：布を幾重にも巻いた塊。前は庇のように垂れて、顔は影の中。目の所に細い裂け目
     def maki9(p): x, y, z = p; a = np.arctan2(x, z); f = sm(ell(p, (0, 1.735, .010), (.122, .150, .140)), ell(p, (0, 1.600, .015), (.100, .090, .105)), .05); f = f - .012 * ab(sin((y + .10 * sin(a * 1.0 + .6)) * 62)) ** .7; hi = ell(p, (0, 1.790, .105), (.105, .034, .085)); f = sm(f, hi, .03); return mx(f, -(box(p, (0, 1.722, .150), (.066, .011, .06), .006)))
     kabuto(m, maki9, (-.17, 1.49, -.18), (.17, 1.92, .22), h=.0098, mat=4, cap9=2600); m.tube([[-.09, 1.60, -.10], [-.13, 1.50, -.15], [-.11, 1.36, -.13]], [.030, .026, .008], 4, HEAD, k=7)
+def minori(m):  # 実りを守る者：大きな箕を甲羅のように負う。屈むと、麦の上に箕だけが見える
+    dou(m, mat=4, rows=3, off=.020, step=.006, trim=None, y0=1.0, kata=None); obi(m, 1.0, .020, mat=10); obi(m, .962, .015, mat=10); koromo(m, 7, l=.40, flare=.055, off=.026, fuka=1.6, kake=.40); k_(m, mat=4, rows=7, off=.010, trim=None, half=0); s_(m, mat=4, rows=7, off=.012, trim=None, knee=0)
+    # 箕：浅い籠。背中から頭の上へ被さる。竹を縦に、縄を横に編む。片側が欠けている
+    c = np.array([0, 1.88, -.12]); an = .60; ca, sa = np.cos(an), np.sin(an)
+    def uv(p): x = p[0] - c[0]; y = p[1] - c[1]; z = p[2] - c[2]; return x, y * ca - z * sa, y * sa + z * ca   # 浅い器の上の向き
+    def mi(p):
+        x, y, z = uv(p); X = ab(x); W = .47 + .05 * z; r = hyp(x / .50, (z + .02) / .56); d = ab(y + .30 * r ** 2.2 - .10) - .0135; am = .0030 * np.sign(sin(x * 88)) * np.sign(sin(z * 74)); d = d - am * .8 - .004 * ab(sin(x * 44)); f = mx(d, (r - 1 - .02 * ns(x * 20, z * 20, 1.)) * .46); return mx(f, .17 - hyp(x + .47, z - .34) - .03 * ns(x * 30, z * 30, 4.)) * .7
+    m.sdf(mi, (-.60, 1.20, -.76), (.60, 2.30, .62), .0125, 4, CH, 4200)
+    P = lambda a, k=1.: tuple(c + (lambda x, z: np.array([x, 0, 0]) + np.array([0, ca, -sa]) * (.10 - .30 * k ** 2.2) + np.array([0, sa, ca]) * z)(sin(a) * .50 * k, cos(a) * .56 * k - .02))
+    m.tube([P(a) for a in np.linspace(-.62, 4.65, 34)], .020, 10, CH, k=6)   # 縁に巻いた縄。欠けた所で切れる
+    P9 = lambda x9, z9, h=.012: tuple(c + np.array([x9, 0, 0]) + np.array([0, ca, -sa]) * (.10 - .30 * np.hypot(x9 / .50, z9 / .56) ** 2.2 + h) + np.array([0, sa, ca]) * (z9 - .02))
+    for x9 in (-.36, -.24, -.12, 0., .12, .24, .36): l9 = .545 * np.sqrt(1 - (x9 / .505) ** 2); m.tube([P9(x9, l9 * t9 - (.16 if x9 < -.3 and t9 > .5 else 0)) for t9 in np.linspace(-1, 1, 11)], .0125, 7, CH, k=5)   # 縦の竹
+    for z9 in (-.36, -.12, .12, .36): l9 = .49 * np.sqrt(1 - (z9 / .565) ** 2); m.tube([P9(l9 * t9 + (.12 if z9 > .3 and t9 < -.5 else 0), z9, .018) for t9 in np.linspace(-1, 1, 9)], .0105, 10, CH, k=5)   # 横の縄
+    for s in 'LR':
+        q = 1 if s == 'L' else -1; kata9(m, s, lambda p: ell(p, (.200, 1.455, -.005), (.080, .062, .082)) - .005 * ab(sin(p[0] * 60 + p[1] * 40)), (.09, 1.36, -.13), (.31, 1.55, .11), mat=4, cap9=500); m.tube([[q * .20, 1.62, -.24], [q * .165, 1.565, -.02], [q * .140, 1.47, .150], [q * .100, 1.30, .185], [q * .03, 1.10, .175]], .020, 10, CH, k=6)
+    # 頭：布で巻き、目の高さに黒い隙。口もとから、穂の払い布が長く垂れる
+    def zukin(p): x, y, z = p; a = np.arctan2(x, z); f = sm(ell(p, (0, 1.725, .015), (.104, .135, .124)), ell(p, (0, 1.600, .010), (.085, .080, .090)), .05); f = f - .009 * ab(sin((y - .07 * sin(a + .4)) * 70)) ** .7; return mx(f, -box(p, (0, 1.728, .135), (.078, .0125, .06), .006))
+    kabuto(m, zukin, (-.15, 1.50, -.15), (.15, 1.89, .20), h=.0098, mat=4, cap9=2200)
+    t = np.linspace(0, 1, 9); m.grid(np.stack([np.stack([x9 * (.075 - .02 * t), 1.665 - .34 * t, .135 + .045 * t + .012 * sin(x9 * 4 + t * 6)], -1) for x9 in np.linspace(-1, 1, 7)], 1), np.stack(np.meshgrid(t * .4, np.linspace(0, .15, 7), indexing='ij'), -1), [4, 60, 60, 1], lambda Q: HEAD(Q) if callable(HEAD) else HEAD, .8)
 def naka_hito(m):  # 殻の中に居た者：飾りのない白い衣。目を閉じた若い顔
     dou(m, mat=4, rows=2, off=.016, step=.003, trim=None); obi(m, 1.0, .010, mat=3); obi(m, .985, .009, mat=3); koromo(m, 8, l=.58, flare=.06, off=.022); nuno(m, 0, l=.66, w=.12, a0=PI, flare=.12, off=.04); k_(m, mat=4, rows=5, off=.007, trim=None); s_(m, mat=4, rows=5, off=.007, trim=None, knee=0); d_(m, ('L',), mat=4, rows=1, l=.16, w=1.1, off=.018, trim=None)
     def kao(p):
@@ -307,4 +326,4 @@ def y_kara(m):  # 神の殻：左の半身だけに、割れた石の衣が残�
     for i in range(13):
         a = -2.2 + i * .245; L = .085 if i % 2 else .150; c = np.array([-sin(a), cos(a), 0]); m.tube([np.array([0, 1.760, -.150]) + c * .270, np.array([0, 1.760, -.150]) + c * (.335 + L)], [.0075, .0015], KIN, HEAD, k=5)
     m.tube([[0, 1.76, -.12], [.10, 1.78, -.150], [.268, 1.80, -.150]], [.016, .012, .009], KIN, HEAD, k=6); eri(m, [(.070, 1.585), (.095, 1.560), (.150, 1.522), (.195, 1.485)], KIN)
-SETS = {'tk_monban': monban, 'tk_inori': inori, 'tk_mon': nushi_mon, 'tk_yumi': yumi, 'tk_mai': mai, 'tk_hane': hane, 'tk_ishi': ishi, 'tk_kageoi': kageoi, 'tk_kyojin': kyojin, 'tk_shoku': nushi_shoku, 'tk_kami': nushi_kami, 'tk_hito': naka_hito, 'tk_y_tsubasa': y_tsubasa, 'tk_y_shishi': y_shishi, 'tk_y_kara': y_kara}
+SETS = {'tk_monban': monban, 'tk_inori': inori, 'tk_mon': nushi_mon, 'tk_yumi': yumi, 'tk_mai': mai, 'tk_hane': hane, 'tk_ishi': ishi, 'tk_kageoi': kageoi, 'tk_minori': minori, 'tk_kyojin': kyojin, 'tk_shoku': nushi_shoku, 'tk_kami': nushi_kami, 'tk_hito': naka_hito, 'tk_y_tsubasa': y_tsubasa, 'tk_y_shishi': y_shishi, 'tk_y_kara': y_kara}
