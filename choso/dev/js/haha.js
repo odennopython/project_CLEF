@@ -5,6 +5,7 @@
 //  殻：顔の幕に罅（hibi）→ 背の殻の片側（中が空だと見える）→ 背のもう片側 → 体力55%で顔の幕が二枚とも。背に残るのは空のおぶい紐
 //  鎮めずに倒すと：しばらくして、滑車が独りで一度だけ鳴り、桶が深い所で水に着く。休めば、また汲んでいる。背の殻だけが無い
 // 拠点の foes：{ k:'mura_haha', x, z, a, who:{ id:'mura_ido', see:'水を汲むもの', who:'井戸の母', name }, job:{ at:[立つ x, z, 井戸へ向く向き], well:[井戸の真ん中 x, z, 滑車の高さ m（既定1.99）, 縁の半径 m（既定.85）]? }。省けば、村の井戸 v_ido（立つ所から .9m 先が口、空いた五番目の掛け釘は右手の前）に合う }
+import { tomaru } from './todoku.js';
 import { THREE } from './engine.js';
 import { MF, STF } from './moves_foes.js';
 import { POSE, WELL_ST } from './moves_life.js';
@@ -101,7 +102,7 @@ export function install(E) {
     if (f.cn === 'hh_pull') { if (f.t > 1.28 && !f.fl.ld) { f.fl.ld = 1; const q = f.sling?.at.clone() ?? f.pos.clone(); play(ctx, 'work/bucket', q, { dB: 3 }); ctx.dust(q, 6, .5); ctx.splash(q, 5, .6); } // 引き戻しに掛かると、手前まで連れて来られる
       if (f.hitSet.has(P) && f.t < 2.2 && !P.dead && !P.cl && near(f, P) > 1.35) { const a = angTo(P, f), s = 6.4 * dt; ctx.W.move(P.pos, Math.sin(a) * s, Math.cos(a) * s, P.r); } }
     // 綱の届く所より外へは出ない
-    if (!c && out > TETHER) { f.turn(angTo(f, P), 5, dt); const a = Math.atan2(D.x - f.pos.x, D.z - f.pos.z); finish(f, dt, ctx, Math.sin(a) * 2.4, Math.cos(a) * 2.4); return true; }
+    if (!c && out > TETHER && !tomaru(f, 'ido', out, T)) { f.turn(angTo(f, P), 5, dt); const a = Math.atan2(D.x - f.pos.x, D.z - f.pos.z); finish(f, dt, ctx, Math.sin(a) * 2.4, Math.cos(a) * 2.4); return true; }
     const lim = out > TETHER - 1.2 && near(f, P) > 3 ? 0 : 1; brain(f, dt, ctx, f.ph2 ? { lo: 1.2, hi: 2.5, walk: 2.0 * lim, run: 3.6 * lim, side: .75, face: .7, cd: [.4, .9] } : { lo: 1.4, hi: 3.0, walk: 1.7 * lim, run: 3.1 * lim, side: .55, face: .7, cd: [.8, 1.6] }); return true;
   }
   // 井戸端が割れる：縁の石が欠けて落ちる。三度まで
