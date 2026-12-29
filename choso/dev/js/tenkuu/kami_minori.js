@@ -17,7 +17,7 @@ function ireru() {
   z('mr_karu', [{ t: .55, yaw: -.85, tw: -.86, ln: 1.02, hy: -.40, R: [-.50, -.22, -.12], B: [-.80, -.34, -.46], hh: .8, e: 'out' }, { t: .92, yaw: -.92, tw: -.98, e: 'lin' }, { t: 1.08, yaw: 0, tw: 0, R: [-.12, -.04, .55], B: [-.28, .22, .92], hh: 0, e: 'q' }, { t: 1.24, yaw: .80, tw: .88, R: [.34, -.04, .32], B: [.80, -.40, .34], hh: -.5, e: 'lin' }, { t: 1.60, tw: 1.0 }], { len: 2.7, hit: [.98, 1.24, 24, 46], rad: .36, mv: [.88, 1.18, 2.2], track: .80, chain: 1.40, voice: .4 });
   z('mr_kaesu', [{ t: .42, yaw: .86, tw: 1.02, ln: 1.02, hy: -.40, R: [.34, -.30, .02], B: [.80, -.36, -.46], hh: -.6, e: 'out' }, { t: .74, tw: 1.08, e: 'lin' }, { t: .90, yaw: 0, tw: .06, R: [0, -.04, .55], B: [.28, .22, .92], hh: 0, e: 'q' }, { t: 1.06, yaw: -.84, tw: -.90, R: [-.47, -.04, .30], B: [-.80, -.38, .36], hh: .7, e: 'lin' }, { t: 2.0, tw: -.98 }], { len: 3.1, hit: [.80, 1.06, 26, 50], rad: .36, mv: [.72, 1.02, 2.4], track: .56, open: [1.15, 2.2] });
   // 掻き寄せる：腕いっぱいに刃を差し出し、相手の後ろへ落としてから引く。退がる者に効く。前へ踏み込めば当たらない
-  z('mr_hiku', [{ t: .50, yaw: -.30, tw: -.30, ln: .30, hy: -.12, R: [-.30, .12, .04], B: [-.10, .72, .60], hh: .2, e: 'out' }, { t: .86, yaw: 0, tw: .10, ln: .80, hy: -.20, R: [-.05, -.12, .60], B: [.04, -.26, .96], hh: 0, fL: [.16, 0, .46, 0], e: 'q' }, { t: 1.12, e: 'lin' }, { t: 1.34, yaw: -.50, tw: -.46, ln: .34, hy: -.26, R: [-.42, -.30, .04], B: [-.18, -.42, .88], hh: .4, e: 'in' }, { t: 1.9 }], { len: 2.9, boom: [1.24, 3.1, 1.15, 22, 60], track: .74, open: [1.4, 2.0], voice: .3 });
+  z('mr_hiku', [{ t: .50, yaw: -.30, tw: -.30, ln: .30, hy: -.12, R: [-.30, .12, .04], B: [-.10, .72, .60], hh: .2, e: 'out' }, { t: .86, yaw: 0, tw: .10, ln: .74, hy: -.14, R: [-.05, .16, .60], B: [.04, .50, .86], hh: 0, fL: [.16, 0, .46, 0], e: 'q' }, { t: 1.10, ln: .80, R: [-.05, -.02, .60], B: [.04, .22, .96], e: 'lin' }, { t: 1.34, yaw: -.62, tw: -.60, ln: .16, hy: -.34, R: [-.44, -.26, .04], B: [.84, -.40, .40], hh: .5, fL: [.18, 0, .34, 0], fR: [-.20, 0, -.40, .1], e: 'in' }, { t: 1.9 }], { len: 2.9, boom: [1.24, 3.1, 1.15, 22, 60], track: .74, open: [1.4, 2.0], voice: .3 });
   // 立ち上がって打ち下ろす：麦の中から背を伸ばし、頭の上から
   z('mr_tatsu', [{ t: .60, yaw: -.10, tw: -.16, ln: -.14, hy: .02, R: [-.20, .34, .02], B: [-.10, .92, -.36], L: [.06, .20, .12], hh: 0, hp: -.2, e: 'out' }, { t: 1.02, ln: -.20, B: [-.06, .80, -.60], e: 'lin' }, { t: 1.20, ln: .82, hy: -.32, R: [-.05, -.38, .52], B: [.02, -.46, .88], fL: [.18, 0, .46, 0], fR: [-.18, .02, -.40, .8], hp: .1, e: 'q' }, { t: 2.2, e: 'lin' }], { len: 3.3, hit: [1.08, 1.24, 32, 62], rad: .34, mv: [.96, 1.20, 3.6], track: .84, open: [1.30, 2.3], voice: .5 });
   COMBOS[K] = [{ w: 3, near: 0, far: 4.6, c: ['mr_karu', 'mr_kaesu'] }, { w: 1.4, near: 0, far: 4.6, c: ['mr_karu'] }, { w: 2, near: 1.8, far: 5.0, c: ['mr_hiku'] }, { w: 1.8, near: 2.6, far: 7.0, c: ['mr_tatsu'] }];
@@ -25,7 +25,7 @@ function ireru() {
 export function minori(E, tane) {
   ireru(); const Q = v();
   /** 刃の通る低い所から、麦の屑が立つ */
-  const kuzu = (f, c, n) => { f.body.wp('handR', Q); const y = E.gy(f.pos.x, f.pos.z, f.pos.y + 1.5); for (let i = 0; i < n; i++) { const a = f.face + rnd(-1.2, 1.2), r = rnd(1.6, 3.6); c.FX.add({ x: f.pos.x + S(a) * r, y: y + rnd(.2, .9), z: f.pos.z + C(a) * r }, { x: rnd(-1, 1), y: rnd(.8, 2.2), z: rnd(-1, 1) }, [.30, .23, .11, .85], .035, .9, 3); } };
+  const kuzu = (f, c, n) => { const y = E.gy(f.pos.x, f.pos.z, f.pos.y + 1.5), b = f.body; for (let i = 0; i < n; i++) { Q.lerpVectors(b.grip, b.tip, rnd(.45, 1.05)); if (Q.y > y + 1.6) continue; c.FX.add({ x: Q.x, y: max(Q.y, y + 1.1), z: Q.z }, { x: rnd(-.7, .7), y: rnd(1.6, 3.4), z: rnd(-.7, .7) }, [1.0, .78, .36, 1], rnd(.07, .13), .9, 5); } };   // 刃の居る所から穂が跳ねる。麦に沈んだ刃の在りかを見せる
   tane(K, 'mr', { W: ['kushigama'], tr: 3.4, gap: { lo: 2.4, hi: 4.4, bk: .8, walk: 2.0, run: 4.8, dash: 3, side: 1.3, face: .6, cd: [.9, 1.7] }, sp: { sc: 1.52, r: .38, h: 1.75, hp: 470, pz: 95, echo: 480, tough: 1, br: .8, step: .9, view: 0 },
     arm(f) { motsu(f, 'kushigama', 1); },
     make(f, c) {
@@ -34,7 +34,7 @@ export function minori(E, tane) {
     },
     think(f, dt, c) {
       if (f.dead) return; if ((f.ht9 -= dt) < 0) { f.ht9 = .3; f.hg9 = hinata(c, f.pos.x, f.pos.y, f.pos.z, 2.2); } f.hi9 += ((f.hg9 ?? 1) - f.hi9) * min(1, dt * 2); if (f.c && f.cn !== 'mr_miru') f.t = max(0, f.t - dt * .28 * (1 - f.hi9));   // 陰では鈍る
-      const h = f.c?.hit; if (h && f.t > h[0] && f.t < h[1] && f.cn !== 'mr_tatsu') kuzu(f, c, 1); if (f.cn === 'mr_shigoto' && f.t > 1.0 && f.t < 1.6 && Math.random() < .3) kuzu(f, c, 1);
+      const h = f.c?.hit; if (h && f.t > h[0] - .05 && f.t < h[1] && f.cn !== 'mr_tatsu') kuzu(f, c, 11); if (f.cn === 'mr_shigoto' && f.t > 1.0 && f.t < 1.6 && Math.random() < .3) kuzu(f, c, 1);
       if (!f.odayaka) { if (!f.aggro && !f.c) f.odayaka = 1; else return; }
       if (!E.gate(f, c)) return 1; const d = c.near(f, c.P); if (!c.P.dead && d < 6.5 && abs(c.P.pos.y - f.pos.y) < 2.5) { f.odayaka = 0; f.aggro = 1; f.comb = []; f.play('mr_miru'); f.cd = .3; c.A.growl?.(1.2, .4); return; }
       f.aggro = 0; if (f.c) { E.finish(f, dt, c, 0, 0); return 1; } if ((f.sg9 -= dt) < 0) { f.sg9 = rnd(.5, 1.4); f.play('mr_shigoto'); E.finish(f, dt, c, 0, 0); return 1; }

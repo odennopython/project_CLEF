@@ -4,10 +4,10 @@
 //   二枚目 r・g＝面の向き x・z b＝水の溜まりやすさ a＝麦の畑
 import { THREE, G } from '../engine.js';
 import { O } from './kazu.js';
+import { mugi } from './masu.js';
 import { ZUMEN, kageZu, kageSute, sakaiZ, clamp, ss, vn, michi, H, IKE } from './chikei.js';
 const { D, X0, Z0, W, H: Hh, Q } = ZUMEN;
-/** 麦の畑（0〜1）：境の日なたの側に、線に沿って細長く */
-export const mugi = (x, z) => { const e = z - sakaiZ(x); if (e < -30 || e > 84 || x > -716 && x < 300 || H(x - IKE[0], (z - IKE[1]) * 1.25) < IKE[2] + 14) return 0; return ss(-22, -6, e) * (1 - ss(60, 78, e)) * ss(.47, .51, vn(x * .0135 + 7, z * .034 + 3) * .8 + vn(x * .05, z * .05) * .2) * ss(5, 8, michi(x, z)); };
+export { mugi };
 /** 影の縁の線（chikei.js の sakaiZ と同じ） */
 export const SAKAI = `float sakaiZ(float x){ return mix(mix(-905.,-1175.,smoothstep(-820.,-700.,x)*(1.-smoothstep(230.,330.,x))),-895.,smoothstep(300.,420.,x))+14.*sin(x*.0093)+9.*sin(x*.021+1.3); }`;
 export const NOZU = `

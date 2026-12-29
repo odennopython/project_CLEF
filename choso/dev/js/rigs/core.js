@@ -22,12 +22,14 @@ export function evalClip(c, t, from, out) { const k = c.ks; let i = 0; while (i 
 
 // ---------- 素材 ----------
 const assets = {}, wait = {}; let grain = null;
+/** 獣の肌の粒。どの獣も同じ一枚。空へ渡る幕の裏で先に送っておける（初めの獣が見えた一コマで 4MB を送らないように） */
+export const arabi = () => grain ??= new THREE.TextureLoader().loadAsync('assets/tex/rock_c.webp').then(t => { t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
 export const hasRig = n => !!assets[n];
 export function loadRig(n) {
   return wait[n] ??= (async () => {
     const at = (typeof document !== 'undefined' && window.CHOSO_BEASTS) || 'assets/chars/', [j, b] = await Promise.all([fetch(`${at}${n}.json`).then(r => { if (!r.ok) throw Error(n + ' の素材が無い'); return r.json(); }), fetch(`${at}${n}.bin`).then(r => r.arrayBuffer())]), N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const A = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
     A(Float32Array, 'position', 3); A(Float32Array, 'uv', 2); A(Int8Array, 'normal', 4, true); A(Uint8Array, 'skinIndex', 4); A(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(ban16(b, o, j.index, g.attributes.position.count), 1)); g.computeBoundingSphere();
-    const L = (u, c, rep) => new THREE.TextureLoader().loadAsync(u).then(t => { t.anisotropy = 4; t.colorSpace = c ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }); grain ??= L('assets/tex/rock_c.webp', 0, 1);
+    arabi();
     const [c, r, nn, gr] = await Promise.all([loadTex(`${at}${n}_color.webp`, 'c'), loadTex(`${at}${n}_orm.webp`, 'l'), loadTex(`${at}${n}_normal.webp`, 'n'), grain]); const A9 = { j, g, c, r, nn, gr }; try { await ueru(n, A9, at); } catch (e) { console.warn('植え足し', n, e.message); } assets[n] = A9;
   })();
 }
