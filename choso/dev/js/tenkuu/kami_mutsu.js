@@ -14,6 +14,7 @@ import { STC, MC, CC } from '../moves_creatures.js';
 import { load as yoLoad, IRO } from '../yoroi.js';
 import { v, rnd, cl, kata, aru, mono, motsu, kiru } from './kami_kata.js';
 import * as HI from './kami_fx.js';
+import { kageoi } from './kami_kageoi.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, random } = Math;
 /** 手首から流れる細長い布。点の列を重さと遅れで動かし、帯に張る */
 class Himo {
@@ -92,7 +93,7 @@ export function install2(E, tane, once) {
     think(f, dt, c) { f.T9 = c.T; const q = f.c; if (f.dead || !q?.toge) return; if (once(f, 'to', q.toge[0])) { f.akT = c.T + 13; c.A.bell?.(.5); const n = 6; for (let w = 0; w < 2; w++) { const g = {}; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = f.face + (i + w * .5) * PI * 2 / n, r = 3.4 + j * 2.5, x = f.pos.x + S(a) * r, z = f.pos.z + C(a) * r; shot({ k: 'zone', kind: 'light', grp: g, p: v(x, f.pos.y + .6, z), r: 1.18, tell: 1.15 + w * .95 + j * .10, dm: 24 * f.dmg, ps: 46 }); } } } } });
 
   // ---------- 番獣 ----------
-  shishi(E); menashi(E);
+  shishi(E); menashi(E); kageoi(E, tane);
 }
 // 目の無い獣（影の谷）：目は無い。顎と前の指を地に着けて響きを拾い、頭蓋が喇叭に開いた骨の耳で聴く。左が大きく、右は小さい。
 //  気づく・見失うは js/tenkuu/no_teki.js が音で決める（f.aggro）。ここでは決めない。f.view は 0 のまま
