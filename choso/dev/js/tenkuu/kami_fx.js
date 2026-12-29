@@ -1,5 +1,6 @@
 // 神々の光：頁の中で式から描く。地面の印は「どこが危ないか」を、影は「どこが安全か」を見せる
 import { THREE } from '../engine.js';
+import { aizuFx } from '../aizu.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), { sin: S, cos: C, hypot: H, min, max, abs } = Math, cl = (x, a, b) => min(b, max(a, x));
 let L = [], E = null; const PL = {}, plane = (w, h) => PL[w + '_' + h] ??= new THREE.PlaneGeometry(1, 1, w, h);
 export const setup = e => { E = e; };
@@ -44,4 +45,5 @@ export const kakure = (c, p, W) => W.some(q => { const dx = p.x - c.x, dz = p.z 
 let GT = null; export function tomoshibi(n, size, c = [3.2, 2.0, .8]) { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), k = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(k, 3)); GT ??= E.glow(); const m = new THREE.Points(g, new THREE.PointsMaterial({ map: GT, size, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, sizeAttenuation: true })); m.frustumCulled = false; m.renderOrder = 9; m.p9 = p; m.oku = (i, x, y, z) => { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; g.attributes.position.needsUpdate = true; }; m.teru = (i, q) => { k[i * 3] = c[0] * q; k[i * 3 + 1] = c[1] * q; k[i * 3 + 2] = c[2] * q; g.attributes.color.needsUpdate = true; }; return m; }
 /** 床から立つ細い光の筋（一筋だけ）。登場と恵みに使う */
 const SUJI = 'void main(){ float x=abs(u.x*2.-1.), n=fb(vec2(u.x*3.,u.y*4.-t*.7)); float e=pow(1.-x,2.2)*smoothstep(1.,.35,u.y)*smoothstep(0.,.04,u.y); gl_FragColor=vec4(c*e*(.5+.7*n)*a,1.); }';
+aizuFx(OBI, TOBI, KAGE, TAMA, YAMI, SUJI);
 export function hashira(p, h, w, T, c = [1.6, 1.1, .5], fol) { const m = mk(SUJI, col(...c), 1, plane(1, 1)); return ugoku([m], (dt, t) => { const q = fol?.() ?? p, y = q.y; m.position.set(q.x, y + h / 2, q.z); m.rotation.y = Math.atan2(E.ctx.R.cam.position.x - q.x, E.ctx.R.cam.position.z - q.z); m.scale.set(w, h, 1); m.material.uniforms.a.value = min(1, t * 3) * cl((T - t) * 1.6, 0, 1); return t > T; }); }
