@@ -3,6 +3,7 @@
 //  形は tools の kib.mjs・kib_ato.mjs が焼いた物（assets/kib.bin）。置き場は kib_oku.js。当たりは近くの分だけを格子に入れる
 import { THREE, triMat, layerOf } from './engine.js';
 import { OKU2, MID } from './kib_oku.js';
+import { hiba } from './kurashi.js';
 const V3 = THREE.Vector3, { hypot: H, sin, cos, min, max, PI, abs, floor } = Math, rnd = (a, b) => a + Math.random() * (b - a), h01 = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return ((h ^ h >>> 13) >>> 0) / 4294967296; };
 // 種：質感・細かさ・色・見える距離・頂に品が在るか（1 頂、0 足もと）・番の出やすさ
 const KT = { te: ['rock', .16, 1, 780, 1, .35], dokuro: ['bone', .22, 1, 640, 0, .6], abara: ['bone', .30, .92, 760, 0, .55], wa: ['stone', .22, .95, 780, 0, .3], maki: ['masonry', .20, .95, 960, 1, .5], men: ['stone', .20, 1.05, 700, 0, .35], sharin: ['wood', .26, .72, 820, 0, .45], okan: ['iron', .24, 1.25, 620, 0, .6], hebi: ['bone', .30, .86, 600, 0, .5], ukishima: ['rock', .13, .95, 1250, 1, 0], me: ['basalt', .26, 1.1, 520, 0, .4], ken0: ['iron', .30, 1, 860, 0, .5], ken1: ['iron', .30, 1, 860, 0, .5], ken2: ['iron', .30, 1, 860, 0, .5], ukiishi: ['rock', .30, 1, 0], fune: ['wood', .20, .62, 1700, 1, 0], ikari: ['iron', .22, 1.1, 980, 0, .4], tobira: ['stone', .26, .95, 640, 0, 0], kujira: ['bone', .20, 1.05, 1500], sakana: ['bone', 1.4, 1.25, 0], kagari: ['masonry', .34, .85, 300], kusari: ['iron', .34, .9, 0], yubi: ['stone', .42, .95, 170] };
@@ -67,7 +68,15 @@ export class Kibutsu {
       for (const q of N) if (!q.mid && q.k !== 'tobira' && q.keys && q.d < 190 && !q.shi) { q.shi = 1; const j = this.J[q.k], up = KT[q.k][4], C = cos(q.a), s = sin(q.a), x = q.x + (j.rw[0] * C + j.rw[1] * s) * q.s, z = q.z + (-j.rw[0] * s + j.rw[1] * C) * q.s, y = up ? W.ground(x, z) : W.ground(x, z, W.raw(x, z) + 1.2); q.ty = y; this._shina(q, x, z, y, up ? 'takami' : 'kibutsu'); } else if (!q.mid && !q.keys && q.J0 !== 1 && this.J[q.k].mode === 'h' && !q.shi && q.d < 190) { q.shi = 1; const j = this.J[q.k], C = cos(q.a), s = sin(q.a), x = q.x + (j.rw[0] * C + j.rw[1] * s) * q.s, z = q.z + (-j.rw[0] * s + j.rw[1] * C) * q.s; q.ty = W.raw(x, z); this._shina(q, x, z, q.ty, 'takami'); }
       for (const q of N) { if (q.shi && q.d > 210) q.shi = 0; if (q.ty !== undefined && KT[q.k][4] && q.d < 16 && abs(p.y - q.ty) < 3.5 && !P.gl && !P.inAir) this._nagame(q); }
       this._kusari(); for (const q of this.ob) if (q.im) { q.im.visible = q.d < 980; q.im.geometry = this.G.ikari[q.d < 110 ? 0 : 1]; q.im.castShadow = q.d < 110; } if (ad) this.t = .06; }
-    this_t.value = T; this._oyogu(dt, T, p); this._ugoku(dt, T, p, F, W); this._hoshi(dt, T, p, F, W, S, cam);
+    this_t.value = T; if (F) this._hiba(dt, T, p, F); this._oyogu(dt, T, p); this._ugoku(dt, T, p, F, W); this._hoshi(dt, T, p, F, W, S, cam);
+  }
+  // 場面の火（docs/81）：芯の明るい炎・外の赤い炎・火の粉・煙。34m より遠くは芯だけ、70m より遠くは描かない（遠くの灯は本体の光の点が受け持つ）
+  _hiba(dt, T, p, F) {
+    const L = this.hb ??= hiba().map(q => ({ q, me: [{}, {}, {}], n: 0 })); if ((this.hbt = (this.hbt ?? 0) - dt) < 0) { this.hbt = .4; this.hbn = L.filter(o => H(o.q[0] - p.x, o.q[2] - p.z) < 70); }
+    for (const o of this.hbn) { const [x, y, z, w, km, i] = o.q, d = H(x - p.x, z - p.z), f = .86 + .10 * sin(T * 9.1 + i) + .08 * sin(T * 15.7 + i * 2.3); F.hi(o.me[0], { x, y, z }, w * f, [5.2, 2.2, .62], .95, .10 * sin(T * 2.3 + i)); if (d > 34) continue;
+      if (w > .13) { const a = T * .5 + i; F.hi(o.me[1], { x: x + w * .42 * cos(a), y: y - w * .10, z: z + w * .42 * sin(a) }, w * .72 * (1.9 - f), [3.6, 1.05, .20], .85, .16 * cos(a)); F.hi(o.me[2], { x: x - w * .46 * cos(a), y: y - w * .12, z: z - w * .46 * sin(a) }, w * .60 * f, [3.2, .85, .16], .80, -.16 * cos(a)); }
+      if (Math.random() < dt * 5 * km) F.add({ x: x + rnd(-w, w) * .5, y: y + w, z: z + rnd(-w, w) * .5 }, { x: rnd(-.25, .25), y: rnd(.9, 2.1), z: rnd(-.25, .25) }, [5, 1.7, .35], .012, rnd(.7, 1.5), .3);
+      if (Math.random() < dt * 2.2 * km) F.add({ x: x + rnd(-w, w) * .4, y: y + w * 2.2, z: z + rnd(-w, w) * .4 }, { x: rnd(-.08, .16), y: rnd(.5, .8), z: rnd(-.08, .08) }, [.13, .125, .12, .16], rnd(.08, .14) * (.6 + w), rnd(1.8, 3.2), -.1, .3, .3); }
   }
   // 鎖：島と地面をつなぐ三本／空の船から錨へ／錨から、見えない高さまで
   _kusari() {
