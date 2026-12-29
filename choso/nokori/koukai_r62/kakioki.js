@@ -2,6 +2,8 @@
 //  三つの働き：敵の癖を教える ／ 品の在りかを地図に書く ／ 続き物（同じ書き手が、道に沿って何枚か残す。最後の一枚の所に箱がある）
 import { THREE } from './engine.js';
 import { Men, basho } from './hako.js';
+import { bamen } from './kurashi.js';
+import { SB } from './shiraberu.js';
 const { sin: S, cos: C, hypot: H, PI, abs, min } = Math;
 // 癖：[敵の種, 文]。その敵の居る拠点のそばに立つ
 const KUSE = [
@@ -31,14 +33,18 @@ export class Kakioki {
     for (const [k, t] of KUSE) { let n = 0; for (const s of W.sites) { if (!ok(s) || !(s.foes ?? []).some(f => f.k === k) || h01(s.id + 'k') > .22) continue; put(s, `k_${k}_${n}`, t, { soto: 1 }); if (++n >= 3) break; } }
     TSUZUKI.forEach(([who, r, ...T], i) => { const C9 = W.sites.filter(s => ok(s) && s.region === r && (s.kind === 'fill' || s.kind === 'vista' || s.kind === 'field') && W.raw(s.x, s.z) > W.waterLevel(s.x, s.z) + .8); if (!C9.length) return; let s = C9[Math.floor(h01(who) * C9.length)]; T.forEach((t, j) => { if (!s) return; put(s, `t_${i}_${j}`, t, { who, saigo: j === T.length - 1, k: 2 }); const p = s; s = C9.filter(q => ok(q)).map(q => [abs(H(q.x - p.x, q.z - p.z) - 120), q]).sort((a, b) => a[0] - b[0])[0]?.[1]; }); });
     let n = 0; for (const s of W.sites) { if (!ok(s) || s.kind !== 'field' && s.kind !== 'secret' || h01(s.id + 'd') > .20) continue; const to = W.sites.filter(q => q !== s && ['camp', 'dungeon', 'legacy'].includes(q.kind) && (q.foes?.length ?? 0) >= 2).map(q => [H(q.x - s.x, q.z - s.z), q]).sort((a, b) => a[0] - b[0])[0]; if (!to || to[0] > 520) continue; put(s, 'd_' + s.id, DOKO[n++ % DOKO.length], { to: to[1] }); }
-    const me = this; this.USE = { x: 0, z: 0, r: 2.2, s: '読む', ok: () => !!me.at && abs(me.at.y - me.c.P.pos.y) < 2.2, f: () => me.yomu(me.at) };
+    // 暮らしの跡を調べる：一つの文は、世界に一か所だけ
+    { const B = bamen(), q9 = this.B = []; SB.forEach((T, v) => { const L9 = B.map((b, i) => [h01('sb' + i), i, b]).filter(q => q[2][0] === v).sort((a, b) => a[0] - b[0]), U = []; for (const [, i, b] of L9) { if (U.length >= T.length) break; if (U.some(q => H(q[1] - b[1], q[2] - b[2]) < 320)) continue; U.push(b); q9.push({ id: `b_${v}_${U.length - 1}`, x: b[1], z: b[2], y: b[3], t: T[U.length - 1] }); } }); }
+    const me = this; this.USE2 = { x: 0, z: 0, r: 2.0, s: '調べる', ok: () => !!me.b9 && !me.at && abs(me.b9.y - me.c.P.pos.y) < 1.6, f: () => me.yomu(me.b9) }; this.USE = { x: 0, z: 0, r: 2.2, s: '読む', ok: () => !!me.at && abs(me.at.y - me.c.P.pos.y) < 2.2, f: () => me.yomu(me.at) };
   }
   tick(dt) {
-    const { P, W, R, ctx } = this.c; if (!this.L) { if (!W.sites?.length) return; this.narabe(); } if ((this.t -= dt) > 0) return; this.t = .3; const U = ctx.uses ??= []; if (!U.includes(this.USE)) U.push(this.USE); this.at = null; let bd = 2.4;
+    const { P, W, R, ctx } = this.c; if (!this.L) { if (!W.sites?.length) return; this.narabe(); } if ((this.t -= dt) > 0) return; this.t = .3; const U = ctx.uses ??= []; if (!U.includes(this.USE)) U.push(this.USE); if (!U.includes(this.USE2)) U.push(this.USE2); this.b9 = null; { let d9 = 2.6; for (const q of this.B) { const d = H(q.x - P.pos.x, q.z - P.pos.z); if (d < d9) { d9 = d; this.b9 = q; this.USE2.x = q.x; this.USE2.z = q.z; } } } this.at = null; let bd = 2.4;
     for (const q of this.L) { const d = H(q.s.x - P.pos.x, q.s.z - P.pos.z); if (d > 110) { if (q.m && d > 135) { q.m.removeFromParent(); q.m = null; } continue; }
       if (!q.m) { if (W.loaded?.(q.s.x, q.s.z) === false || d > 80) continue; if (!q.p) { const yo = (q.s.items ?? []).filter(i => i.x !== undefined).map(i => [q.s.x + i.x, q.s.z + i.z]), r = q.s.r ?? 12; q.p = basho(W, { ...q.s, r: q.soto ? Math.min(24, r * 1.5) : r }, yo) ?? 0; if (q.p && q.saigo) { const b = basho(W, { ...q.s, r }, [...yo, [q.p[0], q.p[1]]]); if (b && !this.c.S.got.includes('kaki_' + q.id)) (q.s.items ??= []).push({ id: 'kaki_' + q.id, kind: 'weapon', gear: this.c.YM().erabu(q.s, 'nushi'), name: '', hako: 1, x: b[0] - q.s.x, z: b[1] - q.s.z, y: b[2] - W.raw(q.s.x, q.s.z), a: b[3] }); } } if (!q.p) continue; q.y = q.p[2]; const m = q.m = new THREE.Mesh(geo()[q.k], q.k === 1 ? W.mats.rock : W.mats.wood); m.position.set(q.p[0], q.y, q.p[1]); m.rotation.set((h01(q.id) - .5) * .12, q.p[3] + (h01(q.id + 'r') - .5) * .7, (h01(q.id + 'z') - .5) * .16); m.castShadow = m.receiveShadow = true; R.scene.add(m); }
       const e = H(q.p[0] - P.pos.x, q.p[1] - P.pos.z); if (e < bd) { bd = e; this.at = q; this.USE.x = q.p[0]; this.USE.z = q.p[1]; } }
   }
+  /** [読んだ数, 全部の数] */
+  get kazu() { return [Object.keys(this.c.S.yonda).length, (this.L?.length ?? 0) + (this.B?.length ?? 0)]; }
   yomu(q) {
     const { S: Sv, save, tip, A, h9 } = this.c; if (!q) return; const hatsu = !Sv.yonda[q.id]; Sv.yonda[q.id] = 1; A.play?.('foley/leather', { self: 1, pri: 5 }); let add = ''; if (q.to) { const k = h9(q.to.id); if (!(Sv.mi ??= {})[k]) { Sv.mi[k] = 2; add = '\n（地図に記録）'; } } tip(q.t + add, Math.min(9, 3 + q.t.length * .11)); if (hatsu) save(); }
 }

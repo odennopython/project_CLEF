@@ -103,7 +103,7 @@ export const ERABU = {}; for (const k in HS) ((ERABU[HS[k].r] ??= {})[HS[k].of] 
 // ---- 具足持ち：揃いの具足を着た八人。土地の拠点に一人ずつ居て、倒すと着ていた物を落とす。半分まで減ると息が荒くなり、間を置かなくなる
 const G8 = (na, r, yo, st, W, k, c, co, o = {}) => ({ na, r, of: 'elite', st, body: 'player', yo, gai: c, W, k, hp: 330, pz: 92, sc: 1.10, echo: 520, gap: [1.2, 2.8, 1.5, 3.9, .8], co, cd: [.6, 1.5], ...o });
 export const GM = {
-  gm_ami: G8('網元の庄兵衛', 'shio', 'ami', 'nage', 'modorimori', 1.0, [.030, .046, .062], nag, { gap: [2.4, 9, 1.8, 4.0, 1.0], tama: 'mori' }),
+  gm_ami: G8('網元の庄兵衛', 'shio', 'ami', 'nage', 'modorimori', 1.0, [.030, .046, .062], nag, { hp: 250, pz: 70, gap: [2.4, 9, 1.8, 4.0, 1.0], tama: 'mori' }),
   gm_hasu: G8('蓮守の阿古', 'ashi', 'hasu', 'sao', 'kazami', 1.0, [.050, .078, .034], [...sao, C9(1.6, 0, 2.6, 'h_tataku')], { hp: 300, gap: [1.6, 3.0, 1.7, 4.2, 1.1] }),
   gm_torikago: G8('籠番の与一', 'ashi', 'torikago', 'kage', 'ookagi', 1.15, [.075, .070, .058], kag, { hp: 290, gap: [2.0, 4.6, 1.9, 5.2, 2.2], cd: [.5, 1.2] }),
   gm_tsurigane: G8('鐘守の六郎太', 'oto', 'tsurigane', 'tsuchi', 'kannuki', 1.0, [.052, .034, .050], tsu, { hp: 420, pz: 120, sc: 1.18, gap: [1.2, 2.5, 1.2, 3.0, .5], kane: 1 }),
@@ -114,7 +114,7 @@ export const GM = {
 Object.assign(HS, GM);
 /** 八人を、土地の大きな拠点に一人ずつ置く。いちばん人の多い所の、番をしている者と替わる */
 const E9 = new Set(['axe', 'spear', 'elite']);
-export function narabe8(W, S9) { const n = [], used = new Set(); for (const k in GM) { if (S9?.gm?.[k]) continue; const L = W.sites.filter(s => s.region === GM[k].r && !used.has(s.id) && !s.arena && !s.boss && !s.start && (s.kind === 'camp' || s.kind === 'dungeon' && GM[k].r === 'sake') && !n.some(q => H(q[1].x - s.x, q[1].z - s.z) < 260)).map(s => [s, (s.foes ?? []).filter(d => !d.who && !d.named && !d.perch && (E9.has(d.k) || HS[d.k]))]).filter(q => q[1].length).sort((a, b) => b[0].foes.length - a[0].foes.length || (a[0].id < b[0].id ? -1 : 1)); if (!L.length) continue; const [s, F] = L[0], d = F.sort((a, b) => H(a.x, a.z) - H(b.x, b.z))[0]; used.add(s.id); d.k = k; d.named = 1; d.role = GM[k].na; delete d.pose; delete d.path; delete d.job; delete d.k0; n.push([k, s]); } return n; }
+export function narabe8(W, S9) { const n = [], used = new Set(); for (const k in GM) { if (S9?.gm?.[k]) continue; const L = W.sites.filter(s => s.region === GM[k].r && !used.has(s.id) && !s.arena && !s.boss && !s.start && (s.kind === 'camp' || s.kind === 'dungeon' && GM[k].r === 'sake') && !n.some(q => H(q[1].x - s.x, q[1].z - s.z) < 260)).map(s => [s, (s.foes ?? []).filter(d => !d.who && !d.named && !d.perch && (E9.has(d.k) || HS[d.k]))]).filter(q => q[1].length).sort((a, b) => k === 'gm_ami' ? H(a[0].x + 1147, a[0].z - 2165) + (a[0].foes.length < 3 ? 260 : 0) - H(b[0].x + 1147, b[0].z - 2165) - (b[0].foes.length < 3 ? 260 : 0) : b[0].foes.length - a[0].foes.length || (a[0].id < b[0].id ? -1 : 1)); /* 庄兵衛だけは、始まりの浜からいちばん近い拠点に居る */ if (!L.length) continue; const [s, F] = L[0], d = F.sort((a, b) => H(a.x, a.z) - H(b.x, b.z))[0]; used.add(s.id); d.k = k; d.named = 1; d.role = GM[k].na; delete d.pose; delete d.path; delete d.job; delete d.k0; n.push([k, s]); } return n; }
 let made = 0;
 export function install(E, ctx) {
   const { FOES, spawn, strap, child, rig, brain, shot } = E; TOKI = ctx.R.time; if (made) return; made = 1; Object.assign(MF, M); for (const k in ST) STF['h_' + k] = ST[k];
