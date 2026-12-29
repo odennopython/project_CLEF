@@ -68,7 +68,7 @@ export class Eiga {
     this.o9 = undefined; e.addEventListener('pointerdown', go); for (const n of ['touchstart', 'touchmove', 'click']) e.addEventListener(n, v => { v.preventDefault(); v.stopPropagation(); }, { passive: false }); this.kd = v => { if (document.body.classList.contains('held')) return; /* 止めた時の画は、いつもどおり触れる */ if (!v.repeat && !/^(F\d+|Meta|Alt|Control|Shift)/.test(v.key)) go(v); else v.stopPropagation(); }; addEventListener('keydown', this.kd, true);
   }
   _ji(t) {
-    const D = this.D, f = MAX(0, MIN(cl((t - this.t0) / .5), cl((D.len - t) / .7))), hi = innerHeight, h = Math.round((innerWidth > hi ? .085 : .17) * hi * (D.fuchi ?? 1) * EASE.io(f)); if (h !== this.h9) { this.h9 = h; this.eu.style.height = this.es.style.height = h + 'px'; this.e.style.setProperty('--f', h + 'px'); }
+    const D = this.D, f = MAX(0, MIN(cl((t - this.t0) / .5), cl((D.len - t) / .7))), hi = this.e.clientHeight, h = Math.round((this.e.clientWidth > hi ? /* 縦持ちでは画ごと横へ回るので、窓でなく、画の寸法で */ .085 : .17) * hi * (D.fuchi ?? 1) * EASE.io(f)); if (h !== this.h9) { this.h9 = h; this.eu.style.height = this.es.style.height = h + 'px'; this.e.style.setProperty('--f', h + 'px'); }
     { const w = cl(ori(D.siro, t, 0)); if (w !== this.w8) { this.w8 = w; this.e.style.background = w > .001 ? `radial-gradient(120% 110% at 50% 60%,rgba(196,206,218,${(w * .55).toFixed(3)}),rgba(196,206,218,${w.toFixed(3)}))` : 'none'; } } /* 吹雪の白 */
     const y = cl(ori(D.yami, t, 0)); if (y !== this.y9) { this.y9 = y; this.ey.style.opacity = y; }
     const m = D.moji?.find(q => t >= q[0] && t < q[0] + q[1]), k = m ? MIN(cl((t - m[0]) / .7), cl((m[0] + m[1] - t) / .7)) : 0; if (m && this.m9 !== m) { this.m9 = m; this.ep.textContent = m[2]; } if (k !== this.k9) { this.k9 = k; this.ep.style.opacity = k; }
@@ -111,7 +111,7 @@ export class Eiga {
   /** 目。camera() が普段の目を決めた後に上書きする（普段の目は裏で動き続けるので、終わりにそのまま渡せる） */
   ato(dt) {
     if (!this.on) return; const { R, W, P, cam, T } = this.X, D = this.D, c = this.c, q = R.cam, t = this.t; const u0 = cl((t - c.t) / MAX(.01, c.end - c.t)), u = EASE[c.e ?? 'io'](u0), por = q.aspect < 1;
-    R.hid = 0; if (c.ato) { // 終わりの画：普段の目から、少し離れた所を出て、普段の目へ重なる
+    R.hid = 0; if (c.ato) { // 終わりの画：普段の目より主人公に寄った所を出て、退きながら普段の目へ重なる（外へは出さない。船べりの板のような、目を止めない薄い物の裏へ回るため）
       const k = 1 - EASE.io(u0), [x, y, z] = c.ato, a = q.getWorldDirection(this.w), l = H(a.x, a.z) || 1, rx = -a.z / l, rz = a.x / l; this.v.copy(q.position); const e = new V3(this.v.x + (rx * x - a.x / l * z) * k, this.v.y + y * k, this.v.z + (rz * x - a.z / l * z) * k), g = W.ray(this.v, e, .2, 1); q.position.lerp(e, MAX(0, g - .06)); const gy = W.raw(q.position.x, q.position.z) + .2; if (q.position.y < gy) q.position.y = gy; if (this.f) { this.f.body.wp('chest', this.w); (this.qk ??= new THREE.Object3D()).position.copy(q.position); const m = this.m4 ??= new THREE.Matrix4(); m.lookAt(q.position, this.w, q.up); this.qk.quaternion.setFromRotationMatrix(m); q.quaternion.slerp(this.qk.quaternion, k * .92); } /* 主から目を離さずに渡す */ const fv = q.fov; q.fov = mix(fv, c.fov?.[0] ?? fv, k); this.fv0 = fv;
     } else {
       this._me(c, u, q.position); const l = this._mi(c, u, this.w); if (!this.lk) this.lk = l.clone(); else this.lk.lerp(l, 1 - Math.exp(-(c.oi ?? 14) * dt)); const fv = c.fov ?? [40]; q.fov = MIN(80, mix(fv[0], fv.at(-1), u) * (por ? c.tate ?? 1.42 : 1));

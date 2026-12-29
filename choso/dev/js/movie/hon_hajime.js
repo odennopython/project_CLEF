@@ -4,7 +4,7 @@ import { THREE } from '../engine.js';
 import { M } from '../moves.js';
 import { tasu } from './hon_nushi.js';
 import { ori } from './eiga.js';
-const SHIO = [[0, 12.3], [4.6, 12.3], [13.4, 5.6], [21, 1.95], [36, 1.95], [38.4, 1.5], [46, .95], [53, .45]], NAMI = [[-1145.6, 2193.6, 2.2], [-1142.6, 2195.2, -.9], [-1140.6, 2192.8, 1.1]]; // 潮の高さ、浜に倒れている三人（x, z, 向き）
+const SHIO = [[0, 14.9], [4.8, 14.3], [13.4, 7.2], [21, 1.95], [36, 1.95], [38.4, 1.5], [46, .95], [53, .45]], NAMI = [[-1145.6, 2193.6, 2.2], [-1142.6, 2195.2, -.9], [-1140.6, 2192.8, 1.1]]; // 潮の高さ、浜に倒れている三人（x, z, 向き）
 export function hajimeKumu() {
   const V3 = THREE.Vector3, S = Math.sin, C = Math.cos;
   tasu('hajime', { wa: 'yo', len: 53, fuchi: 1.15,
@@ -18,14 +18,14 @@ export function hajimeKumu() {
       { const s = W.sites.find(q => q.start), d = s?.foes?.find(q => q.job?.k === 'dig'); if (d) { const f = E.hori = X.yobu?.('resident', s.x + d.x, s.z + d.z, d.a, { ...d, site: s, x: s.x + d.x, z: s.z + d.z }); if (f) f.eg = 1; } } /* 墓を掘る者は、いつも居る所に、いつもの仕事で */
     },
     cut: [
-      { t: 0, me: [[30.6, 12.6, -23.6], [30.0, 10.4, -25.6]], mi: [[21, 30, -200], [21, 27, -200]], fov: [46, 42], e: 'lin', yure: .02, miru: 0 },                    // 海に頭だけ出した鐘と、遠い岩山の聖堂。海が退く
+      { t: 0, me: [[30.6, 14.9, -23.4], [30.0, 11.0, -25.6]], mi: [[21, 30, -200], [21, 27, -200]], fov: [46, 42], e: 'lin', yure: .02, miru: 0 },                    // 海に頭だけ出した鐘と、遠い岩山の聖堂。海が退く
       { t: 13.5, me: [[40, 13, 34], [31, 8.5, 25]], mi: [[2, 1, 0], [-1, 1.6, 0]], fov: [40, 38], e: 'io', yure: .15, miru: 0 },                                      // 打ち上げられた船
       { t: 21, me: E => { const p = E.hori.pos, o = E.p0, x = p.x - o.x, y = p.y - o.y, z = p.z - o.z; E.hoS = [x, y, z]; return [[x + 6.2, y + 1.0, z - 2.4], [x + 5.2, y + 1.1, z - 2.2]]; }, mi: E => E.v.copy(E.p0).add(new V3(E.hoS[0] + .2, E.hoS[1] + 1.1, E.hoS[2])), fov: [44, 42], e: 'lin', yure: .3 }, // 墓を掘り続ける一人
       { t: 27.2, me: E => { const b = E.kane, o = E.p0, q = [b.x - o.x, b.y - o.y, b.z - o.z]; E.kaS = q; return [[q[0] - 1.7, q[1] + 4.3, q[2] + 4.4], [q[0] - 1.5, q[1] + 4.3, q[2] + 4.0]]; }, mi: E => E.v.copy(E.p0).add(new V3(E.kaS[0], E.kaS[1] + 3.0, E.kaS[2])), fov: [40, 40], e: 'lin', yure: .2 }, // 鐘
       { t: 30.2, me: [[18.4, 1.5, -.3], [19.2, 1.6, -.9]], mi: [[25.6, 1.0, -2.6], [26, 1.7, -2.8]], fov: [44, 40], e: 'io', yure: .4 },                             // 浜の者が起きる
       { t: 38.4, me: [[4.7, 1.55, 1.75], [4.4, 1.65, 1.55]], mi: [[3.2, 1.35, .8], [.6, .9, .2]], fov: [38, 42], e: 'io', yure: .2 },                                 // 船の底の若い芽と、その向こうに寝ている一人
       { t: 46, me: [[1.7, 1.15, -1.0], [1.45, 1.05, -.8]], mi: 'head', dare: 'hito', fov: [36, 32], e: 'lin', yure: .3 },                                            // 顔
-      { t: 49.4, ato: [1.2, -.5, 1.6], hajime: E => { E.X.cam.f = null; } } ],
+      { t: 49.4, ato: [.3, -.2, -1.1], hajime: E => { E.X.cam.f = null; } } ],
     koto: [[.4, E => E.X.A.bell(.16)], [1.0, E => E.X.A.play?.('water/bubble', { dB: 2 })], [2.6, E => E.X.A.play?.('water/bubble', { dB: 0, r: .8 })], [4.6, E => E.X.A.play?.('amb/tide_fall', { dB: 6 })], [15, E => E.oto('world/creak', E.p0, { dB: 8, r: .6, max: 200, ref: 40 })],
       [27.5, E => E.utsu(1)], [33.6, E => E.utsu(.6)], [40.2, E => E.utsu(.3)], [46.6, E => E.utsu(.45)], [47.6, E => E.oto('breath/gasp', 'hito', { dB: 4 })], [42.6, E => E.oto('water/drip', E.p0, { dB: 2 })], [44.9, E => E.oto('world/creak', E.p0, { dB: 0, r: .8 })]],
     // 主人公は、起きる動きの一コマ目のまま寝ている

@@ -1,8 +1,10 @@
 # ムービーのつなぎ（統合の係へ）
 
-本体への変更はこれだけ。`python3 choso/dev/katachi/movie/ateru.py choso/dev/js` で同じ物が当たる（決まった文字列が一つに決まらなければ止まる）。この文書は ateru.py から書き出している。
+本体への変更は、game.js の次の 9 か所だけ。`python3 choso/dev/katachi/movie/ateru.py choso/dev/js` で同じ物が当たる（決まった文字列が一つに決まらなければ、何も書かずに止まる）。この文書は `ateru.py --md` の書き出し。
 
-新しく要る物：`choso/dev/js/movie/`（`kumi.sh` がそのまま束ねる）。画や音の追加は無い。
+- 新しく要る物：`choso/dev/js/movie/` の 4本（`kumi.sh` がそのまま束ねる）。画・音・形の追加は無い
+- 保存に増える物：`S.eiga`（見た主の番号）だけ
+- 新しい主を足す時：`import { tasu } from "./movie/movie.js"` で `tasu("boss_tk_mon", 表)`。表が無い主は今までどおり始まる
 
 ## 読み込み（game.js）
 
@@ -22,13 +24,13 @@ let KT = null; /* 強敵 */
 let EG = null; /* ムービー */ let KT = null; /* 強敵 */
 ```
 
-## 口を渡す（眠っている主・目・合図）（game.js）
+## 口を渡す（値は全部その時の物を取る。yobu・kesu は冒頭の浜の者を出し入れする）（game.js）
 
 ```js
 // 前
 AT = new ATO.Ato({
 // 後
-EG = eiga({ get P() { return P; }, get W() { return W; }, get R() { return R; }, get T() { return T; }, get foes() { return foes; }, A, S, cam, ctx, save, setMode: v => mode = v, oriru: () => mount?.riding && mount.toggle(), nuku: () => IN.drop(), oshieru: (s, d) => tip(s, d) }); AT = new ATO.Ato({
+EG = eiga({ get P() { return P; }, get W() { return W; }, get R() { return R; }, get T() { return T; }, get foes() { return foes; }, A, S, cam, ctx, save, setMode: v => mode = v, oriru: () => mount?.riding && mount.toggle(), nuku: () => IN.drop(), oshieru: (s, d) => tip(s, d), yobu: (k, x, z, a, o) => { const E9 = EXT.foes?.[k]; if (!E9?.make) return null; if (E9.ready && !E9.ready()) { Promise.resolve(E9.load?.()).catch(() => { }); return null; } if (x === undefined) return null; const f = E9.make(ctx, { k, x, z, a, ...o }); f.ext = E9; f.kind ??= k; f.bid = k; foes.push(f); return f; }, kesu: f => unmake(f) }); AT = new ATO.Ato({
 ```
 
 ## 眠っている主の頭の代わりに、ムービーを先に聞く（game.js）
@@ -40,13 +42,13 @@ EG = eiga({ get P() { return P; }, get W() { return W; }, get R() { return R; },
 () => EG?.kakaru(f) ? 0 : AR?.teki(f) ? kawari(f, d8)
 ```
 
-## mode が 'eiga' の間、体と合図を進める（game.js）
+## mode が 'eiga' の間、体・足もとの輪・飛ぶ物（火の輪、立つ石）を進める（game.js）
 
 ```js
 // 前
 FX.on ||= mode === 'play';
 // 後
-if (mode === 'eiga') EG.step(rd); FX.on ||= mode === 'play';
+if (mode === 'eiga') { EG.step(rd); ringStep(dt); mamo('飛び道具', () => EXT.update?.(dt, ctx)); } FX.on ||= mode === 'play';
 ```
 
 ## 普段の目を決めた後に、上書きする（game.js）
@@ -84,3 +86,4 @@ yomu9: K =>
 // 後
 get EG() { return EG; }, yomu9: K =>
 ```
+

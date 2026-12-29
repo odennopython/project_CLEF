@@ -32,7 +32,7 @@ tasu('boss_salt', { len: 10.2, mijikai: [7.0, 8.7], wa: 'ma', na: [7.7, 1.9],
     { t: 2.7, me: E => [[-2.4, 5.8, -5.6], [-1.6, 5.4, -5.0]], mi: E => E.v.copy(E.f.pos).lerp(E.X.P.pos, .55).setY(E.f.pos.y + 1.2), fov: [50, 46], e: 'lin' }, // 肩ごしに、灯が場を掃く
     { t: 5.0, me: E => [[.75, 1.25, E.dP + 2.3], [.55, 1.35, E.dP + 1.9]], mi: ['head', 0, .2, 0], fov: [34, 31], yure: .8, futari: 1 },              // 照らされた背
     { t: 6.7, me: [[-1.5, .55, 5.4], [-1.1, .75, 6.3]], mi: ['chest', 0, .55, 0], fov: [50, 54], e: 'out', roll: [.03, -.01] },            // 見上げる
-    { t: 9.0, ato: [.5, -.3, 1.2], hajime: E => E.mukeru() } ],
+    { t: 9.0, ato: [.3, -.15, -2.2], hajime: E => E.mukeru() } ],
   sei: [[0, 'eg_sa_neru', .5], [2.6, 'eg_sa_okiru'], [6.55, 'bs_roar']], muku: [[4.6, 6.6, 1.6]],
   hito: [[5.0, ME.mabushii]],
   koto: [[.5, E => E.oto('world/creak', 'head', { dB: 2, r: .7 })], [2.0, E => E.oto('world/creak', 'head', { dB: 4, r: .82 })], [2.75, E => { E.oto('world/chain', 'head', { dB: 5, r: .7 }); E.oto('foley/plate_big', null, { dB: 3, r: .7 }); }],
@@ -63,7 +63,7 @@ tasu('boss_ashi_orusu', { len: 10.6, mijikai: [7.7, 9.3], wa: 'ma', na: [8.3, 1.
     { t: 4.2, wa: 'men', me: E => { const d = E.q.clone().sub(E.p0), a = E.a0, x = C(a) * d.x - S(a) * d.z, z = S(a) * d.x + C(a) * d.z, l = Math.hypot(x, z), k = (l + 2.7) / l; return [[x * k + .9, .8, z * k], [x * k + .8, .9, z * k]]; }, mi: ['chest', 0, -.5, 0], fov: [60, 56], oi: 7 }, // 落ちて来る腕の、すぐ向こう
     { t: 6.4, wa: 'hito', me: [[.75, .24, .85], [.6, .22, .75]], mi: [0, .10, .05], fov: [34, 32], yure: 0 },                                             // 靴
     { t: 7.6, wa: 'ima', me: [[.5, 1.5, 6.4], [.3, 1.6, 5.4]], mi: ['head', 0, 0, 0], fov: [34, 30], e: 'out', yure: .5 },                                // こちらを向く顔
-    { t: 9.4, ato: [.5, -.2, 1.0], hajime: E => E.mukeru() } ],
+    { t: 9.4, ato: [.3, -.15, -2.2], hajime: E => E.mukeru() } ],
   sei: [[0, 'eg_or_nemu', .4], [3.5, 'eg_or_mimi'], [4.25, 'or_slam'], [6.4, 'eg_or_miru', 0], [9.7, 'or_stuck']],
   koto: [[3.35, E => { E.oto('world/rockfall', E.q, { dB: 8, r: 1.2 }); E.X.ctx.dust(E.q, 14, .9); }], [3.5, E => E.oto('breath/in_soft', 'head', { dB: 6, r: .5 })], [4.3, E => E.oto('foley/cloth_big', null, { dB: 6, r: .6 })],
     [5.5, E => { E.X.A.slam?.(1); E.yure(1); E.X.ctx.ring(E.q.clone(), 2.4, 7, 0); E.X.ctx.dust(E.q, 34, 2); }], [6.35, E => E.X.A.dip?.(-16, 1.0, .5)],
@@ -84,14 +84,16 @@ tasu('boss_oto_mizukagami', { tatsu: 9.5, len: 11.0, mijikai: [8.3, 9.7], wa: 'm
     { t: 4.6, me: [[7.2, 1.25, 1.7], [6.4, 1.2, 1.7]], mi: [0, 1.25, 1.7], fov: [40, 38], yure: 0, e: 'lin' },                                             // 横から見ると、二人いる
     { t: 7.0, me: [[2.6, .42, -.9], [2.6, .42, 3.6]], mi: [[0, .22, .1], [0, .22, 3.3]], fov: [38, 38], yure: 0 },                                         // 輪は、片方にだけ立つ
     { t: 8.3, wa: 'ma', me: [[2.0, .85, 5.6], [1.7, .95, 6.4]], mi: E => E.v.copy(E.f.pos).lerp(E.f.sh8?.pos ?? E.f.pos, .5).setY(E.f.pos.y + 1.55), fov: [46, 48], e: 'out' },
-    { t: 9.8, ato: [.4, -.2, 1.0], hajime: E => E.mukeru() } ],
+    { t: 9.8, ato: [.3, -.15, -2.2], hajime: E => E.mukeru() } ],
   sei: [[0, 'eg_mi_tatsu', .3], [2.7, 'eg_mi_rei'], [4.6, 'eg_mi_rei', 0], [8.3, 'eg_mi_muku']], muku: [[8.25, 9.8, 7]],
   koto: [[.3, E => E.oto('water/drip', null, { dB: 6 })], [1.1, E => E.oto('water/drip', null, { dB: 5, r: .9 })], [1.0, E => E.oto('foley/plate', null, { dB: 4, r: .85 })], [1.9, E => E.oto('water/drip', null, { dB: 6 })], [3.0, E => E.oto('foley/leather', null, { dB: 4, r: .8 })],
-    [2.55, E => { E.kyoku(0); E.okosu(0); E.atama(2); }, 1], [4.62, E => { E.kyoku(1); E.f.sh8?.play('eg_mi_rei', 0); E.oto('water/drip', null, { dB: 7, r: .7 }); }], [6.7, E => E.oto('foley/plate', null, { dB: 4, r: .8 })], [7.1, E => E.oto('water/drip', null, { dB: 7 })], [7.6, E => E.oto('water/drip', null, { dB: 5, r: 1.1 })],
+    [1.0, E => { E.kyoku(0); E.okosu(0); E.atama(2); E.matu = 0; }, 1], [4.62, E => { E.kyoku(1); E.f.sh8?.play('eg_mi_rei', 0); E.oto('water/drip', null, { dB: 7, r: .7 }); }], [6.7, E => E.oto('foley/plate', null, { dB: 4, r: .8 })], [7.1, E => E.oto('water/drip', null, { dB: 7 })], [7.6, E => E.oto('water/drip', null, { dB: 5, r: 1.1 })],
     [8.3, E => { E.f.sh8?.play('eg_mi_muku'); E.oto('foley/plate_big', null, { dB: 6, r: .85 }); }], [8.7, E => { E.oto('v_knight/alert', 'head', { dB: 7, r: .82 }); E.oto('v_knight/alert', 'head', { dB: 4, r: .78, delay: .16 }); }]],
   nagare(E, t, dt) { const f = E.f, s = f.sh8, m = f.wat8, W = E.X.W; if (m) { m.position.set(f.pos.x, f.pos.y + .07, f.pos.z); m.visible = true; m.material.uniforms.a.value = .55 + .45 * S(t * 1.7) ** 2; }
     if (t > (E.w9 ?? 0)) { E.w9 = t + .85; if (t < 9.6) E.X.ctx.ring(f.pos.clone(), 1.5, 2.0, 0); }
-    if (s && !s.dead) { { const n = t < 4.6 ? 1 : 2; if (s.eg !== n) { s.eg = n; const r = n < 2 ? 8 : 3.4; /* 横から見る画までは、目の後ろに居る（絵と式を先に揃える） */ s.pos.set(E.p0.x + S(E.a0) * r, 0, E.p0.z + C(E.a0) * r); s.pos.y = W.ground(s.pos.x, s.pos.z, f.pos.y + 1); s.face = E.a0 + PI; } } if (t > 8.25) s.turn(Math.atan2(E.X.P.pos.x - s.pos.x, E.X.P.pos.z - s.pos.z), 7, dt); s.go(dt, 0, 0); s.anim(dt); } } });
+    if (t > 4.5 && t < 4.6 && s?.body?.root?.userData?.mada && (E.matu += dt) < 2.5) E.t = 4.5; // 二人目の体が揃うまで、礼の画で待つ
+    if (s && !s.dead) { { const n = t < 4.6 ? 1 : 2; if (s.eg !== n) { s.eg = n; const r = n < 2 ? 8 : 3.4; /* 横から見る画までは、目の後ろに居る（絵と式を先に揃える） */ s.pos.set(E.p0.x + S(E.a0) * r, 0, E.p0.z + C(E.a0) * r); s.pos.y = W.ground(s.pos.x, s.pos.z, f.pos.y + 1); s.face = E.a0 + PI; } } if (t > 8.25) s.turn(Math.atan2(E.X.P.pos.x - s.pos.x, E.X.P.pos.z - s.pos.z), 7, dt); s.go(dt, 0, 0); s.anim(dt); } },
+  owari(E) { const s = E.f.sh8; if (s) { s.cd = 1.8; if (s.c?.hold) { s.from.set(s.buf); s.c = null; s.cn = ''; } } } });
 
 // ================ 火葬の浜：火孕みのガグラード ================  熱いうちは刃が通らない。火を投げると、冷える
 { const s = on(STF.boss_kuro_kagura); Object.assign(M, {
@@ -107,7 +109,7 @@ tasu('boss_kuro_kagura', { len: 11.2, mijikai: [8.2, 9.9], wa: 'ma', na: [8.7, 1
     { t: 4.4, futari: 1, me: E => [[-1.3, 1.5, E.dP + 2.8], [-1.1, 1.55, E.dP + 2.5]], mi: E => E.v.copy(E.f.pos).lerp(E.X.P.pos, .5).setY(E.X.P.pos.y + 2.0), fov: [52, 54] }, // 投げた火が、脇へ落ちる
     { t: 7.1, wa: 'ima', me: [[1.6, 2.3, 4.6], [1.2, 2.5, 4.0]], mi: ['chest', 0, .15, 0], fov: [38, 34], yure: .4 },                                      // 冷えて、黒ずむ腕
     { t: 8.2, wa: 'ima', me: [[-1.5, .6, 6.6], [-1.2, .8, 7.6]], mi: ['chest', 0, .7, 0], fov: [50, 54], e: 'out' },
-    { t: 10, ato: [.5, -.3, 1.2], hajime: E => E.mukeru() } ],
+    { t: 10, ato: [.3, -.15, -2.2], hajime: E => E.mukeru() } ],
   sei: [[0, 'eg_kg_fuigo', .3], [2.7, 'eg_kg_okiru'], [4.45, 'kg_coal'], [7.1, 'eg_kg_same'], [8.2, 'eg_kg_okiru', .3]], muku: [[2.9, 4.4, 1.2], [8.2, 10, 2]], jitsu: [[4.45, 6.4]],
   atama(E, dt) { E.atama(1, E.q, dt); },
   koto: [[.2, E => E.oto('work/bellows', null, { dB: 6, r: .7 })], [1.35, E => E.oto('work/bellows', null, { dB: 8, r: .66 })], [2.3, E => E.oto('breath/heart', 'chest', { dB: 8, r: .6 })], [2.75, E => { E.oto('world/chain', null, { dB: 5, r: .6 }); E.oto('naga/fire', null, { dB: 4 }); }], [3.6, E => { E.yure(.4); E.oto('koka/ochi_sand', null, { dB: 8, r: .5 }); }],
@@ -131,7 +133,7 @@ tasu('boss_sake_uro', { len: 11.0, mijikai: [7.9, 9.6], wa: 'men', na: [8.5, 1.5
     { t: 2.6, me: [[4.4, 1.1, 5.0], [4.0, 1.3, 5.6]], mi: [.6, 1.7, 2.2], fov: [54, 56], e: 'out', roll: t => .03 * S(t * 1.35) },                       // 櫂の丸太が落ち、石が立つ
     { t: 5.0, ugokazu: 1, me: [[4.3, .75, 8.4], [4.3, .80, 7.9]], mi: ['chest', 0, 0, 0], fov: [42, 46], oi: 9, yure: .6 },                               // 石の、こちら側
     { t: 7.9, wa: 'ima', me: [[-1.3, .7, 5.4], [-1.0, .9, 6.0]], mi: ['chest', 0, .4, 0], fov: [48, 50], e: 'out', roll: t => .03 * S(t * 1.35) },
-    { t: 9.7, ato: [.5, -.3, 1.1], hajime: E => E.mukeru() } ],
+    { t: 9.7, ato: [.3, -.15, -2.2], hajime: E => E.mukeru() } ],
   sei: [[0, 'eg_ur_omori', .3], [2.65, 'ur_slam'], [5.0, 'ur_rush'], [7.4, 'eg_ur_yureru', .3]], muku: [[4.4, 5.0, 2.2, URO], [7.9, 9.7, 2]], jitsu: [[2.65, 4.4], [5.0, 7.2]],
   atama(E, dt) { const r = Math.random; if (E.t < 4.4) Math.random = () => .5; /* 石の立つ所を、いつも同じに */ try { E.atama(1, E.t < 4.4 ? E.q0 : E.q, dt); } finally { Math.random = r; } },
   koto: [[.2, E => E.oto('world/creak', null, { dB: 8, r: .5 })], [1.7, E => E.oto('world/creak', null, { dB: 9, r: .44 })], [2.0, E => E.oto('work/plank_give', null, { dB: 4, r: .6 })], [2.6, E => E.okosu(0), 1], [3.82, E => { E.yure(1.1); E.oto('koka/ochi_wood', null, { dB: 10, r: .5 }); }],
@@ -150,7 +152,7 @@ tasu('boss_shimo_shigure', { len: 11.4, mijikai: [8.4, 10.0], wa: 'men', na: [8.
     { t: 2.4, wa: 'hito', me: [[1.5, 1.7, -3.6], [1.2, 1.7, -3.2]], mi: E => E.v.copy(E.X.P.pos).add(new V3(S(E.X.P.face) * 6, 1.3, C(E.X.P.face) * 6)), fov: [56, 54], e: 'lin', futari: 1 }, // 雪だけになる。灯が左、右
     { t: 6.0, wa: 'hito', me: [[1.0, 1.5, 3.3], [.75, 1.55, 2.9]], mi: E => E.v.copy(E.X.P.pos).lerp(E.f.pos, .45).setY(E.X.P.pos.y + 1.85), fov: [44, 42], yure: .5, e: 'lin' }, // 鳴ったのは、背の後ろ
     { t: 8.4, wa: 'ima', me: [[-2.7, .7, 2.6], [-2.6, .9, 3.2]], mi: ['chest', .1, .55, 0], fov: [50, 52], e: 'out' },
-    { t: 10.2, ato: [.4, -.2, 1.0], hajime: E => E.mukeru() } ],
+    { t: 10.2, ato: [.3, -.15, -2.2], hajime: E => E.mukeru() } ],
   sei: [[0, 'eg_sh_machi', .4], [1.9, 'sh_fade'], [6.0, 'eg_sh_ushiro', 0]], muku: [[8.4, 10.4, 3]],
   hito: [[3.5, clip(ST.player, [{ t: .3, hh: .7, tw: .12, e: 'out' }, { t: 1.1, hh: .65 }, { t: 1.4, hh: -.75, tw: -.12, e: 'out' }, { t: 2.4, hh: -.7 }, { t: 3.4, hh: -.1, tw: 0 }], { hold: 1, len: 99 })]],
   siro: [[1.8, 0], [2.4, .75], [3.2, .42], [5.6, .5], [6.0, .3], [8.3, .06], [9.2, 0]],
@@ -183,7 +185,7 @@ tasu('boss_saigo', { kara: 0, len: 12.0, mijikai: [9.0, 10.4], wa: 'men', na: [9
     { t: 5.8, me: [[0, 1.9, 6.6]], mi: [0, 2.1, 0], fov: [38], yure: 0 },                                                                                  // 二つ
     { t: 6.9, me: [[0, 2.7, 3.2], [0, 2.75, 3.0]], mi: ['head', 0, .02, 0], fov: [32, 31], yure: 0, e: 'lin' },                                             // 三つ。静まる
     { t: 9.0, me: [[0, 2.6, 12.5], [0, 2.4, 13.5]], mi: [0, 2.0, 0], fov: [46, 48], e: 'out', yure: .4 },                                                   // 火が囲む
-    { t: 10.7, ato: [.4, -.2, 1.0], hajime: E => E.mukeru() } ],
+    { t: 10.7, ato: [.3, -.15, -2.2], hajime: E => E.mukeru() } ],
   sei: [[0, 'eg_sg_inori', .4], [2.7, 'eg_sg_tatsu'], [4.72, 'eg_sg_ne', 0], [5.82, 'eg_sg_ne', 0], [6.92, 'eg_sg_ne', 0], [7.55, 'eg_sg_me'], [8.55, 'sg_hana3']], jitsu: [[8.55, 9.8]],
   atama(E, dt) { E.atama(1, E.X.P.pos.clone(), dt); },
   koto: [[.6, E => E.oto('amb/moan', null, { dB: -2, r: .7 })], [2.8, E => E.oto('foley/plate_big', null, { dB: 5, r: .7 })], [3.6, E => E.oto('foley/cape', null, { dB: 5, r: .7 })],

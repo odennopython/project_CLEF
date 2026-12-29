@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """本体への当て布（tsunagi.md と同じ中身）。ateru.py <js の置き場>　決まった文字列が一つだけ見つからなければ止まる"""
 import sys, pathlib
+# python3 ateru.py --md > ../../js/movie/tsunagi.md で、統合の係へ渡す文書を書き出す
 D = pathlib.Path(sys.argv[1]); KAE = [
  ('game.js', "import { tame } from './tame.js';", "import { tame } from './tame.js'; import { eiga } from './movie/movie.js';"),
  ('game.js', "let KT = null; /* 強敵 */", "let EG = null; /* ムービー */ let KT = null; /* 強敵 */"),
@@ -13,6 +14,14 @@ D = pathlib.Path(sys.argv[1]); KAE = [
   "shoreStart(); const okiru = nuke => { P.play('wake'); P.c = M.wake; P.kiri = 1; evalClip(M.wake, 0, M.wake.ks[0].p, P.buf); P.from.set(P.buf); cam.pitch = .34; cam.intro = 6.2; if (nuke) jobun(); IN.hint = T; KO.t0 = T; KO.n = 0; }; if (!EG?.hajime(okiru)) okiru(1);"),
  ('game.js', "yomu9: K =>", "get EG() { return EG; }, yomu9: K =>"),
 ]
+NAN = ['読み込み', '置き場', '口を渡す（値は全部その時の物を取る。yobu・kesu は冒頭の浜の者を出し入れする）', '眠っている主の頭の代わりに、ムービーを先に聞く', "mode が 'eiga' の間、体・足もとの輪・飛ぶ物（火の輪、立つ石）を進める", '普段の目を決めた後に、上書きする', '近づいた主の本物の絵を先に読む', '初めての始まり：冒頭の後に、目を覚ます動きへ続く。飛ばした時だけ、三つの文を今までどおり出す', '撮る道具のための口（遊びには使わない）']
+if sys.argv[1] == '--md':
+    print('# ムービーのつなぎ（統合の係へ）\n\n本体への変更は、game.js の次の %d か所だけ。`python3 choso/dev/katachi/movie/ateru.py choso/dev/js` で同じ物が当たる（決まった文字列が一つに決まらなければ、何も書かずに止まる）。この文書は `ateru.py --md` の書き出し。\n\n- 新しく要る物：`choso/dev/js/movie/` の 4本（`kumi.sh` がそのまま束ねる）。画・音・形の追加は無い\n- 保存に増える物：`S.eiga`（見た主の番号）だけ\n- 新しい主を足す時：`import { tasu } from "./movie/movie.js"` で `tasu("boss_tk_mon", 表)`。表が無い主は今までどおり始まる\n' % len(KAE))
+    for (f, a, b), w in zip(KAE, NAN): print(f'## {w}（{f}）\n\n```js\n// 前\n{a.strip()}\n// 後\n{b.strip()}\n```\n')
+    sys.exit()
+for f, a, b in KAE:
+    n = (D / f).read_text().count(a)
+    if n != 1: sys.exit(f'当てる所が {n} 個：{f} … {a[:60]}')
 for f, a, b in KAE:
     p = D / f; s = p.read_text(); n = s.count(a)
     if n != 1: sys.exit(f'当てる所が {n} 個：{f} … {a[:60]}')
