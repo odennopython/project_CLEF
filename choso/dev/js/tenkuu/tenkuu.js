@@ -12,6 +12,7 @@ import { Shikake } from './shikake.js';
 import { Hikari } from './hikari.js';
 import { sites, BUN, TAKA } from './teki.js';
 import { No } from './no.js';
+import { miyako } from './chikei.js';
 const V3 = THREE.Vector3, H = Math.hypot, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), NAI = -400;
 export class Tenkuu {
   constructor(c) { this.c = c; const { W, R } = c; this.W = W; this.R = R; this.M = new Machi(R); this.on = 0; this.moto = new Set(R.scene.children); this.moto.delete(R.sky); this.moto.delete(R.sun); this.moto.delete(R.sun.target); for (const o of [...this.moto]) if (o.isLight) this.moto.delete(o); this._kaeru(); this._oku(); globalThis.TK = this; this.BUN = BUN; this.TAKA = TAKA; this.HK = new Hikari(this); this.NN = new No(this); }
@@ -42,6 +43,8 @@ kaze9(p) { if (p.z >= KITA) return 0; let b = 0; for (const k of this.K?.kaze ??
   }
   na(x, z) { let b = null, m = 1e9; for (const k of this.W.bells) if (k.z < KITA) { const d = H(k.x - x, k.z - z); if (d < m) { m = d; b = k; } } return b?.id.startsWith('tk_n_') ? '天空の大陸' : '天空の都'; }
   // ---- 入る・出る
+  /** 野の地面の上か（都の床でない）。目の高さの余白に使う（game.js の camera） */
+  no9(x, z) { return z < KITA && !miyako(x - O.x, z - O.z, 20); }
   hairu() { if (this.hp) return this.hp; const hb = this.hb = (this.hb ?? 0) + 1, yame = () => hb !== this.hb; /* 途中で地上へ戻った（deru）ら、残りはしない：地上の物が消えたままになる */ return this.hp = (async () => { texFast(1); const okuru = setInterval(() => texPump(1e9), 8); try { layerFar(new Map(SOU.map(k => [k, 0])), new Set(SOU)); await Promise.all([this.M.load(), yobu(0)]); } finally { clearInterval(okuru); texFast(0); } if (yame()) return; if (!this.sora) this.sora = new Sora(this.R); this.sora.chijou(this.o); this.M.midMat = this.W.mid.mat; this.M.atari(this.W); if (!this.TR) { this.TR = new Tairiku(this.R); this.R.scene.add(this.TR.root); } if (!this.M.root.parent) this.R.scene.add(this.M.root); this.on = 1; this.K ??= new Shikake(this); await this.NN.hairu().catch(e => console.error('野の中身', e.message)); if (yame()) return; for (const u of this.yo) if (!this.c.ctx.uses?.includes(u)) (this.c.ctx.uses ??= []).push(u); this.kakusu(1); this.sora.kae(1, this.M.kage); this.midN = null; })().catch(e => { if (!yame()) this.hp = null; throw e; }); }
   deru() { this.hb = (this.hb ?? 0) + 1; this.hp = null; if (!this.on) { this.nokori(); return; } this.on = 0; this.NN.deru(); this.K?.katazuke(); this.K = null; this.M.root.visible = false; this.TR?.miseru(0); this.sora?.kae(0); this.kakusu(0); this.W.mid.x = 1e9; this.W.mid.phase = -1; this.W.mid.cam.top = this.W.mid.cam.bottom = 0; this.nokori(); }
   nokori(ms = 1500) { clearTimeout(this.st9); this.st9 = setTimeout(() => this.hanatsu(), ms); }
