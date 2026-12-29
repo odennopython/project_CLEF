@@ -7,7 +7,7 @@ export const HYOU = [
   ['cloth', 1, .9, 0, [.55, .07, .05], .5, 'cloth'], ['tk_hon', 2.2, 1, 1, [1, .95, .9], 1, 'wood'], ['tk_ishi', 9, .04, 0, [.02, .06, .07], .1, 'ice'], ['turf', 2, .9, 0, [1.12, 1.02, .42], .8, 'turf'], ['tk_tsumi', 4, 1, 0, [.52, .45, .36], 1, 'masonry'],
   ['tk_ishi', 2.5, .6, 0, [.62, .34, .29], .7, 'stone'], ['tk_yuka2', 3, 1, 1, [.62, .54, .43], 1.2, 'masonry'], ['mud', 2.5, .95, 0, [1, .9, .8], 1, 'mud'], ['tk_kawara', 2, .9, 0, [.20, .36, .42], 1, 'slate'], ['stone', 1, 1, 0, [1, .6, .25], 0, 'stone'], ['rock', 8, .9, 0, [1.0, .93, .84], 1.2, 'rock'], ['tk_kin', 3, 1.3, 2, [.62, .50, .38], .8, 'iron'], ['tk_garasu', 1.5, 1, 0, [1, 1, 1], .3, 'ice'], ['tk_ishi', 4, .5, 0, [.8, .85, .9], .2, 'ice'], ['turf', 2.4, .95, 0, [.62, .68, .33], 1, 'turf'], ['turf', 1.4, .9, 0, [1.55, 1.30, .52], .3, 'turf']];
 export const SOU = [...new Set(HYOU.map(h => h[0]))];
-const DAME = new Set(); export const yobu = pri => Promise.all(SOU.map(k => layerNeed(k, pri).catch(e => { DAME.add(k); console.warn('都の質感', k, e.message); })));
+const DAME = new Set(); export const yobu = pri => Promise.all(SOU.map(k => layerNeed(k, pri).then(() => { DAME.delete(k); }).catch(e => { DAME.add(k); console.warn('都の質感', k, e.message); })));
 const N = HYOU.length, T0 = { value: HYOU.map(h => new THREE.Vector4(0, 1 / h[1], h[2], h[3])) }, T1 = { value: HYOU.map(h => new THREE.Vector4(...h[4], h[5])) };
 /** 毎コマ：質感の入った層の番号を写す */
 export const awase = () => { HYOU.forEach((h, i) => { T0.value[i].x = layerOf(DAME.has(h[0]) ? h[6] : h[0]).value; }); };
