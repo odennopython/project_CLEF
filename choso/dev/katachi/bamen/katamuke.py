@@ -13,7 +13,7 @@ I=o[:,0].astype(int); k=d[I,0].astype(int); nm=K[k]; Y=o[:,2:10].astype(float); 
 org=moto[I]; tide=np.where(org>=0,(R[org,9]>>8)&12,0)
 Hh=np.array([A[q]['H'] for q in nm])*M[:,15]
 m1=lambda rx: np.array([bool(re.match(rx,q)) for q in K])[k]
-SKIP=m1(r'(jetty|bridge|boardwalk|stairs|ledge|lily|wall|citywall|v_|mura_|house|sus_|gake_|iwa_|ki_|kr_|fu_|kane_|cityhouse|butt_tower|foundry|ship_broken|shrine|bell_rope|gate|pier)')|(org<0)
+SKIP=m1(r'(jetty|bridge|boardwalk|stairs|ledge|lily|wall|citywall|v_|mura_|house|sus_|gake_|iwa_|ki_|kr_|fu_|kane_|cityhouse|butt_tower|foundry|ship_broken|shrine|bell_rope|gate|pier_)')|(org<0)
 WA=m1(r'(rope_line|chain_line|weed_line|salt_line)'); NERU=WA|m1(r'(log_|branch_|stick_|column_fallen|mast_fallen|ladder_fallen|plank_|coffin|boat|reed_boat|sledge|pew|bones|bone_beast|cart|cloth_|shovel|jar_broken|bed_straw|crate|oke|slab_|kai|caravan|hay|sari|stone_row|rubble_wall|hull_|bench|basket)')
 IWA=m1(r'(boulder|greyrock|mossrock|shorerock|slag|coral|roots|stump|crucible|cairn)'); OO=m1(r'(cliff|basalt|face_|stack|ice_|salt_pillar|root_arch|tree|pine|mangrove|willow|whale_rib)')
 kaku=np.where(WA,65,np.where(NERU,32,np.where(IWA,34,np.where(OO,0,np.where(m1(r'(barricade|net_rack|stakes|lantern_string|clothes_line|monohoshi|chain_post|fence|tent|grave)'),9,3))))); sage=np.where(WA,.05,np.where(NERU,np.maximum(.16,.60*Hh),np.where(IWA,.60*Hh,np.where(OO,np.minimum(.72*Hh,6.),np.minimum(.32*Hh,1.3)))))
