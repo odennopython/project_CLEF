@@ -34,7 +34,7 @@ y9('tk_shoku_y', 'tk_y_shoku', '日喰みの黒衣', [.040, .026, .034], [{ k: '
 y9('tk_mai_y', 'tk_y_mai', '扇頭の舞装束', [.115, .022, .020], [{ k: 'def', v: .27 }, { k: 'rollcost', v: -.30 }, { k: 'lasthit', v: .20 }], '被ダメージ|-27%\n回避の消費スタミナ|-30%\n連撃最後の攻撃力|+20%', '奉納の舞の装束。扇は十一枚で、六枚目だけ継いである。');
 y9('tk_kara_y', 'tk_y_kara', '割れた神の殻', [.30, .285, .25], [{ k: 'def', v: .34 }, { k: 'drinkheal', v: .30 }, { k: 'stamregen', v: .20 }], '被ダメージ|-34%\n回復薬の回復量|+30%\nスタミナ回復速度|+20%', '崩れた殻を、左の半身にだけ着る。内側は、人の背丈に合わせて磨いてある。');
 /** 武器と盾の一覧。値は、同じ種の今ある物と比べて決めた（docs/77 §5 の表） */
-const PU = { bow: [.05, .19, .87, 4.4], greatbow: [.40, .88, 4.3, 35], crossbow: [.12, .30, 1.2, 7], harpoon: [.28, .47, 1.6, 13], greatspear: [1.0, 1.8, 6.2, 34], halberd: [.41, .93, 2.7, 17.8], spear: [.30, .55, 2.4, 8.7], scythe: [-.60, -1.0, -1.8, 13.1], greatsword: [.64, 1.48, 3.2, 24], sword: [.34, .87, 2.1, 11.3], colossal: [1.1, 2.2, 4.9, 36], curved: [.17, .47, 1.5, 6.3], hammer: [.30, .60, 1.6, 28.3], greathammer: [.52, 1.54, 4.3, 43.9], shield: [.82, 1.24, 3.3, 26.2], whip: [.20, .45, 1.3, 9], twinblade: [.26, .60, 1.7, 10] };
+const PU = { bow: [.05, .19, .87, 4.4], greatbow: [.40, .88, 4.3, 35], crossbow: [.12, .30, 1.2, 7], harpoon: [.28, .47, 1.6, 13], greatspear: [1.0, 1.8, 6.2, 34], halberd: [.41, .93, 2.7, 17.8], spear: [.30, .55, 2.4, 8.7], scythe: [-.60, -1.0, -1.8, 13.1], greatsword: [.64, 1.48, 3.2, 24], sword: [.34, .87, 2.1, 11.3], colossal: [1.1, 2.2, 4.9, 36], curved: [.17, .47, 1.5, 6.3], hammer: [.30, .60, 1.6, 28.3], greathammer: [.52, 1.54, 4.3, 43.9], shield: [.82, 1.24, 3.3, 26.2], whip: [.20, .45, 1.3, 9], oar: [1.05, 2.48, 5.7, 20.9] };
 export const BUKI9 = {}; const w9 = (id, name, cls, dmg, stam, poise, k, v, text, kiku, skill, yurai, h) => { const p = PU[cls]; BUKI9[id] = { id, name, class: cls, tier: 5, dmg, stam, poise, trait: { k, v }, push: { light: p[0], finish: p[1], charge: p[2], hold: p[3] }, answers: [{ by: '癖', k, text }], skill, region: 'tenkuu', m: M9[id], kiku, at: KA + 'w/', ...h }; YURAI[id] = yurai; };
 // 遠くへ届く物
 w9('tk_nagayumi', '門楼の長弓', 'bow', 19.5, 15.4, 9.4, 'break', .6, '体勢崩し|+60%', 'hito', 'hitoha', '門楼の射手の弓。立てると、持ち主の胸まである。弓身を支える金の弧は、門の形を写す。');
@@ -60,13 +60,16 @@ w9('tk_tate_wa', '祈りの光背', 'shield', 32.5, 18.2, 37, 'leech', 5, '与�
 w9('tk_tate_shishi', '番獣の面', 'shield', 36, 18.6, 40, 'thorn', .3, '被弾時、敵へダメージ反射|30%', 'kemono', 'fukitobi', '橋の番獣の、割れた片割れの顔。喉の奥は、煤で黒い。');
 // 地上の六つの土地に置く物（docs/77 §4b）。yori：寄り道の品にも出る
 const chi = (id, name, cls, tier, region, ...r) => w9(id, name, cls, ...r, { tier, region, yori: 1 });
-chi('ch_hamami', '浜見の長弓', 'bow', 3, 'shio', 15.5, 15.2, 8.6, 'far', .25, '離れた間合いでの威力|+25%', 'kemono', 'hitoha', '流木に鯨の骨を継いだ弓。上が長いのは、膝を突いて射るため。浜の見張りが使った。');
-chi('ch_souzao', '渡しの双刃竿', 'twinblade', 3, 'ashi', 23, 15.4, 11, 'wet', .35, '水中での威力|+35%', 'ki', 'kagura', '渡し舟の棹の両端に、葦刈りの刃を縛った。片方の刃だけ、よく減っている。');
+chi('ch_hamami', '浜見の長弓', 'bow', 1, 'shio', 15, 15.2, 8.6, 'far', .25, '離れた間合いでの威力|+25%', 'kemono', 'hitoha', '流木に鯨の骨を継いだ弓。上が長いのは、膝を突いて射るため。浜の見張りが使った。');
+chi('ch_souzao', '渡しの双刃竿', 'oar', 2, 'ashi', 27, 20.4, 36, 'wet', .35, '水中での威力|+35%', 'ki', 'kagura', '渡し舟の棹の両端に、葦刈りの刃を縛った。片方の刃だけ、よく減っている。');
 chi('ch_rendo', '三つ穴の連弩', 'crossbow', 3, 'oto', 18, 14.8, 6.6, 'multi', 3, '矢を三本同時に発射', 'hito', 'mitsuba', '箱に矢を溜める弩。一度に三本出る。狙うのをやめた者が作った。');
-chi('ch_kusari', '炉番の鎖分銅', 'whip', 3, 'kuro', 23, 15.6, 13, 'break', .5, '体勢崩し|+50%', 'tetsu', 'kasanegane', '炉の蓋を離れて引くための鎖。分銅は、割れた金床の角。');
-chi('ch_toami', '投網の銛', 'harpoon', 4, 'sake', 34, 17.6, 16.5, 'root', .8, '連撃の最後に敵を拘束', 'kara', 'kujirabone', '裂け目の底の魚を獲る銛。柄の網は、投げずに巻いたまま使う。');
+chi('ch_kusari', '炉番の鎖分銅', 'whip', 2, 'kuro', 22, 15.6, 13, 'break', .5, '体勢崩し|+50%', 'tetsu', 'kasanegane', '炉の蓋を離れて引くための鎖。分銅は、割れた金床の角。');
+chi('ch_toami', '投網の銛', 'harpoon', 3, 'sake', 32.5, 17.6, 16.5, 'root', .8, '連撃の最後に敵を拘束', 'kara', 'kujirabone', '裂け目の底の魚を獲る銛。柄の網は、投げずに巻いたまま使う。');
 chi('ch_nagagama', '雪掘りの長鎌', 'scythe', 4, 'shimo', 41, 24.8, 19, 'spinx', 1, '連撃の最後に回転斬り', 'kemono', 'suzunagi', '雪の下の草を刈る鎌。柄が長いのは、雪が深い年の物。');
+chi('ch_monohoshi', '物干しの長竿', 'spear', 1, 'shio', 24.5, 17.4, 11.5, 'follow', 1, '踏み込み距離|+35%', 'hito', 'suzunagi', '物干し竿の先に、包丁を縛った。干したままの布が一枚、外されずに残る。');
+chi('ch_entotsu', '煙突掃除の長柄', 'halberd', 3, 'kuro', 41, 25.2, 29, 'ember', 12, '攻撃で炎上の蓄積', 'doro', 'uzushio', '高炉の煙道を掃く針金の箒。芯に、掃き残した火の粉が居る。');
+chi('ch_tsurara', '氷柱の投げ槍', 'harpoon', 4, 'shimo', 33, 17.8, 15.5, 'frost', 12, '凍結の蓄積', 'hai', 'hoshiyomi', '軒の氷柱を折り、持つ所だけ藁で巻いた。溶ける前に投げる物が、ここでは溶けない。');
 /** 武器の一覧へ足す（arms.js の loadData が呼ぶ）。弩は、種そのものを足す */
-export function kamiW(D) { for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; D.class.twinblade ??= { ...D.class.curved, id: 'twinblade', name: '双刃', rule: '両端の刃で連続攻撃', sound: { set: 'curved', pitch: .9 } }; }
+export function kamiW(D) { for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; }
 /** 装備の画面の絵の道 */
 export const e9 = (t, id) => t === 'w' ? (BUKI9[id] ? KA + 'i/' : 'assets/arsenal/i/') + id + '.webp' : (id.startsWith('tk_') ? KA + 'i/' : 'assets/yoroi/i/') + id + '.webp';

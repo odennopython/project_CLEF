@@ -25,11 +25,11 @@ def koshi_tsumu(m):  # 溜めておいた物を、内から順に積む（kaku �
             return r
         def P(a, y, of=0., e=e): R = HB(a) + e(a, y, of) * (.40 + .60 * _ss((1.0 - y) / .09)); return np.stack([sin(a) * R, y, cos(a) * R - .012], -1)
         fn(P); mae.append((lambda a, y, e=e, ato=ato: e(a, y) + ato, y0 - l))
-def koromo(m, n=9, l=.74, mat=4, y=1.0, flare=.10, trim=None, off=.030):  # 裾の長い衣。切れ目の無い一枚。襞が下ほど深い
+def koromo(m, n=9, l=.74, mat=4, y=1.0, flare=.10, trim=None, off=.030, hiroi=1):  # 裾の長い衣。切れ目の無い一枚。襞が下ほど深い
     def fn(P):
         k = max(6, int(l / .055)); A, V = np.meshgrid(np.arange(72) / 72 * 2 * PI, np.linspace(0, 1, k)); hd = .5 + .5 * sin(A * n + 1.1 * sin(A * 2)); Q = P(A, y - l * V, (.004 + .016 * V) * hd * min(1, l / .5)); U = np.stack([A * .20, V * .96 + .02], -1); W = suso(1.0, .94, .17); m.grid(Q, U, np.stack([0 * V + mat, 60 + 90 * V ** 3, 0 * V + 120, 0 * V], -1).reshape(-1, 4), W, .60 + .40 * hd, wrap=True); c = np.array([0, 0, -.012]); m.grid((Q - c) * [.975, 1, .975] + c, U, [mat, 20, 0, 0], W, .30, wrap=True, flip=True)
         if trim is not None: m.tube(Q[-1], .0065, trim, W, k=6, closed=True)
-    _sou(m, off, l, max(flare, .11 * l / .6), y, fn, .020 * min(1, l / .5))
+    _sou(m, off, l, max(flare, .11 * l / .6 * hiroi), y, fn, .020 * min(1, l / .5))
 def kusazuri(m, plates=7, mat=0, rows=4, l=.27, y=.985, flare=.055, off=.030, trim=2, gapf=.10, cols=5, skip=(), step=.006):
     def fn(P):
         for i in range(plates):
@@ -50,6 +50,7 @@ def suneate(m, side, mat=1, rows=1, off=.012, half=0, trim=2, knee=1):  # 脛を
         n_ = U * 2 * PI; mae = np.clip(cos(n_), 0, 1) ** 2; t = -.02 + .90 * V - .10 * mae * (1 - V) ** 2 * knee; u = np.clip(t / .92, 0, 1) * 11; i = np.minimum(u.astype(int), 10); f = u - i; q = (U * 24) % 24; j = np.floor(q).astype(int); g = q - j; r = (R[i, j % 24] * (1 - g) + R[i, (j + 1) % 24] * g) * (1 - f) + (R[i + 1, j % 24] * (1 - g) + R[i + 1, (j + 1) % 24] * g) * f; r = r + .012 * mae * np.clip(-t / .1, 0, 1) + .003 * (np.abs(((n_ + PI) % (2 * PI)) - PI) < .12); return A + ax * (t * L)[..., None] + (fr * cos(n_)[..., None] + sd * sin(n_)[..., None]) * (r + of)[..., None]
     W = lambda P: (lambda k: bone(**{'shin' + side: 1}) * (1 - k) + bone(**{'shin' + side: .55, 'thigh' + side: .45}) * k)(np.clip((P[:, 1:2] - A[1] + .01) / .06, 0, 1)); ita(m, pos, rows, 24, mat, W, step=.004, trim=None, wrap=True, per=max(2, 8 // rows)); u = np.arange(24)[None] / 24
     if trim is not None: [m.tube(pos(u, 0 * u + v, .003)[0], .0045, trim, W, k=5, closed=True) for v in (.004, .996)]
+    E0 = pos(u, 0 * u + .01, 0.)[0]; m.grid(np.stack([E0, E0 * .55 + E0.mean(0) * .45 + [0, .012, 0], E0 * .02 + E0.mean(0) * .98 + [0, .016, 0]]), np.zeros((3, 24, 2)) + .3, [mat, 60, 60, 0], W, .55, wrap=True, flip=True); m.grid(np.stack([E0, E0 * .55 + E0.mean(0) * .45 + [0, .012, 0], E0 * .02 + E0.mean(0) * .98 + [0, .016, 0]]), np.zeros((3, 24, 2)) + .3, [mat, 60, 60, 0], W, .55, wrap=True)  # 膝の上の口をふさぐ
 def soso(y, k0=.94): return suso(y, k0)
 def eri(m, prof, mat=KIN, n=34, W=None): suri(m, prof, mat, W if W is not None else bone(chest=.8, neck=.2), n=n, c=(0, -.012))
 def kata9(m, s, f, lo, hi, h=.012, mat=SHI, cap9=2600, **k):  # 肩の塊。左を作り、右は鏡
@@ -61,7 +62,7 @@ def tama_kabuto(p, r=(.128, .165, .150), c=(0, 1.725, .018), saki=.030):
 
 def monban(m):  # 大きな門番：白い石の板。頭の後ろに、門の形の後立
     dou(m, mat=SHI, rows=2, off=.030, step=.012, trim=KIN, bulge=.02); obi(m, 1.0, .017, mat=KIN); obi(m, .968, .012, mat=4)
-    koromo(m, 8, l=.62, flare=.07); kusazuri(m, 7, mat=SHI, rows=2, l=.34, step=.012, trim=KIN, flare=.075, off=.044, skip=())
+    koromo(m, 8, l=.50, flare=.04, hiroi=0); kusazuri(m, 7, mat=SHI, rows=2, l=.34, step=.012, trim=KIN, flare=.050, off=.044, skip=())
     k_(m, mat=SHI, off=.018, trim=KIN, half=2.5); s_(m, mat=SHI, off=.018, trim=KIN)
     for s in 'LR':  # 丸屋根の肩：縦の溝
         def f(p):

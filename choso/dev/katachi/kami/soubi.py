@@ -181,5 +181,32 @@ def ch_souzao():  # 渡しの双刃竿：棹の両端に、向きの違う葦刈
         d = 9.
         for s in (1, -1): d = mn(d, curve(p, [(0, s * .60, .016), (-s * .040, s * .52, .034), (-s * .052, s * .41, .026)], [.011, .012, .003]))
         return d
-    return ([[-.16, -1.08, -.05], [.16, 1.08, .06]], .0070, [(e, 3), (lambda p: mn(ha9(p, 1), ha9(p, -1)), 49), (tetsu, 1), (nuno9, 11), (lambda p: maki(p, -.17, .17, .0178, .0045, 24), 5)], 4800)
-SOUBI = {k: globals()[k] for k in 'tk_nagayumi tk_ooyumi tk_ishiyumi tk_nageyari tk_haneyari tk_kagihoko tk_nagazao tk_mikaduki tk_misute tk_nanashi tk_kannuki tk_rinto tk_syoku tk_kobushi tk_tate_mon tk_tate_hi tk_tate_wa tk_tate_shishi ch_hamami ch_rendo ch_toami ch_kusari ch_nagagama ch_souzao'.split()}
+    D9 = .30; z = lambda g: (lambda p: g([p[0], p[1] - D9, p[2]]))   # 持つ所は下寄り。上の刃が遠くへ届く
+    return ([[-.16, -.80, -.05], [.16, 1.40, .06]], .0070, [(z(e), 3), (z(lambda p: mn(ha9(p, 1), ha9(p, -1))), 49), (z(tetsu), 1), (z(nuno9), 11), (lambda p: maki(p, -.20, .22, .0178, .0045, 30), 5)], 4800)
+def ch_monohoshi():  # 物干しの長竿：竹の先の二股に、包丁を縛った
+    def e(p): f = ab(((p[1] + .05) / .27) % 1 - .5); return cap(p, (0, -.92, 0), (0, 1.98, 0), .0185, .0135) - .0028 * clip((f - .455) / .03, 0, 1) + .0006 * sin(p[1] * 60 + p[0] * 90)
+    def mata(p): return mn(curve(p, [(0, 1.94, 0), (.030, 2.02, 0), (.072, 2.09, 0)], [.0135, .0110, .0075]), curve(p, [(0, 1.94, 0), (-.022, 2.02, 0), (-.050, 2.075, 0)], [.0135, .0105, .0070]))
+    def ha(p): x, y, z = p; k = clip((y - 1.93) / .42, 0, 1); w = .030 * (1 - k ** 3.2) + .0006; v_ = x - .004 - .012 * k ** 2; return mx(mx(mx(-.016 - v_, v_ - w * 1.15), ab(z - .017) - .0007 - .0065 * clip((w * 1.15 - v_) / .046, 0, 1)), ab(y - 2.14) - .21) * .7
+    def nawa(p): return mn(maki([p[0], p[1], p[2] - .006], 1.90, 2.00, .0185, .0058, 8), maki(p, -.22, .26, .0170, .0042, 30))
+    def nuno9(p): t = clip((1.72 - p[1]) / .30, 0, 1); return mx(mx(ab(p[2] + .016 + .020 * sin(t * 6)) - .0045, ab(p[0] + .012 * sin(t * 8)) - .030 * (1 - .35 * t)), ab(p[1] - 1.57) - .15 + .02 * ab(sin(p[0] * 150))) * .6
+    return ([[-.075, -.96, -.06], [.10, 2.38, .05]], .0070, [(e, 3), (mata, 3), (ha, 49), (nawa, 5), (nuno9, 11)], 5600)
+def ch_entotsu():  # 煙突掃除の長柄：針金の丸い箒。芯に火の粉が残る
+    C = 1.50
+    def e(p): return mn(cap(p, (0, -.78, 0), (0, .62, 0), .0195, .0185), cap(p, (0, .60, 0), (0, 1.44, 0), .0135))
+    def hari(p):
+        q = [p[0], p[1] - C, p[2]]; r = L3(q); a = np.arctan2(q[0], q[2]); el = np.arcsin(clip(q[1] / mx(r, 1e-6), -1, 1)); i = np.round((el + pi / 2) / (pi / 9)); e0 = i * pi / 9 - pi / 2; n = np.maximum(1, np.round(18 * cos(e0))); s = 2 * pi / n; b = (a + (i % 2) * s / 2 + s / 2) % s - s / 2; dd = r * np.sqrt((b * cos(e0)) ** 2 + (el - e0) ** 2); return mx(dd - .0105 * clip((.200 - r) / .15, .25, 1), r - .185 - .012 * sin(a * 5 + el * 7)) * .8
+    def tetsu(p): return mn(mn(L3(p, (0, C, 0)) - .052, cap(p, (0, C, 0), (0, 1.86, 0), .0150, .0015)), mn(mn(cyl(p, (0, .61, 0), .0255, .040), cyl(p, (0, 1.30, 0), .022, .022)), curve(p, [(0, 1.24, 0), (.070, 1.21, 0), (.098, 1.14, 0), (.085, 1.08, 0)], [.0125, .0115, .0095, .002])))
+    def hi(p): q = [p[0], p[1] - C, p[2]]; a = np.arctan2(q[0], q[2]); return L3(q) - .078 - .014 * sin(a * 3 + q[1] * 40) * cos(q[1] * 55 + 1)
+    return ([[-.22, -.83, -.22], [.22, 1.90, .22]], .0088, [(e, 3), (hari, 1), (tetsu, 1), (hi, 15), (lambda p: maki(p, -.28, .22, .0190, .0050, 27), 4)], 8000)
+def ch_tsurara():  # 氷柱の投げ槍：軒から折った一本を、藁で巻く
+    ax = lambda y: (.010 * sin(y * 4.1 + .4), .008 * sin(y * 5.3 + 2.))
+    def kori(p): x, y, z = p; cx, cz = ax(y); k = clip((y + .50) / 1.86, 0, 1); r = hyp(x - cx, z - cz); a = np.arctan2(z - cz, x - cx); R = (.046 * (1 - k) ** .78 + .0012) * (1 + .13 * sin(y * 31) * (1 - k) + .08 * sin(a * 3 + y * 7)); return mx(r - R, -.50 - y) * .75
+    def eda(p):
+        d = 9.
+        for y0, a, l in ((-.42, .6, .15), (-.38, 2.5, .11), (-.45, 4.4, .13)): d = mn(d, cap(p, (.018 * cos(a), y0, .018 * sin(a)), (.062 * cos(a), y0 - l * .35 + l, .062 * sin(a)), .017, .0015))
+        return d
+    def wara(p):
+        a = np.arctan2(p[2], p[0]); r = hyp(p[0], p[2]); y = p[1]; k = clip((ab(y) - .11) / .07, 0, 1); return mx(ab(r - .047 - .020 * k - .003 * sin(a * 22 + y * 30)) - .009, ab(y) - .165 - .014 * sin(a * 9)) * .6
+    nawa = lambda p: mn(maki(p, -.105, -.055, .056, .0055, 4), maki(p, .055, .105, .056, .0055, 4))
+    return ([[-.09, -.56, -.09], [.09, 1.38, .09]], .0072, [(kori, 9), (eda, 9), (wara, 5), (nawa, 5)], 5200)
+SOUBI = {k: globals()[k] for k in 'tk_nagayumi tk_ooyumi tk_ishiyumi tk_nageyari tk_haneyari tk_kagihoko tk_nagazao tk_mikaduki tk_misute tk_nanashi tk_kannuki tk_rinto tk_syoku tk_kobushi tk_tate_mon tk_tate_hi tk_tate_wa tk_tate_shishi ch_hamami ch_rendo ch_toami ch_kusari ch_nagagama ch_souzao ch_monohoshi ch_entotsu ch_tsurara'.split()}
