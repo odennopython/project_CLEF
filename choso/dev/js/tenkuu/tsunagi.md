@@ -14,3 +14,18 @@
 - 世界の受け口（`W.raw`・`ground`・`move`・`region`・`update`・`ready`・`R.view` ほか）は、`tenkuu.js` が外から包む。`world.js` は変えない。z が -2590 より北の時だけ都の物が動く。
 - `js/tenkuu/oki.js` は自動で書かれる（鐘と主の間）。手で直さない。
 - 資産：`shisan/assets/tenkuu/`（machi.json・machi.bin・kage.bin）。都へ行く時だけ読む。
+
+## 大陸の版で足す当て布（katachi/tenkuu/ateru.py。前の分は本体に入っている）
+- engine.js：都の霞の高さ `uTk.w+34.` → `+300.`（2か所）、日陰の返りの光を強く。
+- game.js：Tenkuu へ渡す口に `tojiru`（帆を閉じる）。無いと、落ちた後の帆が開いたまま残り、`tojiru` を呼ぶ所で止まる。
+- seki.js：都で y を持つ敵の屋根の判定を、その高さで行う。
+- map.js：上の端を -5260、高さを 7820 に。
+- 口：`W.tk.hinata(x,y,z)` → 0〜1（1＝日なた。世界の座標。建物の焼いた影だけを見る。図の外の野は 1）。
+- 新しいファイル：`js/tenkuu/tairiku.js`（資産なし）。
+- kagaku.js：風の式に `globalThis.TK?.kaze9(p)` を並べる（W.updraft は包まなくなった）。
+- 新しいファイル：`js/tenkuu/riku.js`（大陸の式と置き場）。`machi.bin/json` は焼き直し。
+- r65 の後：`ateru.py` は空（足す当て布なし）。`kazu.js` の FS は 128（`machi.bin` と組で替える事）。
+- 新しい当て布：map.js 二か所（土地の名の置き方。ateru.py）。
+- 影の庭の口（世界の座標）：`W.tk.niwaKage(x,z)` → 0〜1（1＝影の中）。`W.tk.niwa`（都の外では null）＝ `{x,y,z,r, hashira:[{x,z,r,h,on}], th, kage(x,z), oru(番号 か [x,z])}`。`oru` は折れたら 1、二本折れた後は 0。
+- 主の置き方：`teki.js` の NUSHI へ `['boss_tk_no', 名, 900, -1320, 146.2, 45, [0,-14,0]]` を足す（体が入るまでは入れていない）。
+- 上の都：engine.js の影の図の広さ `vec2(1536.,1280.)` → `vec2(1536.,2176.)`（ateru.py）。`machi.bin・machi.json・kage.bin・kazu.js・machi.js・riku.js・sora.js` は一組で替える。

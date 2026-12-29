@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""本体への当て布（tsunagi.md と同じ中身）。ateru.py <js の置き場>　決まった文字列が一つだけ見つからなければ止まる"""
+"""本体への当て布の残り。ateru.py <js の置き場>　ほかは本体に入ったので、足りない物だけ。もう入っていれば飛ばし、決まった文字列が一つに決まらなければ何も書かずに止まる"""
 import sys, pathlib
-D = pathlib.Path(sys.argv[1]); KAE = [
- ('game.js', "import { tame } from './tame.js';", "import { tame } from './tame.js'; import { eiga } from './movie/movie.js';"),
- ('game.js', "let KT = null; /* 強敵 */", "let EG = null; /* ムービー */ let KT = null; /* 強敵 */"),
- ('game.js', "AT = new ATO.Ato({", "EG = eiga({ get P() { return P; }, get W() { return W; }, get R() { return R; }, get T() { return T; }, get foes() { return foes; }, A, S, cam, ctx, save, setMode: v => mode = v, oriru: () => mount?.riding && mount.toggle(), nuku: () => IN.drop(), oshieru: (s, d) => tip(s, d) }); AT = new ATO.Ato({"),
- ('game.js', "() => AR?.teki(f) ? kawari(f, d8)", "() => EG?.kakaru(f) ? 0 : AR?.teki(f) ? kawari(f, d8)"),
- ('game.js', "  FX.on ||= mode === 'play';", "  if (mode === 'eiga') EG.step(rd); FX.on ||= mode === 'play';"),
- ('game.js', "camera(Math.max(d9, .004)); W.update(", "camera(Math.max(d9, .004)); EG?.ato(d9); W.update("),
- ('game.js', "R.aim = lock && !lock.dead ? lock.body?.root : null;", "R.aim = lock && !lock.dead ? lock.body?.root : EG?.aim ?? null;"),
- ('game.js', "shoreStart(); P.play('wake'); P.c = M.wake; P.kiri = 1; evalClip(M.wake, 0, M.wake.ks[0].p, P.buf); P.from.set(P.buf); cam.pitch = .34; cam.intro = 6.2; jobun(); IN.hint = T; KO.t0 = T; KO.n = 0;",
-  "shoreStart(); const okiru = nuke => { P.play('wake'); P.c = M.wake; P.kiri = 1; evalClip(M.wake, 0, M.wake.ks[0].p, P.buf); P.from.set(P.buf); cam.pitch = .34; cam.intro = 6.2; if (nuke) jobun(); IN.hint = T; KO.t0 = T; KO.n = 0; }; if (!EG?.hajime(okiru)) okiru(1);"),
- ('game.js', "yomu9: K =>", "get EG() { return EG; }, yomu9: K =>"),
+# python3 ateru.py --md > ../../js/movie/tsunagi.md で、統合の係へ渡す文書を書き出す
+KAE = [
+ ('game.js', "mamo('飛び道具', () => EXT.update?.(dt, ctx)); } FX.on ||= mode === 'play';", "mamo('飛び道具', () => EXT.update?.(dt, ctx)); } else if (mode === 'play') mamo('ムービー', () => EG?.mi?.()); FX.on ||= mode === 'play';"),
 ]
+NAN = ['遊びの間、都へ渡る場面の番を見る（道が降りる・都に初めて着く）']
+if len(sys.argv) < 2: sys.exit(__doc__)
+if sys.argv[1] == '--md':
+    print('# ムービーのつなぎ（統合の係へ）\n\nほかはすべて本体に入った。残りは game.js の次の %d か所。`python3 choso/dev/katachi/movie/ateru.py choso/dev/js` で当たる（二度当てても重ならない）。都の主3体の登場は、これが無くても出る。この文書は `ateru.py --md` の書き出し。\n' % len(KAE))
+    for (f, a, b), w in zip(KAE, NAN): print(f'## {w}（{f}）\n\n```js\n// 前\n{a.strip()}\n// 後\n{b.strip()}\n```\n')
+    sys.exit()
+D = pathlib.Path(sys.argv[1]); yaru = []
 for f, a, b in KAE:
-    p = D / f; s = p.read_text(); n = s.count(a)
-    if n != 1: sys.exit(f'当てる所が {n} 個：{f} … {a[:60]}')
-    p.write_text(s.replace(a, b))
-print('当てた', len(KAE), '所')
+    s = (D / f).read_text()
+    if b in s: continue
+    if s.count(a) != 1: sys.exit(f'当てる所が {s.count(a)} 個：{f} … {a[:60]}')
+    yaru.append((f, a, b))
+for f, a, b in yaru:
+    p = D / f; p.write_text(p.read_text().replace(a, b))
+print('当てた', len(yaru), '所。もう入っていた', len(KAE) - len(yaru), '所')

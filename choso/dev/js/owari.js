@@ -1,6 +1,6 @@
 // 終わりの骨組み（docs/27 §5、docs/28 §2）。六つの主を葬ると、最後の鐘が打てる → 潮が全部引く → 始まりの船へ帰れる
 //  S.owari：無し → 1 最後の鐘が待っている → 2 打った。海が引いて戻らない → 3 船に乗った（題へ戻り、世界はそのまま続く）
-//  最後の鐘は、大聖堂の台地の鐘（shima_1）。高い所なので、引いていく海と、葬ってきた所の緑が、そこから見える。カメラは奪わない
+//  最後の鐘は、大聖堂の台地の鐘（shima_1）。高い所なので、引いていく海と、葬ってきた所の緑が、そこから見える。画は movie/hon_owari.js の表（ow_kane・ow_fune）。流せない時は、ここの暗転と三行の文だけで終わる
 //  船の浜には、葬られずに残した者が全員で立つ（27 §5）。襲っては来ないが、斬れば襲ってくる
 import { THREE } from './engine.js';
 import { GOALS } from './guide.js';
@@ -33,7 +33,7 @@ export class Owari {
     if (W.tideTo !== HIKU) { W.tideTo = HIKU; if (!this.now) W.tide = HIKU; } this.use(this.u2 ??= { x: FUNE[0], z: FUNE[1], r: 7, s: '船に乗る', ok: () => this.stage === 2, f: () => this.end() }); this.beach();
   }
   // 三つ打つ。一つ目で海が動き出し、45秒ほどで見えなくなるまで引く
-  ring(b) { const { S, x } = this, { W, P } = x; if (this.now) return; this.now = 1; P.face = Math.atan2(b.x - P.pos.x, b.z - P.pos.z); for (let i = 0; i < 3; i++) x.after(.2 + i * 3.4, () => { b.sw = .5 + i * .2; x.A.bell?.(1); x.vib(40); x.ctx.ring(new V3(b.x, P.pos.y + .2, b.z), 4 + i * 2, 30, 0); x.ctx.shake(.2 + .1 * i); if (!i) { S.owari = 2; S.tide = 0; W.tideTo = HIKU; x.A.play?.('amb/tide_fall', { p: P.pos.clone(), dB: 4, max: 400 }); x.save(); } }); }
+  ring(b) { const { S, x } = this, { W, P } = x; if (this.now) return; this.now = 1; P.face = Math.atan2(b.x - P.pos.x, b.z - P.pos.z); for (let i = 0; i < 3; i++) x.after(.2 + i * 3.4, () => { b.sw = .5 + i * .2; x.A.bell?.(1); x.vib(40); x.ctx.ring(new V3(b.x, P.pos.y + .2, b.z), 4 + i * 2, 30, 0); x.ctx.shake(.2 + .1 * i); if (!i) { S.owari = 2; S.tide = 0; W.tideTo = HIKU; x.A.play?.('amb/tide_fall', { p: P.pos.clone(), dB: 4, max: 400 }); x.save(); } }); x.eiga?.('ow_kane'); }
   // 船への道の両側に、残した者が向かい合って立つ
   beach() {
     const { x } = this, { W, P, ctx } = x, d = Math.hypot(P.pos.x - FUNE[0], P.pos.z - FUNE[1]), R = x.FOES?.resident; if (d > 200) { if (this.men.length) this.clear(); return; } if (d > 160 || this.men.length || !R) return; if (!R.ready()) { R.load?.(); return; }
@@ -43,7 +43,7 @@ export class Owari {
   }
   clear() { const F = this.x.ctx.foes; for (const f of this.men) { const i = F.indexOf(f); if (i >= 0) F.splice(i, 1); f.body.dispose(); f.dispose?.(); } this.men = []; }
   end() {
-    const { S, x } = this; if (this.done) return; this.done = 1; const L = this.left().length, n = this.who().length, T = BUN(L, n), e = document.createElement('div'); e.id = 'owari'; e.style.cssText = 'position:fixed;inset:0;z-index:90;background:#000;opacity:0;transition:opacity 4s;display:flex;align-items:center;justify-content:center;color:#d8d2c4;font:500 clamp(15px,2.6vw,24px)/2.2 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.24em;text-align:center'; const p = document.createElement('p'); p.style.cssText = 'opacity:0;transition:opacity 1.6s;margin:0;padding:0 8vw'; e.append(p); (document.getElementById('stage') ?? document.body).append(e); x.setMode('wait'); requestAnimationFrame(() => requestAnimationFrame(() => e.style.opacity = 1)); x.A.music?.(false); x.A.bell?.(.5);
-    S.owari = 3; S.end = [L, n, Date.now()]; S.at = null; S.bell = 'shima_0'; S.tide = 0; x.save(); const say = i => { if (i >= T.length) { p.style.opacity = 0; setTimeout(() => { p.innerHTML = '<div class="drv">' + (document.querySelector('#dai')?.innerHTML ?? 'DROVVN').replace(/clip-path="[^"]*"/, '') + '</div>'; p.style.fontSize = '2.2em'; p.style.opacity = 1; setTimeout(() => (this.x.back ?? (() => location.reload()))(), 6000); }, 1900); return; } p.style.opacity = 0; setTimeout(() => { p.textContent = T[i]; p.style.opacity = 1; setTimeout(() => say(i + 1), 4600); }, 1700); }; setTimeout(() => say(0), 4200);
+    const { S, x } = this; if (this.done) return; this.done = 1; S.owari = 3; S.end = [this.left().length, this.who().length, Date.now()]; S.at = null; S.bell = 'shima_0'; S.tide = 0; x.save(); /* 画より先に進める */ const back = () => (this.x.back ?? (() => location.reload()))(); if (x.eiga?.('ow_fune', back, this)) return; const L = this.left().length, n = this.who().length, T = BUN(L, n), e = document.createElement('div'); e.id = 'owari'; e.style.cssText = 'position:fixed;inset:0;z-index:90;background:#000;opacity:0;transition:opacity 4s;display:flex;align-items:center;justify-content:center;color:#d8d2c4;font:500 clamp(15px,2.6vw,24px)/2.2 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.24em;text-align:center'; const p = document.createElement('p'); p.style.cssText = 'opacity:0;transition:opacity 1.6s;margin:0;padding:0 8vw'; e.append(p); (document.getElementById('stage') ?? document.body).append(e); x.setMode('wait'); requestAnimationFrame(() => requestAnimationFrame(() => e.style.opacity = 1)); x.A.music?.(false); x.A.bell?.(.5);
+    const say = i => { if (i >= T.length) { p.style.opacity = 0; setTimeout(() => { p.innerHTML = '<div class="drv">' + (document.querySelector('#dai')?.innerHTML ?? 'DROVVN').replace(/clip-path="[^"]*"/, '') + '</div>'; p.style.fontSize = '2.2em'; p.style.opacity = 1; setTimeout(back, 6000); }, 1900); return; } p.style.opacity = 0; setTimeout(() => { p.textContent = T[i]; p.style.opacity = 1; setTimeout(() => say(i + 1), 4600); }, 1700); }; setTimeout(() => say(0), 4200);
   }
 }
