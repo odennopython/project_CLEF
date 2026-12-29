@@ -108,4 +108,47 @@ def tategami():  # 番獣の鬣：日の輪に並ぶ刃。真ん中が首、前�
         def f(p): a = np.arctan2(p[0], p[1]) + off; s = 2 * pi / n; b = (a + s / 2) % s - s / 2; r = hyp(p[0], p[1]); u, v_ = r * cos(b) - R0, r * sin(b); k = clip(u / L, 0, 1); W = w * (.5 + .5 * sin(clip(k * 1.5, 0, 1) * pi * .5)) * clip((1 - k) / .42, 0, 1) ** .7; return mx(mx(ab(v_) - W, mx(-u, u - L)), ab(p[2] - z0 + .35 * u + .5 * u * u) - .006 - .009 * clip(1 - ab(v_) / (w * .5), 0, 1)) * .7
         return f
     return ([[-.42, -.42, -.24], [.42, .42, .10]], .0088, [(ha9(15, .125, .235, .038, .02, 0.), 7), (ha9(15, .125, .175, .034, .05, .209), 12), (lambda p: tor(p, (0, 0, .045), .128, .017, 2), 12)], 7600)
-BUKI = {'tobira': tobira, 'kagihoko': kagihoko, 'kannuki9': kannuki9, 'rin': rin, 'nagayumi': nagayumi, 'nagaya': nagaya, 'rinto': rinto, 'maisuso': maisuso, 'tsubasa_a': tsubasa_a, 'tsubasa_b': tsubasa_b, 'tenso': tenso, 'oreba': oreba, 'kyochuu': kyochuu, 'tategami': tategami}
+
+def nichirin():  # 聖女の背の日輪：黒い円盤と、金の縁の炎。面は +z
+    def ban(p): return mx(hyp(p[0], p[1]) - .420, ab(p[2]) - .012 - .020 * clip(1 - hyp(p[0], p[1]) / .42, 0, 1) ** .5)
+    def fuchi(p): return tor(p, (0, 0, 0), .425, .016, 2)
+    def honoo(p):
+        a = np.arctan2(p[0], p[1]); n = 24; s = 2 * pi / n; i = np.round(a / s); b = a - i * s; r = hyp(p[0], p[1]); L = np.where(i % 2 == 0, .185, .115); u = (r - .43) / L; w = .030 * clip(1 - u, 0, 1) ** .8; return mx(mx(ab(r * sin(b) - .018 * sin(u * 5) * (i % 2 == 0)) - w, ab(p[2]) - .008), mx(.42 - r, u - 1)) * .7
+    return ([[-.64, -.64, -.05], [.64, .64, .05]], .0088, [(ban, 8), (fuchi, 12), (honoo, 12)], 8000)
+def mikaduki():  # 聖女の得物：三日月の長柄
+    e = lambda p: cap(p, (0, -1.02, 0), (0, 1.26, 0), .0170, .0155)
+    def tsuki(p): x, y, z = p; r = hyp(x - .02, y - 1.52); r2 = hyp(x + .115, y - 1.52); d = mx(r - .300, -(r2 - .275)); return mx(d, ab(z) - .013 * clip(-d / .035, 0, 1) - .0008) * .7
+    def kaz(p): return mn(mn(cap(p, (0, 1.22, 0), (0, 1.34, 0), .027, .020), curve(p, [(0, 1.28, 0), (.08, 1.34, 0), (.16, 1.42, 0), (.235, 1.50, 0)], [.020, .017, .016, .020])), mn(mn(cyl(p, (0, .30, 0), .025, .014), cyl(p, (0, -.40, 0), .025, .014)), mn(tor(p, (0, -1.09, 0), .058, .011, 2), L3(p, (.02, 1.52, 0)) - .026)))
+    return ([[-.32, -1.18, -.05], [.36, 1.86, .05]], .0082, [(e, 7), (tsuki, 48), (kaz, 12), (lambda p: maki(p, -.36, .26, .0185, .005, 34), 4)], 5600)
+def _te(yubi, oya, kou=(.205, .070, .215)):  # 石の手：甲は +y、指は +z、親指は +x。yubi は指ごとの節の曲がり
+    def f(p):
+        d = box(p, (0, 0, -.05), kou, .060); d = sm(d, ell(p, (.09, -.03, -.12), (.12, .075, .15)), .05); d = sm(d, cap(p, (0, .01, -.24), (0, .02, -.36), .135, .120), .06)
+        for i, q in enumerate(yubi):
+            x = .150 - .100 * i; L = (.175, .195, .185, .150)[i]; pos = np.array([x, .012, .14 + .012 * (1 - ab(i - 1.2))]); an = 0; r = .050 - .004 * (i == 3)
+            for j, b_ in enumerate(q): an += b_; n_ = pos + np.array([(x * .16) * (1 - j * .4) * .3, -sin(an), cos(an)]) * L * (1, .66, .50)[j]; d = sm(d, cap(p, pos, n_, r, r * .93), .014); pos = n_; r *= .93
+        pos = np.array([.195, -.02, -.08])
+        for j, (dx, dy, dz) in enumerate(oya): n_ = pos + np.array([dx, dy, dz]); d = sm(d, cap(p, pos, n_, .060 - .006 * j, .054 - .006 * j), .025); pos = n_
+        return d + .003 * (ns(p[0] * 22, p[1] * 22, p[2] * 22) - .5)
+    wa = lambda p: mn(tor([p[0], (p[1] - .015) * 1.10, p[2]], (0, 0, -.335), .138, .022, 2), tor([p[0], (p[1] - .015) * 1.10, p[2]], (0, 0, -.275), .140, .009, 2)); return ([[-.32, -.40, -.42], [.46, .20, .62]], .0145, [(f, 7), (wa, 12)], 6000)
+def te_hira(): return _te([(.10, .12, .10)] * 4, [(.09, -.02, .10), (.05, -.01, .11)])
+def te_kobushi(): return _te([(1.35, 1.45, 1.0)] * 4, [(.03, -.08, .12), (-.13, -.05, .07)])
+def te_yubi(): return _te([(.02, .05, .05), (1.4, 1.45, 1.0), (1.4, 1.45, 1.0), (1.4, 1.45, 1.0)], [(.01, -.09, .11), (-.13, -.03, .06)])
+def kouhai9():  # 神の光背：細い輪を重ね、外へ開く筋。面は +z
+    def wa(p): return mn(mn(tor(p, (0, 0, 0), .46, .012, 2), tor(p, (0, 0, .02), .62, .008, 2)), mn(tor(p, (0, 0, .04), .80, .010, 2), tor(p, (0, 0, 0), .30, .007, 2)))
+    def suji(p):
+        a = np.arctan2(p[0], p[1]); n = 48; s = 2 * pi / n; i = np.round(a / s); b = a - i * s; r = hyp(p[0], p[1]); R1 = np.where(i % 4 == 0, 1.02, np.where(i % 2 == 0, .80, .62)); return mx(hyp(r * sin(b), p[2] - .05 * (r - .46)) - .0062 * clip((R1 + .03 - r) / .2, .25, 1), mx(.30 - r, r - R1))
+    def tama9(p): a = np.arctan2(p[0], p[1]); n = 12; s = 2 * pi / n; i = np.round(a / s); b = a - i * s; r = hyp(p[0], p[1]); return np.sqrt((r * sin(b)) ** 2 + (r * cos(b) - 1.03) ** 2 + (p[2] - .03) ** 2) - .022
+    return ([[-1.08, -1.08, -.04], [1.08, 1.08, .09]], .0105, [(wa, 12), (suji, 12), (tama9, 7)], 12000)
+def kamitsurugi():  # 神の剣：刃の中が光の筋で抜けている
+    def ha(p): x, y, z = p; w = .066 * clip((1.98 - y) / .30, 0, 1) ** .7; d = mx(ab(x) - w, ab(z) - .013 * clip((w - ab(x)) / .035, 0, 1) - .0008); return mx(mx(d, .10 - y), -box(p, (0, .92, 0), (.0085, .66, .05), .004)) * .75
+    def tuka(p): return mn(cap(p, (0, -.24, 0), (0, .08, 0), .017), 9.)
+    def tuba(p):
+        d = mn(L3(p, (0, -.27, 0)) - .034, box(p, (0, .095, 0), (.045, .030, .026), .010))
+        for s in (1, -1): d = mn(d, curve(p, [(s * .03, .095, 0), (s * .13, .110, 0), (s * .21, .165, 0), (s * .235, .240, 0)], [.022, .017, .013, .003]))
+        return d
+    return ([[-.27, -.33, -.05], [.27, 2.02, .05]], .0076, [(ha, 48), (tuka, 4), (tuba, 12), (lambda p: box(p, (0, .92, 0), (.0060, .655, .004), .002), 15)], 5200)
+def shirotsurugi():  # 中に居た者の剣：飾りのない一振り
+    def ha(p): x, y, z = p; w = .027 * clip((1.14 - y) / .14, 0, 1) ** .6 * (1 - .12 * y); return mx(mx(ab(x) - w, ab(z) - .0078 * clip((w - ab(x)) / .020, 0, 1) - .0006), .05 - y) * .75
+    def tuba(p): return mn(box(p, (0, .045, 0), (.092, .012, .014), .006), mn(ell(p, (0, -.215, 0), (.024, .017, .020)), cyl(p, (0, -.19, 0), .015, .006)))
+    return ([[-.12, -.25, -.04], [.12, 1.17, .04]], .0062, [(ha, 48), (tuba, 12), (lambda p: cap(p, (0, -.19, 0), (0, .04, 0), .0135), 4), (lambda p: maki(p, -.17, .02, .0135, .0042, 13), 11)], 4200)
+BUKI = {'tobira': tobira, 'kagihoko': kagihoko, 'kannuki9': kannuki9, 'rin': rin, 'nagayumi': nagayumi, 'nagaya': nagaya, 'rinto': rinto, 'maisuso': maisuso, 'tsubasa_a': tsubasa_a, 'tsubasa_b': tsubasa_b, 'tenso': tenso, 'oreba': oreba, 'kyochuu': kyochuu, 'tategami': tategami, 'nichirin': nichirin, 'mikaduki': mikaduki, 'te_hira': te_hira, 'te_kobushi': te_kobushi, 'te_yubi': te_yubi, 'kouhai9': kouhai9, 'kamitsurugi': kamitsurugi, 'shirotsurugi': shirotsurugi}
