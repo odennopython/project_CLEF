@@ -68,3 +68,9 @@ node $D/katachi/bamen/awase.mjs "$O"
 - 本体の変更は `js/kibutsu.js`（高さの表・鎖の端・空へ溶ける鎖）と、新しい `js/kib_taka.js`。どちらも持ち場の中。
 - `awase.mjs` が `katamuki.bin` も当てる。`inst.bin` を作り直した時は、`taka.bin` と `katamuki.bin` を両方やり直す。
 - `kib_oku.js` か地形を変えた時は `kibtaka.cjs` を回し直す。番号の並びで引くので、奇物を足した時は必ず。
+
+## 8. 材（docs/81 §14）
+
+- 石積みの絵は `dev/shisan/assets/tex/` の五種。層は `masonry` 一枚で、中身を `ishiKaeru(土地)` が入れ替える。五種を足す・替える時は `engine.js` の `ISHI`。
+- 絵を焼き直したら `hanbun.py`（半分の写し）を回し、`hosen.py` で緑が＋かを見る。
+- `tools/bake_photo.py`・`bake_tex.py` の masonry・wood・iron・stone は、もう使わない（`shisan` が上に重なる）。
