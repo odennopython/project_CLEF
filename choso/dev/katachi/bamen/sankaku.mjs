@@ -1,0 +1,4 @@
+// 場面一つの三角の数を、直す前と比べる：sankaku.mjs <project_soul の写し> <前の kurashi_def.mjs>　1.3倍を超えたら出口1
+import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url'; const H = path.dirname(new URL(import.meta.url).pathname), R = f => JSON.parse(fs.readFileSync(f));
+const k0 = R(process.argv[2] + '/assets/world/k.json'), k1 = R(H + '/../../shisan/assets/arsenal/ba/ba.json'), a = (await import(pathToFileURL(path.resolve(process.argv[3])))).KR, b = (await import(H + '/../kurashi_def.mjs')).KR, n0 = m => (k0[m] ?? console.log('無い', m) ?? { i: 0 }).i / 3, n1 = m => k1[m] ? k1[m].k.i / 3 : n0(m);
+let ng = 0; b.forEach((s, i) => { const p = a[i][2].reduce((t, o) => t + n0(o[0]), 0), q = s[2].reduce((t, o) => t + n1(o[0]), 0), r = q / p; if (r > 1.3) ng++; console.log(String(i).padStart(2), s[1].padEnd(8, '　'), p, '→', q, r.toFixed(2), r > 1.3 ? '×' : ''); }); process.exit(ng ? 1 : 0);

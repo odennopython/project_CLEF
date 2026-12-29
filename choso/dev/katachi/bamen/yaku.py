@@ -20,8 +20,11 @@ for n in sys.argv[2:]:
     o=zlib.compressobj(9,zlib.DEFLATED,-15); open(f'{T}/assets/world/k/{n}.bin','wb').write(o.compress(Z)+o.flush()); r=round(float(np.linalg.norm(P,axis=1).max()),2)
     kj[n]=dict(s=[m,len(I),r,'arsenal/ba.nai',0],v=m,i=len(I),lo=[round(float(x),5) for x in lo],sc=round(sc,6),g=[[a,int(c)] for a,_,c in g],b=feet(P.astype(float),I),**({'uv':1} if U is not None else {}))
     B[n]=dict(e=dict(f='arsenal/ba.nai',mat=g[0][0],v=m,i=len(I),o=0,r=r,g=[[a,int(b),int(c)] for a,b,c in g],**({'uv':1} if U is not None else {})))
-json.dump(kj,open(T+'/assets/world/k.json','w')); shutil.copy(S+'/assets/world/index.json',T+'/assets/world/index.json'); open(T+'/assets/env.json','w').write('{}'); open(T+'/assets/env.bin','w').close(); os.symlink(os.path.abspath(D+'/vendor'),T+'/vendor')
-r=subprocess.run(['node',D+'/../tools/pack_lod.mjs',T,T,os.path.abspath(D+'/js')],capture_output=True,text=True); print(r.stdout.strip().split('\n')[-1],r.stderr[-400:]); kj=json.load(open(T+'/assets/world/k.json'))
+# 新しい名も大きさを知らせる。無いと大きい部品と見なされ、近くでも粗くなる。大きい布（庇・天幕・物干し）も、段の減らし方だけは小物と同じ細かさ（段2で誤差4cm）にする
+json.dump(kj,open(T+'/assets/world/k.json','w')); ix=json.load(open(S+'/assets/world/index.json')); XK_=json.load(open(KIT+'/x.json')) if os.path.exists(KIT+'/x.json') else {}; ix['kit'].update({n:XK_[n] for n in sys.argv[2:] if n in XK_}); [ix['kit'][n].__setitem__('r',min(ix['kit'][n].get('r',2.5),2.5)) for n in sys.argv[2:] if n in ix['kit']]; json.dump(ix,open(T+'/assets/world/index.json','w')); open(T+'/assets/env.json','w').write('{}'); open(T+'/assets/env.bin','w').close(); os.symlink(os.path.abspath(D+'/vendor'),T+'/vendor')
+# 布の厚みは7mm。段1の決まり（1.2cm）のままだと表と裏が潰れて角張るので、ここで作る部品だけ段1を4mm・段2を2cmで減らす（段を替える距離は本体の決まりのまま）
+shutil.copytree(D+'/js',T+'/js'); w_=open(T+'/js/geo-worker.js').read(); a_='[Math.min(.012, R * .008), Math.min(.04, R * .024)'; assert w_.count(a_)==1; open(T+'/js/geo-worker.js','w').write(w_.replace(a_,'[Math.min(.004, R * .004), Math.min(.02, R * .012)'))
+r=subprocess.run(['node',D+'/../tools/pack_lod.mjs',T,T,T+'/js'],capture_output=True,text=True); print(r.stdout.strip().split('\n')[-1],r.stderr[-900:]); kj=json.load(open(T+'/assets/world/k.json'))
 X=json.load(open(KIT+'/x.json')) if os.path.exists(KIT+'/x.json') else {}
 for n in kj:
     if n in X: B[n]['x']=X[n]   # 本体に無い、新しい名
