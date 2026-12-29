@@ -17,7 +17,7 @@ export class Kou {
   // 四角（外から見て左回り）。大きい面は、光を焼く点が要るので分ける
   quad(a, b, c, d, m, o = {}) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = H(nx, ny, nz); if (l < 1e-7) { vx = c[0] - a[0]; vy = c[1] - a[1]; vz = c[2] - a[2]; nx = uy * vz - uz * vy; ny = uz * vx - ux * vz; nz = ux * vy - uy * vx; l = H(nx, ny, nz); if (l < 1e-7) return; } nx /= l; ny /= l; nz /= l; const n = [nx, ny, nz];
-    const uv = o.uv ?? this._uv(n), lu = max(H(b[0] - a[0], b[1] - a[1], b[2] - a[2]), H(c[0] - d[0], c[1] - d[1], c[2] - d[2])), lv = max(H(d[0] - a[0], d[1] - a[1], d[2] - a[2]), H(c[0] - b[0], c[1] - b[1], c[2] - b[2])), q = this.L > 1 ? 40 : this.L ? 14 : o.q ?? this.q, nu = min(24, max(1, ceil(lu / q))), nv = min(24, max(1, ceil(lv / q))), R = [];
+    const uv = o.uv ?? this._uv(n), lu = max(H(b[0] - a[0], b[1] - a[1], b[2] - a[2]), H(c[0] - d[0], c[1] - d[1], c[2] - d[2])), lv = max(H(d[0] - a[0], d[1] - a[1], d[2] - a[2]), H(c[0] - b[0], c[1] - b[1], c[2] - b[2])), q = this.L > 1 ? 40 : this.L ? 14 : o.q ?? this.q, nu = min(48, max(1, ceil(lu / q))), nv = min(48, max(1, ceil(lv / q))), R = [];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const s = i / nu, t = j / nv, p = [0, 1, 2].map(k => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t), w = o.uvs ? [(o.uvs[0] * (1 - s) + o.uvs[2] * s), (o.uvs[1] * (1 - t) + o.uvs[3] * t)] : uv(p); R.push(this.v(p, n, w[0], w[1], m)); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const e = j * (nu + 1) + i; this.tri(R[e], R[e + 1], R[e + nu + 2]); this.tri(R[e], R[e + nu + 2], R[e + nu + 1]); }
   }
