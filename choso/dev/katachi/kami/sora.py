@@ -3,29 +3,48 @@
 import sys, os, json; A9 = sys.argv; sys.argv = [A9[0], A9[1]]; __name__ = 'x'; exec(open(os.path.join(os.path.dirname(os.path.abspath(A9[0])), 'kata.py')).read())
 red = lambda L: (lambda p: __import__('functools').reduce(mn, [g(p) for g in L]))
 UTI, HIK = [], []; RW = 1.15   # 輪の半径
-def wa_hada(p):  # 割れた輪：断面は平たい楕円。上の右に口が開く
-    x, y, z = p; a = np.arctan2(x, y); r = hyp(x, y); w = .150 + .050 * cos(a - .55 + pi); t = .205 + .045 * cos(a * 2 + 1.); d = (np.sqrt(((r - RW) / w) ** 2 + (ab(z) / t) ** 2.0) - 1) * w * .8; g = ab(((a - .55 + pi) % (2 * pi)) - pi); d = mx(d, (.24 - g) * RW * .9); return d   # 細い溝と継ぎ目は、材の側で出す
+TOGE = [(-1.05, .58, .6), (-.45, 1.0, .8), (.10, .44, .9), (2.35, .60, .55), (-2.15, .36, .4)]   # 棘：角、長さ、後ろへの倒れ
+def wa_hada(p):  # 欠けた輪：断面は外へ向いた刃。上の右に口が開く。外の縁から、長さの違う棘が後ろへ流れる
+    x, y, z = p; a = np.arctan2(x, y); r = hyp(x, y); w = .135 + .045 * cos(a - .55 + pi); u = r - RW; t = (.175 + .04 * cos(a * 2 + 1.)) * (1 - .55 * clip((u + w) / (2 * w), 0, 1)); d = (np.sqrt((u / w) ** 2 + (ab(z) / t) ** 2.0) - 1) * w * .72; d = mx(d, -mx(ab(z) - .020, .985 - r + .0) * 1.0) if False else d
+    for q, l, k in TOGE: e = np.array([sin(q), cos(q), 0.]); A = e * (RW + .02); d = sm(d, curve(p, [A, A + e * l * .45 + np.array([0, 0, -.10 * l * k * 2]), A + e * l * .85 + np.array([0, 0, -.55 * l * k * 1.6])], [.115, .060, .004]), .05)
+    g = ab(((a - .55 + pi) % (2 * pi)) - pi); return mx(d, (.27 + .05 * ns(z * 9, r * 9, 1.) - g) * RW * .9)
 def wa_hika(p): x, y, z = p; a = np.arctan2(x, y); r = hyp(x, y); g = ab(((a - .55 + pi) % (2 * pi)) - pi); return mx(mx(ab(r - RW + .135 + .050 * cos(a - .55 + pi)) - .034, ab(z) - .050), (.30 - g) * RW)
-def shin_hada(p):  # 芯：三枚の殻が、少しずつずれて噛み合う
-    d = 9.; r = L3(p)
-    for i in range(3): q = rot(rot(p, 1, i * 2.094), 0, .5); a = np.arctan2(q[2], q[0]); d = mn(d, mx(ab(r - .470 + .035 * i) - .030, (ab(a) - .70 + .22 * sin(q[1] * 5)) * .42))
-    return mn(d, ell(p, (0, .372, 0), (.082, .060, .082)))   # 口の真ん中に、黒い瞳
+def kara1(p, k=1.02):  # 芯の殻の一枚：先が細り、隣とずれて噛み合う
+    x, y, z = p; r = L3(p); a = np.arctan2(x, z); w = k * (1 - .10 * clip(y / .46, -1, 1)) + .10 * sin(y * 9); return mx(ab(r - .470 - .012 * cos(a * 3)) - .026, (ab(a) - w) * mx(hyp(x, z), .05) + .012)
+def shin_hada(p):  # 閉じた芯：三枚の殻
+    d = 9.
+    for i in range(3): d = mn(d, kara1(rot(p, 1, i * 2.094), .96))
+    return d
+def me_hada(p): return mn(ell(p, (0, .385, 0), (.045, .034, .165)), mx(L3(p) - .385, p[1] + .10))   # 縦に裂けた瞳と、黒い台
+def wah_hada(p):  # 壊れた者の輪：半分しか残らない。折れ口はぎざぎざ、途中に大きな欠け
+    x, y, z = p; a = np.arctan2(x, y) % (2 * pi); n = .22 * ns(x * 6, y * 6, z * 6) + .10 * ns(x * 15, y * 15, z * 15); d = mx(wa_hada(p), mx(2.55 + n - a, a - 5.75 - n) * RW * .8); return mx(d, -(L3(p, (-.98, -.62, .10)) - .20 - .5 * n * .3))
+def wah_hika(p): x, y, z = p; a = np.arctan2(x, y) % (2 * pi); return mx(wa_hika(p), mx(2.75 - a, a - 5.55))
 def shin_hika(p): return L3(p) - .375 - .014 * sin(np.arctan2(p[0], p[2]) * 6 + p[1] * 9)
-def koshi_hada(p): x, y, z = p; r = hyp(x, z * 1.25); b = mx(ell(p, (0, .05, 0), (.60, .34, .48)), y - .05 - .10 * r); b = mx(b, -ell(p, (0, .16, 0), (.48, .26, .37))); return mn(mn(b, cap(p, (0, -.12, 0), (0, .66, 0), .150, .045)), mn(cyl(p, (0, .235, 0), .300, .030), mn(cyl(p, (0, .345, 0), .235, .026), cyl(p, (0, .445, 0), .175, .022))))
-def koshi_hika(p): return mn(tor([p[0], p[1], p[2] * 1.25], (0, .108, 0), .540, .020, 1), mn(cyl(p, (0, .29, 0), .185, .022), cyl(p, (0, .395, 0), .150, .020)))
-def eda(L, w=.165, b=.135):  # 腕と脚の一節：二本の細い骨が、間を空けて並ぶ
+def koshi_hada(p):  # 腰：細い骨盤と、上へ反って輪を抱く肋
+    x, y, z = p; X = ab(x); q = [X, y, z]; b = sm(ell(p, (0, .02, -.02), (.27, .23, .23)), cap(q, (.05, .02, 0), (.48, -.12, .02), .165, .125), .10); b = sm(b, curve(p, [(0, .10, -.05), (0, .34, -.13), (0, .62, -.10)], [.105, .070, .040]), .05); b = sm(b, curve(p, [(0, -.05, .02), (0, -.34, .10), (0, -.62, .02)], [.10, .062, .006]), .05)
+    for i, (h, l) in enumerate(((.16, .52), (.33, .60), (.50, .46))): b = mn(b, curve(q, [(.03, h, -.12), (.62 * l, h + .02, -.06), (1.02 * l, h + .22, .20), (.80 * l, h + .42, .46)], [.045, .042, .034, .004]))
+    return b
+def koshi_hika(p): return curve(p, [(0, .16, .010), (0, .34, -.050), (0, .58, -.045)], [.018, .022, .012])
+def eda(L, w=.165, b=.135):  # 腕と脚の一節：重なる殻。背に稜線、付け根に後ろへ伸びる棘。先へ細る
     def f(p):
-        x, y, z = p; t = clip(y / L, 0, 1); s = b * sin(t * pi) ** .75; W = w * (.55 + .45 * sin(clip(t * 1.1, 0, 1) * pi) ** .6) * (1 - .25 * t); q = ab(x); d = (np.sqrt(((q - s) / (W * .60)) ** 2 + (z / (W * 1.05)) ** 2) - 1) * W * .55; d = mx(d, mx(-y, y - L)); fu = cyl(p, (0, 0, 0), w * 1.20, w * .95, 2); fu = mx(fu, -(hyp(x, y) - w * .55)); return mn(d, mn(fu, cyl(p, (0, L, 0), w * .86, w * .72, 2)))
+        x, y, z = p; t = clip(y / L, 0, 1); n = 3.; sg = (t * n) % 1.; W = w * (1.12 - .62 * t) * (.66 + .34 * sin(clip(t * 1.5 + .10, 0, 1) * pi) ** .7) * (1.10 - .26 * sg); zz = z + .30 * W * (1 - sg) * .5; k = clip(-zz / (W * 1.35), 0, 1); d = (np.sqrt((x / (W * (.74 - .52 * k))) ** 2 + (zz / (W * 1.35)) ** 2) - 1) * W * .52; d = mx(d, mx(.04 * L - y, y - .965 * L)); d = mx(d, -mx(ab(x) - .016, W * .62 - z))
+        fu = mn(L3(p) - w * .62, L3(p, (0, L, 0)) - w * .46); to = curve(p, [(0, .10 * L, -w * .7), (0, -.10 * L, -w * 1.25), (0, -.24 * L, -w * 1.05)], [w * .42, w * .28, .004]); return mn(mn(d, fu), mn(to, cap(p, (0, 0, 0), (0, L, 0), w * .26, w * .20)))
     return f
-def eda_hika(L, w=.165): return lambda p: mn(tor(p, (0, 0, 0), w * .72, .013, 2), mx(ab(ab(p[1] - L * .5) - L * .16) - .010, mx(ab(p[0]) - .16, ab(p[2]) - w * .50)))
-def ban(R):  # 平たい盤の手：表（+y）は浅く凹み、同じ中心の輪が彫ってある
-    def f(p): x, y, z = p; a = np.arctan2(x, z); r = hyp(x, z); h = .120 * (1 - .42 * (r / R) ** 2) + .016; c = .055 * (1 - (r / R) ** 2); d = mx(r - R + .030 * (ab(((a / (pi / 3.5)) % 1) - .5) < .055), ab(y - c * -1) - h) * .75; return mn(d, mn(ell(p, (0, -.13, 0), (R * .46, .120, R * .46)), cap(p, (0, -.10, 0), (0, -.32, 0), .105, .125)))
-    return f
-def ban_hika(R): return lambda p: tor(p, (0, .092, 0), R * .46, .022, 1)
-def ashi_ban(p):  # 足：前へ長い蹄。前が二つに割れ、甲が踝へ上がる
-    x, y, z = p; Z = z - .16; W = .40 + .05 * clip(z * 2, -1, 1); r = np.sqrt((x / W) ** 2 + (Z / .66) ** 2); k = .20 - .13 * clip((z - .05) / .75, 0, 1); d = mx((r - 1 + .35 * clip(y - .03, 0, 1)) * W * .85, mx(-y, y - k)); d = mx(d, .040 + .035 * clip(z - .2, 0, 1) - ab(x) - 9 * clip(.24 - z, 0, 1)); return mn(d, cap(p, (0, .10, .02), (0, .32, 0), .235, .155))
-LK = {'l': 2.05, 's': 1.20, 'a': 1.72}; HUTO = {'l': (.185, .150), 's': (.185, .130), 'a': (.255, .165)}
-BUHIN = {'sora_wa': ([[-1.42, -1.42, -.30], [1.42, 1.42, .30]], .026, [(wa_hada, 7), (wa_hika, 15)], 4200), 'sora_shin': ([[-.54] * 3, [.54] * 3], .018, [(shin_hada, 7), (shin_hika, 15)], 2600), 'sora_koshi': ([[-.66, -.34, -.56], [.66, .74, .56]], .021, [(koshi_hada, 7), (koshi_hika, 15)], 2200), 'sora_te': ([[-.70, -.48, -.70], [.70, .20, .70]], .019, [(ban(.66), 7), (ban_hika(.66), 15)], 2000), 'sora_tes': ([[-.48, -.48, -.48], [.48, .20, .48]], .016, [(ban(.43), 7), (ban_hika(.43), 15)], 1300), 'sora_ashi': ([[-.52, -.03, -.58], [.52, .52, .88]], .022, [(ashi_ban, 7)], 900), **{'sora_e' + k: ([[-.46, -.36, -.34], [.46, L + .28, .34]], .024, [(eda(L, *HUTO[k]), 7), (eda_hika(L, HUTO[k][0]), 15)], 1500) for k, L in LK.items()}}
+def eda_hika(L, w=.165): return lambda p: mx(cap(p, (0, .14 * L, w * .30), (0, .84 * L, w * .12), w * .34, w * .20), ab(p[0]) - .012)
+def tsume1(R, a, l=1., hiraki=1.):  # 掌から出る一本の爪
+    e = np.array([sin(a), 0, cos(a)]); P = lambda r, y: tuple(e * r * R + np.array([0, y * R, 0])); return lambda p: curve(p, [P(.22, -.04), P(.62 * l, -.20), P(1.08 * l, -.10), P(1.42 * l, .26)], [.125 * R + .012, .105 * R + .010, .070 * R + .006, .003])
+YUBI5 = ((.0, 1.), (1.12, .92), (2.35, .74), (3.75, .80), (5.10, 1.08))
+def ban(R):  # 手：小さな掌と、長さの違う五本の爪
+    L = [tsume1(R, a, l) for a, l in YUBI5]
+    return lambda p: mn(__import__('functools').reduce(mn, [g(p) for g in L]), tanagokoro(R)(p))
+def tanagokoro(R): return lambda p: sm(ell(p, (0, -.05, 0), (R * .44, .105, R * .40)), cap(p, (0, -.08, 0), (0, -.32, 0), .085, .105), .06)
+def ban_hika(R): return lambda p: mx(L3(p, (0, .030, 0)) - R * .17, ab(p[0]) - .030)
+def ashi_ban(p):  # 足：前へ三本、後ろへ一本の爪で地を掴む
+    d = cap(p, (0, .12, 0), (0, .32, 0), .165, .120)
+    for a, l in ((0., .92), (.62, .74), (-.70, .80), (3.05, .50)): e = np.array([sin(a), 0, cos(a)]); d = sm(d, curve(p, [(0, .13, 0), tuple(e * l * .42 + [0, .17, 0]), tuple(e * l * .78 + [0, .09, 0]), tuple(e * l + [0, .0, 0])], [.115, .092, .062, .004]), .05)
+    return mx(d, -.02 - p[1])
+LK = {'l': 2.05, 's': 1.20, 'a': 1.72}; HUTO = {'l': (.225, .150), 's': (.215, .130), 'a': (.275, .165)}
+BUHIN = {'sora_wa': ([[-2.0, -1.95, -1.15], [1.95, 2.25, .30]], .027, [(wa_hada, 7), (wa_hika, 15)], 4600), 'sora_shin': ([[-.54] * 3, [.54] * 3], .018, [(shin_hada, 7), (shin_hika, 15)], 2600), 'sora_me': ([[-.42] * 3, [.42] * 3], .017, [(me_hada, 7), (shin_hika, 15)], 1100), 'sora_kara': ([[-.54, -.54, -.10], [.54, .54, .54]], .016, [(kara1, 7)], 1000), 'sora_wah': ([[-2.0, -1.95, -1.15], [1.0, 1.95, .30]], .027, [(wah_hada, 7), (wah_hika, 15)], 3400), 'sora_koshi': ([[-.74, -.70, -.40], [.74, 1.02, .58]], .021, [(koshi_hada, 7), (koshi_hika, 15)], 3000), 'sora_te': ([[-.34, -.46, -.34], [.34, .14, .34]], .015, [(tanagokoro(.66), 7), (ban_hika(.66), 15)], 700), 'sora_yubi': ([[-.12, -.10, -.22], [.12, 1.12, .16]], .013, [(lambda p: curve(p, [(0, -.02, 0), (0, .40, -.09), (0, .76, -.05), (0, 1.08, .10)], [.082, .068, .046, .002]) + .010 * (ab(((p[1] / .27) % 1) - .5) < .06), 7)], 420), 'sora_tes': ([[-.72, -.48, -.72], [.72, .20, .72]], .017, [(ban(.46), 7), (ban_hika(.46), 15)], 1700), 'sora_ashi': ([[-.66, -.05, -.64], [.62, .52, 1.0]], .019, [(ashi_ban, 7)], 1100), **{'sora_e' + k: ([[-.46, -.36, -.34], [.46, L + .28, .34]], .024, [(eda(L, *HUTO[k]), 7), (eda_hika(L, HUTO[k][0]), 15)], 1500) for k, L in LK.items()}}
 # ================= 野の主（いちばん古い一体。遊びの側で 2.85倍に置く） =================
 def no_wa(p):  # 日時計の盤になった輪：太く、外の縁に十二の刻み。刻みの所から崩れている
     x, y, z = p; a = np.arctan2(x, y); r = hyp(x, y); w = .215 + .060 * cos(a - .55 + pi); t = .265 + .060 * cos(a * 2 + 1.); d = (np.sqrt(((r - RW - .02) / w) ** 2 + (ab(z) / t) ** 2.0) - 1) * w * .8
@@ -41,7 +60,7 @@ def no_ban(R):
     f = ban(R)
     def g(p): x, y, z = p; a = np.arctan2(x, z); r = hyp(x, z); return mx(f(p), r - R + .10 * mx(0, ns(np.cos(a) * 2.6 + 5, np.sin(a) * 2.6, y) - .45) * 2.2)
     return g
-BUHIN.update({'no_wa': ([[-1.62, -1.62, -.38], [1.62, 1.62, .38]], .027, [(no_wa, 7), (no_wahi, 15)], 7600), 'no_soto': ([[-2.05, -2.05, -.14], [2.05, 2.05, .14]], .026, [(no_soto, 7)], 3400), 'no_hari': ([[-.24, -1.12, -.42], [.24, 2.50, .40]], .021, [(no_hari, 7), (no_harihi, 15)], 1800), 'no_te': ([[-.90, -.50, -.90], [.90, .20, .90]], .022, [(no_ban(.84), 7), (ban_hika(.84), 15)], 3400), 'no_tes': ([[-.66, -.48, -.66], [.66, .20, .66]], .020, [(no_ban(.60), 7), (ban_hika(.60), 15)], 2200)})
+BUHIN.update({'no_wa': ([[-1.62, -1.62, -.38], [1.62, 1.62, .38]], .027, [(no_wa, 7), (no_wahi, 15)], 7600), 'no_soto': ([[-2.05, -2.05, -.14], [2.05, 2.05, .14]], .026, [(no_soto, 7)], 3400), 'no_hari': ([[-.24, -1.12, -.42], [.24, 2.50, .40]], .021, [(no_hari, 7), (no_harihi, 15)], 1800), 'no_te': ([[-.90, -.50, -.90], [.90, .20, .90]], .022, [(tanagokoro(.95), 7), (ban_hika(.95), 15)], 900), 'no_tes': ([[-.95, -.48, -.95], [.95, .24, .95]], .021, [(ban(.60), 7), (ban_hika(.60), 15)], 2200)})
 # ================= 残骸 =================
 def wq(A, Y, Z=(0, 0, 1)):  # 原点 A、+y の向き Y、+z の向き Z に据える
     A = np.array(A, float); Y = nz(np.array(Y, float)); X = nz(np.cross(Y, np.array(Z, float))); Z9 = np.cross(X, Y); T = lambda g: (lambda p: g([sum((p[i] - A[i]) * V[i] for i in range(3)) for V in (X, Y, Z9)]))

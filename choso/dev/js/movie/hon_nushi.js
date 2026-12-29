@@ -58,7 +58,7 @@ tasu('boss_salt', { len: 10.2, mijikai: [7.0, 8.7], wa: 'ma', na: [7.7, 1.9],
 tasu('boss_ashi_orusu', { len: 10.6, mijikai: [7.7, 9.3], wa: 'ma', na: [8.3, 1.4],
   junbi(E) { const f = E.f, a = E.aP + .62, r = Math.min(8.5, E.dP * .72), W = E.X.W; E.q = f.pos.clone().add(new V3(S(a) * r, 0, C(a) * r)); E.q.y = W.ground(E.q.x, E.q.z, f.pos.y + 2); E.X.A.dip?.(-16, 2.8, 1.2); },
   cut: [
-    { t: 0, me: E => [[1.6, 1.0, E.dP + 4.2], [1.3, 1.0, E.dP + 3.6]], mi: E => E.v.copy(E.p0).setY(E.p0.y + 2.6), fov: [44, 42], yure: 0, e: 'lin', futari: 1 },   // 遠い。何も鳴らない
+    { t: 0, me: E => [[1.5, 1.55, E.dP + 2.7], [1.3, 1.6, E.dP + 2.3]], mi: E => E.v.copy(E.p0).setY(E.p0.y + 2.6), fov: [44, 42], yure: 0, e: 'lin', futari: 1 },   // 遠い。何も鳴らない
     { t: 2.6, wa: 'men', me: [[2.7, 3.5, 3.0], [2.5, 3.6, 2.8]], mi: ['head', 0, 0, 0], fov: [34, 32], yure: .3 },                                       // 耳
     { t: 4.2, wa: 'men', me: E => { const d = E.q.clone().sub(E.p0), a = E.a0, x = C(a) * d.x - S(a) * d.z, z = S(a) * d.x + C(a) * d.z, l = Math.hypot(x, z), k = (l + 2.7) / l; return [[x * k + .9, .8, z * k], [x * k + .8, .9, z * k]]; }, mi: ['chest', 0, -.5, 0], fov: [60, 56], oi: 7 }, // 落ちて来る腕の、すぐ向こう
     { t: 6.4, wa: 'hito', me: [[.75, .24, .85], [.6, .22, .75]], mi: [0, .10, .05], fov: [34, 32], yure: 0 },                                             // 靴
@@ -77,7 +77,7 @@ tasu('boss_ashi_orusu', { len: 10.6, mijikai: [7.7, 9.3], wa: 'ma', na: [8.3, 1.
   eg_mi_rei: s([{ t: .02, yaw: 0, tw: 0, ln: .02, hy: -.02, two: .8, hh: 0, hp: 0, R: [-.05, .10, .34], B: [0, 1, .02], fL: [.12, 0, .08, 0], fR: [-.12, 0, -.08, 0] }, { t: .9, ln: .66, hp: .50, hy: -.05 }, { t: 1.7, ln: .68 }, { t: 2.4, ln: .0, hp: -.04, hy: -.02 }, { t: 3.5 }], { hold: 1, len: 99 }),
   eg_mi_muku: s([{ t: .35, hh: .0, R: [-.30, -.22, .24], B: [-.40, -.55, .72], two: 0, L: [.24, -.34, .16], yaw: 0, ln: .06, e: 'q' }, { t: 1.4, ln: .10 }], { hold: 1, len: 99 }),
 }); }
-tasu('boss_oto_mizukagami', { tatsu: 9.5, len: 11.0, mijikai: [8.3, 9.7], wa: 'men', na: [8.6, 1.6],
+tasu('boss_oto_mizukagami', { terasu: [[0, 1], [2.45, 1], [2.5, 1.7], [4.55, 1.7], [4.6, 1]], tatsu: 9.5, len: 11.0, mijikai: [8.3, 9.7], wa: 'men', na: [8.6, 1.6],
   cut: [
     { t: 0, me: [[1.5, .74, 2.9], [1.1, .70, 2.6]], mi: [[0, .30, 0], [0, .42, 0]], fov: [40, 36], yure: .3, e: 'lin' },                                     // 足もとの水の輪
     { t: 2.5, me: [[0, 1.75, 4.4], [0, 1.8, 3.8]], mi: ['chest', 0, .05, 0], fov: [36, 34], yure: 0, e: 'lin' },                                           // 誰もいない前へ、礼をする
@@ -176,7 +176,7 @@ tasu('boss_shimo_shigure', { len: 11.4, mijikai: [8.4, 10.0], wa: 'men', na: [8.
   eg_sg_ne: s([{ t: .02, yaw: 0, tw: 0, ln: .02, hy: -.04, R: [-.06, .16, .38], B: [0, -1, .05], two: 1, L: [.06, .22, .36], hh: 0, hp: .14, fL: [.14, 0, .12, 0], fR: [-.15, 0, -.10, .05] }, { t: .16, ln: -.04, R: [-.06, .34, .36], L: [.06, .40, .34], e: 'out' }, { t: .28, ln: .16, hy: -.10, R: [-.06, .02, .40], L: [.06, .08, .38], hp: .24, e: 'in' }, { t: .8, ln: .10, hy: -.07 }], { hold: 1, len: 99 }),
   eg_sg_me: s([{ t: .02, hp: .24, ln: .10, hy: -.07, yaw: 0, tw: 0, two: 1, R: [-.06, .02, .40], B: [0, -1, .05], L: [.06, .08, .38] }, { t: .5, hp: .24 }, { t: .8, hp: -.10, e: 'q' }, { t: 1.6 }], { hold: 1, len: 99 }),
 }); }
-tasu('boss_saigo', { kara: 0, len: 12.0, mijikai: [9.0, 10.4], wa: 'men', na: [9.2, 1.7], fuchi: 1.15,
+tasu('boss_saigo', { kara: 0, tatsu: 16.5, terasu: [[0, 1], [2.9, 1], [3.0, 2.6], [4.7, 2.6], [4.75, 2], [6.9, 2], [6.95, 3], [8.9, 3], [9.1, 1.8], [10.7, 1]], sorou: f => performance.now() - (f.mt9 ??= performance.now()) > 1200, len: 12.0, mijikai: [9.0, 10.4], wa: 'men', na: [9.2, 1.7], fuchi: 1.15,
   junbi(E) { E.X.A.dip?.(-12, 3.4, 1.4); E.nn = 0; },
   cut: [
     { t: 0, me: [[1.5, 2.9, -4.6], [1.1, 2.7, -3.9]], mi: E => E.v.copy(E.f.pos).lerp(E.X.P.pos, .45).setY(E.f.pos.y + 1.5), fov: [40, 38], yure: 0, e: 'lin', futari: 1 }, // 王の背と、遠い戸口の人影

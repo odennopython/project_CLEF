@@ -35,7 +35,7 @@ export class Eiga {
     this.aim = f.body?.root; /* 近づいたら、この体の本物の絵を先に読む */ if (P.dead) return 0; const ar = f.arena ??= X.ctx.arena ?? { x: f.home.x, z: f.home.z, w: 18, l: 18, y: f.home.y };
     if (!(ABS(P.pos.x - ar.x) < ar.w - .8 && ABS(P.pos.z - ar.z) < ar.l - .8 && ABS(P.pos.y - ar.y) < 6.2 && d < (D.toi ?? 60))) return 0;
     if (P.inAir || P.gl || P.cl) return this.mts = 1; /* 足が着くまでは、主も起こさない */
-    if (f.body?.root?.userData?.mada || D.sorou && !D.sorou(f) || f.h8 && D.kara !== 0 && (!f.kara8 || f.kara8.some(m => m && !m.layers.mask))) { this.mt = this.mt ?? performance.now(); if (performance.now() - this.mt < 2500) return 1; return 0; } /* 体の式と絵、体に付いた殻（mochimono.js の kara8。少しずつ作られる）、着る物（sorou）が揃うまで起こさない。2.5秒待っても揃わなければ、ムービー無しで始める */ this.mt = undefined;
+    if (f.body?.root?.userData?.mada || D.sorou && !D.sorou(f) || f.h8 && D.kara !== 0 && (!f.kara8 || f.kara8.some(m => m && !m.layers.mask))) { this.mt = this.mt ?? performance.now(); if (performance.now() - this.mt < 5000) return 1; return 0; } /* 体の式と絵、体に付いた殻（mochimono.js の kara8。少しずつ作られる）、着る物（sorou）が揃うまで起こさない。5秒待っても揃わなければ、ムービー無しで始める */ this.mt = undefined;
     X.ctx.mount && X.oriru?.(); const mita = X.S.eiga?.[f.bid ?? f.kind]; this._hajimeru(D, f, mita ? D.mijikai?.[0] ?? 0 : 0); return 1;
   }
   /** 冒頭。done は、終わりか飛ばした時に一度だけ */
@@ -51,6 +51,12 @@ export class Eiga {
   _mita(k, v) { try { const L = JSON.parse(localStorage.getItem('choso.mita') ?? '{}'); if (!v) return L[k]; L[k] = 1; localStorage.setItem('choso.mita', JSON.stringify(L)); } catch { } return 0; }
   /** 名で流す（終わりの二つ）。done は、終わりか飛ばした時に一度だけ。流せなければ 0 */
   nagasu(k, done) { this._kumu(); const D = this.hon[k]; if (!D || this.on) return 0; this.done = done; const m = this._mita(k); this._hajimeru(D, null, m ? D.mijikai?.[0] ?? 0 : 0); this._mita(k, 1); return 1; }
+  /** 主を葬った後（hon_hana.js）。一つの主に一度だけ。広げる分は、画が始まる前に保存する（飛ばしても、頁が落ちても、土地は同じ） */
+  houmuru(f) { this._kumu(); const X = this.X, k = 'ha_' + f.bid, D = this.hon[k], G = X.S, L = G.laid?.[f.bid], m = G.eiga ??= {}; if (!D || this.on || X.P.dead || !L || m[k]) { if (X.W.tk) X.W.tk.matsu = null; return 0; } m[k] = 1; L[4] = D.hana; X.save(); this.g = f; this._hajimeru(D, null, 0); return 1; }
+  /** 都の主を倒した瞬間に呼ぶ：残る変化（shikake.js の nochi）を、場面が見せる所まで待たせる */
+  matsu(k) { this._kumu(); const tk = this.X.W.tk; if (tk && this.hon['ha_' + k] && !this.X.S.eiga?.['ha_' + k]) tk.matsu = k; }
+  /** 「葬」の字と音は、場面が終わってから。預かったら 1 */
+  nochi(fn) { if (!this.on || !this.D.hana) return 0; this.nc = fn; return 1; }
   _ichido(k) { this._kumu(); (this.X.S.eiga ??= {})[k] = 1; this.X.save(); const D = this.hon[k]; if (D) this._hajimeru(D, null, 0); }
 
   _hajimeru(D, f, t0) {
@@ -59,7 +65,7 @@ export class Eiga {
     this.hid = []; if (f) { P.face = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z); for (const q of this.X.foes) if (q !== f && q.aggro && !q.dead && q.body?.root?.visible) { q.body.root.visible = false; this.hid.push(q); } /* 追って来た雑兵は、映っている間だけ消す */ }
     if (f) this._tatasu(f, D);
     this.p0 = f ? f.pos.clone() : P.pos.clone(); this.a0 = f ? f.face : P.face; this.aP = f ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : P.face; this.dP = f ? H(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : 0;
-    this.haco = f ? R.scene.children.filter(o => o.isGroup && o.visible && o.children.length === 4 && o.children[3].isGroup && o.children[3].children.length === 3 && H(o.position.x - f.pos.x, o.position.z - f.pos.z) < 7) : []; for (const o of this.haco) o.visible = false; /* 主と同じ所に置かれた宝箱（hako.js）は、映っている間だけ消す */
+    const hb = f ?? (D.hana ? this.g : null); this.haco = hb ? R.scene.children.filter(o => o.isGroup && o.visible && o.children.length === 4 && o.children[3].isGroup && o.children[3].children.length === 3 && H(o.position.x - hb.pos.x, o.position.z - hb.pos.z) < 7) : []; for (const o of this.haco) o.visible = false; /* 主と同じ所に置かれた宝箱（hako.js）は、映っている間だけ消す */
     this.near0 = cam.n0 ?? R.cam.near; this.kiri0 = W.fogK; this._dom(); document.body.classList.add('eiga'); D.junbi?.(this);
     if (f) { const K = globalThis.__g?.KK9; if (K?.cur && K.cur.n !== 'ikusa') K.stop?.(1.4); }
     if (t0) { let q = null; for (const s of D.sei ?? []) if (s[0] <= t0) { q = s; this.si++; } if (q && f) { f.play(q[1], 0); f.t = t0 - q[0]; } for (const k of D.koto ?? []) if (k[0] < t0) { this.ki++; k[2] && k[1](this); } for (const s of D.hito ?? []) if (s[0] < t0) this.hi++; }
@@ -116,6 +122,7 @@ export class Eiga {
     while (this.hi < (D.hito?.length ?? 0) && D.hito[this.hi][0] <= t) P.play(D.hito[this.hi++][1]);
     if (f) { const hon = D.jitsu?.find(q => t >= q[0] && t < q[1]); if (hon) this._yaru(() => D.atama ? D.atama(this, dt) : this.atama(1, null, dt)); else { const m = D.muku?.find(q => t >= q[0] && t < q[1]); if (m) f.turn(m[3] === undefined ? this.aPima() : this.a0 + m[3], m[2], dt); const s = f.c ? f.mvs(dt) : 0; f.go(dt, S(f.face) * s, C(f.face) * s); f.anim(f.c || this.oki ? dt : 0); if (f.cape && !f.cape.jibun) f.cape.step(dt, T, () => f.arena?.y ?? f.pos.y); } }
     if (D.neru) this._yaru(D.neru); else P.anim(dt); if (P.cape?.m.material.visible !== false) P.cape.step(MAX(dt, .008), T, (x, z, y) => W.ground(x, z, y));
+    if (D.terasu && f?.body?.mat) { const m = f.body.mat; if (!this.iro0) this.iro0 = [m, m.color.clone()]; m.color.copy(this.iro0[1]).multiplyScalar(ori(D.terasu, t, 1)); } /* 逆光の寄りで、体の色を持ち上げる（灯りを足さずに、暗つぶれを避ける） */
     W.fogK = (this.kiri0 ?? 1) * ori(D.kiri, t, 1); if (D.nagare) this._yaru(() => D.nagare(this, t, dt)); this._cut();
   }
   aPima() { const { P } = this.X, f = this.f; return Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z); }
@@ -146,9 +153,9 @@ export class Eiga {
   tobasu() { if (!this.on || this.nuke) return; this.nuke = 1; const o = document.getElementById('fade'), D = this.D; if (this.t0) return this._owari(); o.style.transition = 'opacity .16s'; o.style.opacity = 1; setTimeout(() => { this._owari(); setTimeout(() => { o.style.opacity = 0; setTimeout(() => o.style.transition = '', 400); }, 90); }, 190); }
   _owari() {
     if (!this.on) return; const { P, W, R, cam, S: G, ctx } = this.X, f = this.f, D = this.D; for (; this.ki < (D.koto?.length ?? 0); this.ki++) if (D.koto[this.ki][2]) this._yaru(D.koto[this.ki][1]);
-    if (f && !f.dead) { this.okosu(0); f.cd = D.ma ?? 1.1; f.comb = []; if (this.nuke || this.t0 || f.c?.hold) { f.from.set(f.buf); f.c = null; f.cn = ''; f.bl = .3; } /* 止まったままの芝居を、戦いへ持ち込まない */ } D.owari?.(this); this.on = 0; W.fogK = this.kiri0;
+    if (f && !f.dead) { this.okosu(0); f.cd = D.ma ?? 1.1; f.comb = []; if (this.nuke || this.t0 || f.c?.hold) { f.from.set(f.buf); f.c = null; f.cn = ''; f.bl = .3; } /* 止まったままの芝居を、戦いへ持ち込まない */ } D.owari?.(this); if (this.iro0) { this.iro0[0].color.copy(this.iro0[1]); this.iro0 = null; } this.on = 0; W.fogK = this.kiri0;
     for (const o of this.haco ?? []) o.visible = true; this.kyoku(1); for (const q of this.hid) if (q.body?.root) q.body.root.visible = true; const q = R.cam; q.near = this.near0; if (this.fv0) { q.fov = this.fv0; } q.updateProjectionMatrix(); if (f) { P.face = this.aPima() + PI; cam.show = null; if (this.nuke) { cam.yaw = P.face; cam.pitch = .12; cam.f = null; } if (P.c?.hold) { P.c = null; P.cn = ''; } P.safe = MAX(P.safe ?? 0, .5); (G.eiga ??= {})[f.bid ?? f.kind] = 1; this.X.save(); }
-    removeEventListener('keydown', this.kd, true); clearTimeout(this.to); this.e.remove(); this.e = this.eo = null; this.w8 = this.h9 = this.y9 = this.k9 = this.u9 = this.m9 = undefined; document.body.classList.remove('eiga'); this.aim = null; this.X.setMode('play'); this.X.nuku?.(); if (this.iu) { this.X.oshieru(...this.iu); this.iu = null; } const d = this.done; this.done = null; d?.(this.nuke);
+    removeEventListener('keydown', this.kd, true); clearTimeout(this.to); this.e.remove(); this.e = this.eo = null; this.w8 = this.h9 = this.y9 = this.k9 = this.u9 = this.m9 = undefined; document.body.classList.remove('eiga'); this.aim = null; this.X.setMode('play'); this.X.nuku?.(); if (this.iu) { this.X.oshieru(...this.iu); this.iu = null; } const d = this.done, nc = this.nc; this.done = this.nc = null; d?.(this.nuke); nc?.();
   }
   /** 終わりの画に入る時、普段の目を主へ向けておく */
   mukeru() { const { P, cam } = this.X; P.face = this.aPima() + PI; cam.yaw = P.face; cam.pitch = .10; cam.f = null; cam.fy = undefined; cam.show = null; }
