@@ -4,8 +4,8 @@
 //  並びは、導きの道が指す順
 export const KAZU = {
   boss_oldrek: [3.3, 2.4, .52],
-  boss_ashi_orusu: [2.2, 1.8, .7], boss_oto_mizukagami: [1.8, 1.8, .45], boss_sake_uro: [3.1, 2.5, 1.05], boss_kuro_kagura: [3.9, 2, 1.65], boss_salt: [5.6, 2, 1.8], boss_shimo_shigure: [3.9, 2.4, 1.3],
-  boss_saigo: [2.6, 1.8, .8],
+  boss_ashi_orusu: [2.2, 1.8, .75], boss_oto_mizukagami: [2.4, 1.8, .45], boss_sake_uro: [3.5, 2.5, 1.2], boss_kuro_kagura: [3.9, 2, 1.65], boss_salt: [6.6, 2, 1.95], boss_shimo_shigure: [4.4, 2.4, 1.1],
+  boss_saigo: [3.8, 1.8, .75],
   boss_ro1: [2.8, 2.2, .85], boss_ro2: [1.9, 2.2, .9], boss_ro3: [3.0, 2.4, 1.05], boss_ro4: [2.7, 2.4, .95], boss_ro5: [3.1, 2.6, 1], boss_ro6: [2.3, 1.5, 1], boss_ro7: [4.0, 2.6, 1.1],
   boss_ya1: [2.3, 1.9, .55], boss_ya2: [3.6, 2.4, .5], boss_ya3: [2.2, 1.7, .5], boss_ya4: [2.1, 1.8, .45] };
 export const kakeru = (f, k) => { const q = KAZU[k]; if (!q) return; f.max = f.hp = Math.round(f.max * q[0]); f.pz = f.poise = Math.round(f.pz * q[1]); f.dmg = (f.dmg ?? 1) * q[2]; };
