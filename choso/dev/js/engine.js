@@ -64,7 +64,7 @@ float cloudAt(vec2 p){ vec2 q=p*.0029+uAir.xy; float a=vn(q)*.66+vn(q*2.7+7.)*.3
 float cloudSun(vec3 w){ if(uTk.x>.5) return 1.-.42*cloudAt(w.xz*.55); return 1.-.75*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
 float slab(float y0,float dy,float L,float k){ float t=dy*k; return exp(-max(y0,-60.)*k)*(abs(t)<1e-5?L:(1.-exp(-clamp(L*t,-30.,30.)))/t); }
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float y=cameraPosition.y, a=fogDensity;
-  if(uTk.x>.5){ float s=max(dot(d,SUN),0.), b=slab(y-uTk.w+34.,d.y,L,1./30.)*.0060+slab(y-uTk.w+34.,d.y,L,1./210.)*.00085; float e=L*.00013; e*=e; vec3 T=exp(-(b*vec3(.86,1.,1.16)+vec3(e))); vec3 h=atmos(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); vec3 S=mix(vec3(.46,.40,.40),h,.72)+vec3(1.,.66,.34)*(pow(s,3.)*.16+pow(s,12.)*.30); return c*T+S*(1.-T); }
+  if(uTk.x>.5){ float s=max(dot(d,SUN),0.), b=slab(y-uTk.w+300.,d.y,L,1./30.)*.0060+slab(y-uTk.w+300.,d.y,L,1./210.)*.00085; float e=L*.00013; e*=e; vec3 T=exp(-(b*vec3(.86,1.,1.16)+vec3(e))); vec3 h=atmos(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); vec3 S=mix(vec3(.46,.40,.40),h,.72)+vec3(1.,.66,.34)*(pow(s,3.)*.16+pow(s,12.)*.30); return c*T+S*(1.-T); }
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1;   // 靄の帯
@@ -98,7 +98,7 @@ float gCs=1.; float sunVis(vec3 w,vec3 n){ gCs=cloudSun(w); return sunVis0(w,n)*
 const vec3 SKYL=vec3(.50,.58,.68); float giOcc;
 // 圧縮できる端末では、2成分ずつ10層（EAC RG11。39→16MB）。できない端末は RGBA 6層
 vec4 giT(vec2 u,float l){ if(textureSize(uGI,0).z<7) return texture(uGI,vec3(u,l)); float k=l>2.5?l*2.-1.:l*2.; vec2 a=texture(uGI,vec3(u,k)).rg; return l==2.||l==5.?vec4(a,0.,0.):vec4(a,texture(uGI,vec3(u,k+1.)).rg); }
-vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D(uShade,tkU(w)).ba; float k=q.x*q.x, b=q.y*q.y; giOcc=clamp(q.x*1.1,0.,1.); vec3 e=normalize(vec3(SUN.x,.25,SUN.z)); vec3 E=3.14159*(mix(vec3(.40,.46,.62),vec3(.66,.52,.42),clamp(dot(n,e)*.5+.42,0.,1.))*k*(.62+.38*n.y)*.92+vec3(1.,.68,.40)*b*1.85*(1.-.30*n.y)+vec3(.016,.014,.014));
+vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D(uShade,tkU(w)).ba; float k=q.x*q.x, b=q.y*q.y; giOcc=clamp(q.x*1.1,0.,1.); vec3 e=normalize(vec3(SUN.x,.25,SUN.z)); vec3 E=3.14159*(mix(vec3(.40,.46,.62),vec3(.66,.52,.42),clamp(dot(n,e)*.5+.42,0.,1.))*(k*1.12+.10*q.x)*(.66+.34*n.y)*1.35+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050));
 #ifdef FIG
   vec3 vd=normalize(cameraPosition-w); float rm=pow(1.-clamp(dot(n,vd),0.,1.),2.6), g=dot(E,vec3(.3,.6,.1)); E+=vec3(.66,.58,.54)*(.62+.38*n.y*n.y)*exp(-g*1.3)*.95+SKYL*rm*(.6+2.*k);
 #endif
