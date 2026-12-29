@@ -1,6 +1,6 @@
 # ムービーのつなぎ（統合の係へ）
 
-本体への変更は、game.js の次の 9 か所だけ。`python3 choso/dev/katachi/movie/ateru.py choso/dev/js` で同じ物が当たる（決まった文字列が一つに決まらなければ、何も書かずに止まる）。この文書は `ateru.py --md` の書き出し。
+本体への変更は、game.js の次の 9 か所だけ。`python3 choso/dev/katachi/movie/ateru.py choso/dev/js` で同じ物が当たる（決まった文字列が一つに決まらなければ、何も書かずに止まる。早い版がもう入っていれば、足りない所だけを足す）。この文書は `ateru.py --md` の書き出し。
 
 - 新しく要る物：`choso/dev/js/movie/` の 4本（`kumi.sh` がそのまま束ねる）。画・音・形の追加は無い
 - 保存に増える物：`S.eiga`（見た主の番号）だけ
