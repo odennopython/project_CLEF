@@ -4,6 +4,8 @@ import { O, KITA, inTk, UMI } from './kazu.js';
 import { Machi } from './machi.js';
 import { Sora } from './sora.js';
 import { SOU } from './ishi.js';
+import { KANE, NUSHI } from './oki.js';
+import { ezu } from './ezu.js';
 const V3 = THREE.Vector3, H = Math.hypot, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), NAI = -400;
 export class Tenkuu {
   constructor(c) { this.c = c; const { W, R } = c; this.W = W; this.R = R; this.M = new Machi(R); this.on = 0; this.moto = new Set(R.scene.children); this.moto.delete(R.sky); this.moto.delete(R.sun); this.moto.delete(R.sun.target); for (const o of [...this.moto]) if (o.isLight) this.moto.delete(o); this._kaeru(); this._oku(); globalThis.TK = this; }
@@ -40,5 +42,8 @@ export class Tenkuu {
   miru(c, dt) { this.M.see(c); }
   tick(dt, T) { }
   // ---- 拠点と鐘（配置の表から）
-  _oku() { }
+  _oku() { const { W, R } = this, bg = W.env.bell?.g; for (const k of KANE) { const b = { ...k, region: '天空の都', site: k.id, sw: 0, get warp() { return globalThis.TK?.aite ?? false; } }, g = b.g = new THREE.Group(), o = b.o = new THREE.Mesh(bg, W.mats.metal); g.position.set(b.x, b.y + 2.92, b.z); g.rotation.y = b.a; o.position.y = -2.72; o.castShadow = o.receiveShadow = true; g.add(o); g.visible = false; R.scene.add(g); W.bells.push(b); } }
+  /** 行けるか：六つの光がそろった後。確かめの版は初めから */
+  get aite() { return !!this.c.kai || (this.c.S.tk?.hi?.length ?? 0) >= 6; }
+  ezu(...a) { ezu(this, ...a); }
 }

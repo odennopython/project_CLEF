@@ -35,5 +35,10 @@ G = 'js/game.js'
 nao(G, "import { Kyozou, narabe } from './kyozou.js';", "import { Kyozou, narabe } from './kyozou.js'; import { Tenkuu } from './tenkuu/tenkuu.js';")
 nao(G, 'KY = new Kyozou(W, R);', "KY = new Kyozou(W, R); W.tk = new Tenkuu({ ctx, W, R, A, S, cam, save: () => save(), get P() { return P; }, get T() { return T; }, get mode() { return mode; }, set mode(v) { mode = v; }, get foes() { return foes; }, get arena() { return arena; }, get boss() { return boss; }, maku, tip: (...a) => tip(...a), after: (t, f) => after(t, f), clearFoes: () => clearFoes(), yobi: () => { CK.n = -1; }, renew: () => renew(), hurtMe: (...a) => hurtMe(...a), kai: KAKUNIN, big: (...a) => big(...a) });")
 nao(G, "if (KY && (KY.t9 = (KY.t9 ?? 0) + 1) % 20 === 1) KY.tick(P.pos);", "if (KY && (KY.t9 = (KY.t9 ?? 0) + 1) % 20 === 1) KY.tick(P.pos); if (W.tk) mamo('天空', () => W.tk.tick(dt, T));")
+# 地図：上（北）へ広げ、都を描く
+Q = 'js/map.js'
+nao(Q, 'cx = lim(cx, w / 2 / z); cy = lim(cy, h / 2 / z); }', 'cx = lim(cx, w / 2 / z); if (W.tk) { const a = -3900 + h / 2 / z, b = 2560 - h / 2 / z; cy = a > b ? (a + b) / 2 : Math.max(a, Math.min(b, cy)); } else cy = lim(cy, h / 2 / z); }')
+nao(Q, 'const zmin = h / 5120 * .94,', 'const zmin = h / (W.tk ? 6460 : 5120) * .96,')
+nao(Q, "    if (o.kaizu) { const k = shiroji(", "    W.tk?.ezu(x, X, Y, z, w, h, ask, o);\n    if (o.kaizu) { const k = shiroji(")
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')

@@ -20,7 +20,7 @@ export class Machi {
     this.root.matrix.makeTranslation(O.x, O.y, O.z); this.root.matrixWorldNeedsUpdate = true; this.ok = 1;
   }
   _hira(c) { return hodoku(this.B.slice(c.o, c.o + c.z)).then(b => toku(b, c.n, c.m)); }
-  _mesh(g, c, m) { const e = new THREE.Mesh(g, m); e.matrixAutoUpdate = false; e.matrix.makeScale(c.q, c.q, c.q).setPosition(c.x, 40, c.zc); e.receiveShadow = true; e.frustumCulled = false; return e; }
+  _mesh(g, c, m) { const e = new THREE.Mesh(g, m); e.matrixAutoUpdate = false; e.matrix.makeScale(c.q, c.q, c.q).setPosition(c.x, 40, c.zc); e.matrixWorld.makeTranslation(O.x, O.y, O.z).multiply(e.matrix); e.matrixWorldAutoUpdate = false; e.receiveShadow = true; e.frustumCulled = false; return e; }
   // 影の高さの図（2m）と、床の空・返り（4m）を一枚に：engine の uShade の枠を借りる
   _kage(b) { const W = 768, Hh = 640, n = W * Hh, half = THREE.DataUtils.toHalfFloat, A = new Uint16Array(n * 4), hv = new Uint16Array(256); for (let i = 0; i < 256; i++) hv[i] = half(i / 255); let a = 0; const E = b.subarray(n * 2); for (let i = 0; i < n; i++) { const z = b[i] | b[n + i] << 8; a = a + ((z >>> 1) ^ -(z & 1)) & 65535; const x = i % W, y = i / W | 0, u = Math.min(419, (x * 2 + 1 + 64) / 4 | 0), v = Math.min(339, (y * 2 + 1) / 4 | 0), k = (v * 420 + u) * 2; A[i * 4] = half(a / 64 - 100); A[i * 4 + 1] = 0; A[i * 4 + 3] = hv[E[k]]; A[i * 4 + 2] = hv[E[k + 1]]; } const t = this.kage = new THREE.DataTexture(A, W, Hh, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
   /** その場所のまわりを、ほどき終えるまで待つ */

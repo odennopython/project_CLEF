@@ -69,6 +69,8 @@ export class Kou {
   maru(x, z, r, y0, y1, o = {}) { if (this.L || this.nocol) return; const p = this.w(x, 0, z); this.col.push({ x: p[0], z: p[2], r, b: this.f.y + y0, t: this.f.y + y1, ...o }); }
   /** 歩ける面。y0 は枠の -z 側、y1 は +z 側の高さ。b：地面（いちばん下の床） */
   yuka(x, z, w, l, y0, y1 = y0, a = 0, o = {}) { if (this.L || this.nocol) return; const f = this.f, p = this.w(x, 0, z), b = f.a + a; this.plat.push({ x: p[0], z: p[2], w: w / 2, l: l / 2, a: b, y0: f.y + y0, y1: f.y + y1, ...o }); }
+  /** 円い床（半径 R）：細い帯を n 本、向きを変えて重ねる。b：地面、h：下の当たりの底 */
+  enban(R, y, o = {}) { const n = o.n ?? 12; for (let i = 0; i < n; i++) { const a = i / n * PI, w = 2 * R * S(PI / n / 2) + .1, l = 2 * R * C(PI / n / 2); this.yuka(0, 0, w, l, y, y, a, o.b ? { b: 1 } : {}); if (o.h !== undefined) this.kabe(0, 0, w, l - .1, o.h, y - .06, a, { u: 1 }); } }
   /** 床の板：見た目と面と、下の当たり（厚み h） */
   dai(x, z, w, l, y, h, m = M.yuka, o = {}) { this.box(x, y - h, z, w, h, l, o.ms ?? M.tsumi, { top: m, f: o.f ?? 'xXyzZ', o: o.o }); this.yuka(x, z, w, l, y, y, 0, o); if (h > .3) this.kabe(x, z, w - .02, l - .02, y - h, y - .06); }
   /** 階段：枠の -z へ上る。x,z は足もと（低い方の縁の真ん中）、w 幅、n 段、r 踏み面、h 蹴上げ */
