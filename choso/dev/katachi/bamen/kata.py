@@ -45,13 +45,13 @@ def _(m):
     for x in(-.66,.66): m.beam((x,-.03,.20),(x*.98,1.62,-.10),.065,.075,'plank',ch=.007); m.beam((x,-.03,-.28),(x,1.15,-.02),.05,.05,'plank')
     m.beam((-.66,.55,.10),(.66,.55,.10),.05,.05,'plank'); m.tube([(-.78,1.565,-.09),(.78,1.565,-.09)],.034,9,'plank'); m.tube([(-.50,1.565,-.09),(.50,1.565,-.09)],[.062,.058],14,'linen',rough=.05); [m.tube([(-.50+s,1.565,-.09),(-.49+s,1.565,-.09)],[.064,.064],14,'dyed') for s in(.10,.86)]
     # 織りかけ：上の巻き棒から垂れ、縞が入り、下の縁は織りむら。経糸はそのまま錘まで
-    Wd,Hd=1.0,.62; n,q=20,18; R=grid(Wd,Hd,n,q); X_,Y_=mid(R); f=vn2(8,6.); keep=Y_<Hd-.06+.07*f(X_*1.3,Y_*0); lay=lambda x,y: np.stack([x,y,-.055+.17*(1.5-y)/1.3],-1); P0=lay(R[...,0]*.93,1.54-R[...,1]*.985); pin=np.zeros(R.shape[:2],bool); pin[:,0]=True; pin[::6,-1]=True
+    Wd,Hd=1.0,.62; n,q=17,18; R=grid(Wd,Hd,n,q); X_,Y_=mid(R); f=vn2(8,6.); keep=Y_<Hd-.06+.07*f(X_*1.3,Y_*0); lay=lambda x,y: np.stack([x,y,-.055+.17*(1.5-y)/1.3],-1); P0=lay(R[...,0]*.93,1.54-R[...,1]*.985); pin=np.zeros(R.shape[:2],bool); pin[:,0]=True; pin[::6,-1]=True
     X=tarasu(R,P0,keep,pin,(0,0,.20),3,160,12,.05); col=lambda i,j: 'dyed' if (j in(3,4,6,11,12,14)) else 'leather' if j in(8,9) else 'linen'; 
     for a in range(n+1): X[a,:,2]+=.004*math.sin(a*2.1)
     X=narasu(X,keep,1,3); nuu(m,X,keep,2000,'linen',.007,.002,col)
-    for i in range(24): x=-.45+.9*i/23; b=r.random()<.16; m.tube([lay(x,1.02),lay(x+(.05 if b else 0),.62 if b else .26)],.0028,3,'thatch',cap=False)
+    for i in range(20): x=-.45+.9*i/19; b=r.random()<.16; m.tube([lay(x,1.02),lay(x+(.05 if b else 0),.62 if b else .26)],.0028,3,'thatch',cap=False)
     m.tube([lay(-.60,.86)+A([0,0,.012]),lay(.60,.845)+A([0,0,.012])],.011,6,'plank')
-    for i in range(7): x=-.39+.13*i; m.push(Tr(*lay(x,.19)),Rx(pi/2)); m.lathe([(.013,-.016),(.05,-.018),(.055,0),(.05,.018),(.013,.016),(.013,-.016)],9,'clay'); m.S.pop()
+    for i in range(7): x=-.39+.13*i; m.push(Tr(*lay(x,.19)),Rx(pi/2)); m.lathe([(.013,-.016),(.05,-.018),(.055,0),(.05,.018),(.013,.016),(.013,-.016)],7,'clay'); m.S.pop()
     return m,dict(aod=.4,ang=55,tone=yogore(4,.6))
 @KN('boat_half')
 def _(m):
@@ -77,7 +77,7 @@ def _(m):
 @KN('koshikake')
 def _(m):
     # 座る者の腰の高さ（.38m）に合わせた、丸太の腰掛けと藁の円座
-    m.lathe([(.0,-.06),(.185,-.06),(.178,.10),(.172,.225),(.160,.245),(0,.242)][:4]+[(.160,.245)],13,'bark',wob=.05,seed=2); m.lathe([(.165,.243),(.0,.248)],13,'timber'); m.push(Tr(0,.238,0)); k.coil(m,.155,.020,4,1,seed=5,n=5,seg=13); m.S.pop(); return m,dict(aod=.2)
+    m.lathe([(.0,-.06),(.185,-.06),(.178,.10),(.172,.225),(.160,.245),(0,.242)][:4]+[(.160,.245)],11,'bark',wob=.05,seed=2); m.lathe([(.165,.243),(.0,.248)],11,'timber'); m.push(Tr(0,.238,0)); k.coil(m,.150,.030,2,1,seed=5,n=5,seg=12); m.S.pop(); return m,dict(aod=.2)
 @KN('boil_oven')
 def _(m):
     # 裾を地面の下まで伸ばす（斜めの所で脚が浮いていた）
@@ -97,25 +97,20 @@ def otosu(m,w,h,shi,top,mat,tris,seed,yaw=0,at=(0,0),bun=None,ana=None,res=.04,s
 def _(m):
     top=lambda x,z: max(.0,.34*math.exp(-((x+.12)**2/.10+(z)**2/.09))+.20*math.exp(-((x-.42)**2/.05+(z-.18)**2/.06))+.10*math.exp(-((x+.02)**2/.5+(z-.1)**2/.3))); otosu(m,2.55,2.15,.70,top,'linen',760,3,.2,(0,0),lambda x,y: 'burlap' if abs(y-.55)<.13 else 'linen',res=.055); m.tube([(-1.0,.05,-.50),(0,.09,-.35),(.90,.07,.45)],[.045,.05,.042],8,'greywood',rough=.05); m.tube(rope((.75,.03,-.35),(-.45,.03,.80),-.0,7)+A([0,.02,0]),.011,5,'thatch'); return m,dict(aod=.4,ang=68,tone=yogore(4,.6))
 @KN('moufu')
-def _(m): top=lambda x,z: .10*math.exp(-((x-.1)**2/.05+z**2/.03)); otosu(m,1.05,.80,.70,top,'burlap',330,5,.3,(0,0),lambda x,y: 'dyed' if abs(abs(x)-.38)<.035 else 'burlap',res=.036,th=.018); return m,dict(aod=.2,ang=68,tone=yogore(6,.65))
+def _(m): top=lambda x,z: .10*math.exp(-((x-.1)**2/.05+z**2/.03)); otosu(m,1.05,.80,.70,top,'burlap',265,5,.3,(0,0),lambda x,y: 'dyed' if abs(abs(x)-.38)<.035 else 'burlap',res=.036,th=.018); return m,dict(aod=.2,ang=68,tone=yogore(6,.65))
 @KN('moufu_2')
-def _(m): top=lambda x,z: .06*math.exp(-((x+.15)**2/.08+z**2/.05)); otosu(m,1.35,.95,.76,top,'dyed',330,8,-.2,(0,0),lambda x,y: 'linen' if abs(abs(y)-.33)<.03 else 'dyed',lambda x,y: (x-.68)**2+(y+.3)**2<.05*(1+.5*np.sin(np.arctan2(y+.3,x-.68)*7)),res=.045,th=.016); return m,dict(aod=.2,ang=68,tone=yogore(8,.55))
+def _(m): top=lambda x,z: .06*math.exp(-((x+.15)**2/.08+z**2/.05)); otosu(m,1.35,.95,.76,top,'dyed',270,8,-.2,(0,0),lambda x,y: 'linen' if abs(abs(y)-.33)<.03 else 'dyed',lambda x,y: (x-.68)**2+(y+.3)**2<.05*(1+.5*np.sin(np.arctan2(y+.3,x-.68)*7)),res=.045,th=.016); return m,dict(aod=.2,ang=68,tone=yogore(8,.55))
 @KN('clothes')
 def _(m):
     # 脱いで落とした上着：身頃と両袖の形のまま、皺になる
-    ax=lambda x: np.abs(x); b=lambda x,y: (ax(x)>.185)&(y>-.20)|(ax(x)<.045)&(y<-.24); top=lambda x,z: .05*math.exp(-((x)**2/.03+(z-.05)**2/.05)); X,keep,X_,Y_=otosu(m,.92,.76,.74,top,'dyed',300,12,.3,(0,0),lambda x,y: 'dyed',b,res=.030,th=.010); [oru(m,X,keep&(np.abs(X_-s*.045)<.026)&(Y_<.30),'linen',.006,40,-1) for s in(-1,1)]; [oru(m,X,keep&(np.abs(X_-s*.045)<.026)&(Y_<.30),'linen',.006,40,1) for s in(-1,1)]; return m,dict(aod=.15,ang=68,tone=yogore(9,.6))
+    ax=lambda x: np.abs(x); b=lambda x,y: (ax(x)>.185)&(y>-.20)|(ax(x)<.045)&(y<-.24); top=lambda x,z: .05*math.exp(-((x)**2/.03+(z-.05)**2/.05)); X,keep,X_,Y_=otosu(m,.92,.76,.74,top,'dyed',190,12,.3,(0,0),lambda x,y: 'dyed',b,res=.030,th=.010); [oru(m,X,keep&(np.abs(X_-s*.045)<.026)&(Y_<.30),'linen',.006,14,-1) for s in(-1,1)]; [oru(m,X,keep&(np.abs(X_-s*.045)<.026)&(Y_<.30),'linen',.006,14,1) for s in(-1,1)]; return m,dict(aod=.15,ang=68,tone=yogore(9,.6))
 @KN('cloth_burnt')
 def _(m):
     top=lambda x,z: .05*math.exp(-((x-.1)**2/.02+(z+.05)**2/.03)); an=lambda x,y: (np.hypot(x,y)>.33+.08*np.sin(np.arctan2(y,x)*5+1))|(np.hypot(x-.10,y+.08)<.075*(1+.4*np.sin(np.arctan2(y+.08,x-.10)*6))); otosu(m,.86,.76,.80,top,'dyed',240,14,.1,(0,0),None,an,res=.030,th=.008); r=rng(2); [m.box((r.uniform(-.34,.34),.008,r.uniform(-.3,.3)),(.018,.008,.009),'tarwood',ry=i*1.3,j=.004) for i in range(6)]; return m,dict(aod=.12,ang=68)
 @KN('bed_straw')
 def _(m):
-    r=rng(12); m.push(Tr(0,-.02,0)); mound(m,1.0,.5,.17,'thatch',5,24,4); m.S.pop(); k.straw(m,(0,.08,0),.95,.48,90,r,.34,.05); top=lambda x,z: .16*max(0,1-((x-.22)/1.05)**2-(z/.55)**2)+.012
+    r=rng(12); m.push(Tr(0,-.02,0)); mound(m,1.0,.5,.17,'thatch',5,24,4); m.S.pop(); k.straw(m,(0,.08,0),.95,.48,90,r,.34,.05); top=lambda x,z: .19*max(0,1-((x-.22)/1.08)**2-(z/.60)**2)+.030*max(0,1-abs(z)/.7)+.012
     otosu(m,1.25,1.25,.84,top,'dyed',330,4,.12,(-.22,.10),lambda x,y: 'linen' if abs(y+.50)<.035 or abs(y+.40)<.018 else 'dyed',res=.05,th=.016); m.tube([(.62,.15,-.32),(.66,.16,0),(.63,.15,.33)],[.075,.07,.077],9,'bark',rough=.06); return m,dict(aod=.35,ang=62,tone=yogore(12,.6))
-@KN('banner')
-def _(m):
-    m.mats=['burlap']; m.tube([(0,-.5,-.12),(.02,2.4,-.14),(-.03,5.0,-.1)],[.055,.05,.04],6,'wood'); m.tube([(-.82,4.62,-.05),(0,4.68,-.05),(.8,4.58,-.05)],.034,6,'wood'); m.lathe([(.05,4.98),(.075,5.02),(.03,5.1),(.045,5.16),(.0,5.36)],6,'iron'); m.tube([(-.75,4.6,-.04),(0,5.0,-.08),(.74,4.57,-.04)],.012,3,'thatch',up=(0,0,1))
-    Wd,Hd=1.50,3.55; n,q=30,70; R=grid(Wd,Hd,n,q); X_,Y_=mid(R); f=vn2(2,3.); t=(X_+Wd/2)/Wd*6; cut=np.take(A([3.05,2.45,3.3,2.7,3.45,2.9]),t.astype(int).clip(0,5)); keep=(Y_<cut+.12*f(X_*3,0*Y_))&~((np.abs(t%1-.5)>.43)&(Y_>2.05+.35*f(X_*2+3,0*Y_)))&~(np.hypot(X_-.30,(Y_-1.75)*.65)<.15*(1+.35*f(X_*3,Y_*3))); pin=np.zeros(R.shape[:2],bool); pin[:,0]=True; u=R[:,0,0]; P0=np.stack([R[...,0]*.92,4.60-R[...,1],0*R[...,0]-.02],-1); P0[:,0,1]+=.05*(1-(u/.75)**2)-.02*np.abs(np.sin(u*17)); P0[:,0,2]+=.022*np.sin(u*19)
-    X=tarasu(R,P0,keep,pin,(.16,0,.62),6,240,14,.08); X=narasu(X,keep,2,6,.008); nuu(m,X,keep,430,'burlap',.012,.006,lambda i,j: 'dyed' if j<6 or abs(X_[i,j])<.17 and j>=6 and Y_[i,j]<2.3 else 'burlap'); return m,dict(aod=.7,ang=64,tone=yogore(3,.5,1.9))
 @KN('tent')
 def _(m):
     H=2.55; W=2.15; D_=2.35; st=(-2.1,-.7,.75,2.1)
@@ -126,12 +121,12 @@ def _(m):
         Wd,Hd=2*D_*1.01,sl*1.014; n,q=62,40; R=grid(Wd,Hd,n,q); X_,Y_=mid(R); f=vn2(20+s,3.); hole=(np.hypot((X_+.85),(Y_-1.75)*.8)<.42*(1+.45*f(X_,Y_))) if s>0 else (np.hypot((X_-1.05),(Y_-1.45)*.8)<.24*(1+.45*f(X_,Y_))); keep=~hole&(Y_<Hd-.05+.05*f(X_,0*Y_))&~((s>0)&(X_>1.75+.10*f(Y_*2,X_*0))&(Y_>2.35)); t=R[...,1]/Hd; u=R[...,0]*(2*D_/Wd); P0=np.stack([s*(W*t+.02),(H+.03)*(1-t)+.05*t-.03*np.sin((u/D_+1)*pi/2)*(1-t),u],-1); pin=np.zeros(R.shape[:2],bool); pin[:,0]=True; [pin.__setitem__((np.argmin(np.abs(u[:,-1]-z)),slice(-2,None)),True) for z in st]
         def hit(P,w): P[:,1]=np.maximum(P[:,1],.02)
         X=tarasu(R,P0,keep,pin,(-s*.05,0,.02),30+s,200,14,.06,hit); X=narasu(X,keep,2,30+s,.008); nuu(m,X,keep,720,'burlap',.015,.006,lambda i,j: 'linen' if abs(X_[i,j]-.78)<.44 and s<0 or abs(X_[i,j]+1.75)<.40 and s>0 else 'burlap'); 
-        [oru(m,X,keep&(np.abs(X_-a)<.045),'dyed' if s<0 else 'linen',.010,46,(1 if s>0 else -1)) for a in((-.55,) if s<0 else (.55,))]; a=(np.abs(X_-.35*s)<.20)&(np.abs(Y_-2.15)<.17)&keep; oru(m,X,a,'linen',.010,20,(1 if s>0 else -1))
+        [oru(m,X,keep&(np.abs(X_-a)<.045),'dyed' if s<0 else 'linen',.010,46,(1 if s>0 else -1)) for a in((-.55,) if s<0 else (.55,))]; a=(np.abs(X_+.25*s+.05)<.17)&(np.abs(Y_-(1.05 if s>0 else 2.3))<.13)&keep; oru(m,X,a,'linen',.010,20,(1 if s>0 else -1))
     m.sheet(lambda u,v: A([(-W+2*W*u)*(v*.98+.02),H*(1-v)+.02,-D_+.10*math.sin(u*13)*v+.04*math.sin(u*29)*v]),18,8,'burlap',.015)
     m.sheet(lambda u,v: A([-W*v*(1-.42*u),(H-.02)*(1-v)+.03,D_-.35*u*v+.07*math.sin(u*14+v*3)*v]),9,8,'burlap',.015); m.sheet(lambda u,v: A([W*v*(1-.36*u),(H-.02)*(1-v)+.03,D_+.28*u*v+.07*math.sin(u*13+v*3)*v]),9,8,'burlap',.015,lambda u,v: not(v>.8 and u>.5))
     for z in st:
         for s in(-1,1): m.tube([(s*W*.98,.06,z),(s*(W+.12),-.12,z*1.03)],.02,5,'thatch'); m.tube([(s*(W+.05),.16,z*1.02),(s*(W-.02),-.2,z*1.02)],.025,5,'wood')
-    m.sheet(lambda u,v: A([-1.05+.8*u,.10+.04*math.sin(u*7+v*5),-1.6+2.0*v]),6,8,'dyed',.05); m.box((.95,.2,-1.55),(.4,.2,.28),'plank',j=.01,ch=.02); return m,dict(aod=1.,ang=62,tone=yogore(21,.5,.7))
+    m.sheet(lambda u,v: A([-1.05+.8*u,.10+.04*math.sin(u*7+v*5),-1.6+2.0*v]),6,8,'dyed',.05); m.box((.62,.2,-1.60),(.36,.2,.26),'plank',j=.01,ch=.02); return m,dict(aod=1.,ang=62,tone=yogore(21,.5,.7))
 if __name__=='__main__':
     for n in(sys.argv[1:] or N): print(k.safe(n),flush=True)
     import json; json.dump(XK,open(os.environ['CHOSO_KIT']+'/x.json','w'))
