@@ -5,7 +5,7 @@ static float fb(const float*b,int w,int h,float bx,float bz,float x,float z){ fl
 void nuru(const float*t,long n,const float*b,int bw,int bh,float bx,float bz,float S,float ox,float oy,int W,int H,float ue,float ma,float sg,int kage,float*Y,float*D,signed char*N,unsigned char*M,unsigned short*K){
  for(long q=0;q<n;q++){ const float*a=t+q*11; float U[3],V[3],E[3]; int s=0; float lo=1e9,hi=-1e9;
   for(int e=0;e<3;e++){ float x=a[e*3],y=a[e*3+1],z=a[e*3+2]; U[e]=(x+2560)*S-ox; V[e]=(z+2320)*S-oy; if(V[e]<lo)lo=V[e]; if(V[e]>hi)hi=V[e]; }
-  if(hi<-240*S||lo>H+240*S) continue; { float l=fminf(U[0],fminf(U[1],U[2])),r=fmaxf(U[0],fmaxf(U[1],U[2])); if(r<-40*S||l>W+40*S) continue; }
+  if(hi<-620*S||lo>H+240*S) continue; { float l=fminf(U[0],fminf(U[1],U[2])),r=fmaxf(U[0],fmaxf(U[1],U[2])); if(r<-40*S||l>W+40*S) continue; }
   float ax=a[3]-a[0],ay=a[4]-a[1],az=a[5]-a[2],cx=a[6]-a[0],cy=a[7]-a[1],cz=a[8]-a[2],nx=ay*cz-az*cy,ny=az*cx-ax*cz,nz=ax*cy-ay*cx,l=sqrtf(nx*nx+ny*ny+nz*nz); if(l<1e-6) continue; nx/=l; ny/=l; nz/=l;
   if(ny<0&&!kage){ if(nz+ny*.4<0){ nx=-nx;ny=-ny;nz=-nz; } }
   for(int e=0;e<3;e++){ float d=a[e*3+1]-fb(b,bw,bh,bx,bz,a[e*3],a[e*3+2]); E[e]=d; if(kage){ float k=d>0?fminf(d,34):0; U[e]+=k*.42f*S; V[e]+=k*.20f*S; } else V[e]-=S*(d>0?ma*(1-expf(-ue*d/ma)):sg*d); }
