@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { Crowd } from './crowd.js';
 export { THREE };
 // 骨の表（boneTexture）は、骨が動いた時だけ作って送る。前は、一コマに描く回数ぶん作り直していた
-{ const S = THREE.Skeleton.prototype, M = THREE.SkinnedMesh.prototype, su = S.update, mu = M.updateMatrixWorld; M.updateMatrixWorld = function (f) { mu.call(this, f); if (this.skeleton) this.skeleton.d9 = 1; }; S.update = function () { if (this.d9 === 0) return; su.call(this); if (this.d9 === 1) this.d9 = 0; }; }
+{ const S = THREE.Skeleton.prototype, M = THREE.SkinnedMesh.prototype, su = S.update, mu = M.updateMatrixWorld; M.updateMatrixWorld = function (f) { mu.call(this, f); if (this.skeleton) this.skeleton.d9 = 1; }; S.update = function () { if (this.d9 === 0) return; su.call(this); if (this.d9 === 1) this.d9 = 0; };
+  // 体を包む球：three は全部の点（1〜3万）を骨で動かして求め、体が初めて画に入るたびに 20ms 以上止まる。三百点ほどを拾って求め、1.2 倍に膨らませる
+  const p = new THREE.Vector3(), B = new THREE.Box3(); M.computeBoundingSphere = function () { const n = this.geometry.attributes.position.count, q = Math.max(1, n / 300 | 0), S = this.boundingSphere ??= new THREE.Sphere(); B.makeEmpty(); for (let i = 0; i < n; i += q) { this.getVertexPosition(i, p); B.expandByPoint(p); } B.getBoundingSphere(S); S.radius *= 1.2; }; }
 // 絵の展開を描画の外で済ませる。素の読み込みは、初めて画面に出た瞬間に展開が走り、敵が現れるたびに止まる（16枚で 0.3 秒）
 { const P = THREE.TextureLoader.prototype, old = P.load; if (typeof createImageBitmap === 'function') P.load = function (url, ok, pg, bad) {
   const t = new THREE.Texture(), M = this.manager, u = M.resolveURL((this.path || '') + url); if (compOK() && PACK.test(u)) { M.itemStart(u); packed1(t, u).then(() => ok?.(t), bad).finally(() => M.itemEnd(u)); return t; } const put = im => { t.image = im; t.needsUpdate = true; if (im.close) t.onUpdate = () => { t.onUpdate = null; t.image = { width: im.width, height: im.height }; t.source.dataReady = false; im.close(); }; ok?.(t); }; M.itemStart(u);
