@@ -64,3 +64,6 @@ ZAN.suwari                                // { tri, lo, hi, box }
 - 何を失っているかは居る所で決まる。決めたい時は `kata`：0 長い腕、1 芯の殻、2 短い腕。
 - `js/zangai.js` の案（今の 12 の這う者はそのまま、8 か所を足す）：
   `const KOWA = new Set([2, 9, 19, 22, 30, 41, 45, 60]);` として、foes を `KOWA.has(i) ? [{ k: 'tk_soramori_kowa', x: 9, z: 0, a: i * 1.7 }] : HAU.has(i) ? …` に。番号は仮なので、平らな所から選び直して構わない。
+
+## 本体の不具合：道しるべが、都と影の庭でコマを止める（要る直し）
+`js/michishirube.js` の `hajimari` は、地上の升目の外では null を返す。`walk` と `saguruKane` が分けて受け取ろうとして、`hajimari is not a function or its return value is not iterable` で止まる。どの目当てを見ているかで出たり出なかったりする。`ateru.py` の二行（null なら「道は無い」と返す）を入れる。
