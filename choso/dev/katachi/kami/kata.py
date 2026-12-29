@@ -64,7 +64,7 @@ def buki(name, b, h, P, cap9=9000, tsuru=None):  # tsuru：(弦の x, 半分の�
     k = len(V); assert k < 65536
     buf = V.astype(np.float32).tobytes() + np.stack([u, V[:, 1]], 1).astype(np.float32).tobytes() + np.concatenate([np.round(n * 127), na9[:, None]], 1).astype(np.int8).tobytes() + np.stack([mt, np.round(ed * 255), hz, 0 * mt], 1).astype(np.uint8).tobytes() + I.astype(np.uint16).tobytes()
     open(DST + 'w/' + name + '.bin', 'wb').write(buf); j = {'v': k, 'i': int(I.size), 'len': round(float(V[:, 1].max()), 3), 'lo': [round(float(x), 3) for x in V.min(0)], 'hi': [round(float(x), 3) for x in V.max(0)], 'mats': sorted({int(x) & 15 for x in mt})}; json.dump(j, open(DST + 'w/' + name + '.json', 'w')); print(name, '点', k, '三角', len(I), len(buf) // 1024, 'KB', j['mats'], j['lo'], j['hi'], flush=True)
-def kaku(name, fn): m = Me(); fn(m); OUT9 = DST + 'yo/'; globals()['OUT'] = OUT9; m.out(name)
+def kaku(name, fn): m = Me(); fn(m); koshi_tsumu(m); OUT9 = DST + 'yo/'; globals()['OUT'] = OUT9; m.out(name)
 if __name__ == '__main__':
     W9 = '-w' in ARG; ARG = [a for a in ARG if a != '-w']; g = globals(); exec(open(os.path.join(HERE, 'buki.py' if W9 else 'sets.py')).read(), g); W9 and exec(open(os.path.join(HERE, 'soubi.py')).read(), g); T9 = {**g['BUKI'], **g['SOUBI']} if W9 else g['SETS']
     for k in (ARG or T9): (lambda q: buki(k, *q) if isinstance(q, tuple) else q())(T9[k]()) if W9 else kaku(k, T9[k])
