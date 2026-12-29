@@ -1,1 +1,1 @@
-{"boss_tk_no":{"n":0,"ng":[],"mesh":24558,"hp":2697,"r":1.5,"uki":0,"waza":[],"te":6,"hit":4,"mv":1.4,"bad":[]},"boss_tk_shoku":{"n":0,"ng":[],"mesh":24558,"hp":6197,"r":0.92,"uki":0,"waza":["sk_nagi","sk_kaesu"],"te":7,"hit":2,"mv":4.4,"bad":[]}}
+{"tk_kageoi":{"n":0,"ng":[],"mesh":24558,"hp":864,"r":0.84,"uki":0,"waza":["ko_harau","ko_fuse"],"te":2,"hit":4,"mv":7.4,"bad":[]}}
