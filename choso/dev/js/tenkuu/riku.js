@@ -1,39 +1,9 @@
-// 空に浮く大陸：都の北へ広がる陸（およそ 3.6km × 2.2km）と、都の下の岩盤。上の面 ue・下の面 sita を同じ式から起こす（置き場のファイルは持たない）
-// 座標は都の中。kishi＝縁からの距離（＋が陸）。遊びの高さ・描く形・地上から見た影・地図が、すべて同じ式を見る
+// 空に浮く大陸の置き場：拠点・鐘・宝・道の先の物（高さの式は chikei.js。ここは高さを ue へ尋ねて置くだけ）
+// 座標は都の中
 import { O } from './kazu.js';
 import { ZAN } from './kami_zan.js';
-export const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, H = Math.hypot, F = Math.floor;
-export const hs = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
-export const vn = (x, y) => { const i = F(x), j = F(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return mix(mix(hs(i, j), hs(i + 1, j), u), mix(hs(i, j + 1), hs(i + 1, j + 1), u), v); }, fb = (x, y, n = 4) => { let s = 0, a = .5; for (let k = 0; k < n; k++) { s += vn(x, y) * a; a *= .5; const t = x * 1.6 + y * 1.2 + 7.1; y = y * 1.6 - x * 1.2 + 3.7; x = t; } return s / (1 - a * 2); };
-/** 上の都の台地 [x0,x1,z0,z1,床の高さ]（katachi/tenkuu/machi.mjs の ue_miyako と同じ） */
-export const TODAI = [[-700, 760, -700, -372, 40], [-700, 235, -1150, -700, 54], [-200, 200, -1150, -930, 68], [-128, 330, -372, -300, 37], [-332, -128, -372, -330, 40]];
-export const miyako = (x, z, m = 0) => TODAI.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
-export const HANI = [-1960, 1960, -2060, 480], IKE = [430, -860, 170, 37.4];
-const TOU = [[560, 210], [330, 260], [150, 390], [-90, 440], [-420, 400], [-640, 250], [-740, 60], [-240, 480], [470, -190], [640, -330], [300, -470], [400, -330]];
-const hako = (x, z, a, b, c, d) => { const X = Math.max(a - x, x - b), Z = Math.max(c - z, z - d); return X > 0 && Z > 0 ? -H(X, Z) : -Math.max(X, Z); };
-/** 北の陸の縁からの距離 */
-export function kita(x, z) { const a = Math.atan2(x / 1800, (z + 760) / 1120), r = H(x / 1800, (z + 760) / 1120), e = (1.0 + .16 * (fb(Math.sin(a) * 2.6 + 5, Math.cos(a) * 2.6 + 9) - .5) * 2 - r) * 1120, b = Math.max(-690 - x, x - 740, -272 - z), n = (fb(x / 90 + 31, z / 90 + 17, 3) - .5) * 70; return Math.min(e + n, b + n * ss(330, 520, Math.abs(x + 30)) * .8); }
-/** 都の下の岩盤 */
-export function ban(x, z) { let m = Math.max(hako(x, z, -640, 372, -340, 346), hako(x, z, 340, 662, -26, 26)); for (const [a, b] of TOU) m = Math.max(m, 24 - H(x - a, z - b)); return m + (fb(x / 46 + 3, z / 46 + 8, 3) - .5) * 26 + 6; }
-export const kishi = (x, z) => Math.max(kita(x, z), ban(x, z));
-function oka0(x, z) {
-  const to = ss(-306, -470, z) , yc = mix(39.86, 33.86, ss(-122, -70, x)), n = fb(x / 430 + 2, z / 430 + 4), q = fb(x / 120 + 9, z / 120 + 1, 3), y = ss(-820, -1500, z), r = 1 - Math.abs(fb(x / 330 + 40, z / 330 + 12) * 2 - 1); let h = 40 + (n - .5) * 96 + (q - .5) * 16 + y * (r * r * 250 + 26); h = Math.max(h, 8 + (n - .5) * 10);
-  h = mix(yc, h, Math.max(to, ss(420, 640, Math.abs(x + 30)))); const d = H(x - IKE[0], (z - IKE[1]) * 1.35) + (q - .5) * 60; h = mix(Math.min(h, IKE[3] - .55), h, ss(IKE[2] - 8, IKE[2] + 90, d)); { const e = H(x - IKE[0], (z - IKE[1]) * 1.35) - IKE[2]; if (e > 8 && e < 190 && h < IKE[3] + 1.6) h = mix(h, mix(IKE[3] + 1.6, h, ss(90, 190, e)), ss(8, 42, e)); } /* 湖の岸：低い側に土手（水の板の縁が宙に出ない） */ return h; }
-/** 参道：上の都の北の門から、峰の聖所まで */
-export const MICHI = [[-420, -1156], [-560, -1215], [-640, -1330], [-430, -1410], [-150, -1450], [-130, -1600]];
-const EDA = [[[-706, -536], [-900, -620], [-1250, -620]], [[766, -536], [960, -490], [1330, -420]]]; // 西の石の森へ／東の風の草原へ
-const kyori = (x, z, L) => { let b = 1e9; for (let i = 0; i < L.length - 1; i++) { const [a, c] = L[i], [d, e] = L[i + 1], X = d - a, Z = e - c, t = clamp(((x - a) * X + (z - c) * Z) / (X * X + Z * Z), 0, 1); b = Math.min(b, H(x - a - X * t, z - c - Z * t)); } return b; };
-export const michi = (x, z) => Math.min(kyori(x, z, MICHI), kyori(x, z, EDA[0]) + 1.5, kyori(x, z, EDA[1]) + 1.5);
-/** ならし：参道と、置き場の丸い平地。元の高さから一度だけ作る */
-/** 影の庭：野の主の間。真ん中と半径 */
-export const NIWA = [900, -1320, 45];
-const HIRA = [[900, -1320, 80], [-560, -1330, 40], [-130, -1650, 38], [980, -820, 44], [1310, -330, 30], [-960, -960, 40], [-880, -800, 26]]; let NARA = null;
-const nara = () => { if (NARA) return NARA; const J = [MICHI, ...EDA].map((L, q) => { const P = []; for (let i = 0; i < L.length - 1; i++) { const [a, b] = L[i], [c, d] = L[i + 1], n = Math.ceil(H(c - a, d - b) / 8); for (let k = 0; k < n + (i === L.length - 2); k++) P.push([mix(a, c, k / n), mix(b, d, k / n), 0]); } for (const p of P) p[2] = oka0(p[0], p[1]); P[0][2] = P[1][2] = P[2][2] = q ? 39.7 : 53.7; for (let r = 0; r < 420; r++) { const h = P.map(p => p[2]); for (let i = 1; i < P.length - 1; i++) P[i][2] = (h[i - 1] + h[i] * 2 + h[i + 1]) / 4; } return P; }); const G = new Map(); J.forEach((P, q) => { for (let i = 0; i < P.length - 1; i++) { const a = F(P[i][0] / 48), b = F(P[i][1] / 48); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const k = (a + u) * 4096 + b + v; (G.get(k) ?? G.set(k, []).get(k)).push([P[i], P[i + 1]]); } } }); return NARA = { G, P: HIRA.map(([x, z, r]) => [x, z, r, oka0(x, z)]) }; };
-function oka(x, z) { let h = oka0(x, z); const N = nara(); for (const [a, b, r, y] of N.P) { const d = H(x - a, z - b); if (d < r * 2.2) h = mix(y, h, ss(r * .6, r * 2.2, d)); } { let b = 1e9, y = 0; for (const [a, c, e, f, g] of TODAI) { const d = Math.max(a - x, x - c, e - z, z - f); if (d < b || d <= 0 && g > y) { b = d; y = g; } } if (b < 70) h = b < -7 ? y - 2.2 : b < 9 ? y - .3 : mix(y - .3, h, ss(9, 70, b)); } /* 台地のまわりをならしてから、道を通す */ const L = N.G.get(F(x / 48) * 4096 + F(z / 48)); if (L && z < -345 && !miyako(x, z, 0)) { let bd = 1e9, y = 0; for (const [p, q] of L) { const X = q[0] - p[0], Z = q[1] - p[1], t = clamp(((x - p[0]) * X + (z - p[1]) * Z) / (X * X + Z * Z || 1), 0, 1), d = H(x - p[0] - X * t, z - p[1] - Z * t); if (d < bd) { bd = d; y = mix(p[2], q[2], t); } } if (bd < 46) h = mix(y, h, ss(6, 46, bd)); }  return h; }
-/** 上の面。陸でなければ null */
-export function ue(x, z) { if (x < HANI[0] || x > HANI[1] || z < HANI[2] || z > HANI[3]) return null; const a = kita(x, z); if (a > 0) { const h = oka(x, z), m2 = a < 60 ? ban(x, z) : 0, k = ss(0, 24, a); return m2 > 0 ? mix(-72, h, k) : h - 9 * Math.exp(-a / 3.2); } return ban(x, z) > 0 ? -72 + (fb(x / 30, z / 30, 2) - .5) * 5 : null; }
-/** 下の面：縁で上とつながり、内へ行くほど深く、逆さの峰がぎざぎざに下がる（いちばん深い所で 700m ほど） */
-export function sita(x, z, m, t0) { const g = fb(x / 48 + 6, z / 48 + 2, 3), r1 = 1 - Math.abs(fb(x / 300 + 60, z / 300 + 21) * 2 - 1), r2 = 1 - Math.abs(fb(x / 120 + 11, z / 120 + 71, 3) * 2 - 1), k = clamp(m / 760, 0, 1), c = clamp(1 - H(x / 1500, (z + 800) / 950), 0, 1); return Math.min(t0, 40) - (1 - Math.exp(-m / 55)) * (70 + 60 * r2 * r2) - k ** .7 * (60 + 330 * r1 ** 3 + 150 * r2 ** 3) - c ** 1.3 * 250 - (g - .5) * Math.min(60, m); }
+import { clamp, ss, vn, fb, hs, H, kita, ue, michi, miyako, IKE, NIWA, MICHI, HIRA } from './chikei.js';
+export * from './chikei.js';
 // ==== 野の六つの土地。真ん中と広さ、そこにしか無い物
 const tai = (x, z) => { const a = ue(x + 3, z), b = ue(x - 3, z), c = ue(x, z + 3), d = ue(x, z - 3); return a === null || b === null || c === null || d === null ? 9 : H(a - b, c - d) / 6; };
 /** 近くの、平らで縁から離れた所 */
