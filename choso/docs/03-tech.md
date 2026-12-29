@@ -18,7 +18,8 @@ Opus 5.6 の発表前後に紹介された例も、この組み合わせに近�
 ## 画づくりの中身
 - 人物：距離場で約15〜50万面を造形 → 8千〜2万2千面に減らし、凹凸・色・粗さを焼き込む
 - 動き：手・足・刃の位置を書き、関節は逆運動学で計算。マントは布の計算
-- 質感：土・草地・岩・石畳・樹皮・錆は [Poly Haven](https://polyhaven.com) の実写素材（CC0）を世界の色に揃えて使う。石積みは自作の目地に実写の石肌を重ね、木目は自作
+- 質感：土・草地・岩・石畳・樹皮・錆は [Poly Haven](https://polyhaven.com) の実写素材（CC0）を世界の色に揃えて使う。石積み・木・鉄・切石も実写（次の行）
+- **地上の石積み・木・鉄・切石（12/29）**：いずれも [Poly Haven](https://polyhaven.com)、CC0。石積みは sandstone_blocks_05（Rob Tuytel）・stone_wall（Dario Barresi、Charlotte Baglioni）・medieval_blocks_03（Rob Tuytel）・rock_wall_08（Amal Kumar）・castle_wall_slates（Rob Tuytel）。木は rough_wood（Rob Tuytel）。鉄は rust_coarse_01、切石は rock_boulder_dry（どちらも Dimitrios Savva、Rico Cilliers）。焼く道具は `dev/katachi/bamen/ishi_yaku.py`・`zai_yaku.py`
 - **天空の都の石（12/29、描いた絵をやめた）**：オーナー「都の壁、リアリティがなく、安い安いテクスチャのようです」。原因は、壁の欠けや染みが、計算で描いた絵だったこと。実写の石を撮った素材（いずれも Poly Haven、CC0）から焼き直した。焼く道具は `choso/dev/katachi/tenkuu/ishi/yaku.py`
   - 切り石の壁 `tk_tsumi`：[large_sandstone_blocks_01](https://polyhaven.com/a/large_sandstone_blocks_01)
   - 荒石（剥がれた所）`tk_ara`：[yellow_stone_wall](https://polyhaven.com/a/yellow_stone_wall)

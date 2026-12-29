@@ -1,6 +1,6 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
 import { Mizuto, IRO } from './mizuto.js';
-import { THREE, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
+import { THREE, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, ISHI, ishiKaeru, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT, setGI, giPart, groundTex } from './terrain.js';
 import { danMap } from './dan.js';
 import { Grid, Tiles, Field } from './stream.js';
@@ -94,12 +94,15 @@ export class World {
   _farOf(M) { const F = new Map(); M.forEach((e, k) => { const d = e[1], P = this.pools[k], L = P.tx ??= this._texAll(P); for (let i = 0; i < L.length; i++) if (!(F.get(L[i]) <= d)) F.set(L[i], d); }); return F; }
   // 始めから在る部品（遅れて届く物でない）は、形の材の一覧から
   _texAll(P) { const k = P.key ?? P.kind, o = this.texOf(k); if (!o.size) { const e = this.env[k]; for (const m of e?.mats ?? (e?.mat ? [e.mat] : [])) { const d = this.idx.materials[m], c = d?.uvtex, b = c ? d.detail : d?.tex ?? m; if (c) o.add(c); if (b in LAYERS) o.add(b); } } return [...o]; }
+  // 石積みの絵は、いちばん近い石積みが立つ土地の物へ。前の土地の石積みより十分近くなってから替える（替わる時、どちらも遠い）。置き場の一覧は初めの一度だけ作る
+  _ishi(p) { if (!this.ig9) { const N = this.idx.kinds, H = N.map(kind => this._texAll({ kind }).includes('masonry')), M = this.ig9 = new Map(); for (const q of this.tiles.rec) { if (!H[q.k]) continue; const r = this.region(q.x, q.z), k = ISHI[r][0]; let e = M.get(k); if (!e) M.set(k, e = { r, a: [], d: 0 }); e.a.push(q.x, q.z); } for (const e of M.values()) e.a = new Float32Array(e.a); }
+    let b = null; for (const e of this.ig9.values()) { const a = e.a; let d = 1e12; for (let i = 0; i < a.length; i += 2) { const x = a[i] - p.x, z = a[i + 1] - p.z, q = x * x + z * z; if (q < d) d = q; } e.d = Math.sqrt(d); if (!b || e.d < b.d) b = e; } if (b && b !== this.ie9 && (!this.ie9 || b.d < this.ie9.d * .7)) { this.ie9 = b; ishiKaeru(b.r); } }
   _ground(p) { const G0 = new Set(['thatch', 'stone']); /* 寄せた土の、草の束と欠片 */ for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const k of groundTex(this.region(p.x + i * 12, p.z + j * 12), this.t.code(p.x + i * 12, p.z + j * 12))) G0.add(k); return G0; }
   // 一度に取り寄せるのは 24 種まで。全部を同時に頼むと、目の前の物が遠い物の後になる
   _start(L, max = 24, pri = 1) { let n = 0; for (const P of this.pools) if (P.ok === 1) n++; for (const k of L) { if (n >= max) return false; const P = this.pools[k]; if (!P.ok) { P.start(pri); if (P.ok === 1) n++; } } return true; }
   _supply(p, R = 560) {
     if (this.wm) return; // 地図で選ばれた所を先に
-    const t = performance.now(); if (!this._sup || t - this._sup > 300) { this._sup = t; const M = this._rank(p, R), L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M); layerFar(F, this._ground(p)); for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } this._start(L); }
+    const t = performance.now(); if (!this._sup || t - this._sup > 300) { this._sup = t; const M = this._rank(p, R), L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M); layerFar(F, this._ground(p)); this._ishi(p); for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } this._start(L); }
     if (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); }
   }
   // ---- 高さと当たり
