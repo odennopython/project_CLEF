@@ -52,12 +52,13 @@ Me.sdf = Me_sdf
 GRP = lambda *k: k
 # ================= 武器と置き物の書き出し（遊びの武器の形式。28B/点） =================
 #  P：[式, 質] の並び。質：0 鋼 1 鉄 2 青銅 3 木 4 革 5 縄 6 骨 7 塩(白い石) 9 氷 11 布 12 金 14 石 15 火。pat は 質+16*n（3＝研いだ刃）
-def buki(name, b, h, P, cap9=9000, tsuru=None, kusari=None):  # tsuru：(弦の x, 半分の長さ)。遊びの側が引く線
+def buki(name, b, h, P, cap9=9000, tsuru=None, kusari=None, uti=None, fukasa=(.012, .03, .06)):  # tsuru：(弦の x, 半分の長さ)。遊びの側が引く線
     f = lambda p: __import__('functools').reduce(mn, [g(p) for g, _ in P]); V, I, n = mesh(f, *b, h, cap9); D = np.stack([np.broadcast_to(g([V[:, i] for i in range(3)]), len(V)) for g, _ in P]); mt = np.array([m for _, m in P])[D.argmin(0)]; ao = 0
-    for t in (.012, .03, .06): ao = ao + clip(np.asarray(f([V[:, i] + n[:, i] * t for i in range(3)])) / (t * .8), 0, 1)
+    for t in fukasa: ao = ao + clip(np.asarray(f([V[:, i] + n[:, i] * t for i in range(3)])) / (t * .8), 0, 1)
     ao = .30 + .70 * ao / 3; u = np.where(ab(n[:, 2]) >= ab(n[:, 0]), V[:, 0], V[:, 2]); thin = clip(1 - (-np.asarray(f([V[:, i] - n[:, i] * .010 for i in range(3)])) / .010), 0, 1)   # 薄い縁ほど擦れて光る
     ed = clip(.30 + .35 * ns(V[:, 0] * 9, V[:, 1] * 5, V[:, 2] * 9) + .6 * thin, 0, 1); hz = 0 * mt; na9 = np.round(ao * 127)
     if kusari: hz = np.where(V[:, 1] > kusari, np.clip(np.round(255 * (V[:, 1] - kusari) / (V[:, 1].max() - kusari)), 1, 255), 0)   # しなる所：根もとから先へ
+    if uti: hz = np.clip(np.round(255 * np.asarray(uti([V[:, i] for i in range(3)]))), 0, 255)   # 内側の印（空守の残骸）
     if tsuru:  # 弦：七つの節、五角。真ん中ほど大きく引かれる
         x0, ye = tsuru[0], tsuru[-1]; yl = tsuru[1] if len(tsuru) > 2 else ye; Y = np.concatenate([np.linspace(-yl, 0, 4), np.linspace(0, ye, 4)[1:]]); A9 = np.arange(5) / 5 * 2 * pi; Q = np.array([[x0 + .0024 * cos(a), y, .0024 * sin(a)] for y in Y for a in A9]); N9 = np.array([[cos(a), 0, sin(a)] for y in Y for a in A9]); W9_ = np.repeat(np.round(255 * (1 - ab(Y) / np.where(Y < 0, yl, ye))), 5); k0 = len(V)
         J = [[k0 + i * 5 + a, k0 + i * 5 + 5 + a, k0 + i * 5 + (a + 1) % 5] for i in range(6) for a in range(5)] + [[k0 + i * 5 + 5 + a, k0 + i * 5 + 5 + (a + 1) % 5, k0 + i * 5 + (a + 1) % 5] for i in range(6) for a in range(5)]

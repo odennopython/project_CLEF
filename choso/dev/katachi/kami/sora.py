@@ -2,10 +2,9 @@
 #  部品（soramori の動く体）と、動かない残骸を、同じ式から起こす。面は +z、輪の真ん中が原点、腕と脚は +y へ伸びる
 import sys, os, json; A9 = sys.argv; sys.argv = [A9[0], A9[1]]; __name__ = 'x'; exec(open(os.path.join(os.path.dirname(os.path.abspath(A9[0])), 'kata.py')).read())
 red = lambda L: (lambda p: __import__('functools').reduce(mn, [g(p) for g in L]))
-RW = 1.15   # 輪の半径
+UTI, HIK = [], []; RW = 1.15   # 輪の半径
 def wa_hada(p):  # 割れた輪：断面は平たい楕円。上の右に口が開く
-    x, y, z = p; a = np.arctan2(x, y); r = hyp(x, y); w = .150 + .050 * cos(a - .55 + pi); t = .205 + .045 * cos(a * 2 + 1.); d = (np.sqrt(((r - RW) / w) ** 2 + (ab(z) / t) ** 2.0) - 1) * w * .8; g = ab(((a - .55 + pi) % (2 * pi)) - pi); d = mx(d, (.24 - g) * RW * .9); m = ab(ab(z) - t * .46) - .010; d = mx(d, -mx(m, .030 - (.5 * w - ab(r - RW)) - 9 * (r < RW)))   # 表と裏に細い溝
-    s = ab(((a / (2 * pi / 9)) % 1) - .5) * (2 * pi / 9) * r; return mx(d, -mx(s - .008, -(r - RW - w * .35)))   # 外の縁に九つの継ぎ目
+    x, y, z = p; a = np.arctan2(x, y); r = hyp(x, y); w = .150 + .050 * cos(a - .55 + pi); t = .205 + .045 * cos(a * 2 + 1.); d = (np.sqrt(((r - RW) / w) ** 2 + (ab(z) / t) ** 2.0) - 1) * w * .8; g = ab(((a - .55 + pi) % (2 * pi)) - pi); d = mx(d, (.24 - g) * RW * .9); return d   # 細い溝と継ぎ目は、材の側で出す
 def wa_hika(p): x, y, z = p; a = np.arctan2(x, y); r = hyp(x, y); g = ab(((a - .55 + pi) % (2 * pi)) - pi); return mx(mx(ab(r - RW + .135 + .050 * cos(a - .55 + pi)) - .034, ab(z) - .050), (.30 - g) * RW)
 def shin_hada(p):  # 芯：三枚の殻が、少しずつずれて噛み合う
     d = 9.; r = L3(p)
@@ -28,7 +27,12 @@ LK = {'l': 2.05, 's': 1.20, 'a': 1.72}
 BUHIN = {'sora_wa': ([[-1.42, -1.42, -.30], [1.42, 1.42, .30]], .026, [(wa_hada, 7), (wa_hika, 15)], 4200), 'sora_shin': ([[-.54] * 3, [.54] * 3], .018, [(shin_hada, 7), (shin_hika, 15)], 2600), 'sora_koshi': ([[-.66, -.34, -.56], [.66, .56, .56]], .020, [(koshi_hada, 7), (koshi_hika, 15)], 1500), 'sora_te': ([[-.70, -.38, -.70], [.70, .18, .70]], .019, [(ban(.66), 7), (ban_hika(.66), 15)], 2000), 'sora_tes': ([[-.48, -.38, -.48], [.48, .16, .48]], .016, [(ban(.43), 7), (ban_hika(.43), 15)], 1300), 'sora_ashi': ([[-.44, -.03, -.44], [.44, .36, .44]], .018, [(ashi_ban, 7)], 700), **{'sora_e' + k: ([[-.34, -.24, -.24], [.34, L + .20, .24]], .021, [(eda(L), 7), (eda_hika(L), 15)], 1300) for k, L in LK.items()}}
 # ================= 残骸 =================
 def wq(A, Y, Z=(0, 0, 1)):  # 原点 A、+y の向き Y、+z の向き Z に据える
-    A = np.array(A, float); Y = nz(np.array(Y, float)); X = nz(np.cross(Y, np.array(Z, float))); Z9 = np.cross(X, Y); return lambda g: (lambda p: g([sum((p[i] - A[i]) * V[i] for i in range(3)) for V in (X, Y, Z9)]))
+    A = np.array(A, float); Y = nz(np.array(Y, float)); X = nz(np.cross(Y, np.array(Z, float))); Z9 = np.cross(X, Y); T = lambda g: (lambda p: g([sum((p[i] - A[i]) * V[i] for i in range(3)) for V in (X, Y, Z9)]))
+    def oku9(g):
+        if g is wa_hada: UTI.append(T(lambda p: clip((RW + .02 - hyp(p[0], p[1])) / .10, 0, 1) * (hyp(p[0], p[1]) > .80) * (ab(p[2]) < .30)))
+        if g is shin_hada: UTI.append(T(lambda p: clip((.435 - L3(p)) / .03, 0, 1) * (L3(p) < .46))); HIK.append(T(lambda p: L3(p) - .345))
+        return T(g)
+    return oku9
 def fushi(A, B, k, Z=(0, 0, 1)): B = np.array(B, float); A = np.array(A, float); return wq(A, B - A, Z)(eda(np.linalg.norm(B - A) * 1.0))   # 二点を結ぶ一節
 def ore(f, k=.05, s=0.): return lambda p: f(p) + k * mx(0, ns(p[0] * 2.3 + s, p[1] * 2.3, p[2] * 2.3 + s) - .62) * 2.2 + .012 * (ns(p[0] * 9 + s, p[1] * 9, p[2] * 9) - .5)   # 欠けと、削れた肌
 def yuka(f): return lambda p: mx(f(p), -.25 - p[1])
@@ -64,7 +68,7 @@ if len(A9) and A9[0].endswith('sora.py'):
         if not N9 or k in N9: b, h, P, c = BUHIN[k]; buki(k, b, h, P, c)
     for i, k in enumerate(ZAN):
         if N9 and 'zan_' + k not in N9: continue
-        b, h, L, c, bx = ZAN[k](); f = red(L); g = f if k == 'gake' else yuka(f); buki('zan_' + k, b, h, [(ore(g, .05, i * 3.7), 7)], c)
+        UTI.clear(); HIK.clear(); b, h, L, c, bx = ZAN[k](); c = c if c < 4200 else 8000; h = h * (.82 if c == 8000 else 1); U9 = list(UTI); K9 = [] if k == 'yama' else list(HIK); f = red(L); g = f if k == 'gake' else yuka(f); buki('zan_' + k, b, h, [(ore(g, .05, i * 3.7), 7)] + ([((lambda p, f=red(K9) if k == 'gake' else yuka(red(K9)): f(p)), 15)] if K9 else []), c, None, None, (lambda p: __import__('functools').reduce(mx, [u(p) for u in U9])) if U9 else (lambda p: 0 * p[0]), (.03, .10, .26))
     J9 = {k: ZAN[k]()[4] for k in ZAN}; R9 = {}
     for k in ZAN: q = json.load(open(DST + 'w/zan_' + k + '.json')) if os.path.exists(DST + 'w/zan_' + k + '.json') else None; R9[k] = {'tri': q['i'] // 3, 'lo': q['lo'], 'hi': q['hi'], 'box': J9[k]} if q else None
     open(os.path.join(HERE, '../../js/tenkuu/kami_zan.js'), 'w').write('// 空守の残骸の一覧（katachi/kami/sora.py が書く。手で直さない）。box：当たりの箱 [真ん中 x, 真ん中 z, 半分の幅 x, 半分の幅 z, 高さ]。単位 m、向き 0 の時\nexport const ZAN = {\n' + ''.join(f'  {k}: {json.dumps(v)},\n' for k, v in R9.items()) + '};\n')
