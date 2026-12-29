@@ -1,0 +1,22 @@
+// 手触りの検査の土台（docs/89）：node te.cjs <組み立てた形> <検査の名（te/名.js）> [引数…]
+// 本物の頁を開き、描画だけを止め、乱数の種を決めて、te/名.js の関数を頁の中で回す。返り値を書き出す
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'); const [root, name, ...arg] = process.argv.slice(2);
+const MT = { js: 'text/javascript', html: 'text/html', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml', wasm: 'application/wasm' };
+(async () => {
+  const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); await new Promise(o => s.listen(0, o));
+  const [w, h] = (process.env.GAMEN ?? '844x390').split('x').map(Number), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' }), p = await c.newPage(); let ng = 0; p.on('pageerror', e => { ng++; console.log('誤り', e.message.slice(0, 300)); }); p.on('console', m => { if (m.text().startsWith('続ける')) { ng++; console.log(m.text().slice(0, 300)); } });
+  await p.addInitScript(() => { window.KARA = 1; const Q = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'blitFramebuffer']) { const f = Q[k]; Q[k] = function (...a) { if (window.KARA) return; return f.apply(this, a); }; } });
+  await p.goto(`http://localhost:${s.address().port}/?nosw`); await p.waitForFunction('window.__g&&__g.mode=="title"', null, { timeout: 90000, polling: 100 }); await p.evaluate('__g.S.inv=1;__g.go()'); await p.waitForFunction('__g.mode=="play"', null, { timeout: 60000, polling: 100 });
+  await p.evaluate(() => { // 頁の中の小道具
+    const g = __g, P = g.P, W = g.W; window.requestAnimationFrame = () => 0; const nap = t => new Promise(r => setTimeout(r, t)); const wr = a => Math.atan2(Math.sin(a), Math.cos(a));
+    window.TE = { g, P, W, nap, wr, dt: 1 / 60, tane: s => { let q = s * 7919 % 2147483647; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647; },
+      // 場所を移す（読み込みを待つ）
+      go: async (x, z, y) => { P.c = null; P.cn = ''; P.q = null; P.sp = 0; P.cl = null; P.inAir = 0; P.hop = 0; P.fy = undefined; P.pos.set(x, y ?? W.ground(x, z, 999) + .1, z); g.mode = 'play'; await Promise.race([W.ready?.(x, z), nap(9000)]); for (let i = 0; i < 25; i++) { P.hp = 99; g.step(1 / 60); await nap(15); } P.pos.set(x, y ?? W.ground(x, z, W.raw(x, z) + 1.5), z); P.sp = 0; g.cam.f = null; for (let i = 0; i < 40; i++) g.step(1 / 60); },
+      nashi: () => { for (const s of W.sites) s.foes = []; for (const f of [...g.foes]) f.body?.root && (f.body.root.visible = false); g.foes.length = 0; },
+      // 本物の指：釦や画の上に、触れる・動かす・離すを投げる
+      yubi: (k, el, x, y, id = 11) => { const e = typeof el === 'string' ? document.getElementById(el) : el, r = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: false, clientX: x ?? r.x + r.width / 2, clientY: y ?? r.y + r.height / 2, width: 30, height: 30, button: 0, buttons: k === 'pointerup' ? 0 : 1 })); },
+      hone: () => { const o = {}, V = g.THREE.Vector3; for (const n of ['chest', 'head', 'handL', 'handR', 'hips', 'footL', 'footR']) if (P.body.b[n]) o[n] = P.body.wp(n, new V()); o.tip = P.body.tip.clone(); return o; } }; });
+  const src = fs.readFileSync(path.join(__dirname, 'te', name + '.js'), 'utf8'), t0 = Date.now(); const lib = fs.existsSync(path.join(__dirname, 'te', '_.js')) ? fs.readFileSync(path.join(__dirname, 'te', '_.js'), 'utf8') : ''; if (lib) await p.evaluate(lib);
+  if (/^\/\/ 画/.test(src)) { const out = arg[0]; fs.mkdirSync(out, { recursive: true }); await p.exposeFunction('utsusu', async n => { await p.screenshot({ path: path.join(out, n + '.png') }); }); }
+  const r = await p.evaluate(`(${src.replace(/^\/\/.*\n/gm, '')})(${JSON.stringify(arg)})`); console.log(typeof r === 'string' ? r : JSON.stringify(r, null, 1)); console.log(`誤り ${ng}　${((Date.now() - t0) / 1000).toFixed(0)}秒`); process.exit(0);
+})().catch(e => { console.log('検査が止まった', e.message.slice(0, 900)); process.exit(1); });
