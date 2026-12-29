@@ -17,7 +17,7 @@ let G9; const masu = () => { if (!G9) { G9 = new Map(); for (const [, x, z] of b
 export const fumu = (x, z) => { const g = masu(), i = Math.floor(x / 16), j = Math.floor(z / 16); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const L = g.get((i + a) * 4096 + j + b); if (L) for (let k = 0; k < L.length; k += 2) { const d = Math.hypot(L[k] - x, L[k + 1] - z); if (d < 1.9 || d < 2.9 && Math.abs(Math.sin(x * 91.7 + z * 47.3)) > (d - 1.9)) return true; } } return false; };
 /** 近い順に n か所を [x, z] で a へ（要らない分は遠く）。1秒に数度呼ぶ */
 export const chikai = (x, z, a) => { const g = masu(), i = Math.floor(x / 16), j = Math.floor(z / 16), Q = []; for (let u = -2; u < 3; u++) for (let v = -2; v < 3; v++) { const L = g.get((i + u) * 4096 + j + v); if (L) for (let k = 0; k < L.length; k += 2) Q.push([Math.hypot(L[k] - x, L[k + 1] - z), L[k], L[k + 1]]); } Q.sort((p, q) => p[0] - q[0]); a.forEach((o, n) => o.set(Q[n]?.[1] ?? 1e6, Q[n]?.[2] ?? 1e6)); return a; };
-/** 火の要る物：[x, y, z, 炎の半分の幅, 煙の濃さ, 種]。焚き火・鍋の下・火籠・松明（kibutsu.js が炎を立てる） */
-const HB = { campfire: [.14, .50, 1.2], hearth_pot: [.06, .19, .6], firepan: [1.50, .32, .7], torch: [2.12, .12, .25] };
-export const hiba = () => kurashi().filter(q => HB[q[0]]).map(([n, x, y, z, , s], i) => [x, y + HB[n][0] * s, z, HB[n][1] * s, HB[n][2], i]);
+/** 火の要る物：[x, y, z, 炎の半分の幅, 煙の濃さ, 種]（HB の四つ目は、手前の口へ寄せる幅）。焚き火・鍋の下・火籠・松明（kibutsu.js が炎を立てる） */
+const HB = { campfire: [.14, .50, 1.2], hearth_pot: [.06, .19, .6], firepan: [1.62, .42, .8], torch: [2.12, .12, .25], nabe_ro: [.18, .19, .5, .40] };
+export const hiba = () => kurashi().filter(q => HB[q[0]]).map(([n, x, y, z, a, s], i) => { const f = (HB[n][3] ?? 0) * s; return [x + Math.sin(a) * f, y + HB[n][0] * s, z + Math.cos(a) * f, HB[n][1] * s, HB[n][2], i]; });
 `); console.log(fs.statSync(D + 'nana/kurashi.js').size);

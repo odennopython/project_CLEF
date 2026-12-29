@@ -83,4 +83,23 @@ export function kumuTk() {
       [9.4, E => E.okosu(0), 1], [9.6, E => { E.oto('v_giant/alert', 'head', { dB: 9, r: .36, w: 1.6 }); E.yure(.5); }]],
     nagare(E, t, dt) { E.w9 ??= new V3(); const f = E.f, q = E.tq; if (!q) return; q.busy = 1; const y = 3.2, u = io((t - 3.3) / 1.4); if (t < 7.3) { q.kata('hira'); q.k = 60; q.p.copy(E.ta); q.p.y += .52 + .10 * S(max(0, t - 2.7) * 9) * (1 - u) * io((t - 2.7) / .2) + u * 9; q.e = [.10 - .3 * u, f.face, 0]; } else { const d = cl((t - 7.75) / .37); q.k = 60; q.p.copy(E.tb); q.p.y += .52 + (1 - d ** 3) * 8; q.e = [.10, f.face, 0]; } if (t < .1 || t >= 7.3 && t < 7.35) q.g.position.copy(q.p); },
     owari(E) { for (const q of E.f.te ?? []) { q.busy = 0; q.k = 2; } } });
+
+  // ================ 野の主：日縛りのバルドゥーム ================  影の掛かった腕だけ、灯が消えて落ちる。日へ出ると戻る
+  //  灯の消え方は、戦いの時と同じ物（kami_no.js の hieru）。先に起こしておき、立つ所（no_okiru の 1.6秒）の手前で止めて、柱の影だけを決めた角へ回す
+  //  角：南西の柱の影は、144〜153度の間だけ長い腕を通り、体には掛からない
+  if (STF.boss_tk_no) tasu('boss_tk_no', { sorou: f => f.so && performance.now() - (f.mt9 ??= performance.now()) > 1500, len: 11.8, mijikai: [7.7, 10.2], wa: 'men', kara: 0, na: [8.8, 1.7], tatsu: 46, fuchi: 1.1,
+    junbi(E) { E.n9 = E.X.W.tk?.niwa ?? null; E.oc = E.ob = 0; E.od = undefined; E.rt = E.f.parts?.find(p => p.b === 5); E.f.hdt = 0; },
+    cut: [
+      { t: 0, me: [[2, 47, 37], [1, 39, 34]], mi: [[0, 0, 11], [-1, 0, 10]], fov: [56, 52], e: 'lin', yure: .02, miru: 0 },           // 真上近くから：寝た輪は日時計、柱の影は針
+      { t: 2.6, me: [[3.4, 1.2, 20.6], [2.8, 1.1, 19.8]], mi: [[-3.0, 2.3, 10.5], [-3.3, 2.2, 11]], fov: [52, 48], e: 'lin', yure: .1, miru: 0 }, // 床の低い所から：影の縁が、灯の入った腕へ寄る
+      { t: 5.6, me: [[2.2, .8, 19.4], [1.8, .7, 19.0]], mi: [[-3.4, 1.5, 10.5], [-3.0, 3.2, 9.5]], fov: [54, 56], yure: .1, miru: 0 },    // 影が離れ、灯が戻り、腕が上がる
+      { t: 7.7, wa: 'ma', futari: 1, me: E => [[-1.7, 1.0, E.dP + 3.6], [-1.3, 1.2, E.dP + 3.0]], mi: E => E.v.copy(E.f.pos).setY(E.f.pos.y + 3 + 5 * io((E.t - 7.7) / 2)), fov: [40, 37], yure: .1 }, // 立つ
+      { t: 10.5, ato: [.3, -.15, -2.4], hajime: E => E.mukeru() } ],
+    koto: [[.7, E => E.okosu(0), 1], [.9, E => E.X.A.bell?.(.6)], [2.5, E => E.oto('world/creak', E.f.pos, { dB: 6, r: .5 })], [7.75, E => { E.X.A.bell?.(1); E.oto('world/gate_stone', E.f.pos, { dB: 8, r: .55 }); E.yure(.5); E.X.ctx.dust(E.f.pos, 60, 4); }], [8.8, E => { E.oto('v_giant/alert', 'chest', { dB: 9, r: .30, w: 1.6 }); E.yure(.5); }], [9.7, E => { E.X.A.slam?.(.7); E.yure(.6); }]],
+    nagare(E, t, dt) { const f = E.f, so = f.so, q = E.rt; f.hdt = dt; if (!so) return; so.hi += ((t > .9 ? 1 : 0) - so.hi) * min(1, dt * 2.2); if (t >= 7.7) { if (E.ob !== 3) { E.ob = 3; if (f.cn === 'no_okiru') f.t = max(f.t, 1.6); } return; }
+      if (E.n9) E.n9.th = (152 / 180 + .25) * PI + (t - 4) * (t < 4 ? .10 : .14); if (f.cn === 'no_okiru') f.t = min(f.t, .5);
+      if (q && t > 5.3) q.sa = max(0, q.sa - dt * .9); const hi = q && q.sa > .4; if (hi && !E.oc) E.oc = t; so.tm = max(so.tm, .35 * so.hi); let y = .95 * io((t - 1.9) / 1.3); /* 冷えは本当は 2.5秒残る。画の中だけ早める */
+      if (E.oc) { const u = cl((t - E.oc - .60) / .40); y *= 1 - u ** 2; if (u >= 1 && E.ob !== 2) { E.ob = 2; const p = f.wo(so.te, new V3()).setY(f.pos.y + .1); E.X.A.slam?.(1); E.X.A.clang?.(.8); E.yure(1); E.X.ctx.dust(p, 26, 2.2); } if (!hi && u >= 1) E.od ??= t; if (E.od) y = 1.15 * io((t - E.od) / 1.2); }
+      so.te.set(S(-.32) * 14 / 2.85, .088 + y, C(-.32) * 14 / 2.85); so.tl.set(2.3, .12, .9); },
+    owari(E) { E.od = undefined; E.n9 = null; } });
 }

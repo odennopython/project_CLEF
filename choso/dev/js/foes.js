@@ -1,6 +1,7 @@
 // 敵の班：騎士・射手・潮の僧・潜り・背負い・白塩の灯守。register(ctx) で素材を読み、FOES[種類].make / ai を使う
 //  それぞれの問い … 騎士「正面は通らない。いつ、どこから斬る？」 射手「射線と間をどう詰める？」 僧「立ち止まらずに近づけるか？」
 //                    潜り「足元の泡に気づくか？」 背負い「外で待つか、懐へ潜るか？」 灯守「光から隠れ、潮を抜けられるか？」
+import { tomaru } from './todoku.js';
 import { inazuma } from './mei.js';
 import { THREE, loadTex, triMat } from './engine.js';
 import { loadChar } from './char.js';
@@ -376,7 +377,7 @@ export const FOES = {
     ai(f, dt, ctx) {
       const dp = f.lost ? 0 : Math.max(0, ctx.waterDepth(f.pos) - 1.15); f.rise = dp > 0 ? dp + .05 * Math.sin(ctx.T * 1.7 + f.ph0) : 0;
       if (f.c?.pick && f.t >= f.c.pick && f.lost && !f.dead) f.take();
-      if (f.lost && !f.c && !f.fleeing && f.fall?.rest && ctx.T > (f.pk ?? 0)) { if (!gate(f, ctx)) return; const q = f.load.position, dx = q.x - f.pos.x, dz = q.z - f.pos.z, l = Math.hypot(dx, dz); if (l > 14) { f.pk = ctx.T + 9; } else { let go = [0, 0]; f.turn(Math.atan2(dx, dz), 5, dt); if (l < .75) { f.comb = []; f.play('ng_pick'); f.pk = ctx.T + 7; } else go = [dx / l * 3.0, dz / l * 3.0]; return finish(f, dt, ctx, ...go); } }
+      if (f.lost && !f.c && !f.fleeing && f.fall?.rest && ctx.T > (f.pk ?? 0)) { if (!gate(f, ctx)) return; const q = f.load.position, dx = q.x - f.pos.x, dz = q.z - f.pos.z, l = Math.hypot(dx, dz); if (l > 14 || l > .75 && tomaru(f, 'ni', l, ctx.T)) { f.pk = ctx.T + 9; } else { let go = [0, 0]; f.turn(Math.atan2(dx, dz), 5, dt); if (l < .75) { f.comb = []; f.play('ng_pick'); f.pk = ctx.T + 7; } else go = [dx / l * 3.0, dz / l * 3.0]; return finish(f, dt, ctx, ...go); } }
       brain(f, dt, ctx, f.lost ? { lo: .3, hi: 1.5, walk: 2.0, run: 3.4, side: .4, cd: [.6, 1.4] } : { lo: .4, hi: 1.7, walk: 1.3, run: 2.1, side: .12, cd: [.9, 1.9] });
     }
   },

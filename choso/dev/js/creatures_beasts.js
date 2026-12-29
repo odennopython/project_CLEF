@@ -1,4 +1,5 @@
 // 獣：四つ足ほか。骨組みと頭は creatures.js、動きは moves_beasts.js
+import { tomaru } from './todoku.js';
 import { THREE } from './engine.js';
 import { QuadBody } from './rigs/quads.js';
 import { MoteBody } from './rigs/motes.js';
@@ -220,7 +221,7 @@ export function install({ def, spawn, brain, gy, FACE, MC, STC, CC, addProjectil
       f.onHit = h => (f.under ? { ...h, dm: 0, ps: 0 } : { ...h, dm: h.dm * 1.35 }); const old = f.dispose; f.dispose = () => { H.forEach(h => { ctx.R.scene.remove(h.m); h.m.material.dispose(); h.m.children[0].geometry.dispose(); h.m.children[0].material.dispose(); }); old(); }; f.tell = 0; f.at0 = -1; return f;
     }, ai(f, dt, ctx) {
       const P = ctx.P, H = f.holes, d0 = Math.hypot(P.pos.x - f.home.x, P.pos.z - f.home.z), on = d0 < 10 && !P.dead && Math.abs(P.pos.y - f.home.y) < 3; if (f.under && !f.c) { f.aggro = 0; f.passive = 1; const near = H.map((h, i) => [Math.hypot(P.pos.x - h.p.x, P.pos.z - h.p.z), i]).sort((a, b) => a[0] - b[0])[0]; f.cd -= dt; if (on && f.cd < 0) { if (near[0] < 1.75) { f.at0 = near[1]; f.pos.copy(H[f.at0].p); f.face = ctx.angTo(f, P); f.tell = 1; f.passive = 0; f.aggro = 1; f.play('breach'); f.outT = ctx.T; f.body.first = true; ctx.A.tone?.(220, 320, .9, .05); } else if (f.cd < -.6) { f.pos.copy(H[near[1]].p); f.aggro = 1; f.play('knock'); f.cd = 2.6; } } }
-      if (!f.c?.rise) f.tell = 0; if (!f.under && !f.c && (ctx.T - f.outT > 7 || !on)) { const h = H.map(q => [q.p.distanceTo(f.pos), q]).sort((a, b) => a[0] - b[0])[0]; if (h[0] < .5) { f.play('slip'); f.cd = 2; } else { f.home.copy(f.home); } f.toH = h[1]; } else if (f.under) f.toH = null; f.body.root.visible = !f.under;
+      if (!f.c?.rise) f.tell = 0; if (!f.under && !f.c && (ctx.T - f.outT > 7 || !on)) { const h = H.map(q => [q.p.distanceTo(f.pos), q]).sort((a, b) => a[0] - b[0])[0]; if (h[0] < .5 || tomaru(f, 'ana', h[0], ctx.T)) { f.play('slip'); f.cd = 2; } else { f.home.copy(f.home); } f.toH = h[1]; } else if (f.under) f.toH = null; f.body.root.visible = !f.under;
       const mv = f.toH ? () => { const x = f.toH.p.x - f.pos.x, z = f.toH.p.z - f.pos.z, l = Math.hypot(x, z) || 1; f.turn(Math.atan2(x, z), 1.8, dt); return [x / l * .85, z / l * .85]; } : null; if (f.toH) f.cd = Math.max(f.cd, .5); const u = f.under; if (u && !f.c?.rise) { const c = f.c; if (c) { f.t += dt; f.during?.(c, dt, ctx); if (c.cast && f.t > c.cast[0] && !f.fl.c) { f.fl.c = 1; f.cast(c.cast[1], c.cast[2]); } if (f.t > c.len) f.c = null; } f.hold(dt); if (f.q?.length) f.q = f.q.filter(e => { if (ctx.T < e.t) return true; e.fn(); return false; }); return; }
       brain(f, dt, ctx, { lo: .4, hi: 1.2, walk: .8, run: 1.1, side: 0, cd: [1.0, 1.9], cone: .7, move: mv, chores: ['gnaw'] });
     }
