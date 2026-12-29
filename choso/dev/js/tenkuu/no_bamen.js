@@ -20,7 +20,7 @@ class Ba {
   /** まわりに散らす */
   chira(k, n, r0, r1, s0 = .8, s1 = 1.2, o = {}) { const a0 = this.f(0, 6); for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283 + this.f(-.5, .5), r = this.f(r0, r1); this.p(k, S(a) * r, C(a) * r, this.f(0, 6), this.f(s0, s1), o); } return this; }
 }
-const hiza = { n: 1 }, SOU = { hone: 1, waregame: 1, koishi: 1, koke: 1, garasu: 1, haiyama: 1, tsutsumi: 1, su: 1, maki: 1, utsuwa: 1, shimobashira: 2, mugi: 2, take_n: 3, take_s: 2, garasu2: 2, taba: 2 };
+const hiza = { n: 1 }, SOU = { hone: 1, waregame: 1, koishi: 1, koke: 1, garasu: 1, haiyama: 1, tsutsumi: 1, su: 1, maki: 1, utsuwa: 1, iwa_a: 3, iwa_b: 3, tsumiishi: 3, shimobashira: 2, mugi: 2, take_n: 3, take_s: 2, garasu2: 2, taba: 2 };
 /** 場面の表。ku：居る区。r：広さ。o：起伏の許し（高さの差 m）。t：何をした跡か（作る者のための覚え） */
 export const BA = {
   // ==== 焼け野 yake ====
