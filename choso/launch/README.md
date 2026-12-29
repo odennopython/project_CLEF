@@ -7,6 +7,7 @@
 | [01-tetsuzuki.md](01-tetsuzuki.md) | App Store で出すまでの手続き、審査、年齢区分、税、費用と日数 |
 | [02-urikata.md](02-urikata.md) | 売り方の比較と値段 |
 | **[05-kettei.md](05-kettei.md)** | **決定表。まずここを読む** |
+| **[douga/](douga/README.md)** | 紹介動画（横・縦、25秒） |
 | **[06-marketing.md](06-marketing.md)** | X で広める戦略（アカウント、投稿、当たった時の動き） |
 | [04-shouhyou.md](04-shouhyou.md) | 商標：調べる手順と、出願の下書き |
 | [03-misekata.md](03-misekata.md) | 誰に何を伝えるか、ストアの文、画像と動画、予定表、他社の名の扱い |
