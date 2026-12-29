@@ -2,6 +2,7 @@
 import { THREE, G } from '../engine.js';
 import { O, CELL, X0, Z0, PQ, FQ, FS } from './kazu.js';
 import { ishi, awase } from './ishi.js';
+import { oku } from './tairiku.js';
 const D = 'assets/tenkuu/', V3 = THREE.Vector3, H = Math.hypot, nap = t => new Promise(r => setTimeout(r, t));
 const hodoku = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 /** 詰めた形をほどく（yaku.mjs の enc の逆） */
@@ -13,7 +14,7 @@ export class Machi {
   /** 一度だけ：詰めた物を取り寄せ、遠くの粗い形と部品を用意する */
   load() { return this.p ??= this._load().catch(e => { this.p = null; throw e; }); }
   async _load() {
-    const get = async (n, k) => { const r = await fetch(D + n); if (!r.ok) throw Error('都の ' + n + ' ' + r.status); return r[k](); }, [J, B, S] = await Promise.all([get('machi.json', 'json'), get('machi.bin', 'arrayBuffer'), get('kage.bin', 'arrayBuffer')]); this.J = J; this.B = B; this.mat = ishi(); this.mi = ishi({ inst: 1 }); this.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false });
+    const get = async (n, k) => { const r = await fetch(D + n); if (!r.ok) throw Error('都の ' + n + ' ' + r.status); return r[k](); }, [J, B, S] = await Promise.all([get('machi.json', 'json'), get('machi.bin', 'arrayBuffer'), get('kage.bin', 'arrayBuffer')]); { const { o, c } = oku(); for (const k in o) if (J.oki[k]) J.oki[k].push(...o[k]); J.col.push(...c); } this.J = J; this.B = B; this.mat = ishi(); this.mi = ishi({ inst: 1 }); this.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false });
     this._kage(await hodoku(S)); const by = new Map(); for (const [L, i, j, n, m, o, z, lo, hi] of J.cells) { const s = L > 1 ? FS : CELL, c = { L, i, j, n, m, o, z, s, x: X0 + (i + .5) * s, zc: Z0 + (j + .5) * s, lo, hi, q: 1 / (L > 1 ? FQ : PQ) }; if (L > 1) { this.C.push(c); continue; } const k = j * 64 + i; let t = by.get(k); if (!t) by.set(k, t = { x: c.x, z: c.zc, lo: 1e9, hi: -1e9, l: [[], []], now: -1, m: [null, null], b: [0, 0] }); t.l[L].push(c); t.lo = Math.min(t.lo, lo); t.hi = Math.max(t.hi, hi); } this.T = [...by.values()];
     for (const c of this.C) { c.g = katachi(await this._hira(c)); c.mesh = this._mesh(c.g, c, this.mat); c.mesh.visible = false; this.root.add(c.mesh); await nap(0); } // 粗い全体は、いつも持つ
     this.K1 = {}; for (const k in J.kata) { const q = J.kata[k], L = J.oki[k]; if (!L) { const [n, m, s, o, z] = q.l[0]; this.K1[k] = { s, g: katachi(toku(await hodoku(B.slice(o, o + z)), n, m), 1) }; continue; } const e = { k, fu: /^(fuchi|tesuri|kou_s)/.test(k), r: q.r, h: q.h, n: L.length, l: [], M: [null, null, null], A: new Float32Array(L.length * 16), S: new Float32Array(L.length * 4), C: L.map(o => [o[0], o[1] + q.h * o[4] / 2, o[2], q.r * o[4]]) }; for (const [n, m, s, o, z] of q.l) e.l.push({ s, g: katachi(toku(await hodoku(B.slice(o, o + z)), n, m), 1) }); L.forEach((o, i) => { const c = Math.cos(o[3]), s = Math.sin(o[3]), v = o[4], w = v * o[5]; e.A.set([c * w, 0, -s * w, 0, 0, v, 0, 0, s * v, 0, c * v, 0, o[0], o[1], o[2], 1], i * 16); e.S[i * 4] = o[6]; e.S[i * 4 + 1] = o[7]; }); this.K.push(e); }

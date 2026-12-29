@@ -87,7 +87,7 @@ function azumaya(k, r, h, n, sd) { k.lathe(0, 0, [[r + 1.6, 0], [r + 1.6, .35], 
 function shimaA(k, r, sd) { const n = k.L > 1 ? 10 : k.L ? 16 : 28, q = rnd(sd * 99), f = Array.from({ length: n }, () => .82 + q() * .3), P = Array.from({ length: n }, (_, i) => { const a = i / n * 2 * PI; return [S(a) * r * f[i], C(a) * r * f[i]]; }); k.poly(P, 0, M.kusa); k.yuka(0, 0, r * 1.5, r * 1.5, 0, 0, 0, { b: 1 }); k.yuka(0, 0, r * 1.5, r * 1.5, 0, 0, PI / 4, { b: 1 }); k.maru(0, 0, r * .86, -30, -.1, { u: 1 }); const m = k.L > 1 ? 3 : 7; let A = P; for (let j = 1; j <= m; j++) { const t = j / m, B = P.map(([x, z], i) => { const e = (1 - t) ** .7 * (.75 + .5 * hs(i, j, sd)) + .02; return [x * e, z * e]; }), y0 = -(j - 1) / m * r * 2.4, y1 = -t * r * 2.4; for (let i = 0; i < n; i++) { const e = (i + 1) % n; k.quad([B[i][0], y1, B[i][1]], [B[e][0], y1, B[e][1]], [A[e][0], y0, A[e][1]], [A[i][0], y0, A[i][1]], M.iwa); } A = B; } }
 // ==== 大書庫（北）
 function sho(k) {
-  k.tag = 7; daichi(k, -44, 44, -172, -58, 26, { gap: [[0, 26, 62], [2, 20, 68]] }); daichi(k, -62, 62, -300, -172, 34, { gap: [[2, 40, 84], [3, 60, 72]] }); kaidanU(k, 0, 34, -172, 0, 22, 8, { r: .36 });
+  k.tag = 7; daichi(k, -44, 44, -172, -58, 26, { gap: [[0, 26, 62], [2, 20, 68]] }); daichi(k, -62, 62, -300, -172, 34, { gap: [[0, 52, 72], [2, 40, 84], [3, 60, 72]] }); kaidanU(k, 0, 34, -172, 0, 22, 8, { r: .36 });
   let sd = 300; for (const s of [-1, 1]) for (const [z, n, g] of [[-78, 4, 4], [-100, 3, 1], [-124, 4, 3], [-146, 3, 2]]) if (!(s < 0 && z === -124)) ie(k, s * 31, 26, z, s > 0 ? -PI / 2 : PI / 2, 18, 17, n, g, sd++, { ko: 1, pil: 1 });
   k.at(0, 34, -238, 0, () => { const R = 34; tourou(k, R); for (const s of [-1, 1]) for (const z of [30, -30]) k.at(s * 50, 0, z, 0, () => ie(k, 0, 0, 0, s > 0 ? -PI / 2 : PI / 2, 26, 18, 3, z > 0 ? 4 : 1, sd++, { pil: 1 })); });
 }
@@ -108,7 +108,7 @@ function tourou(k, R) {
   const Y = top + 1.6; k.poly(k.ngon(0, 0, R + 1.4, 48), Y, M.yuka2); k.enban(R + 1.4, Y, { n: 24 }); tesuri(k.at(0, 0, 0, 0, () => k), k.ngon(0, 0, R + 1, 32), Y, 'kou'); k.lathe(0, 0, [[0, Y - .05], [24, Y - .05]].reverse(), 40, M.moza, { hard: 1 }); doumu(k, 0, Y, 0, 22, 10, 41, { rib: 16, md: M.aoi, t: .95 }); to(k, 'kane', 0, .02, 14, 0, { id: 'tk_sho', na: '大書庫' }); }
 // ==== 王墓（北西）
 function haka(k) {
-  k.tag = 8; const Y = 40; daichi(k, -332, -128, -330, -132, Y, { gap: [[1, 82, 102], [2, 125, 137]] }); // 書庫からの橋
+  k.tag = 8; const Y = 40; daichi(k, -332, -128, -330, -132, Y, { gap: [[0, 94, 110], [1, 82, 102], [2, 125, 137]] }); // 書庫からの橋
   k.at(-95, 34, -238, 0, () => { const L = 66; for (const s of [-1, 1]) k.at(0, 0, s * 5.6, s > 0 ? 0 : PI, () => { k.kabeA(-L / 2, L / 2, YB - 34, -3, [-1, 0, 1].map(i => ({ x: i * 21, w: 17, y: YB - 34, h: 100, k: 'r', d: 1.4, big: 1, n: 16 })), M.tsumi, { th: 1.4 }); }); k.shi('kuzure', 0, 0, 0, 0); });
   const r = rnd(8); let sd = 400; for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const x = -148 - i * 24; if (i === 6 && s) continue; k.at(x, Y, -231 + s * 34, s > 0 ? PI : 0, () => tsuka(k, 11 + r() * 4, 12 + r() * 4, 7 + r() * 5, sd++)); if (i < 6) k.at(x + 2, Y, -231 + s * 70, s > 0 ? PI : 0, () => tsuka(k, 9 + r() * 4, 10 + r() * 4, 6 + r() * 4, sd++)); if (i % 2 === 0) k.ok('zou_inori', x - 12, Y, -231 + s * 13, s > 0 ? PI : 0, 1.2, { c: [1.2, 6] }); else k.ok('tou', x - 12, Y, -231 + s * 12, 0, 1, { c: [.35, 4], hi: 1 }); }
   k.at(-300, Y, -231, PI / 2, () => { byou(k); }); to(k, 'kane', -140, Y, -214, PI / 2, { id: 'tk_haka', na: '王墓' });
