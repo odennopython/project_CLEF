@@ -270,6 +270,8 @@ export class Renderer {
   // 描く先の作り直しは1回で約150MB が入れ替わる。何度もやると、置き場の足りない端末で頁ごと落ちるので、下げるのは段ごとに一度きり。60枚を試し直す時は、細かさを変えない。上げるのは一度だけ（始まりの忙しい時に、作り直しを重ねない）
   // ★指への返りは枚数で決まる。.85 で60枚に届かない時は、30枚に落とす前に .70 で60枚を試す（一度だけ。だめなら .85 へ戻して30枚）
   // pref：0 自動、1 きれい（いつも30枚・細かさ1）、2 なめらか（60枚を保つ。.70 まで）
+  /** 幕を開ける前に、下見のコマの間（真ん中の値 m ミリ秒）から、60枚で行くか、30枚にそろえるかを決めておく。開けてから下げると、その間ずっと引っかかる */
+  saki(m) { if ((this.pref ?? 0) !== 0 || !(m > 19.5)) return; const a = this.ad ??= { L: [], up: 0, bad: 0, w: 0, tr: 0, hi: 0, o9: 1 }; a.L.length = 0; a.bad = a.up = a.w = 0; a.tr = Math.max(4, a.tr); if (!this.half) { this.half = 1; if (m > 30 && this.scale > 1) this.setScale(1, true); } else if (m > 36.5 && this.scale > .85) this.setScale(.85, true); }
   adapt(ms) {
     const a = this.ad ??= { L: [], up: 0, bad: 0, w: 0, tr: 0, hi: 0 }, ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } return null; }, P = this.pref ?? 0; if (!a.o9) { a.o9 = 1; const v = +(ls('choso.ma') ?? 0) || 0; if (v && !(P > 0)) { this.half = 1; a.tr = Math.min(5, Math.max(3, v - 1)); } }
     if (ms > 250) return; a.L.push(ms); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27]; a.L.length = 0;
@@ -357,6 +359,8 @@ let LINE = Promise.resolve(); const nap = ms => new Promise(r => setTimeout(r, m
 export const lineUp = (n, f) => LINE = LINE.then(quiet).then(f).catch(e => console.warn('題名の後の列', n, e?.message ?? e));
 // 題名に着いたら、すぐ、間を空けずに：主人公の本物の絵と、写っている物の本物の質感（近い順）。この間だけ、変換の裏方を2本にする。並びの後の仕事（遠景など）は、これが済んでから
 const see = async f => { LS.see = (LS.see ?? 0) + 1; texNext(); try { await Promise.all([f?.(), (async () => { for (let i = 0; i < 200; i++) { await nap(100); if (!LS.fast && ![...LS.half].some(k => layD(k) < SEEN)) break; } })()]); for (let i = 0; i < 80 && FIG.near; i++) await nap(100); } catch (e) { console.warn('写っている物の本物', e?.message ?? e); } finally { LS.see--; } };
+/** 写っている物の本物の質感が、まだ届き切っていない */
+export const texMada = () => !!LS.see || PUMP.length > 0;
 export const lineNow = f => { LS.line = 1; return LINE = LINE.then(() => see(f)); };
 // 鐘で渡った直後も同じ（列は待たない）
 export const texSee = () => { if (LS.line) { LS.trav = 1; see(); } };
