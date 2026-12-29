@@ -12,3 +12,5 @@ f = R + 'yoroi.js'; L = open(f).read().split('\n'); k = [i for i, l in enumerate
 if len(k) == 2 and 'step(yP.w,.5)' not in L[k[0]] and 'step(yP.w,.5)' in L[k[1]] and 'id==17' in L[k[0] + 1] and 'id==18' in L[k[0] + 2]: del L[k[0]:k[0] + 3]; open(f, 'w').write('\n'.join(L)); print('当 yoroi.js 二重の質を外す')
 elif len(k) == 1 and 'step(yP.w,.5)' in L[k[0]]: print('済 yoroi.js')
 else: sys.exit('yoroi.js：質 16 の並びが、思っている形と違う')
+# 検査だけの口（本体へは入れない）：oku9 で大きさを変えて置く。window.SC9 = 倍
+kae('game.js', 'foes: [{ k, x: 0, z: 0 }] }, L = []', 'foes: [{ k, x: 0, z: 0, sc: window.SC9 }] }, L = []')

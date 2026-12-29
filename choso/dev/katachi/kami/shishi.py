@@ -13,27 +13,29 @@ def omomi(V, bones, pw=5.): # 近い骨ほど重い
     for i, b in enumerate(bones): W[:, IX9[b]] = w[:, i]
     return W
 def tasu(f, lo, hi, h, mat, bones, cap9, am3=1, pw=5., wear=70):
-    global n9; V, I, n = mesh(f, lo, hi, h, cap9); ao = 0
+    global n9; V, I, n = mesh(f, lo, hi, h, max(90, int(cap9 * .56))); ao = 0  # 遠目に見える凹凸だけを残す
     for t in (.014, .035, .07): ao = ao + clip(np.asarray(f([V[:, i] + n[:, i] * t for i in range(3)])) / (t * .8), 0, 1)
     ao = .28 + .72 * ao / 3; u = np.where(ab(n[:, 2]) >= ab(n[:, 0]), V[:, 0], V[:, 2]); PV.append(np.concatenate([V, np.stack([u, 0 * u + .35], 1)], 1)); PN.append(np.concatenate([n, ao[:, None]], 1)); PA.append(np.stack([0 * u + mat, 0 * u + wear, 0 * u + 100, 0 * u + am3], 1)); W = omomi(V, bones, pw) if len(bones) > 1 else np.eye(len(BN9))[[IX9[bones[0]]]].repeat(len(V), 0); PW.append(W); PI9.append(I + n9); n9 += len(V)
 SHI, KIN, HIK = 16, 17, 18; P3 = lambda b, q=0: (J9 if not q else T9_)[b]
 def ashi(p, b, r):  # 脚の一続き
-    q = [np.array(P3(b + c)) for c in 'abcd']; d = cap(p, q[0], q[1], r[0], r[1]); d = sm(d, cap(p, q[1], q[2], r[1], r[2]), .03); return sm(d, cap(p, q[2], q[3], r[2], r[3]), .025)
+    q = [np.array(P3(b + c)) for c in 'abcd']; d = cap(p, q[0], q[1], r[0], r[1]); d = sm(d, cap(p, q[1], q[2], r[1], r[2]), .03); d = sm(d, cap(p, q[2], q[3], r[2], r[3]), .025); mae = b[0] == 'F'; k0 = q[0] + (q[1] - q[0]) * .30; d = sm(d, ell(p, tuple(k0 + [0, 0, .012 if mae else -.020]), (r[0] * .92, r[0] * 1.45, r[0] * (1.35 if mae else 1.75))), .035)  # 肩と腿の張り
+    k1 = q[1] + [0, 0, .030 if not mae else -.034]; d = sm(d, ell(p, tuple(k1), (r[1] * .62, r[1] * .62, r[1] * .85)), .014)  # 膝と肘の角
+    k2 = q[2] + [0, .010, -.040]; return sm(d, ell(p, tuple(k2), (r[2] * .55, r[2] * .62, r[2] * .85)), .012)
 def te(p, c, s=1.):  # 前足：指が四つ
     x, y, z = p[0] - c[0], p[1] - c[1], p[2] - c[2]; d = ell([x, y, z], (0, .004, .022), (.070 * s, .046 * s, .078 * s))
     for i in range(4): d = sm(d, ell([x, y, z], ((i - 1.5) * .032 * s, -.006, .082 * s), (.0185 * s, .026 * s, .036 * s)), .010)
     return mx(d, -.036 - y)
 def karada(p):
-    d = ell(p, (0, .765, .22), (.225, .265, .300)); d = sm(d, ell(p, (0, .740, -.27), (.180, .205, .250)), .10); d = sm(d, cap(p, (0, .685, .1), (0, .70, -.25), .200, .172), .08); d = sm(d, cap(p, (0, .80, .32), (0, .955, .58), .195, .160), .08)
+    d = ell(p, (0, .765, .24), (.225, .285, .285)); d = sm(d, ell(p, (0, .740, -.27), (.180, .205, .250)), .10); d = sm(d, cap(p, (0, .735, .1), (0, .77, -.22), .172, .132), .08); d = sm(d, cap(p, (0, .80, .32), (0, .955, .58), .195, .160), .08)
     for s in (1, -1): d = sm(d, ell(p, (s * .140, .74, .32), (.090, .165, .125)), .04); d = sm(d, ell(p, (s * .125, .70, -.32), (.085, .155, .145)), .05)
-    maki9 = ell(p, (0, .800, .42), (.222, .262, .200)); a9 = np.arctan2(p[0], p[1] - .80); maki9 = maki9 - .016 * ab(sin(a9 * 9 + 5 * sin((p[2]) * 18))) * clip((p[2] - .25) / .10, 0, 1); d = sm(d, maki9, .05)
+    maki9 = ell(p, (0, .800, .40), (.204, .232, .180)); a9 = np.arctan2(p[0], p[1] - .80); maki9 = maki9 - .016 * ab(sin(a9 * 9 + 5 * sin((p[2]) * 18))) * clip((p[2] - .25) / .10, 0, 1); d = sm(d, maki9, .05)
     x, y, z = p; return d - .006 * ab(sin(z * 34 + y * 9)) ** .6 * clip((.66 - y) / .10, 0, 1) * (ab(z + .02) < .22)
 tasu(karada, (-.33, .42, -.62), (.33, 1.20, .82), .0125, SHI, ['chest', 'hips', 'neck1', 'neck2', 'FLa', 'FRa', 'HLa', 'HRa', 'body'], 6500, pw=4.)
-for b, r in (('FL', (.098, .078, .062, .062)), ('FR', (.098, .078, .062, .062)), ('HL', (.120, .080, .054, .058)), ('HR', (.120, .080, .054, .058))):
+for b, r in (('FL', (.100, .070, .050, .050)), ('FR', (.100, .070, .050, .050)), ('HL', (.118, .068, .044, .048)), ('HR', (.118, .068, .044, .048))):
     q = P3(b + 'd'); lo = [min(P3(b + c)[i] for c in 'abcd') - .13 for i in range(3)]; hi = [max(P3(b + c)[i] for c in 'abcd') + .15 for i in range(3)]; lo[1] = -.02
     tasu(lambda p: ashi(p, b, r), lo, hi, .0105, SHI, [b + 'a', b + 'b', b + 'c'], 1700, pw=7.); tasu(lambda p: te(p, q, 1.26 if b[0] == 'F' else 1.10), (q[0] - .13, -.04, q[2] - .12), (q[0] + .13, .13, q[2] + .20), .0072, SHI, [b + 'd'], 1300)
-    c = np.array(P3(b + 'c')); e = np.array(P3(b + 'd')); k = c + (e - c) * .42; tasu(lambda p: mn(tor(p, tuple(k), .071, .015, 1), tor(p, (k[0], k[1] + .034, k[2]), .067, .008, 1)), k - [.11, .04, .11], k + [.11, .06, .11], .0085, KIN, [b + 'c'], 700)
-KO = 1.26; KC = np.array([0, .975, .70])
+    c = np.array(P3(b + 'c')); e = np.array(P3(b + 'd')); k = c + (e - c) * .42; tasu(lambda p: mn(tor(p, tuple(k), .062, .013, 1), tor(p, (k[0], k[1] + .034, k[2]), .059, .007, 1)), k - [.11, .04, .11], k + [.11, .06, .11], .0085, KIN, [b + 'c'], 700)
+KO = 1.44; KC = np.array([0, .975, .70])
 def oo(f): return lambda p: f([KC[i] + (p[i] - KC[i]) / KO for i in range(3)]) * KO
 def tasu2(f, lo, hi, h, mat, bones, cap9, **k): lo, hi = [KC + (np.array(q) - KC) * KO for q in (lo, hi)]; tasu(oo(f), lo, hi, h * 1.1, mat, bones, cap9, **k)
 def atama(p):
@@ -53,7 +55,7 @@ e = np.array(P3('tail5', 1)); d9 = nz((e - np.array(P3('tail5')))[None])[0]
 for i in range(6): a = i / 6 * 2 * pi; u = nz(np.cross(d9, [1, .2, 0])[None])[0]; w = np.cross(d9, u); o = (u * cos(a) + w * sin(a)); L9 = [e - d9 * .03, e + d9 * .05 + o * .050, e + d9 * .13 + o * .045, e + d9 * (.21 + .03 * (i % 2)) + o * .012]; tasu(lambda p: curve(p, L9, [.018, .024, .018, .002]), np.min(L9, 0) - .03, np.max(L9, 0) + .03, .0082, KIN if i % 2 else SHI, ['tail5'], 260)
 # 肩と腰の金の丸板、背の並び板、胸飾り
 for s in (1, -1):
-    for c, r, b in (((s * .226, .81, .315), .092, 'chest'), ((s * .200, .775, -.325), .082, 'hips')): tasu(lambda p: (lambda y, z, x: mn(mn(mx(ab(x) - .014, hyp(y, z) - r), hyp(hyp(y, z) - r, x - .010) - .010), mn(mx(ab(x - .012) - .012, (lambda a: ab(((a / (pi / 5)) % 1) - .5) * (pi / 5) * hyp(y, z) - .006)(np.arctan2(y, z))) + 0 * y + 9. * (hyp(y, z) > r * .9) + 9. * (hyp(y, z) < r * .42), np.sqrt(y * y + z * z + (x - .010) ** 2) - r * .34)))(p[1] - c[1], p[2] - c[2], (p[0] - c[0]) * s), (c[0] - .05, c[1] - .11, c[2] - .11), (c[0] + .05, c[1] + .11, c[2] + .11), .0072, KIN, [b], 1400)
+    for c, r, b in (((s * .206, .81, .315), .092, 'chest'), ((s * .180, .775, -.325), .082, 'hips')): tasu(lambda p: (lambda y, z, x: mn(mn(mx(ab(x) - .014, hyp(y, z) - r), hyp(hyp(y, z) - r, x - .010) - .010), mn(mx(ab(x - .012) - .012, (lambda a: ab(((a / (pi / 5)) % 1) - .5) * (pi / 5) * hyp(y, z) - .006)(np.arctan2(y, z))) + 0 * y + 9. * (hyp(y, z) > r * .9) + 9. * (hyp(y, z) < r * .42), np.sqrt(y * y + z * z + (x - .010) ** 2) - r * .34)))(p[1] - c[1], p[2] - c[2], (p[0] - c[0]) * s), (c[0] - .05, c[1] - .11, c[2] - .11), (c[0] + .05, c[1] + .11, c[2] + .11), .0072, KIN, [b], 1400)
 tasu2(lambda p: (lambda x, y, z: ell(p, (0, 1.005, .690), (.150, .165, .080)) - .014 * ab(sin(np.arctan2(x, y - 1.005) * 8 + 26 * hyp(x, y - 1.005))) * clip((.71 - z) / .04, 0, 1))(*p), (-.19, .80, .57), (.19, 1.20, .79), .0088, SHI, ['head'], 2200, am3=2)   # 後ろ頭：渦を巻く毛
 for i in range(7): z = .22 - .10 * i; y = 1.000 - .012 * i - .035 * (i > 3) * (i - 3) * .4; tasu(lambda p: mx(mx(ab(p[0]) - .010, ab(p[2] - z + .55 * (p[1] - y)) - .040 * clip((y + .085 - p[1]) / .08, 0, 1)), y - .05 - p[1]) * .8, (-.03, y - .06, z - .12), (.03, y + .10, z + .07), .0078, KIN if i % 2 else SHI, ['chest' if i < 3 else 'hips' if i > 4 else 'body'], 260)
 V = np.concatenate(PV); N9 = np.concatenate(PN); A = np.concatenate(PA); W = np.concatenate(PW); I = np.concatenate(PI9); k = len(V); ix = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, ix, 1); w /= w.sum(1, keepdims=True); wb = np.round(w * 255).astype(int); wb[:, 0] += 255 - wb.sum(1)

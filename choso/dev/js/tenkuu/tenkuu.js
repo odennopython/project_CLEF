@@ -28,7 +28,13 @@ kaze9(p) { if (p.z >= KITA) return 0; let b = 0; for (const k of this.K?.kaze ??
   /** いちばん上の「地面」（橋や屋根は数えない）。何も無い所は奈落。拠点の真ん中だけは、その拠点の床（本体が、敵と品の高さの元にする） */
   yuka(x, z) { const T9 = this.moto9?.get(x * 8191 + z); if (T9 !== undefined) return T9; const c = this.W.grid.at(x, z); let g = O.y + NAI; if (c) for (let i = 0, L = c.p; i < L.length; i++) { const p = L[i]; if (!p.b9) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (h > g) g = h; } const h = ue(x - O.x, z - O.z); return h !== null && h + O.y > g ? h + O.y : g; }
   mizu(x, z) { return -999; }
-  _ashi(p, ax, az, y0) { const W = this.W, nx = p.x + ax, nz = p.z + az, d = H(ax, az), g0 = W.ground(p.x, p.z, y0), g = W.ground(nx, nz, y0), up = g - g0; if (p !== this.c.P?.pos && g < y0 - 2.4 && g0 > y0 - 2.4) return false; if (up > d * 1.25 + .02 && g > y0 + (W.sora ? .02 : -.3) && g - y0 >= .5) return false; p.x = nx; p.z = nz; return true; }
+  // 登れる傾きは、いつも 10cm 先との差で見る（地上の world.js の move と同じ。一歩の長さで見ると、こま数で登れる所が変わる）
+  _ashi(p, ax, az, y0) {
+    const W = this.W, d = H(ax, az); if (d < 1e-6) return true; const nx = p.x + ax, nz = p.z + az, ux = ax / d, uz = az / d;
+    if (p !== this.c.P?.pos && W.ground(nx, nz, y0) < y0 - 2.4 && W.ground(p.x, p.z, y0) > y0 - 2.4) return false;
+    for (let s = 0; s < d; s += .1) { const x = p.x + ux * s, z = p.z + uz * s, g0 = W.ground(x, z, y0), g = W.ground(x + ux * .1, z + uz * .1, y0); if (g - g0 > .158 && g > y0 + (W.sora ? .02 : -.3) && g - y0 >= .5) return false; }
+    p.x = nx; p.z = nz; return true;
+  }
   // 歩き：段は 0.5m まで。壁は押し返す（world.js の move と同じ決まり）
   ugoku(p, dx, dz, r) {
     const W = this.W, y0 = p.y; if (!this._ashi(p, dx, dz, y0)) { this._ashi(p, dx, 0, y0); this._ashi(p, 0, dz, y0); }
@@ -61,7 +67,7 @@ kaze9(p) { if (p.z >= KITA) return 0; let b = 0; for (const k of this.K?.kaze ??
   /** 幕を下ろして、別の所へ立たせる */
   wataru([x, y, z], a) { const c = this.c, P = c.P; if (c.mode !== 'play' || P.dead) return; c.mode = 'wait'; c.maku.mitsu(.8); c.A.bell?.(.5); setTimeout(async () => { const q = P.pos.clone(), qa = P.face; let ng = 0; c.clearFoes(); P.pos.set(x, y, z); try { await this.W.ready(x, z); } catch (e) { console.error('都へ渡れない', e.message); ng = 1; P.pos.copy(q); await this.W.ready(q.x, q.z).catch(e => console.error('戻れない', e.message)); } if (ng) c.after(1.5, () => c.tip('通信が切れている\n渡れなかった', 6)); else P.pos.set(x, this.W.ground(x, z, y + 1), z); P.yv = 0; P.face = c.cam.yaw = ng ? qa : a; c.cam.f = null; P.c = null; P.cn = ''; P.inAir = 0; c.tojiru(); P.cl = null; P.fy = undefined; P.cape.first = true; P.okT = c.T + 1; c.mode = 'play'; c.yobi(); c.save(); c.maku.hiku(1.4); }, 900); }
   /** 日なたか（世界の座標。1＝日なた、0＝陰）。建物の影だけを見る。焼いた図の外（大陸の野）は 1 */
-  hinata(x, y, z) { if (hinataNo(x - O.x, z - O.z, y - O.y) < .5) return 0; /* 山の落とす永久の影 */ const k = this.M.kh, i = Math.floor((x - O.x + 768) / 2), j = Math.floor((z - O.z + 1472) / 2); if (!k || i < 0 || j < 0 || i >= 768 || j >= 1088) return 1; const t = clamp((y - O.y - k[j * 768 + i] + 1.6) / 4.2, 0, 1); return t * t * (3 - 2 * t); }
+  hinata(x, y, z) { if (hinataNo(x - O.x, z - O.z, y - O.y) < .5) return 0; /* 山の落とす永久の影 */ const k = this.M.kh, i = Math.floor((x - O.x + 768) / 2), j = Math.floor((z - O.z + 1472) / 2); if (!k || i < 0 || j < 0 || i >= 768 || j >= 1088) return 1; const t = clamp((y - O.y - (k[j * 768 + i] / 64 - 100) + 1.6) / 4.2, 0, 1); return t * t * (3 - 2 * t); }
   /** 影の庭：回る影の中か（世界の座標。1＝影の中）。niwa は庭の寸法と柱（shikake.js の niwa） */
   niwaKage(x, z) { return this.K?.nw?.kage(x, z) ?? 0; }
   get niwa() { return this.K?.nw ?? null; }
