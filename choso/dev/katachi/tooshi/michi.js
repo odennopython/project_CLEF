@@ -23,7 +23,7 @@ TORI.tansaku = function ([X, Z, Y], r = 2, max = 40) { const g = __g, W = g.W, p
 /** 都：門の主 → 灯三つ → 聖女 → 神 → 野の主 → 鐘で地上へ */
 TORI.miyako = function (g, P) { const W = g.W, S = g.S, p = P.pos, H = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), N = this.NU ??= W.sites.flatMap(s => (s.foes ?? []).filter(f => /^boss_tk/.test(f.k)).map(f => ({ k: f.k, x: s.x + f.x, z: s.z + f.z }))), nu = k => N.find(n => n.k === k), T = TK.K, tomo = S.tk?.tomo ?? []; let to; const li = ['boss_tk_mon', 'boss_tk_shoku', 'boss_tk_kami', 'boss_tk_no'], left = li.filter(k => !S.slain.includes(k));
   if (this.ho) { if (this.hobaku(g, P, this.ho)) { this.ho = null; this.pl = null; this.plT = 0; } return { te: 1, x: 0, z: 0, name: '帆' }; }
-  const shima = Math.hypot(p.x, p.z + 2768) < 19 && p.y < 912, tou = Math.hypot(p.x + 288, p.z + 2830) < 14 && p.y > 950;
+  const shima = Math.hypot(p.x, p.z + 2768) < 19 && p.y < 912, tou = Math.hypot(p.x + 288, p.z + 2830) < 19 && p.y > 945;
   if (left[0] === 'boss_tk_shoku' && tomo.length < 3) { const f = ['haka', 'niwa', 'toride'].find(n => !tomo.includes(n)); // 書庫の四階（天球儀）は使わない。四つのうち三つでよい
     if (shima && tomo.includes('niwa')) { this.ho = { k: [0, -2779, 902.7, 10], ue: 944, to: [62, -2829, 908] }; return null; }
     if (f === 'haka') to = { x: -311, z: -3351, y: 940, n: '灯 王墓', r: 2 };
