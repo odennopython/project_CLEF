@@ -1,5 +1,5 @@
 // 四足：馬と猟犬。足は地面に置いた場所から動かさず、関節は逆運動学で求める。歩様は速さから連続に決まる
-import { THREE, loadTex } from './engine.js';
+import { THREE, loadTex, ban16 } from './engine.js';
 import { hitSkin } from './kizu.js';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, TAU = PI * 2, v = (x, y, z) => new V3(x, y, z), cl = (x, a, b) => x < a ? a : x > b ? b : x, fr = x => x - Math.floor(x), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dmp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const tab = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
@@ -16,7 +16,7 @@ export async function loadQuad(n) {
   if (assets[n]) return; shared ??= Promise.all([tex('tack_color', 1, 1), tex('tack_orm', 0, 1), tex('tack_normal', 0, 1), tex('quad_hair', 1), tex('quad_coat', 0, 2)]);
   const pri = n === 'horse' ? 2 : 1; // 馬は題名の後に裏で読む物。猟犬は居る所の手前で要る物
   const [j, b, S, c, r, nn] = await Promise.all([fetch(`assets/chars/${n}.json`, { pri }).then(r => r.json()), fetch(`assets/chars/${n}.bin`, { pri }).then(r => r.arrayBuffer()), shared, loadTex(`assets/chars/${n}_color.webp`, 'c', { pri }), loadTex(`assets/chars/${n}_orm.webp`, 'l', { pri }), loadTex(`assets/chars/${n}_normal.webp`, 'n', { pri })]); const N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const at = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
-  at(Float32Array, 'position', 3); at(Float32Array, 'uv', 2); at(Int8Array, 'normal', 4, true); at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); at(Uint8Array, 'tk', 4, true); g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, o, j.index), 1)); let q = 0; j.groups.forEach((c, i) => { g.addGroup(q, c, i); q += c; });
+  at(Float32Array, 'position', 3); at(Float32Array, 'uv', 2); at(Int8Array, 'normal', 4, true); at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); at(Uint8Array, 'tk', 4, true); g.setIndex(new THREE.BufferAttribute(ban16(b, o, j.index, g.attributes.position.count), 1)); let q = 0; j.groups.forEach((c, i) => { g.addGroup(q, c, i); q += c; });
   assets[n] = { j, g, c, r, nn, tack: S.slice(0, 3), hair: S[3], coat: S[4] };
 }
 const PAR = { thorax: null, loin: 'thorax', pelvis: 'loin', neck1: 'thorax', neck2: 'neck1', neck3: 'neck2', head: 'neck3', jaw: 'head', tail1: 'pelvis', tail2: 'tail1', tail3: 'tail2' };
@@ -74,7 +74,7 @@ export class QuadBody {
     const cr = this.cr = lerp(this.cr ?? 0, st.crouch ?? 0, dmp(6, dt)); y -= cr * .17; nk[0] += cr * .75; nk[1] += cr * .15; nk[2] -= cr * .10; nk[3] -= cr * .62; pit += cr * .05;
     // ---- 一回きりの動作 ----
     let foreFree = 0, hindFree = 0, rear = 0; const FF = [null, null, null, null], bell = (a, b, c, d) => ss(a, b, au) * (1 - ss(c, d, au));
-    if (act === 'rear') { rear = bell(0, .30, .55, .97); const cr0 = bell(0, .10, .12, .28); y -= .06 * cr0; nk[0] += .22 * cr0 - rear * .10; nk[1] += rear * .22; nk[2] += rear * .28; nk[3] += rear * .34 + Math.sin(at * 9) * .05 * rear; jaw = Math.max(jaw, rear * .30); foreFree = ss(.06, .22, au) * (1 - ss(.80, .97, au)); for (const i of [1, 3]) { const p = at * 7.5 + (i === 1 ? 0 : 2.2); FF[i] = { x: .15, y: .82 + .10 * Math.sin(p), z: .92 + .14 * Math.cos(p), th: 1.25 + .4 * Math.sin(p + .6), kp: 1.55 + .45 * Math.sin(p) }; } }
+    if (act === 'rear') { rear = bell(0, .30, .55, .97); const cr0 = bell(0, .10, .12, .28); y -= .06 * cr0; nk[0] += .22 * cr0 - rear * .10; nk[1] += rear * .22; nk[2] += rear * .28; nk[3] += rear * .34 + Math.sin(at * 9) * .05 * rear; jaw = Math.max(jaw, rear * .30); foreFree = ss(.06, .22, au) * (1 - ss(.80, .97, au)); for (const i of [1, 3]) { const p = at * 7.5 + (i === 1 ? 0 : 2.2); FF[i] = { x: .15, y: .82 + .10 * Math.sin(p), z: .92 + .14 * Math.cos(p), th: .95 + .30 * Math.sin(p + .6), kp: 1.10 + .30 * Math.sin(p) }; } }
     if (act === 'stumble') { const s = bell(0, .22, .38, 1), r2 = bell(.3, .55, .6, 1); y -= .15 * s; pit += .20 * s - .05 * r2; nk[0] += .42 * s - .22 * r2; nk[3] -= .30 * s; roll += .07 * s * lp; }
     if (act === 'hurt') { const s = bell(0, .18, .3, 1); pit -= .07 * s; roll += .10 * s * (st.side ?? 1); nk[0] -= .25 * s; nk[1] -= .1 * s; nk[3] += .35 * s; y -= .05 * s; jaw = Math.max(jaw, .5 * s); brp = s * (st.side ?? 1) * .3; }
     if (act === 'shake') { const s = bell(0, .15, .75, 1); roll += Math.sin(at * 30) * .10 * s; nk[0] += .15 * s; this.nk[1] = Math.sin(at * 30 + 1) * .35 * s; }
