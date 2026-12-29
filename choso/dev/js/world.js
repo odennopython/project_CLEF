@@ -3,7 +3,7 @@ import { Mizuto, IRO } from './mizuto.js';
 import { THREE, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, ISHI, ishiKaeru, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT, setGI, giPart, groundTex } from './terrain.js';
 import { danMap } from './dan.js';
-import { Grid, Tiles, Field } from './stream.js';
+import { Grid, Tiles, Field, chizuModosu } from './stream.js';
 import { Cells, Rocks } from './props.js';
 import { Litter } from './litter.js';
 import { Flora } from './flora.js';
@@ -349,6 +349,12 @@ float awa(vec2 p,float ed,float px,float t){
   warm(x, z) { if (this.load) return; const [want, ground] = this._stage0(x, z); this.wm = { L: want, t: performance.now() }; this.giAt?.(x, z); for (const k of ground) layerNeed(k, 1).catch(() => { }); this._warmGo(); }
   _warmGo() { const m = this.wm; if (!m) return; if (this._start(m.L, 32) && !m.L.some(k => this.pools[k].ok === 1) || performance.now() - m.t > 30000) { this.wm = null; return; } clearTimeout(this.wmT); this.wmT = setTimeout(() => { if (this.load) return; while (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } this._warmGo(); }, 60); }
   // 全体の本物が一つ届いた：手元の配列と GPU の絵を、1コマに一切れずつ入れ替える（update と _ready が進める）
+  /** 空へ入った後：地上の図を GPU から外す。まだ全体の本物が届いていない間（box）は、外さない */
+  hanasu9() { if (this.box || this.job.length || this.pondF && !this.pfA) return; if (this.t.hanasu9()) this.wu.pF.value.dispose(); }
+  /** 地上へ帰る幕の間：図を戻し終えたら解ける約束。戻し切れない時は投げる（呼んだ側が、もう一度ためす） */
+  modosu9(at) {
+    if (!this.t.nai9) return Promise.resolve(); return this.md9 ??= (async () => { const t0 = performance.now(); try { this.t.modosu9(); const nokori = await chizuModosu(at, m => { if (m.all === 'S' && this.ponds.length) this._pondS(m.S); for (const f of this.t.whole(m)) f(); for (const q of [m.G, m.S, m.eco, m.ecoT, ...(m.L ?? []).map(q => q.d)]) (q?.buffer ?? q)?.transfer?.(0); }, p => { giPart(this.R.r, p); p.gp.buffer.transfer?.(0); }); this.t.nai9 = 0; for (const b of this.graves.values()) this._ring(b); this.lbu = undefined; this.md9ms = Math.round(performance.now() - t0); nokori().catch(e => console.warn('遠くの光', e.message)); } finally { this.md9 = null; } })();
+  }
   _whole(m) {
     if (m.all === 'H') this.job.push(() => { this.path.set(m.path); }); if (m.all === 'S' && this.ponds.length) this._pondS(m.S); this.job.push(...this.t.whole(m)); if (m.all === 'E') this.job.push(() => { const n = 1281 * 1281, a = new Uint8Array(m.eco); this.ecoA?.forEach((q, i) => q.set(a.subarray(i * n, (i + 1) * n))); for (const b of this.graves.values()) this._ring(b); });
     if (m.all === 'H') this._nagiAll(() => { this.life?.renew(); this.onWhole?.(); }); // 粗い高さで決めた、遠くの物の足もとを直す

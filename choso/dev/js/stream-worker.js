@@ -92,9 +92,9 @@ async function start(base, at) {
 }
 // 題名の後：全体の本物。一つずつ取り寄せ、作り、渡す。画面側が入れ終える（ack）まで次へ進まない：手元に溜めると、記憶の山が 100MB あまり高くなる
 let ackR = null; const send = (m, L) => { const p = new Promise(r => { ackR = r; setTimeout(r, 30000); }); postMessage(m, L); return p; };
-async function whole(base) {
+async function whole(base, mi) { // mi：空から帰る時。GPU の図だけを作り直す（高さ・道・当たりは、画面の側に残っている）
   const hb = await get(base + 'height.bin', 2); let H = oji(heights(hb)), gb = await get(base + 'ground.bin', 2); bye(hb);
-  { const w = await get(base + 'dan.bin', 2), W = new Uint8Array(M2 * 2), Q = quads(H), h = H.slice(), path = gb.slice(0, N2); for (let k = 0; k < M2; k++) { W[k * 2] = w[k]; W[k * 2 + 1] = w[M2 + k]; } bye(w); await send({ all: 'H', H: h, path, Q, W }, [h.buffer, path.buffer, W.buffer, ...Q.flatMap(q => [q.mn.buffer, q.mx.buffer])]); }
+  if (!mi) { const w = await get(base + 'dan.bin', 2), W = new Uint8Array(M2 * 2), Q = quads(H), h = H.slice(), path = gb.slice(0, N2); for (let k = 0; k < M2; k++) { W[k * 2] = w[k]; W[k * 2 + 1] = w[M2 + k]; } bye(w); await send({ all: 'H', H: h, path, Q, W }, [h.buffer, path.buffer, W.buffer, ...Q.flatMap(q => [q.mn.buffer, q.mx.buffer])]); }
   { const F = fineOf(await get(base + 'fine.bin', 2).catch(() => new Uint8Array(4)), H, gb.subarray(0, N2)); bye(F.H, F.M, F.I); await send({ all: 'F', G: F.G }, [F.G.buffer]); }
   await normals(H, gb); bye(gb);
   { const sb = await get(base + 'shade.bin', 2), S = shades(sb, H); bye(sb, H); H = gb = null; await send({ all: 'S', S }, [S.buffer]); }
@@ -119,8 +119,9 @@ let next; async function farOut(xb) {
           for (let i = 0, g = I0[t]; i < n; i++, g++) { const z = xb[J + g] | xb[J + ni + g] << 8 | xb[J + 2 * ni + g] << 16; q += (z >>> 1) ^ -(z & 1); I[i] = q; } tiles.push({ t, p, c, i: I, lo: lo / 65535 * 640 - 64, hi: hi / 65535 * 640 - 64 }); }
         if (!tiles.length) continue; const ok = new Promise(r => next = r); postMessage({ hg: { s, tiles } }, tiles.flatMap(q => [q.p.buffer, q.c.buffer, q.i.buffer])); await ok; } }
 }
-onmessage = async ({ data: { base, comp, go: g0, at, me: m0, ack, rest, all, next: n0, names, by, b } }) => { if (names) return named(new Set(names)); if (by) return slot(by).ok(b); if (at) { me = at; return atR(); } if (g0) return go(); if (ack) return ackR?.(); if (n0) return next(); if (rest) { base0 = base; left = rest; await wasm; if (TP) await lightRest(10); return postMessage({ end: 1, left: TP ? left : [] }); } // rest：焼いた光の残りだけを届ける、二つ目の軽い裏方（世界の展開で膨らんだ一つ目は、先に閉じる）
-  if (all) { let ok = 0; await wasm; if (TP) for (let k = 0; k < 6 && !ok; k++) try { await whole(base); ok = 1; } catch (e) { console.warn('世界の本物を読めない', e.message); await new Promise(r => setTimeout(r, 5000)); } return postMessage({ end: 1, ok }); } // all：全体の本物だけを作る、二つ目の裏方（同じ訳で、一つ目は先に閉じる）
+onmessage = async ({ data: { base, comp, go: g0, at, me: m0, ack, rest, all, next: n0, names, by, b, mi, hikari } }) => { if (names) return named(new Set(names)); if (by) return slot(by).ok(b); if (at) { me = at; return atR(); } if (g0) return go(); if (ack) return ackR?.(); if (n0) return next(); if (rest) { base0 = base; left = rest; await wasm; if (TP) await lightRest(10); return postMessage({ end: 1, left: TP ? left : [] }); } // rest：焼いた光の残りだけを届ける、二つ目の軽い裏方（世界の展開で膨らんだ一つ目は、先に閉じる）
+  if (hikari) { await wasm; if (!TP) return postMessage({ gi: null }); return light(base, M); } // hikari：焼いた光を始めから（空から帰る時）。人の周りだけ本物で渡し、残りの区画の名を返す
+  if (all) { let ok = 0; await wasm; if (TP) for (let k = 0; k < 6 && !ok; k++) try { await whole(base, mi); ok = 1; } catch (e) { console.warn('世界の本物を読めない', e.message); await new Promise(r => setTimeout(r, 5000)); } return postMessage({ end: 1, ok }); } // all：全体の本物だけを作る、二つ目の裏方（同じ訳で、一つ目は先に閉じる）
   if (comp) try { await start(base, m0); await light(base, M); TP = mem = null; await gate; await farOut(await get(base + 'hlod.bin', 2).catch(() => null)); postMessage({ hg: null }); postMessage({ end: 1 }); return; } catch (e) { console.warn('粗い全体から始められない（全部を読む）', e.message); }
   try {
     const far = gate.then(() => get(base + 'hlod.bin', 2)).then(b => [b], () => []), gis = (comp ? [] : [0, 1, 2, 3, 4]).map(async i => { const r = await fetch(`${base}gi${i}.webp`); if (!r.ok) throw Error('gi' + i); return r.blob(); }); let [hb, gb, rb, sb, ib, fb] = await Promise.all([...['height', 'ground', 'region', 'shade', 'inst'].map(n => get(base + n + '.bin')), get(base + 'fine.bin').catch(() => new Uint8Array(4))]); const n2 = N2, m2 = M2; if (comp) await wasm; const CP = comp && TP;

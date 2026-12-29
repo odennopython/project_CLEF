@@ -22,12 +22,14 @@ export function evalClip(c, t, from, out) { const k = c.ks; let i = 0; while (i 
 
 // ---------- 素材 ----------
 const assets = {}, wait = {}; let grain = null;
+/** 獣の肌の粒。どの獣も同じ一枚。空へ渡る幕の裏で先に送っておける（初めの獣が見えた一コマで 4MB を送らないように） */
+export const arabi = () => grain ??= new THREE.TextureLoader().loadAsync('assets/tex/rock_c.webp').then(t => { t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
 export const hasRig = n => !!assets[n];
 export function loadRig(n) {
   return wait[n] ??= (async () => {
     const at = (typeof document !== 'undefined' && window.CHOSO_BEASTS) || 'assets/chars/', [j, b] = await Promise.all([fetch(`${at}${n}.json`).then(r => { if (!r.ok) throw Error(n + ' の素材が無い'); return r.json(); }), fetch(`${at}${n}.bin`).then(r => r.arrayBuffer())]), N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const A = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
     A(Float32Array, 'position', 3); A(Float32Array, 'uv', 2); A(Int8Array, 'normal', 4, true); A(Uint8Array, 'skinIndex', 4); A(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(ban16(b, o, j.index, g.attributes.position.count), 1)); g.computeBoundingSphere();
-    const L = (u, c, rep) => new THREE.TextureLoader().loadAsync(u).then(t => { t.anisotropy = 4; t.colorSpace = c ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }); grain ??= L('assets/tex/rock_c.webp', 0, 1);
+    arabi();
     const [c, r, nn, gr] = await Promise.all([loadTex(`${at}${n}_color.webp`, 'c'), loadTex(`${at}${n}_orm.webp`, 'l'), loadTex(`${at}${n}_normal.webp`, 'n'), grain]); const A9 = { j, g, c, r, nn, gr }; try { await ueru(n, A9, at); } catch (e) { console.warn('植え足し', n, e.message); } assets[n] = A9;
   })();
 }
@@ -74,6 +76,8 @@ export class Rig {
   dispose() { this.scene.remove(this.root); this.mat.dispose(); this.mesh.skeleton.dispose(); }
 }
 const tq = new Q(), I0 = new Q();
+/** 獣の式を、始めの幕の裏で先に組むための見本（毛の無い体・有る体、骨の無い部品）。初めて湧いた獣が、式を組む間 0.5 秒ほど見えないのを防ぐ。絵は主人公の体の物を借りる（式は、絵の中身でなく形式で決まる）。B は主人公の体 */
+let MI9 = 0; export function mihonKemono(B) { const t = B?.mat; if (MI9 || !t?.normalMap) return null; MI9 = 1; const G = new THREE.Group(), g = new THREE.BufferGeometry(), at = (n, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)), P = { uf: { value: 0 }, dis: { value: 0 }, glow: { value: new V3() }, scale0: 1 }; at('position', 3); at('uv', 2); at('normal', 4); at('skinIndex', 4); at('skinWeight', 4); at('aKe', 4); for (const ke of [0, 1]) G.add(new THREE.SkinnedMesh(g, skinMat({ c: t.map, r: t.roughnessMap, nn: t.normalMap, gr: t.roughnessMap, ke }, P, {}))); G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, metalnessMap: t.metalnessMap, aoMap: t.aoMap, normalMap: t.normalMap, transparent: true }))); for (const m of G.children) m.castShadow = m.receiveShadow = true; return G; }
 /** 二節の蝶番。根もと o、的 tg、曲がる向き pole。rest は restLimb の戻り値。肘の位置を返す */
 export function restLimb(J, a, b, c, pole) { const d1 = J[b].clone().sub(J[a]), d2 = (c.isVector3 ? c : J[c]).clone().sub(J[b]), h = v().crossVectors(d1, d2); if (h.lengthSq() < 1e-6) h.crossVectors(d1, pole).negate(); const r = { A: d1.length(), B: d2.length(), h: h.normalize() }; const s = v().crossVectors(d1, pole).dot(h) > 0 ? -1 : 1; r.sg = s; r.qa = basis(d1, h).invert(); r.qb = basis(d2, h).invert(); return r; }
 const s1 = v(), s2 = v(), s3 = v(), s4 = v(), s5 = v();
