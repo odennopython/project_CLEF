@@ -1,0 +1,11 @@
+// node rec2.js 名 幅 高 毎秒の枚数(30/15/2) [R0]
+const {open}=require('./lib2.js'),fs=require('fs');const [,,name,w,h,fps,R0]=process.argv;const S=require('./plan2.js')[name];const sk=30/+fps;(async()=>{
+const{b,p}=await open(+w,+h,+(R0??160));
+await p.evaluate(()=>{const pn=performance.now.bind(performance),dn=Date.now.bind(Date),ra=window.requestAnimationFrame.bind(window);let on=0,t=0,d0=0,id=1e6;const q=new Map;performance.now=()=>on?t:pn();Date.now=()=>on?d0+t:dn();window.requestAnimationFrame=f=>{if(!on)return ra(f);q.set(++id,f);return id};window.__vt={start(){t=pn();d0=dn()-t;on=1},tick(ms){t+=ms;const L=[...q.values()];q.clear();for(const f of L)f(t)}};
+window.G0=(x,z,a,dy=.3)=>{const g=__g;g.P.pos.set(x,g.W.raw(x,z)+dy,z);g.P.face=g.cam.yaw=a;g.cam.pitch=.05};window.ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};window.hi=(x,z)=>__g.W.raw(x,z)});
+console.log(name,'setup',JSON.stringify(await p.evaluate(`(${S.setup})()`)));await p.waitForTimeout(S.warm??14000);if(S.setup2)console.log(JSON.stringify(await p.evaluate(`(${S.setup2})()`)));
+await p.evaluate(({c,e})=>{window.__e=(0,eval)('('+e+')');const f=c?(0,eval)('('+c+')'):null;window.__cam=f?C=>f(C,window.__t):null;window.__t=-1;__vt.start()},{c:S.cam?String(S.cam):null,e:String(S.each??(()=>{}))});await p.waitForTimeout(400);
+const dir=`${__dirname}/${+w>700?'hq':'r2'}/${name}`;fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});const down=new Set,T0=Date.now(),pre=S.pre??10,N=Math.round(S.sec*30);let n=0;
+for(let i=-pre;i<N;i++){const W=new Set(S.keys(i/30));for(const k of down)if(!W.has(k)){await p.keyboard.up(k);down.delete(k)}for(const k of W)if(!down.has(k)){await p.keyboard.down(k);down.add(k)}
+const s=(i%sk!==0)||(i<0&&i<-3);const u=await p.evaluate(({i,s})=>{window.__skip=s;window.__t=i/30;__g.P.hp=300;__g.P.stm=100;__e(i/30,i);__vt.tick(1000/30);return i<0||s?null:__cv.toDataURL('image/jpeg',.93)},{i,s});if(u)fs.writeFileSync(`${dir}/${String(n++).padStart(4,'0')}.jpg`,Buffer.from(u.slice(23),'base64'));if(i%8===0)await p.waitForTimeout(40)}
+console.log(name,'ms/枚',(Date.now()-T0)/n|0,n,await p.evaluate(()=>JSON.stringify([__g.P.pos.x|0,__g.P.pos.y|0,__g.P.pos.z|0,!!__g.P.gl,!!__g.P.cl,__g.mode,__g.foes.length])));await b.close()})()
