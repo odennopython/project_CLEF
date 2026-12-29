@@ -25,3 +25,4 @@
 - kagaku.js：風の式に `globalThis.TK?.kaze9(p)` を並べる（W.updraft は包まなくなった）。
 - 新しいファイル：`js/tenkuu/riku.js`（大陸の式と置き場）。`machi.bin/json` は焼き直し。
 - r65 の後：`ateru.py` は空（足す当て布なし）。`kazu.js` の FS は 128（`machi.bin` と組で替える事）。
+- 新しい当て布：map.js 二か所（土地の名の置き方。ateru.py）。
