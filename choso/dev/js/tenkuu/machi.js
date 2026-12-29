@@ -3,6 +3,8 @@ import { THREE, G } from '../engine.js';
 import { O, CELL, X0, Z0, PQ, FQ, FS } from './kazu.js';
 import { ishi, awase } from './ishi.js';
 import { oku } from './riku.js';
+import { kageZu } from './chikei.js';
+import { ZU } from './chikei_zu.js';
 const D = 'assets/tenkuu/', V3 = THREE.Vector3, H = Math.hypot, nap = t => new Promise(r => setTimeout(r, t));
 const hodoku = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 /** 詰めた形をほどく（yaku.mjs の enc の逆） */
@@ -14,6 +16,7 @@ export class Machi {
   /** 一度だけ：詰めた物を取り寄せ、遠くの粗い形と部品を用意する */
   load() { return this.p ??= this._load().catch(e => { this.p = null; throw e; }); }
   async _load() {
+    this.C = []; this.K = []; this.K1 = {};
     const get = async (n, k) => { const r = await fetch(D + n); if (!r.ok) throw Error('都の ' + n + ' ' + r.status); return r[k](); }, [J, B, S] = await Promise.all([get('machi.json', 'json'), get('machi.bin', 'blob') /* 要る所だけ切り出す。全部を手元の記憶に広げない */, get('kage.bin', 'arrayBuffer')]); { const { o, c, p } = oku(); for (const k in o) if (J.kata[k]) (J.oki[k] ??= []).push(...o[k]); else console.warn('野の部品が無い', k); J.col.push(...c); J.plat.push(...p.map(q => [q[0], q[1], q[2] / 2, q[3] / 2, q[4], q[5], q[6], 0])); } this.J = J; this.B = B; this.mat = ishi(); this.mi = ishi({ inst: 1 }); this.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false });
     this._kage(await hodoku(S)); const by = new Map(); for (const [L, i, j, n, m, o, z, lo, hi] of J.cells) { const s = L > 1 ? FS : CELL, c = { L, i, j, n, m, o, z, s, x: X0 + (i + .5) * s, zc: Z0 + (j + .5) * s, lo, hi, q: 1 / (L > 1 ? FQ : PQ) }; if (L > 1) { this.C.push(c); continue; } const k = j * 64 + i; let t = by.get(k); if (!t) by.set(k, t = { x: c.x, z: c.zc, lo: 1e9, hi: -1e9, l: [[], []], now: -1, m: [null, null], b: [0, 0] }); t.l[L].push(c); t.lo = Math.min(t.lo, lo); t.hi = Math.max(t.hi, hi); } this.T = [...by.values()];
     // 粗い全体は、いつも持つ。512m ごとに一枚にまとめ、近い升の所だけ番号を抜く（描く数を増やさない）
@@ -24,7 +27,7 @@ export class Machi {
   _hira(c) { return hodoku(this.B.slice(c.o, c.o + c.z)).then(b => toku(b, c.n, c.m)); }
   _mesh(g, c, m) { const e = new THREE.Mesh(g, m); e.matrixAutoUpdate = false; e.matrix.makeScale(c.q, c.q, c.q).setPosition(c.x, 40, c.zc); e.matrixWorld.makeTranslation(O.x, O.y, O.z).multiply(e.matrix); e.matrixWorldAutoUpdate = false; e.receiveShadow = true; e.frustumCulled = false; return e; }
   // 影の高さの図（2m）と、床の空・返り（4m）を一枚に：engine の uShade の枠を借りる
-  _kage(b) { const W = 768, Hh = 1088, n = W * Hh, half = THREE.DataUtils.toHalfFloat, A = new Uint16Array(n * 4), kh = this.kh = new Float32Array(n), hv = new Uint16Array(256); for (let i = 0; i < 256; i++) hv[i] = half(i / 255); let a = 0; const E = b.subarray(n * 2); for (let i = 0; i < n; i++) { const z = b[i] | b[n + i] << 8; a = a + ((z >>> 1) ^ -(z & 1)) & 65535; const x = i % W, y = i / W | 0, u = Math.min(419, (x * 2 + 1 + 64) / 4 | 0), v = Math.min(563, (y * 2 + 1) / 4 | 0), k = (v * 420 + u) * 2; A[i * 4] = half(kh[i] = a / 64 - 100); A[i * 4 + 1] = 0; A[i * 4 + 3] = hv[E[k]]; A[i * 4 + 2] = hv[E[k + 1]]; } const t = this.kage = new THREE.DataTexture(A, W, Hh, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
+  _kage(b) { const W = 768, Hh = 1088, YK = 318, n = W * Hh, half = THREE.DataUtils.toHalfFloat, A = new Uint16Array(n * 4 + W * YK * 4), kh = this.kh = new Float32Array(n), hv = new Uint16Array(256); for (let i = 0; i < 256; i++) hv[i] = half(i / 255); let a = 0; const E = b.subarray(n * 2); for (let i = 0; i < n; i++) { const z = b[i] | b[n + i] << 8; a = a + ((z >>> 1) ^ -(z & 1)) & 65535; const x = i % W, y = i / W | 0, u = Math.min(419, (x * 2 + 1 + 64) / 4 | 0), v = Math.min(563, (y * 2 + 1) / 4 | 0), k = (v * 420 + u) * 2; A[i * 4] = half(kh[i] = a / 64 - 100); A[i * 4 + 1] = 0; A[i * 4 + 3] = hv[E[k]]; A[i * 4 + 2] = hv[E[k + 1]]; } { /* 下の段：山と崖の永久の影の上の端（8m の目）。engine の yamaK が読む */ const S = kageZu(); for (let j = 0; j < YK; j++) for (let i = 0; i < 490; i++) A[(n + j * W + i) * 4] = half(Math.max(-900, S[j * 2 * ZU.W + i * 2])); } const t = this.kage = new THREE.DataTexture(A, W, Hh + YK, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
   /** その場所のまわりを、ほどき終えるまで待つ */
   async soroe(p) { for (let i = 0; i < 400; i++) { if (!this.tick(p, 6)) break; await nap(8); } }
   /** 近い升を持ち、離れた升を捨てる。残りの数を返す */

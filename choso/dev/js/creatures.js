@@ -1,5 +1,6 @@
 // 図鑑の獣。foes.js と同じ口：register(ctx) → FOES[種類].make(ctx,def) / ai(f,dt,ctx)、update(dt,ctx)、clear()
 // 骨組みの解き方は rigs/*.js、動きは moves_creatures.js。ここは頭（間合い・選び方・暮らし）と、体ごとの当たり
+import { tomaru, sumi } from './todoku.js';
 import { THREE } from './engine.js';
 import { Rig, loadRig, hasRig, evalClip, cl, ss, dmp } from './rigs/core.js';
 import { CrabBody, RollerBody, SpiderBody, BellBody } from './rigs/crab.js';
@@ -246,7 +247,7 @@ def('boss_ashi_kaneo', {
     if (f.sleep) { f.mood = t => { t.set(MC.boss_ashi_kaneo.wake.ks[0].p); }; f.anim(dt); if (!P.dead && Math.abs(P.pos.x - ar.x) < ar.w - 1 && Math.abs(P.pos.z - ar.z) < ar.l - 1 && near(f, P) < 26) { f.sleep = 0; f.mood = null; f.aggro = 1; ctx.startFight?.(f); f.play('wake'); } return; }
     // 入り直し：いちばん近い空の鐘へ走る。先に傍へ立てば入れない
     let o = { lo: .8, hi: 2.4, walk: 1.5, run: 3.6, dash: 3, side: 1.2, cd: f.phase === 2 ? [.5, 1.1] : [.9, 1.8], cone: .75, far: 999 }; f.leash = 999; f.mk = f.body.nobell ? 1.3 : (ctx.W.tide > 1 ? 1 : .9);
-    if (f.body.nobell && T > f.doneAt && !f.c && !f.dead) { f.goal ??= f.pits.filter(b => !b.used).sort((a, b) => a.pos.distanceTo(f.pos) - b.pos.distanceTo(f.pos))[0]; if (!f.goal) f.doneAt = 1e9; else { const g = f.goal.pos, dx = g.x - f.pos.x, dz = g.z - f.pos.z, l = Math.hypot(dx, dz); if (l < 2.6) { if (Math.hypot(P.pos.x - g.x, P.pos.z - g.z) < 3.4 && !P.dead) { f.goal = null; f.doneAt = T + 13; f.open = 1; f.play('shatter'); ctx.A.clang?.(1); } else { f.goal.used = 1; f.goal.root.visible = false; f.goal = null; f.play('don'); f.body.nobell = false; f.bell = f.bmax * .5; f.phase = 1; } } else { o.cd = [9, 9]; f.cd = 9; o.move = f => { f.turn(Math.atan2(dx, dz) - PI / 2 * f.or, 3, dt); return [dx / l * 6.2, dz / l * 6.2]; }; } } } else if (f.cd > 5) f.cd = .5;
+    if (f.body.nobell && T > f.doneAt && !f.c && !f.dead) { f.goal ??= f.pits.filter(b => !b.used).sort((a, b) => a.pos.distanceTo(f.pos) - b.pos.distanceTo(f.pos))[0]; if (!f.goal) f.doneAt = 1e9; else { const g = f.goal.pos, dx = g.x - f.pos.x, dz = g.z - f.pos.z, l = Math.hypot(dx, dz), tm = l >= 2.6 && tomaru(f, 'kane', l, T); if (tm) sumi(f, 'kane'); if (tm && l > 5) { f.goal.used = 1; f.goal = null; /* 着けない鐘は諦めて、次へ */ } else if (l < 2.6 || tm) { if (Math.hypot(P.pos.x - g.x, P.pos.z - g.z) < 3.4 && !P.dead) { f.goal = null; f.doneAt = T + 13; f.open = 1; f.play('shatter'); ctx.A.clang?.(1); } else { f.goal.used = 1; f.goal.root.visible = false; f.goal = null; f.play('don'); f.body.nobell = false; f.bell = f.bmax * .5; f.phase = 1; } } else { o.cd = [9, 9]; f.cd = 9; o.move = f => { f.turn(Math.atan2(dx, dz) - PI / 2 * f.or, 3, dt); return [dx / l * 6.2, dz / l * 6.2]; }; } } } else if (f.cd > 5) f.cd = .5;
     // 右の罅を隠すように、左前を向け続ける
     if (!f.c && !f.goal && !f.body.nobell) f.offA = .42; else f.offA = 0; brain(f, dt, ctx, o);
   }

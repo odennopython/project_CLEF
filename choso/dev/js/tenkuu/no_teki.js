@@ -36,7 +36,7 @@ export class Teki {
     // 主人公の立てる音：止まる・歩く 0、小走り 12m、走る 24m、振る 17m、転がる・落ちる 16m
     { const sp = P.sp ?? 0, r = P.dead ? 0 : P.c?.hit && P.t > P.c.hit[0] - .1 ? 17 : P.cn === 'roll' ? 16 : sp > 4.3 ? 24 : sp > 2.9 ? 12 : 0; if ((this.t -= dt) < 0 && r) { this.t = .25; this.oto(p.x, p.z, r); } }
     this.oto9 = this.oto9.filter(o => T - o.t < max(.5, o.s) && T >= o.t); const tuyo = this.oto9.find(o => o.s);
-    for (const f of c.foes) { if (!f.site?.no9) { if (f.so && !f.dead && f.pos.z < -2590) this.soraHi(f, dt); continue; } if (!f.no9) this.hajime(f); if (f.so && !f.dead) this.soraHi(f, dt); const d = H(f.pos.x - p.x, f.pos.z - p.z); if (f.dead) { if (f.ka9 && !f.kd9) { f.kd9 = 1; this.kasaOchi(f); } continue; }
+    for (const f of c.foes) { if (!f.site?.no9) { if (f.so && !f.dead && f.pos.z < -2590) this.soraHi(f, dt); continue; } if (!f.no9) this.hajime(f); if (f.so && !f.dead) this.soraHi(f, dt); const d = H(f.pos.x - p.x, f.pos.z - p.z); if (f.dead) { if (f.ka9 && !f.kasaz) { f.kasaz = 1; this.kasaOchi(f); } continue; }
       if (f.kk9) { f.aggro = 0; f.view = 0; f.body.root.visible = false; f.cd = 1; if (d < 3.3 && abs(p.y - f.pos.y) < 2 && !P.dead) this.arawareru(f); f.pos.x = f.px9; f.pos.z = f.pz9; continue; }
       if (f.tsu9 && f.aggro && !f.na9 && d < 22) { f.na9 = 1; c.big?.('', TSUYOI[f.no9]); }
       if (f.me9) this.mimi(f, dt, T, d, tuyo);
