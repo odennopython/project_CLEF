@@ -69,7 +69,7 @@ export const HS = {
   hs_minomusha: { r: 'ashi', of: 'elite', st: 'boss_saigo', oo: 1, body: 'player', yo: 'moraiki', gai: [.10, .13, .06], W: 'maguro', k: 1.12, hp: 210, pz: 78, sc: 1.16, echo: 190, gap: [1.2, 2.8, 1.5, 4.0, .7] },
   hs_konoe: { r: 'oto', of: 'spear', st: 'sao', body: 'player', yo: 'konoe', gai: [.16, .12, .05], W: 'shiome', k: 1.04, hp: 112, pz: 44, sc: 1.05, echo: 82, gap: [1.6, 2.8, 1.5, 3.8, .7], co: [...sao, C9(1.6, 0, 2.6, 'h_tataku')] },
   hs_hatamochi: { yo: 'h_hatamochi', r: 'oto', of: 'axe', st: 'hata', W: 'hata', tint: [1.05, .94, .70], hp: 78, pz: 26, gap: [5, 9, 1.4, 3.2, .7], co: [C9(5, 2.5, 22, 'h_furu'), C9(3, 0, 1.9, 'h_ishizuki')], cd: [2.4, 3.6] },
-  hs_souken: { yo: 'h_souken', r: 'oto', of: 'axe', st: 'ryou', W: 'yakigane', k: .957, L: 1, tint: [1.12, .98, .72], hp: 66, pz: 22, gap: [1.4, 3.4, 1.9, 4.6, 1.9], co: ryo, cd: [.6, 1.3] },
+  hs_souken: { yo: 'h_souken', r: 'oto', of: 'axe', st: 'ryou', W: 'sunahebi', k: 1.008, L: 1, tint: [1.12, .98, .72], hp: 66, pz: 22, gap: [1.4, 3.4, 1.9, 4.6, 1.9], co: ryo, cd: [.6, 1.3] },
   hs_roban: { yo: 'h_roban', r: 'kuro', of: 'elite', st: 'tsuchi', W: 'ondo', k: .96, tint: [1.2, .86, .68], hp: 190, pz: 76, sc: 1.18, echo: 170, gap: [1.2, 2.5, 1.2, 2.9, .5], co: tsu, ato: 'hi' },
   hs_haimaki: { yo: 'h_haimaki', r: 'kuro', of: 'axe', st: 'nage', W: 'sharei', k: 1.08, tint: [.80, .72, .70], hp: 56, pz: 20, gap: [5, 10, 1.8, 3.8, 1.0], co: nag, cd: [1.6, 2.8], tama: 'hai' },
   hs_yakigama: { yo: 'h_yakigama', r: 'kuro', of: 'spear', st: 'kama', W: 'nagagama', k: 1.12, tint: [1.15, .84, .68], hp: 82, pz: 32, gap: [1.3, 2.7, 1.6, 4.0, 1.0], co: kam },
@@ -78,7 +78,7 @@ export const HS = {
   hs_kagefumi: { yo: 'h_kagefumi', r: 'sake', of: 'axe', st: 'kage', W: 'ashigari', k: .92, tint: [.70, .73, .80], hp: 52, pz: 18, gap: [2.6, 5.4, 2.0, 5.6, 2.6], co: kag, cd: [.7, 1.5] },
   hs_hyouzuchi: { yo: 'h_hyouzuchi', r: 'shimo', of: 'elite', st: 'tsuchi', W: 'houkou', k: 1.16, tint: [1.0, 1.06, 1.12], hp: 200, pz: 82, sc: 1.18, echo: 180, gap: [1.2, 2.5, 1.1, 2.8, .5], co: tsu, ato: 'kori' },
   hs_tsuraraya: { yo: 'h_tsuraraya', r: 'shimo', of: 'spear', st: 'sao', W: 'tsuraranari', k: 1.04, tint: [1.0, 1.05, 1.10], hp: 74, pz: 28, gap: [1.4, 2.7, 1.6, 3.9, 1.0], co: sao },
-  hs_yukikaki: { yo: 'h_yukikaki', r: 'shimo', of: 'axe', st: 'nage', W: 'hyouono', k: 1.15, tint: [1.12, 1.16, 1.20], hp: 62, pz: 24, gap: [4.5, 9, 1.6, 3.6, .8], co: nag, cd: [1.4, 2.6], tama: 'yuki' },
+  hs_yukikaki: { yo: 'h_yukikaki', r: 'shimo', of: 'axe', st: 'nage', W: 'kubikiri', k: 1.152, tint: [1.12, 1.16, 1.20], hp: 62, pz: 24, gap: [4.5, 9, 1.6, 3.6, .8], co: nag, cd: [1.4, 2.6], tama: 'yuki' },
 };
 M.h_ksasu = clip(ST.kage, [{ t: .34, yaw: -.80, tw: -.60, ln: .22, R: [-.44, .12, -.10], B: [.10, -.08, .99], hh: .7, e: 'out' }, { t: .50, e: 'lin' }, { t: .61, yaw: .10, tw: .26, ln: .46, R: [-.02, -.04, .58], B: [.04, -.14, .99], hh: 0, fL: [.13, 0, .50, 0], e: 'q' }, { t: .90 }, rest(ST.kage, 1.55)], { len: 1.55, hit: [.56, .70, 19, 24], mv: [.46, .66, 2.6], track: .38, parry: 1, follow: 1 });
 M.h_nsasu = clip(ST.nage, [{ t: .46, yaw: -.90, tw: -.40, R: [-.38, .06, -.14], B: [.16, -.10, .98], L: [.32, -.12, .32], hh: .8, e: 'out' }, { t: .64, e: 'lin' }, { t: .76, yaw: 0, tw: .22, ln: .38, R: [-.04, -.10, .54], B: [.04, -.26, .96], hh: 0, fL: [.13, 0, .46, 0], e: 'q' }, { t: 1.06 }, rest(ST.nage, 1.65)], { len: 1.65, hit: [.71, .85, 17, 22], mv: [.62, .80, 1.6], track: .54, parry: 1, voice: .2 });
