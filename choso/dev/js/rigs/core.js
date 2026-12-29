@@ -1,6 +1,7 @@
 // 獣の体の土台：骨は全部「体の座標」に直に置く（親子の掛け算をしない）。解き方だけを共有し、形と動きは獣ごと
 import { THREE, loadTex, ban16 } from '../engine.js';
 import { hitSkin } from '../kizu.js';
+import { ueru } from './ueru.js';
 export const V3 = THREE.Vector3, Q = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), PI = Math.PI, TAU = PI * 2;
 export const cl = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dmp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), fr = x => x - Math.floor(x);
 export const X = v(1, 0, 0), Y = v(0, 1, 0), Z = v(0, 0, 1);
@@ -27,7 +28,7 @@ export function loadRig(n) {
     const at = (typeof document !== 'undefined' && window.CHOSO_BEASTS) || 'assets/chars/', [j, b] = await Promise.all([fetch(`${at}${n}.json`).then(r => { if (!r.ok) throw Error(n + ' の素材が無い'); return r.json(); }), fetch(`${at}${n}.bin`).then(r => r.arrayBuffer())]), N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const A = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
     A(Float32Array, 'position', 3); A(Float32Array, 'uv', 2); A(Int8Array, 'normal', 4, true); A(Uint8Array, 'skinIndex', 4); A(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(ban16(b, o, j.index, g.attributes.position.count), 1)); g.computeBoundingSphere();
     const L = (u, c, rep) => new THREE.TextureLoader().loadAsync(u).then(t => { t.anisotropy = 4; t.colorSpace = c ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }); grain ??= L('assets/tex/rock_c.webp', 0, 1);
-    const [c, r, nn, gr] = await Promise.all([loadTex(`${at}${n}_color.webp`, 'c'), loadTex(`${at}${n}_orm.webp`, 'l'), loadTex(`${at}${n}_normal.webp`, 'n'), grain]); assets[n] = { j, g, c, r, nn, gr };
+    const [c, r, nn, gr] = await Promise.all([loadTex(`${at}${n}_color.webp`, 'c'), loadTex(`${at}${n}_orm.webp`, 'l'), loadTex(`${at}${n}_normal.webp`, 'n'), grain]); const A9 = { j, g, c, r, nn, gr }; try { await ueru(n, A9, at); } catch (e) { console.warn('植え足し', n, e.message); } assets[n] = A9;
   })();
 }
 /** 焼いた絵の上に、0.6m まで寄っても溶けない細かなざらつき（体に貼りつく写真の凹凸）を足す。濡れ・閃き・消え際もここ */
@@ -44,14 +45,15 @@ float grn(vec3 p){ vec3 w=pow(abs(normalize(vRN)),vec3(5.)); w/=w.x+w.y+w.z; vec
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n vec3 vd=normalize(vViewPosition); float nv=dot(normal,vd); float fr=pow(1.-clamp(nv,0.,1.),3.5)*smoothstep(.0,.16,nv); vec3 sv=normalize((viewMatrix*vec4(SUN,0.)).xyz); reflectedLight.directSpecular+=vec3(1.,.66,.4)*fr*max(0.,-dot(sv,vd)*.5+.5)*.5*step(.05,1.-uDis); reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.42,.28)*uGa.z*(pow(max(0.,dot(-sv,vd)),2.)*.8+.25)*fr;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.7,.85,.9)*dz*1.3+uGlow*smoothstep(.55,1.,dc0.r-dc0.b*.6);'); hitSkin(s, B); };
   if (o.bug) { const f = m.onBeforeCompile, t = m.userData.t = { value: 0 }; m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uT = t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('vRP=position;', 'vRP=position; { float lx=abs(position.x)-.20; float ph=dot(instanceMatrix[3].xyz,vec3(7.,0.,5.)); if(lx>0.&&position.z<.5){ float w=sin(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.); transformed.y+=max(0.,w)*lx*.32; transformed.z+=cos(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.)*lx*.28; } if(position.z>.6) transformed.x+=sin(uT*9.+ph)*.10*(position.z-.6); }'); }; }
-  m.customProgramCacheKey = () => 'beast' + (o.bug ? 'bug' : ''); return m;
+  if (A.ke) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKe; varying vec4 vKe;').replace('vRP=position;', 'vRP=position; vKe=aKe;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vKe;').replace('#include <map_fragment>', '#include <map_fragment>\n if(vKe.a>.75) diffuseColor.rgb=diffuse*vKe.rgb*vKe.rgb; else if(vKe.a>.25) diffuseColor.rgb*=vKe.rgb*vKe.rgb*2.;'); }; } /* 植え足した羽と毛の色（ueru.js） */
+  m.customProgramCacheKey = () => 'beast' + (o.bug ? 'bug' : '') + (A.ke ? 'ke' : ''); return m;
 }
 /** 体。Body（char.js）と同じ口を持つ：b root mesh uf dis grip tip mid wp apply dispose */
 export class Rig {
   constructor(name, scene, scale = 1, o = {}) {
     const A = assets[name]; if (!A) throw Error(name + ' を先に loadRig する'); this.name = name; this.A = A; this.info = A.j.info ?? {}; this.scale = this.scale0 = scale; this.scene = scene; const vec = a => new V3(...a); this.J = {}; this.T = {}; for (const k of A.j.bones) { this.J[k] = vec(A.j.joints[k]); this.T[k] = vec(A.j.tails[k]); }
     this.par = A.j.par; this.al = A.j.alias ?? {}; this.b = {}; this.root = new THREE.Group(); const list = A.j.bones.map(n => { const b = new THREE.Bone(); b.name = n; b.position.copy(this.J[n]); this.b[n] = b; this.root.add(b); return b; });
-    this.uf = { value: 0 }; this.dis = { value: 0 }; this.glow = { value: new V3() }; this.mat = skinMat(A, this, o); this.mesh = new THREE.SkinnedMesh(A.g, this.mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.root.add(this.mesh); this.root.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(list), this.root.matrixWorld); this.root.scale.setScalar(scale); scene.add(this.root);
+    this.uf = { value: 0 }; this.dis = { value: 0 }; this.glow = { value: new V3() }; this.mat = skinMat(A, this, o); this.mesh = new THREE.SkinnedMesh(A.g, this.mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; if (A.near) { const n9 = A.near, S9 = this; this.mesh.onBeforeRender = (r, sc, cam, g) => { const e = cam.matrixWorld.elements, p = S9.root.position; g.setDrawRange(0, (e[12] - p.x) ** 2 + (e[13] - p.y) ** 2 + (e[14] - p.z) ** 2 > 484 ? n9 : Infinity); }; this.mesh.onBeforeShadow = (r, o, c, sc, g) => g.setDrawRange(0, n9); } /* 房と藤壺は 22m まで。影には描かない */ this.root.add(this.mesh); this.root.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(list), this.root.matrixWorld); this.root.scale.setScalar(scale); scene.add(this.root);
     this.w = {}; for (const n of A.j.bones) this.w[n] = { p: this.J[n].clone(), q: new Q() }; for (const k in this.al) if (!this.b[k]) Object.defineProperty(this.b, k, { get: () => this.b[this.al[k]], enumerable: false });
     this.grip = v(); this.tip = v(); this.mid = v(); this.pos = v(); this.face = 0; this.dt = 1 / 60; this.first = true; this.T0 = Math.random() * 50;
   }

@@ -191,30 +191,29 @@ def G_mumei(m):  # 名乗らず：黒一色。前立の鏡が割れている
     c = np.array([0, 1.945, .180]); T9 = lambda p: rot(p, 0, .20, tuple(c)); m.sdf(lambda p: (lambda q: mx(hyp(q[0], q[1] - c[1]) - .114, ab(q[2] - c[2]) - .006))(T9(p)), c - .128, c + .128, .0070, 25, HEAD, 1300, kage=.3, am3=1); m.sdf(lambda p: (lambda q: mn(tor(q, c, .1185, .0095, 2), mn(cap(q, c + [-.130, 0, -.002], c + [-.114, 0, 0], .009), cap(q, c + [.114, 0, -.002], c + [.130, 0, -.002], .009))))(T9(p)), c - .144, c + .144, .0064, 2, HEAD, 1900)
     m.sdf(lambda p: mn(curve([ab(p[0]), p[1], p[2]], [[.020, 1.752, .128], [.046, 1.790, .150], [.058, 1.836, .162]], [.0085, .0070, .0060], .006), sm(cap(p, (0, 1.750, .130), (0, 1.822, .158), .012, .008), ell(p, (0, 1.757, .136), (.034, .012, .010)), .008)), (-.08, 1.735, .10), (.08, 1.85, .19), .0056, 2, HEAD, 1100)   # 鉢から立つ金具
     tatewari(m, 1.42, 1.02, mat=7); dou(m, mat=1, rows=4, trim=7, step=.012); obi(m, 1.0, .010, mat=4, maki=2, musubi=1); d_(m, mat=0, rows=6, l=.36, w=1.45, off=.036, flare=.09, up=.075, trim=2); kusazuri(m, 6, rows=3, l=.22, trim=7); k_(m, trim=7); s_(m, trim=7)
-def karada9(p):  # 殻の胴：卵の丸みの殻。割れ口は折れ線で、左の脇は大きく抜ける
-    x, y, z = p; d = ell(p, (0, 1.255, .004), (.258, .268, .240)); a = np.arctan2(x, z) / (2 * PI) * 13; t = np.floor(a); v = a - t; h = lambda n: hsh(n % 13, 4.); k = h(t) * (1 - v) + h(t + 1) * v; k = k + .30 * (np.abs(((a * 2.7) % 1) - .5) - .25)
-    d = mx(ab(d + .007) - .0075, 1.120 + .150 * k - y); d = mx(d, y - 1.462 + .03 * ab(sin(a * 1.7)))
-    c = mx(ab((x - .115) + .55 * (y - 1.30)) + .75 * ab(y - 1.285) - .070 - .018 * sin(np.arctan2(y - 1.285, x - .115) * 5), -z); d = mx(d, -c)   # 右胸の欠け
-    L = [[(.075, 1.330), (.040, 1.352), (.030, 1.392), (-.010, 1.402)], [(.060, 1.262), (.015, 1.240), (-.012, 1.262), (-.060, 1.236)], [(-.012, 1.262), (-.034, 1.302), (-.082, 1.318)]]; e = 9.
-    for q in L: e = mn(e, curve([x, y, 0 * x], [[*w, 0] for w in q], np.linspace(.0050, .0018, len(q))))
-    return mx(d, -mx(e, -z))
-def G_kaerazu(m):  # 孵らず：頭まで一つの卵の殻。片側が欠けて、中の闇から目が覗く。割れは奥だけが光る
-    moto(m, ka='sode'); zu(m, mat=21); me9(m); m.tube([[0, 1.46, -.022], [0, 1.60, .004], [0, 1.64, .01]], [.074, .072, .072], 43, NEK, k=16);  e = lambda p: (lambda k: ell([p[0] * k, p[1], (p[2] - .016) * k + .016], (0, 1.722, .016), (.118, .162, .138)))(1 + .9 * clip(p[1] - 1.75, 0, .2))
-    R1 = [(-.030, 1.700, .034), (-.056, 1.738, .026), (-.020, 1.668, .022), (-.072, 1.704, .020)]
-    def kake(p):  # 欠け：角ばった破片を抜いた形
-        x, y, z = p; d = 9.
-        for T in ([(-.082, 1.716), (-.052, 1.762), (-.016, 1.744), (.010, 1.700), (-.012, 1.668), (-.060, 1.676)], [(-.030, 1.735), (-.004, 1.778), (.012, 1.752), (.000, 1.716)], [(-.040, 1.690), (-.046, 1.640), (-.018, 1.652), (-.008, 1.690)]):   # 尖った角の破片を三枚抜く
-            c = np.mean(T, 0); e9 = -9.
-            for (a, b_), (a2, b2) in zip(T, T[1:] + T[:1]): n9 = np.array([b2 - b_, a - a2]); n9 = n9 / np.hypot(*n9); n9 = n9 if (np.array([a, b_]) - c) @ n9 > 0 else -n9; e9 = mx(e9, (x - a) * n9[0] + (y - b_) * n9[1])
-            d = mn(d, e9)
-        return mx(d, .03 - z)
-    WR = [[(-.012, 1.722), (.014, 1.744), (.008, 1.772), (.036, 1.790), (.032, 1.822), (.054, 1.842)], [(.014, 1.744), (.046, 1.738), (.066, 1.752)], [(-.012, 1.672), (.018, 1.660), (.026, 1.634), (.052, 1.622)], [(-.060, 1.752), (-.056, 1.790), (-.030, 1.812), (-.034, 1.846)], [(.018, 1.660), (.050, 1.672), (.078, 1.662)]]
-    def wa(p):
-        P = [p[0], p[1], 0 * p[0]]; d = 9.
-        for L in WR: n = len(L); d = mn(d, curve(P, [[*q, 0] for q in L], np.linspace(.0042, .0016, n)))
-        return mx(d, .02 - p[2])
-    m.sdf(lambda p: mx(mx(mx(mx(e(p), -(e(p) + .011)), 1.590 - p[1]), -kake(p)), -mx(wa(p), -(e(p) + .0065))), (-.13, 1.58, -.14), (.13, 1.90, .17), .0052, 14, HEAD, 6500, am3=1)
-    dou(m, mat=43, rows=2, off=.006, trim=None, kata=None); m.sdf(karada9, (-.29, 1.02, -.27), (.29, 1.50, .27), .0085, 14, WD, 5200, am3=1); eri(m, 14, r1=.190, r0=.088, y0=1.625, dan=2, rows=8, step=.012, hida=0, sake=.0, off=.018, thick=.010); obi(m, 1.0, .011, mat=4, maki=2, musubi=1); d_(m, ('L',), mat=14, rows=3, l=.24, w=1.30, off=.034, flare=.06, step=.016, trim=None); d_(m, ('R',), mat=14, rows=3, l=.22, w=1.2, off=.028, trim=None); kusazuri(m, 5, mat=14, rows=2, l=.26, step=.014, flare=.08, trim=None, skip=(1,)); k_(m, mat=14, off=.012, trim=None); s_(m, mat=14, off=.012, trim=None)
+def wareme(n, seed, ay=.105, ax=.115):  # 割れた殻の片の芯：角度（弧の長さ）と高さの、乱した格子
+    q = np.random.RandomState(seed); return np.array([[(i + .5 * (j % 2) + (q.rand() - .5) * .62) * ax, 1.045 + (j + .5 + (q.rand() - .5) * .55) * ay, q.rand()] for j in range(5) for i in range(n)])
+def G_kaerazu(m):  # 孵らず：孵らなかった巨きな卵の殻を、片のまま暗い革へ縫い付けた具足。首のまわりに、割れた殻の下半分が襟になって立つ
+    moto(m, mo=44, ka='maki'); kage9(m, 44, ura=1); menpo(m, 7, 'taira', off=.021); hachi(m, 7, suji=0, hisa=.030, mae=1.738); Rx, Rz = .232, .214; n = 12; P9 = wareme(n, 6); per = n * .115
+    def e(p): return ell(p, (0, 1.250, -.004), (Rx, .300, Rz))
+    def kata9(p):  # 殻の片：丸みは一つの卵のまま、割れ目で分かれ、一枚ずつ浮き沈みする
+        x, y, z = p; u = (np.arctan2(x, z + .004) / (2 * PI) % 1) * per; D = np.stack([np.sqrt(((u - a + per / 2) % per - per / 2) ** 2 + (y - b) ** 2) - .012 * k for a, b, k in P9]); o = np.argsort(D, 0)[:2]; d1 = np.take_along_axis(D, o[:1], 0)[0]; d2 = np.take_along_axis(D, o[1:2], 0)[0]; k = P9[:, 2][o[0]]; h = P9[:, 1][o[0]]; mae = (z > .10) & (ab(x) < .13) & (y > 1.17); kake = ((k > .86) | (h < 1.12) & (k > .55)) & ~mae
+        d = ab(e(p) + .006 - .013 * k) - .0062; d = mx(d, .0055 + .004 * k - (d2 - d1) * .5); d = mx(d, np.where(kake, .02, -1.)); return mx(mx(d, y - 1.475), 1.050 - y)
+    m.sdf(kata9, (-.27, 1.03, -.25), (.27, 1.49, .25), .0082, 14, WD, 6200, am3=1)
+    for a, (u, y, k) in enumerate(P9):  # 片と片を綴じる革紐
+        for u2, y2, k2 in P9[a + 1:]:
+            du = (u2 - u + per / 2) % per - per / 2; L = np.hypot(du, y2 - y)
+            if L < .118 and (a * 7 + int(k2 * 90)) % 3 < 2 and k < .8 and k2 < .8 and min(y, y2) > 1.10:
+                c = np.array([u + du / 2, (y + y2) / 2]); v = np.array([du, y2 - y]) / L; t = np.linspace(-1, 1, 5)[:, None]; Q = c + v * t * .021; f = Q[:, 0] / per * 2 * PI; w = np.sqrt(clip(1 - ((Q[:, 1] - 1.25) / .300) ** 2, .05, 1)); r = .010 + .008 * (1 - t[:, 0] ** 4); m.tube(np.stack([sin(f) * (Rx * w + r), Q[:, 1], cos(f) * (Rz * w + r) - .004], -1), .0036, 43, WD, k=4)
+    dou(m, mat=44, rows=2, off=.010, trim=None, kata=None)
+    def eri9(p):  # 襟：割れた殻の下半分。後ろは耳の高さまで、前は顎の下まで。折れ線の割れ口
+        x, y, z = p; d = ell(p, (0, 1.640, -.020), (.232, .235, .222)); a = np.arctan2(x, z) / (2 * PI) * 11; t = np.floor(a); v = a - t; H9 = lambda n9: hsh(n9 % 11, 7.); k = H9(t) * (1 - v) + H9(t + 1) * v; bk = ss(.75, -.65, cos(np.arctan2(x, z))); top = 1.560 + .200 * bk + (.070 + .190 * bk) * (k - .5) + (.012 + .022 * bk) * (ab((a * 1.7 % 1) - .5) * 4 - 1) + .003 * sin(a * 23); d = mx(ab(d + .008) - .0085, y - top); d = mx(d, 1.462 - y)
+        w = curve([x, y, 0 * x], [[.150, 1.60, 0], [.120, 1.555, 0], [.135, 1.52, 0]], [.004, .003, .0015]); return mx(d, -mx(w, .02 - z))
+    m.sdf(eri9, (-.25, 1.44, -.26), (.25, 1.92, .22), .0078, 14, CH, 5200, am3=1); maki(m, 44, r=.026, n=2, y=1.500, R=.098)
+    A = JT['armR']
+    def kata1(p): x, y, z = p; d = ell(p, A + [-.020, -.040, 0], (.118, .150, .125)); a = np.arctan2(z, y - A[1]) * 3.1; return mx(mx(ab(d + .006) - .0068, A[1] - .070 + .040 * (hsh(np.floor(a), 3.) - .5) + .03 * ab((a % 1) - .5) - y), x - A[0] - .030)   # 右の肩だけ、丸みの残った大きな一片
+    m.sdf(kata1, A + [-.16, -.12, -.15], A + [.06, .13, .15], .0075, 14, SH('R'), 1900, am3=1); d_(m, ('L',), mat=44, rows=3, l=.22, w=1.15, off=.028, trim=3); d_(m, ('R',), mat=44, rows=2, l=.19, w=1.05, off=.022, trim=3)
+    obi(m, 1.0, .012, mat=3, maki=3, musubi=1); kusazuri(m, 6, mat=44, rows=2, l=.28, trim=3, flare=.05); k_(m, mat=44, rows=3, trim=3); s_(m, mat=14, off=.014, trim=None)
 def fujitsubo(m, P9, W, seed=7):  # 藤壺：縦の稜のある火口形。口は暗い
     r = np.random.RandomState(seed)
     for p, o, R in P9:

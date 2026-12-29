@@ -1,0 +1,4 @@
+// 審査の場所を乱数で選ぶ（yaru.cjs の式）：A＝{seed, n}。都の中の歩ける所（床があり、四方へ 1.2m 動ける）から、場所も向きも乱数で。人は選ばない
+const W=__g.W;await TK.M.load();TK.M.atari(W);let s=A.seed>>>0;const R=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296},O=[];let k=0;
+while(O.length<A.n&&k++<20000){const u=R()<.6,x=u?-690+R()*1440:-470+R()*1100,z=u?-1140+R()*760:-340+R()*690,a=R()*Math.PI*2,y=TK.yuka(x,z-3120);if(y<898||z<-700&&x>232)continue; /* 都の外は野 */let ok=1;for(const[p,q]of[[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]]){const v={x,y,z:z-3120};v.y=W.ground(v.x,v.z,y+.5);if(Math.abs(v.y-y)>.6){ok=0;break}for(let i=0;i<8;i++){W.move(v,p/8,q/8,.34);v.y=W.ground(v.x,v.z,v.y)}if(Math.hypot(v.x-x-p,v.z+3120-z-q)>.25||Math.abs(v.y-y)>1){ok=0;break}}if(!ok)continue;O.push({n:'r'+String(O.length+1).padStart(2,'0'),go:[+x.toFixed(1),+(y-900).toFixed(1),+z.toFixed(1)],a:+a.toFixed(2),P:1,w:1100,k:5})}
+return {試した:k,L:O};
