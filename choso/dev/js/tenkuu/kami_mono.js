@@ -3,6 +3,7 @@ import { IRO } from '../yoroi.js';
 import { GAITOU } from '../gaitou.js';
 import { YURAI } from '../yurai.js';
 import { M9 } from './kami_m.js';
+import { noW } from './no_buki.js';
 export const KA = 'assets/kami/';
 // 都の色を一段落とす：石は煤けた灰、金は古びて鈍く、布は日に焼けて沈む（明るく艶やかすぎる、という指摘）
 const SUSU = { p: [.53, .53, .55], c: [.56, .54, .50], d: [.74, .72, .72], b: [.62, .62, .62], s: [.80, .80, .80] };
@@ -74,6 +75,6 @@ chi('ch_monohoshi', '物干しの長竿', 'spear', 1, 'shio', 24.5, 17.4, 11.5, 
 chi('ch_entotsu', '煙突掃除の長柄', 'halberd', 3, 'kuro', 41, 25.2, 29, 'ember', 12, '攻撃で炎上の蓄積', 'doro', 'uzushio', '高炉の煙道を掃く針金の箒。芯に、掃き残した火の粉が居る。');
 chi('ch_tsurara', '氷柱の投げ槍', 'harpoon', 4, 'shimo', 33, 17.8, 15.5, 'frost', 12, '凍結の蓄積', 'hai', 'hoshiyomi', '軒の氷柱を折り、持つ所だけ藁で巻いた。溶ける前に投げる物が、ここでは溶けない。');
 /** 武器の一覧へ足す（arms.js の loadData が呼ぶ）。弩は、種そのものを足す */
-export function kamiW(D) { for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; }
+export function kamiW(D) { noW(BUKI9); for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; }
 /** 装備の画面の絵の道 */
-export const e9 = (t, id) => t === 'w' ? (BUKI9[id] ? KA + 'i/' : 'assets/arsenal/i/') + id + '.webp' : (id.startsWith('tk_') ? KA + 'i/' : 'assets/yoroi/i/') + id + '.webp';
+export const e9 = (t, id) => t === 'w' ? (BUKI9[id] ? BUKI9[id].at.replace(/w\/$/, 'i/') : 'assets/arsenal/i/') + id + '.webp' : (id.startsWith('no_y_') ? 'assets/tenkuu_no/i/' : id.startsWith('tk_') ? KA + 'i/' : 'assets/yoroi/i/') + id + '.webp';
