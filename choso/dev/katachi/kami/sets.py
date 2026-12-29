@@ -2,9 +2,55 @@
 #  体の寸法：足もと 0、腰 1.0、胸 1.30、肩 (±.184,1.458)、頭の真ん中 (0,1.715,.012)、前は +z、左手が +x
 CH = bone(chest=1); SP = bone(chest=.6, spine=.4); HP = bone(hips=1)
 SHI, KIN, HIK = 16, 17, 18
+# ---- 腰から下：布と板を、重ねる順（off の小さい順）に一枚ずつ積む。外の一枚は、必ず内の一枚より外へ出る ----
+_dou0, _wata0, _obi0, _d0 = dou, watagami, obi, sode
+def dou(m, mat=0, **k): m.tsuri = mat; m.doff = k.get('off', .022); return _dou0(m, mat=mat, **k)
+def watagami(m, mat, off): _wata0(m, m.tsuri if m.tsuri in (4, 16, 17) else mat, off)
+def obi(m, y=1.0, r=.013, mat=3, **k): k['off'] = max(k.get('off', .026), getattr(m, 'doff', 0) + .008); _obi0(m, y, r, mat, **k)
+_HB = []
+def HB(a):  # 腰まわりの体の太さ（帯・物入れまで含めて外側）
+    if not _HB:
+        A = np.arange(72) / 72 * 2 * PI; R = np.zeros(72)
+        for y in (.86, .90, .94, .98, 1.01): c = np.tile([0, y, -.012], (72, 1)); R = np.maximum(R, uchi(c, np.stack([sin(A), 0 * A, cos(A)], -1), .002, .27, .05))
+        R = np.max([np.roll(R, q) for q in (-2, -1, 0, 1, 2)], 0); [R.__setitem__(slice(None), (np.roll(R, 1) + 2 * R + np.roll(R, -1)) / 4) for _ in range(6)]; _HB.append(R)
+    R = _HB[0]; u = (np.asarray(a) / (2 * PI) * 72) % 72; q = np.floor(u).astype(int); f = u - q; return R[q % 72] * (1 - f) + R[(q + 1) % 72] * f
+_ss = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1))
+def _sou(m, off, l, flare, y, fn, ato=0.): m.__dict__.setdefault('koshi9', []).append((off, l, flare, y, fn, ato))
+def koshi_tsumu(m):  # 溜めておいた物を、内から順に積む（kaku が最後に呼ぶ）
+    L = sorted(getattr(m, 'koshi9', []), key=lambda q: q[0]); mae = []
+    for off, l, flare, y0, fn, ato in L:
+        def e(a, y, of=0., off=off, l=l, flare=flare, y0=y0, mae=tuple(mae)):
+            d = np.maximum(0, y0 - y); r = off + flare * (d / l) ** 1.12 + of
+            for g, lo in mae: r = np.maximum(r, g(a, np.maximum(y, lo)) + .010 + np.maximum(0, of))
+            return r
+        def P(a, y, of=0., e=e): R = HB(a) + e(a, y, of) * (.40 + .60 * _ss((1.0 - y) / .09)); return np.stack([sin(a) * R, y, cos(a) * R - .012], -1)
+        fn(P); mae.append((lambda a, y, e=e, ato=ato: e(a, y) + ato, y0 - l))
+def koromo(m, n=9, l=.74, mat=4, y=1.0, flare=.10, trim=None, off=.030):  # 裾の長い衣。切れ目の無い一枚。襞が下ほど深い
+    def fn(P):
+        k = max(6, int(l / .055)); A, V = np.meshgrid(np.arange(72) / 72 * 2 * PI, np.linspace(0, 1, k)); hd = .5 + .5 * sin(A * n + 1.1 * sin(A * 2)); Q = P(A, y - l * V, (.004 + .016 * V) * hd * min(1, l / .5)); U = np.stack([A * .20, V * .96 + .02], -1); W = suso(1.0, .94, .17); m.grid(Q, U, np.stack([0 * V + mat, 60 + 90 * V ** 3, 0 * V + 120, 0 * V], -1).reshape(-1, 4), W, .60 + .40 * hd, wrap=True); c = np.array([0, 0, -.012]); m.grid((Q - c) * [.975, 1, .975] + c, U, [mat, 20, 0, 0], W, .30, wrap=True, flip=True)
+        if trim is not None: m.tube(Q[-1], .0065, trim, W, k=6, closed=True)
+    _sou(m, off, l, max(flare, .11 * l / .6), y, fn, .020 * min(1, l / .5))
+def kusazuri(m, plates=7, mat=0, rows=4, l=.27, y=.985, flare=.055, off=.030, trim=2, gapf=.10, cols=5, skip=(), step=.006):
+    def fn(P):
+        for i in range(plates):
+            if i in skip: continue
+            a0 = (i + .5) / plates * 2 * PI - PI; da = PI / plates * (1 - max(.03, gapf)); W = suso(1.0, .94, .17); pos = lambda U, V, of: P(a0 + (U - .5) * 2 * da, y - l * V * (1 - .10 * np.abs(sin(a0))), of); ita(m, pos, rows, 7, mat, W, step=step, trim=None, top=False, per=max(2, int(l / rows / .07)))
+            if trim is not None:
+                for r in range(rows): u = np.linspace(.015, .985, 9)[None]; m.tube(pos(u, 0 * u + (r + 1) / rows, step + .0015)[0], .0046, trim, W, k=5)
+    _sou(m, off, l, flare, y, fn, step + .004)
+def nuno(m, side, mat=4, l=.40, w=.10, a0=0., y=.98, off=.034, rows=6, flare=.05):  # 垂れ布。幅は上から下まで同じ
+    def fn(P):
+        def pos(U, V, of): yy = y - l * V; R = np.linalg.norm(P(np.full(V.shape, a0), yy)[..., [0, 2]], axis=-1); return P(a0 + (U - .5) * w * (.95 + .30 * V) / R, yy, .004 + .006 * sin(V * 9 + U * 4) * V + of)
+        W = suso(1.0, .94, .17); ita(m, pos, 1, 6, mat, W, step=.0, per=max(rows, int(l / .06)), trim=None, thick=.004); u = np.linspace(.01, .99, 9)[None]; m.tube(pos(u, 0 * u + 1, .002)[0], .0045, KIN, W, k=5)
+    _sou(m, off, l, flare, y, fn, .012)
+def suneate(m, side, mat=1, rows=1, off=.012, half=0, trim=2, knee=1):  # 脛を包む筒。前だけ膝の上まで立つ
+    A, Bq = JT['shin' + side], JT['foot' + side]; ax = nz(Bq - A); L = np.linalg.norm(Bq - A); fr = nz(np.array([0, 0, 1.]) - ax * ax[2]); sd = np.cross(ax, fr); T, N = np.meshgrid(np.linspace(0, .92, 12), np.arange(24) / 24 * 2 * PI, indexing='ij'); d = fr * cos(N)[..., None] + sd * sin(N)[..., None]; c = A + ax * (T * L)[..., None]; R = soto(c.reshape(-1, 3), d.reshape(-1, 3), .001, .160, .012, .003).reshape(T.shape)
+    R = np.max([np.roll(np.roll(np.pad(R, ((1, 1), (0, 0)), 'edge'), i, 0), j, 1)[1:-1] for i in (-1, 0, 1) for j in (-1, 0, 1)], 0); R = np.maximum(smooth(R, 14, True), .050 + .030 * _ss((.46 - T) / .24)); R = R + .010 * _ss((.52 - T) / .15) * np.clip(.60 * cos(N) + .80 * sin(N) * np.sign(A[0]) * np.sign(sd[0]), 0, 1); R = np.clip(R, .050, .092 + .020 * np.clip(.35 * cos(N) + sin(N) * np.sign(A[0]) * np.sign(sd[0]), 0, 1)) + off
+    def pos(U, V, of):
+        n_ = U * 2 * PI; mae = np.clip(cos(n_), 0, 1) ** 2; t = -.02 + .90 * V - .10 * mae * (1 - V) ** 2 * knee; u = np.clip(t / .92, 0, 1) * 11; i = np.minimum(u.astype(int), 10); f = u - i; q = (U * 24) % 24; j = np.floor(q).astype(int); g = q - j; r = (R[i, j % 24] * (1 - g) + R[i, (j + 1) % 24] * g) * (1 - f) + (R[i + 1, j % 24] * (1 - g) + R[i + 1, (j + 1) % 24] * g) * f; r = r + .012 * mae * np.clip(-t / .1, 0, 1) + .003 * (np.abs(((n_ + PI) % (2 * PI)) - PI) < .12); return A + ax * (t * L)[..., None] + (fr * cos(n_)[..., None] + sd * sin(n_)[..., None]) * (r + of)[..., None]
+    W = lambda P: (lambda k: bone(**{'shin' + side: 1}) * (1 - k) + bone(**{'shin' + side: .55, 'thigh' + side: .45}) * k)(np.clip((P[:, 1:2] - A[1] + .01) / .06, 0, 1)); ita(m, pos, rows, 24, mat, W, step=.004, trim=None, wrap=True, per=max(2, 8 // rows)); u = np.arange(24)[None] / 24
+    if trim is not None: [m.tube(pos(u, 0 * u + v, .003)[0], .0045, trim, W, k=5, closed=True) for v in (.004, .996)]
 def soso(y, k0=.94): return suso(y, k0)
-def koromo(m, n=9, l=.74, mat=4, y=1.0, flare=.10, trim=None, off=.030):  # 裾の長い衣。腿に付ける
-    kusazuri(m, n, mat=mat, rows=1, l=l, y=y, flare=flare, off=off, trim=trim, gapf=-.04, cols=5, step=.004)
 def eri(m, prof, mat=KIN, n=34, W=None): suri(m, prof, mat, W if W is not None else bone(chest=.8, neck=.2), n=n, c=(0, -.012))
 def kata9(m, s, f, lo, hi, h=.012, mat=SHI, cap9=2600, **k):  # 肩の塊。左を作り、右は鏡
     q = 1 if s == 'L' else -1; g = (lambda p: f([p[0] * q, p[1], p[2]])); a, b = (lo[0], hi[0]) if q > 0 else (-hi[0], -lo[0]); m.sdf(g, (a, lo[1], lo[2]), (b, hi[1], hi[2]), h, mat, bone(**{'arm' + s: .62, 'clav' + s: .38}), cap9, **k)
@@ -100,7 +146,7 @@ def yumi(m):  # 長弓の射手：細い体に白い長衣。兜から後ろへ�
     m.tube([[.16, .99, -.16], [.05, 1.14, -.215], [-.02, 1.22, -.215]], [.052, .058, .062], SHI, SP, k=10); kan9 = [[.16, .99, -.16], [.05, 1.14, -.215], [-.02, 1.22, -.215]]; m.tube([[-.012, 1.212, -.215], [-.028, 1.228, -.215]], .068, KIN, SP, k=10)
 
 def mai(m):  # 舞い手：扇の形に開く頭飾り。胴は細く、裾は遊びの側で回す
-    dou(m, mat=17, rows=6, off=.016, step=.005, trim=None, y0=1.02); obi(m, 1.0, .011, mat=KIN); obi(m, 1.018, .008, mat=SHI); kusazuri(m, 12, mat=4, rows=1, l=.30, flare=.10, off=.022, gapf=-.06, step=.004, trim=KIN); koromo(m, 9, l=.50, flare=.03, off=.018)
+    dou(m, mat=17, rows=6, off=.028, step=.005, trim=None, y0=1.02); obi(m, 1.0, .011, mat=KIN); obi(m, 1.018, .008, mat=SHI); kusazuri(m, 12, mat=4, rows=1, l=.30, flare=.10, off=.022, gapf=-.06, step=.004, trim=KIN); koromo(m, 9, l=.50, flare=.03, off=.018)
     k_(m, mat=17, rows=6, off=.010, trim=None); s_(m, mat=17, rows=5, off=.010, trim=None, knee=0); eri(m, [(.062, 1.585), (.085, 1.560), (.140, 1.520), (.185, 1.480), (.205, 1.450)], SHI)
     for s in 'LR': q = 1 if s == 'L' else -1; [m.tube([[q * (.17 + .035 * i), 1.52 - .035 * i, .02 - .02 * i], [q * (.215 + .05 * i), 1.565 - .025 * i, .005 - .02 * i], [q * (.275 + .055 * i), 1.575 - .03 * i, -.02 - .02 * i]], [.020, .013, .002], KIN, SH(s), k=6, flat=.5) for i in range(3)]
     def men9(p): x, y, z = p; X = ab(x); p = [x, y, z - .020]; z = p[2]; f = ell(p, (0, 1.702, .030), (.094, .134, .116)); f = sm(f, ell(p, (0, 1.690, .140), (.0100, .034, .022)), .02); f = f + .008 * np.exp(-(((X - .032) / .021) ** 2 + ((y - 1.716) / .011) ** 2)); f = f - .0050 * np.exp(-(((X - .032) / .021) ** 2 + ((y - 1.707) / .006) ** 2)); return mx(f, .0 - z)
@@ -122,10 +168,10 @@ def hane(m):  # 翼の者：羽を重ねた裾と肩。面は細く、額から�
 
 def ishi(m):  # 動き出す石像：石の衣を掛けた、肩に梁の端を負う男
     def hida(p, f, n=17, d=.010): a = np.arctan2(p[0], p[2]); return f - d * ab(sin(a * n * .5 + p[1] * 5 + 1.3 * sin(p[1] * 3))) ** .7
-    dou(m, mat=SHI, rows=1, off=.020, step=.004, trim=None); obi(m, 1.01, .024, mat=SHI, off=.03); koromo(m, 5, l=.66, mat=SHI, flare=.06, off=.050)
+    dou(m, mat=SHI, rows=1, off=.020, step=.004, trim=None); obi(m, 1.01, .024, mat=SHI, off=.03); koromo(m, 5, l=.66, mat=SHI, flare=.05, off=.034)
     W = lambda P: (lambda k: bone(chest=1) * k + bone(spine=1) * (1 - k))(np.clip((P[:, 1] - 1.10) / .18, 0, 1)[:, None])
     # 左の肩から右の腰へ回した布。襞は面の凹凸で彫る
-    n = 72; k = 46; A9, V9 = np.meshgrid(np.arange(n) / n * 2 * PI, np.linspace(0, 1, k)); y = 1.292 + .155 * sin(A9 + .55) - .285 * V9; c = np.stack([0 * y, y, -.012 + 0 * y], -1); d = np.stack([sin(A9), 0 * A9, cos(A9)], -1); r = uchi(c.reshape(-1, 3), d.reshape(-1, 3), .026, .30, .05).reshape(y.shape); r = smooth(r, 5, True); fd = ab(sin(V9 * 6.5 * PI + 1.1 * sin(A9 * 2 + 1) + .5 * sin(A9 * 5))) ** .75; r = r + .020 * fd + .012 * sin(V9 * PI); P9 = c + d * r[..., None]; am = np.stack([0 * y + SHI, 60 + 60 * fd, 0 * y + 80, 0 * y + 2], -1).reshape(-1, 4); U9 = np.stack([A9 * .2, 0 * y + .35], -1); m.grid(P9, U9, am, W, .45 + .55 * fd, wrap=True)
+    n = 72; k = 46; A9, V9 = np.meshgrid(np.arange(n) / n * 2 * PI, np.linspace(0, 1, k)); y = 1.292 + .155 * sin(A9 + .55) - .285 * V9; c = np.stack([0 * y, y, -.012 + 0 * y], -1); d = np.stack([sin(A9), 0 * A9, cos(A9)], -1); r = uchi(c.reshape(-1, 3), d.reshape(-1, 3), .026, .30, .05).reshape(y.shape); r = smooth(r, 5, True); fd = ab(sin(V9 * 4.0 * PI + 1.5 * sin(A9 * 2 + 1) + .5 * sin(A9 * 5))) ** .75; r = r + .026 * fd + .012 * sin(V9 * PI); P9 = c + d * r[..., None]; am = np.stack([0 * y + SHI, 60 + 60 * fd, 0 * y + 80, 0 * y + 2], -1).reshape(-1, 4); U9 = np.stack([A9 * .2, 0 * y + .35], -1); m.grid(P9, U9, am, W, .45 + .55 * fd, wrap=True)
     for e, q in ((0, 1), (-1, -1)): m.grid(np.stack([P9[e], P9[e] - d[e] * .045 - [0, .008 * q, 0]]), np.zeros((2, n, 2)) + .3, [SHI, 60, 60, 2], W, .5, wrap=True, flip=q > 0)
     for s in 'LR':  # 石の手足
         q = 1 if s == 'L' else -1
@@ -136,12 +182,6 @@ def ishi(m):  # 動き出す石像：石の衣を掛けた、肩に梁の端を�
     def atama(p):
         x, y, z = p; X = ab(x); f = ell(p, (0, 1.715, .014), (.098, .140, .122)); f = sm(f, ell(p, (0, 1.700, .132), (.014, .036, .026)), .018); f = sm(f, box(p, (0, 1.742, .112), (.058, .008, .018), .008), .016); f = f + .012 * np.exp(-(((X - .034) / .019) ** 2 + ((y - 1.722) / .012) ** 2)); hige = ell(p, (0, 1.618, .090), (.066, .080, .060)) - .007 * sin(x * 95 + 2 * sin(y * 60)) * sin(y * 70); kami_ = ell(p, (0, 1.760, -.010), (.118, .122, .136)) - .009 * sin(np.arctan2(x, z) * 13 + y * 40) * cos(y * 62); kami_ = mx(kami_, z - .070 - (y - 1.79) * -.9); f = sm(mn(f, 9), hige, .014); f = sm(f, kami_, .010); kake = L3(p, (.085, 1.83, .06)) - .045 - .01 * ns(x * 40, y * 40, z * 40); return mx(f, -kake)
     kabuto(m, atama, (-.15, 1.52, -.17), (.15, 1.91, .19), h=.0068, mat=SHI, cap9=9000, am3=2); kabuto(m, lambda p: cap(p, (0, 1.50, -.01), (0, 1.62, .0), .066, .056), (-.09, 1.47, -.1), (.09, 1.64, .08), mat=SHI, cap9=500, h=.013, W=bone(neck=1), am3=2)
-    # 肩に負う柱の頭（渦の飾りの残る、割れた塊）
-    def hari(p):
-        q = rot([p[0] + .15, p[1] - .03, p[2] + .05], 2, .34, (0, 1.66, -.17)); x, y, z = q; b = mn(box(q, (0, 1.735, -.245), (.42, .048, .150), .008), box(q, (0, 1.655, -.245), (.34, .040, .118), .012))
-        for s in (1, -1): b = mn(b, cyl(q, (s * .355, 1.640, -.245), .074, .128, 2)); b = mx(b, -tor(q, (s * .355, 1.640, -.120), .046, .011, 2)); b = mx(b, -L3(q, (s * .355, 1.640, -.115)) * -1 * 0 - 9 * 0 + -(L3(q, (s * .355, 1.640, -.112)) - .016))
-        wa = x * .8 + (y - 1.70) * .5 + .05 * sin(y * 40 + z * 25) + .05 * ns(y * 18, z * 18, 2.) - .335; return mx(b, wa) + .003 * (ns(x * 30, y * 30, z * 30) - .5)
-    m.sdf(hari, (-.66, 1.36, -.47), (.36, 1.98, -.12), .0125, SHI, CH, 5200, am3=2)
     k_(m, mat=SHI, off=.006, trim=None, half=3.0); s_(m, mat=SHI, off=.008, trim=None, half=3.0)
 
 def kyojin(m):  # 巨人：背に小さな社を負う。社の中に灯
@@ -161,11 +201,11 @@ def kyojin(m):  # 巨人：背に小さな社を負う。社の中に灯
     for q in (1, -1): m.tube([[q * .20, Y0 - .02, Z0 + .20], [q * .20, 1.60, -.10], [q * .19, 1.52, .13], [q * .13, 1.36, .22], [q * .05, 1.24, .22]], .020, 4, CH, k=7)
 
 def nushi_shoku(m):  # 日を喰んだ聖女：黒と金の長い衣。冠は欠けた日輪。面は上半分だけ
-    dou(m, mat=4, rows=2, off=.018, step=.004, trim=None, y0=1.02); m.sdf(lambda p: mx(mx(ell(p, (0, 1.33, -.005), (.195, .175, .150)), -(ell(p, (0, 1.33, -.005), (.195, .175, .150)) + .014)), mx(p[1] - 1.405 + .55 * clip(.09 - ab(p[0]), 0, 1), 1.20 + .5 * ab(p[0]) - p[1])), (-.23, 1.18, -.19), (.23, 1.46, .19), .0098, KIN, SP, 3000)
+    dou(m, mat=4, rows=2, off=.030, step=.004, trim=None, y0=1.02); m.sdf(lambda p: mx(mx(ell(p, (0, 1.33, -.005), (.205, .185, .172)), -(ell(p, (0, 1.33, -.005), (.205, .185, .172)) + .014)), mx(mx(p[1] - 1.405 + .55 * clip(.09 - ab(p[0]), 0, 1), 1.20 + .5 * ab(p[0]) - p[1]), .02 - p[2])), (-.23, 1.18, -.19), (.23, 1.46, .19), .0098, KIN, SP, 3000)
     obi(m, 1.0, .012, mat=KIN); koromo(m, 13, l=1.10, flare=.34, off=.026, trim=KIN); kusazuri(m, 9, mat=4, rows=1, l=.60, flare=.13, off=.040, gapf=.10, step=.004, trim=KIN); nuno(m, 0, mat=16, l=.94, w=.10, a0=0, flare=.30, off=.052); nuno(m, 0, l=1.06, w=.24, a0=PI, flare=.62, off=.05); k_(m, mat=17, rows=5, off=.010, trim=None)
     eri(m, [(.062, 1.590), (.082, 1.566), (.128, 1.530), (.176, 1.492)], KIN); 
     for s in 'LR':  # 肩から落ちる長い袖
-        A, B_ = JT['fore' + s], JT['hand' + s]; ax = nz(B_ - A); u = nz(np.cross(ax, [0, 0, 1.])); w_ = np.cross(ax, u); t = np.linspace(0, 1, 12); a = np.arange(24) / 24 * 2 * PI; TT, AA = np.meshgrid(t, a, indexing='ij'); c = A - ax * .03 + ax * (TT[..., None] * .28); dn = clip(-(u[1] * cos(AA) + w_[1] * sin(AA)), 0, 1); R = .060 + .035 * TT + .46 * dn ** 3 * TT ** 2.2; P = c + (u * cos(AA)[..., None] + w_ * sin(AA)[..., None]) * R[..., None]; U9 = np.stack([AA * .1, TT * .98 + .01], -1); m.grid(P, U9, [4, 80, 200, 1], bone(**{'fore' + s: 1}), .5 + .5 * TT, wrap=True); m.grid(P * .999 + c * .001, U9, [4, 20, 0, 1], bone(**{'fore' + s: 1}), .35, wrap=True, flip=True); m.tube(P[-1], .008, KIN, bone(**{'fore' + s: 1}), k=6, closed=True)
+        A, B_ = JT['fore' + s], JT['hand' + s]; ax = nz(B_ - A); u = nz(np.cross(ax, [0, 0, 1.])); w_ = np.cross(ax, u); t = np.linspace(0, 1, 12); a = np.arange(24) / 24 * 2 * PI; TT, AA = np.meshgrid(t, a, indexing='ij'); c = A - ax * .03 + ax * (TT[..., None] * .28); dn = clip(-(u[1] * cos(AA) + w_[1] * sin(AA)), 0, 1); R = .090 + .020 * TT + .46 * dn ** 3 * TT ** 2.2; P = c + (u * cos(AA)[..., None] + w_ * sin(AA)[..., None]) * R[..., None]; U9 = np.stack([AA * .1, TT * .98 + .01], -1); m.grid(P, U9, [4, 80, 200, 1], bone(**{'fore' + s: 1}), .5 + .5 * TT, wrap=True); m.grid(P * .999 + c * .001, U9, [4, 20, 0, 1], bone(**{'fore' + s: 1}), .35, wrap=True, flip=True); m.tube(P[-1], .008, KIN, bone(**{'fore' + s: 1}), k=6, closed=True)
         q = 1 if s == 'L' else -1; [m.tube([[q * (.15 + .03 * i), 1.52 - .02 * i, .03 - .04 * i], [q * (.21 + .05 * i), 1.60 + .01 * i, .02 - .05 * i], [q * (.25 + .07 * i), 1.70 - .02 * i, -.01 - .06 * i]], [.017, .012, .001], KIN, SH(s), k=6) for i in range(4)]
     def men9(p): x, y, z = p; X = ab(x); z = z - .014; f = ell([x, y, z], (0, 1.697, .038), (.088, .132, .112)); f = sm(f, ell([x, y, z], (0, 1.690, .145), (.0095, .034, .021)), .02); f = f + .009 * np.exp(-(((X - .032) / .020) ** 2 + ((y - 1.716) / .012) ** 2)); f = f - .0055 * np.exp(-(((X - .032) / .020) ** 2 + ((y - 1.706) / .007) ** 2)); f = f - .006 * np.exp(-((x / .019) ** 2 + ((y - 1.642) / .008) ** 2)); return mx(f, .02 - z)
     kabuto(m, men9, (-.105, 1.55, .02), (.105, 1.84, .22), h=.0062, mat=SHI, cap9=3800, am3=2)
@@ -174,7 +214,7 @@ def nushi_shoku(m):  # 日を喰んだ聖女：黒と金の長い衣。冠は欠
     # 欠けた日輪の冠
     def kan9(p): x, y, z = p; r = hyp(x, y - 1.96); r2 = hyp(x - .035, y - 2.000); return mx(mx(r - .200, -(r2 - .168)), ab(z + .035) - .010)
     kabuto(m, kan9, (-.22, 1.74, -.06), (.22, 2.18, .0), h=.0078, mat=KIN, cap9=1800)
-    for i in range(13): a = 2.35 + i * .33; r0 = .195; L = .085 if i % 2 else .13; c = np.array([sin(a) * r0, 1.96 + cos(a) * r0, -.035]); d = np.array([sin(a), cos(a), 0]); m.tube([c, c + d * L], [.0085, .001], KIN, HEAD, k=5)
+    for i in range(12): a = 2.35 + i * .33; r0 = .195; L = .085 if i % 2 else .13; c = np.array([sin(a) * r0, 1.96 + cos(a) * r0, -.035]); d = np.array([sin(a), cos(a), 0]); m.tube([c, c + d * L], [.0085, .001], KIN, HEAD, k=5)
 
 def nushi_kami(m):  # 都の神：顔を布で覆う。腕は袖の中
     dou(m, mat=4, rows=2, off=.034, step=.006, trim=None); obi(m, 1.02, .022, mat=KIN); obi(m, .985, .015, mat=KIN)
@@ -185,6 +225,10 @@ def nushi_kami(m):  # 都の神：顔を布で覆う。腕は袖の中
     n = 60; k = 26; A9, V9 = np.meshgrid(np.arange(n) / n * 2 * PI, np.linspace(0, 1, k)); y = 1.915 - .62 * V9 ** 1.05 - .10 * V9 ** 3 * np.clip(cos(A9), 0, 1); r = .004 + .118 * np.clip(V9 / .16, 0, 1) ** .5 + .030 * np.clip((V9 - .14) / .3, 0, 1) + .15 * np.clip((V9 - .42) / .58, 0, 1) ** 1.3; fx = 1 + .35 * np.clip((V9 - .45) / .55, 0, 1) * ab(sin(A9)); fd = ab(sin(A9 * 5.5 + 1.4 * sin(V9 * 4 + A9 * 2))) ** .7; r = r * fx + (.006 + .026 * V9 ** 1.5) * (fd - .5) * (V9 > .10); fz = 1 + .10 * np.exp(-((V9 - .24) / .10) ** 2) * np.clip(cos(A9), 0, 1) ** 6; P9 = np.stack([sin(A9) * r, y, cos(A9) * r * fz + .012], -1); W9 = lambda P: (lambda k, L: HEAD * k + (bone(chest=.8, neck=.2) * (1 - L) + (bone(clavL=.6, armL=.4) * (P[:, :1] > 0) + bone(clavR=.6, armR=.4) * (P[:, :1] <= 0)) * L) * (1 - k))(np.clip((P[:, 1:2] - 1.52) / .12, 0, 1), np.clip((ab(P[:, :1]) - .12) / .16, 0, 1) * .8)
     am = np.stack([0 * y + 4, 60 + 70 * fd, 0 * y + 100, 0 * y + 1], -1).reshape(-1, 4); U9 = np.stack([A9 * .16, V9 * .6 + .1], -1); m.grid(P9, U9, am, W9, .50 + .50 * fd, wrap=True); m.grid(P9 * [.985, 1, .985], U9, [4, 20, 0, 1], W9, .3, wrap=True, flip=True); m.tube(P9[-1], .0085, KIN, W9, k=6, closed=True)
     m.tube(np.stack([sin(np.arange(40) / 40 * 2 * PI) * .128, 1.835 + .012 * cos(np.arange(40) / 40 * 2 * PI), cos(np.arange(40) / 40 * 2 * PI) * .134 + .012], -1), .0125, KIN, HEAD, k=8, closed=True)
+    # 布の割れ目から出ている、目を閉じた石の顔
+    def men9(p): x, y, z = p; X = ab(x); z = z - .044; q = [x, y, z]; f = ell(q, (0, 1.697, .034), (.086, .132, .112)); f = sm(f, ell(q, (0, 1.690, .144), (.0105, .038, .024)), .02); f = f + .012 * np.exp(-(((X - .033) / .021) ** 2 + ((y - 1.716) / .013) ** 2)); f = f - .0065 * np.exp(-(((X - .033) / .021) ** 2 + ((y - 1.704) / .007) ** 2)); f = f - .007 * np.exp(-((x / .021) ** 2 + ((y - 1.642) / .008) ** 2)); f = f + .006 * np.exp(-((x / .025) ** 2 + ((y - 1.632) / .0035) ** 2)); return mx(f, .02 - z)
+    kabuto(m, men9, (-.105, 1.55, .05), (.105, 1.84, .26), h=.0062, mat=SHI, cap9=4200, am3=2)
+    th = np.linspace(0, 1, 26) * 2 * PI; m.tube(np.stack([.094 * sin(th), 1.698 + .150 * cos(th), .120 + .030 * cos(th * 1) * 0 + .016 * (1 - cos(th * 2)) * 0], -1), .0105, KIN, HEAD, k=7, closed=True)
     for s in 'LR':  # 太い袖：肩から手の先まで
         A, B_ = JT['arm' + s], JT['fore' + s]; C_ = JT['hand' + s] + nz(JT['hand' + s] - JT['fore' + s]) * .10
         for (p0, p1, nm, r0, r1, dn0, dn1) in ((A, B_, 'arm' + s, .098, .108, 0, .03), (B_, C_, 'fore' + s, .106, .145, .03, .20)):
@@ -198,4 +242,54 @@ def naka_hito(m):  # 殻の中に居た者：飾りのない白い衣。目を�
     def kami_(p):
         x, y, z = p; a = np.arctan2(x, z + .02); b = ell(p, (0, 1.752, -.012), (.118, .128, .136)) - .010 * ab(sin(a * 9 + 3.2 * sin(y * 26 + a))) ** .6 - .006 * sin(a * 23 + y * 50); return mx(b, mn(z - .062 - 1.3 * (y - 1.775), 9.) - .5 * clip(1.70 - y, 0, 1) * (z < .02))
     kabuto(m, kami_, (-.15, 1.58, -.18), (.15, 1.91, .18), h=.0070, mat=SHI, cap9=5200, am3=2)
-SETS = {'tk_monban': monban, 'tk_inori': inori, 'tk_mon': nushi_mon, 'tk_yumi': yumi, 'tk_mai': mai, 'tk_hane': hane, 'tk_ishi': ishi, 'tk_kyojin': kyojin, 'tk_shoku': nushi_shoku, 'tk_kami': nushi_kami, 'tk_hito': naka_hito}
+# ---- 遊び手の具足のうち、敵と同じ形でない三揃い ----
+def _ha9(m, c, u, w, L, hb, W, mat=16, bend=(0, 0, 0), t9=.006):  # 羽一枚：根もと c、向き u、幅の向き w
+    c, u, w, bend = (np.array(q, float) for q in (c, u, w, bend)); u = nz(u); t = np.linspace(0, 1, 8); b = hb * (.45 + .55 * sin(clip(t * 1.25, 0, 1) * pi * .5)) * np.sqrt(clip((1.02 - t) / .22, 0, 1)); mid = c + u * (L * t)[:, None] + bend * (t ** 2)[:, None]; n9 = nz(np.cross(w, u)); P9 = np.stack([mid - w * b[:, None], mid + n9 * t9, mid + w * b[:, None]], 1); U9 = np.stack([np.tile([0., .02, .04], (8, 1)), np.tile(t[:, None] * .6 + .1, (1, 3))], -1); m.grid(P9, U9, [mat, 90, 60, 1], W, .55 + .45 * t[:, None]); m.grid(P9 - n9 * .003, U9, [mat, 40, 60, 1], W, .45, flip=True); m.tube(mid[:7] + n9 * (t9 + .001), np.linspace(.0050, .0015, 7), KIN, W, k=4)
+def y_tsubasa(m):  # 翼兜の具足：こめかみから、翼が真上へ立つ
+    dou(m, mat=SHI, rows=3, off=.026, step=.010, trim=KIN, bulge=.01); obi(m, 1.0, .015, mat=KIN); obi(m, .970, .011, mat=4); kusazuri(m, 8, mat=13, rows=4, l=.40, flare=.09, step=.013, trim=None, gapf=-.02, off=.034); koromo(m, 8, l=.56, flare=.05, off=.020); k_(m, mat=KIN, off=.014, trim=None); s_(m, mat=SHI, off=.016, trim=KIN); eri(m, [(.080, 1.592), (.108, 1.562), (.160, 1.520), (.205, 1.478)], KIN)
+    f = lambda p: tama_kabuto(p, (.114, .156, .140), (0, 1.728, .012), .034); ana = lambda p: mn(box(p, (0, 1.640, .19), (.017, .070, .08), .008), ell([ab(p[0]), p[1], p[2]], (.042, 1.708, .15), (.032, .0125, .07)))
+    kabuto(m, lambda p: mx(mx(mx(f(p), -(f(p) + .016)), 1.566 - p[1]), -ana(p)), (-.14, 1.55, -.15), (.14, 1.91, .23), h=.0082, cap9=5200); kabuto(m, lambda p: tama_kabuto(p, (.097, .138, .122), (0, 1.728, .010), .025), (-.11, 1.58, -.13), (.11, 1.88, .17), mat=9, cap9=500, h=.016)
+    m.tube([[0, 1.565 + 0 * i, .0] if 0 else [0, 1.735 + sin(a) * .160, .012 + cos(a) * .148] for i, a in enumerate(np.linspace(-.1, 2.9, 14))], [.007] + [.0115] * 12 + [.006], KIN, HEAD, k=7)
+    for s in 'LR':
+        q = 1 if s == 'L' else -1; tama(m, [q * .118, 1.745, -.005], .036, KIN, HEAD)
+        for i in range(8): a = .10 + .155 * i; _ha9(m, [q * (.120 + .004 * i), 1.745 - .008 * i, -.012 - .016 * i], [q * sin(a) * .62, cos(a) * 1.0, -.30 - .10 * i], [0, .50, .86] if i < 0 else nz(np.array([q * .20, .38, .90])), .47 - .030 * i, .040, HEAD, bend=(q * .05, 0, -.05))
+        for i in range(5): a = .25 + .20 * i; _ha9(m, [q * .134, 1.742, .004 - .010 * i], [q * sin(a) * .7, cos(a), -.25 - .12 * i], nz(np.array([q * .20, .38, .90])), .22 - .012 * i, .034, HEAD, mat=17, t9=.009)
+        for r9, (n, L, y0) in enumerate(((7, .30, 1.455), (6, .21, 1.500), (5, .13, 1.535))):  # 肩：外へ流れる羽の三段
+            for i in range(n): a = (i - (n - 1) / 2) * 1.35 / (n - 1) * 1.7; d = np.array([q * cos(a) * .82, -.55 + .06 * r9, sin(a) * .80]); _ha9(m, [q * (.215 - .012 * r9) + q * .02 * cos(a), y0, -.012 + sin(a) * .085], d, nz(np.array([-q * sin(a), 0, cos(a)])), L, .046 - .004 * r9, SH(s), mat=16 if r9 < 2 else 17)
+def y_shishi(m):  # 番獣の具足：開いた顎の中から見る。首の周りに、刃の鬣
+    dou(m, mat=SHI, rows=2, off=.034, step=.012, trim=KIN, bulge=.03); obi(m, 1.0, .020, mat=3); obi(m, .966, .013, mat=KIN); kusazuri(m, 6, mat=SHI, rows=3, l=.36, step=.013, trim=KIN, flare=.085, off=.044); koromo(m, 8, l=.50, flare=.06); k_(m, mat=SHI, off=.022, trim=KIN, half=2.6); s_(m, mat=SHI, off=.022, trim=KIN)
+    def zu(p):  # 獣の頭：上の顎が庇になり、下の顎が首を囲む
+        x, y, z = p; X = ab(x); q = [X, y, z]; d = ell(q, (0, 1.765, -.010), (.150, .150, .165)); d = sm(d, ell(q, (0, 1.820, .150), (.076, .058, .125)), .05); d = sm(d, cap(q, (0, 1.880, .080), (0, 1.850, .235), .040, .042), .03); d = sm(d, cap(q, (.026, 1.868, .175), (.135, 1.905, .060), .026, .026), .02); d = sm(d, ell(q, (.046, 1.805, .225), (.040, .034, .036)), .02)
+        d = sm(d, cap(q, (.128, 1.800, .030), (.110, 1.600, .070), .042, .030), .04); d = sm(d, cap(q, (.110, 1.600, .070), (0, 1.575, .180), .030, .034), .03); d = sm(d, ell(q, (.108, 1.915, -.020), (.036, .040, .022)), .02)
+        d = mx(d, -ell(q, (0, 1.700, .110), (.094, .098, .160))); d = mx(d, -ell(q, (0, 1.72, -.01), (.112, .150, .125))); d = mx(d, 1.545 - y); d = mx(d, -ell(q, (.084, 1.862, .150), (.028, .012, .028))); return mx(d, -ell(q, (.018, 1.830, .268), (.011, .008, .016))) * .85
+    kabuto(m, zu, (-.20, 1.53, -.20), (.20, 2.00, .30), h=.0092, cap9=6000); kabuto(m, lambda p: tama_kabuto(p, (.104, .146, .118), (0, 1.720, -.006), .010), (-.12, 1.56, -.14), (.12, 1.88, .14), mat=9, cap9=600, h=.016)
+    for q in (1, -1):
+        tama(m, [q * .083, 1.861, .146], .0150, 18, HEAD); m.tube([[q * .048, 1.795, .222], [q * .046, 1.750, .238], [q * .043, 1.700, .240]], [.0145, .0115, .001], KIN, HEAD, k=6); m.tube([[q * .046, 1.600, .176], [q * .047, 1.640, .192], [q * .046, 1.684, .196]], [.0125, .0095, .001], KIN, HEAD, k=6)
+        for i in range(3): m.tube([[q * (.066 + .014 * i), 1.785, .200 - .030 * i], [q * (.068 + .014 * i), 1.752, .200 - .030 * i]], [.0085, .001], KIN, HEAD, k=5)
+    for r9, (n, L, R0, z0, k9, mt) in enumerate(((17, .230, .135, -.085, .42, 16), (17, .165, .130, -.045, .26, 17))):  # 鬣：頭の周りに日の輪の形で並ぶ刃
+        for i in range(n):
+            a = (i + .5 * r9) / n * 2 * PI
+            if cos(a) < -.72: continue
+            d = np.array([sin(a), cos(a), -k9]); _ha9(m, [sin(a) * R0 * 1.02, 1.735 + cos(a) * R0 * 1.08, z0], d, nz(np.array([cos(a), -sin(a), 0])), L * (1 - .20 * max(0, -cos(a))), .037, HEAD, mat=mt, bend=(0, 0, -.03), t9=.013)
+    s_erimaki = [(.100, 1.585), (.150, 1.560), (.205, 1.515), (.245, 1.455)]; eri(m, s_erimaki, 13, n=40)
+    for s in 'LR':  # 肩：伏せた前足
+        q = 1 if s == 'L' else -1
+        def te(p): x, y, z = p; d = ell(p, (.262, 1.470, -.010), (.105, .072, .115)); return mn(9., __import__('functools').reduce(lambda a, b: sm(a, b, .014), [d] + [cap(p, (.300, 1.470, (j - 1.5) * .054 - .008), (.372, 1.425, (j - 1.5) * .060 - .008), .033, .029) for j in range(4)]))
+        kata9(m, s, te, (.13, 1.36, -.16), (.44, 1.58, .15), h=.0100, cap9=2600); [m.tube([[q * .385, 1.430, (j - 1.5) * .060 - .008], [q * .415, 1.410, (j - 1.5) * .061 - .008], [q * .425, 1.370, (j - 1.5) * .061 - .008]], [.015, .011, .001], KIN, SH(s), k=6) for j in range(4)]
+def y_kara(m):  # 神の殻：左の半身だけに、割れた石の衣が残る
+    dou(m, mat=4, rows=2, off=.020, step=.004, trim=None); obi(m, 1.0, .013, mat=KIN); koromo(m, 9, l=.60, flare=.10, off=.026, trim=KIN); nuno(m, 0, l=.66, w=.24, a0=.75, flare=.12, off=.050); k_(m, ('L',), mat=SHI, off=.024, trim=KIN, half=2.8); k_(m, ('R',), mat=4, rows=4, off=.010, trim=None); s_(m, mat=4, rows=4, off=.010, trim=None, knee=0)
+    kire = lambda p: .030 * (ns(p[0] * 9 + 3, p[1] * 9, p[2] * 9) - .5) + .014 * (ns(p[0] * 25, p[1] * 25, p[2] * 25) - .5)
+    def mune(p): x, y, z = p; e = ell(p, (.02, 1.29, -.005), (.245, .255, .218)); return mx(mx(ab(e + .010) - .010, .035 + .55 * (1.30 - y) * .5 - x + 2.2 * kire(p)), 1.055 - y) * .8   # 胸の殻：斜めに割れている
+    m.sdf(mune, (-.10, 1.03, -.25), (.31, 1.57, .25), .0100, SHI, SP, 4200)
+    def kata(p): x, y, z = p; q = [x - .270, y - 1.455, z + .010]; r = np.sqrt((q[0] / 1.10) ** 2 + (q[1] / 1.15) ** 2 + q[2] ** 2); f = .0085 * ab(sin(np.arctan2(q[2], q[0] + .25) * 11)) ** .7; return mx(mx(ab(r - .172 + f) - .012, -.060 - q[1] - .30 * q[0] + 2.4 * kire(p)), -(x - .085)) * .75
+    kata9(m, 'L', kata, (.06, 1.28, -.21), (.48, 1.68, .20), h=.0098, cap9=4200); kata9(m, 'L', lambda p: mx(tor([p[0], p[1] + .28 * (p[0] - .27), p[2]], (.270, 1.462, -.010), .178, .0085, 1), .10 - p[0]), (.06, 1.34, -.22), (.48, 1.58, .21), mat=KIN, cap9=1000, h=.0085)
+    # 頭：目も口も無い卵の殻。左の額から割れ、光が漏れる
+    def zu(p): x, y, z = p; f = tama_kabuto(p, (.112, .170, .140), (0, 1.738, .008), .020); return mx(mx(ab(f + .008) - .008, 1.560 - y), -(L3(p, (.115, 1.900, .060)) - .092 + 2.6 * kire(p))) * .85
+    kabuto(m, zu, (-.14, 1.54, -.16), (.14, 1.93, .20), h=.0076, cap9=5600); kabuto(m, lambda p: tama_kabuto(p, (.096, .150, .122), (0, 1.732, .008), .012), (-.11, 1.57, -.13), (.11, 1.90, .16), mat=9, cap9=700, h=.015)
+    for L in ([[.060, 1.830, .128], [.040, 1.790, .146], [.046, 1.750, .152], [.026, 1.700, .160], [.034, 1.660, .152]], [[.046, 1.750, .152], [.070, 1.725, .133], [.074, 1.700, .128]]): m.tube(L, [.0040] * (len(L) - 1) + [.001], 18, HEAD, k=5)
+    # 光背の残り：四分の三で折れた輪。左が残り、右の上が無い
+    for R9, r9, a0, a1 in ((.335, .0125, -2.3, 1.05), (.270, .0080, -2.5, .70)): a = np.linspace(a0, a1, 40); m.tube(np.stack([-sin(a) * R9, 1.760 + cos(a) * R9, 0 * a - .150], -1), [r9] * 39 + [r9 * .6], KIN, HEAD, k=7)
+    for i in range(13):
+        a = -2.2 + i * .245; L = .085 if i % 2 else .150; c = np.array([-sin(a), cos(a), 0]); m.tube([np.array([0, 1.760, -.150]) + c * .270, np.array([0, 1.760, -.150]) + c * (.335 + L)], [.0075, .0015], KIN, HEAD, k=5)
+    m.tube([[0, 1.76, -.12], [.10, 1.78, -.150], [.268, 1.80, -.150]], [.016, .012, .009], KIN, HEAD, k=6); eri(m, [(.070, 1.585), (.095, 1.560), (.150, 1.522), (.195, 1.485)], KIN)
+SETS = {'tk_monban': monban, 'tk_inori': inori, 'tk_mon': nushi_mon, 'tk_yumi': yumi, 'tk_mai': mai, 'tk_hane': hane, 'tk_ishi': ishi, 'tk_kyojin': kyojin, 'tk_shoku': nushi_shoku, 'tk_kami': nushi_kami, 'tk_hito': naka_hito, 'tk_y_tsubasa': y_tsubasa, 'tk_y_shishi': y_shishi, 'tk_y_kara': y_kara}

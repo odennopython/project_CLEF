@@ -1,6 +1,8 @@
 // 神々の持ち物（docs/77）：着る物の色、武器・盾・具足の一覧、形の読み込み。形は katachi/kami/ が起こし、assets/kami/ に置く
 import { IRO } from '../yoroi.js';
 import { GAITOU } from '../gaitou.js';
+import { YURAI } from '../yurai.js';
+import { M9 } from './kami_m.js';
 export const KA = 'assets/kami/';
 const yo = (id, o) => { IRO[id] = { mesh: '../kami/yo/' + (o.mesh ?? id), ...o, mesh9: undefined }; IRO[id].mesh = '../kami/yo/' + (o.mesh ?? id); };
 // 色：p 白い石、c 金、d 布、b 羽と毛、s 具足の下の体、g 割れ目と光
@@ -17,6 +19,46 @@ yo('tk_shishi', { p: ISHI, c: KIN, d: [.2, .18, .15], b: [.5, .45, .36], g: [3.6
 yo('tk_shoku', { p: ISHI, c: [.80, .50, .18], d: [.052, .030, .038], b: [.5, .45, .36], s: [.034, .024, .028] });
 yo('tk_kami', { p: ISHI, c: KIN, d: [.37, .345, .295], b: [.5, .45, .36], s: [.16, .145, .12], g: [0, 0, 0] });
 yo('tk_hito', { p: [.47, .42, .36, 0], c: KIN, d: [.34, .32, .28], b: [.42, .38, .30], s: [.40, .345, .285] });
-/** 武器の一覧へ足す（arms.js の loadData が呼ぶ） */
-export const BUKI9 = {};
-export function kamiW(D) { for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; }
+// 遊び手の具足：三揃いは敵と同じ形（色は少し変える）、三揃いはこのために起こした形
+yo('tk_y_mon', { mesh: 'tk_monban', p: ISHI, c: KIN, d: [.050, .058, .085], b: [.5, .45, .36], s: [.050, .046, .044] });
+yo('tk_y_mai', { mesh: 'tk_mai', p: ISHI, c: [.84, .50, .20], d: [.115, .022, .020], b: [.5, .45, .36], s: [.060, .044, .036] });
+yo('tk_y_shoku', { mesh: 'tk_shoku', p: ISHI, c: [.80, .50, .18], d: [.040, .026, .034], b: [.5, .45, .36], s: [.034, .024, .028] });
+yo('tk_y_tsubasa', { p: ISHI, c: KIN, d: [.075, .095, .120], b: [.50, .47, .41], s: [.060, .062, .070] });
+yo('tk_y_shishi', { p: [.42, .385, .32, 1], c: KIN, d: [.130, .070, .030], b: [.5, .45, .36], s: [.070, .050, .034], g: [3.6, 2.0, .7] });
+yo('tk_y_kara', { p: [.47, .44, .385, 0], c: KIN, d: [.30, .285, .25], b: [.5, .45, .36], s: [.115, .095, .078], g: [3.4, 2.3, 1.1] });
+const y9 = (id, y, name, c, fx, text, yurai) => { GAITOU[id] = { yo: y, name, c, fx, text }; YURAI[id] = yurai; };
+y9('tk_mon_y', 'tk_y_mon', '大門の白甲', [.050, .058, .085], [{ k: 'def', v: .38 }, { k: 'poise', v: 45 }], '被ダメージ|-38%\n強靭度|+45', '門番の白い甲。頭の後ろの門は、くぐる向きに少しだけ開いている。');
+y9('tk_tsubasa_y', 'tk_y_tsubasa', '翼兜の具足', [.075, .095, .120], [{ k: 'def', v: .30 }, { k: 'glide', v: -.40 }, { k: 'stamregen', v: .20 }], '被ダメージ|-30%\n滑空の消費スタミナ|-40%\nスタミナ回復速度|+20%', '翼の者が、飛べない者のために誂えた。兜の羽は、どれも先が白く焼けている。');
+y9('tk_shishi_y', 'tk_y_shishi', '番獣の具足', [.130, .070, .030], [{ k: 'def', v: .36 }, { k: 'break', v: .30 }], '被ダメージ|-36%\n敵の体勢を崩す力|+30%', '橋の番獣の頭を、兜に彫り直した。顎の内側に、金の歯が残る。');
+y9('tk_shoku_y', 'tk_y_shoku', '日喰みの黒衣', [.040, .026, .034], [{ k: 'def', v: .29 }, { k: 'chargefull', v: .30 }], '被ダメージ|-29%\n溜め攻撃の威力|+30%', '聖女の衣。冠の欠けた所に、煤を拭いた跡がある。');
+y9('tk_mai_y', 'tk_y_mai', '扇頭の舞装束', [.115, .022, .020], [{ k: 'def', v: .27 }, { k: 'rollcost', v: -.30 }, { k: 'lasthit', v: .20 }], '被ダメージ|-27%\n回避の消費スタミナ|-30%\n連撃最後の攻撃力|+20%', '奉納の舞の装束。扇は十一枚で、六枚目だけ継いである。');
+y9('tk_kara_y', 'tk_y_kara', '割れた神の殻', [.30, .285, .25], [{ k: 'def', v: .34 }, { k: 'drinkheal', v: .30 }, { k: 'stamregen', v: .20 }], '被ダメージ|-34%\n回復薬の回復量|+30%\nスタミナ回復速度|+20%', '崩れた殻を、左の半身にだけ着る。内側は、人の背丈に合わせて磨いてある。');
+/** 武器と盾の一覧。値は、同じ種の今ある物と比べて決めた（docs/77 §5 の表） */
+const PU = { bow: [.05, .19, .87, 4.4], greatbow: [.40, .88, 4.3, 35], crossbow: [.12, .30, 1.2, 7], harpoon: [.28, .47, 1.6, 13], greatspear: [1.0, 1.8, 6.2, 34], halberd: [.41, .93, 2.7, 17.8], spear: [.30, .55, 2.4, 8.7], scythe: [-.60, -1.0, -1.8, 13.1], greatsword: [.64, 1.48, 3.2, 24], sword: [.34, .87, 2.1, 11.3], colossal: [1.1, 2.2, 4.9, 36], curved: [.17, .47, 1.5, 6.3], hammer: [.30, .60, 1.6, 28.3], greathammer: [.52, 1.54, 4.3, 43.9], shield: [.82, 1.24, 3.3, 26.2] };
+export const BUKI9 = {}; const w9 = (id, name, cls, dmg, stam, poise, k, v, text, kiku, skill, yurai, h) => { const p = PU[cls]; BUKI9[id] = { id, name, class: cls, tier: 5, dmg, stam, poise, trait: { k, v }, push: { light: p[0], finish: p[1], charge: p[2], hold: p[3] }, answers: [{ by: '癖', k, text }], skill, region: 'tenkuu', m: M9[id], kiku, at: KA + 'w/', ...h }; YURAI[id] = yurai; };
+// 遠くへ届く物
+w9('tk_nagayumi', '門楼の長弓', 'bow', 22.5, 15.4, 9.4, 'break', .6, '体勢崩し|+60%', 'hito', 'hitoha', '門楼の射手の弓。立てると、持ち主の胸まである。弓身を支える金の弧は、門の形を写す。');
+w9('tk_ishiyumi', '神兵の弩', 'crossbow', 24, 14.6, 11, 'pierce', 1, '貫通攻撃|+30%', 'tetsu', 'mitsuba', '門の内側に掛かっていた弩。弦を張る腕が要らないので、夜の番に渡された。先の輪に足を掛けて引く。');
+w9('tk_nageyari', '天落としの投槍', 'harpoon', 37.5, 18.2, 17, 'far', .30, '離れた間合いでの威力|+30%', 'kemono', 'hoshiyomi', '欄干から下へ投げるための槍。穂が捻れていて、落ちるあいだに回る。拾いに行った者は居ない。');
+w9('tk_ooyumi', '門破りの大弓', 'greatbow', 60, 37.6, 68, 'shieldbr', 1, '防御崩しの強化', 'kyo', 'fukitobi', '石の腕に、門から外した環を嵌めた大弓。都の内側に向けて使うために作られた。');
+// 長い得物
+w9('tk_haneyari', '白羽の大槍', 'greatspear', 57, 31.0, 50, 'run', .45, 'ダッシュ攻撃の威力|+45%', 'kara', 'umiwari', '翼の者の羽を一枚、穂にした。羽の筋に沿って、三か所欠けている。');
+w9('tk_kagihoko', '門番の鍵鉾', 'halberd', 47, 25.0, 32, 'metal', .35, '重装の敵への威力|+35%', 'tetsu', 'suzunagi', '大門の鍵を兼ねる鉾。合う錠前は、もう溶けて塞がっている。');
+w9('tk_nagazao', '灯ともしの長竿', 'spear', 34.5, 17.2, 14, 'ext', .14, '連撃の最後に間合いが延長', 'hai', 'hanabi', '高い燭に火を移すための竿。鉤で蓋を開け、籠の火で灯す。穂は後から付けた。');
+w9('tk_mikaduki', '日喰みの三日月', 'scythe', 43.5, 24.6, 20, 'killstack', .09, '撃破ごとに威力上昇|最大 +72%', 'hito', 'uzushio', '聖女の長柄を切り詰めた物。黒い月の、縁だけが研いである。');
+// ほか
+w9('tk_misute', '見殺しの剣', 'greatsword', 45, 29.2, 46, 'echo', .35, '攻撃に遅れて二撃目が発生', 'kyo', 'hoshiyomi', '石の手が握っていた剣。刃の中ほどに、光の通る隙間がある。血の跡は無い。');
+w9('tk_nanashi', '名のない剣', 'sword', 36.5, 17.6, 16.5, 'heart', 1, '連続命中で威力上昇|最大 +36%', 'hito', 'kasanegane', '殻の中に居た者の剣。柄の布だけが、何度も巻き直してある。');
+w9('tk_kannuki', '天鎖しの閂', 'colossal', 61, 39.8, 84, 'guardhold', .6, '溜め中、正面からの被ダメージ|-60%', 'doro', 'tenchi', '大門を内から閉ざしていた閂。両の端に、押し返された跡がある。');
+w9('tk_rinto', '舞い手の輪刀', 'curved', 31.5, 14.6, 10.6, 'plus', 1, '連撃の段数増加', 'ki', 'kagura', '内側を握り、外の縁で切る。内の金具は、指の形に減っている。');
+w9('tk_syoku', '六つ灯の錫', 'hammer', 40, 19.8, 35, 'ember', 10, '攻撃で炎上の蓄積', 'shio', 'togeyoroi', '祈り手の輪から六つを取り、柄の先に立てた。振っても、火は消えない。');
+w9('tk_kobushi', '落ちた神の手', 'greathammer', 60, 37.4, 95, 'quake', .5, '叩きつけで地揺れ', 'kyo', 'umiwari', '崩れた石の手を、柱の欠片に括った大槌。指は、中に何かを握ったまま開かない。');
+// 盾
+w9('tk_tate_mon', '門の小扉', 'shield', 34.5, 19.2, 41, 'guardhold', .7, '溜め中、正面からの被ダメージ|-70%', 'tetsu', 'fukitobi', '大門の脇の、くぐり戸。叩く環が、表に付いたままになっている。');
+w9('tk_tate_hi', '欠けた日輪', 'shield', 35, 18.3, 38.5, 'ember', 11, '攻撃で炎上の蓄積', 'shio', 'togeyoroi', '聖女の背にあった日輪。黒い面の、右下だけに金が残る。');
+w9('tk_tate_wa', '祈りの光背', 'shield', 32.5, 18.2, 37, 'leech', 5, '与ダメージによる体力回復', 'doro', 'chinomichi', '像の頭の後ろから外した輪。真ん中の石に、髪の跡が彫り残されている。');
+w9('tk_tate_shishi', '番獣の面', 'shield', 36, 18.6, 40, 'thorn', .3, '被弾時、敵へダメージ反射|30%', 'kemono', 'fukitobi', '橋の番獣の、割れた片割れの顔。喉の奥は、煤で黒い。');
+/** 武器の一覧へ足す（arms.js の loadData が呼ぶ）。弩は、種そのものを足す */
+export function kamiW(D) { for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; }
+/** 装備の画面の絵の道 */
+export const e9 = (t, id) => t === 'w' ? (BUKI9[id] ? KA + 'i/' : 'assets/arsenal/i/') + id + '.webp' : (id.startsWith('tk_') ? KA + 'i/' : 'assets/yoroi/i/') + id + '.webp';
