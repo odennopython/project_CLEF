@@ -8,6 +8,10 @@ const C3 = a => new THREE.Vector3(...a), got = {};
 const T = { a: [.11, .016, .012], p: [.10, .10, .105, 1], b: [.40, .34, .25], c: [.58, .42, .16], d: [.050, .038, .030], g: [0, 0, 0] };
 export const IRO = {
   sabi: { mesh: 'konoe', p: [.150, .088, .056, .85], a: [.05, .03, .02], b: [.16, .12, .08], c: [.20, .13, .07], d: [.055, .040, .030] }, // 初めの島の主が着けていた、潮で錆びた近衛の具足
+  tsurigane: { c: [.21, .195, .105], b: [.34, .27, .17], d: [.052, .034, .050], p: [.2, .18, .1, 1] }, torikago: { p: [.06, .06, .065, 1], b: [.60, .52, .30], c: [.30, .25, .16], d: [.075, .070, .058] },
+  rousoku: { c: [.50, .36, .13], b: [.44, .35, .20], d: [.090, .016, .018], g: [3.2, 1.35, .28] }, kabutogani: { p: [.135, .080, .034, .30], b: [.28, .22, .14], d: [.045, .036, .026], c: [.2, .15, .08] },
+  ami: { b: [.42, .37, .26], c: [.3, .3, .28], d: [.030, .046, .062] }, hasu: { b: [.32, .30, .15], c: [.35, .3, .15], d: [.056, .078, .034] },
+  warabocchi: { b: [.40, .30, .16], d: [.075, .050, .040], c: [.4, .3, .2] }, haguruma9: { c: [.52, .37, .13], p: [.085, .080, .085, 1], b: [.30, .22, .12], d: [.052, .030, .022] },
   noubi: { a: [.070, .017, .013], p: [.055, .050, .050, 1], b: [.46, .13, .035], c: [.40, .24, .09], d: [.035, .026, .022], g: [1.5, .28, .035] },
   taruhi: { a: [.30, .34, .38], p: [.42, .47, .52, 1], b: [.70, .74, .78], c: [.72, .74, .76], d: [.16, .20, .25], g: [.10, .32, .50] },
   enrai: { a: [.022, .030, .060], p: [.032, .038, .062, .35], b: [.50, .44, .24], c: [.56, .46, .22], d: [.028, .032, .050], g: [.20, .28, .70] },
@@ -39,6 +43,7 @@ const COL = `int id=int(vA.x+.5); float f=fract(vU.y), row=floor(vU.y), wr=vA.y/
  else if(id==12){ vec2 q=vec2(vU.x/.020,vU.y*2.); float r2=floor(q.y); q.x+=.5*mod(r2,2.); vec2 k=vec2(fract(q.x)-.5,fract(q.y)); float h1=hs9(vec2(floor(q.x),r2)), d=length(vec2(k.x*1.05,max(0.,k.y-.45)*.95)), in9=smoothstep(.50,.42,d); K=yA*(.45+1.1*h1)*mix(.30,1.,mix(1.,in9,fine)); K+=vec3(.05,.065,.05)*smoothstep(.36,.46,d)*in9*fine; M9=.55; R9=.30+.18*n2+.1*h1; hh=(in9*(1.-k.y*.0)*.0016+k.y*.0012-k.x*k.x*.0022)*fine; }
  else if(id==13){ float a=vU.x/.036+.5*mod(row,2.), k=fract(a)-.5, q=hs9(vec2(floor(a),row)); float tip=.72+.24*sqrt(max(0.,1.-4.*k*k))+.05*(q-.5); if(f>tip&&vA.z>90.) discard; float bb=sin((vU.x*sign(k)*900.+f*62.)); K=yB*(.72+.4*q)*(.90+.14*bb*fine)*mix(.62,1.,smoothstep(0.,.35,f)); K=mix(K,vec3(.045,.046,.055),smoothstep(.62,.86,f)*step(.35,q)*.85); K=mix(K,yB*.55,smoothstep(.055,.02,abs(k))*fine); K*=mix(1.,.55,smoothstep(.36,.5,abs(k))); R9=.78; hh=(.25-k*k)*.007*fine+bb*.00022*fine; }
  else if(id==14){ K=vec3(.62,.60,.55)*(.72+.36*n1); K=mix(K,vec3(.36,.33,.28),smoothstep(.60,.80,n2)*.35); R9=.34+.22*n2; float c=abs(vn(vRP.xy*19.+vRP.z*15.)-.5)*.72+abs(vn(vRP.yz*43.+vRP.x*23.)-.5)*.28; yCr=smoothstep(.042,.010,c)*smoothstep(.30,.62,n1); K*=1.-.75*yCr; hh=-yCr*.0018+n2*.0003; }
+ else if(id==15){ K=vec3(.55,.26,.07); yCr=.75+.45*n2; R9=1.; }
  if(id==0||id==1) { float c=abs(vn(vRP.xy*15.+vRP.z*12.)-.5); yCr=smoothstep(.030,.008,c)*smoothstep(.62,.80,n1)*step(1.,yG.r+yG.b)*.7; }
  { float du=smoothstep(.75,.05,vRP.y+(n1-.5)*.3)*.35+smoothstep(.5,1.,1.-vAo)*.25; K=mix(K,vec3(.105,.085,.062)*(.7+.6*n2),du*.7); R9=mix(R9,.95,du*.6); M9*=1.-du*.6; }
  K*=mix(.34,1.,vAo); diffuseColor.rgb=K;`;
