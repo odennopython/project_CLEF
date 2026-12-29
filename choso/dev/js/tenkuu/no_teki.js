@@ -20,6 +20,8 @@ export class Teki {
   constructor(no) { this.no = no; this.c = no.c; this.oto9 = []; this.t = 0; this.km = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); }
   /** 音を立てる：r m 以内の目の無い者が、そこへ向かう。s 秒の間、ほかの音より勝つ */
   oto(x, z, r, s = 0) { this.oto9.push({ x, z, r, s, t: this.c.T }); if (this.oto9.length > 8) this.oto9.shift(); }
+  /** 湧いた所が日なただった影の者を、いちばん近い影へ移す（湧いて一度だけ） */
+  kageHe(f) { const no = this.no, W = this.c.W ?? no.W; for (let i = 0; i < 40; i++) { const r = 1.2 + i * .42, a = i * 2.4, x = f.home.x + S(a) * r, z = f.home.z + C(a) * r, y = W.ground(x, z, f.pos.y + 2.5); if (abs(y - f.pos.y) > 3 || no.hi(x, y, z) > .5) continue; f.pos.set(x, y, z); f.home.x = x; f.home.z = z; f.px9 = x; f.pz9 = z; f.hi9 = 0; f.hiT9 = .2; f.kw9 = 1; return; } }
   hajime(f) {
     const k = f.def?.own ?? f.def?.k; f.no9 = k; f.kg9 = KAGE.has(k); f.me9 = MENASHI.has(k); f.hi9 = 0; f.hiT9 = random() * .3; f.yk9 = 0; f.px9 = f.pos.x; f.pz9 = f.pos.z; if (f.me9) { f.view0 = f.view; f.view = 0; }
     if (TSUYOI[k]) { f.named = TSUYOI[k]; f.name = TSUYOI[k]; f.tsu9 = 1; f.tough = 1; f.echo = Math.round((f.echo ?? 100) * 5); }
@@ -39,6 +41,7 @@ export class Teki {
       if (f.tsu9 && f.aggro && !f.na9 && d < 22) { f.na9 = 1; c.big?.('', TSUYOI[f.no9]); }
       if (f.me9) this.mimi(f, dt, T, d, tuyo);
       if (f.kg9) { if ((f.hiT9 -= dt) < 0) { f.hiT9 = .22; f.hi9 = no.hi(f.pos.x, f.pos.y, f.pos.z); } const hit = f.c && (f.c.mv || f.c.hit || f.cn?.includes('hurt') || f.cn?.includes('stag'));
+        if (f.hi9 > .5 && (f.mi9 = (f.mi9 ?? 0) + dt) < 2.5 && !f.kw9 && !f.aggro) { this.kageHe(f); continue; } if (f.hi9 <= .5) f.kw9 = 1;
         if (f.hi9 > .5) { f.yk9 += dt; const q = f.yk9 > .5 ? (no.kaeshi(f.pos.x, f.pos.z) ? .20 : .085) * (f.tsu9 ? .35 : 1) : 0; if (q) { f.hp -= f.max * q * dt; if ((f.kT9 = (f.kT9 ?? 0) - dt) < 0 && d < 60) { f.kT9 = .10; c.ctx.FX?.add?.({ x: f.pos.x + rnd(-.3, .3), y: f.pos.y + rnd(.5, 1.5) * (f.sc ?? 1), z: f.pos.z + rnd(-.3, .3) }, { x: rnd(-.2, .2), y: rnd(.8, 1.7), z: rnd(-.2, .2) }, [.12, .12, .15, .5], rnd(.16, .34), rnd(.8, 1.5), -.1, .4, 1.1); if (random() < .3) c.ctx.FX?.add?.({ x: f.pos.x, y: f.pos.y + 1, z: f.pos.z }, { x: rnd(-.6, .6), y: rnd(1, 2), z: rnd(-.6, .6) }, [4, 1.5, .4], .02, .8, .6); } if (f.hp <= 0) { f.hp = 1; status(f, 'ember', 100); c.ctx.killFoe ? c.ctx.killFoe(f) : (f.hp = 0); } else if (!f.c && f.yk9 > 1.1 && (f.sT9 ?? 0) < T) { f.sT9 = T + 2.6; f.play?.('s_hurt'); } }
           if (!f.c && !f.aggro) { f.back = 1; } }
         else { f.yk9 = max(0, f.yk9 - dt * 2); /* 縁：自分の足では日へ出ない。技の勢いや、押された時だけ越える */ const X = f.pos.x + (f.pos.x - f.px9) * 6, Z = f.pos.z + (f.pos.z - f.pz9) * 6; if (!hit && (abs(X - f.pos.x) + abs(Z - f.pos.z) > .02) && no.hi(X, f.pos.y, Z) > .5) { f.pos.x = f.px9; f.pos.z = f.pz9; f.en9 = (f.en9 ?? 0) + dt; if (f.en9 > 7 && f.aggro && no.hi(p.x, p.y, p.z) > .5) { f.aggro = 0; f.back = 1; f.en9 = 0; } } else f.en9 = max(0, (f.en9 ?? 0) - dt * .3); } }
