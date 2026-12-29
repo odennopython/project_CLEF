@@ -25,7 +25,7 @@ export class Zangai {
     if ((this.t -= dt) > 0) return; this.t = .45; const { W, ctx, S: Sv, YM, save } = this.c, p = ctx.P.pos; if (p.z < -2590) { for (const i of [...this.on.keys()]) this._kesu(i); return; }
     for (let i = 0; i < OKU.length; i++) { const [, x, z] = OKU[i], d = H(x - p.x, z - p.z), on = this.on.has(i); if (on && d > TOOI + 45) this._kesu(i); else if (!on && d < TOOI && this.job < 1 && W.loaded?.(x, z) !== false) this._oku(i);
       if (d < 130 && h01(i, 9.1) < .45 && !this.s[i].items.length && !Sv.got.includes('zan' + i + '_m') && YM()) { const a = h01(i, 4) * 6.283, s = this.s[i]; let q = [0, 0]; for (const r of [9, 10.5, 12, 7.5]) for (let k = 0; k < 8; k++) { const X = S(a + k * .785) * r, Z = C(a + k * .785) * r; if (!q[0] && W.raw(x + X, z + Z) > W.waterLevel(x + X, z + Z) + .1 && abs(W.raw(x + X, z + Z) - W.raw(x, z)) < 1.6) q = [X, Z]; } s.items = [{ id: 'zan' + i + '_m', kind: 'weapon', gear: YM().erabu(s, 'kibutsu'), name: '', x: q[0], z: q[1] }]; this.c.yobi(); }
-      if (d < 17 && !Sv.zan[i]) { Sv.zan[i] = 1; save(); const n = Object.keys(Sv.zan).length; if (n === 1) this.c.tip('空から落ちた巨人兵\n胸の芯は、もう灯らない', 4); } }
+      if (d < 17 && !Sv.zan[i]) { Sv.zan[i] = 1; save(); const n = Object.keys(Sv.zan).length; if (n === 1) this.c.tip('空から落ちた巨人兵\n芯の灯が消えていない者もいる', 4); } }
   }
   get kazu() { return [Object.keys(this.c.S.zan).length, OKU.length]; }
 }
