@@ -41,6 +41,14 @@ export class Eiga {
   /** 冒頭。done は、終わりか飛ばした時に一度だけ */
   hajime(done) { this._kumu(); const D = this.hon.hajime; if (!D || this.on) return 0; this.done = done; this._hajimeru(D, null, 0); return 1; }
 
+  /** 遊びの毎コマ：都へ渡る場面の番。一度だけ流れる物を、条件がそろった所で始める */
+  mi() {
+    if (this.on) return; const X = this.X, W = X.W, P = X.P, tk = W.tk; if (!tk || P.dead || P.inAir || P.gl || P.cl || X.ctx.boss) return; const mita = X.S.eiga ??= {};
+    if (P.pos.z < -2590) { if (!mita.tk_miyako && tk.on && X.T > (this.tk9 ??= X.T + .1)) this._ichido('tk_miyako'); return; } this.tk9 = undefined;
+    const h = tk.HK; if (h && !mita.tk_michi && h.s?.hi?.length >= 6 && h.dan && h.near) { if (X.foes.some(f => f.aggro && !f.dead && H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) < 30)) return; this._ichido('tk_michi'); }
+  }
+  _ichido(k) { this._kumu(); (this.X.S.eiga ??= {})[k] = 1; this.X.save(); const D = this.hon[k]; if (D) this._hajimeru(D, null, 0); }
+
   _hajimeru(D, f, t0) {
     const { P, W, R, cam, S: G } = this.X; Object.assign(this, { on: 1, D, f, t: t0, t0, i: -1, si: 0, hi: 0, ki: 0, oki: 0, mie: 0, nuke: 0, kake: 0 });
     this.X.setMode('eiga'); P.sp = P.vx = P.vz = 0; P.w = 0; P.q = null; P.run = 0; if (P.c && f) { P.c = null; P.cn = ''; }
@@ -53,10 +61,10 @@ export class Eiga {
     if (t0) { let q = null; for (const s of D.sei ?? []) if (s[0] <= t0) { q = s; this.si++; } if (q && f) { f.play(q[1], 0); f.t = t0 - q[0]; } for (const k of D.koto ?? []) if (k[0] < t0) { this.ki++; k[2] && k[1](this); } for (const s of D.hito ?? []) if (s[0] < t0) this.hi++; }
     this._cut(0);
   }
-  // 主人公を立たせる所：主から D.tatsu m（書かなければ 12）。入って来た向きに近く、足もとが平らで、主まで見通せて、背に目を置ける所。画が切り替わる裏で移す。元の所から 9m より遠くへは動かさない
+  // 主人公を立たせる所：主から D.tatsu m（書かなければ 12）。入って来た向きに近く、足もとが平らで、主まで見通せて、背に目を置ける所。画が切り替わる裏で移す。元の所から 12.5m より遠くへは動かさない
   _tatasu(f, D) {
     const { P, W, cam } = this.X, ar = f.arena, R = D.tatsu ?? 12, a0 = Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z), e = new V3(f.pos.x, f.pos.y + 1.5, f.pos.z), p = new V3(), q = new V3(); let best = null, bs = -1;
-    for (const r of [R, R - 1.5, R + 1.5, R - 3]) for (const a of [0, .15, -.15, .3, -.3, .45, -.45, .65, -.65, .9, -.9]) { const x = f.pos.x + S(a0 + a) * r, z = f.pos.z + C(a0 + a) * r; if (H(x - P.pos.x, z - P.pos.z) > 9 || ar && (ABS(x - ar.x) > ar.w - 1.2 || ABS(z - ar.z) > ar.l - 1.2)) continue; const y = W.ground(x, z, f.pos.y + 1.6); if (!isFinite(y) || ABS(y - f.pos.y) > 1.4) continue;
+    for (const r of [R, R - 1.5, R + 1.5, R - 3]) for (const a of [0, .15, -.15, .3, -.3, .45, -.45, .65, -.65, .9, -.9]) { const x = f.pos.x + S(a0 + a) * r, z = f.pos.z + C(a0 + a) * r; if (H(x - P.pos.x, z - P.pos.z) > 12.5 || ar && (ABS(x - ar.x) > ar.w - 1.2 || ABS(z - ar.z) > ar.l - 1.2)) continue; const y = W.ground(x, z, f.pos.y + 1.6); if (!isFinite(y) || ABS(y - f.pos.y) > 1.4) continue;
       p.set(x, y + 1.3, z); let s = W.ray(p, e, .3); if (s < .97) continue; for (const w of [0, .7, -.7]) s += W.ray(p, q.set(x + S(a0 + a + w) * 5, y + 2, z + C(a0 + a + w) * 5), .3, 1); for (let i = 0; i < 6; i++) if (W.ray(p, q.set(x + S(i * 1.047) * .9, y + 1, z + C(i * 1.047) * .9), .1) < .95) s -= .8; s -= ABS(a) * .5 + ABS(r - R) * .1; if (s > bs) { bs = s; best = [x, y, z]; } }
     if (best) { P.pos.set(...best); P.vy = 0; P.fy = undefined; P.cape && (P.cape.first = true); } P.face = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z); cam.yaw = P.face; cam.pitch = .1; cam.f = null; cam.fy = undefined;
   }
@@ -72,11 +80,11 @@ export class Eiga {
     { const w = cl(ori(D.siro, t, 0)); if (w !== this.w8) { this.w8 = w; this.e.style.background = w > .001 ? `radial-gradient(120% 110% at 50% 60%,rgba(196,206,218,${(w * .55).toFixed(3)}),rgba(196,206,218,${w.toFixed(3)}))` : 'none'; } } /* 吹雪の白 */
     const y = cl(ori(D.yami, t, 0)); if (y !== this.y9) { this.y9 = y; this.ey.style.opacity = y; }
     const m = D.moji?.find(q => t >= q[0] && t < q[0] + q[1]), k = m ? MIN(cl((t - m[0]) / .7), cl((m[0] + m[1] - t) / .7)) : 0; if (m && this.m9 !== m) { this.m9 = m; this.ep.textContent = m[2]; } if (k !== this.k9) { this.k9 = k; this.ep.style.opacity = k; }
-    const n = D.na, u = n && this.f ? MIN(cl((t - n[0]) / .5), cl((n[0] + n[1] - t) / .45)) : 0; if (u !== this.u9) { this.u9 = u; this.eb.textContent = this.f?.name ?? ''; this.eb.style.opacity = u; }
+    const n = D.na, u = n && (this.f || D.nafuda) ? MIN(cl((t - n[0]) / .5), cl((n[0] + n[1] - t) / .45)) : 0; if (u !== this.u9) { this.u9 = u; this.eb.textContent = D.nafuda ?? this.f?.name ?? ''; this.eb.style.opacity = u; }
   }
   // ---------- 目の置き場 ----------
   // 向きの輪：men＝主の正面、ma＝主から主人公へ、hito＝主人公の正面、yo＝世の向き
-  _wa(n) { const { P } = this.X, f = this.f; return n === 'hito' ? [P.pos, P.face] : n === 'ma' ? [this.p0, this.aP] : n === 'yo' ? [this.p0, 0] : n === 'ima' ? [f.pos, f.face] : [this.p0, this.a0]; }
+  _wa(n) { const { P } = this.X, f = this.f; if (typeof n === 'function') { const [p, a] = n(this); return [p.clone(), a]; } return n === 'hito' ? [P.pos, P.face] : n === 'ma' ? [this.p0, this.aP] : n === 'yo' ? [this.p0, 0] : n === 'ima' ? [f.pos, f.face] : [this.p0, this.a0]; }
   _oku(q, c, o) { const [p, a0] = c.org ??= (w => [w[0].clone(), w[1]])(this._wa(c.wa ?? this.D.wa ?? 'men')), a = a0 + (c.dA ?? 0), x = q[0] * (c.ura ?? 1) * (c.yo ?? 1), z = q[2] * (c.yo ?? 1); return o.set(p.x + S(a) * z + C(a) * x, p.y + q[1], p.z + C(a) * z - S(a) * x); }
   _me(c, u, o) { const L = c.me, n = L.length - 1; if (!n) return this._oku(L[0], c, o); const x = u * n, i = MIN(n - 1, x | 0), k = x - i, g = j => L[cl(j, 0, n)], q = [0, 1, 2].map(j => { const a = g(i - 1)[j], b = g(i)[j], d = g(i + 1)[j], e = g(i + 2)[j]; return n < 2 ? mix(b, d, k) : .5 * (2 * b + (d - a) * k + (2 * a - 5 * b + 4 * d - e) * k * k + (3 * b - a - 3 * d + e) * k * k * k); }); return this._oku(q, c, o); }
   // 見る所：'head' など骨の名（['head', 横, 上, 前] でずらす）、[x,y,z] は向きの輪の中の点（二つ並べると動く）、関数も可
