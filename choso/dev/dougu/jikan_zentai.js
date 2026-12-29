@@ -1,0 +1,6 @@
+((g,on)=>{const R=g.R,W=g.W,T=globalThis.JK9=new Map(),ta=(k,t)=>{const e=T.get(k)??T.set(k,[0,0]).get(k);e[0]+=t;e[1]++};let dep=0;
+const t0=R._try;R._try=function(n,f){const a=performance.now();const r=t0.call(this,n,f);ta('try '+n,performance.now()-a);return r};
+const w=(o,k,na)=>{const q=o?.[k];if(!q)return;o[k]=function(...a){const t=performance.now();const r=q.apply(this,a);ta(na,performance.now()-t);return r}};
+w(R,'render','＝描く全部');w(R.crowd,'tick','まとめ');w(R,'view','選び');w(R,'_warm','暖め');w(g.P,'anim','人の姿勢');w(g.P.cape,'step','外套');w(g.ctx.FX,'step','粒');w(g.ctx.FX,'ato','粒ato');w(g.ctx.A,'frame','音');w(R.r,'render','r.render');w(R,'pass','pass');w(W,'update','世界');w(W.flora,'tick','草tick');
+const S=new Set();const kc=()=>{for(const f of g.foes){const E=f.ext;if(E&&!S.has(E)&&E.ai){S.add(E);const q=E.ai;E.ai=function(f,...a){const t=performance.now();const r=q.call(this,f,...a);const d=Math.hypot(f.pos.x-g.P.pos.x,f.pos.z-g.P.pos.z),c=R.cam.position,e=R.cam.matrixWorld.elements,mae=(f.pos.x-c.x)*-e[8]+(f.pos.z-c.z)*-e[10]>-2;ta('敵 '+(f.aggro?'気づき':'普段')+(mae?' 前':' 後')+(d<10?' 10m':d<30?' 30m':' 遠'),performance.now()-t);return r}}}};setInterval(kc,500);kc();
+let n=0;const st=performance.now();setInterval(()=>{T.set('秒',[performance.now()-st,1]);console.log('JK9'+JSON.stringify([R.r.info.render.frame,[...T]]))},9000)})
