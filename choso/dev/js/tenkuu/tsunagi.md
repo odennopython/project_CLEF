@@ -24,3 +24,7 @@
 - 新しいファイル：`js/tenkuu/tairiku.js`（資産なし）。
 - kagaku.js：風の式に `globalThis.TK?.kaze9(p)` を並べる（W.updraft は包まなくなった）。
 - 新しいファイル：`js/tenkuu/riku.js`（大陸の式と置き場）。`machi.bin/json` は焼き直し。
+- r65 の後：`ateru.py` は空（足す当て布なし）。`kazu.js` の FS は 128（`machi.bin` と組で替える事）。
+- 新しい当て布：map.js 二か所（土地の名の置き方。ateru.py）。
+- 影の庭の口（世界の座標）：`W.tk.niwaKage(x,z)` → 0〜1（1＝影の中）。`W.tk.niwa`（都の外では null）＝ `{x,y,z,r, hashira:[{x,z,r,h,on}], th, kage(x,z), oru(番号 か [x,z])}`。`oru` は折れたら 1、二本折れた後は 0。
+- 主の置き方：`teki.js` の NUSHI へ `['boss_tk_no', 名, 900, -1320, 146.2, 45, [0,-14,0]]` を足す（体が入るまでは入れていない）。

@@ -7,18 +7,10 @@ def nao(f, a, b, n=1):
     s = F.get(f) or (D / f).read_text()
     if s.count(a) != n: raise SystemExit(f'{f}：{s.count(a)} か所（決まりは {n}）：{a[:90]}')
     F[f] = s.replace(a, b)
-# 初めの当て布は本体（claude/new-game 09d0e8f 以降）に入った。ここには、その後の直しだけを置く
+# ここまでの当て布は、すべて本体（claude/new-game の r65 の後）に入った。新しい直しだけを、この下へ足す
 E = 'js/engine.js'; G = 'js/game.js'
-# 雲の海を大陸の下（-330m）へ下げたので、雲に近い所の霞も下げる
-nao(E, 'uTk.w+34.', 'uTk.w+300.', 2)
-# 日陰を明るく：白い石どうしの返り
-nao(E, '*k*(.62+.38*n.y)*.92+vec3(1.,.68,.40)*b*1.85*(1.-.30*n.y)+vec3(.016,.014,.014)', '*(k*1.12+.10*q.x)*(.66+.34*n.y)*1.35+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050)')
-nao(G, 'clearFoes: () => clearFoes(),', 'clearFoes: () => clearFoes(), tojiru: () => { if (P.gl) GL.close(P); },')
-# 台の上の者（y を持つ者）の屋根の有無を、その高さで見る
-nao('js/seki.js', "const y = e.d.y ?? W.raw", "const y = e.d.y !== undefined && e.z < -2590 ? W.raw(e.s.x, e.s.z) + e.d.y : e.d.y ?? W.raw")
-# 都と大陸の風を、本体の風の式に並べる
-nao('js/kagaku.js', 'this.nobori(p), this.c.kib9?.(p) ?? 0)', 'this.nobori(p), this.c.kib9?.(p) ?? 0, globalThis.TK?.kaze9(p) ?? 0)')
-# 地図の上の端を、大陸の北まで
-nao('js/map.js', '-3900 + h / 2 / z', '-5260 + h / 2 / z'); nao('js/map.js', 'W.tk ? 6460', 'W.tk ? 7820')
+# 地図：土地の名どうしが重ならないように。主の印とほかの名を避けて、元の場所にいちばん近い空きへ
+nao('js/map.js', 'if (ga > .02) for (const r of W.idx.regions ?? []) {', 'const OK9 = []; if (ga > .02) for (const r of W.idx.regions ?? []) {')
+nao('js/map.js', "let v = Y(q[1]); for (const g of o.goals ?? []) if (Math.abs(X(g.x) - u) < n + 12 && Math.abs(Y(g.z) - v) < f * .6 + 14) v = Y(g.z) - f * .6 - 22; x.lineWidth", "let v = Y(q[1]); { const v0 = v, ng = v => (o.goals ?? []).some(g => Math.abs(X(g.x) - u) < n + 12 && Math.abs(Y(g.z) - v) < f * .6 + 11) || OK9.some(q => Math.abs(q[0] - u) < q[2] + n && Math.abs(q[1] - v) < f * 1.12); for (let i = 0; i < 40; i++) { const e = v0 + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 3; if (!ng(e)) { v = e; break; } } OK9.push([u, v, n]); } x.lineWidth")
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')
