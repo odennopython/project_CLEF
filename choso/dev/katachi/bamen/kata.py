@@ -96,7 +96,7 @@ def _(m):
             for j in range(n):
                 c=2*pi*j/n; mu=1 if abs(t)<.78 else .5; e=1+.05*float(f(t*3,c))*mu+(.07*math.sin(c*7+i) if .55<abs(t)<.9 else 0); yy=math.sin(c); V.append((t*.43,h*(.50 if abs(t)<.75 else .56)+(yy*h*.52*w*e if yy>0 else max(yy*1.25,-.94)*h*.52*w*e),math.cos(c)*.29*w*e*(1.10 if yy<0 else 1)))
         F=[g for a_ in range(len(T)-1) for j in range(n) for g in((a_*n+j,a_*n+(j+1)%n,(a_+1)*n+(j+1)%n),(a_*n+j,(a_+1)*n+(j+1)%n,(a_+1)*n+j))]+[(0,j+1,j) for j in range(1,n-1)]+[((len(T)-1)*n,(len(T)-1)*n+j,(len(T)-1)*n+j+1) for j in range(1,n-1)]; V=A(V); F=A(F)
-        q=V[F[60]]; no=np.cross(q[1]-q[0],q[2]-q[0]); F=F if no@(q.mean(0)-A([q.mean(0)[0],h*.5,0]))>0 else F[:,::-1]; m.add(V,F,'burlap')
+        F=F if np.einsum('ij,ij',V[F[:,0]]-V.mean(0),np.cross(V[F[:,1]]-V.mean(0),V[F[:,2]]-V.mean(0)))>0 else F[:,::-1]; m.add(V,F,'burlap')
         for s in(-1,1): [m.tube([(s*(.372+.008*l),h*.56+.026*math.sin(c),.026*math.cos(c)) for c in np.arange(8)/8*2*pi],.0085,4,'thatch',closed=True) for l in(0,1)]
         P9=[(t*.43,h*.5+h*.52*w+.004,.05*math.sin(i)) for t,w in zip(T[3:11],W_[3:11])]; m.tube(P9,.007,4,'thatch'); [m.tube([(p[0],p[1]+.004,p[2]-.022),(p[0]+.012,p[1]+.004,p[2]+.022)],.0045,3,'thatch',cap=False) for p in P9[1:-1]]; m.S.pop()
     return m,dict(aod=.4,ang=72,tone=yogore(31,.6,.12,('burlap',)))
