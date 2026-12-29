@@ -50,7 +50,7 @@ export const MICHI = [[-420, -1156], [-560, -1215], [-603, -1284], [-640, -1345]
 export const MICHI2 = ZU.michi, TANI = ZU.tani, KARE = ZU.kare, IWA1 = ZU.iwa1, TSUI = ZU.tsui, MIZU = ZU.mizu, HORA = ZU.hora;
 const GM = new Map(); for (const k in MICHI2) { const L = MICHI2[k], w = k === 'mine' ? 0 : 1.5; for (let i = 0; i < L.length - 1; i++) { const [a, b] = L[i], [c, d] = L[i + 1], n = Math.ceil(H(c - a, d - b) / 24), S = new Set(); for (let q = 0; q <= n; q++) { const X = F(mix(a, c, q / n) / 48), Z = F(mix(b, d, q / n) / 48); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) S.add((X + u) * 4096 + Z + v); } for (const e of S) (GM.get(e) ?? GM.set(e, []).get(e)).push([a, b, c - a, d - b, w]); } }
 /** いちばん近い道までの幅（40m より遠い所は 99） */
-export const michi = (x, z) => { const L = GM.get(F(x / 48) * 4096 + F(z / 48)); let b = 99; if (L) for (const [a, c, X, Z, w] of L) { const t = clamp(((x - a) * X + (z - c) * Z) / (X * X + Z * Z), 0, 1); b = Math.min(b, H(x - a - X * t, z - c - Z * t) + w); } return b; };
+export const michi = (x, z) => { const L = GM.get(F(x / 48) * 4096 + F(z / 48)); let b = 99; if (L) for (let i = 0; i < L.length; i++) { const q = L[i], a = q[0], c = q[1], X = q[2], Z = q[3], w = q[4], t = clamp(((x - a) * X + (z - c) * Z) / (X * X + Z * Z), 0, 1); b = Math.min(b, H(x - a - X * t, z - c - Z * t) + w); } return b; };
 const orei = L => (x, z) => { let b = 1e9, r = null; for (let i = 0; i < L.length - 1; i++) { const a = L[i], c = L[i + 1], X = c[0] - a[0], Z = c[1] - a[1], t = clamp(((x - a[0]) * X + (z - a[1]) * Z) / (X * X + Z * Z), 0, 1), d = H(x - a[0] - X * t, z - a[1] - Z * t); if (d < b) { b = d; r = [d, mix(a[2], c[2], t), mix(a[3], c[3], t)]; } } return r; };
 /** 影の谷の真ん中の線から：[離れ, 底の高さ, 底の半幅] */
 export const tani = orei(TANI);
@@ -81,7 +81,8 @@ function oka(x, z) { const N9 = nara(); let h = hiku(x, z), kp = 1; const s = H(
   for (const [a, c, r, y9] of N9) { const d = H(x - a, z - c); if (d < r * 2.2) { const k = ss(r * .6, r * 2.2, d); h = mix(y9, h, k); kp *= k; } } for (const [a, c] of MON) { const d = H(x - a, z - c); if (d < 76) kp *= ss(58, 76, d); } const m = michi(x, z); if (m < 9) kp *= .12 + .88 * ss(3, 9, m); const e = H(x - IKE[0], (z - IKE[1]) * 1.35) - IKE[2]; if (e < 60) kp *= ss(6, 60, e); if (kp > .01) kp *= 1 - .88 * mizuN(x, z); if (kp > .01) h += kp * komaka(x, z, h, s); if (b < 24) h = mix(y - .3, h, ss(9, 24, b)); return h; }
 /** 上の面。陸でなければ null */
 const ue0 = (x, z) => { if (x < HANI[0] || x > HANI[1] || z < HANI[2] || z > HANI[3]) return null; if (OKU2[Math.round((z - Z0) / D) * W + Math.round((x - X0) / D)]) return oka(x, z); const a = kita(x, z); if (a > 0) { const h = oka(x, z), m2 = a < 60 ? ban(x, z) : 0, k = ss(0, 24, a); return m2 > 0 ? mix(-72, h, k) : h - 9 * Math.exp(-a / 3.2); } return ban(x, z) > 0 ? -72 + (fb(x / 30, z / 30, 2) - .5) * 5 : null; };
-export const ue = (x, z) => ATTA && !KIROKU ? ue0(x, z) : oboe('u', kagi(x, z), () => ue0(x, z));
+const ueO = (x, z) => oboe('u', kagi(x, z), () => ue0(x, z)); // 閉包は引数を掴むので、呼ぶだけで入れ物が生まれる。毎コマの道から分けておく
+export const ue = (x, z) => ATTA && !KIROKU ? ue0(x, z) : ueO(x, z);
 /** 下の面：縁で上とつながり、内へ行くほど深く、逆さの峰がぎざぎざに下がる（いちばん深い所で 700m ほど） */
 export function sita(x, z, m, t0) { const g = fb(x / 48 + 6, z / 48 + 2, 3), r1 = 1 - Math.abs(fb(x / 300 + 60, z / 300 + 21) * 2 - 1), r2 = 1 - Math.abs(fb(x / 120 + 11, z / 120 + 71, 3) * 2 - 1), k = clamp(m / 760, 0, 1), c = clamp(1 - H(x / 1500, (z + 800) / 950), 0, 1); return Math.min(t0, 40) - (1 - Math.exp(-m / 55)) * (70 + 60 * r2 * r2) - k ** .7 * (60 + 330 * r1 ** 3 + 150 * r2 ** 3) - c ** 1.3 * 250 - (g - .5) * Math.min(60, m); }
 // ==== 永久の影：日は北東（x+・z−）の斜めちょうど、高さ 22度で止まっている。日へ向かう斜めの線を一度なぞるだけで、影の上の端の高さが全部決まる
