@@ -26,13 +26,13 @@ float ringK(vec2 p,vec4 b){ float R=b.z*(.80+.16*sin(p.x*.31+1.7*sin(p.y*.17)+b.
 float saltAt(vec2 p){ float s=ecoAt(p).g, D=distance(p,cameraPosition.xz), n=smoothstep(110.,160.,D), k=1.; if(n<1.) for(int i=0;i<16;i++){ if(float(i)>=uBn) break; k*=ringK(p,uBu[i]); } if(n>0.) k=mix(k,1.-texture(uEco,vec3(((p+2560.)*.25+.5)/1281.,1.)).r,n); return s*k; }
 `;
 // uLA：灯の面（w より後ろを照らさない）。y が 1 なら、灯は一つの部屋の中（uLB＝部屋の中心 xz と半幅・半奥、uLA.xz＝向き）。外の地面も隣の家も照らさない
-export const G = { uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uLA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uLB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uHero: { value: new THREE.Vector4(0, 0, 0, 0) }, uEco: { value: null }, uBu: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uBn: { value: 0 }, uNg: { value: 1 }, uSn: { value: [0, 1].map(() => new THREE.Vector4()) }, uSc: { value: [0, 1].map(() => new THREE.Vector2()) }, /* 船の中の静かな水の箱（world.js の uCa・uCb と同じ値） */ /* カメラの所の波：0＝溜まり水、1＝海 */ uHf: { value: new Uint32Array(2) }, /* 半分の写しで出している層の印（1層1ビット） */ uGa: { value: new THREE.Vector4() }, /* 導きの風：中心 xz、向き×強さ */ uAir: { value: new THREE.Vector4(0, 0, .55, 0) }, uBl: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)) }, uNz: { value: null }, uNq: { value: null }, uLb: { value: 1 }, uTa: { value: -1 } }; /* uLb：絵の細かさを、描く画素でなく端末の画素に合わせる率。uTa：時間の超解像のコマの番号（-1 は切） */
+export const G = { uTk: { value: new THREE.Vector4(0, 0, 0, 0) }, uShade: { value: null }, uGI: { value: null }, uMid: { value: null }, uMidM: { value: new THREE.Matrix4() }, uMidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 1)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uLA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uLB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uWet: { value: new THREE.Vector2(-.55, -60) }, uLow: { value: new THREE.Vector4(0, .2, 0, 0) }, uHero: { value: new THREE.Vector4(0, 0, 0, 0) }, uEco: { value: null }, uBu: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uBn: { value: 0 }, uNg: { value: 1 }, uSn: { value: [0, 1].map(() => new THREE.Vector4()) }, uSc: { value: [0, 1].map(() => new THREE.Vector2()) }, /* 船の中の静かな水の箱（world.js の uCa・uCb と同じ値） */ /* カメラの所の波：0＝溜まり水、1＝海 */ uHf: { value: new Uint32Array(2) }, /* 半分の写しで出している層の印（1層1ビット） */ uGa: { value: new THREE.Vector4() }, /* 導きの風：中心 xz、向き×強さ */ uAir: { value: new THREE.Vector4(0, 0, .55, 0) }, uBl: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)) }, uNz: { value: null }, uNq: { value: null }, uLb: { value: 1 }, uTa: { value: -1 } }; /* uLb：絵の細かさを、描く画素でなく端末の画素に合わせる率。uTa：時間の超解像のコマの番号（-1 は切） */
 // むら（vn）の四隅の乱数を、256 四方の表に先に入れておく。表の1点に、その升の四隅ぶん（左下・右下・左上・右上）が入る。1回のむらに乱数を4つ計算していた物が、読み取り1回で済む（地面の1画素で数十回呼ぶので、描く時間の大半を占めていた。2026-12-26）。間の継ぎは式の側で細かいまま行うので、値は前と同じ
 { const f = Math.fround, fr = x => f(x - Math.floor(x)), h = (x, y) => { x = fr(f(x * f(123.34))); y = fr(f(y * f(456.21))); const d = f(f(x * f(x + f(45.32))) + f(y * f(y + f(45.32)))); return fr(f(f(x + d) * f(y + d))); }, H = new Uint16Array(65536), T = new Uint16Array(262144); for (let i = 0; i < 65536; i++) H[i] = THREE.DataUtils.toHalfFloat(h(i & 255, i >> 8)); for (let i = 0; i < 65536; i++) { const x = i & 255, y = i >> 8, X = x + 1 & 255, Y = (y + 1 & 255) << 8; T[i * 4] = H[i]; T[i * 4 + 1] = H[y << 8 | X]; T[i * 4 + 2] = H[Y | x]; T[i * 4 + 3] = H[Y | X]; } const t = G.uNq.value = new THREE.DataTexture(T, 256, 256, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }
 
 // 空と霧と水面が同じ式を使うので、境目がつながる。格子は256で折り返す（世界の端で乱数の小数が尽きるため）
 export const ATMOS = /* glsl */`
-const vec3 SUN = ${V(SUN)};
+const vec3 SUN = ${V(SUN)}; uniform vec4 uTk;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 uniform highp sampler2D uNq; float vn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); vec4 q=texelFetch(uNq,ivec2(i)&255,0); q.xy=mix(q.xz,q.yw,f.x); return mix(q.x,q.y,f.y); }
 // 崖の地層。tools/cliff.py の phase と同じ式：彫った棚と色の層がそろう
@@ -50,6 +50,7 @@ vec3 cliffTone(vec3 w,vec3 n,float px,out vec3 o){
 vec3 atmos(vec3 d){
   float s=max(dot(d,SUN),0.), y=max(d.y,0.);
   vec3 hor=mix(vec3(.285,.345,.405),vec3(.98,.70,.44),pow(s,2.4)*.86);
+  if(uTk.x>.5){ float o=dot(normalize(d.xz+1e-5),normalize(SUN.xz))*.5+.5; vec3 h=mix(vec3(.50,.40,.40),vec3(1.10,.72,.36),o*o)+vec3(.55,.30,.10)*pow(s,3.), m=mix(vec3(.20,.25,.38),vec3(.40,.36,.36),o*o); vec3 q=mix(mix(h,m,1.-exp(-y*5.2)),vec3(.050,.092,.185),1.-exp(-y*y*3.4-y*.55)); return q+vec3(1.,.66,.32)*(pow(s,6.)*.16+pow(s,22.)*.40+pow(s,140.)*1.1); }
   vec3 c=mix(hor,vec3(.095,.158,.245),1.-exp(-y*2.9));
   c+=vec3(1.,.66,.36)*(pow(s,5.)*.10+pow(s,14.)*.24+pow(s,90.)*.55);
   return c;
@@ -60,9 +61,10 @@ THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG\n vFogW=mvPosition.xyz*mat3(viewM
 export const FOG = /* glsl */`
 float cloudAt(vec2 p){ vec2 q=p*.0029+uAir.xy; float a=vn(q)*.66+vn(q*2.7+7.)*.34; return smoothstep(uAir.z,uAir.z+.12,a); }
 // 雲の影：日の向きに沿って雲の高さ(420m)まで伸ばした所の雲を見る。1＝日なた
-float cloudSun(vec3 w){ return 1.-.75*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
+float cloudSun(vec3 w){ if(uTk.x>.5) return 1.-.42*cloudAt(w.xz*.55); return 1.-.75*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
 float slab(float y0,float dy,float L,float k){ float t=dy*k; return exp(-max(y0,-60.)*k)*(abs(t)<1e-5?L:(1.-exp(-clamp(L*t,-30.,30.)))/t); }
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float y=cameraPosition.y, a=fogDensity;
+  if(uTk.x>.5){ float s=max(dot(d,SUN),0.), b=slab(y-uTk.w+34.,d.y,L,1./30.)*.0060+slab(y-uTk.w+34.,d.y,L,1./210.)*.00085; float e=L*.00013; e*=e; vec3 T=exp(-(b*vec3(.86,1.,1.16)+vec3(e))); vec3 h=atmos(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); vec3 S=mix(vec3(.46,.40,.40),h,.72)+vec3(1.,.66,.34)*(pow(s,3.)*.16+pow(s,12.)*.30); return c*T+S*(1.-T); }
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1;   // 靄の帯
@@ -81,10 +83,12 @@ uniform highp sampler2D uShade; uniform highp sampler2DArray uGI; uniform highp 
 bool hf9(float l){ int i=int(l+.5); return ((i<32?uHf.x>>uint(i):uHf.y>>uint(i-32))&1u)==1u; }
 vec2 kz9(vec2 a){ float q=length(a)*512.; return q<1.?(q<1e-4?vec2(1./512.,0.):a/q):a; }
 // 水際の高さ。堤の内側などの別の水面（uShade の a＝高さ+20、.5＝乾いた土地）が先
-float wetLine(float y){ float p=texelFetch(uShade,ivec2(clamp((vFogW.xz+2560.)*.25+.5,vec2(0.),vec2(1280.))),0).a; return p>.75?p-20.:p>.25?-99.:y<-4.5?uWet.y:uWet.x; }
+float wetLine(float y){ if(uTk.x>.5) return -99.; float p=texelFetch(uShade,ivec2(clamp((vFogW.xz+2560.)*.25+.5,vec2(0.),vec2(1280.))),0).a; return p>.75?p-20.:p>.25?-99.:y<-4.5?uWet.y:uWet.x; }
 // 水ぎわ：x＝泡の縁（太さ 1〜8cm、細かく途切れ、ゆっくり上下する）、y＝濡れた暗い帯（水の上 45cm まで、上の端は不揃い）。wy は wetLine の値（その場の水面の高さ。水の無い所は -99）
 vec2 migiwa(vec3 w,vec3 n,float wy,float px){ float h=w.y-wy; if(h>.8||h<-.3) return vec2(0.); float so=1.; for(int i=0;i<2;i++){ vec4 q=uSn[i]; if(q.z<=0.) continue; vec2 o=w.xz-q.xy, l=abs(vec2(o.x*uSc[i].x-o.y*uSc[i].y,o.x*uSc[i].y+o.y*uSc[i].x)), k=smoothstep(q.zw+1.5,q.zw+.9,l); so*=1.-k.x*k.y; } if(so<=0.) return vec2(0.); /* 船の中の静かな水 */ float u=(abs(n.x)>abs(n.z)?w.z:w.x)+w.y*.2, q=uAir.x*31., b=(vn(vec2(u*1.3,q*.7))-.5)*.05+(vn(vec2(u*4.1,q*1.1+7.))-.5)*.03, d=h-.01-b, sd=1.-smoothstep(.75,.95,n.y); return vec2(smoothstep(-.012-px,.006,d)*(1.-smoothstep(.004+.012*vn(vec2(u*3.7,q*.6+2.)),.014+px+.036*vn(vec2(u*1.9,q*.4)),d))*smoothstep(.48,.62,vn(vec2(u*1.7+3.,q*.5))*.5+vn(vec2(u*9.,h*30.+q*.9))*.3+vn(vec2(u*27.,h*70.-q*1.3))*.2)*sd*so*uNg/(1.+px*4.),(1.-smoothstep(.10,.30+.30*vn(vec2(u*.9,5.)),d))*sd*so); }
+vec2 gTk=vec2(-1.); vec2 tkU(vec3 w){ return (w.xz-uTk.yz)/vec2(1536.,1280.); }
 float sunVis0(vec3 w,vec3 n){
+  if(uTk.x>.5){ float h=texture2D(uShade,tkU(w+n*.4)).r+uTk.w, a=smoothstep(-1.6,2.6,w.y-h); if(uMidC.w<.5) return a; float k=smoothstep(uMidC.w,uMidC.w*.86,max(abs(w.x-uMidC.x),abs(w.z-uMidC.z)))*step(abs(w.y-uMidC.y),130.); if(k<=0.) return a; vec3 p=(uMidM*vec4(w+n*.22,1.)).xyz; vec2 o=vec2(.65/2048.); float m=.25*(texture(uMid,vec3(p.xy+vec2(-o.x,-o.y)*1.4,p.z))+texture(uMid,vec3(p.xy+vec2(o.x*1.7,-o.y),p.z))+texture(uMid,vec3(p.xy+vec2(-o.x,o.y*1.7),p.z))+texture(uMid,vec3(p.xy+o*1.2,p.z))); return mix(a,m,k); }
   vec2 s=texture2D(uShade,((w.xz+2560.)*.25+.5)/1281.).rg; float t=smoothstep(-1.1,1.3,w.y-s.x), a=min(t,smoothstep(-1.2,1.6,w.y-s.y)); if(uMidC.w<.5) return a;
   float k=smoothstep(uMidC.w,uMidC.w*.82,max(abs(w.x-uMidC.x),abs(w.z-uMidC.z))); if(k<=0.) return a;
   vec3 p=(uMidM*vec4(w+n*.16,1.)).xyz; vec2 o=vec2(.65/2048.); float m=.25*(texture(uMid,vec3(p.xy+vec2(-o.x,-o.y)*1.4,p.z))+texture(uMid,vec3(p.xy+vec2(o.x*1.7,-o.y),p.z))+texture(uMid,vec3(p.xy+vec2(-o.x,o.y*1.7),p.z))+texture(uMid,vec3(p.xy+o*1.2,p.z)));
@@ -94,7 +98,11 @@ float gCs=1.; float sunVis(vec3 w,vec3 n){ gCs=cloudSun(w); return sunVis0(w,n)*
 const vec3 SKYL=vec3(.50,.58,.68); float giOcc;
 // 圧縮できる端末では、2成分ずつ10層（EAC RG11。39→16MB）。できない端末は RGBA 6層
 vec4 giT(vec2 u,float l){ if(textureSize(uGI,0).z<7) return texture(uGI,vec3(u,l)); float k=l>2.5?l*2.-1.:l*2.; vec2 a=texture(uGI,vec3(u,k)).rg; return l==2.||l==5.?vec4(a,0.,0.):vec4(a,texture(uGI,vec3(u,k+1.)).rg); }
-vec3 giLight(vec3 w,vec3 n,vec3 r){ vec2 u=((w.xz+2560.)*.25+.5)/1281.; float h=w.y-texture2D(uShade,u).b, f=clamp((h-1.2)/7.8,0.,1.); vec4 A=giT(u,0.), B=giT(u,1.), C=giT(u,2.); if(f>.01){ A=mix(A,giT(u,3.),f); B=mix(B,giT(u,4.),f); C=mix(C,giT(u,5.),f); }
+vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D(uShade,tkU(w)).ba; float k=q.x*q.x, b=q.y*q.y; giOcc=clamp(q.x*1.1,0.,1.); vec3 e=normalize(vec3(SUN.x,.25,SUN.z)); vec3 E=3.14159*(mix(vec3(.40,.46,.62),vec3(.66,.52,.42),clamp(dot(n,e)*.5+.42,0.,1.))*k*(.62+.38*n.y)*.92+vec3(1.,.66,.36)*b*1.25*(1.-.30*n.y)+vec3(.016,.014,.014));
+#ifdef FIG
+  vec3 vd=normalize(cameraPosition-w); float rm=pow(1.-clamp(dot(n,vd),0.,1.),2.6), g=dot(E,vec3(.3,.6,.1)); E+=vec3(.66,.58,.54)*(.62+.38*n.y*n.y)*exp(-g*1.3)*.95+SKYL*rm*(.6+2.*k);
+#endif
+  return E; } vec2 u=((w.xz+2560.)*.25+.5)/1281.; float h=w.y-texture2D(uShade,u).b, f=clamp((h-1.2)/7.8,0.,1.); vec4 A=giT(u,0.), B=giT(u,1.), C=giT(u,2.); if(f>.01){ A=mix(A,giT(u,3.),f); B=mix(B,giT(u,4.),f); C=mix(C,giT(u,5.),f); }
   float op=smoothstep(12.,46.,h); vec4 sk=mix(vec4(A.x/1.6,(A.yzw-.5)*2.),vec4(.5,0.,.75,0.),op); vec3 tint=mix(vec3(1.),vec3(1.22,1.02,.80),clamp(dot(n,SUN)*.5+.1,0.,1.)*.5);
   vec3 b=B.rgb*B.rgb*1.2*(1.-op*.6); vec3 d=vec3(C.x,B.a,C.y)*4.-2.; giOcc=clamp((sk.x+.667*dot(sk.yzw,r))/(.55+.45*max(r.y,0.)),0.,1.);
   // 日なたの地面にできた影の中：空の青だけだと、土の上で青緑に浮く。まわりの日なたの地面から返る色（焼いた b の色味だけ）へ寄せる。明るさは変えない。雪や塩は返しが白いので、影は青いまま

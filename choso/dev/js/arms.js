@@ -1,5 +1,5 @@
 // 武具：網と質感の読み込み、装備、癖・技・術・護符の働き。設計は docs/15-arsenal.md、データは design/arsenal/*.json
-import { GAITOU } from './gaitou.js';
+import { GAITOU } from './gaitou.js'; import { kamiW } from './tenkuu/kami_mono.js';
 import { ataru } from './mei.js';
 import { tatsu, toma } from './kamae.js';
 import { THREE, G as LAMP } from './engine.js';
@@ -79,7 +79,7 @@ export function makeMat(cls, age = .5, seed = '') {
 }
 const packs = {}; export const DATA = {};
 export const pack = cls => packs[cls] ??= Promise.all([fetch(`${B}${cls}.json`).then(r => r.json()), fetch(`${B}${cls}.bin`).then(r => r.arrayBuffer())]).then(([j, b]) => ({ j, b, g: {} }));
-const one = (id, w) => packs['#' + id] ??= fetch(`${B}w/${id}.bin`).then(r => { if (!r.ok) throw Error('武器の形 ' + id); return r.arrayBuffer(); }).then(b => ({ j: { [id]: { ...w.m, o: 0 } }, b, g: {} }));
+const one = (id, w) => packs['#' + id] ??= fetch(`${w.at ?? B + 'w/'}${id}.bin`).then(r => { if (!r.ok) throw Error('武器の形 ' + id); return r.arrayBuffer(); }).then(b => ({ j: { [id]: { ...w.m, o: 0 } }, b, g: {} }));
 /** 使わなくなった形を捨てる（世界に突き立つ武器から離れた時） */
 export function drop(id) { const q = packs['#' + id]; if (!q || S.hand === id) return; delete packs['#' + id]; q.then(p => p.g[id]?.dispose()).catch(() => { }); }
 // 武器を一本読む。{geo, mat, length, class}
@@ -91,7 +91,7 @@ export async function loadWeapon(id) {
   return { geo: g, mat, flex: g.flex, length: e.len, class: w.class, lo: e.lo, hi: e.hi };
 }
 const NAMES = ['weapons', 'classes', 'skills', 'spells', 'charms', 'spirits'], ONE = { weapons: 'weapon', classes: 'class', skills: 'skill', spells: 'spell', charms: 'charm', spirits: 'spirit' };
-let dat; export const loadData = () => dat ??= (async () => { if (!FULL) { const j = await fetch(B + 'pick.json').then(r => r.json()); for (const n of NAMES) DATA[ONE[n]] = j[ONE[n]] ?? {}; DATA.place = j.place; DATA.boss = j.boss; return DATA; } await Promise.all(NAMES.map(async n => { const j = await fetch(`${B}data/${n}.json`).then(r => r.json()); DATA[ONE[n]] = Object.fromEntries(j.items.map(x => [x.id, x])); })); return DATA; })();
+let dat; export const loadData = () => dat ??= (async () => { if (!FULL) { const j = await fetch(B + 'pick.json').then(r => r.json()); for (const n of NAMES) DATA[ONE[n]] = j[ONE[n]] ?? {}; kamiW(DATA); DATA.place = j.place; DATA.boss = j.boss; return DATA; } await Promise.all(NAMES.map(async n => { const j = await fetch(`${B}data/${n}.json`).then(r => r.json()); DATA[ONE[n]] = Object.fromEntries(j.items.map(x => [x.id, x])); })); return DATA; })();
 
 // ================= 装備と働き =================
 let C, own; const v = (x, y, z) => new V3(x, y, z), I = Object.fromEntries(K.map((k, i) => [k, i])), KEY = 'choso.arms.v1', cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI;
