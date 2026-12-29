@@ -21,7 +21,7 @@ export class Teki {
   /** 音を立てる：r m 以内の目の無い者が、そこへ向かう。s 秒の間、ほかの音より勝つ */
   oto(x, z, r, s = 0) { this.oto9.push({ x, z, r, s, t: this.c.T }); if (this.oto9.length > 8) this.oto9.shift(); }
   /** 湧いた所が日なただった影の者を、いちばん近い影へ移す（湧いて一度だけ） */
-  kageHe(f) { const no = this.no, W = this.c.W ?? no.W; for (let i = 0; i < 40; i++) { const r = 1.2 + i * .42, a = i * 2.4, x = f.home.x + S(a) * r, z = f.home.z + C(a) * r, y = W.ground(x, z, f.pos.y + 2.5); if (abs(y - f.pos.y) > 3 || no.hi(x, y, z) > .5) continue; f.pos.set(x, y, z); f.home.x = x; f.home.z = z; f.px9 = x; f.pz9 = z; f.hi9 = 0; f.hiT9 = .2; f.kw9 = 1; return; } }
+  kageHe(f) { const no = this.no, W = this.c.W ?? no.W; for (let i = 0; i < 80; i++) { const r = 1.2 + i * .42, a = i * 2.4, x = f.home.x + S(a) * r, z = f.home.z + C(a) * r, y = W.ground(x, z, f.pos.y + 2.5); if (abs(y - f.pos.y) > 3 || no.hi(x, y, z) > .5) continue; f.pos.set(x, y, z); f.home.x = x; f.home.z = z; f.px9 = x; f.pz9 = z; f.hi9 = 0; f.hiT9 = .2; f.kw9 = 1; return; } }
   hajime(f) {
     const k = f.def?.own ?? f.def?.k ?? f.site.foes?.[+String(f.key).split('#')[1]]?.k ?? f.kind ?? '-'; f.no9 = k; /* 四つ足は def を持たない。名が空のままだと、ここが毎コマ走り直す */ f.kgn = KAGE.has(k); f.me9 = MENASHI.has(k); f.hi9 = 0; f.hiT9 = random() * .3; f.yk9 = 0; f.px9 = f.pos.x; f.pz9 = f.pos.z; if (f.me9) { f.view0 = f.view; f.view = 0; }
     if (TSUYOI[k]) { f.named = TSUYOI[k]; f.name = TSUYOI[k]; f.tsu9 = 1; f.tough = 1; f.echo = Math.min(12000, Math.round((f.echo ?? 100) * 5)); }

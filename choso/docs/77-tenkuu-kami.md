@@ -733,3 +733,48 @@ k3y は十二種とも ○。確かめていない物：実機の重さ、人の
   - 神：返しの溜めで、腰を捻りながら沈む。
 - 確かめ切れなかった事：影を負う者の、当たった後（1.6秒）の一枚で、板が写っていない画が一度あった。同じ秒を含めて 24枚撮り直し、全部に写っていた。板の位置と出ている印も、毎コマ正しかった。原因は分かっていない。
 - 直した後の画は、影を負う者と実りを守る者だけ自分で見た。審査には出していない。
+
+## 30. 武器の重さの釣り合い：入れた（12/29。チーフの決め。§28 の案を直した物）
+
+- 数の置き場：`js/tenkuu/tsuriai.js`。元の表（`pick.json` と各部屋の武器の表）は触らず、読んだ後に一度だけ掛ける。`pick.json` は一行の大きなファイルで、ほかの部屋の直しと必ずぶつかるため。**武器の数を見る時は、この倍を掛けた後の数を見る。** 足した武器もここを通る。
+- 種の倍：軽い（剣・曲刀・長剣・槍）＝息 0.7・崩し 1.2。重い（大剣・大斧・大槌・特大・錨）＝崩し 0.75。
+- 品ごと：全 132品（盾を除く）を `hikaku.cjs` で 20秒ずつ測り、一秒の傷 45〜72・崩し 28〜55 の外に出た 68品だけ、縁まで戻した（`tsuriai9.py`）。
+- `hobashira` は傷 107→80・崩し 83→55、`ondo` は 87→75・108→60。見た目と振りは変えていない。
+- **枠の外に残した物**：段 1〜3 の弱い品の傷（弱い所から育つ道なので上げない）。弓・大弓・弩（離れて撃てるので、この枠では比べられない）。
+- 測り方の限り：動かない的・鍛えなし・気力 100・連ね斬りだけ。溜め・技・癖・効く相手は入っていない。
+
+| 種 | 品（一秒の傷／一秒の崩し） |
+|---|---|
+| 剣 | hyouchaku 37/32、usurai 48/36、yakigane 53/35、no_oohari 54/36、nagori 55/38、ashigari 57/50、kanemei 66/35、tk_nanashi 71/37 |
+| 曲刀 | odoriko 41/29、awabi 42/29、sunahebi 46/29、sangotou 46/29、tk_rinto 47/29、shiranui 51/29 |
+| 長剣 | hakuen 42/34、maguro 44/35、midare 50/39、hoshimi 50/34、nidome 67/46 |
+| 槍 | shiozao 34/29、kanahashi 44/29、shokudai 45/29、no_hinomi 45/29、tsuraranari 46/29、ch_monohoshi 46/29、mizuchi 47/29、makiito 47/29、tk_nagazao 48/29、honui 69/36 |
+| 斧 | kubikiri 42/28、kanibasami 46/31、hyouono 46/29、kujika 47/30、soukama 51/30 |
+| 槌 | ookagi 36/44、haguruma 40/41、togemari 41/38、sharei 42/38、no_narizuchi 47/54、tk_syoku 47/39、kane_no_shita 50/42 |
+| 連接棍 | togewani 36/32、hinowa 42/34、mitsurenge 53/40 |
+| 銛 | kujirabashira 42/29、ch_toami 45/29、ch_tsurara 46/29、tomoshibi 46/29、utsubo 46/29、modorimori 50/29、tk_nageyari 52/29 |
+| 抜刀 | sumi 45/29、oborozuki 46/29、taruhi 47/29、enrai 49/29、noubi 51/29、hikishio 59/29、futaeba 71/29、kawasemi 71/37 |
+| 鎌 | tsukinoori 45/29、no_oogama 46/29、tk_mikaduki 46/29、abara 47/29、ch_nagagama 47/29、shimotsuki 48/29 |
+| 斧槍 | shiome 46/29、tk_kagihoko 46/29、ch_entotsu 46/29、kyoukaku 47/28、kazami 47/28、nagagama 58/38 |
+| 櫂 | ookai 31/49、kannuki 37/54、ch_souzao 45/48、otonagi 46/55、sakamata 46/51 |
+| 鎖 | ch_kusari 46/29、no_makigusari 53/29 |
+| 大曲刀 | hangetsuto 34/33、kamadooroshi 39/32、ookaeshi 46/33、hyouga 47/34 |
+| 大槍 | tk_haneyari 57/54、sentou 61/54、ikkaku 64/54、no_kagekui 71/54、senkan 71/54、hobashira 80/55 |
+| 大剣 | kanetachi 43/35、funagui 51/40、kooribune 59/36、iwatoko 59/37、daisoujou 68/47、tk_misute 71/52 |
+| 大斧 | hokiori 47/54、fujitsubo 53/42、kujiraono 53/44、yamawari 59/42、kanekiri 62/45 |
+| 大槌 | ganen 44/51、ohgane 47/54、ishiusu 48/54、no_wari 49/54、oukanoki 57/54、tk_kobushi 69/54、houkou 70/54、ondo 75/60 |
+| 特大 | ookaji 41/48、tobiishi 42/44、katakaji 48/54、kujiraago 53/54、tk_kannuki 53/53、umibotoke 54/52、hyoumon 59/50、bohyou 70/54 |
+| 錨 | shisaiikari 51/54、iimono 60/51、ryuujin 63/54、sokotsuki 71/54 |
+| 弓 | ashibue 15/11、ch_hamami 24/11、tk_nagayumi 25/19、tsukiyumi 27/12、kinuta 29/11、kazahikari 31/11、no_kazakiri 32/12 |
+| 大弓 | hiiyumi 47/78、tk_ooyumi 47/84、hyouga_yumi 53/57、raijou 72/72 |
+| 弩 | ch_rendo 22/16、tk_ishiyumi 25/13 |
+
+### 主を通し直した（23段・+6、避ける機械）
+| | 軽い剣 | 重い剣 | 時間の差 |
+|---|---|---|---|
+| 門の主 | 211秒・136%（一回） | 165秒・133%（一回） | 1.28倍 |
+| 聖女 | 209〜250秒・118〜181%（四回、真ん中 143%） | 187秒・161%（一回） | 1.18倍 |
+| 神 | 262〜326秒・110〜186%（四回、真ん中 154%） | 226秒・110%（一回） | 1.26倍 |
+| 野の主 | 247秒・116%（一回） | ― | ― |
+
+神だけは傷/分が 200% 前後に残ったので、主の側を直した：座した段の技の間 1.9〜2.6→2.5〜3.0秒、立った段と中の者の間を延ばす、踏みつけを出す割合 2.8→1.7。それでも超えたので、威力を少し：全体 −5%、踏む 32→28、踏んだ後の輪 20→12（当たりから .02秒後に出て避けようが無かったので、.10秒後に）、払う手 34→28。
