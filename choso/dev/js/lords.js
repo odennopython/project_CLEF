@@ -6,6 +6,7 @@
 //  霜  帰らぬ船長 シグレ   ：雪に消え、灯の鳴る方から斬り上げてくる。音の方を向いて避ければ、舵柄が氷に食い込む（2.1秒）。後半は偽の灯が混じる（本物だけが鳴る）
 //  葦  聴き女 オルス      ：目が無い。鳴った所を叩く。走る・斬る・転がる、の足もとが鳴る。鳴らして、静かに離れれば、手が床に食い込む（3秒）。鳴らずにいると、声を広げて探す
 //  白塩 白塩の灯守（boss_salt）は foes.js に前からある：光の筋を塩柱で遮る
+import { tomaru } from './todoku.js';
 import { THREE } from './engine.js';
 import { MF, COMBOS } from './moves_foes.js';
 import { sao } from './sao.js';
@@ -79,7 +80,7 @@ export function install(E) {
       if (!f.cold && f.heat <= .02 && !f.c) { f.cold = 1; f.comb = []; f.play('kg_cold'); ctx.A.clang?.(1.2); ctx.dust(f.pos, 40, 2.4); f.dmg *= .8; return null; }
       const hz = f.hz8, hk = hz.k8 = (hz.k8 ?? 0) + ((f.cold ? 1 : .42) - (hz.k8 ?? 0)) * Math.min(1, dt * 2); hz.position.set(ar.x, gy(ar.x, ar.z, ar.y + 1), ar.z); hz.sp.material.opacity = hk * (.20 + .02 * S(T * 5)); hz.sp.scale.setScalar(1.9 + 1.3 * hk); hz.d.material.uniforms.a.value = .55 + .45 * hk; const hi_ = ctx.FX.hi && ctx.FX.ok ? 1 : 0; if (hi_) { hz.me ??= [0, 1, 2, 3].map(() => ({})); hz.me.forEach((e, i) => { const q = i * 1.9 + .6, u = .5 + .5 * S(T * (1.3 + i * .47) + i * 2.1), al = hk * (i ? cl(u * 1.5 - .15, 0, 1) : .9); if (al > .03) ctx.FX.hi(e, { x: hz.position.x + (i ? .62 * C(q) : 0), y: hz.position.y + .04, z: hz.position.z + (i ? .62 * S(q) : 0) }, (i ? .80 : 1.35) * (.42 + .62 * hk) * (.88 + .24 * u), [3.2, .9, .22], al, .10 * S(T * .8 + i)); }); } /* 画の班の火（kemuri.js）が在ればそれを使う。無い間は自前の炎 */ hz.f.forEach((m, i) => { m.visible = !hi_; const w = .5 + .5 * hk; m.scale.set(m.r8 * w, m.h8 * (.25 + .95 * hk) * (1 + .10 * S(T * (7 + i * 2.3) + i)), m.r8 * w); m.rotation.y = i * 2 + T * .15 * (i - 1); m.material.uniforms.a.value = .35 + .55 * hk; }); if (Math.random() < dt * (f.cold ? 26 : 7)) ctx.FX.add(hz.position.clone().add(v(rnd(-.8, .8), .3, rnd(-.8, .8))), { x: 0, y: rnd(1, 3), z: 0 }, [4, 1.2, .25, .9], rnd(.014, .035), rnd(.6, 1.3), -1, 1, -.01);
       if (!f.cold) f.heat = Math.max(0, f.heat - dt * .008);
-      if (f.cold && !f.c) { const x = ar.x - f.pos.x, z = ar.z - f.pos.z, l = Math.hypot(x, z), d = ctx.near(f, P) - f.r - P.r; f.cd -= dt; if (f.cd <= 0 && d < 2.6 && !P.dead && Math.abs(ctx.wrap(ctx.angTo(f, P) - f.face)) < .9) { act(f, Math.random() < .5 ? ['kg_press'] : ['kg_arm']); f.cd = 3.4; return null; } if (l > 1.4) { f.turn(Math.atan2(x, z), 2, dt); const q = d < 2.2 ? .8 : 1.35; return [x / l * q, z / l * q]; } f.cut8 = 0; f.play('kg_heat'); return null; } // 炉へ、ゆっくり戻る
+      if (f.cold && !f.c) { const x = ar.x - f.pos.x, z = ar.z - f.pos.z, l = Math.hypot(x, z), d = ctx.near(f, P) - f.r - P.r; f.cd -= dt; if (f.cd <= 0 && d < 2.6 && !P.dead && Math.abs(ctx.wrap(ctx.angTo(f, P) - f.face)) < .9) { act(f, Math.random() < .5 ? ['kg_press'] : ['kg_arm']); f.cd = 3.4; return null; } if (l > 1.4 && !tomaru(f, 'ro', l, T)) { f.turn(Math.atan2(x, z), 2, dt); const q = d < 2.2 ? .8 : 1.35; return [x / l * q, z / l * q]; } f.cut8 = 0; f.play('kg_heat'); return null; } // 炉へ、ゆっくり戻る
       if (f.cn === 'kg_heat') { if (f.cut8 >= 3 && f.t < 3) { f.cut8 = 0; f.cut9 = (f.cut9 ?? 0) + 1; if (f.cut9 <= 1) { f.play('kg_cold'); return null; } } f.heat = Math.max(f.heat, cl((f.t - .6) / 2.4, 0, 1)); if (f.t > 3.0 && f.cold) { f.cold = 0; f.cut9 = 0; f.heat = 1; f.dmg /= .8; ctx.A.roar?.(); ctx.ring(f.pos.clone(), 9, 11, 16 * f.dmg); } } return null; } });
 
   // ---- 裂け目：石と突進 ----

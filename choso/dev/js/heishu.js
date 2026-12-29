@@ -1,7 +1,7 @@
 // 兵種（docs/72）：土地ごとに三つ。兵士の体に、その土地の被り物と背の荷、武具庫の本物の得物、得物に合う構えと手を持たせる
 //  仕事を持つ者（jobs.js。薪割り・見張り・墓掘り…）はそのまま。役目が「番」だけの者を、この兵に替える
 import { THREE } from './engine.js';
-import { pose, clip, ZERO, K as KEYS, NIG } from './char.js';
+import { pose, clip, ZERO, K as KEYS, NIG, TAI } from './char.js';
 import { MF, STF, COMBOS, rest, stag, hurt, die, mark } from './moves_foes.js';
 import { haya } from './renshu.js';
 import { loadWeapon } from './arms.js';
@@ -63,23 +63,23 @@ const C9 = (w, near, far, ...c) => ({ w, near, far, c }), sao = [C9(3, 0, 2.6, '
 M.h_nsasu = M.h_sasu; M.h_ksasu = undefined;
 export const HS = {
   hs_shiokaki: { yo: 'h_shiokaki', r: 'shio', of: 'spear', st: 'sao', W: 'shiozao', k: 1.10, tint: [1.22, 1.16, 1.04], hp: 70, pz: 26, gap: [1.4, 2.6, 1.6, 3.9, .9], co: sao },
-  hs_karamochi: { yo: 'h_karamochi', r: 'shio', of: 'axe', tate: 1, W: 'togemari', k: 1.14, te: ['sharei', 1.25], tint: [1.15, 1.08, .98], hp: 96, pz: 46, gap: [1.2, 2.2, 1.3, 3.4, .6] },
-  hs_moriuchi: { yo: 'h_moriuchi', r: 'shio', of: 'axe', st: 'nage', W: 'kujirabashira', k: 1.0, tint: [.92, .98, 1.04], hp: 58, pz: 20, gap: [6, 13, 1.7, 3.6, .8], co: nag, cd: [1.4, 2.6], tama: 'mori' },
-  hs_ashigakure: { yo: 'h_ashigakure', r: 'ashi', of: 'axe', st: 'ryou', E: ['w_kusagama', .571], te: ['kubikiri', 1.05], L: 1, tint: [.95, .96, .82], hp: 54, pz: 18, sc: .95, gap: [2.4, 5.0, 2.0, 5.4, 2.2], co: ryo, cd: [.6, 1.3] },
+  hs_karamochi: { tai: 'oo', yo: 'h_karamochi', r: 'shio', of: 'axe', tate: 1, W: 'togemari', k: 1.14, te: ['sharei', 1.25], tint: [1.15, 1.08, .98], hp: 96, pz: 46, gap: [1.2, 2.2, 1.3, 3.4, .6] },
+  hs_moriuchi: { tai: 'hoso', yo: 'h_moriuchi', r: 'shio', of: 'axe', st: 'nage', W: 'kujirabashira', k: 1.0, tint: [.92, .98, 1.04], hp: 58, pz: 20, gap: [6, 13, 1.7, 3.6, .8], co: nag, cd: [1.4, 2.6], tama: 'mori' },
+  hs_ashigakure: { tai: 'hoso', yo: 'h_ashigakure', r: 'ashi', of: 'axe', st: 'ryou', E: ['w_kusagama', .571], te: ['kubikiri', 1.05], L: 1, tint: [.95, .96, .82], hp: 54, pz: 18, sc: .95, gap: [2.4, 5.0, 2.0, 5.4, 2.2], co: ryo, cd: [.6, 1.3] },
   hs_mizusao: { yo: 'h_mizusao', r: 'ashi', of: 'spear', st: 'sao', E: ['w_sao', 1.60], te: ['ookai', 1.0], tint: [.94, .97, .90], hp: 84, pz: 34, gap: [1.4, 2.8, 1.4, 3.5, .8], co: [C9(3, 0, 2.6, 'h_harau'), C9(2.4, 0, 2.6, 'h_tataku'), C9(2, 0, 2.6, 'h_harau', 'h_tataku')] },
-  hs_minomusha: { r: 'ashi', of: 'elite', st: 'boss_saigo', oo: 1, body: 'player', yo: 'moraiki', gai: [.10, .13, .06], W: 'hikishio', hagane: 1, k: .984, te: ['maguro', 1.12], hp: 210, pz: 78, sc: 1.16, echo: 190, gap: [1.2, 2.8, 1.5, 4.0, .7] },
+  hs_minomusha: { tai: 'oo', r: 'ashi', of: 'elite', st: 'boss_saigo', oo: 1, body: 'player', yo: 'moraiki', gai: [.10, .13, .06], W: 'hikishio', hagane: 1, k: .984, te: ['maguro', 1.12], hp: 210, pz: 78, sc: 1.16, echo: 190, gap: [1.2, 2.8, 1.5, 4.0, .7] },
   hs_konoe: { r: 'oto', of: 'spear', st: 'sao', body: 'player', yo: 'konoe', gai: [.16, .12, .05], W: 'shiome', k: 1.04, hp: 112, pz: 44, sc: 1.05, echo: 82, gap: [1.6, 2.8, 1.5, 3.8, .7], co: [...sao, C9(1.6, 0, 2.6, 'h_tataku')] },
   hs_hatamochi: { yo: 'h_hatamochi', r: 'oto', of: 'axe', st: 'hata', W: 'hata', tint: [1.05, .94, .70], hp: 78, pz: 26, gap: [5, 9, 1.4, 3.2, .7], co: [C9(5, 2.5, 22, 'h_furu'), C9(3, 0, 1.9, 'h_ishizuki')], cd: [2.4, 3.6] },
-  hs_souken: { yo: 'h_souken', r: 'oto', of: 'axe', st: 'ryou', W: 'awabi', hagane: 1, k: 1.063, L: 1, tint: [1.12, .98, .72], hp: 66, pz: 22, gap: [1.4, 3.4, 1.9, 4.6, 1.9], co: ryo, cd: [.6, 1.3] },
-  hs_roban: { yo: 'h_roban', r: 'kuro', of: 'elite', st: 'tsuchi', W: 'ondo', k: .96, tint: [1.2, .86, .68], hp: 190, pz: 76, sc: 1.18, echo: 170, gap: [1.2, 2.5, 1.2, 2.9, .5], co: tsu, ato: 'hi' },
-  hs_haimaki: { yo: 'h_haimaki', r: 'kuro', of: 'axe', st: 'nage', E: ['w_juunou', .613], te: ['soukama', 1.05], tint: [.80, .72, .70], hp: 56, pz: 20, gap: [5, 10, 1.8, 3.8, 1.0], co: nag, cd: [1.6, 2.8], tama: 'hai' },
+  hs_souken: { tai: 'hoso', yo: 'h_souken', r: 'oto', of: 'axe', st: 'ryou', W: 'awabi', hagane: 1, k: 1.063, L: 1, tint: [1.12, .98, .72], hp: 66, pz: 22, gap: [1.4, 3.4, 1.9, 4.6, 1.9], co: ryo, cd: [.6, 1.3] },
+  hs_roban: { tai: 'oo', yo: 'h_roban', r: 'kuro', of: 'elite', st: 'tsuchi', W: 'ondo', k: .96, tint: [1.2, .86, .68], hp: 190, pz: 76, sc: 1.18, echo: 170, gap: [1.2, 2.5, 1.2, 2.9, .5], co: tsu, ato: 'hi' },
+  hs_haimaki: { tai: 'hoso', yo: 'h_haimaki', r: 'kuro', of: 'axe', st: 'nage', E: ['w_juunou', .613], te: ['soukama', 1.05], tint: [.80, .72, .70], hp: 56, pz: 20, gap: [5, 10, 1.8, 3.8, 1.0], co: nag, cd: [1.6, 2.8], tama: 'hai' },
   hs_yakigama: { yo: 'h_yakigama', r: 'kuro', of: 'spear', st: 'kama', E: ['w_ookama', 1.793], te: ['nagagama', 1.12], tint: [1.15, .84, .68], hp: 82, pz: 32, gap: [1.3, 2.7, 1.6, 4.0, 1.0], co: kam },
   hs_kagite: { yo: 'h_kagite', r: 'sake', of: 'spear', st: 'kama', W: 'abara', k: 1.18, tint: [.86, .93, 1.0], hp: 86, pz: 32, gap: [1.6, 3.2, 1.6, 3.8, 1.0], co: kam },
-  hs_ishikatsugi: { yo: 'h_ishikatsugi', r: 'sake', of: 'elite', st: 'tsuchi', W: 'ishiusu', k: 1.05, tint: [.78, .84, .94], hp: 205, pz: 84, sc: 1.20, echo: 180, gap: [1.2, 2.5, 1.1, 2.7, .5], co: [...tsu, C9(2.2, 6, 20, 'h_nageru9')], tama: 'ishi' },
-  hs_kagefumi: { yo: 'h_kagefumi', r: 'sake', of: 'axe', st: 'kage', W: 'ashigari', k: .92, tint: [.70, .73, .80], hp: 52, pz: 18, gap: [2.6, 5.4, 2.0, 5.6, 2.6], co: kag, cd: [.7, 1.5] },
-  hs_hyouzuchi: { yo: 'h_hyouzuchi', r: 'shimo', of: 'elite', st: 'tsuchi', E: ['w_kooriduchi', 1.148], te: ['houkou', 1.16], tint: [1.0, 1.06, 1.12], hp: 200, pz: 82, sc: 1.18, echo: 180, gap: [1.2, 2.5, 1.1, 2.8, .5], co: tsu, ato: 'kori' },
+  hs_ishikatsugi: { tai: 'oo', yo: 'h_ishikatsugi', r: 'sake', of: 'elite', st: 'tsuchi', W: 'ishiusu', k: 1.05, tint: [.78, .84, .94], hp: 205, pz: 84, sc: 1.20, echo: 180, gap: [1.2, 2.5, 1.1, 2.7, .5], co: [...tsu, C9(2.2, 6, 20, 'h_nageru9')], tama: 'ishi' },
+  hs_kagefumi: { tai: 'hoso', yo: 'h_kagefumi', r: 'sake', of: 'axe', st: 'kage', W: 'ashigari', k: .92, tint: [.70, .73, .80], hp: 52, pz: 18, gap: [2.6, 5.4, 2.0, 5.6, 2.6], co: kag, cd: [.7, 1.5] },
+  hs_hyouzuchi: { tai: 'oo', yo: 'h_hyouzuchi', r: 'shimo', of: 'elite', st: 'tsuchi', E: ['w_kooriduchi', 1.148], te: ['houkou', 1.16], tint: [1.0, 1.06, 1.12], hp: 200, pz: 82, sc: 1.18, echo: 180, gap: [1.2, 2.5, 1.1, 2.8, .5], co: tsu, ato: 'kori' },
   hs_tsuraraya: { yo: 'h_tsuraraya', r: 'shimo', of: 'spear', st: 'sao', E: ['w_tsurara', 1.643], te: ['tsuraranari', 1.04], tint: [1.0, 1.05, 1.10], hp: 74, pz: 28, gap: [1.4, 2.7, 1.6, 3.9, 1.0], co: sao },
-  hs_yukikaki: { yo: 'h_yukikaki', r: 'shimo', of: 'axe', st: 'nage', E: ['w_yukibera', .627], te: ['hyouono', 1.15], tint: [1.12, 1.16, 1.20], hp: 62, pz: 24, gap: [4.5, 9, 1.6, 3.6, .8], co: nag, cd: [1.4, 2.6], tama: 'yuki' },
+  hs_yukikaki: { tai: 'hoso', yo: 'h_yukikaki', r: 'shimo', of: 'axe', st: 'nage', E: ['w_yukibera', .627], te: ['hyouono', 1.15], tint: [1.12, 1.16, 1.20], hp: 62, pz: 24, gap: [4.5, 9, 1.6, 3.6, .8], co: nag, cd: [1.4, 2.6], tama: 'yuki' },
 };
 M.h_ksasu = clip(ST.kage, [{ t: .34, yaw: -.80, tw: -.60, ln: .22, R: [-.44, .12, -.10], B: [.10, -.08, .99], hh: .7, e: 'out' }, { t: .50, e: 'lin' }, { t: .61, yaw: .10, tw: .26, ln: .46, R: [-.02, -.04, .58], B: [.04, -.14, .99], hh: 0, fL: [.13, 0, .50, 0], e: 'q' }, { t: .90 }, rest(ST.kage, 1.55)], { len: 1.55, hit: [.56, .70, 19, 24], mv: [.46, .66, 2.6], track: .38, parry: 1, follow: 1 });
 M.h_nsasu = clip(ST.nage, [{ t: .46, yaw: -.90, tw: -.40, R: [-.38, .06, -.14], B: [.16, -.10, .98], L: [.32, -.12, .32], hh: .8, e: 'out' }, { t: .64, e: 'lin' }, { t: .76, yaw: 0, tw: .22, ln: .38, R: [-.04, -.10, .54], B: [.04, -.26, .96], hh: 0, fL: [.13, 0, .46, 0], e: 'q' }, { t: 1.06 }, rest(ST.nage, 1.65)], { len: 1.65, hit: [.71, .85, 17, 22], mv: [.62, .80, 1.6], track: .54, parry: 1, voice: .2 });
@@ -93,13 +93,13 @@ export const ERABU = {}; for (const k in HS) ((ERABU[HS[k].r] ??= {})[HS[k].of] 
 const G8 = (na, r, yo, st, W, k, c, co, o = {}) => ({ na, r, of: 'elite', st, body: 'player', yo, gai: c, W, k, hp: 330, pz: 92, sc: 1.10, echo: 520, gap: [1.2, 2.8, 1.5, 3.9, .8], co, cd: [.6, 1.5], ...o });
 export const GM = {
   gm_ami: G8('網元の庄兵衛', 'shio', 'ami', 'nage', 'modorimori', 1.0, [.030, .046, .062], nag, { hp: 250, pz: 70, gap: [2.4, 9, 1.8, 4.0, 1.0], tama: 'mori' }),
-  gm_hasu: G8('蓮守の阿古', 'ashi', 'hasu', 'sao', 0, 1, [.050, .078, .034], [...sao, C9(1.6, 0, 2.6, 'h_tataku')], { E: ['w_hasuba', 1.681], hp: 300, gap: [1.6, 3.0, 1.7, 4.2, 1.1] }),
+  gm_hasu: G8('蓮守の阿古', 'ashi', 'hasu', 'sao', 0, 1, [.050, .078, .034], [...sao, C9(1.6, 0, 2.6, 'h_tataku')], { tai: 'hoso', E: ['w_hasuba', 1.681], hp: 300, gap: [1.6, 3.0, 1.7, 4.2, 1.1] }),
   gm_torikago: G8('籠番の与一', 'ashi', 'torikago', 'kage', 'ookagi', 1.15, [.075, .070, .058], kag, { hp: 290, gap: [2.0, 4.6, 1.9, 5.2, 2.2], cd: [.5, 1.2] }),
-  gm_tsurigane: G8('鐘守の六郎太', 'oto', 'tsurigane', 'tsuchi', 'kannuki', 1.0, [.052, .034, .050], tsu, { hp: 420, pz: 120, sc: 1.18, gap: [1.2, 2.5, 1.2, 3.0, .5], kane: 1 }),
+  gm_tsurigane: G8('鐘守の六郎太', 'oto', 'tsurigane', 'tsuchi', 'kannuki', 1.0, [.052, .034, .050], tsu, { tai: 'oo', hp: 420, pz: 120, sc: 1.18, gap: [1.2, 2.5, 1.2, 3.0, .5], kane: 1 }),
   gm_haguruma: G8('時計守の宗次', 'oto', 'haguruma9', 'tsuchi', 'haguruma', 1.35, [.052, .030, .022], tsu, { hp: 340 }),
   gm_rousoku: G8('燭持ちの円寂', 'kuro', 'rousoku', 'tsuchi', 'shokudai', 1.12, [.090, .016, .018], [...tsu, C9(2, 5, 18, 'h_nageru9')], { hp: 380, ato: 'hi', tama: 'hai', gap: [1.3, 2.8, 1.3, 3.2, .6] }),
-  gm_kabuto: G8('兜蟹の権蔵', 'sake', 'kabutogani', 'ryou', 'sangotou', 1.05, [.045, .036, .026], ryo, { hp: 400, pz: 110, L: 1, gap: [1.4, 3.6, 1.8, 4.8, 1.6], cd: [.5, 1.2] }),
-  gm_wara: G8('雪囲いのお滝', 'shimo', 'warabocchi', 'kama', 0, 1, [.075, .050, .040], kam, { E: ['w_koorigama', 1.135], hp: 380, ato: 'kori', gap: [1.2, 2.6, 1.3, 3.2, .6] }) };
+  gm_kabuto: G8('兜蟹の権蔵', 'sake', 'kabutogani', 'ryou', 'sangotou', 1.05, [.045, .036, .026], ryo, { tai: 'oo', hp: 400, pz: 110, L: 1, gap: [1.4, 3.6, 1.8, 4.8, 1.6], cd: [.5, 1.2] }),
+  gm_wara: G8('雪囲いのお滝', 'shimo', 'warabocchi', 'kama', 0, 1, [.075, .050, .040], kam, { tai: 'hoso', E: ['w_koorigama', 1.135], hp: 380, ato: 'kori', gap: [1.2, 2.6, 1.3, 3.2, .6] }) };
 Object.assign(HS, GM);
 /** 八人を、土地の大きな拠点に一人ずつ置く。いちばん人の多い所の、番をしている者と替わる */
 const E9 = new Set(['axe', 'spear', 'elite']);
@@ -119,7 +119,7 @@ export function install(E, ctx) {
     const [lo, hi, walk, run, side] = h.gap;
     FOES[k] = { ready: () => FOES[k].ok, load: () => E.load9(h.body ?? 'soldier').then(() => { FOES[k].ok = 1; }), heishu: 1,
       make(c, d) {
-        STF[k] = STF[st]; const f = spawn(c, d, { kind: k, mesh: h.body ?? 'soldier', sc: h.sc ?? 1, r: .36, h: 1.8, hp: h.hp, pz: h.pz, echo: h.echo ?? 46, step: .7, tough: h.of === 'elite', metal: h.tate, view: h.tama ? 24 : 15, clips: cl }); f.tr = h.of === 'elite' ? 3.8 : 5.2; f.hei = h;
+        STF[k] = STF[st]; const f = spawn(c, d, { kind: k, mesh: h.body ?? 'soldier', sc: h.sc ?? 1, r: .36, h: 1.8, hp: h.hp, pz: h.pz, echo: h.echo ?? 46, step: .7, tough: h.of === 'elite', metal: h.tate, view: h.tama ? 24 : 15, clips: cl }); f.tr = h.of === 'elite' ? 3.8 : 5.2; f.hei = h; f.body.taikei(TAI[h.tai ?? 'naka']); /* 役目で体つきを分ける。骨の数と手の行き先は同じ */
         if (h.tint) for (const m of [f.body.mat].flat()) m?.color?.multiply(new THREE.Color(...h.tint.map(q => q * .50)) /* 見えるのは手と足だけ。石膏のように白く浮くのを抑える */); if (h.yo) kiseru(f.body, h.yo, { gai: h.gai?.map((q, i) => q / [.080, .036, .030][i]) });
         if (h.tate) { const M9 = f.shield = child(f.body, KARA9, E.MT.prop, 1.0); loadWeapon('hotate').then(L => { if (!f.body?.root) return; fd(f, L); const m = new THREE.Mesh(L.geo, L.mat); m.rotation.y = -PI / 2; m.scale.setScalar(1.08); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; M9.add(m); }).catch(e => console.warn('兵の盾', e.message)); f.guard = f.gmax = 64; }
         buki(f, h); if (!h.L) f.body.nigiru('L'); hiki(f.body, h.st); rig(f, c); if (h.tate) tateuke(f, c); return f;

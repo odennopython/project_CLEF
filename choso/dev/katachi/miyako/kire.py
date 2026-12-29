@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""前は歩けて今は行けない所の、入口（いまの歩ける所と隣り合う所）を、道の上だけ書く：kire.py。大きな塊ごとに一つ"""
-import json,os,math
-T=os.environ['TMPD']; r=lambda n:(lambda q:{(q[i]//2,q[i+1]//2,q[i+2]) for i in range(0,len(q),3)})(json.load(open(f'{T}/Qar_{n}.json')))
+"""前は歩けて今は行けない所の、入口（いまの歩ける所と隣り合う所）を、道の上だけ書く：kire.py <範囲の名>。大きな塊ごとに一つ"""
+import json,os,sys
+T=os.environ['TMPD']; r=lambda n:(lambda q:{(q[i]//2,q[i+1]//2,q[i+2]) for i in range(0,len(q),3)})(json.load(open(f'{T}/Qar_{n}_{sys.argv[1]}.json')))
 a,b=r('mae'),r('ato'); near=lambda S,p,d=2:any((p[0]+i,p[1]+j,p[2]+k) in S for i in(-1,0,1) for j in(-1,0,1) for k in range(-d,d+1)); D={p for p in a if not near(b,p,3)}; seen=set(); K=[]
 for p in D:
     if p in seen: continue

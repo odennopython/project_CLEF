@@ -10,6 +10,7 @@
 //  perch:1（job の外、foes の行に書く）：棚の番。棚から離れず、下を通る者へ石を投げる
 //  id, with  互いに関わる相手の印。water の with は keep の id、patrol の with は guard の id
 // 音・粉・水は、道具が物に触れた瞬間に出す。槌を打った直後の .32秒は、自分の音で足音が聞こえない（音に合わせれば近づける）
+import { tomaru } from './todoku.js';
 import { THREE } from './engine.js';
 import { K, pose } from './char.js';
 import { MF, STF } from './moves_foes.js';
@@ -185,7 +186,7 @@ guard: { tool: '', stand: POSE.spear, place: (f, J) => J.at,
   // ---- 仕事を進める ----
   function walk(f, p, sp, dt) { const x = p[0] - f.pos.x, z = p[1] - f.pos.z, l = Math.hypot(x, z); if (l < .16) return null; f.turn(Math.atan2(x, z), 4.5, dt); const k = Math.min(1, l * 2.2 + .25) * Math.max(.15, Math.cos(Math.atan2(x, z) - f.face)); return [Math.sin(f.face) * sp * k, Math.cos(f.face) * sp * k]; }
   function work(f, dt, ctx) {
-    const J = f.J, T = ctx.T; if (J.K === JOB.march && !J.with) { const Q = f.trail8 ??= [], e = Q.at(-1); if (!e || Math.hypot(e[0] - f.pos.x, e[1] - f.pos.z) > .4) { Q.push([f.pos.x, f.pos.z]); if (Q.length > 60) Q.shift(); } } if (f.home_) { if (J.K !== JOB.water && J.K !== JOB.patrol && J.K !== JOB.keys && !J.K.free) { const r = walk(f, J.home, 1.3, dt); f.st = STF.resident; if (r) return r; if (Math.abs(f.turn(J.home[2], 3.5, dt)) > .05) return [0, 0]; f.pos.x = J.home[0]; f.pos.z = J.home[1]; } f.home_ = 0; f.st = J.stand ?? J.K.stand; J.step = null; J.it = J.K.plan(f, J); return [0, 0]; }
+    const J = f.J, T = ctx.T; if (J.K === JOB.march && !J.with) { const Q = f.trail8 ??= [], e = Q.at(-1); if (!e || Math.hypot(e[0] - f.pos.x, e[1] - f.pos.z) > .4) { Q.push([f.pos.x, f.pos.z]); if (Q.length > 60) Q.shift(); } } if (f.home_) { if (J.K !== JOB.water && J.K !== JOB.patrol && J.K !== JOB.keys && !J.K.free) { const lh = Math.hypot(J.home[0] - f.pos.x, J.home[1] - f.pos.z), r = lh > .16 && tomaru(f, 'home', lh, T, 4, 1e9) && (lh < 1.2 || ctx.near(f, ctx.P) > 26 || !ctx.onScreen?.(f)) ? null : walk(f, J.home, 1.3, dt); f.st = STF.resident; if (r) return r; /* 家や物に当たって帰れない時は、見えない所で持ち場へ戻す */ if (Math.abs(f.turn(J.home[2], 3.5, dt)) > .05) return [0, 0]; f.pos.x = J.home[0]; f.pos.z = J.home[1]; } f.home_ = 0; f.st = J.stand ?? J.K.stand; J.step = null; J.it = J.K.plan(f, J); return [0, 0]; }
     let s = J.step; if (!s) { s = J.step = J.it.next().value; s.t = 0; f.gaze = s.look ? s.look.pos : null; if (s.c) { J.jx = rnd(-.035, .035); J.jy = rnd(-.03, .03); if (J.K === JOB.hammer && !MF[s.c].pick && J.kx !== undefined) { J.jx = J.kx + rnd(-.006, .006); J.jy = J.ky + rnd(-.006, .006); } else { J.kx = J.jx; J.ky = J.jy; } f.play(s.c, .2); } }
     s.t += dt; const c = f.c;
     if (s.go) { const r = walk(f, s.go, s.sp ?? 1.1, dt); s.x0 ??= f.pos.x; s.z0 ??= f.pos.z; if (s.t - (s.t0 ?? 0) > 2) { if (Math.hypot(f.pos.x - s.x0, f.pos.z - s.z0) < .25) s.bad = 1; s.t0 = s.t; s.x0 = f.pos.x; s.z0 = f.pos.z; } if (r && !s.bad) { if (J.full && Math.random() < dt * 5) { const p = f.hang.m.getWorldPosition(v()); p.y -= .30; ctx.FX.add(p, { x: rnd(-.3, .3), y: .3, z: rnd(-.3, .3) }, [.34, .38, .40, .6], .016, .5, -8); } return r; } J.step = null; return [0, 0]; }

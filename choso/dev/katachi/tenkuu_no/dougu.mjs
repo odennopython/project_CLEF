@@ -1,0 +1,55 @@
+// 野の部品の石工道具：都の Kou に、色の上塗り・管・布・岩・人の形を足した物。形と当たりは同じ呼び出しから出る
+import { Kou, M, hs, rnd } from '../tenkuu/kou.mjs';
+export { M, hs, rnd };
+const { sin: S, cos: C, PI, hypot: H, min, max, floor, ceil, round } = Math;
+export const vn = (x, y) => { const i = floor(x), j = floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), h = (p, q) => hs(p, q, 7); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
+export const fb = (x, y) => vn(x, y) * .55 + vn(x * 2.1 + 5, y * 2.1 + 9) * .29 + vn(x * 4.3 + 1, y * 4.3 + 3) * .16;
+/** 材：[都の材の番号, 上塗りの色（無ければ元の色）, 光る強さ] */
+export const Z = {
+  ishi: [M.tsumi], kiri: [M.ishi], iwa: [M.iwa], shiba: [M.shiba], tsuchi: [M.tsuchi, [.30, .235, .16]], ki: [M.ki, [.235, .175, .125]], kifuru: [M.ki, [.36, .325, .28]], tetsu: [M.tetsu, [.115, .095, .080]], sabi: [M.tetsu, [.20, .095, .045]],
+  asa: [M.nuno, [.56, .50, .39]], asakuro: [M.nuno, [.060, .055, .058]], ai: [M.nuno, [.060, .085, .150]], beni: [M.nuno, [.30, .075, .045]], nawa: [M.nuno, [.30, .235, .14]], wara: [M.ki, [.46, .36, .17]], mugi: [M.kusa, [.27, .150, .034]], kuki: [M.kusa, [.135, .112, .034]],
+  sumi: [M.tsuchi, [.030, .027, .026]], hai: [M.tsuchi, [.36, .345, .325]], garasu: [M.uchi, [.085, .135, .115]], garasukuro: [M.uchi, [.022, .036, .034]], hone: [M.tsuchi, [.56, .50, .39]], tou: [M.tsuchi, [.33, .185, .110]], toukuro: [M.tsuchi, [.085, .070, .062]], kawa: [M.nuno, [.150, .095, .058]],
+  kasa: [M.tsuchi, [.40, .385, .34]], jiku: [M.tsuchi, [.27, .265, .235]], hikari: [M.tsuchi, [.055, .150, .150], .10], koke: [M.shiba, [.070, .17, .13], .06], shimo: [M.uchi, [.58, .66, .74]], shiroki: [M.ki, [.52, .52, .50]], hai2: [M.iwa, [.10, .094, .090]], hi: [M.tsuchi, [1, .32, .06], 1], dou: [M.tetsu, [.33, .215, .10]], kagami: [M.kin, [.72, .66, .50]], yuki: [M.tsuchi, [.80, .83, .88]], hanaao: [M.kusa, [.18, .28, .62]], hanashiro: [M.kusa, [.78, .76, .66]], hanaki: [M.kusa, [.85, .56, .08]],
+};
+export class No extends Kou {
+  constructor(L = 0) { super(L); this.C = []; this.ir = [0, 0, 0, 0]; }
+  /** 材を替える。返り値を quad などの材に渡す */
+  z(n, k = 1) { const q = Z[n]; if (!q) throw Error('材が無い ' + n); const c = q[1]; this.ir = c ? [...c.map(v => round(255 * Math.sqrt(min(1, v * k)))), q[2] ? round(128 + 127 * q[2]) : 100] : [0, 0, 0, 0]; return q[0]; }
+  v(...a) { this.C.push(...this.ir); return super.v(...a); }
+  get n3() { return [1, .62, .34][min(2, this.L)]; }
+  /** 管：点の列に沿って。r は太さ（数か、0〜1 を受ける式）。平たくする時は hi（横:縦） */
+  kan(P, r, n, z, o = {}) {
+    const m = this.z(z, o.k), L = this.L; if (L && P.length > 3) P = P.filter((_, i) => i % (L + 1) === 0 || i === P.length - 1); n = max(3, round(n * this.n3)); const R = typeof r === 'function' ? r : () => r, N = P.length, rows = []; let len = 0, X = null;
+    for (let i = 0; i < N; i++) { const a = P[max(0, i - 1)], b = P[min(N - 1, i + 1)], d = nrm(sub(b, a)); if (!X) X = nrm(cross(Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], d)); X = nrm(sub(X, mul(d, dot(X, d)))); const Y = cross(d, X), q = R(N > 1 ? i / (N - 1) : 0), row = []; if (i) len += H(...sub(P[i], P[i - 1])); for (let j = 0; j <= n; j++) { const t = j / n * 2 * PI, no = o.fushi ? 1 + o.fushi * (hs(i, j % n, 3) - .5) : 1, w = add(mul(X, C(t)), mul(Y, S(t))); row.push(this.v(add(P[i], mul(w, q * no)), w, t * max(.06, q), len, m)); } rows.push(row); }
+    for (let i = 0; i < N - 1; i++) for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i][j + 1], c = rows[i + 1][j + 1], d = rows[i + 1][j]; this.tri(a, b, c); this.tri(a, c, d); }
+    if (o.futa !== 0) for (const e of [0, 1]) { const p = P[e ? N - 1 : 0], q = R(e); if (q < .004) continue; const d = nrm(sub(P[e ? N - 1 : 0], P[e ? N - 2 : 1])), c = this.v(p, d, 0, 0, m), ring = rows[e ? N - 1 : 0].map(i => this.v(P9(this, i), d, .05, .05, m)); for (let j = 0; j < n; j++) e ? this.tri(c, ring[j], ring[j + 1]) : this.tri(c, ring[j + 1], ring[j]); }
+  }
+  /** 布や板のような面。f(u,v) → 点。両面 */
+  men(f, nu, nv, z, o = {}) {
+    const m = this.z(z, o.k), q = [1, .55, .3][min(2, this.L)]; nu = max(1, round(nu * q)); nv = max(1, round(nv * q)); const e = .02, su = o.su ?? 2, sv = o.sv ?? 2;
+    for (const s of o.ichi ? [1] : [1, -1]) { const I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), du = sub(f(min(1, u + e), v), f(max(0, u - e), v)), dv = sub(f(u, min(1, v + e)), f(u, max(0, v - e))), n = mul(nrm(cross(du, dv)), s); I.push(this.v(p, n, u * su, o.yure ? (o.yure(u, v)) : v * sv, m)); }
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (o.ana?.((i + .5) / nu, (j + .5) / nv)) continue; const a = I[j * (nu + 1) + i], b = I[j * (nu + 1) + i + 1], c = I[(j + 1) * (nu + 1) + i + 1], d = I[(j + 1) * (nu + 1) + i]; if (s > 0) { this.tri(a, b, c); this.tri(a, c, d); } else { this.tri(a, c, b); this.tri(a, d, c); } } }
+  }
+  /** 岩・塊：輪郭 R=[[半径,高さ]…] を軸のまわりに回し、雑に欠く。面ごとに平らな陰。o.f(a,t) で半径を曲げる */
+  kata(R, n, z, o = {}) {
+    const m = this.z(z, o.k), L = this.L, T = o.T ?? .3, iw = T >= .13 && !o.sei, r9 = Math.max(...R.map(q => q[0])), oo = iw && r9 > .7 && !o.ara; n = max(5, round(n * (oo ? 1.7 : 1) * this.n3)); if (L > 1 && R.length > 5) R = R.filter((_, i) => i % 2 === 0 || i === R.length - 1);
+    if (oo && L < 2) { const Q = [], k = L ? 1 : 2; for (let i = 0; i < R.length - 1; i++) { const l = H(R[i + 1][0] - R[i][0], R[i + 1][1] - R[i][1]), c = max(1, min(6, round(l / (r9 * .30) * k / 2))); for (let q = 0; q < c; q++) Q.push([R[i][0] + (R[i + 1][0] - R[i][0]) * q / c, R[i][1] + (R[i + 1][1] - R[i][1]) * q / c]); } Q.push(R[R.length - 1]); R = Q; }
+    const sd = o.sd ?? 1, sx = o.sx ?? 1, sz = o.sz ?? 1, kx = o.kx ?? 0, kz = o.kz ?? 0, y0 = R[0][1], h = R[R.length - 1][1] - y0 || 1, ny = o.ny ?? .23;
+    /* 岩：大きな歪み、横の層（棚）、縦の割れ目、細かい欠け */
+    const p = (i, j) => { const [r, y] = R[j], a = (i % n) / n * 2 * PI + (o.ne ?? 0) * j, t = (y - y0) / h; let q = 1 + T * (fb(S(a) * 1.7 + sd * 7.1, C(a) * 1.7 + y * ny + sd) - .5) * 2; if (oo) { const u = y / r9 * 2.3 + fb(a * .8 + sd, 3) * 1.6, dn = floor(u) + min(1, (u - floor(u)) * 3), v = Math.abs(fb(S(a) * 3.1 + sd, C(a) * 3.1 + y / r9 * .22) - .5) * 2; q *= 1 + T * .42 * (hs(dn | 0, sd, 5) - .5) - T * .55 * max(0, .16 - v) / .16 * .8 + T * .28 * (vn(S(a) * 7 + sd * 3, C(a) * 7 + y / r9 * 5) - .5); } q *= r * (o.f?.(a, t) ?? 1); return [S(a) * q * sx + kx * t, y + (r > .01 && iw ? (hs(i % n, j, sd) - .5) * T * min(.8 * r9 / 3, h / R.length * .7) : 0), C(a) * q * sz + kz * t]; };
+    if (iw) { for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < n; i++) { const a = p(i, j), b = p(i + 1, j), c = p(i + 1, j + 1), d = p(i, j + 1); if ((i + j) & 1) { this.men3(a, b, c, m); this.men3(a, c, d, m); } else { this.men3(a, b, d, m); this.men3(b, c, d, m); } } return; }
+    /* 滑らかな回し形：角（曲がりの強い所）だけ立てる */
+    n = max(n, L ? 6 : 12); const nr = (j, e) => { const f = (a, b) => { const x = R[b][0] - R[a][0], y = R[b][1] - R[a][1], l = H(x, y) || 1; return [y / l, -x / l]; }, A = f(j + (e ? 0 : 0), j + 1), o2 = e ? (j + 2 < R.length ? f(j + 1, j + 2) : A) : (j ? f(j - 1, j) : A); if (A[0] * o2[0] + A[1] * o2[1] < .55) return A; const x = A[0] + o2[0], y = A[1] + o2[1], l = H(x, y) || 1; return [x / l, y / l]; };
+    let len = 0; for (let j = 0; j < R.length - 1; j++) { const A = nr(j, 0), B = nr(j, 1), dl = H(R[j + 1][0] - R[j][0], R[j + 1][1] - R[j][1]), I = [[], []]; if (dl < 1e-6) continue; for (let i = 0; i <= n; i++) { const a = i / n * 2 * PI; [[j, A], [j + 1, B]].forEach(([q, N], e) => I[e].push(this.v(p(i, q), nrm([S(a) * N[0] / sx, N[1], C(a) * N[0] / sz]), a * max(.05, R[q][0]), len + e * dl, m))); } for (let i = 0; i < n; i++) { if (R[j][0] > 1e-4) this.tri(I[0][i], I[0][i + 1], I[1][i + 1]); if (R[j + 1][0] > 1e-4) this.tri(I[0][i], I[1][i + 1], I[1][i]); } len += dl; }
+  }
+  men3(a, b, c, m) { const n = cross(sub(b, a), sub(c, a)), l = H(...n); if (l < 1e-6) return; const q = mul(n, 1 / l), uv = Math.abs(q[1]) > .8 ? p => [p[0], p[2]] : p => [p[0] * q[2] - p[2] * q[0], p[1]]; this.tri(...[a, b, c].map(p => this.v(p, q, ...uv(p), m))); }
+  /** 箱：真ん中 x,z 底 y、向き a と傾き（rx, rz） */
+  ita(x, y, z, w, h, l, zai, o = {}) { const m = this.z(zai, o.k), a = o.a ?? 0, rx = o.rx ?? 0, rz = o.rz ?? 0, X = w / 2, Q = l / 2, wa = o.wa ?? 0, r = ([px, py, pz]) => { let q = [px, py * C(rx) - pz * S(rx), py * S(rx) + pz * C(rx)]; q = [q[0] * C(rz) - q[1] * S(rz), q[0] * S(rz) + q[1] * C(rz), q[2]]; return [x + q[0] * C(a) + q[2] * S(a), y + q[1], z - q[0] * S(a) + q[2] * C(a)]; }, j = (i, d) => wa ? (hs(i, d, round(x * 9), round(z * 9)) - .5) * wa : 0, V = [[-X, 0, Q], [X, 0, Q], [X, 0, -Q], [-X, 0, -Q], [-X, h, Q], [X, h, Q], [X, h, -Q], [-X, h, -Q]].map((p, i) => r(p.map((v, d) => v + j(i, d)))); for (const [p, q, s, t] of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7], ...(o.soko ? [[3, 2, 1, 0]] : [])]) { this.men3(V[p], V[q], V[s], m); this.men3(V[p], V[s], V[t], m); } if (o.c) this.kabe(x, z, w, l, y - .2, y + h, a); }
+  /** 立てた杭・柱（上へ細る、少し曲がる） */
+  kui(x, z, h, r, zai = 'ki', o = {}) { const y = o.y ?? -.4, kx = o.kx ?? 0, kz = o.kz ?? 0, P = []; for (let i = 0; i <= 4; i++) { const t = i / 4; P.push([x + kx * t + S(t * 5 + x) * (o.ma ?? .02) * h * .2, y + (h - y) * t, z + kz * t]); } this.kan(P, t => r * (1 - t * (o.ho ?? .3)), o.n ?? 7, zai, { fushi: .14, k: o.k }); if (o.c) this.maru(x, z, max(.16, r * 1.2), y, h); return [x + kx, h, z + kz]; }
+  nawa(a, b, taru, r = .025, z = 'nawa') { const P = []; for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - taru * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]); } if (this.L < 2) this.kan(P, r, 4, z, { futa: 0 }); return P; }
+  /** 人の大きさの塊（焼けた巡礼・布に包まれた者）。P：関節の点 */
+  hito(P, z, o = {}) { const k = o.s ?? 1, g = (a, b, r0, r1, n = 7) => this.kan([a, mid(a, b, .33), mid(a, b, .66), b], t => k * (r0 + (r1 - r0) * t + .03 * S(t * PI)), n, z, { fushi: o.fushi ?? .22 }); g(P.koshi, P.mune, .17, .20, 9); g(P.mune, P.kubi, .20, .07, 8); this.at(P.atama[0], P.atama[1], P.atama[2], 0, () => this.kata([[0, -.13], [.085, -.11], [.115, -.02], [.115, .06], [.075, .13], [0, .15]].map(([a, b]) => [a * k, b * k]), 8, z, { T: .16, sd: o.sd ?? 1 })); for (const [a, b, c, r] of P.te ?? []) { g(a, b, r ?? .065, .05); g(b, c, .05, .035); } for (const [a, b, c] of P.ashi ?? []) { g(a, b, .11, .08); g(b, c, .075, .05); } }
+}
+export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = H(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mid = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const P9 = (k, i) => { const f = k.f, x = k.P[i * 3] - f.x, y = k.P[i * 3 + 1] - f.y, z = k.P[i * 3 + 2] - f.z; return [x * f.c - z * f.s, y, x * f.s + z * f.c]; };

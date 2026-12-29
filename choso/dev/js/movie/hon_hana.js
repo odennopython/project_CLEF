@@ -1,10 +1,10 @@
 // 主を葬った後の場面（docs/78-movie.md §10）。葬られる体 → 塩が引き、その場から緑が輪になって広がる → 高い所から、変わっていく土地 → 主人公の背へ
 //  輪も草木も、遊びと同じ物（world.js の bury）。画の間だけ早く広げ、広げた分は S.laid の五つめ（分）に残すので、戻った後に縮まない
 //  向きの輪は、葬った所を真ん中にした世の向き（横＝東、前＝南）
-import { THREE } from '../engine.js';
+import { THREE, G } from '../engine.js';
 import { rin } from '../ato.js';
 import { tasu } from './hon_nushi.js';
-export const NAKA_HA = { rin };
+export const NAKA_HA = { rin, G };
 export const HAYA9 = 12; // 早回しで進める分
 export function kumuHana() {
   const { sin: S, cos: C, PI, min, max } = Math, V3 = THREE.Vector3, cl = (x, a = 0, b = 1) => min(b, max(a, x)), io = u => (u = cl(u), u * u * (3 - 2 * u));
@@ -25,31 +25,39 @@ export function kumuHana() {
   const ashiba = E => { const g = E.hk, a = E.ba, d = max(3, Math.hypot(g.x - a.x, g.z - a.z)); return sagasu9(E, new V3(g.x, g.y + .45, g.z), [8, 6.8, 5.6, 4.6], [1.3, 2.5], [.78, 1], w => .5 * (S(w) * (g.x - a.x) + C(w) * (g.z - a.z)) / d); };
   // 葬られる体：主の大きさに合わせて離れ、斜め前を好む
   const MEN = [{ me: E => { const k = max(.75, (E.g.sc ?? 2.2) / 2.2); return sagasu9(E, E.g.body.wp('chest', new V3()), [7.6 * k, 6.2 * k, 5 * k], [1.7 * k, 1.3 * k], [1, .86], w => .6 * C(Math.abs(Math.atan2(S(w - E.ga), C(w - E.ga))) - .85)); }, wa: haka, ugokazu: 1, mi: E => E.g.body.wp('chest', E.v).lerp(E.hk, .25), fov: [50, 44] }];
+  // 主人公の背へ戻る向き：背の側が広く空いていて、いまの向きに近い所。壁ぎわで葬っても、目が壁に寄らない
+  const senaka = E => { const { P, cam, W } = E.X, h = new V3(P.pos.x, P.pos.y + 1.6, P.pos.z), q = new V3(), r = new V3(), y0 = cam.yaw; let best = y0, bs = -9; for (let i = 0; i < 24; i++) { const w = y0 + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * PI / 12, x = -S(w), z = -C(w); let s = 0; for (const o of [-.6, 0, .6]) s += W.ray(h, q.set(h.x + x * 5.4 + z * o, h.y + .7, h.z + z * 5.4 - x * o), .3, 1); q.set(h.x + x * 4.2, h.y + .5, h.z + z * 4.2); for (const [u, v] of [[.8, 0], [-.8, 0], [0, .8], [0, -.8]]) if (W.ray(q, r.set(q.x + u, q.y, q.z + v), .1) < .95) s -= .6; s -= .25 * Math.abs(Math.atan2(S(w - y0), C(w - y0))); if (s > bs) { bs = s; best = w; } } P.face = cam.yaw = best; cam.pitch = .06; cam.f = null; };
   // 高い所からは豆粒の、人の体は描かない（描く回数を、遊びの枠に収める）
   const kakusu = E => { for (const f of E.X.foes) { const r = f.body?.root; if (r?.visible && !E.hid.includes(f)) { r.visible = false; E.hid.push(f); if (f.cape?.m?.visible) { f.cape.m.visible = false; (E.hc ??= []).push(f.cape.m); } } } }, modosu = E => { for (const f of E.hid) if (f.body?.root) f.body.root.visible = true; for (const m of E.hc ?? []) m.visible = true; E.hid = []; E.hc = null; };
   /** o：{ men: 葬られる体の画, ato: 足もとの画, taka: 高い所の画, yaw: 戻った時に主人公の向く先, koto, nagare } */
-  const hana = (k, o) => tasu('ha_' + k, { hana: o.haya ?? HAYA9, len: 12.0, wa: nushi, fuchi: 1.1,
+  const hana = (k, o) => { tasu('ha_' + k, { hana: o.haya ?? HAYA9, len: 12.0, wa: nushi, fuchi: 1.1,
     junbi(E) { const f = E.g; E.hk = f.pos.clone(); E.ga = f.face; { const a = f.arena ?? f.pos; E.ba = new V3(a.x, f.pos.y, a.z); } E.log9 = E.r9 = E.w8t = E.L9 = E.l9 = undefined; o.junbi?.(E); },
-    cut: [...(o.men ?? MEN).map(c => ({ yure: .3, ...c, t: c.t ?? 0 })), { t: T1, wa: haka, yure: .15, e: 'lin', me: ashiba, ugokazu: 1, mi: [[0, .2, 0], [0, 0, 0]], fov: [52, 58], ...o.ashi }, { t: T2, wa: ba, yure: .02, e: 'io', miru: 0, ugokazu: 1, hajime: kakusu, ...o.taka }, { t: T3, ato: [.3, -.2, -1.8], hajime: E => { modosu(E); for (const q of E.haco) q.visible = true; } }],
+    cut: [...(o.men ?? MEN).map(c => ({ yure: .3, ...c, t: c.t ?? 0 })), { t: T1, wa: haka, yure: .15, e: 'lin', me: ashiba, ugokazu: 1, mi: [[0, .2, 0], [0, 0, 0]], fov: [52, 58], ...o.ashi }, { t: T2, wa: ba, yure: .02, e: 'io', miru: 0, ugokazu: 1, hajime: kakusu, ...o.taka }, { t: T3, ato: [.3, -.2, -1.8], hajime: E => { modosu(E); for (const q of E.haco) q.visible = true; senaka(E); } }],
     koto: [[T1 + .1, E => E.oto('koka/kuda_shio', E.hk, { dB: 4, r: .8 })], [T1 + .6, E => E.oto('koka/keri_grass', E.hk, { dB: 3, r: .8 })], [T2, E => E.X.A.play?.('amb/gust', { dB: 4, r: .8 })], [T2 + .4, E => E.X.A.bell?.(.45)], ...(o.koto ?? [])].sort((a, b) => a[0] - b[0]),
     nagare(E, t, dt) { karada(E, dt); umi(E, o.umi); wa9(E, t, dt); kusa(E, t); E.X.ato?.(dt); o.nagare?.(E, t, dt); },
     owari(E) { const { P, cam, W, S: G } = E.X, L = G.laid?.[E.g?.bid]; if (L) W.bury?.(E.g.bid, L[0], L[1], ...rin((Date.now() - L[2]) / 6e4 + (L[4] ?? 0), L[3])); if (o.yaw !== undefined) { P.face = cam.yaw = o.yaw; } cam.pitch = .06; cam.f = null; modosu(E); o.owari?.(E); E.g = E.L9 = null; } });
+    // 力で倒した時の、対の画：同じ高い所から、変わらない土地。体が残り、風が止む。字は一行だけ（倒し方は言わない）。後で葬り直せば（horinaoshi.js）、上の場面が出る
+    if (o.ji) tasu('ma_' + k, { hana: 0, len: 5.6, fuchi: 1.1, wa: ba, moji: [[2.0, 2.7, o.ji]],
+      junbi(E) { const f = E.g; E.hk = f.pos.clone(); E.ga = f.face; E.log9 = undefined; const a = f.arena ?? f.pos; E.ba = new V3(a.x, f.pos.y, a.z); const w = G.uAir.value; E.kazeT = [w.x, w.y, w.x, w.y]; E.X.A.dip?.(-14, 3.2, 1.2); },
+      cut: [{ ...MEN[0], t: 0, yure: .1 }, { t: 1.5, wa: ba, yure: .02, e: 'io', miru: 0, ugokazu: 1, hajime: kakusu, ...o.taka }, { t: 4.8, ato: [.3, -.2, -1.8], hajime: E => { modosu(E); for (const q of E.haco) q.visible = true; senaka(E); } }],
+      nagare(E, t, dt) { const f = E.g; if (f?.body?.root.visible) { f.anim(dt); if (f.cape && !f.cape.jibun) f.cape.step(dt, E.X.T, () => f.pos.y); f.body.dis.value = 0; } E.X.ato?.(dt); const w = G.uAir.value, K = E.kazeT, v = 1 - io((t - .6) / 1.1); K[2] += (w.x - K[0]) * v; K[3] += (w.y - K[1]) * v; w.x = K[0] = K[2]; w.y = K[1] = K[3]; /* 風が止む */ },
+      owari(E) { modosu(E); E.g = null; } }); };
 
   // 高い所の目は、場の真ん中からの決まった所（葬る前と後を撮り比べて、いちばん変わりが見える向きを選んだ）
   // 塩の港：灯守ハルヴァン。灯台の崖から、塩が消える
-  hana('boss_salt', { taka: { me: [[104, 70, 4], [124, 88, 0]], mi: [[-10, 6, 0], [-24, 0, 0]], fov: [50, 54] } });
+  hana('boss_salt', { ji: 'この土地は、まだ白い。', taka: { me: [[104, 70, 4], [124, 88, 0]], mi: [[-10, 6, 0], [-24, 0, 0]], fov: [50, 54] } });
   // 葦の入り江：聴き女オルセイン。沈んだ宮の床が、一つずつ緑になる
-  hana('boss_ashi_orusu', { taka: { me: [[84, 48, 6], [104, 66, 0]], mi: [[0, 0, 0], [-8, -4, 0]], fov: [50, 48] } });
+  hana('boss_ashi_orusu', { ji: 'この土地は、まだ枯れている。', taka: { me: [[84, 48, 6], [104, 66, 0]], mi: [[0, 0, 0], [-8, -4, 0]], fov: [50, 48] } });
   // 弔鐘の丘：水鏡の二人
-  hana('boss_oto_mizukagami', { taka: { me: [[-10, 54, 104], [-10, 74, 136]], mi: [[0, 0, 0], [0, 6, 0]], fov: [52, 56] } });
+  hana('boss_oto_mizukagami', { ji: 'この土地は、まだ変わらない。', taka: { me: [[-10, 54, 104], [-10, 74, 136]], mi: [[0, 0, 0], [0, 6, 0]], fov: [52, 56] } });
   // 火葬の浜：鐘の乳母ガグラード。灰の下から
-  hana('boss_kuro_kagura', { taka: { me: [[66, 46, 8], [80, 62, 0]], mi: [[0, -4, 0], [6, -8, 0]], fov: [50, 50] } });
+  hana('boss_kuro_kagura', { ji: 'この土地は、まだ灰の中。', taka: { me: [[66, 46, 8], [80, 62, 0]], mi: [[0, -4, 0], [6, -8, 0]], fov: [50, 50] } });
   // 裂け目：底荷の番ウルゴーン
-  hana('boss_sake_uro', { umi: 0, taka: { me: [[78, 44, 0], [98, 64, 0]], mi: [[0, 0, 0], [0, 0, 0]], fov: [52, 56] } });
+  hana('boss_sake_uro', { ji: 'この土地は、まだ枯れている。', umi: 0, taka: { me: [[78, 44, 0], [98, 64, 0]], mi: [[0, 0, 0], [0, 0, 0]], fov: [52, 56] } });
   // 座礁の嶺：船長グラスヴェン。雪が解ける
-  hana('boss_shimo_shigure', { taka: { me: [[-56, 36, 40], [-70, 50, 50]], mi: [[2, 0, 0], [0, 0, 0]], fov: [48, 48] } });
+  hana('boss_shimo_shigure', { ji: 'この土地は、まだ白い。', taka: { me: [[-56, 36, 40], [-70, 50, 50]], mi: [[2, 0, 0], [0, 0, 0]], fov: [48, 48] } });
   // 大聖堂：司教オルドレク。戦いの場の返事の輪からも、同じ順に芽吹く（ato.js の TOKORO）
-  hana('boss_oldrek', { taka: { me: [[92, 40, 0], [116, 58, 0]], mi: [[0, 4, 0], [0, 0, 0]], fov: [48, 52] } });
+  hana('boss_oldrek', { ji: 'この土地は、まだ枯れている。', taka: { me: [[92, 40, 0], [116, 58, 0]], mi: [[0, 4, 0], [0, 0, 0]], fov: [48, 52] } });
   // 大聖堂：弔われぬ王ドラウン。島の岸まで
   hana('boss_saigo', { haya: 90, taka: { me: [[116, 54, -44], [152, 82, -60]], mi: [[0, 4, 0], [0, -30, 0]], fov: [46, 48] } });
 
