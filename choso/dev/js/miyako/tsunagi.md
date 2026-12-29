@@ -1,6 +1,6 @@
 # 溺れ都を本体につなぐ（統合の係へ）
 
-当て布は `katachi/miyako/ateru.py`（決まった文字列を一度だけ置き換え、見つからなければ止まる）。`TMPD=<作業の置き場> bash choso/dev/katachi/miyako/kumu.sh <project_soul の写し> <出力>` で、当てた形が組み上がる。
+つなぎは本体（`game.js`・`stream.js`）に入っている。番地に `?miyako` がある時だけ有効（`stream.js` の `MIYA`）。`katachi/miyako/ateru.py` は、下の二つが本体に在るかを確かめるだけで、何も書き換えない（欠けていたら止まる）。`TMPD=<作業の置き場> bash choso/dev/katachi/miyako/kumu.sh <project_soul の写し> <出力>` で組み上がる。検査の頁（`akeru.sh`）は、断らない限り `&miyako` を付けて開く。`HIKISU= bash akeru.sh …` で、都の無い前の版になる。
 
 | ファイル | 何を | 訳 |
 |---|---|---|
