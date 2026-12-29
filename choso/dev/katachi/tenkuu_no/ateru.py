@@ -2,9 +2,10 @@
 """野の中身（js/tenkuu/no.js）を、都の入口 js/tenkuu/tenkuu.js につなぐ当て布。使い方：ateru.py <choso/dev の写し>。見つからない・二つ以上ある時は止まる"""
 import sys, pathlib
 p = pathlib.Path(sys.argv[1]) / 'js/tenkuu/tenkuu.js'; s = p.read_text()
-if 'new No(this)' in s: print('野：もう入っている'); sys.exit()
+IRI = 'new No(this)' in s  # 統合の係が本体へ入れた後は、都の入口の分は飛ばす
 def nao(a, b):
     global s
+    if IRI: return
     if s.count(a) != 1: raise SystemExit(f'{p.name}：{s.count(a)} か所：{a[:80]}')
     s = s.replace(a, b)
 nao("import { sites, BUN, TAKA } from './teki.js';", "import { sites, BUN, TAKA } from './teki.js';\nimport { No } from './no.js';")
@@ -14,7 +15,7 @@ nao("await me.M.soroe({ x, z }); }", "await me.M.soroe({ x, z }); for (let i = 0
 nao("this.on = 0; this.K?.katazuke();", "this.on = 0; this.NN.deru(); this.K?.katazuke();")
 nao("tick(dt, T) { this.HK.tick(dt, T); if", "tick(dt, T) { this.HK.tick(dt, T); this.NN.tick(dt, T); if")
 p.write_text(s)
-p = pathlib.Path(sys.argv[1]) / 'js/tenkuu/kami_mono.js'; s = p.read_text()  # 野の武器を同じ一覧へ足し、絵の道を物ごとの置き場から引く
+p = pathlib.Path(sys.argv[1]) / 'js/tenkuu/kami_mono.js'; s = p.read_text(); IRI = 'noW(BUKI9)' in s  # 野の武器を同じ一覧へ足し、絵の道を物ごとの置き場から引く
 nao("import { M9 } from './kami_m.js';", "import { M9 } from './kami_m.js';\nimport { noW } from './no_buki.js';")
 nao("export function kamiW(D) { for", "export function kamiW(D) { noW(BUKI9); for")
 nao("(BUKI9[id] ? KA + 'i/' :", "(BUKI9[id] ? BUKI9[id].at.replace(/w\\/$/, 'i/') :")

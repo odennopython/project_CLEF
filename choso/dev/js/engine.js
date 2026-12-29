@@ -144,6 +144,10 @@ function noColor(t) { const r = RR; if (!r?.initRenderTarget) return; r.initRend
 const BAD = 'bool bad(float x){ return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u; } bool bad3(vec3 c){ return bad(c.x)||bad(c.y)||bad(c.z); }\n';
 // 材質の出口の守り：数でない色は、地の色で置き替える。明る過ぎる照り（16bit の上限を越えると無限大になり、黒い画素になる）は 64 で止める
 THREE.ShaderChunk.dithering_fragment += '\n{ vec3 qz=gl_FragColor.rgb; bvec3 bz=equal(floatBitsToUint(qz)&uvec3(0x7f800000u),uvec3(0x7f800000u)); gl_FragColor.rgb=any(bz)?vec3(.05):clamp(qz,0.,64.); }\n';
+/** 点を分け合う形の、枠だけを捨てる（分け合っている点と番号は残す。own はこの形だけの点の名）。捨てずに外すと、GPU の置き場が残る */
+export const wakuSute = (g, own) => { g.setIndex(null); for (const k of Object.keys(g.attributes)) if (k !== own) g.deleteAttribute(k); g.dispose(); };
+/** 32bit の番号表（b の o から n 個）を、点が 65,536 未満なら、その場で 16bit に詰めて返す（置き場は増えず、GPU へ送る量が半分になる） */
+export const ban16 = (b, o, n, v) => { const I = new Uint32Array(b, o, n); if (v > 65535) return I; const J = new Uint16Array(b, o, n); for (let i = 0; i < n; i++) J[i] = I[i]; return J; };
 const r9 = (R, m) => R.r.compileAsync(new THREE.Mesh(R.quad.geometry, m), R.qc, R.qs).catch(() => { });
 export class Renderer {
   constructor(canvas) {
@@ -267,19 +271,23 @@ export class Renderer {
   }
   // 枚数と細かさの決め方。ms は、描いた1枚あたりの間隔。45枚を並べて、六割の所を見る（平均だと、読み込みの引っかかり二つ三つで「足りない」と決めてしまう）
   //  1. 細かさ .85（縁は mBig が立て直す。画素は 28% 少ない）で始め、60枚が1分続いたら一度だけ 1 へ → 2. 60枚に届かなくなれば .85 へ戻し、以後上げない → 3. それでも届かなければ .85 のまま30枚に整える → 4. 30枚も割る時だけ .70
-  // 描く先の作り直しは1回で約150MB が入れ替わる。何度もやると、置き場の足りない端末で頁ごと落ちるので、下げるのは段ごとに一度きり。60枚を試し直す時は、細かさを変えない。上げるのは一度だけ（始まりの忙しい時に、作り直しを重ねない）
+  // 描く先の作り直しは、縁ならし（MSAA）の頃で1回 約150MB、いまの方式では約40MB（1519×702）が入れ替わる。何度もやると、置き場の足りない端末で頁ごと落ちるので、下げるのは段ごとに一度きり。60枚を試し直す時は、細かさを変えない。上げるのは一度だけ（始まりの忙しい時に、作り直しを重ねない）
   // ★指への返りは枚数で決まる。.85 で60枚に届かない時は、30枚に落とす前に .70 で60枚を試す（一度だけ。だめなら .85 へ戻して30枚）
+  // karu（0〜3）：画素を減らす前に、描く物の数を減らす段。描く先を作り直さないので、置き場は動かない（草の三角の枠、体の動きを書く遠さ。使い手は flora.js・nohara.js・chou.js）。実機の測り（docs/50）で、画素を 1/3 にしても 76→70ms しか縮まず、数の側が効いていたため、先にこちらを二段下げる。js は一枚の計算（描く命令まで）の時間で、これが枠の七割を超える時は、画素を減らしても届かないので飛ばす
   // pref：0 自動、1 きれい（いつも30枚・細かさ1）、2 なめらか（60枚を保つ。.70 まで）
-  adapt(ms) {
-    const a = this.ad ??= { L: [], up: 0, bad: 0, w: 0, tr: 0, hi: 0 }, ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } return null; }, P = this.pref ?? 0; if (!a.o9) { a.o9 = 1; const v = +(ls('choso.ma') ?? 0) || 0; if (v && !(P > 0)) { this.half = 1; a.tr = Math.min(5, Math.max(3, v - 1)); } }
-    if (ms > 250) return; a.L.push(ms); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27]; a.L.length = 0;
-    const D = [.70, .85, 1, 1.2], i = D.reduce((b, q, j) => Math.abs(q - this.scale) < Math.abs(D[b] - this.scale) ? j : b, 0), top = SAVE ? 1 : 3, go = j => { this.setScale(D[j], true); a.up = a.bad = 0; ls('choso.ks', D[j]); };
+  /** 幕を開ける前に、下見のコマの間（真ん中の値 m ミリ秒）から、60枚で行くか、30枚にそろえるかを決めておく。開けてから下げると、その間ずっと引っかかる */
+  saki(m) { if ((this.pref ?? 0) !== 0 || !(m > 19.5)) return; const a = this.ad ??= { L: [], up: 0, bad: 0, w: 0, tr: 0, hi: 0, o9: 1 }; a.L.length = 0; if (a.J) a.J.length = 0; a.bad = a.up = a.w = 0; a.tr = Math.max(4, a.tr); this.karu = Math.max(this.karu ?? DAN, m > 30 ? 2 : 1); if (!this.half) { this.half = 1; if (m > 30 && this.scale > 1) this.setScale(1, true); } else if (m > 36.5 && this.scale > .85) this.setScale(.85, true); }
+  adapt(ms, js = 0) {
+    const a = this.ad ??= { L: [], up: 0, bad: 0, w: 0, tr: 0, hi: 0 }, ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } return null; }, P = this.pref ?? 0; if (!a.o9) { a.o9 = 1; const v = +(ls('choso.ma') ?? 0) || 0; if (v && !(P > 0)) { this.half = 1; a.tr = Math.min(5, Math.max(3, v - 1)); } this.karu = P === 1 ? 0 : Math.max(DAN, Math.min(3, +(ls('choso.kr') ?? 0) || 0)); }
+    if (ms > 250) return; a.L.push(ms); (a.J ??= []).push(js); if (a.L.length < 45) return; const m = a.L.sort((x, y) => x - y)[27], j9 = a.J.sort((x, y) => x - y)[27], waku = this.half ? 33.3 : 16.7, kei = j9 > waku * .7; a.L.length = a.J.length = 0; const kr = v => { this.karu = v; a.up = a.bad = 0; ls('choso.kr', v || null); };
+    const D = [.70, .85, 1, 1.2], i = D.reduce((b, q, j) => Math.abs(q - this.scale) < Math.abs(D[b] - this.scale) ? j : b, 0), top = SAVE ? 1 : 3, go = j => { if (D[j] !== this.scale) this.setScale(D[j], true); /* 同じ細かさなら作り直さない */ a.up = a.bad = 0; ls('choso.ks', D[j]); };
     if (P !== a.P) { a.P = P; a.bad = a.up = 0; this.half = P === 1 ? 1 : 0; if (P === 1) go(top); } if (P === 1) return;
-    if (m > (this.half ? 36.5 : 19.5)) { a.up = 0; if (++a.bad < 2) return; a.bad = 0; if (a.t9) { a.t9 = 0; a.hi = 1; return go(Math.max(0, i - 1)); } /* 試しに上げて足りなかった：戻して、以後は上げない */
-      if (i > 1) return go(i - 1); if (!this.half && P !== 2) { this.half = 1; a.w = 0; a.tr = Math.min(6, Math.max(1, a.tr + 1)); ls('choso.ma', a.tr); return go(SAVE ? 1 : 2); } if (i > 0) return go(0); if (this.tier > 1) this.tier = 1; return; }
-    a.bad = 0; if (++a.up < 8) return; a.up = 0; a.t9 = 0; a.w++; if (!this.half && a.w > 8) { a.tr = 0; ls('choso.ma', null); }
+    if (m > (this.half ? 36.5 : 19.5)) { a.up = 0; if (++a.bad < 2) return; a.bad = 0; if (a.h9) { a.h9 = 0; this.half = 1; a.w = 0; a.tr = Math.min(6, a.tr + 1); ls('choso.ma', a.tr); return; } /* 60枚を試して届かなかった：細かさも数もそのままで、30枚へ戻るだけ（前は細かさごと行き来し、計算の遅い端末で 10分に 18回、描く先を作り直していた） */ if (a.k9) { a.k9 = 0; a.kh = 1; return kr(Math.min(3, this.karu + 1)); } /* 数を戻してみて足りなかった：下げて、以後は戻さない */ if (a.t9) { a.t9 = 0; a.hi = 1; return go(Math.max(0, i - 1)); } /* 試しに上げて足りなかった：戻して、以後は上げない */
+      if (this.karu < 2) return kr(this.karu + 1); if (i > 1 && !kei) return go(i - 1); if (!this.half && P !== 2) { this.half = 1; a.w = 0; a.tr = Math.min(6, Math.max(1, a.tr + 1)); ls('choso.ma', a.tr); return go(SAVE ? 1 : 2); } if (this.karu < 3) return kr(3); if (i > 0) return go(0); if (this.tier > 1) this.tier = 1; return; }
+    a.bad = 0; if (++a.up < 8) return; a.up = 0; a.t9 = a.k9 = a.h9 = 0; a.w++; if (!this.half && a.w > 8) { a.tr = 0; ls('choso.ma', null); }
+    if (this.karu > DAN && !a.kh && a.w > 1 && j9 < waku * .55) { a.w = 0; kr(this.karu - 1); a.k9 = 1; return; } /* 計算に余りがある：数を一段戻してみる */
     if (i < top && !a.hi && a.w > (this.half ? 2 : 6)) { a.w = 0; go(i + 1); a.t9 = 1; return; } /* 余りがある：一段だけ細かくしてみる */
-    if (this.half) { if (a.w > 2 ** a.tr) { a.w = 0; this.half = 0; a.t9 = 0; } return; } if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
+    if (this.half) { if (a.w > 2 ** a.tr) { a.w = 0; if (j9 < 13.5) { this.half = 0; a.t9 = 0; a.h9 = 1; } /* 計算だけで 60枚の枠を使い切っている間は、試さない */ } return; } if (this.tier < 2 && !a.no) { this.tier = 2; a.no = 1; }
   }
   // 目の慣れ：画面の明るさの平均を1画素に溜め、暗がりでは少し開き、明るい所では絞る
   _eye(src, dt) {
@@ -357,6 +365,8 @@ let LINE = Promise.resolve(); const nap = ms => new Promise(r => setTimeout(r, m
 export const lineUp = (n, f) => LINE = LINE.then(quiet).then(f).catch(e => console.warn('題名の後の列', n, e?.message ?? e));
 // 題名に着いたら、すぐ、間を空けずに：主人公の本物の絵と、写っている物の本物の質感（近い順）。この間だけ、変換の裏方を2本にする。並びの後の仕事（遠景など）は、これが済んでから
 const see = async f => { LS.see = (LS.see ?? 0) + 1; texNext(); try { await Promise.all([f?.(), (async () => { for (let i = 0; i < 200; i++) { await nap(100); if (!LS.fast && ![...LS.half].some(k => layD(k) < SEEN)) break; } })()]); for (let i = 0; i < 80 && FIG.near; i++) await nap(100); } catch (e) { console.warn('写っている物の本物', e?.message ?? e); } finally { LS.see--; } };
+/** 写っている物の本物の質感が、まだ届き切っていない */
+export const texMada = () => !!LS.see || PUMP.length > 0;
 export const lineNow = f => { LS.line = 1; return LINE = LINE.then(() => see(f)); };
 // 鐘で渡った直後も同じ（列は待たない）
 export const texSee = () => { if (LS.line) { LS.trav = 1; see(); } };
@@ -523,7 +533,7 @@ export function kitMat({ cell = 0, fade = 0, hero = fade } = {}) {
       .replace('#include <beginnormal_vertex>', cell ? 'vec4 Q=normalize(cq); vec3 objectNormal=qr(Q,normalize(nao.xyz));' : 'vec3 objectNormal=normalize(nao.xyz);')
       .replace('#include <fog_vertex>', cell ? `#include <fog_vertex>\n int id=int(lp.w*32767.+.5); m0=texelFetch(uTT,ivec2(id,0),0); m1=texelFetch(uTT,ivec2(id,1),0); m2=texelFetch(uTT,ivec2(id,2),0); if(m2.w<-1.5&&uvs.x>0.){ /* 寄せた土：その場の地面の色 */ float q=floor(uvs.x*65535.+.5), b=mod(q,32.); q=floor(q/32.); vec3 g=vec3(floor(q/64.)/31.,mod(q,64.)/63.,b/31.); m1.rgb=g*g*(m2.w<-2.5?1.:9.); } vSC=m1.rgb; vOP=lp.xyz*16.*m0.y; vU=uvs*8.; vON=normalize(nao.xyz); vAO=max(nao.w,0.); vNM=mat3(viewMatrix)*mat3(qr(Q,vec3(1.,0.,0.)),qr(Q,vec3(0.,1.,0.)),qr(Q,vec3(0.,0.,1.)));` : `#include <fog_vertex>\n mat4 iM=mat4(1.);\n#ifdef USE_INSTANCING\n iM=instanceMatrix;\n#endif\n int id=int(mi+.5); m0=texelFetch(uTT,ivec2(id,0),0); m1=texelFetch(uTT,ivec2(id,1),0); m2=texelFetch(uTT,ivec2(id,2),0); vSC=m1.rgb; float sc=length(iM[0].xyz); vOP=position*sc*m0.y; vU=uvs*8.; vON=normalize(nao.xyz); vAO=max(nao.w,0.); vNM=mat3(modelViewMatrix)*mat3(iM)/sc;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${hero ? HERO : ''} uniform highp sampler2DArray tC,tN,tR; varying vec3 vOP,vON; varying vec2 vU; varying float vAO; varying mat3 vNM; varying vec4 m0,m1; varying vec4 m2; varying vec3 vSC; float gR,gSn; vec3 gNm; vec3 l3=vec3(.3,.6,.1);${fade ? ' uniform float fd;' : ''}`)
-      .replace('#include <map_fragment>', `${hero ? 'heroCut(vFogW); ' : ''}${fade ? 'float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(fd>0.?ig>fd:ig<=-fd) discard; ' : ''}vec3 oN=normalize(vON+1e-5), wN=(vec4(normalize(vNM*oN),0.)*viewMatrix).xyz; float lay=m0.x, bmp=m0.z, soil=m2.z, wy=wetLine(vFogW.y), wt=smoothstep(wy+1.1,wy+.1,vFogW.y+wN.y*.3), st=vn(vFogW.xz*.9+vFogW.y*.7)*.6+vn(vFogW.zy*2.3)*.4; gSn=soil*smoothstep(-1180.,-1420.,vFogW.z)*smoothstep(.42,.80,wN.y+st*.35-.1)*(1.-wt); vec3 kc; float nb=bmp*(1.-gSn*.8), dist=distance(vFogW,cameraPosition);
+      .replace('#include <map_fragment>', `${hero ? 'heroCut(vFogW); ' : ''}${fade ? 'float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(fd>0.?ig>fd:ig<=-fd) discard; ' : ''}if(m2.w<-1.5&&vU.x>0.){ /* 寄せた土：外の縁を、地面のむらに沿って粒で溶かす。直線の縁が、別の質感の板に見えていた（docs/81 §10） */ float e9=smoothstep(.83,.985,vAO), h9=vn(vFogW.xz*7.3+vFogW.y*3.)*.62+vn(vFogW.xz*31.)*.25+fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.13; if(e9>.04+h9*.92) discard; } vec3 oN=normalize(vON+1e-5), wN=(vec4(normalize(vNM*oN),0.)*viewMatrix).xyz; float lay=m0.x, bmp=m0.z, soil=m2.z, wy=wetLine(vFogW.y), wt=smoothstep(wy+1.1,wy+.1,vFogW.y+wN.y*.3), st=vn(vFogW.xz*.9+vFogW.y*.7)*.6+vn(vFogW.zy*2.3)*.4; gSn=soil*smoothstep(-1180.,-1420.,vFogW.z)*smoothstep(.42,.80,wN.y+st*.35-.1)*(1.-wt); vec3 kc; float nb=bmp*(1.-gSn*.8), dist=distance(vFogW,cameraPosition);
         vec3 pX=dFdx(-vViewPosition)*mat3(viewMatrix), pY=dFdy(-vViewPosition)*mat3(viewMatrix); vec2 uX=dFdx(vU), uY=dFdy(vU); vec3 oX=dFdx(vOP), oY=dFdy(vOP);
         if(m1.w>1.5){ // 走査：自前の UV。16m より近くだけ細かい目を重ねる
           vec3 tu=vec3(vU,lay); vec2 vX=uX,vY=uY; if(hf9(lay)){ vX=kz9(vX); vY=kz9(vY); } kc=textureGrad(tC,tu,vX,vY).rgb; gR=textureGrad(tR,tu,vX,vY).r; if(m2.w<-.5){ /* 漆喰：絵に焼き込まれた大きなむらを抜き、凹みを浅く */ vec3 me=textureLod(tC,tu,9.).rgb; kc=mix(me,kc*mix(vec3(1.),me/max(textureLod(tC,tu,5.).rgb,vec3(.02)),.7),.88); nb*=.65; } vec2 nm=(textureGrad(tN,tu,vX,vY).rg*2.-1.)*nb; vec3 dn=vec3(0.); float dw=1.-smoothstep(5.,16.,dist);
