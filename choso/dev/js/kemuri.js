@@ -2,6 +2,7 @@
 //   描く命令は一つ。奥から並べ、前掛けの透明度で、煙（隠す）と火の粉（足す）を同じ束で混ぜる
 //   絵は 濃さ・右からの光・左からの光・上からの光 の4成分。日の向きで配り直すので、日なた・日陰・夜の灯のどれでも立体に見える
 import { THREE, G, SUN, fxSheets } from './engine.js';
+import { sugu } from './aizu.js';
 const V3 = THREE.Vector3, rnd = (a = 0, b = 1) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), N = 560;
 export const SMOKE = 0, FIRE = 1, TSUCHI = 2, CROWN = 3, SPRAY = 4, GRAIN = 5, EMBER = 6;
 // 土地の粉の色（物の色。光は別に掛かる）。world.region の並び：白塩・葦・苔・炉浜・裂け嶺・霜・漂着の島
@@ -262,7 +263,7 @@ ${LIT()}
         vec2 p=vec2(q.x,v*1.5); p+=vec2(vn(p*2.3+t*.6),vn(p*2.3+9.-t*.5))*.45; float n1=vn(p*4.1+vec2(0.,-t*1.6)), n2=vn(p*11.+vec2(3.,-t*2.7)), n3=vn(p*27.+5.), br=smoothstep(.34,.66,vn(vec2(q.x*.75,t*.9))*.7+n1*.3);
         float ami=(1.-smoothstep(.02,.13,abs(n1-.5)))*.6+(1.-smoothstep(.02,.16,abs(n2-.5)))*.5, fo=smoothstep(mix(.070,.115,dm),.012,abs(v-.80-(n1-.5)*.07))*(.60+.40*br)*smoothstep(.15,.50,n2*.6+n3*.5), ta=ami*pow(smoothstep(.0,.86,v),1.8)*smoothstep(.93,.84,v)*(.35+.75*br)*smoothstep(.25,.62,n3*.55+n2*.45), su=0.; fo*=.85;
         float aw=clamp(fo+ta+su,0.,1.); vec3 wh=vec3(.58,.62,.64)*(vec3(4.7,2.8,1.5)*vS*.085+e*.72)*(.62+.5*n3); c=mix(c,wh,aw); c+=vec3(9.,5.8,3.3)*pow(max(dot(r,SUN),0.),300.)*vS; float a=clamp(max(smoothstep(.45,.80,v)*smoothstep(.98,.84,v)*mix(mix(.10,.42,f)*(.4+.6*br),.62,dm*.8),aw*.85),0.,1.)*smoothstep(1.,.93,v)*smoothstep(0.,.06,v)*smoothstep(0.,.25,k); if(a<.004) discard; gl_FragColor=vec4(applyFog(c,w)*a,a); }` });
-    const o = new THREE.Mesh(g, k); o.frustumCulled = false; return o;
+    sugu(k); const o = new THREE.Mesh(g, k); o.frustumCulled = false; return o;
   }
   /** 当たった瞬間の光。体・床・煙を、灯の仕組みで本当に照らす。t 秒で消える */
   hikari(p, c = [1, .60, .26], k = 9, r = 3.2, t = .10) { const h = this.hk; if (h && h.k * (h.t / h.L) > k) return; this.hk = { p: { x: p.x, y: p.y, z: p.z }, c, k, r, t, L: t }; }

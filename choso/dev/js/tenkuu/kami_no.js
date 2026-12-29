@@ -2,6 +2,7 @@
 //   日の中では刃が通らない。回る柱の影が、体の上を過ぎる間だけ、影の中の所が斬れる
 //   影の中で傷を重ねると崩れる。寝かせた長い腕は、走って登れる。輪の上で芯を斬る
 import { THREE } from '../engine.js';
+import { aizuFx } from '../aizu.js';
 import { pose, clip, ZERO } from '../char.js';
 import { MF, STF, COMBOS, rest, stag, die } from '../moves_foes.js';
 import { v, rnd, cl, kata, junbi, chime } from './kami_kata.js';
@@ -25,6 +26,7 @@ const ATO = 'void main(){ float r=length(p.xz), g=atan(p.x,p.z); float R=.72+.22
 const L = [];
 const FUCHI = 'void main(){ float y=u.y, e=smoothstep(1.,.0,y); float l=smoothstep(.045,.0,y)*.8, d=e*e*.62*smoothstep(0.,.02,u.x)*smoothstep(1.,.70,u.x); gl_FragColor=vec4(mix(vec3(.012,.018,.045),c,l),clamp(max(d,l*smoothstep(1.,.70,u.x)),0.,1.)*a); }';   // 柱から伸びる影が、床から濃く立ち上がる。光るのは床の縁だけ（光の壁は「越えてはいけない」に見えた）
 const NOBO = 'void main(){ float x=abs(u.x*2.-1.), y=1.-u.y, e=smoothstep(.16,.0,abs(x-.86)), v=fract(y*5.-k*.9+x*.35), g=smoothstep(.0,.5,v)*smoothstep(.62,.5,v)*smoothstep(.92,.7,x); float s=(e*.9+g*.75+.10)*smoothstep(0.,.05,y)*smoothstep(1.,.93,y); gl_FragColor=vec4(c*s,clamp(s,0.,1.)*a); }';   // 登り道の光。k は時刻
+aizuFx(YAKU, ATO, FUCHI, NOBO);
 export function no9({ E, lord }) {
   Object.assign(MF, M); STF.tk_no = STF[ID] = ST; const { FOES, gy } = E, once = (f, k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1), Q = v(), Q2 = v();
   const niwa = c => c.W.tk?.niwa ?? null;

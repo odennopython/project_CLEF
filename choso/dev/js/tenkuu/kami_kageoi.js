@@ -1,6 +1,7 @@
 // 影を負う者（焼け野）：焼けた石の板を背負い、日の裏側へ影を引いて歩く。殴られるまで襲わない（docs/77 §21）
 //  影は f.kage9s = {x, z, r}（世界の座標、毎コマ）。読むのは js/tenkuu/no.js の hi()。倒れると影も消える
 import { THREE } from '../engine.js';
+import { aizuFx } from '../aizu.js';
 import { FUMU } from './kami_sora.js';
 import { MF, STF, COMBOS, rest, stag, hurt, die } from '../moves_foes.js';
 import { pose, clip, ZERO } from '../char.js';
@@ -10,6 +11,7 @@ const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, K = 'tk_kageoi', P
 const ST = P({ yaw: 0, tw: 0, ln: .46, hy: -.12, R: [-.20, .10, .20], B: [0, 1, 0], L: [.20, .10, .20], fL: [.16, 0, .16, 0], fR: [-.17, 0, -.16, .06], hp: -.20 });
 const z = (n, ks, o) => { MF[n] = clip(ST, [...ks, rest(ST, o.len)], o); };
 const KAGE = 'void main(){ vec2 q=p.xz; float n=n2(q*5.+3.)*.06, w=.70+.05*q.y+n, y1=.93+n-.22*smoothstep(.15,.7,q.x), e=.045+.05*(q.y+1.)*.5; float s=smoothstep(w,w-e,abs(q.x))*smoothstep(y1,y1-e*1.6,q.y)*smoothstep(-1.,-.97,q.y); if(s<.01) discard; gl_FragColor=vec4(c,a*s); }'   // 板の形の影。足元から伸び、先の片角が欠ける;
+aizuFx(KAGE);
 export function ireruKageoi() {
   STF[K] = ST; MF.ko_hurt = hurt(ST, .6, -.3); MF.ko_stag = stag(ST, 3.6); MF.ko_die = die(ST);
   // 前へ倒す：背伸びして板を頭の上へ立て、体ごと伏せる。伏せている間は動けない

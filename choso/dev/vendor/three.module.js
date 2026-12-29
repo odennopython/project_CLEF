@@ -18565,9 +18565,10 @@ class WebGLRenderer {
 
 			// drovvn: while playing, hand out at most one new program a frame, and only one at a time where the browser cannot
 			// tell us when it is finished (or says so too early). A query waits for every compile handed out before it.
-			if ( needsProgramChange === true && program === undefined && _this.matazu === true && _this.isogu9 !== true && ( kumi9 > 0 || ( hitotsu9 && _this.mada9 !== undefined && _this.mada9.length >= ( _this.dou9 ?? 3 ) ) ) ) {
+			if ( needsProgramChange === true && program === undefined && _this.matazu === true && _this.isogu9 !== true && material.aizu !== true && ( kumi9 > 0 || ( hitotsu9 && _this.mada9 !== undefined && _this.mada9.length >= ( _this.dou9 ?? 3 ) ) ) ) {
 
 				materialProperties.__version = - 1;
+				if ( _this.okureta9 !== undefined ) _this.okureta9( object, material );
 				return null;
 
 			}
@@ -18591,10 +18592,15 @@ class WebGLRenderer {
 			if ( programCache.programs.length > kazu9 ) kumi9 ++;
 
 			// choso: while playing, never wait for a compile. Skip the object until its program is ready (at most 6 s)
-			if ( _this.matazu === true && program.sunda9() === false ) {
+			if ( _this.matazu === true && material.aizu !== true && program.sunda9() === false ) { // aizu: attack tells must never be late (js/aizu.js)
 
 				program.matiT ??= performance.now();
-				if ( performance.now() - program.matiT < 6000 ) return null;
+				if ( performance.now() - program.matiT < 6000 ) {
+
+					if ( _this.okureta9 !== undefined ) _this.okureta9( object, material ); // drovvn: dougu/te/aizu.js counts what stays hidden
+					return null;
+
+				}
 
 			}
 
