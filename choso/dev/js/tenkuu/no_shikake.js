@@ -22,7 +22,7 @@ const suji = (no, w, col) => { const m = new THREE.ShaderMaterial({ transparent:
 class Mono { constructor(no, x, z, v, a) { this.no = no; this.c = no.c; this.x = x; this.z = z; this.v = v; this.a = a; this.y = no.ue(x, z) ?? 0; this.g = []; this.kb = []; this.us = []; this.fx = []; this.s = no.s; this.hajime?.(); }
   m(k, x, y, z, a = 0, s = 1) { const g = this.no.E.mono(k, x, y, z, a, s); this.g.push(g); return g; }
   /** 打たれたか：刃の先が r m 以内を通った。一振りに一度 */
-  utareta(x, y, z, r = 1.3) { const P = this.c.P, q = P.c; if (!q?.hit || this.hs === q || P.t < q.hit[0] || P.t > q.hit[1] + .06) return 0; const b = P.body.tip, m = P.body.mid, d = p => H(p.x - O.x - x, p.y - O.y - y, p.z - O.z - z); if (min(d(b), m ? d(m) : 9) > r) return 0; this.hs = q; return 1; }
+  utareta(x, y, z, r = 1.3) { const P = this.c.P, q = P.c; if (!q?.hit || P.t < (this.ht ?? 0)) this.hs = null; this.ht = P.t; if (!q?.hit || this.hs === q || P.t < q.hit[0] || P.t > q.hit[1] + .06) return 0; const b = P.body.tip, m = P.body.mid, d = p => H(p.x - O.x - x, p.y - O.y - y, p.z - O.z - z); if (min(d(b), m ? d(m) : 9) > r) return 0; this.hs = q; return 1; }
   kabe(x, z, w, l, a, y0, y1, dan = 0) { const c = { x: x + O.x, z: z + O.z, w, l, c: C(a), s: S(a), R2: (H(w, l) + 2) ** 2, bot: y0 + O.y, top: y1 + O.y, off: false, own: 'tkno' }; this.no.W.dyn.push(c); this.kb.push(c); return c; }
   use(x, y, z, r, s, ok, f) { const u = { x: x + O.x, z: z + O.z, r, s, ok: () => { const P = this.c.P; return abs(P.pos.y - y - O.y) < 2.2 && !P.gl && !P.dead && ok(); }, f }; this.us.push(u); this.no.uses.push(u); return u; }
   oto(n, dB = 0, r = 1, p) { this.c.A.play?.(n, { p: p ?? new V3(this.x + O.x, this.y + O.y + 1, this.z + O.z), dB, r, max: 160 }); }

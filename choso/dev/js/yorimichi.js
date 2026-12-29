@@ -9,7 +9,7 @@ export class Yorimichi {
   constructor(c) { this.c = c; this.t = 0; this.now = null; }
   get CHI() { return CHI; }
   get S() { return this.c.S; }
-  teki(s) { const { ok } = this.c; const L = []; s.foes.forEach((d, i) => { if (!d.who && !d.k.startsWith('boss') && ok(s, d)) L.push(i); }); return L; }
+  teki(s) { const { ok } = this.c; const L = []; s.foes.forEach((d, i) => { if (!d.gone9 && !d.who && !d.k.startsWith('boss') && ok(s, d)) L.push(i); }); return L; }
   nokori(s) { const k = this.S.ko?.[this.c.h9(s.id)] ?? 0; return this.teki(s).filter(i => !(k & 1 << i % 30)).length; }
   sumi(s) { return !!this.S.yori?.[this.c.h9(s.id)]; }
   // 何が手に入るか。まだ持っていない物から、その土地と段に合う順に

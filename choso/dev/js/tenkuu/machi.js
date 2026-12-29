@@ -14,6 +14,7 @@ export class Machi {
   /** 一度だけ：詰めた物を取り寄せ、遠くの粗い形と部品を用意する */
   load() { return this.p ??= this._load().catch(e => { this.p = null; throw e; }); }
   async _load() {
+    this.C = []; this.K = []; this.K1 = {};
     const get = async (n, k) => { const r = await fetch(D + n); if (!r.ok) throw Error('都の ' + n + ' ' + r.status); return r[k](); }, [J, B, S] = await Promise.all([get('machi.json', 'json'), get('machi.bin', 'blob') /* 要る所だけ切り出す。全部を手元の記憶に広げない */, get('kage.bin', 'arrayBuffer')]); { const { o, c, p } = oku(); for (const k in o) if (J.kata[k]) (J.oki[k] ??= []).push(...o[k]); else console.warn('野の部品が無い', k); J.col.push(...c); J.plat.push(...p.map(q => [q[0], q[1], q[2] / 2, q[3] / 2, q[4], q[5], q[6], 0])); } this.J = J; this.B = B; this.mat = ishi(); this.mi = ishi({ inst: 1 }); this.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false });
     this._kage(await hodoku(S)); const by = new Map(); for (const [L, i, j, n, m, o, z, lo, hi] of J.cells) { const s = L > 1 ? FS : CELL, c = { L, i, j, n, m, o, z, s, x: X0 + (i + .5) * s, zc: Z0 + (j + .5) * s, lo, hi, q: 1 / (L > 1 ? FQ : PQ) }; if (L > 1) { this.C.push(c); continue; } const k = j * 64 + i; let t = by.get(k); if (!t) by.set(k, t = { x: c.x, z: c.zc, lo: 1e9, hi: -1e9, l: [[], []], now: -1, m: [null, null], b: [0, 0] }); t.l[L].push(c); t.lo = Math.min(t.lo, lo); t.hi = Math.max(t.hi, hi); } this.T = [...by.values()];
     // 粗い全体は、いつも持つ。512m ごとに一枚にまとめ、近い升の所だけ番号を抜く（描く数を増やさない）
