@@ -26,7 +26,7 @@ vec3 noKiri(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); if(L<3.)
 { const C = THREE.ShaderChunk, k = (n, a, b) => { if (C[n].split(a).length !== 2) throw Error('野の光：engine.js の式が変わった ' + a.slice(0, 40)); C[n] = C[n].replace(a, () => b); };
   k('fog_pars_fragment', 'float sunVis0(vec3 w,vec3 n){', NOZU + 'float sunVis0b(vec3 w,vec3 n){');
   k('fog_pars_fragment', 'float gCs=1.; float sunVis(', 'float sunVis0(vec3 w,vec3 n){ float a=sunVis0b(w,n); if(uTk.x>.5&&a>0.) a*=noHi(w+n*.3); return a; }\nfloat gCs=1.; float sunVis(');
-  k('fog_pars_fragment', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050));', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050)); E=mix(E,E*vec3(.40,.50,.66),noKg(w.xz));');
+  k('fog_pars_fragment', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050));', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050)); E=mix(E,E*vec3(.54,.545,.56),noKg(w.xz));');
   k('fog_fragment', 'gl_FragColor.rgb=applyFog(min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.)),vFogW);', 'vec3 cF9=min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.));\n#ifdef STANDARD\n if(uTk.x>.5) cF9=noKiri(cF9,vFogW);\n#endif\n gl_FragColor.rgb=applyFog(cF9,vFogW);'); }
 /** 土地の図を焼く（手元で 0.1 秒ほど。都へ渡る幕の間に一度） */
 export function yakuZu() {
