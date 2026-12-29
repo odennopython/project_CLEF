@@ -20,4 +20,4 @@ export function step(P, d, run, sl, la, dt) {
   if (m.k !== 'stop' && m.k !== 'idle') { go('stop'); m.v0 = v0; } P.sp = Math.max(0, v0 - BRAKE * dt); if (P.sp <= .02) { P.sp = 0; P.ma = undefined; if (m.k === 'stop') go('idle'); } if (la !== null) P.face = turn(P.face, la, 7 * dt); P.yawR = (P.yawR ?? 0) * Math.exp(-9 * dt); const a = P.ma ?? P.face; return [Math.sin(a) * P.sp, Math.cos(a) * P.sp];
 }
 const lead = u => { u = clamp(u, 0, 1); return .45 * u + .55 * u * u * (3 - 2 * u); }; // 押した瞬間から回り始める
-const speed = m => .9 + 2.7 * clamp((m - .12) / .88, 0, 1) ** 1.35, turn = (f, a, s) => wrap(f + clamp(wrap(a - f), -s, s));
+const speed = m => .9 + 3.1 * clamp((m - .12) / .88, 0, 1) ** 1.35, turn = (f, a, s) => wrap(f + clamp(wrap(a - f), -s, s));
