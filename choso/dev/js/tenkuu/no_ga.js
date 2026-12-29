@@ -36,7 +36,7 @@ export function yakuZu() {
   for (let j = 0, o = 0; j < Hh; j++) for (let i = 0; i < W; i++, o++) { const y = h[o], l = i ? o - 1 : o, r = i < W - 1 ? o + 1 : o, u = j ? o - W : o, d = j < Hh - 1 ? o + W : o, nx = (h[l] - h[r]) / (2 * D), nz = (h[u] - h[d]) / (2 * D), q = 1 / Math.sqrt(1 + nx * nx + nz * nz), c = (a[o] - y) * .16 + (b[o] - y) * .030, k = o * 4;
     P[k] = clamp((S[o] + 72) / 520 * 255, 0, 255); P[k + 1] = clamp((S[o] - y + 4) / 32 * 255, 0, 255); P[k + 2] = clamp((y + 72) / 520 * 255, 0, 255); P[k + 3] = 255 * clamp(1 - .78 * ss(-.05, 1.5, c) + .06, 0, 1);
     P[B + k] = 127.5 + 127 * nx * q; P[B + k + 1] = 127.5 + 127 * nz * q; P[B + k + 2] = 255 * clamp(.30 + c * .55, 0, 1); P[B + k + 3] = 255 * mugi(X0 + i * D, Z0 + j * D); }
-  const t = new THREE.DataArrayTexture(P, W, Hh, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }
+  const t = new THREE.DataArrayTexture(P, W, Hh, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }
 let ZU9 = null, MOTO = null;
 /** 都の空へ：土地の図を焼いて差す／地上に居る間：元の照り返しの図へ戻す／手放す */
 export function zuIreru() { ZU9 ??= yakuZu(); zuSasu(1); }
