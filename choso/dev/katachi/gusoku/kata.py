@@ -142,12 +142,19 @@ def hakama(m, l=.52, mat=4, n=66, y=.995, flare=.10, off=.034, hida=.016, nh=17,
 # 胸の型：同じ丸い一枚板にしないための、載せ物（どれも胴の表に沿わせる）
 def _omo(x, y, off):  # 胴の前の表（x, y は列）
     a = np.arctan2(x, .19) * (1 + 1.1 * clip(ab(x) - .16, 0, .2) / .2); c = np.stack([0 * y, y, 0 * y - .012], -1); d = np.stack([sin(a), 0 * a, cos(a)], -1); r = uchiD(c, d, off, .30, .05); return c + d * smooth(np.asarray(r)[None], 2)[0][:, None], d
-def kawaobi(m, A, B9, w=.017, mat=44, off=.050, kane=.5, n=18):  # 革帯：A から B9（x, y）へ斜めに締め、留め具を付ける
-    dx, dy = B9[0] - A[0], B9[1] - A[1]
-    if ab(dx) > .15: A, B9 = (A[0] - dx * .42, A[1] - dy * .16), (B9[0] + dx * .42, B9[1] + dy * .16); n = 26; kane = .5 + (kane - .5) * .55 if kane else 0
-    elif ab(dy) > .2: B9 = (B9[0], .985)
-    t = np.linspace(0, 1, n); x = A[0] + (B9[0] - A[0]) * t; y = A[1] + (B9[1] - A[1]) * t; P, d = _omo(x, y, off); T9 = nz(np.gradient(P, axis=0)); s = nz(np.cross(T9, d)); k = np.array([-1, -.55, .55, 1]); h = np.array([-.003, .0025, .0025, -.003]); G9 = P[:, None] + s[:, None] * (k * w)[None, :, None] + d[:, None] * h[None, :, None]; m.grid(G9, np.stack([np.broadcast_to(k * w, G9.shape[:2]), np.broadcast_to((t * 3)[:, None] * .3, G9.shape[:2])], -1), np.stack([0 * G9[..., 0] + mat, np.broadcast_to(np.array([200, 60, 60, 200.]), G9.shape[:2]), 0 * G9[..., 0] + 120, 0 * G9[..., 0] + 1], -1).reshape(-1, 4), WD, .95, flip=True); m.grid(G9, np.zeros(G9.shape[:2] + (2,)), [mat, 60, 0, 1], WD, .5)
-    if kane: i = int(kane * (n - 1)); q, T8, s8, d8 = P[i], T9[i], s[i], d[i]; L = [q + s8 * w * 1.35 * a + T8 * .017 * b + d8 * .006 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; m.tube(np.array(L), .0036, 2, WD, k=5, closed=True); m.tube([q - s8 * w * .2 + T8 * .017 + d8 * .006, q - s8 * w * .2 - T8 * .015 + d8 * .009], .0026, 2, WD, k=5)
+def obikawa(m, P, d, w, mat, W, n9, kane, wrap):  # 革帯の実体：P 芯, d 外向き。ふちの丸い平たい帯と、角い留め具
+    T9 = nz(np.roll(P, -1, 0) - np.roll(P, 1, 0)) if wrap else nz(np.gradient(P, axis=0)); d = nz(d - T9 * np.sum(d * T9, -1, keepdims=True)); s = nz(np.cross(T9, d)); k = np.array([-1, -.55, .55, 1]); h = np.array([-.003, .0025, .0025, -.003]); n = len(P); t = np.linspace(0, 1, n)
+    G9 = P[:, None] + s[:, None] * (k * w)[None, :, None] + d[:, None] * h[None, :, None]
+    if wrap: G9 = np.concatenate([G9, G9[:1]]); t = np.linspace(0, 1, n + 1)
+    m.grid(G9, np.stack([np.broadcast_to(k * w, G9.shape[:2]), np.broadcast_to((t * n9)[:, None] * .3, G9.shape[:2])], -1), np.stack([0 * G9[..., 0] + mat, np.broadcast_to(np.array([200, 60, 60, 200.]), G9.shape[:2]), 0 * G9[..., 0] + 120, 0 * G9[..., 0] + 1], -1).reshape(-1, 4), W, .95, flip=True); m.grid(G9, np.zeros(G9.shape[:2] + (2,)), [mat, 60, 0, 1], W, .5)
+    if kane is not None: i = kane; q, T8, s8, d8 = P[i], T9[i], s[i], d[i]; L = [q + s8 * w * 1.35 * a + T8 * .017 * b + d8 * .006 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; m.tube(np.array(L), .0036, 2, W, k=5, closed=True); m.tube([q - s8 * w * .2 + T8 * .017 + d8 * .006, q - s8 * w * .2 - T8 * .015 + d8 * .009], .0026, 2, W, k=5)
+def kawaobi(m, A, B9, w=.017, mat=44, off=.050, kane=.5, n=18):  # 革帯。A と B9（x, y）を通る。斜めと横は体を一周、縦は肩を越えて背の帯まで：途中で切れる帯を作らない
+    if ab(B9[0] - A[0]) > .10:
+        a1, a2 = np.arctan2(A[0], .19), np.arctan2(B9[0], .19); c1 = (A[1] - B9[1]) / (sin(a1) - sin(a2)); c1 = clip(c1, -.115, .115); c0 = clip((A[1] + B9[1]) / 2 - c1 * (sin(a1) + sin(a2)) / 2, 1.0 + ab(c1), 1.345 - ab(c1)); a = np.arange(52) / 52 * 2 * PI; P, _ = rin(c0 + c1 * sin(a), off - .010, 52); ka = a1 + (a2 - a1) * kane
+        return obikawa(m, P, np.stack([sin(a), 0 * a, cos(a)], -1), w, mat, WD, 9, int(round((ka % (2 * PI)) / (2 * PI) * 52)) % 52 if kane else None, 1)
+    q = np.sign(A[0]) or 1; x0 = max(ab(A[0]), .105); f = np.linspace(-1.45, 1.30, 24); c = np.stack([0 * f + q * x0, 1.30 + 0 * f, -.012 + 0 * f], -1); d = np.stack([0 * f, cos(f), sin(f)], -1); R9 = smooth(uchiD(c, d, .044, .34, .05, .003)[None], 3)[0]; L = c + d * R9[:, None]
+    y = np.linspace(L[-1, 1] - .05, .985, 8); a = np.arctan2(q * x0, .16); c2 = np.stack([0 * y, y, 0 * y - .012], -1); d2 = np.stack([sin(a) + 0 * y, 0 * y, cos(a) + 0 * y], -1); L2 = c2 + d2 * uchiD(c2, d2, .060, .32, .05)[:, None]; yb = np.linspace(1.0, L[0, 1] - .05, 6); a3 = np.arctan2(q * x0, -.16); c3 = np.stack([0 * yb, yb, 0 * yb - .012], -1); d3 = np.stack([sin(a3) + 0 * yb, 0 * yb, cos(a3) + 0 * yb], -1); L3 = c3 + d3 * uchiD(c3, d3, .056, .32, .05)[:, None]
+    P = np.concatenate([L3, L, L2]); D = np.concatenate([d3, d, d2]); P = np.stack([smooth(P[None, :, i], 1)[0] for i in range(3)], -1); obikawa(m, P, D, w, mat, WK, 5, len(P) - 5 if kane else None, 0)
 def ategane(m, x, y, w, h, mat=7, off=.050, seed=0, byou=1):  # 当て金：形の揃わない鉄の継ぎ当てを鋲で打つ
     q = np.random.RandomState(seed); P, d = _omo(np.array([x, x]), np.array([y, y]), off); p = P[0]; d = nz(d[0]); s = nz(np.cross([0, 1, 0], d)); u = np.cross(d, s); th = (q.rand() - .5) * .35; s, u = s * cos(th) + u * sin(th), u * cos(th) - s * sin(th); r = .5 + .25 * q.rand(4)
     def f(P9): D = [P9[i] - p[i] for i in range(3)]; a = sum(D[i] * s[i] for i in range(3)); b_ = sum(D[i] * u[i] for i in range(3)); c = sum(D[i] * d[i] for i in range(3)) + 1.9 * a * a + .3 * b_ * b_; e = mx(ab(a) - w, ab(b_) - h); [e := mx(e, (sa * a / w + sb * b_ / h - 1 - r[i]) * min(w, h) * .7) for i, (sa, sb) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1)))]; e = mx(e, ab(c) - .0052); return mn(e, mx(np.sqrt((ab(a) - w * .72) ** 2 + (ab(b_) - h * .72) ** 2 + (c - .004) ** 2) - .0068, -1 + 0 * a)) if byou else e
@@ -177,15 +184,20 @@ def kutsu(m, ka='nuno', mat=None):  # 履物：nuno 布巻き・wara 藁沓・ke
             else: d = d - .0045 * (((Z * 1.0 - y * .55 + 1) / .030) % 1) * ss(.0, .03, Z + .02)
             return mx(mx(d, .003 - y), y - .150 - .008 * ns(X * 60, 1, Z * 60))
         m.sdf(f, np.array([min(F[0], T[0]) - .085, -.005, F[2] - .09]), np.array([max(F[0], T[0]) + .085, .17, T[2] + .125]), .0105, mat, lambda P, s=s: (lambda k: bone(**{'foot' + s: 1}) * (1 - k) + bone(**{'toe' + s: 1}) * k)(ss(.085, .135, P[:, 2])[:, None] * .8), 620, am3=2)
-def sodeguchi(m, mat=43, off=.015):  # 腕の布：肩から肘の先まで
-    for s in 'LR': F9 = JT['fore' + s]; m.sdf(lambda p: ell(p, F9, (.066, .066, .064)) - .003 * sin((p[1] + p[0] * .5) * 190), F9 - .085, F9 + .085, .0115, 44, bone(**{'arm' + s: .5, 'fore' + s: .5}), 320, am3=2)   # 肘
+HIJI = 4
+def hiza(m, mat=4):  # 膝：脛当ての口と股引の間を布で埋める
+    for s in 'LR': K = JT['shin' + s]; m.sdf(lambda p: cap(p, K + [0, .045, 0], K + [0, -.060, 0], .069, .062) - .0028 * sin(p[1] * 170 + p[0] * 60), K - .135, K + .125, .0115, mat, bone(**{'shin' + s: .5, 'thigh' + s: .5}), 340, am3=2)
+def sodeguchi(m, mat=4, off=.015):  # 腕の布：肩から肘の先まで
+    for s in 'LR': F9 = JT['fore' + s]; m.sdf(lambda p: ell(p, F9, (.066, .066, .064)) - .003 * sin((p[1] + p[0] * .5) * 190), F9 - .085, F9 + .085, .0115, HIJI, bone(**{'arm' + s: .5, 'fore' + s: .5}), 320, am3=2)   # 肘
     for s in 'LR': q = 1 if s == 'L' else -1; tsutsu(m, 'arm' + s, 'fore' + s, 'arm' + s, -.02, 1.10, [0, 0, 1], PI, off, mat, 1, 14, None, .100, wf=lambda P, s=s: (lambda k: bone(**{'arm' + s: 1}) * (1 - k) + bone(**{'fore' + s: 1}) * k)((ss(.78, 1.10, (P - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]) / ((JT['fore' + s] - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]))) * .8)[:, None]), shibo=.7, shiwa=.0055, per=18)
 def kubimaki(m, mat=4):  # 首を襟まで塞ぐ布。兜と襟の間に闇を見せない
     m.sdf(lambda p: cap(p, (0, 1.475, -.024), (0, 1.612, .006), .083, .072) - .0032 * sin(p[1] * 175 + p[0] * 34 + 1.3 * sin(p[2] * 30)), (-.105, 1.45, -.125), (.105, 1.632, .10), .0088, mat, lambda P: (lambda k: HEAD * k + bone(neck=1) * (1 - k))(ss(1.55, 1.61, P[:, 1])[:, None]), 620, am3=2)
 def kaina(m, ka='maki'):  # 腕の作り分け：maki 布に紐、sode 大きな袖、kusari 重ねた鉄、ke 毛皮、wara 藁
     if ka == 'maki': return himomaki(m)
-    mat, rows, off, st = {'sode': (4, 1, .040, .004), 'kusari': (1, 6, .022, .009), 'ke': (5, 2, .026, .008), 'wara': (6, 3, .026, .010), 'uroko': (12, 6, .022, .007)}[ka]
-    for s in 'LR': tsutsu(m, 'arm' + s, 'fore' + s, 'arm' + s, .02, .92, [0, 0, 1], PI, off, mat, rows, 14, None, .110, step=st, wf=lambda P, s=s: (lambda k: bone(**{'arm' + s: 1}) * (1 - k) + bone(**{'fore' + s: 1}) * k)((ss(.80, 1.10, (P - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]) / ((JT['fore' + s] - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]))) * .8)[:, None]), shibo=.45, shiwa=.012 if ka == 'sode' else 0., flare=0, per=18 if rows == 1 else None)
+    mat, rows, off, st = {'sode': (4, 1, .031, .004), 'kusari': (1, 6, .022, .009), 'ke': (5, 2, .026, .008), 'wara': (6, 3, .026, .010), 'uroko': (12, 6, .022, .007)}[ka]
+    if ka == 'ke':
+        for s in 'LR': F9 = JT['fore' + s]; m.sdf(lambda p: ell(p, F9, (.078, .078, .074)) - .008 * ns(p[0] * 60, p[1] * 30, p[2] * 60), F9 - .1, F9 + .1, .0115, 5, bone(**{'arm' + s: .5, 'fore' + s: .5}), 360, am3=2)
+    for s in 'LR': tsutsu(m, 'arm' + s, 'fore' + s, 'arm' + s, .02, .92, [0, 0, 1], PI, off, mat, rows, 14, None, .110, step=st, wf=lambda P, s=s: (lambda k: bone(**{'arm' + s: 1}) * (1 - k) + bone(**{'fore' + s: 1}) * k)((ss(.80, 1.10, (P - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]) / ((JT['fore' + s] - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]))) * .8)[:, None]), shibo=.45, shiwa=.0075 if ka == 'sode' else 0., flare=0, per=18 if rows == 1 else None)
 def himomaki(m):  # 二の腕と腿に巻いた細い紐。無地の筒に見せない
     for s in 'LR':
         for a, b_, t0, t1, n9 in (('arm', 'fore', .30, .78, 3), ('thigh', 'shin', .48, .84, 3)):
@@ -223,7 +235,7 @@ def kage9(m, nuno=4, ue=None, men9=1, me=1, off=.0125, cap9=4200, ura=0):  # ura
         d = sm(d, cap(p, (0, 1.48, -.022), (0, 1.620, .000), .062, .055), .012)
         return mx(sx(d, -mx(ell([ab(x) * .985, y - .10 * ab(x), z], (0, 1.694, .135), (.066, .0205, .110)), .035 - z), .004), 1.515 - y)
     m.sdf(f, (-.115, 1.50, -.125), (.115, 1.86, .165), .0062, nuno, lambda P: (lambda k: HEAD * k + bone(neck=1) * (1 - k))(ss(1.55, 1.61, P[:, 1])[:, None]), cap9, am3=2)
-def katasaki(m, mat=43):  # 肩の付け根を塞ぐ布。腕を上げても脇が抜けない
+def katasaki(m, mat=4):  # 肩の付け根を塞ぐ布。腕を上げても脇が抜けない
     for s in 'LR': A = JT['arm' + s]; q = 1 if s == 'L' else -1; m.sdf(lambda p: sm(ell(p, A + [q * .004, -.004, 0], (.080, .082, .080)), cap(p, A + [-q * .050, .010, 0], A + [-q * .075, -.10, 0], .050, .046), .03), A - .16, A + .13, .0125, mat, bone(**{'clav' + s: .45, 'arm' + s: .40, 'chest': .15}), 420, am3=2)
 def zu(m, cap9=800, mat=21):  # 面の下の、布の頭巾と首（見えるのは隙間だけ）
     m.sdf(lambda p: sm(_kao(p, 0) - .001, cap(p, (0, 1.46, -.022), (0, 1.640, .002), .062, .056), .03), (-.10, 1.50, -.11), (.10, 1.84, .15), .0105, mat, lambda P: (lambda k: HEAD * k + bone(neck=1) * (1 - k))(ss(1.55, 1.61, P[:, 1])[:, None]), cap9, wear=20)
