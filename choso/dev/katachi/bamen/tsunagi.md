@@ -62,3 +62,9 @@ node $D/katachi/bamen/awase.mjs "$O"
 - 落ち葉と草の境が、縦の直線で切れる（喉の「魚の骨」）。雪の地面が板のように割れて出る（嶺の「凍えた寝床」）。
 - 兵の帽子と肩の白いまだらが、布に見えない（毎回の指摘）。
 
+
+## 7. 鎖・肋骨・得物（docs/81 §9）
+
+- 本体の変更は `js/kibutsu.js`（高さの表・鎖の端・空へ溶ける鎖）と、新しい `js/kib_taka.js`。どちらも持ち場の中。
+- `awase.mjs` が `katamuki.bin` も当てる。`inst.bin` を作り直した時は、`taka.bin` と `katamuki.bin` を両方やり直す。
+- `kib_oku.js` か地形を変えた時は `kibtaka.cjs` を回し直す。番号の並びで引くので、奇物を足した時は必ず。
