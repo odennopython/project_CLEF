@@ -37,7 +37,7 @@ export class WingBody extends Rig {
   tojiru(w, b, B, fd) {
     const M = TOJI[b[2]], J = this.J, W = this.w[b]; if (!M) return; const o = this.b[b]; o.scale.set(lerp(1, M[4], fd), 1, 1); if (fd <= 0) return;
     const S0 = J[w.bones[0]], k = w.k9 ??= S0.distanceTo(J[w.bones[1]]) / .3463, T = this.T[b], an = Math.atan2(-(T.z - J[b].z), w.s * (T.x - J[b].x) * M[4]);
-    const pq = tq.copy(B.q).multiply(eul(-.46, 0, 0, tr)).multiply(axa(Z, -w.s * 1.62, tr)).multiply(axa(X, .33, tr)); tp.set(w.s * M[0], M[2], -M[1]).multiplyScalar(k).applyQuaternion(pq); this.at('body', S0, tk2).add(tp); W.p.lerp(tk2, fd);
+    const pq = tq.copy(B.q).multiply(eul(-.46, 0, 0, tr)).multiply(axa(Z, -w.s * 1.62, tr)).multiply(axa(X, .42, tr)); tp.set(w.s * M[0], M[2], -M[1]).multiplyScalar(k).applyQuaternion(pq); this.at('body', S0, tk2).add(tp); W.p.lerp(tk2, fd);
     W.q.slerp(pq.multiply(axa(Y, w.s * (M[3] - an), tr)), fd);
   }
 }

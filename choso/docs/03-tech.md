@@ -26,6 +26,13 @@ Opus 5.6 の発表前後に紹介された例も、この組み合わせに近�
   - 敷石 `tk_shiki`：[stone_pathway_02](https://polyhaven.com/a/stone_pathway_02)（落ち葉の点を抜いた）。作者は Rob Tuytel（1・3 番目）、Sơn Nguyễn（荒石）、Amal Kumar（敷石）
   - 彫り `tk_hori`・象嵌の床 `tk_yuka2` は、自作の形に上の石の肌を重ねた
   - 汚れの形も、むらの式でなく実写の石の斑から取る。**式で描いた染みは、どれだけ細かくしても絵に見える**
+- **獣と人でない敵の毛・羽・皮・殻（12/29、式の模様をやめた。[83](83-kemono.md)）**：すべて Poly Haven、CC0
+  - 毛皮と、植える毛の房の筋：[street_rat](https://polyhaven.com/a/street_rat)（Sean Buckley。模型の絵の、毛の写っている所だけを使う）
+  - 羽の羽枝の筋：[thatch_roof_angled](https://polyhaven.com/a/thatch_roof_angled)（茅の筋。羽の写真で CC0 の物は見つからなかった）
+  - 蟹の甲：[lambis_shell](https://polyhaven.com/a/lambis_shell)（Kuutti Siitonen。巻貝の殻）
+  - 裸の皮・脚・蛸の肌：[fabric_leather_02](https://polyhaven.com/a/fabric_leather_02)、[coral_gravel](https://polyhaven.com/a/coral_gravel)、鼻と口の中：[brown_leather](https://polyhaven.com/a/brown_leather)・[leather_red_03](https://polyhaven.com/a/leather_red_03)
+  - 嘴・骨・歯：[worn_rock_natural_01](https://polyhaven.com/a/worn_rock_natural_01)、角と蹄：[bark_willow_02](https://polyhaven.com/a/bark_willow_02)
+  - 房と羽の切り抜きの輪郭は自作
 - 光：低い夕日の逆光。空・霧・水面が同じ式を使う。HDR で描いて滲み・光芒・色調整
 - 草：位置を GPU が決め、プレイヤーの周りだけに約1万5千株
 - 負荷：1画面およそ100〜190回の描画命令、影も含め約50万〜100万三角形。重いときは解像度を自動で下げる
