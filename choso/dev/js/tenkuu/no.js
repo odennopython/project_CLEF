@@ -4,7 +4,7 @@ import { THREE } from '../engine.js';
 import { O } from './kazu.js';
 import { modosu9 } from '../gear.js';
 import { ue, kita, hinataNo } from './riku.js';
-import { okosu, BA } from './no_bamen.js';
+import { okosu, mabiku, BA } from './no_bamen.js';
 import { BASHO, NAO } from './no_basho.js';
 import { NA } from './no_na.js';
 import { Egaku } from './no_egaku.js';
@@ -25,8 +25,8 @@ export class No {
     if (this.on) return; this.on = 1; const L = [], U = [], ST = []; this.te = new Teki(this); const moto = (b, id, na, kind, r) => { const y0 = ue(b.x, b.z) ?? 0, X = b.x, Z = b.z, take = (x, z) => ue(X + x, Z + z) ?? y0; for (const o of b.L) L.push(o); b.U.forEach(([k, x, z, v], i) => { const [px, pz] = b.w(x, z); U.push({ k, x: px, z: pz, v: v ?? 0, a: b.a, id: id + '_u' + i, st: 'tk_n_' + id }); });
       const F9 = b.F.map(([k, dx, dz, role, a]) => ({ k, x: +dx.toFixed(2), z: +dz.toFixed(2), a, ...(role === 'shizuka' ? { role } : {}), y: +(take(dx, dz) - y0 + .03).toFixed(2) })), I9 = b.I.map(([dx, dz, hako], i) => { const v = this.nakami(id, i, hako, X, Z); return { id: `tk_no_${id}_${i}`, kind: v[0], name: v[2] ?? '', x: +dx.toFixed(2), z: +dz.toFixed(2), y: +(take(dx, dz) - y0 + .05).toFixed(2), ...(v[0] === 'echo' ? { value: v[1] } : { gear: v[1] }), ...(hako ? { hako: 1, a: b.a } : {}) }; });
       ST.push({ id: 'tk_n_' + id, no9: 1, ...(na ? { name: na } : {}), kind, x: X + O.x, z: Z + O.z, r, level: 5, region: F9.length < 2 ? 'tenkuu.' + id : 'tenkuu', hk9: 0, no9n: 1, doors: [], life: [], foes: F9, items: I9 }); };
-    for (const q of BASHO) { const b = okosu(q); moto(b, `${q[0]}_${Math.round(q[1])}_${Math.round(q[2])}`, '', 'camp', BA[q[0]].r + 8); }
-    for (const [id, x, z, a] of NAO) { const q = NB[id]; if (!q) continue; const b = okosu(['', x, z, a, F(h9(x, z) * 9999), q]); moto(b, id, q.na, q.kind, q.r); }
+    const na9 = NAO.filter(q => NB[q[0]]).map(q => [q, okosu(['', q[1], q[2], q[3], F(h9(q[1], q[2]) * 9999), NB[q[0]]])]), ba9 = BASHO.map(q => [q, okosu(q)]); mabiku([...na9, ...ba9].map(q => q[1])); for (const [q, b] of ba9) moto(b, `${q[0]}_${Math.round(q[1])}_${Math.round(q[2])}`, '', 'camp', BA[q[0]].r + 8);
+    for (const [[id], b] of na9) { const q = NB[id]; moto(b, id, q.na, q.kind, q.r); }
     this.ato(L); this.U = U; this.sites = ST; for (const s of ST) this.W.sites.push(s); modosu9(ST); this.c.yobi(); this.E = new Egaku(this.t, ue, L); this.ug = new Map(); this.R.scene.add(this.E.root); this.kageU = U.filter(u => NAGO.has(u.k)); return this.E.load();
   }
   /** 品の中身。[種, 中身, 名]：場所から決まるので、いつ来ても同じ */
@@ -37,7 +37,7 @@ export class No {
   /** 山と崖の影（1＝影）。地形の係の影の図を引く */
   yamakage(x, z) { return hinataNo(x, z) < .5 ? 1 : 0; }
   /** 日が当たるか 0〜1（世界の座標） */
-  hi(x, y, z, h = 1.2) { const X = x - O.x, Z = z - O.z; if (this.kaeshi(x, z)) return 1; if (this.hs && this.suji(X, Z)) return 1; if (hinataNo(X, Z, y - O.y + .4) < .5) return 0; for (const u of this.ug?.values() ?? []) if (u.kage && u.ita && u.kage(X, y - O.y + h, Z)) return 0; const a = this.v1 ??= new V3(), b = this.v2 ??= new V3(); a.set(x, y + h, z); b.set(x + SUN9[0] * 62, y + h + SUN9[1] * 62, z + SUN9[2] * 62); return this.W.ray(a, b, .1) > .985 ? 1 : 0; }
+  hi(x, y, z, h = 1.2) { const X = x - O.x, Z = z - O.z; if (this.kaeshi(x, z)) return 1; if (this.hs && this.suji(X, Z)) return 1; if (hinataNo(X, Z, y - O.y + .4) < .5) return 0; for (const f of this.c.foes) { const k = f.kage9s; if (k && !f.dead && H(k.x - x, k.z - z) < k.r) return 0; } /* 影を負う者の、背の影の中（世界の座標） */ for (const u of this.ug?.values() ?? []) if (u.kage && u.ita && u.kage(X, y - O.y + h, Z)) return 0; const a = this.v1 ??= new V3(), b = this.v2 ??= new V3(); a.set(x, y + h, z); b.set(x + SUN9[0] * 62, y + h + SUN9[1] * 62, z + SUN9[2] * 62); return this.W.ray(a, b, .1) > .985 ? 1 : 0; }
   suji(X, Z) { const h = this.hs, u = ((X - h.x) * 46 - (Z - h.z) * 34) / 3272, v = ((X - h.x) * 34 + (Z - h.z) * 46) / 57.2; return abs(u) < 1 && abs(v) < 7; }
   /** 日返しの光の中か（世界の座標） */
   kaeshi(x, z) { for (const u of this.ug?.values() ?? []) if (u.naka?.(x - O.x, z - O.z)) return 1; return 0; }
@@ -45,7 +45,7 @@ export class No {
   kageban(x, z) { const o = []; for (const s of this.sites) if (H(s.x - O.x - x, s.z - O.z - z) < 90) for (const f of s.foes) if (/kage|menashi|ooguchi/.test(f.k)) o.push(H(s.x - O.x + f.x - x, s.z - O.z + f.z - z)); return o; }
   // ---- 毎コマ
   tick(dt, T) {
-    this.oc.tick(dt, T); if (!this.on || !this.t.on) return; if (!this.E?.ok) { /* 読めなかった時は、八秒ごとに読み直す（読んでいる途中は同じ約束が返る） */ if (this.E && (this.yt = (this.yt ?? 8) - dt) < 0) { this.yt = 8; const E = this.E; E.load().catch(e => console.warn('野の中身を読み直せない', e.message)); } return; } const p = this.c.P.pos, x = p.x - O.x, z = p.z - O.z; this.E.tick(p, T); if ((this.ut = (this.ut ?? 0) - dt) < 0) { this.ut = .3; for (const u of this.U) { const d = H(u.x - x, u.z - z), g = this.ug.get(u.id), R = u.k === 'yane' || u.k === 'yaki' || u.k === 'kusari' || u.k === 'shimo' ? 420 : 150; if (d < R && !g) { const K = KATA9[u.k], o = Object.create(K.prototype); this.now9 = u; const m = new K(this, u.x, u.z, u.v, u.a); m.id9 = u.st; this.ug.set(u.id, m); break; } if (d > R + 60 && g) { g.sute(); this.ug.delete(u.id); } } const U = this.c.ctx.uses ??= []; for (const u of this.uses) if (!U.includes(u)) U.push(u); this.hikariKeshi(); }
+    this.oc.tick(dt, T); if (!this.on || !this.t.on) return; if (!this.E?.ok) { /* 読めなかった時は、八秒ごとに読み直す（読んでいる途中は同じ約束が返る） */ if (this.E && (this.yt = (this.yt ?? 8) - dt) < 0) { this.yt = 8; const E = this.E; E.load().catch(e => console.warn('野の中身を読み直せない', e.message)); } return; } const p = this.c.P.pos, x = p.x - O.x, z = p.z - O.z; this.E.tick(p, T); if ((this.ut = (this.ut ?? 0) - dt) < 0) { this.ut = .3; if (!this.hs && this.c.S.slain?.includes('boss_tk_no')) this.ato([]); /* 倒したその時から筋が射す。花は、次に空へ来た時に咲いている */ for (const u of this.U) { const d = H(u.x - x, u.z - z), g = this.ug.get(u.id), R = u.k === 'yane' || u.k === 'yaki' || u.k === 'kusari' || u.k === 'shimo' ? 420 : 150; if (d < R && !g) { const K = KATA9[u.k], o = Object.create(K.prototype); this.now9 = u; const m = new K(this, u.x, u.z, u.v, u.a); m.id9 = u.st; this.ug.set(u.id, m); break; } if (d > R + 60 && g) { g.sute(); this.ug.delete(u.id); } } const U = this.c.ctx.uses ??= []; for (const u of this.uses) if (!U.includes(u)) U.push(u); this.hikariKeshi(); }
     for (const g of this.ug.values()) { if (H(g.x - x, g.z - z) > 260) continue; try { g.tick(dt, T); } catch (e) { if (!this.ng) { this.ng = 1; console.error('野の仕掛け', e); } } } this.te.tick(dt, T); if (this.hs) this.sujiKaku(x, z);
   }
   /** 幕の間に、まわりを一度に作る。残りがあれば 1 */

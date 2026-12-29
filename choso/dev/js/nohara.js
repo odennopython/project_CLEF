@@ -47,5 +47,5 @@ vec3 fP,fN; void ueru(){ fP=vec3(0.,-9999.,0.); fN=vec3(0.,1.,0.); vCo=vec4(0.);
     if (!Q.length && !n && ((this.fr = (this.fr ?? 0) + 1) & 3) === 0) { const k = this.rr = (this.rr + 1) % (N * N), v = this.id[k]; if (v !== 1 << 30) { const i = round(v / 8192), j = v - i * 8192; this._masu(i, j); n++; } } /* 葬った後の緑や、後から読めた家の跡に、少しずつ合わせる */
     if (n) this.ki = 1; if (this.ki && ((this.kf = (this.kf ?? 0) + 1) % 4 === 0 || jump)) { this.ki = 0; this.ta.needsUpdate = this.tb.needsUpdate = true; }
   }
-  see(cam) { const o = this.o; o.visible = this.id[0] !== 1 << 30 && cam.position.z > -2590 && cam.position.y < 400; if (!o.visible) return; const e = cam.matrixWorld.elements, l = hypot(e[8], e[10]) || 1; this.u.nC.value.set(cam.position.x - e[8] / l * ZEN, cam.position.z - e[10] / l * ZEN); o.geometry.instanceCount = round(this.n * cl(this.F.dn ?? 1, .45, 1)); }
+  see(cam) { const o = this.o; o.visible = this.id[0] !== 1 << 30 && cam.position.z > -2590 && cam.position.y < 400; if (!o.visible) return; const e = cam.matrixWorld.elements, l = hypot(e[8], e[10]) || 1; this.u.nC.value.set(cam.position.x - e[8] / l * ZEN, cam.position.z - e[10] / l * ZEN); o.geometry.instanceCount = round(this.n * cl(this.F.dn ?? 1, .45, 1) * [1, .85, .7, .55][this.W.R.karu ?? 0]); }
 }

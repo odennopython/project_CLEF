@@ -26,7 +26,7 @@ vec3 noKiri(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); if(L<3.)
 { const C = THREE.ShaderChunk, k = (n, a, b) => { if (C[n].split(a).length !== 2) throw Error('野の光：engine.js の式が変わった ' + a.slice(0, 40)); C[n] = C[n].replace(a, () => b); };
   k('fog_pars_fragment', 'float sunVis0(vec3 w,vec3 n){', NOZU + 'float sunVis0b(vec3 w,vec3 n){');
   k('fog_pars_fragment', 'float gCs=1.; float sunVis(', 'float sunVis0(vec3 w,vec3 n){ float a=sunVis0b(w,n); if(uTk.x>.5&&a>0.) a*=noHi(w+n*.3); return a; }\nfloat gCs=1.; float sunVis(');
-  k('fog_pars_fragment', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050));', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050)); E=mix(E,E*vec3(.54,.545,.56),noKg(w.xz));');
+  k('fog_pars_fragment', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050));', '+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050)); if(gTk.x>=0.) E=mix(E,E*vec3(.54,.545,.56),noKg(w.xz)); /* 人物と置き物は engine.js の yamaK が暗くする。二重に掛けない */');
   k('fog_fragment', 'gl_FragColor.rgb=applyFog(min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.)),vFogW);', 'vec3 cF9=min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.));\n#ifdef STANDARD\n if(uTk.x>.5) cF9=noKiri(cF9,vFogW);\n#endif\n gl_FragColor.rgb=applyFog(cF9,vFogW);'); }
 /** 土地の図を焼く（手元で 0.1 秒ほど。都へ渡る幕の間に一度） */
 export function yakuZu() {
@@ -36,7 +36,7 @@ export function yakuZu() {
   for (let j = 0, o = 0; j < Hh; j++) for (let i = 0; i < W; i++, o++) { const y = h[o], l = i ? o - 1 : o, r = i < W - 1 ? o + 1 : o, u = j ? o - W : o, d = j < Hh - 1 ? o + W : o, nx = (h[l] - h[r]) / (2 * D), nz = (h[u] - h[d]) / (2 * D), q = 1 / Math.sqrt(1 + nx * nx + nz * nz), c = (a[o] - y) * .16 + (b[o] - y) * .030, k = o * 4;
     P[k] = clamp((S[o] + 72) / 520 * 255, 0, 255); P[k + 1] = clamp((S[o] - y + 4) / 32 * 255, 0, 255); P[k + 2] = clamp((y + 72) / 520 * 255, 0, 255); P[k + 3] = 255 * clamp(1 - .78 * ss(-.05, 1.5, c) + .06, 0, 1);
     P[B + k] = 127.5 + 127 * nx * q; P[B + k + 1] = 127.5 + 127 * nz * q; P[B + k + 2] = 255 * clamp(.30 + c * .55, 0, 1); P[B + k + 3] = 255 * mugi(X0 + i * D, Z0 + j * D); }
-  const t = new THREE.DataArrayTexture(P, W, Hh, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }
+  const t = new THREE.DataArrayTexture(P, W, Hh, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }
 let ZU9 = null, MOTO = null;
 /** 都の空へ：土地の図を焼いて差す／地上に居る間：元の照り返しの図へ戻す／手放す */
 export function zuIreru() { ZU9 ??= yakuZu(); zuSasu(1); }
