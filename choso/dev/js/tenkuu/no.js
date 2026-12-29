@@ -3,7 +3,7 @@
 import { THREE } from '../engine.js';
 import { O } from './kazu.js';
 import { ue, kita, hinataNo } from './riku.js';
-import { okosu, BA } from './no_bamen.js';
+import { okosu, mabiku, BA } from './no_bamen.js';
 import { BASHO, NAO } from './no_basho.js';
 import { NA } from './no_na.js';
 import { Egaku } from './no_egaku.js';
@@ -24,8 +24,8 @@ export class No {
     if (this.on) return; this.on = 1; const L = [], U = [], ST = []; this.te = new Teki(this); const moto = (b, id, na, kind, r) => { const y0 = ue(b.x, b.z) ?? 0, X = b.x, Z = b.z, take = (x, z) => ue(X + x, Z + z) ?? y0; for (const o of b.L) L.push(o); b.U.forEach(([k, x, z, v], i) => { const [px, pz] = b.w(x, z); U.push({ k, x: px, z: pz, v: v ?? 0, a: b.a, id: id + '_u' + i, st: 'tk_n_' + id }); });
       const F9 = b.F.map(([k, dx, dz, role, a]) => ({ k, x: +dx.toFixed(2), z: +dz.toFixed(2), a, ...(role === 'shizuka' ? { role } : {}), y: +(take(dx, dz) - y0 + .03).toFixed(2) })), I9 = b.I.map(([dx, dz, hako], i) => { const v = this.nakami(id, i, hako, X, Z); return { id: `tk_no_${id}_${i}`, kind: v[0], name: v[2] ?? '', x: +dx.toFixed(2), z: +dz.toFixed(2), y: +(take(dx, dz) - y0 + .05).toFixed(2), ...(v[0] === 'echo' ? { value: v[1] } : { gear: v[1] }), ...(hako ? { hako: 1, a: b.a } : {}) }; });
       ST.push({ id: 'tk_n_' + id, no9: 1, ...(na ? { name: na } : {}), kind, x: X + O.x, z: Z + O.z, r, level: 5, region: F9.length < 2 ? 'tenkuu.' + id : 'tenkuu', hk9: 0, no9n: 1, doors: [], life: [], foes: F9, items: I9 }); };
-    for (const q of BASHO) { const b = okosu(q); moto(b, `${q[0]}_${Math.round(q[1])}_${Math.round(q[2])}`, '', 'camp', BA[q[0]].r + 8); }
-    for (const [id, x, z, a] of NAO) { const q = NB[id]; if (!q) continue; const b = okosu(['', x, z, a, F(h9(x, z) * 9999), q]); moto(b, id, q.na, q.kind, q.r); }
+    const na9 = NAO.filter(q => NB[q[0]]).map(q => [q, okosu(['', q[1], q[2], q[3], F(h9(q[1], q[2]) * 9999), NB[q[0]]])]), ba9 = BASHO.map(q => [q, okosu(q)]); mabiku([...na9, ...ba9].map(q => q[1])); for (const [q, b] of ba9) moto(b, `${q[0]}_${Math.round(q[1])}_${Math.round(q[2])}`, '', 'camp', BA[q[0]].r + 8);
+    for (const [[id], b] of na9) { const q = NB[id]; moto(b, id, q.na, q.kind, q.r); }
     this.ato(L); this.U = U; this.sites = ST; for (const s of ST) this.W.sites.push(s); this.c.yobi(); this.E = new Egaku(this.t, ue, L); this.ug = new Map(); this.R.scene.add(this.E.root); this.kageU = U.filter(u => NAGO.has(u.k)); return this.E.load();
   }
   /** 品の中身。[種, 中身, 名]：場所から決まるので、いつ来ても同じ */
