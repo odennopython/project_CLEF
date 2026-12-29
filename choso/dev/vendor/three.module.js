@@ -7029,9 +7029,19 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	// indicate when the program is ready to be used. if the KHR_parallel_shader_compile extension isn't supported,
 	// flag the program as ready immediately. It may cause a stall when it's first used.
 
-	let programReady = ( parameters.rendererExtensionParallelShaderCompile === false );
+	// drovvn: without the extension (or where it reports "finished" too early, renderer.uso9) we cannot ask. The compile runs in
+	// the GPU process while we go on, so while playing leave it alone for a while before the first query. Asking at once waits for all of it.
+	const kuchi9 = parameters.rendererExtensionParallelShaderCompile !== false, umare9 = performance.now();
+	let programReady = false;
 
 	this.isReady = function () {
+
+		if ( programReady === false && ( kuchi9 === false || renderer.uso9 === true ) ) {
+
+			if ( renderer.asobi9 === true && renderer.isogu9 !== true && performance.now() - umare9 < 400 ) return false;
+			if ( kuchi9 === false ) programReady = true;
+
+		}
 
 		if ( programReady === false ) {
 
@@ -7061,6 +7071,7 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	this.id = programIdCount ++;
 	this.cacheKey = cacheKey;
 	this.usedTimes = 1;
+	this.umare9 = umare9;
 	this.program = program;
 	this.vertexShader = glVertexShader;
 	this.fragmentShader = glFragmentShader;
@@ -17470,10 +17481,11 @@ class WebGLRenderer {
 				if ( p.program === undefined || p.sunda9() ) { L.splice( mawari9, 1 ); continue; }
 				if ( p.isReady() === false ) { mawari9 ++; continue; }
 				const t0 = performance.now(), sumi = p.susumu9( until );
-				if ( this.isogu9 !== true && performance.now() - t0 > 12 ) hitotsu9 = true; // it said "finished", but we had to wait
+				if ( this.isogu9 !== true && performance.now() - t0 > 12 ) hitotsu9 = this.uso9 = true; // it said "finished", but we had to wait
 				if ( sumi === false ) break;
 
 				L.splice( mawari9, 1 );
+				p.okure9 = performance.now() - p.umare9; // how long it stayed hidden (dougu/hajimete.js)
 				if ( performance.now() > until ) break;
 
 			}
@@ -17620,7 +17632,7 @@ class WebGLRenderer {
 		 */
 		this.render = function ( scene, camera ) {
 
-			if ( this.matazu === true ) this.susumu9( 2 ); // drovvn
+			if ( this.matazu === true ) { this.asobi9 = true; this.susumu9( 2 ); } // drovvn
 
 			round9 ++; // drovvn: see WebGLUniforms.upload
 
@@ -18553,7 +18565,7 @@ class WebGLRenderer {
 
 			// drovvn: while playing, hand out at most one new program a frame, and only one at a time where the browser cannot
 			// tell us when it is finished (or says so too early). A query waits for every compile handed out before it.
-			if ( needsProgramChange === true && program === undefined && _this.matazu === true && _this.isogu9 !== true && ( kumi9 > 0 || ( hitotsu9 && _this.mada9 !== undefined && _this.mada9.length > 0 ) ) ) {
+			if ( needsProgramChange === true && program === undefined && _this.matazu === true && _this.isogu9 !== true && ( kumi9 > 0 || ( hitotsu9 && _this.mada9 !== undefined && _this.mada9.length >= ( _this.dou9 ?? 3 ) ) ) ) {
 
 				materialProperties.__version = - 1;
 				return null;

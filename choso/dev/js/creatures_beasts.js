@@ -13,6 +13,8 @@ export function install({ def, spawn, brain, gy, FACE, MC, STC, CC, addProjectil
   const parts = (f, r) => { f.parts = [['head', r[0]], ['chest', r[1]], ['hips', r[2]]].map(([n, q]) => ({ p: v(), n, r: q * f.sc })); f.parts[0].solid = 0; const h0 = f.hold; f.hold = dt => { for (const q of f.parts) if (q.n) f.body.wp(q.n, q.p); h0?.(dt); }; };
 
   // 霜狼：群れで狩る。正面の一頭は動かず、横か後ろの一頭が吠えてから来る。声を出さない一頭が頭で、頭が倒れると残りは怯む
+  /** 相手が背を向けて走っているか（走り 5.2m/s に 5.2 で付いて行くだけにしない） */
+  const nigeru = (f, ctx) => (ctx.P.sp ?? 0) > 3.4 && Math.abs(ctx.wrap(ctx.angTo(ctx.P, f) - ctx.P.face)) > 1.9;
   const pack = (f, ctx) => ctx.foes.filter(o => o.kind === 'frostwolf' && !o.dead && ctx.near(o, f) < 22);
   def('frostwolf', {
     make(ctx, d) {
@@ -23,8 +25,8 @@ export function install({ def, spawn, brain, gy, FACE, MC, STC, CC, addProjectil
       const L = pack(f, ctx); if (!f.pk || ctx.T > f.pk) { f.pk = ctx.T + 1; if (!L.some(o => o.head)) { const had = f.hadHead; (L.find(o => o.def?.head) ?? L.reduce((a, b) => a.hp >= b.hp ? a : b)).head = 1; if (had && L.length) for (const o of L) if (!o.dead && o.aggro) { o.play('cower'); o.cd = 3 + Math.random(); } } f.hadHead = L.length > 1; }
       const n = L.length, i = L.indexOf(f), front = L.reduce((a, b) => Math.abs(ctx.wrap(ctx.angTo(ctx.P, a) - ctx.P.face)) < Math.abs(ctx.wrap(ctx.angTo(ctx.P, b) - ctx.P.face)) ? a : b), hold = n > 1 && front === f; if (hold && f.aggro && !f.c && f.cd < .3) { f.cd = 1.2; if (Math.random() < .6) f.play('face'); }
       if (f.aggro && !f.howled && !f.c && !f.head) { f.howled = 1; if (!L.some(o => o !== f && o.howled)) { f.play('howl'); f.cd = 2.4; } }
-      const slot = () => { const a = ctx.angTo(ctx.P, front) + (hold ? 0 : (((i % 2) * 2 - 1) * (1.5 + .6 * (i >> 1)))), r = hold ? 3.2 : f.cd < .5 ? 1.8 : 4.2, tx = ctx.P.pos.x + Math.sin(a) * r, tz = ctx.P.pos.z + Math.cos(a) * r, x = tx - f.pos.x, z = tz - f.pos.z, l = Math.hypot(x, z), sp = l > 3 ? 5.2 : l > .6 ? 2.0 : 0; f.turn(l > 3 ? Math.atan2(x, z) : ctx.angTo(f, ctx.P), f.tr, dt); return l < .01 ? [0, 0] : [x / l * sp, z / l * sp]; };
-      brain(f, dt, ctx, { lo: 1, hi: 2.4, walk: 1.7, run: 5.4, side: 1.6, cd: n > 1 ? [1.2, 2.4] : [.6, 1.4], cone: .7, roam: 7, chores: ['sniff', 'lie'], move: slot });
+      const slot = () => { const a = ctx.angTo(ctx.P, front) + (hold ? 0 : (((i % 2) * 2 - 1) * (1.5 + .6 * (i >> 1)))), r = hold ? 3.2 : f.cd < .5 ? 1.8 : 4.2, tx = ctx.P.pos.x + Math.sin(a) * r, tz = ctx.P.pos.z + Math.cos(a) * r, x = tx - f.pos.x, z = tz - f.pos.z, l = Math.hypot(x, z), sp = l > 3 ? (nigeru(f, ctx) ? 7.2 : 5.2) : l > .6 ? 2.0 : 0; f.turn(l > 3 ? Math.atan2(x, z) : ctx.angTo(f, ctx.P), f.tr, dt); return l < .01 ? [0, 0] : [x / l * sp, z / l * sp]; };
+      brain(f, dt, ctx, { lo: 1, hi: 2.4, walk: 1.7, run: 5.0 /* 主人公の走り 5.2m/s より遅く。ただの獣からは走って逃げられる */, side: 1.6, cd: n > 1 ? [1.2, 2.4] : [.6, 1.4], cone: .7, roam: 7, chores: ['sniff', 'lie'], move: slot });
     }
   });
 

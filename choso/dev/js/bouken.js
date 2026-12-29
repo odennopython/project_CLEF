@@ -9,7 +9,7 @@ import { basho } from './hako.js';
 import { HI } from './bouken_oku.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, random } = Math, rnd = (a, b) => a + random() * (b - a), V3 = THREE.Vector3, wrap = a => Math.atan2(S(a), C(a)), ex = (k, dt) => 1 - Math.exp(-k * dt);
 export const HEI = { shio: ['hs_shiokaki', 'hs_karamochi', 'hs_moriuchi'], ashi: ['hs_ashigakure', 'hs_mizusao', 'hs_minomusha'], oto: ['hs_konoe', 'hs_souken', 'hs_hatamochi'], kuro: ['hs_roban', 'hs_haimaki', 'hs_yakigama'], sake: ['hs_kagite', 'hs_kagefumi', 'hs_ishikatsugi'], shimo: ['hs_yukikaki', 'hs_tsuraraya', 'hs_hyouzuchi'] }; HEI.shima = HEI.shio;
-const NIGE = { hayai: 6.3, osoi: 3.2, iki: 3.0, yasu: 2.2 }, TOU = 2.4, KEMURI = 10;
+const NIGE = { hayai: 4.4, osoi: 2.25, /* 主人公の走り 5.2m/s に合わせた（7.4m/s の頃は 6.3・3.2） */ iki: 3.0, yasu: 2.2 }, TOU = 2.4, KEMURI = 10;
 export const toride = s => s.kind === 'camp' && (s.foes?.filter(f => !f.who && !/^boss/.test(f.k)).length ?? 0) >= 4; // 薪の積んである砦
 const hako = {}, kata = (k, f) => hako[k] ??= (() => { const g = new Shape(); f(g); return g.done(); })();
 const wa = (r, y, n = 14) => Array.from({ length: n + 1 }, (_, i) => [S(i / n * PI * 2) * r, y, C(i / n * PI * 2) * r]);
@@ -144,7 +144,7 @@ export class Bouken {
     if (O.st === 1) { if (O.F.every(f => f.dead)) { if (!O.k2) { O.k2 = 1; const n = Sv.sou = (Sv.sou ?? 0) + 1, at = g.position; this.c.ato(1.2, () => { this.c.kaku(new V3(at.x + 1, W.ground(at.x + 1, at.z, at.y + .6), at.z), ['stone', 3, 2], 'sou_' + n); save(); }); } if (O.F.every(f => f.dt > 8)) owaru(); } else if (P.dead || dp > 90) { if ((O.to += dt) > 4) owaru(); } }
   }
   _yokeru(x, z) { const { W } = this.c; for (const [u, v] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [2.8, 2], [-2.8, 2], [2.8, -2], [-2.8, -2], [4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]]) if (this._toreru(x + u, z + v, W.raw(x + u, z + v))) return [x + u, z + v]; return [x, z]; }
-  _tsugi(q) { const R = this.r, n = R.o.T[R.i]; R.t = R.t0 = H(n.x - q.x, n.z - q.z) / (5.2 + .12 * R.r.level) + 4.4 + max(0, n.y - q.y) * .18 + max(0, q.y - n.y) * .16; this.oto('world/fire', q, { dB: 6 }); this.c.vib?.(10); this.c.ctx.spark?.(new V3(q.x, q.y + 1.5, q.z), 10); }
+  _tsugi(q) { const R = this.r, n = R.o.T[R.i]; R.t = R.t0 = H(n.x - q.x, n.z - q.z) / (4.2 + .12 * R.r.level) + 4.4 + max(0, n.y - q.y) * .18 + max(0, q.y - n.y) * .16; this.oto('world/fire', q, { dB: 6 }); this.c.vib?.(10); this.c.ctx.spark?.(new V3(q.x, q.y + 1.5, q.z), 10); }
   get HI9() { return HI; } toride9() { return this.c.W.sites.filter(toride); }
   tick(dt, T) { this.T9 = T; this.fukuro(dt, T); this.noroshi(dt, T); this.torikaeshi(dt, T); this.hiokuri(dt, T); this.souretsu(dt, T); }
   /** 地図の印：狼煙・見つけた火送りの起点・継ぎ終えた道 */
