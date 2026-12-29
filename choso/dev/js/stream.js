@@ -23,6 +23,12 @@ export async function loadWorld(base = 'assets/world/') {
   // 始まる所：前にいた所、無ければ始まりの拠点。焼いた光は、その周りから届く
   const s = idx.sites?.find(q => q.start); d.at(...(at0 ? at0 : s ? [s.x + s.start.x, s.z + s.start.z] : idx.origin)); return Object.assign(d, { idx });
 }
+/** 空から帰る時：外しておいた地上の図を作り直す。all(m) へ影・法線・土地の図、part(m) へ焼いた光を渡す。光は人の周りだけ待ち、遠い区画は後から近い順に届く（題名の時と同じ） */
+export async function chizuModosu(at, all, part, base = 'assets/world/') {
+  const abs = new URL(base, location.href).href, mk = () => new Worker(new URL('./stream-worker.js' + FIRST, import.meta.url), { name: 'ato' }), run = (msg, f) => new Promise((ok, ng) => { const v = mk(), t = setTimeout(() => { v.terminate(); ng(Error('地上の図が届かない')); }, 40000), end = (g, x) => { clearTimeout(t); v.terminate(); g(x); }; v.onmessage = ({ data: e }) => { try { f(e, () => v.postMessage({ ack: 1 }), x => end(ok, x), x => end(ng, x)); } catch (x) { end(ng, x); } }; v.onerror = e => end(ng, Error('地上の図 ' + (e.message ?? ''))); v.postMessage({ at }); v.postMessage({ ...msg, base: abs }); });
+  const [, left] = await Promise.all([run({ all: 1, mi: 1 }, (e, ack, ok, ng) => { if (e.all) { all(e); ack(); } else if ('end' in e) e.ok ? ok() : ng(Error('地上の図が読めない')); }), run({ hikari: 1 }, (e, ack, ok, ng) => { if ('gi' in e) { if (!e.gi) return ng(Error('地上の光が読めない')); part({ gp: e.gi[0], x: 0, y: 0, w: 1281, h: 1281 }); ok(e.left); } })]);
+  return async () => { let L = left; for (let n = 0; L?.length && n < 12; n++) L = await run({ rest: L }, (e, ack, ok) => { if (e.gp) part(e); else if ('end' in e) ok(e.left); }); return !L?.length; };
+}
 // 当たりと歩ける面を 8m の格子に入れる。区画ごとにまとめて消せる
 export class Grid {
   constructor() { this.m = new Map(); }

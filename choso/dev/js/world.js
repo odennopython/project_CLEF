@@ -1,9 +1,9 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
 import { Mizuto, IRO } from './mizuto.js';
-import { THREE, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
+import { THREE, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, ISHI, ishiKaeru, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT, setGI, giPart, groundTex } from './terrain.js';
 import { danMap } from './dan.js';
-import { Grid, Tiles, Field } from './stream.js';
+import { Grid, Tiles, Field, chizuModosu } from './stream.js';
 import { Cells, Rocks } from './props.js';
 import { Litter } from './litter.js';
 import { Flora } from './flora.js';
@@ -94,12 +94,17 @@ export class World {
   _farOf(M) { const F = new Map(); M.forEach((e, k) => { const d = e[1], P = this.pools[k], L = P.tx ??= this._texAll(P); for (let i = 0; i < L.length; i++) if (!(F.get(L[i]) <= d)) F.set(L[i], d); }); return F; }
   // 始めから在る部品（遅れて届く物でない）は、形の材の一覧から
   _texAll(P) { const k = P.key ?? P.kind, o = this.texOf(k); if (!o.size) { const e = this.env[k]; for (const m of e?.mats ?? (e?.mat ? [e.mat] : [])) { const d = this.idx.materials[m], c = d?.uvtex, b = c ? d.detail : d?.tex ?? m; if (c) o.add(c); if (b in LAYERS) o.add(b); } } return [...o]; }
+  // 石積みの絵は、いちばん近い石積みが立つ土地の物へ。前の土地の石積みより十分近くなってから替える（替わる時、どちらも遠い）。置き場の一覧は初めの一度だけ作る
+  _ishi(p) { const o9 = this.io9, tobi = !o9 || Math.hypot(o9.x - p.x, o9.z - p.z) > 60; this.io9 = { x: p.x, z: p.z }; if (!this.ig9) { const N = this.idx.kinds, H = N.map(kind => this._texAll({ kind }).includes('masonry')), M = this.ig9 = new Map(); for (const q of this.tiles.rec) { if (!H[q.k]) continue; const r = this.region(q.x, q.z), k = ISHI[r][0]; let e = M.get(k); if (!e) M.set(k, e = { r, a: [], d: 0 }); e.a.push(q.x, q.z); } for (const e of M.values()) e.a = new Float32Array(e.a); }
+    let b = null; for (const e of this.ig9.values()) { const a = e.a; let d = 1e12; for (let i = 0; i < a.length; i += 2) { const x = a[i] - p.x, z = a[i + 1] - p.z, q = x * x + z * z; if (q < d) d = q; } e.d = Math.sqrt(d); if (!b || e.d < b.d) b = e; } if (b && b !== this.ie9 && (!this.ie9 || b.d < this.ie9.d * .7)) { this.ie9 = b; ishiKaeru(b.r, tobi ? undefined : () => this._ishiMie()); } }
+  // 石積みが 45m 以内で画に写っているか（10m 以内は、向きによらず写っているとみなす）
+  _ishiMie() { const c = this.R.cam, m = c.matrixWorld.elements, X = c.position.x, Z = c.position.z, l = Math.hypot(m[8], m[10]) || 1, fx = -m[8] / l, fz = -m[10] / l; for (const { a } of this.ig9.values()) for (let i = 0; i < a.length; i += 2) { const x = a[i] - X, z = a[i + 1] - Z, d = x * x + z * z; if (d < 2025 && (d < 100 || x * fx + z * fz > Math.sqrt(d) * .42)) return true; } return false; }
   _ground(p) { const G0 = new Set(['thatch', 'stone']); /* 寄せた土の、草の束と欠片 */ for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const k of groundTex(this.region(p.x + i * 12, p.z + j * 12), this.t.code(p.x + i * 12, p.z + j * 12))) G0.add(k); return G0; }
   // 一度に取り寄せるのは 24 種まで。全部を同時に頼むと、目の前の物が遠い物の後になる
   _start(L, max = 24, pri = 1) { let n = 0; for (const P of this.pools) if (P.ok === 1) n++; for (const k of L) { if (n >= max) return false; const P = this.pools[k]; if (!P.ok) { P.start(pri); if (P.ok === 1) n++; } } return true; }
   _supply(p, R = 560) {
     if (this.wm) return; // 地図で選ばれた所を先に
-    const t = performance.now(); if (!this._sup || t - this._sup > 300) { this._sup = t; const M = this._rank(p, R), L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M); layerFar(F, this._ground(p)); for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } this._start(L); }
+    const t = performance.now(); if (!this._sup || t - this._sup > 300) { this._sup = t; const M = this._rank(p, R), L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M); layerFar(F, this._ground(p)); this._ishi(p); for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } this._start(L); }
     if (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); }
   }
   // ---- 高さと当たり
@@ -346,6 +351,12 @@ float awa(vec2 p,float ed,float px,float t){
   warm(x, z) { if (this.load) return; const [want, ground] = this._stage0(x, z); this.wm = { L: want, t: performance.now() }; this.giAt?.(x, z); for (const k of ground) layerNeed(k, 1).catch(() => { }); this._warmGo(); }
   _warmGo() { const m = this.wm; if (!m) return; if (this._start(m.L, 32) && !m.L.some(k => this.pools[k].ok === 1) || performance.now() - m.t > 30000) { this.wm = null; return; } clearTimeout(this.wmT); this.wmT = setTimeout(() => { if (this.load) return; while (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } this._warmGo(); }, 60); }
   // 全体の本物が一つ届いた：手元の配列と GPU の絵を、1コマに一切れずつ入れ替える（update と _ready が進める）
+  /** 空へ入った後：地上の図を GPU から外す。まだ全体の本物が届いていない間（box）は、外さない */
+  hanasu9() { if (this.box || this.job.length || this.pondF && !this.pfA) return; if (this.t.hanasu9()) this.wu.pF.value.dispose(); }
+  /** 地上へ帰る幕の間：図を戻し終えたら解ける約束。戻し切れない時は投げる（呼んだ側が、もう一度ためす） */
+  modosu9(at) {
+    if (!this.t.nai9) return Promise.resolve(); return this.md9 ??= (async () => { const t0 = performance.now(); try { this.t.modosu9(); const nokori = await chizuModosu(at, m => { if (m.all === 'S' && this.ponds.length) this._pondS(m.S); for (const f of this.t.whole(m)) f(); for (const q of [m.G, m.S, m.eco, m.ecoT, ...(m.L ?? []).map(q => q.d)]) (q?.buffer ?? q)?.transfer?.(0); }, p => { giPart(this.R.r, p); p.gp.buffer.transfer?.(0); }); this.t.nai9 = 0; for (const b of this.graves.values()) this._ring(b); this.lbu = undefined; this.md9ms = Math.round(performance.now() - t0); nokori().catch(e => console.warn('遠くの光', e.message)); } finally { this.md9 = null; } })();
+  }
   _whole(m) {
     if (m.all === 'H') this.job.push(() => { this.path.set(m.path); }); if (m.all === 'S' && this.ponds.length) this._pondS(m.S); this.job.push(...this.t.whole(m)); if (m.all === 'E') this.job.push(() => { const n = 1281 * 1281, a = new Uint8Array(m.eco); this.ecoA?.forEach((q, i) => q.set(a.subarray(i * n, (i + 1) * n))); for (const b of this.graves.values()) this._ring(b); });
     if (m.all === 'H') this._nagiAll(() => { this.life?.renew(); this.onWhole?.(); }); // 粗い高さで決めた、遠くの物の足もとを直す
@@ -355,7 +366,7 @@ float awa(vec2 p,float ed,float px,float t){
     if (this.box && (x < this.box[0] || z < this.box[1] || x > this.box[2] || z > this.box[3])) { while (this.box) { this.wholeGo(); this.job.shift()?.(); await new Promise(r => setTimeout(r, 4)); } } // 粗い所へ渡る時だけ、全体の本物を待つ
     if (!this.cw) { this.cw = 1; this._early(); }
     const T0 = performance.now(), pf = this.prof = {}, mark = k => pf[k] = performance.now() - T0 | 0; // 待ち時間の内訳：W.prof
-    while (this.tiles.tick(x, z, 0, 0, 12)) await new Promise(r => setTimeout(r)); if (this.t.mk) (this.t.kime ?? this.t.mk(this.path)).sugu(x, z); mark('当たり'); this._sup = 0; const [want, ground] = this._stage0(x, z, more); layerFar(this._farOf(this._rank({ x, z }, 420)), this._ground({ x, z })); // 始めるのに要る物だけを待つ。残りは、始めた後に近い順・大きく見える順で届く
+    while (this.tiles.tick(x, z, 0, 0, 12)) await new Promise(r => setTimeout(r)); if (this.t.mk) (this.t.kime ?? this.t.mk(this.path)).sugu(x, z); mark('当たり'); this._sup = 0; const [want, ground] = this._stage0(x, z, more); layerFar(this._farOf(this._rank({ x, z }, 420)), this._ground({ x, z })); this._ishi({ x, z }); // 始めるのに要る物だけを待つ。残りは、始めた後に近い順・大きく見える順で届く
     { const K = new Set(ground); for (const k of want) { const P = this.pools[k]; for (const c of this.texOf(P.key ?? P.kind)) K.add(c); } texDrop(K); netHold(1, [...want.map(k => `/world/k/${this.pools[k].key ?? this.pools[k].kind}.bin`), ...[...K].flatMap(k => ['c', 'n'].flatMap(e => [`/tex/h/${k}_${e}.webp`, `/tex/${k}_${e}.webp`]))]); } let g = ground.length; for (const k of ground) layerNeed(k, 0).catch(() => { }).finally(() => g--);
     const t0 = performance.now(); while (performance.now() - t0 < 25000) { const all = this._start(want, 40, 0); if (all && !g && !want.some(k => this.pools[k].ok === 1)) break; while (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } texPump(1e9); await new Promise(r => setTimeout(r, 8)); }
     mark('部品と質感'); pf.種類 = want.length; if (pf.部品と質感 > 20000) { pf.残り = want.filter(k => this.pools[k].ok === 1).map(k => this.pools[k].kind).concat(g ? ['地面 ' + g] : []).slice(0, 12).join(); console.warn('渡る時の待ちが打ち切りまで掛かった', pf.残り); } await this.cells.settle({ x, z }); await this.flora.settle({ x, z }).catch(e => console.error('草木', e.message)); await this.ones.settle({ x, z }); for (const t1 = performance.now(); this.rocks.tick({ x, z }, 1) && performance.now() - t1 < 6000;) await new Promise(r => setTimeout(r, 8)); mark('小物の束'); await this.gi; mark('焼いた光'); if (!this.rest) texEarly(); this.okN = this.pools.reduce((n, P) => n + (P.ok === 2), 0); this.fogOn = 0; this.mid.x = 1e9; this.mid.phase = -1; this.mid.now = 1; this._warm(x, z); mark('初めての描画'); this.rest ??= 1; /* 遠景と残りの土台の質感は、題名に着いてから（update が最初に呼ばれた時）読む */ }
@@ -413,7 +424,9 @@ float awa(vec2 p,float ed,float px,float t){
   layers() { return layerStat(); }
   _suberu(v, sec, pt, dt) { if (v === null || v === undefined) return this.kOf(this.tide); const d = pt - v, m = dt / sec; return Math.abs(d) <= m * .25 ? pt : v + Math.sign(d) * m * Math.min(1, .25 + Math.abs(d) * 7); }
   _tame(n, f) { return this.R._try ? this.R._try(n, f) : f(); } // 一つの誤りで、歩きや画まで止めない
-  update(p, cam, dt, t) {
+  // 仕上げの「屋外の昼」の強さ。室内・屋根の下・主の間・天空・ムービーでは 0。1.5 秒で移る
+  _hiru(c, dt) { const { x, y, z } = c.position, f = this.R.fx; let on = !this.eiga9 && !(this.tk?.on) && !G.uTk.value.x && !this.inside(x, z); if (on) { this.sk9 ??= this.idx.sites.filter(s => s.kind === 'boss'); for (const s of this.sk9) if (Math.hypot(s.x - x, s.z - z) < (s.r ?? 20) * 1.1) { on = false; break; } } if (on) for (const e of this.grid.at(x, z)?.c ?? []) { if (e.bot < y + .3 || e.bot > y + 14) continue; const dx = x - e.x, dz = z - e.z; if (e.r ? dx * dx + dz * dz < e.r * e.r : Math.abs(dx * e.c - dz * e.s) < e.w && Math.abs(dx * e.s + dz * e.c) < e.l) { on = false; break; } } const v = on ? 1 : 0; f.hiru = this.load ? v : f.hiru + Math.sign(v - f.hiru) * Math.min(Math.abs(v - f.hiru), dt / 1.5); }
+  update(p, cam, dt, t) { this._hiru(cam, dt);
     this.uP = p; this.uT = t; const F9 = this.f9 ??= { sup: () => this._supply(this.uP), tab: () => { this.cells.tick(this.uP, this.uT); this.ones.tick(this.uP, this.uT); this.mids.tick(this.uP, this.uT); }, iwa: () => this.rocks.tick(this.uP), tex: () => { texPump(); texLater(); matTable(this.idx.materials); }, mid: () => this._midDraw(this.uP), snap: v => Math.round(v / 64) * 64, yuru: x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); } }; /* 毎コマ渡す閉包は、一度だけ作る */
     if (this.t.mk) (this.t.kime ?? this.t.mk(this.path)).tick(p.x, p.z);
     this.job.shift()?.(); if (this.box && !this.wg && (p.x < this.box[0] + 150 || p.z < this.box[1] + 150 || p.x > this.box[2] - 150 || p.z > this.box[3] - 150)) this.wholeGo(); /* 馬や滑空で、本物の範囲の端へ先に着きそうな時は、列を待たずに届け始める */

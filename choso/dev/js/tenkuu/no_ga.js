@@ -4,10 +4,10 @@
 //   二枚目 r・g＝面の向き x・z b＝水の溜まりやすさ a＝麦の畑
 import { THREE, G } from '../engine.js';
 import { O } from './kazu.js';
+import { mugi } from './masu.js';
 import { ZUMEN, kageZu, kageSute, sakaiZ, clamp, ss, vn, michi, H, IKE } from './chikei.js';
 const { D, X0, Z0, W, H: Hh, Q } = ZUMEN;
-/** 麦の畑（0〜1）：境の日なたの側に、線に沿って細長く */
-export const mugi = (x, z) => { const e = z - sakaiZ(x); if (e < -30 || e > 84 || x > -716 && x < 300 || H(x - IKE[0], (z - IKE[1]) * 1.25) < IKE[2] + 14) return 0; return ss(-22, -6, e) * (1 - ss(60, 78, e)) * ss(.47, .51, vn(x * .0135 + 7, z * .034 + 3) * .8 + vn(x * .05, z * .05) * .2) * ss(5, 8, michi(x, z)); };
+export { mugi };
 /** 影の縁の線（chikei.js の sakaiZ と同じ） */
 export const SAKAI = `float sakaiZ(float x){ return mix(mix(-905.,-1175.,smoothstep(-820.,-700.,x)*(1.-smoothstep(230.,330.,x))),-895.,smoothstep(300.,420.,x))+14.*sin(x*.0093)+9.*sin(x*.021+1.3); }`;
 export const NOZU = `
@@ -19,8 +19,8 @@ float noHi(vec3 w){ vec2 u=noU(w.xz); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 
 /** 影の濃さ（0〜1。縁から奥へ 20m ほどで深くなる） */
 float noKg(vec2 w){ vec2 u=noU(w); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 0.; return smoothstep(1.,17.,textureLod(uGI,vec3(u,0.),0.).g*32.-4.); }
 /** 影の谷に溜まる霧：谷の底に沿う層を、目から物まで三つの点で量る */
-vec3 noKiri(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); if(L<3.) return c; vec3 d=r/L; float m=0., g=0.; for(int i=0;i<3;i++){ vec3 p=cameraPosition+r*(i==0?.30:i==1?.66:.98); vec2 u=noU(p.xz); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) continue; vec4 q=textureLod(uGI,vec3(u,0.),0.); float k=smoothstep(3.,20.,q.g*32.-4.)*smoothstep(-1000.,-1040.,p.z+3120.+40.*sin(p.x*.008))*(.35+1.1*vn(p.xz*.011+uAir.xy*1.7)); m+=k; g+=k*noTakasa(q); }
-  if(m<.02) return c; float y0=min(g/m,34.)+uTk.w; m/=3.; float M=slab(cameraPosition.y-y0-3.,d.y,L,1./7.)*.0080*m+slab(cameraPosition.y-y0,d.y,L,1./34.)*.0009*m; float T=exp(-min(M,8.)); float s=max(dot(d,SUN),0.); vec3 S=vec3(.072,.094,.108)*(.85+.35*max(d.y,0.))+vec3(.55,.40,.26)*pow(s,6.)*.30; return mix(S,c,T); }
+vec3 noKiri(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); if(L<3.) return c; vec3 d=r/L; float m=0., g=0., k0=0.; for(int i=0;i<3;i++){ vec3 p=cameraPosition+r*(i==0?.30:i==1?.66:.98); vec2 u=noU(p.xz); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) continue; vec4 q=textureLod(uGI,vec3(u,0.),0.); float k=smoothstep(3.,20.,q.g*32.-4.)*smoothstep(-1000.,-1040.,p.z+3120.+40.*sin(p.x*.008))*(.35+1.1*vn(p.xz*.011+uAir.xy*1.7)); if(i==0) k0=clamp(k*1.6,0.,1.); m+=k; g+=k*noTakasa(q); }
+  if(m<.02) return c; float y0=min(g/m,34.)+uTk.w; m/=3.; float yc=mix(max(cameraPosition.y,y0+7.),cameraPosition.y,k0); /* 目が谷の外の低い所に居る時は、霧の層の中とみなさない（遠い峰が霧の色の板になる） */ float M=slab(yc-y0-3.,d.y,L,1./7.)*.0080*m+slab(yc-y0,d.y,L,1./34.)*.0009*m; float T=exp(-min(M,8.)); float s=max(dot(d,SUN),0.); vec3 S=vec3(.072,.094,.108)*(.85+.35*max(d.y,0.))+vec3(.55,.40,.26)*pow(s,6.)*.30; return mix(S,c,T); }
 `;
 // 光と霧の式へ継ぎ足す（どの材も、組まれるのは初めて描く時なので、ここで足せば全部に入る）
 { const C = THREE.ShaderChunk, k = (n, a, b) => { if (C[n].split(a).length !== 2) throw Error('野の光：engine.js の式が変わった ' + a.slice(0, 40)); C[n] = C[n].replace(a, () => b); };

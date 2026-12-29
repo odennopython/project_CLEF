@@ -1,4 +1,5 @@
 // 神々の持ち物（docs/77）：着る物の色、武器・盾・具足の一覧、形の読み込み。形は katachi/kami/ が起こし、assets/kami/ に置く
+import { tsuriai } from './tsuriai.js';
 import { IRO } from '../yoroi.js';
 import { GAITOU } from '../gaitou.js';
 import { YURAI } from '../yurai.js';
@@ -29,6 +30,7 @@ yo('tk_y_mai', { mesh: 'tk_mai', p: ISHI, c: [.84, .50, .20], d: [.115, .022, .0
 yo('tk_y_shoku', { mesh: 'tk_shoku', p: ISHI, c: [.80, .50, .18], d: [.040, .026, .034], b: [.5, .45, .36], s: [.034, .024, .028] });
 yo('tk_y_tsubasa', { p: ISHI, c: KIN, d: [.075, .095, .120], b: [.50, .47, .41], s: [.060, .062, .070] });
 yo('tk_menashi', { p: [.235, .245, .275, 0], c: [.3, .3, .3], d: [.40, .385, .345], b: [.3, .27, .25], s: [.12, .12, .13], g: [0, 0, 0] });   // 目の無い獣：冷えた灰の皮と、艶の無い骨。光る所は無い
+yo('tk_minori', { p: [.27, .22, .14, 0], c: TETSU, d: [.205, .160, .088], b: [.30, .23, .12], s: [.070, .056, .040], g: [0, 0, 0] });   // 実りを守る者：干した穂の色。光る所は無い
 yo('tk_kageoi', { p: [.16, .145, .125, 0], c: TETSU, d: [.060, .054, .049], b: [.22, .19, .15], s: [.052, .046, .042], g: [0, 0, 0] });   // 影を負う者：煤と灰。光る所は無い
 yo('tk_y_shishi', { p: [.42, .385, .32, 1], c: KIN, d: [.130, .070, .030], b: [.5, .45, .36], s: [.070, .050, .034], g: [3.6, 2.0, .7] });
 yo('tk_y_kara', { p: [.47, .44, .385, 0], c: KIN, d: [.30, .285, .25], b: [.5, .45, .36], s: [.115, .095, .078], g: [3.4, 2.3, 1.1] });
@@ -76,6 +78,6 @@ chi('ch_monohoshi', '物干しの長竿', 'spear', 1, 'shio', 24.5, 17.4, 11.5, 
 chi('ch_entotsu', '煙突掃除の長柄', 'halberd', 3, 'kuro', 41, 25.2, 29, 'ember', 12, '攻撃で炎上の蓄積', 'doro', 'uzushio', '高炉の煙道を掃く針金の箒。芯に、掃き残した火の粉が居る。');
 chi('ch_tsurara', '氷柱の投げ槍', 'harpoon', 4, 'shimo', 33, 17.8, 15.5, 'frost', 12, '凍結の蓄積', 'hai', 'hoshiyomi', '軒の氷柱を折り、持つ所だけ藁で巻いた。溶ける前に投げる物が、ここでは溶けない。');
 /** 武器の一覧へ足す（arms.js の loadData が呼ぶ）。弩は、種そのものを足す */
-export function kamiW(D) { noW(BUKI9); for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; }
+export function kamiW(D) { noW(BUKI9); for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; tsuriai(D); D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; }
 /** 装備の画面の絵の道 */
 export const e9 = (t, id) => t === 'w' ? (BUKI9[id] ? BUKI9[id].at.replace(/w\/$/, 'i/') : 'assets/arsenal/i/') + id + '.webp' : (id.startsWith('no_y_') ? 'assets/tenkuu_no/i/' : id.startsWith('tk_') ? KA + 'i/' : 'assets/yoroi/i/') + id + '.webp';

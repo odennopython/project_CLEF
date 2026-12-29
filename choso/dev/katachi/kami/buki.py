@@ -162,4 +162,14 @@ def oishi():  # 影を負う者の背の板：焼けた石の扉の欠片。+z �
         return d + hibi
     def nawa(p): return mn(mn(box(p, (0, -.12, .005), (.515, .020, .082), .014), box(p, (0, .10, .005), (.515, .020, .082), .014)), box([ab(p[0]), p[1], p[2]], (.24, 0, .005), (.018, .30, .084), .014))
     return ([[-.60, -.78, -.12], [.60, 1.08, .24]], .0155, [(ban, 7), (nawa, 4)], 3000)
-BUKI = {'oishi': oishi, 'tobira': tobira, 'kagihoko': kagihoko, 'kannuki9': kannuki9, 'rin': rin, 'nagayumi': nagayumi, 'nagaya': nagaya, 'rinto': rinto, 'maisuso': maisuso, 'tsubasa_a': tsubasa_a, 'tsubasa_b': tsubasa_b, 'tenso': tenso, 'oreba': oreba, 'kyochuu': kyochuu, 'tategami': tategami, 'nichirin': nichirin, 'mikaduki': mikaduki, 'te_hira': te_hira, 'te_kobushi': te_kobushi, 'te_yubi': te_yubi, 'kouhai9': kouhai9, 'kamitsurugi': kamitsurugi, 'shirotsurugi': shirotsurugi}
+def kushigama():  # 実りを守る者の得物：櫛鎌。長い柄の先に刃が一枚、その手前に、刈った穂を受ける櫛の歯が三本
+    e = lambda p: curve(p, [(0, -1.10, 0), (.012, -.30, 0), (0, .50, 0), (-.030, 1.15, 0), (0, 1.52, 0)], [.0190, .0200, .0195, .0190, .0210]) + .0014 * sin(p[1] * 60 + 7 * p[0])
+    def ha(p):
+        x, y, z = p; k = clip((x - .01) / 1.08, 0, 1); yc = 1.50 + .10 * sin(k * pi * .7) - .26 * k ** 2; w = .082 * (1 - k ** 3) ** .7 * (.75 + .25 * clip(k * 6, 0, 1)) + .0008; u = (y - yc) / np.sqrt(1 + .25 * k); return mx(mx(ab(u) - w, ab(z) - .0009 - .0125 * clip((u + w) / (1.2 * w), 0, 1)), mx(-x, x - 1.09)) * .7
+    def kushi(p):
+        d = 9.
+        for i in range(3): l = .86 - .15 * i; y0 = 1.34 - .115 * i; z0 = .02 + .035 * i; d = mn(d, curve(p, [(0, y0, 0), (l * .35, y0 + .055, z0), (l * .75, y0 + .015, z0 * 1.3), (l, y0 - .085, z0 * 1.4)], [.0125, .0110, .0085, .0030]))
+        return mn(d, cap(p, (.30, 1.52, .0), (.27, 1.14, .085), .0085))
+    def kane(p): return mn(mn(box(p, (.010, 1.50, 0), (.036, .062, .027), .008), cyl(p, (0, 1.335, 0), .027, .016)), mn(cyl(p, (0, 1.22, 0), .026, .012), cap(p, (0, -1.08, 0), (0, -1.17, 0), .023, .008)))
+    return ([[-.09, -1.22, -.06], [1.14, 1.72, .16]], .0098, [(e, 7), (ha, 48), (kushi, 7), (kane, 12), (lambda p: maki(p, -.42, .10, .0205, .006, 26), 4), (lambda p: maki(p, .42, .72, .0195, .006, 16), 4)], 6200)
+BUKI = {'kushigama': kushigama, 'oishi': oishi, 'tobira': tobira, 'kagihoko': kagihoko, 'kannuki9': kannuki9, 'rin': rin, 'nagayumi': nagayumi, 'nagaya': nagaya, 'rinto': rinto, 'maisuso': maisuso, 'tsubasa_a': tsubasa_a, 'tsubasa_b': tsubasa_b, 'tenso': tenso, 'oreba': oreba, 'kyochuu': kyochuu, 'tategami': tategami, 'nichirin': nichirin, 'mikaduki': mikaduki, 'te_hira': te_hira, 'te_kobushi': te_kobushi, 'te_yubi': te_yubi, 'kouhai9': kouhai9, 'kamitsurugi': kamitsurugi, 'shirotsurugi': shirotsurugi}
