@@ -149,9 +149,9 @@ def _omo(x, y, off):  # 胴の前の表（x, y は列）
 def omote(m, c, d, ue=.10):  # 出来上がった衣の、いちばん外の面へ線を落とす（out の時に呼ぶ）。返り：点と、そこの衣の重み。衣と同じに動くので、浮かず、沈まない
     P, I, W = m.S5
     if not hasattr(m, 'T5'): ude = [B[k + s_] for s_ in 'LR' for k in ('arm', 'fore', 'hand')] + [B['head']]; ok = (W[I][:, :, ude].sum(2).max(1) < .30) & (P[I][:, :, 1].min(1) > .80); m.T5 = I[ok]
-    T = m.T5; A = P[T[:, 0]]; E1 = P[T[:, 1]] - A; E2 = P[T[:, 2]] - A; c = np.asarray(c, float); d = nz(np.asarray(d, float)); b0 = uchi(c, d, .004, .30, .05); R = np.zeros(len(c)); Wo = np.zeros((len(c), W.shape[1]))
+    T = m.T5; A = P[T[:, 0]]; E1 = P[T[:, 1]] - A; E2 = P[T[:, 2]] - A; c = np.asarray(c, float); d = nz(np.asarray(d, float)); b0 = uchi(c, d, .004, .30, .05); ue = np.broadcast_to(ue, (len(c),)); R = np.zeros(len(c)); Wo = np.zeros((len(c), W.shape[1]))
     for i in range(len(c)):
-        h = np.cross(d[i], E2); a = (E1 * h).sum(1); a = np.where(ab(a) < 1e-12, 1e-12, a); s_ = c[i] - A; u = (s_ * h).sum(1) / a; q = np.cross(s_, E1); v = (q * d[i]).sum(1) / a; t = (E2 * q).sum(1) / a; ok = (u >= -.001) & (v >= -.001) & (u + v <= 1.001) & (t > b0[i] - .01) & (t < b0[i] + ue)
+        h = np.cross(d[i], E2); a = (E1 * h).sum(1); a = np.where(ab(a) < 1e-12, 1e-12, a); s_ = c[i] - A; u = (s_ * h).sum(1) / a; q = np.cross(s_, E1); v = (q * d[i]).sum(1) / a; t = (E2 * q).sum(1) / a; ok = (u >= -.001) & (v >= -.001) & (u + v <= 1.001) & (t > b0[i] - .01) & (t < b0[i] + ue[i])
         if ok.any(): k = np.argmax(np.where(ok, t, -1)); R[i] = t[k]; Wo[i] = W[T[k, 0]] * (1 - u[k] - v[k]) + W[T[k, 1]] * u[k] + W[T[k, 2]] * v[k]
         else: R[i] = b0[i] + .02; j = np.argmin(((P - (c[i] + d[i] * R[i])) ** 2).sum(1)); Wo[i] = W[j]
     return R, Wo
@@ -159,7 +159,9 @@ def nameru(R, W, wrap, n=2):  # 線の凸凹をならす。へこみだけを埋
     from scipy.ndimage import median_filter
     M9 = median_filter(R, 7, mode='wrap' if wrap else 'nearest'); R = mn(R, M9 + .010); W = np.stack([median_filter(W[:, i], 5, mode='wrap' if wrap else 'nearest') for i in range(W.shape[1])], 1); W = W / mx(W.sum(1, keepdims=True), 1e-6)
     for _ in range(n): Q = (np.roll(R, 1) + R * 2 + np.roll(R, -1)) / 4; Q = Q if wrap else np.r_[R[0], Q[1:-1], R[-1]]; R = mx(R, Q)
-    for _ in range(3): Q = (np.roll(W, 1, 0) + W * 2 + np.roll(W, -1, 0)) / 4; W = Q if wrap else np.concatenate([W[:1], Q[1:-1], W[-1:]])
+    from scipy.ndimage import gaussian_filter1d
+    R = mx(gaussian_filter1d(R, 1.6, mode='wrap' if wrap else 'nearest'), R - .002)
+    for _ in range(14): Q = (np.roll(W, 1, 0) + W * 2 + np.roll(W, -1, 0)) / 4; W = Q if wrap else np.concatenate([W[:1], Q[1:-1], W[-1:]])
     return R, W
 def haru(m, c, d, r, mat, closed=False, k=6, saki=None, ue=.10):  # 衣の上へ縄を張る。saki：最後に足す点（と重み）
     def f():
@@ -180,7 +182,7 @@ def kawaobi(m, A, B9, w=.017, mat=44, off=0, kane=.5, n=18):  # 革帯。A と B
     if ab(B9[0] - A[0]) > .10:
         a1, a2 = np.arctan2(A[0], .19), np.arctan2(B9[0], .19); c1 = clip((A[1] - B9[1]) / (sin(a1) - sin(a2)), -.115, .115); c0 = clip((A[1] + B9[1]) / 2 - c1 * (sin(a1) + sin(a2)) / 2, 1.0 + ab(c1), 1.345 - ab(c1)); a = np.arange(60) / 60 * 2 * PI; c = np.stack([0 * a, c0 + c1 * sin(a), 0 * a - .012], -1); d = np.stack([sin(a), 0 * a, cos(a)], -1); ka = a1 + (a2 - a1) * kane; wr = 1; ki = int(round((ka % (2 * PI)) / (2 * PI) * 60)) % 60 if kane else None
     else: c, d = suji((np.sign(A[0]) or 1) * max(ab(A[0]), .105)); wr = 0; ki = len(c) - 5 if kane else None
-    def f(): R, W = nameru(*omote(m, c, d), wr); W9 = np.concatenate([W, W[:1]]) if wr else W; P = c + d * (R + .004)[:, None]; T = lambda V: np.repeat(W9, len(V) // len(W9), 0) if len(V) % len(W9) == 0 and len(V) >= len(W9) else np.broadcast_to(W[ki or 0], (len(V), W.shape[1])); obikawa(m, P, d, w, mat, T, 9 if wr else 5, ki, wr)
+    def f(): R, W = nameru(*omote(m, c, d, .10 if wr else np.where(ab(c[:, 1] - 1.30) < 1e-9, .052, .10)), wr); W9 = np.concatenate([W, W[:1]]) if wr else W; P = c + d * (R + .0065)[:, None]; T = lambda V: np.repeat(W9, len(V) // len(W9), 0) if len(V) % len(W9) == 0 and len(V) >= len(W9) else np.broadcast_to(W[ki or 0], (len(V), W.shape[1])); obikawa(m, P, d, w, mat, T, 9 if wr else 5, ki, wr)
     m.ato.append(f)
 def ategane(m, x, y, w, h, mat=7, off=.050, seed=0, byou=1):  # 当て金：形の揃わない鉄の継ぎ当てを鋲で打つ
     q = np.random.RandomState(seed); P, d = _omo(np.array([x, x]), np.array([y, y]), off); p = P[0]; d = nz(d[0]); s = nz(np.cross([0, 1, 0], d)); u = np.cross(d, s); th = (q.rand() - .5) * .35; s, u = s * cos(th) + u * sin(th), u * cos(th) - s * sin(th); r = .5 + .25 * q.rand(4)
