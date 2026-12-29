@@ -1,6 +1,6 @@
 // 人物：骨・姿勢・逆運動学・布。姿勢は「手と足と刃の位置」で書き、関節は計算で求める
 import { uGai } from './gaitou.js';
-import { THREE, SUN, loadTex, texFull } from './engine.js';
+import { THREE, SUN, loadTex, texFull, ban16 } from './engine.js';
 import { hitSkin } from './kizu.js';
 export const BAYER = 'const int BM[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float bayer(vec2 p){ ivec2 q=ivec2(p)&3; return (float(BM[q.y*4+q.x])+.5)/16.; }';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, v = () => new V3(), q = () => new Q();
@@ -53,7 +53,7 @@ async function readChar(n, half) {
   if (j.fmt === 2) { // 詰めた形式：位置と uv は16ビット、法線の4つ目は共用の細かい目の番号
     const q = new Uint16Array(b, 0, N * 4), p = new Float32Array(N * 3); o = N * 8; for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) p[i * 3 + c] = j.lo[c] + q[i * 4 + c] / 65535 * j.sz[c]; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); at(Uint16Array, 'uv', 2, true); at(Int8Array, 'normal', 4, true); g.setAttribute('aDet', g.attributes.normal); 
   } else { at(Float32Array, 'position', 3); at(Float32Array, 'uv', 2); at(Int8Array, 'normal', 4, true); }
-  at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(new (j.fmt === 2 ? Uint16Array : Uint32Array)(b, o, j.index), 1));
+  at(Uint8Array, 'skinIndex', 4); at(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(j.fmt === 2 ? new Uint16Array(b, o, j.index) : ban16(b, o, j.index, g.attributes.position.count), 1));
   const L = (k, t) => { const f = () => loadTex(`assets/chars/${j.tex ?? n}_${k}.webp`, t); return half ? loadTex(`assets/chars/h/${j.tex ?? n}_${k}.webp`, t).catch(f) : f(); }; const [c, r, nn] = await Promise.all([L('color', 'c'), L('orm', 'l'), L('normal', 'n')]); assets[n] = { j, g, c, r, nn };
 }
 export const charFull = n => { const A = assets[n], T = A.j.tex ?? n; return ['color', 'orm', 'normal'].reduce((p, k, i) => p.then(() => texFull([A.c, A.r, A.nn][i], `assets/chars/${T}_${k}.webp`)), Promise.resolve()); };
