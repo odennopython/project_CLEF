@@ -27,7 +27,7 @@ export const IRO = {
   shimogitsune: { p: [.26, .29, .33, 1], b: [.34, .355, .37], d: [.080, .092, .110], c: [.5, .52, .55] }, kamome: { b: [.21, .215, .23], d: [.050, .052, .062], c: [.55, .45, .24] },
   ryuurin: { a: [.030, .055, .042], p: [.05, .07, .06, 1], b: [.20, .17, .12], c: [.34, .27, .13], d: [.028, .030, .026] }, todai: { c: [.34, .245, .115], d: [.050, .055, .045], b: [.30, .25, .16], p: [.3, .22, .1, 1] },
   nanazao: { b: [.40, .32, .20], d: [.055, .044, .034] }, mumei: { a: [.012, .012, .014], p: [.030, .030, .034, 1], b: [.046, .044, .098], c: [.06, .06, .065], d: [.012, .012, .014] },
-  kaerazu: { b: [.6, .6, .58], d: [.105, .030, .024], c: [.6, .6, .6], g: [.05, .20, .36] } };
+  kaerazu: { b: [.6, .6, .58], d: [.052, .044, .038], c: [.6, .6, .6], g: [.05, .20, .36] } };
 const VS = 'attribute vec4 nao,am; attribute vec2 aU; varying vec2 vU; varying vec4 vA; varying float vAo; varying vec3 vRP,vNo;';
 const FS = `uniform float yH; uniform vec3 yA,yB,yC,yD,yG; uniform vec4 yP; uniform float uFlash,uDis,uFade,uT9; uniform sampler2D uDet; varying vec2 vU; varying vec4 vA; varying float vAo; varying vec3 vRP,vNo; ${BAYER}
  float hs9(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
