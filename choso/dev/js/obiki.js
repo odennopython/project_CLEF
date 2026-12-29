@@ -1,7 +1,7 @@
 // 大引き（docs/65）：何の前ぶれも無く、海が丸ごと引く。二分あまりの間だけ、海の底が陸になる。奥ほど良い物が在り、時が来れば波が戻る
 //  地図のどこにも書かれない。欲を出した分だけ、帰り道が長くなる
 import { THREE, G } from './engine.js';
-const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, rnd = (a, b) => a + Math.random() * (b - a), V3 = THREE.Vector3; export const SOKO = -12.5; const KAZU = 7, NAGASA = 134, YOKOKU = 37; /* 走り 5.2m/s に合わせた（7.4m/s の頃は 96・26）。いちばん遠い品（260m）まで行って、すぐ帰れば間に合う */
+const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, rnd = (a, b) => a + Math.random() * (b - a), V3 = THREE.Vector3; export const SOKO = -12.5; const KAZU = 7, NAGASA = 146, YOKOKU = 37; /* 走り 5.2m/s に合わせた（7.4m/s の頃は 96・26）。いちばん遠い品（260m）まで行って、迷わず帰れば少し余る。二つ目へ寄ると間に合わない */
 export const narabe4 = W => { for (let i = 0; i < KAZU; i++) W.sites.push({ id: 'hiki' + i, kind: 'kakure', kt: 'hoshi', x: 9e3 + i * 40, z: 9e3, r: 4, level: 3, region: 'shio', foes: [], doors: [], life: [], items: [] }); };
 export class Obiki {
   constructor(c) { this.c = c; this.t = 200 + Math.random() * 160; this.st = 0; this.s = c.W.sites.filter(s => /^hiki\d$/.test(s.id)); const W = c.W, N = this.s.length; this._hashira(W, N);
