@@ -127,10 +127,11 @@ def _te(yubi, oya, kou=(.205, .070, .215)):  # 石の手：甲は +y、指は +z
         d = box(p, (0, 0, -.05), kou, .060); d = sm(d, ell(p, (.09, -.03, -.12), (.12, .075, .15)), .05); d = sm(d, cap(p, (0, .01, -.24), (0, .02, -.36), .135, .120), .06)
         for i, q in enumerate(yubi):
             x = .150 - .100 * i; L = (.175, .195, .185, .150)[i]; pos = np.array([x, .012, .14 + .012 * (1 - ab(i - 1.2))]); an = 0; r = .050 - .004 * (i == 3)
-            for j, b_ in enumerate(q): an += b_; n_ = pos + np.array([(x * .16) * (1 - j * .4) * .3, -sin(an), cos(an)]) * L * (1, .66, .50)[j]; d = sm(d, cap(p, pos, n_, r, r * .93), .014); pos = n_; r *= .93
+            for j, b_ in enumerate(q): an += b_; d = sm(d, ell(p, tuple(pos + np.array([0, .018, 0])), (r * 1.16, r * .92, r * 1.10)), .020); n_ = pos + np.array([(x * .16) * (1 - j * .4) * .3, -sin(an), cos(an)]) * L * (1, .66, .50)[j]; d = sm(d, cap(p, pos, n_, r, r * .84), .012); u_ = (n_ - pos) / np.linalg.norm(n_ - pos); pos = n_; r *= .86
+            d = mn(d, curve(p, [tuple(pos - u_ * .035 + [0, r * .55, 0]), tuple(pos + u_ * .030 + [0, r * .45, 0]), tuple(pos + u_ * .085 - [0, r * .15, 0])], [r * .62, r * .46, .004]))
         pos = np.array([.195, -.02, -.08])
         for j, (dx, dy, dz) in enumerate(oya): n_ = pos + np.array([dx, dy, dz]); d = sm(d, cap(p, pos, n_, .060 - .006 * j, .054 - .006 * j), .025); pos = n_
-        return d + .003 * (ns(p[0] * 22, p[1] * 22, p[2] * 22) - .5)
+        suji = .010 * np.exp(-((((p[0] + .20) / .10) % 1 - .5) / .16) ** 2) * clip((p[1] - .02) / .04, 0, 1) * clip((.16 - p[2]) / .08, 0, 1); return d - suji + .006 * (ns(p[0] * 22, p[1] * 22, p[2] * 22) - .5) + .012 * (ns(p[0] * 5 + 3, p[1] * 5, p[2] * 5) > .74)
     wa = lambda p: mn(tor([p[0], (p[1] - .015) * 1.10, p[2]], (0, 0, -.335), .138, .022, 2), tor([p[0], (p[1] - .015) * 1.10, p[2]], (0, 0, -.275), .140, .009, 2)); return ([[-.32, -.40, -.42], [.46, .20, .62]], .0145, [(f, 7), (wa, 12)], 6000)
 def te_hira(): return _te([(.10, .12, .10)] * 4, [(.09, -.02, .10), (.05, -.01, .11)])
 def te_kobushi(): return _te([(1.35, 1.45, 1.0)] * 4, [(.03, -.08, .12), (-.13, -.05, .07)])
