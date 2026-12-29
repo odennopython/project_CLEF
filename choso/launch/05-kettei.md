@@ -45,7 +45,7 @@
 ## 次にする事
 | 順 | する事 | 誰 |
 |---|---|---|
-| 1 | 副業の決まりを確かめ、Apple Developer Program に個人で登録（年 99 USD） | オーナー |
+| 1 | Apple Developer Program に個人で登録（年 99 USD）。副業は問題なし（確認済み）。時期は少し後 | オーナー |
 | 2 | 有料 App の契約、税の書類、口座、Small Business Program | オーナー |
 | 3 | アプリに包み、TestFlight でオーナーの iPhone へ | 開発 |
 | 4 | 60分を三回、落ちないか試す（門1） | オーナー |
