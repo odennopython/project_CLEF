@@ -13,7 +13,8 @@
 | 段 | ファイル | する事 |
 |---|---|---|
 | 焼く | `katachi/tenkuu/chikei_yaki.mjs`（元の高さ `chikei_moto.mjs`、上から見る `chikei_miru.py`） | 骨 → 川の侵食（8m → 4m） → 影の縁合わせ → 棚・岩・露頭 → 水滴 → 道 → 水と洞 → 詰める。初めの一回は約 20 秒、二回目から約 7 秒 |
-| 図 | `js/tenkuu/chikei_zu.js` | 4m の目・10cm 刻みの高さ（306KB の文字）と、道・岩・水・洞の表 |
+| 図 | `shisan/assets/tenkuu/no_taka.bin`（234KB）・`js/tenkuu/chikei_zu.js`（35KB） | 4m の目・10cm 刻みの高さ／道・岩・水・洞の表。高さは都へ渡る時か、遠い都を描く時に `yomu()` で読む |
+| 起動の表 | `js/tenkuu/chikei_oboe.js`（4KB。`chikei_oboe.mjs` が作る） | 図が届く前に、鐘と拠点の表が尋ねる高さだけ |
 | 高さ | `js/tenkuu/chikei.js` | `ue`（歩く高さ）。図＋細かい岩肌・露頭・割れた板。名と形は前と同じ |
 | 地面 | `js/tenkuu/tairiku.js` | 足もと 0.5m（32m の升）・中ほど 2m・遠く 8m。区ごとの材 |
 | 光 | `js/tenkuu/no_ga.js` | 影・陰・湿り・向き・麦の図。都の空では使わない「照り返しの図」の枠を借り、読む絵の数を増やさない |
@@ -21,7 +22,7 @@
 | 木と石 | `no_ga_oki.js`（置き場）・`no_ga_ki.js`（形） | 枯れ木・傘の木・実のなる木・樅・大茸・茂み・羊歯・岩・石の柱・根・鎖の岩。資産なし |
 | 水と洞 | `no_ga_mizu.js`・`no_ga_hora.js` | 流れ 6・溜まり 13・湖・滝 2・洞の口 9 |
 
-**焼き直した時**：`node chikei_yaki.mjs` → 中身の係の `okiba.mjs`・`shiraberu.mjs` → 頁で `tenkuu_no/aruku.js`。
+**焼き直した時・riku.js や teki.js の置き場を変えた時**：`node chikei_yaki.mjs`（焼き直しの時だけ） → `node chikei_oboe.mjs`（忘れると、起動の時に「表に無い」と警告が出て、高さが 40m になる） → 中身の係の `okiba.mjs`・`shiraberu.mjs` → 頁で `tenkuu_no/aruku.js`。
 **本体へ入れた変え**：`tenkuu.js` の 5 か所（`TR.miseru`・`TR.see`・`TR.mid`・`hinataNo`）。engine.js は書き換えず、`no_ga.js` が読み込みの時に光と霧の式へ継ぎ足す。
 
 ## 3. 守った事・外した事

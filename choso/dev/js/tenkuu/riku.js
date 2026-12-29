@@ -2,13 +2,14 @@
 // 座標は都の中
 import { O } from './kazu.js';
 import { ZAN } from './kami_zan.js';
-import { clamp, ss, vn, fb, hs, H, kita, ue, michi, miyako, IKE, NIWA, MICHI, HIRA } from './chikei.js';
+import { oboe, clamp, ss, vn, fb, hs, H, kita, ue, michi, miyako, IKE, NIWA, MICHI, HIRA } from './chikei.js';
 import { shizenG } from './no_ga_oki.js';
 export * from './chikei.js';
 // ==== 野の六つの土地。真ん中と広さ、そこにしか無い物
 const tai = (x, z) => { const a = ue(x + 3, z), b = ue(x - 3, z), c = ue(x, z + 3), d = ue(x, z - 3); return a === null || b === null || c === null || d === null ? 9 : H(a - b, c - d) / 6; };
 /** 近くの、平らで縁から離れた所 */
-export function taira(x, z, m = 26) { const ok = (X, Z) => kita(X, Z) > m && tai(X, Z) < .20 && tai(X + 9, Z) < .3 && tai(X - 9, Z) < .3 && tai(X, Z + 9) < .3 && tai(X, Z - 9) < .3 && H(X - IKE[0], (Z - IKE[1]) * 1.35) > IKE[2] + 40 && !(H(X - IKE[0], (Z - IKE[1]) * 1.25) < IKE[2] + 64 && ue(X, Z) < IKE[3] + .6) && !miyako(X, Z, 24); for (let r = 0; r < 260; r += 8) for (let i = 0; i < Math.max(1, r / 4); i++) { const a = i / Math.max(1, r / 4) * 6.283, X = Math.round(x + Math.sin(a) * r), Z = Math.round(z + Math.cos(a) * r); if (ok(X, Z)) return [X, +ue(X, Z).toFixed(2), Z]; } return [x, +(ue(x, z) ?? 40).toFixed(2), z]; }
+export const taira = (x, z, m = 26) => oboe('t', x + ',' + z + ',' + m, () => taira0(x, z, m)) ?? [x, 40, z];
+function taira0(x, z, m) { const ok = (X, Z) => kita(X, Z) > m && tai(X, Z) < .20 && tai(X + 9, Z) < .3 && tai(X - 9, Z) < .3 && tai(X, Z + 9) < .3 && tai(X, Z - 9) < .3 && H(X - IKE[0], (Z - IKE[1]) * 1.35) > IKE[2] + 40 && !(H(X - IKE[0], (Z - IKE[1]) * 1.25) < IKE[2] + 64 && ue(X, Z) < IKE[3] + .6) && !miyako(X, Z, 24); for (let r = 0; r < 260; r += 8) for (let i = 0; i < Math.max(1, r / 4); i++) { const a = i / Math.max(1, r / 4) * 6.283, X = Math.round(x + Math.sin(a) * r), Z = Math.round(z + Math.cos(a) * r); if (ok(X, Z)) return [X, +ue(X, Z).toFixed(2), Z]; } return [x, +(ue(x, z) ?? 40).toFixed(2), z]; }
 // 空の岩：草原の上（風で渡る）と、逆さの滝の上。[x, z, 足もとの野からの高さ, 大きさ]
 const UKI = [[1180, -560, 26, 1.0], [1260, -470, 44, .8], [1350, -540, 62, 1.1], [1420, -420, 80, .9], [1310, -330, 98, 1.5], [-560, -1330, 74, 1.5], [-470, -1250, 52, .8]].map(([x, z, h, s]) => [x, +((ue(x, z) ?? 40) + h).toFixed(2), z, s]);
 export const TAKI = [-560, -1330];
