@@ -6,6 +6,8 @@ import { HATD as HAT } from './terrain.js';
 import { TILE, HALF, NT } from './stream.js';
 G.uAir ??= { value: new THREE.Vector4(0, 0, .56, 0) };
 import { uYk } from './yaki.js';
+import { fumu } from './kurashi.js';
+import { Nohara } from './nohara.js';
 export const WINDDIR = [.848, .53], AIRK = .0029; // engine.js の cloudAt と同じ目の大きさ。雲の影・靄・草が、同じ風で流れる
 // ---- 風。gust(p)：0〜1。突風の前線が、約45m の間をおいて秒速13m で走る。前は急に立ち、後ろはゆっくり静まる。布・煙・水面もこれを使う（uniform vec4 uAir が要る）
 export const WIND = /* glsl */`
@@ -132,7 +134,7 @@ const tr = (v, a, b, c, d) => v <= a || v >= d ? 0 : v < b ? (v - a) / (b - a) :
 const LIM = { turf: .40, long: .38, reed: .44, fern: .30, succ: .94, moss: .36, creep: .50, fla: .42, flb: .28, tall: .30, shrub: .32, sap: .24, vine: .36, sprout: .34 };
 const VIG = (l, s) => sm(.18, .92, (l - s) / l); // 勢い：塩が限りに近いほど、枯れ色で低い。緑は、塩の薄い所だけの物
 //  塩は、ここには入れない。塩は「生きているか、立ったまま枯れているか」だけを決める
-const NICHE = {
+export const NICHE = {
   turf: E => tr(E.W, .06, .28, .92, 1.1) * sm(.08, .30, E.D) * (1 - sm(.62, .9, E.H)) * (.8 + .2 * sm(.02, .2, E.H)) * sm(.2, 1.3, E.y),
   long: E => tr(E.W, .10, .32, .94, 1.1) * sm(.16, .44, E.D) * (1 - sm(.36, .75, E.H)) * (1 - .55 * sm(.6, .95, E.F)) * sm(.4, 1.5, E.y),
   reed: E => sm(.52, .72, E.W) * sm(.25, .5, E.D) * (1 - sm(.1, .35, E.H)) * sm(-.4, .3, E.y),
@@ -151,7 +153,7 @@ const NICHE = {
 const FAM8 = { turf: [24, 40, 1.7, .09, .26, .40, .055, 1.0], long: [11, 22, 1.0, .40, 1.0, .60, .085, .85], tall: [2.0, 6, .9, .95, 1.95, .62, .09, .5], fern: [2.4, 6, .8, .24, .55, .60, .12, .8], succ: [15, 12, 1.5, .05, .14, .15, .10, .65], moss: [3, 9, .7, .022, .050, .20, .16, .9], creep: [2.0, 4, .9, .05, .10, .75, .09, .5], fla: [1.6, 12, .9, .14, .28, .33, .11, .6], flb: [1.4, 12, .9, .30, .55, .40, .10, .5], sprout: [4, 11, .9, .025, .055, .075, .12, .6] };
 const FAM32 = { reed: [18, 22, 2.0, 1.3, 2.5, .95, .040, .3], shrub: [15, 3, 1.9, .55, 1.45, 1.35, .045, 1.15], sap: [6, 2, 3, 1.5, 3.4, 1.9, .03, .8], tuss: [210, 3, 2.6, .40, .85, 1.05, .055, .55] };
 //  細かい地面の種類（fine.py の CODE）で、草・苔が残る割合
-const CK = [1, .10, .24, .22, .50, .5, 1, .6, .15, .2, .20, .9], CKM = [1, .7, .15, .7, .1, .8, .8, .9, .1, 0, .25, 0];
+export const CK = [1, .10, .24, .22, .50, .5, 1, .6, .15, .2, .20, .9], CKM = [1, .7, .15, .7, .1, .8, .8, .9, .1, 0, .25, 0];
 //  x, z, 半径, 葬る前に伸びてよい高さ, 葬った後に足す高さ（村の班と決めた。拠点 shima_mura）
 const BARE = [[-1145.1, 1984.4, 4.2, .16, .75], [-1153.2, 1983.4, 2.4, .10, .10], [-1151.6, 1986.6, 1.8, 0, .12], [-1152.4, 2003.9, 2.2, .06, .10], [-1137, 1973.6, 1.4, 0, .12], [-1143.2, 2000.6, 2.6, .06, .10]];
 const SOFT = new Set(['moss', 'sprout', 'fla', 'flb', 'creep']); // 枯れると跡が残らない、柔らかい草
@@ -209,7 +211,7 @@ export class Flora {
   _g(x, z) { let g = 0; for (const b of this.W._bu(x, z)) { const d = b[2] - Math.hypot(x - b[0], z - b[1]); if (d > 0) g = Math.max(g, b[3] * (1 - Math.exp(-d / 32)) * (.86 + .50 * sm(28, 58, b[2]))); } return Math.min(1, g); }
   // ---- 区画を作る
   _put(c, g, sp, x, y, z, h, w, ag, vig, lx, lz, yaw, rk, rg) { (c.L[g] ??= []).push([x, y, z, yaw, h, w, ag, rk, sp + rg, vig * 255, clamp(lx * .5 + .5, 0, 1) * 255, clamp(lz * .5 + .5, 0, 1) * 255]); }
-  _ok(x, z, e, sl, c) { const W = this.W, y = W.rawK(x, z), a = W.rawK(x + .4, z) - y, b = W.rawK(x, z + .4) - y; if (a * a + b * b > sl * sl * .16) return null; e.y = y - (y < -4.5 ? W.riftY : this.sea); return y; }
+  _ok(x, z, e, sl, c) { if (fumu(x, z)) return null; const W = this.W, y = W.rawK(x, z), a = W.rawK(x + .4, z) - y, b = W.rawK(x, z + .4) - y; if (a * a + b * b > sl * sl * .16) return null; e.y = y - (y < -4.5 ? W.riftY : this.sea); return y; }
   _in(x, z) { const lx = x - this.W.origin.x, lz = z - this.W.origin.z; return Math.abs(lx) < 14.5 && Math.abs(lz + 104) < 36.5 || !!this.W.inside?.(x, z); } // 大聖堂の床と、屋内（W.inside）
   // 群れ：30m の大きな塊、8m の群れ、空き。窪みと水の筋に濃く、背では切れる。0＝空き 1＝濃い
   _dens(x, z, y, e) { const r = this.W, a = (r.rawK(x + 5, z) + r.rawK(x - 5, z) + r.rawK(x, z + 5) + r.rawK(x, z - 5)) / 4 - y, q = .52 * wn(x * .033 + 40, z * .033) + .34 * wn(x * .12, z * .12 + 17) + .14 * wn(x * .31 + 5, z * .31) + (r.t.code(x, z) === 11 ? .16 : clamp(a * .55, -.30, .26)) + .20 * (e.W - .45); return sm(.20, .54, q); }
@@ -245,9 +247,9 @@ export class Flora {
   // 物の根もとと、上の段・割れ目・縁
   *_parts(c) {
     yield* this._footmap(c.x, c.z);
-    const W = this.W, T = W.tiles, t = T.id(c.cx, c.cz); if (t < 0) return; const Q = T.tiles[t], cell = ((c.z * 32 + HALF) % TILE >> 5) * 8 + ((c.x * 32 + HALF) % TILE >> 5); for (const b of Q.B) { if (b.cell !== cell || b.tide) continue; const nm = T.kinds[b.k], ft = this.feet[nm], pc = this.perch[nm]; if (!ft && !pc) continue; if (/^(branch|bones)/.test(nm)) continue; const cl = /^(cliff|face|coast|stack)/.test(nm), suna = /suna/.test(nm); /* 砂の壁の層 */ const soft = /^(greyrock)/.test(nm) ? .5 : 1;
+    const W = this.W, T = W.tiles, t = T.id(c.cx, c.cz); if (t < 0) return; const Q = T.tiles[t], cell = ((c.z * 32 + HALF) % TILE >> 5) * 8 + ((c.x * 32 + HALF) % TILE >> 5); for (const b of Q.B) { if (b.cell !== cell || b.tide) continue; const nm = T.kinds[b.k], ft = this.feet[nm], pc = this.perch[nm]; if (!ft && !pc) continue; if (/^(branch|bones|tent)/.test(nm)) continue; const cl = /^(cliff|face|coast|stack)/.test(nm), suna = /suna/.test(nm); /* 砂の壁の層 */ const soft = /^(greyrock)/.test(nm) ? .5 : 1;
       for (let i = b.a; i < b.end; i++) { yield; const m = T.mat, o = i * 16, X = m[o + 12] + Q.x, Y = m[o + 13], Z = m[o + 14] + Q.z, s = Math.hypot(m[o], m[o + 1], m[o + 2]), up = m[o + 5] / s, r = rng(seedOf(Math.round(X * 10), Math.round(Z * 10), 5)), e = this.env(X, Z), rg = W.region(X, Z) * 16, gy = W.rawK(X, Z); e.y = gy - (gy < -4.5 ? W.riftY : this.sea); if (e.y < -.8) continue; e.W = Math.min(1, Math.max(e.W, .30) + .06); const w0 = Math.max(.85, 1.1 - .5 * e.H) * soft, tl = 1 - sm(.8, .95, e.s0); if (tl <= 0) continue;
-        const put = (n, x, y, z, h, w, a, lx, lz, yaw, hug = 1) => this._both(c, n, x, y, z, h, w, a, lx, lz, yaw, r(), rg, e, r(), hug);
+        const put = (n, x, y, z, h, w, a, lx, lz, yaw, hug = 1) => n !== 'moss' && fumu(x, z) ? 0 : this._both(c, n, x, y, z, h, w, a, lx, lz, yaw, r(), rg, e, r(), hug);
         if (ft && up > .8 && !cl) for (const h of ft) { const W0 = []; for (let j = 0; j < h.length; j += 2) W0.push([m[o] * h[j] + m[o + 8] * h[j + 1] + X, m[o + 2] * h[j] + m[o + 10] * h[j + 1] + Z]); let ar = 0; W0.forEach(([x, z], j) => { const q = W0[(j + 1) % W0.length]; ar += x * q[1] - z * q[0]; }); if (ar < 0) W0.reverse(); const size = Math.sqrt(Math.abs(ar) / 2), pn = wn(X * .4, Z * .4);
           for (let j = 0; j < W0.length; j++) { yield; const [ax, az] = W0[j], [bx, bz] = W0[(j + 1) % W0.length], d = Math.hypot(bx - ax, bz - az); if (d < .05) continue; const nx = (bz - az) / d, nz = -(bx - ax) / d, k = Math.max(1, Math.round(d / .26)), sh = .5 - .62 * (nx * .707 - nz * .707), lee = .5 + .5 * (nx * WINDDIR[0] + nz * WINDDIR[1]); // 日陰の側・風下
             for (let q = 0; q < k; q++) { const u = r(), v = r(), g = r(), f = (q + v) / k, of = .03 + .30 * u * u, x = ax + (bx - ax) * f + nx * of, z = az + (bz - az) * f + nz * of; if (g > tl * w0 * (.45 + .55 * lee) * (.40 + 1.1 * wn(x * .9, z * .9))) continue; if (this._in(x, z)) continue; const rf = Math.min(this._roof(x, z), this._roof(x + nx * .2, z + nz * .2), this._bare(x, z, e.k) + .25); if (rf < .06 && size < .8) continue; const y = W.rawK(x, z); if (Math.abs(y - Y) > 1.2 + size || y < this.sea + .1) continue; const cd = W.t.code(x, z), low = cd === 3 || cd === 10 || cd === 2 ? .55 : 1, bg = Math.min(1, .5 + size * .35), z1 = r(), ag = .15 + .85 * r(), lx = nx * .45, lz = nz * .45, ya = r() * TAU, wet = e.W + .25 * sh;
@@ -294,11 +296,11 @@ export class Flora {
   _work(until) { while (performance.now() < until) { if (!this.job) { const q = this.q.shift(); if (!q) return; if (this.ch.has(q[1])) continue; this._go(this._new(q)); } if (this.job.next().done) { this._end(this.jc); this.job = null; } } }
   _go(c) { this.jc = c; this.job = this.chunk(c); }
   tick(p, dt, time) {
-    G.uAir.value.w = time; if (!this.E) return; const t0 = performance.now(); if (Math.hypot(p.x - this.at.x, p.z - this.at.z) > 3) this._list(p); this._work(t0 + .5);
+    G.uAir.value.w = time; if (!this.E) return; const t0 = performance.now(); const to = Math.hypot(p.x - this.at.x, p.z - this.at.z); if (to > 3) this._list(p); const n9 = this.q[0]?.[0] ?? 1e9; if (to > 60) { while (this.q.length && this.q[0][0] < 70 && performance.now() - t0 < 420) this._work(performance.now() + 8); } /* 鐘で移った時は、幕の間に足もとを生やし切る。前は 30 秒ほど裸の地面が見えていた */ else this._work(t0 + (n9 < 14 ? 2.4 : n9 < 46 ? 1.3 : .5));
     // 芽吹いている所は、5秒ごとに育て直す（1コマに一つ）
     if (!this.q.length && !this.job && this.ch.size) { if (!this.A || this.Av !== this.ch.size) { this.A = [...this.ch.values()]; this.Av = this.ch.size; } const A = this.A; for (let i = 0; i < 16; i++) { const c = A[this.ri = ((this.ri ?? 0) + 1) % A.length]; if (t0 - c.t > 4000 && Math.abs(this._sum(c) - c.s) > .012) { this._go(c); break; } } }
     // 踏み跡：足もと一つと、通った所七つ。踏まれた草は約4秒で起き上がる
-    const s = this.stp; s[0].set(p.x, p.y, p.z, 1); if (Math.hypot(p.x - (this.sx ?? 1e9), p.z - (this.sz ?? 0)) > .55) { this.sx = p.x; this.sz = p.z; const l = s[7]; for (let i = 7; i > 1; i--) s[i] = s[i - 1]; s[1] = l; l.set(p.x, p.y, p.z, 1); } for (let i = 1; i < 8; i++) s[i].w = Math.max(0, s[i].w - dt * .26); this.ms = this.ms * .95 + (performance.now() - t0) * .05;
+    (this.no ??= new Nohara(this)).tick(p, to > 60); const s = this.stp; s[0].set(p.x, p.y, p.z, 1); if (Math.hypot(p.x - (this.sx ?? 1e9), p.z - (this.sz ?? 0)) > .55) { this.sx = p.x; this.sz = p.z; const l = s[7]; for (let i = 7; i > 1; i--) s[i] = s[i - 1]; s[1] = l; l.set(p.x, p.y, p.z, 1); } for (let i = 1; i < 8; i++) s[i].w = Math.max(0, s[i].w - dt * .26); this.ms = this.ms * .95 + (performance.now() - t0) * .05;
   }
   // 見えている区画を選ぶ（軽い）。株を集めるのは _fill が一種類ずつ
   //  目の外の株は、一株ずつ外す（区画の球だけだと、描く三角の半分以上が画面の外だった）。余りは、振り向く速さに合わせて広げる
@@ -321,7 +323,7 @@ export class Flora {
   _tris() { let t = 0; for (const D of this.D) t += D.t ?? 0; return t; }
   // 描く直前。目が 1m か 3度動いたら選び直す。集めるのは1コマ 0.6ms までで、続きは次のコマへ。遠くへ飛んだ時だけ一度に済ませる
   see(fr, cam) {
-    if (!this.E) return; const c = cam.position, e = cam.matrixWorld.elements, L = this.lk ??= [1e9, 0, 0, 0, 0, 0, -1, 0], rt = this.W.R.rt, t0 = performance.now(); this.U.uEye.value.copy(c); this.U.uPx.value = 2 / cam.projectionMatrix.elements[5] / (rt?.height ?? 800);
+    if (!this.E) return; this.no?.see(cam); const c = cam.position, e = cam.matrixWorld.elements, L = this.lk ??= [1e9, 0, 0, 0, 0, 0, -1, 0], rt = this.W.R.rt, t0 = performance.now(); this.U.uEye.value.copy(c); this.U.uPx.value = 2 / cam.projectionMatrix.elements[5] / (rt?.height ?? 800);
     const mv = Math.hypot(c.x - L[0], c.y - L[1], c.z - L[2]), rot = e[8] * L[3] + e[9] * L[4] + e[10] * L[5], K = this.K ??= this.D.filter(D => !D.F), all = mv > 12 || rot < .5 || this.sync; this.todo ??= 0; this.dn ??= 1;
     // 丘の向こうの区画は送らない（27m より先だけ。W.hidden が無ければ何もしない）。1コマに40ずつ聞き直し、答えが替わったら選び直す
     const H = this.Ho; if (this.W.hidden) { const he = this.he ??= new THREE.Vector3(1e9, 0, 0), jump = he.distanceTo(c) > 30; he.copy(c); if (jump) { for (const ck of this.ch.values()) if (ck.V) for (const q of ck.V) q.hid = false; this.hv = 0; } else if (H?.length) for (let i = Math.min(40, H.length); i--;) { const q = H[this.hi = ((this.hi ?? 0) + 1) % H.length], h = this.W.hidden(q.cx, q.y + 1.5, q.cz, q.R + 1); if (h !== !!q.hid) { q.hid = h; this.hv = Math.max(this.hv ?? 0, h ? 1 : 2); } } }

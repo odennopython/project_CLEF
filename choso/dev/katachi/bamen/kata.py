@@ -150,6 +150,11 @@ def wari(m,p,R,L_,rz,r,q=4):
     quad(0,1,'timber'); [quad(i,i+1,'bark') for i in(1,2,3)]; quad(4,0,'timber'); 
     for s in(1,-1): V=A([v(i,s) for i in range(n)]); F=A([(0,i,i+1) for i in range(1,n-1)]); m.add(V,F[:,::-1] if s>0 else F,'greywood')
     m.S.pop()
+def maru(m,p,R,L_,r,n=7):
+    """丸太の薪一本：皮の胴と、明るい木口"""
+    m.push(Tr(*p),Rz(r.uniform(0,6)),Ry(r.uniform(-.02,.02))); O=[(math.cos(2*pi*i/n)*R*r.uniform(.94,1.05),math.sin(2*pi*i/n)*R*r.uniform(.94,1.05)) for i in range(n)]; h=L_/2; V=A([(x,y,s*h) for s in(1,-1) for x,y in O]); m.add(V,A([f for i in range(n) for f in((i,n+(i+1)%n,(i+1)%n),(i,n+i,n+(i+1)%n))]),'bark')
+    for s in(1,-1): F=A([(0,i,i+1) for i in range(1,n-1)]); m.add(A([(x*.97,y*.97,s*(h+.001)) for x,y in O]),F if s>0 else F[:,::-1],'greywood')
+    m.S.pop()
 @KN('woodpile')
 def _(m):
     r=rng(8)
@@ -159,7 +164,7 @@ def _(m):
         x=-.80+.07*(j%2)
         while x<.82:
             w=r.uniform(.066,.082)
-            if y<.90-.40*max(0,(x+.1)/1.) and not(abs(x+.02)<.24 and .30<y<.62): wari(m,(x,y,r.uniform(-.035,.035)),w*1.32,.52,r.choice((0,pi,pi/2,-pi/2))+r.uniform(-.25,.25),r,3+j%2)
+            if y<.90-.40*max(0,(x+.1)/1.) and not(abs(x+.02)<.24 and .30<y<.62): (maru(m,(x,y,r.uniform(-.03,.03)),w*.98,.52,r) if r.random()<.72 else wari(m,(x,y,r.uniform(-.03,.03)),w*1.25,.52,r.choice((0,pi))+r.uniform(-.12,.12),r,2))
             elif abs(x+.02)<.24 and .30<y<.62: pass
             x+=w*2.02
         y+=.112; j+=1
@@ -180,12 +185,12 @@ def _(m):
     m.push(Tr(0,1.605,.100),Rx(pi/2-.06)); m.lathe([(.064,-.03),(.062,.014),(.054,.017),(.048,.006),(0,.004)],14,'burlap'); m.S.pop(); [m.tube([(math.cos(a)*r_,y,math.sin(a)*r_) for a in np.arange(11)/11*2*pi],.010,3,'thatch',closed=True) for y,r_ in((1.755,.052),(1.715,.092))]
     for y,R_ in((.93,.128),(.965,.130),(1.43,.095),(1.455,.095)): m.tube([(math.cos(a)*R_,y+.006*math.sin(a*2),math.sin(a)*R_*.92) for a in np.arange(11)/11*2*pi],.012,4,'dyed',closed=True)
     m.sheet(lambda u,v: A([.03+.09*u+.02*math.sin(v*7),.95-.42*v,.125+.10*v+.016*math.sin(u*7+v*5)]),3,6,'dyed',.006); k.straw(m,(0,.02,0),.42,.38,12,r,.3,.02); return m,dict(aod=.35,ang=60)
-D('hai_yama',(2.6,.95,1.9),'stone','掻き出して積んだ灰の山。前を円匙で切り、白・黒・白の三層が見える。釘と炭が覗く'); XK['hai_yama']=dict(col=[],plat=[],size=[2.6,.95,1.9],r=1.5,cl=.6)
+D('hai_yama',(2.6,.95,1.9),'slate_one','掻き出して積んだ灰の山。前を円匙で切り、白・黒・白の三層が見える。釘と炭が覗く'); XK['hai_yama']=dict(col=[],plat=[],size=[2.6,.95,1.9],r=1.5,cl=.6)
 @KN('hai_yama')
 def _(m):
     # 縦の筋ごとに：後ろの斜面 → 切った縁 → 立った切り口（白・黒・白の層）→ 足もとに崩れた灰
     r=rng(4); f=vn2(4,5.); n=44; xs=np.linspace(-1.32,1.32,n+1); zt=lambda x: .16+.07*math.sin(x*4+1)+.03*math.sin(x*11)
-    def yama(x,z): d=math.hypot((x+.05)/1.26,(z+.10)/.88); e=math.hypot((x-.70)/.55,(z-.22)/.50); return max(.80*(math.sqrt((1-min(d,1.))**2+.012)-.11),.34*(math.sqrt((1-min(e,1.))**2+.012)-.11))*1.1-.045+.022*float(f(x*2.,z*2.))+.012*float(f(x*5.,z*5.+3))
+    def yama(x,z): d=math.hypot((x+.05)/1.26,(z+.10)/.88); e=math.hypot((x-.70)/.55,(z-.22)/.50); return max(.86*(1-math.exp(-2.2*(1-min(d,1.))))*.86,.34*(math.sqrt((1-min(e,1.))**2+.012)-.11))*1.1-.045+.022*float(f(x*2.,z*2.))+.012*float(f(x*5.,z*5.+3))
     L=[0]; V=[]; nb=11; T=(1.,.80,.62,.42,.22,.08)
     for x in xs:
         w=max(0,1-((x+.12)/.80)**6); c=zt(x) if w>0 else .16; y0=max(yama(x,c),0); col=[(x,max(yama(x,z),-.06) if k_ else -.05,z) for k_,z in enumerate(np.linspace(-1.0,c,nb+1))]
@@ -194,7 +199,7 @@ def _(m):
         V+=col
     V=A(V); h_=len(V)//(n+1); G={}
     for i in range(n):
-        for k_ in range(h_-1): q=k_-nb; w=abs(xs[i]+.10)<.72; mt=('tarwood' if w and q in(1,2) else 'stone'); a,b=i*h_+k_,(i+1)*h_+k_; G.setdefault(mt,[]).extend([(a,a+1,b+1),(a,b+1,b)])
+        for k_ in range(h_-1): q=k_-nb; w=abs(xs[i]+.10)<.72; mt=('tarwood' if w and q==1 else 'slate_one'); a,b=i*h_+k_,(i+1)*h_+k_; G.setdefault(mt,[]).extend([(a,a+1,b+1),(a,b+1,b)])
     for mt,F in G.items(): m.add(V,A(F),mt)
     P9=V.reshape(n+1,h_,3); h=lambda x,z: float(np.interp(z,P9[np.argmin(abs(xs-x)),:,2],P9[np.argmin(abs(xs-x)),:,1]))
     for i in range(9): x,z=r.uniform(-.7,.5),r.uniform(.42,.80); y=h(x,z)+.006; a=r.uniform(0,6); c,s_=math.cos(a)*.05,math.sin(a)*.05; m.tube([(x-c,y,z-s_),(x,y+.016,z),(x+c*.7+s_*.4,y+.004,z+s_*.7-c*.4)],[.0055,.005,.003],4,'iron')

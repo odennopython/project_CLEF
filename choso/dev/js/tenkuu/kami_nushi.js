@@ -4,7 +4,7 @@ import { THREE } from '../engine.js';
 import { MF, STF, COMBOS } from '../moves_foes.js'; const STF9 = () => STF;
 import { v, rnd, cl, junbi, mono, motsu, kiru } from './kami_kata.js';
 import { ireru } from './kami_ugoki.js';
-import * as HI from './kami_fx.js';
+import * as HI from './kami_fx.js'; import { no9 } from './kami_no.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, random } = Math;
 export function nushi({ E, lord, ctxA }) {
   ireru(); const { FOES, gy, FACE } = E, once = (f, k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1), Q = v(), D = v();
@@ -101,4 +101,5 @@ export function nushi({ E, lord, ctxA }) {
     HI.ugoku([], (dt, t) => { if (f.gone9) return true; if (t < 2.2) { const u = min(1, t / 1.6), e = u * u * (3 - 2 * u), p = Float32Array.from(f.buf0, (a, i) => a + (zou[i] - a) * e); B.apply(p, ku, fa, () => ku.y); } if (f.dead) { f.kz9 = (f.kz9 ?? 0) + dt; const q = f.kz9 - 1.2; if (q > 0) { B.dis.value = 2 + min(1, q / 3.2); f.rin.scale.setScalar(max(.001, .86 * (1 - q / 3.2))); if (random() < dt * 30) ctx.dust(ku.clone().add(v(rnd(-2, 2), 0, rnd(-2, 2))), 5, 2); if (q > 3.3) { B.root.visible = false; return true; } } } return false; }); f.buf0 = Float32Array.from(f.buf);
     f.pos.set(X.x, gy(X.x, X.z, f.pos.y + 1.5), X.z); f.sc = sc; f.r = .36 * sc; f.h = 1.8 * sc; f.pz = f.poise = 120; f.tr = 6; f.dmg *= .86; f.clips = { hurt: 'kh_stag', stag: 'kh_stag', die: 'kh_die' }; f.st = STF9().tk_hito; f.or = 1; const b = f.body = new ctx.Body('player', ctx.R.scene, ctx.R, sc, 1); f.quake9 = 0; motsu(f, 'shirotsurugi', 1.05); kiru(f, 'tk_hito', { gai: [1, 1, 1] }); f.buf.set(f.st); f.anim = (dt, i) => { base.anim.call(f, dt, i); f.hdt = dt; }; f.after = null; f.onStep = ctx.steps?.(.7) ?? (() => { }); f.trail = new ctx.Trail(ctx.R.scene, [1, .95, .85]); f.play('kh_deru'); f.t9 = ctx.T + 3.1; f.pa = f.pb = null; HI.hashira(f.pos, 12, 2.6, 3.4, [1.5, 1.2, .8], () => f.pos); return [0, 0]; }
   yomu('boss_tk_kami', ['tk_kami', 'tk_hito'], ['te_hira', 'te_kobushi', 'te_yubi', 'kouhai9', 'kamitsurugi', 'shirotsurugi']);
+  no9({ E, lord });
 }

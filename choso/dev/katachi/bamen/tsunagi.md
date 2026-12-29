@@ -18,6 +18,7 @@ node $D/katachi/bamen/awase.mjs "$O"
 場面の真ん中 1.9m は必ず、2.9m までは疎らに、草木と落とし物を置かない。主役の足もとが隠れるのを防ぐ。判定は `js/kurashi.js` の `fumu(x, z)` と `chikai(x, z, 入れ物)`。
 
 - `js/flora.js`：`_ok` の先頭に `if (fumu(x, z)) return null;`。
+- `js/flora.js`：物の根もとと上に生やす `_parts` でも、場面の中は苔だけにする。天幕（`tent`）の布には生やさない。
 - `js/litter.js`：頂点の計算に、近い場面 6か所の位置 `uBa` を渡し、近いほど出る割合を下げる。`see()` が 0.4秒に一度、位置を入れ替える。
 - 決まった文字列での置き換えは `ateru.py` にそのままある。入れなくても落ちない（草が主役に重なるだけ）。
 
