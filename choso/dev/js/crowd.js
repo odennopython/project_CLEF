@@ -16,7 +16,7 @@ const mkLod = (g, I, L) => { const P = g.attributes.position?.array, n = g.attri
 export function wasureru(g) { const L = lods.get(g); if (!L) return; L.dead = 1; lods.delete(g); const M = new Set(Object.values(g.attributes)); for (const e of L) if (e !== g) { for (const k of Object.keys(e.attributes)) if (M.has(e.attributes[k])) e.deleteAttribute(k); e.dispose(); } }
 const KATA9 = new Set(); let tabi9 = 0; /* 粗い形を作った体（弱い参照） */
 /** 鐘を渡る時に呼ぶ：二つ前の旅から場面に居ない体の、粗い形と GPU の写しを手放す。体の形は手元に残るので、次に出た時に送り直し、粗い形は裏で作り直す。S は場面に在る点の集まり */
-export function kataSeiri(S) { tabi9++; let n = 0; for (const w of KATA9) { const g = w.deref(), L = g && lods.get(g); if (!L) { KATA9.delete(w); continue; } if (S.has(g.attributes.position)) { L.tabi = tabi9; continue; } if (tabi9 - (L.tabi ?? tabi9) < 2) { L.tabi ??= tabi9; continue; } wasureru(g); KATA9.delete(w); if (g.index?.array?.length && Object.values(g.attributes).every(a => (a.array ?? a.data?.array)?.length)) g.dispose(); n++; } return n; }
+export function kataSeiri(S, ma = 2) { tabi9++; let n = 0; for (const w of KATA9) { const g = w.deref(), L = g && lods.get(g); if (!L) { KATA9.delete(w); continue; } if (S.has(g.attributes.position)) { L.tabi = tabi9; continue; } if (tabi9 - (L.tabi ?? tabi9) < ma) { L.tabi ??= tabi9; continue; } wasureru(g); KATA9.delete(w); if (g.index?.array?.length && Object.values(g.attributes).every(a => (a.array ?? a.data?.array)?.length)) g.dispose(); n++; } return n; }
 function bodyLod(g) { let L = lods.get(g); if (L) L.tabi = tabi9; if (!L) { KATA9.add(new WeakRef(g)); lods.set(g, L = [g]); L.tabi = tabi9; mkLod(g, g.index?.array, L); } return L; }
 // 殻や釘を外した体：索引が一体ずつ違うので、残っている部品の組み合わせごとに粗い形を作り、同じ組み合わせの体で分け合う。使っていない物から捨てる
 function cutLod(g, o, now) {
