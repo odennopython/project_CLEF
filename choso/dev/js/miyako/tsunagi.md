@@ -1,11 +1,12 @@
 # 溺れ都を本体につなぐ（統合の係へ）
 
-つなぎは本体（`game.js`・`stream.js`）に入っている。番地に `?miyako` がある時だけ有効（`stream.js` の `MIYA`）。`katachi/miyako/ateru.py` は、下の二つが本体に在るかを確かめるだけで、何も書き換えない（欠けていたら止まる）。`TMPD=<作業の置き場> bash choso/dev/katachi/miyako/kumu.sh <project_soul の写し> <出力>` で組み上がる。検査の頁（`akeru.sh`）は、断らない限り `&miyako` を付けて開く。`HIKISU= bash akeru.sh …` で、都の無い前の版になる。
+つなぎは本体（`game.js`・`stream.js`）に入っている。番地に `?miyako` がある時だけ有効（`stream.js` の `MIYA`）。`katachi/miyako/ateru.py` は、下の二つが本体に在るかを確かめ、まだ入っていない当て布（三つ目から）を当てる。もう入っていれば何もしない。`TMPD=<作業の置き場> bash choso/dev/katachi/miyako/kumu.sh <project_soul の写し> <出力>` で組み上がる。検査の頁（`akeru.sh`）は、断らない限り `&miyako` を付けて開く。`HIKISU= bash akeru.sh …` で、都の無い前の版になる。
 
 | ファイル | 何を | 訳 |
 |---|---|---|
 | `game.js` | `Miyako` を取り込み、`W.tk = new Tenkuu({…})` の直後に `W.my = new Miyako({ W, R })` | 入口は一つ。天空の都の包みの外側へ重ねるので、この順を守る |
 | `stream.js` | `miyako/kie.js` を取り込み、`Tiles` の組み立てで、表に在る置物を大きさ 0・当たり無しにする | 建物の下に埋まる小さな置物を消す。番号も並びも変えない |
+| `engine.js` の `wetLine`、`terrain.js` の道と水たまり、`litter.js` の `wy` | `uShade` の a が負の升を「濡れた土」と読む（計 4 か所） | 水の面を張らずに土だけを泥にする。負の升は溺れ都だけが書くので、ほかの土地の見た目は変わらない |
 
 - 世界の受け口のうち `waterLevel`・`inside`・`ready`・`update` と `R.view`、それに隠れ判定の `_ray5`・`occl`（この二つの中でだけ、都の壁と家も「地面」に数える）を外から包む。`raw`・`ground`・`move`・`region`・拠点・鐘は触らない。
 - 都の当たりは本体の格子（`W.grid`、`own:'my'`）へ足す。初めて近づいた時に一コマ 250 個ずつ。鐘で渡る時は幕の間に全部。

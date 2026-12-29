@@ -23,6 +23,7 @@ Opus 5.6 の発表前後に紹介された例も、この組み合わせに近�
   - 切り石の壁 `tk_tsumi`：[large_sandstone_blocks_01](https://polyhaven.com/a/large_sandstone_blocks_01)
   - 荒石（剥がれた所）`tk_ara`：[yellow_stone_wall](https://polyhaven.com/a/yellow_stone_wall)
   - 柱・像・段・敷石の肌 `tk_ishi`：[sandstone_blocks_04](https://polyhaven.com/a/sandstone_blocks_04)（目地の段を均した）
+  - 敷石 `tk_shiki`：[stone_pathway_02](https://polyhaven.com/a/stone_pathway_02)（落ち葉の点を抜いた）。作者は Rob Tuytel（1・3 番目）、Sơn Nguyễn（荒石）、Amal Kumar（敷石）
   - 彫り `tk_hori`・象嵌の床 `tk_yuka2` は、自作の形に上の石の肌を重ねた
   - 汚れの形も、むらの式でなく実写の石の斑から取る。**式で描いた染みは、どれだけ細かくしても絵に見える**
 - 光：低い夕日の逆光。空・霧・水面が同じ式を使う。HDR で描いて滲み・光芒・色調整
