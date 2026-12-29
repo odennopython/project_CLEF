@@ -12,43 +12,65 @@ export const SC = 3.3; // 体の背は 6.3m
 // ================= 材：金属とも石とも骨とも言えない、一つの材 =================
 const NZ = 'uniform mediump sampler3D tN9; float sn(vec3 p){ return texture(tN9,p*.03125).r; } float sf(vec3 p){ return sn(p)*.55+sn(p*2.1+3.7)*.29+sn(p*4.3+9.1)*.16; }'; // 雑音は、小さな立体の絵から引く（式で作ると、携帯には重い）
 let nz9 = null; const nz = () => nz9 ??= (() => { const n = 32, a = new Uint8Array(n * n * n); let q = 7; for (let i = 0; i < a.length; i++) { q = q * 16807 % 2147483647; a[i] = q / 2147483647 * 255; } const t = new THREE.Data3DTexture(a, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; })();
+const JI = { value: 0 }, toki = () => { JI.value = performance.now() / 1000 % 3600; };
 /** fu：風化の段。0 生きている 1 欠け 2 錆びと苔 3 塩と砂に埋もれ。u：灯の強さなどを共有したい時に渡す */
-export function hada(fu = 0, u = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .5, metalness: .2 }), U = m.userData.U = { uHi: { value: 0 }, uFl: { value: 0 }, uKi: { value: 0 }, tN9: { value: nz() }, ...u }; m.envMapIntensity = 1.1;
+export function hada(fu = 0, u = {}, ugo = 0) { // ugo：動く体（骨で動く）
+  const m = new THREE.MeshStandardMaterial({ roughness: .5, metalness: .2 }), U = m.userData.U = { uHi: { value: 0 }, uFl: { value: 0 }, uKi: { value: 0 }, tN9: { value: nz() }, uT: JI, ...u }; m.envMapIntensity = 1.1;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 nw,am; varying vec4 vK; varying vec3 vP9,vW9,vN9;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK=vec4(am.x,am.y/255.,nw.w,position.y); vP9=position;').replace('#include <project_vertex>', `#include <project_vertex>
- { vec4 w9=vec4(transformed,1.); vec3 n9=objectNormal;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 nw,am; varying vec4 vK; varying vec3 vP9,vW9,vN9; varying vec3 vQ9;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK=vec4(am.x,am.y/255.,nw.w,am.z/255.);').replace('#include <project_vertex>', `#include <project_vertex>
+ { mat4 M9=modelMatrix;
  #ifdef USE_INSTANCING
-  w9=instanceMatrix*w9; n9=mat3(instanceMatrix)*n9;
+  M9=modelMatrix*instanceMatrix;
  #endif
-  vW9=(modelMatrix*w9).xyz; vN9=normalize(mat3(modelMatrix)*n9); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define FU ${fu}\nuniform float uHi,uFl,uKi; varying vec4 vK; varying vec3 vP9,vW9,vN9; float hR,hM; ${NZ}`).replace('#include <map_fragment>', `
- bool hk=vK.x>14.5; float a9=clamp(vK.z*1.25-.12,0.,1.), n1=sf(vP9*1.7), n2=sn(vP9*11.), n3=sf(vP9*5.+7.);
- float w1=length(vP9.xz)*6.5+vP9.y*1.6+n1*3.2, l1=abs(fract(w1)-.5), li=smoothstep(.10,.02,l1)*(.45+.55*n3);  /* 木の年輪とも貝の筋とも付かない線 */
- vec3 c9=mix(vec3(.225,.226,.200),vec3(.088,.112,.112),smoothstep(.30,.72,n1)); c9=mix(c9,vec3(.36,.33,.29),smoothstep(.60,.80,n3)*.55); c9*=1.-.62*li; c9*=.88+.24*n2; c9=mix(c9,vec3(.52,.50,.45),smoothstep(.62,1.,vK.y)*.55);
- c9*=.30+.70*a9; hR=.40+.26*n2+.18*li; hM=.42*(1.-li);
+  float s9=length(M9[0].xyz);  /* 大きく置いても、目の細かさは実寸のまま */
+ #ifdef USE_SKINNING
+  vP9=position; vW9=position; vN9=normal.xyz; vQ9=vec3(9.,1.,0.);
+ #else
+  vP9=position*s9; vW9=(M9*vec4(position,1.)).xyz; vN9=normalize(mat3(M9)*normal.xyz); vQ9=vec3(position.y*s9,s9,fract(sin(dot(floor(M9[3].xz*4.),vec2(12.9898,78.233)))*43758.5453));
+ #endif
+ }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define FU ${fu}\n${ugo ? '#define UGO\n' : ''}uniform float uHi,uFl,uKi,uT; varying vec4 vK; varying vec3 vP9,vW9,vN9,vQ9; float hR,hM,hB; ${NZ}
+ float su9(float v,float w){ return smoothstep(w,w*.25,abs(v-.5)); }`).replace('#include <map_fragment>', `
+ bool hk=vK.x>14.5; float a9=clamp(vK.z*1.25-.12,0.,1.), fw=length(fwidth(vP9)), d1=smoothstep(.055,.010,fw), d2=smoothstep(.30,.06,fw), n1=sf(vP9*1.7), n2=sn(vP9*11.), n3=sf(vP9*5.+7.), f1=sn(vP9*27.+3.), f2=sn(vP9*71.);
+ float w1=length(vP9.xz)*6.5+vP9.y*1.6+n1*3.2, l1=abs(fract(w1)-.5), li=smoothstep(.10,.02,l1)*(.45+.55*n3)*d2;  /* 木の年輪とも貝の筋とも付かない線 */
+ float mi=su9(sn(vP9*.95+31.),.020)*d2, su=smoothstep(.70,.92,sn(vP9*vec3(5.,46.,5.)+11.))*d1;  /* 継ぎ目の溝、横の擦れ */
+ vec3 c9=mix(vec3(.225,.226,.200),vec3(.088,.112,.112),smoothstep(.30,.72,n1)); c9=mix(c9,vec3(.36,.33,.29),smoothstep(.60,.80,n3)*.55); c9*=1.-.62*li; c9*=.84+.20*n2+.20*mix(.5,f1,d1); c9=mix(c9,vec3(.52,.50,.45),smoothstep(.62,1.,vK.y)*.55+su*.30); c9*=1.-.72*mi;
+ c9*=.30+.70*a9; hR=.40+.26*n2+.18*li+.12*(f2-.5)*d1; hM=.42*(1.-li); hB=(f1*.0045+f2*.0022)*d1-mi*.016-li*.004;
  #if FU>0
-  float k1=smoothstep(.56,.60,sf(vP9*2.6+21.)), hb=smoothstep(.010,.002,abs(sf(vP9*1.9+5.)-.5))+smoothstep(.008,.002,abs(sf(vP9*3.7+15.)-.52)); c9=mix(c9,vec3(.105,.098,.088)*(.7+.6*n2),k1*.85); c9*=1.-.75*min(1.,hb); hR=mix(hR,.92,max(k1,.35)); hM*=1.-max(k1,.55);
+  float k1=smoothstep(.56,.60,sf(vP9*2.6+21.)+.05*(f1-.5)), hb=max(su9(sn(vP9*2.1+5.),.016),su9(sn(vP9*4.6+15.),.020)*.7)*d2; c9=mix(c9,vec3(.105,.098,.088)*(.6+.5*n2+.35*f1*d1),k1*.85); c9*=1.-.78*hb; hR=mix(hR,.92,max(k1,.35)); hM*=1.-max(k1,.55); hB+=k1*(f1*.012-.010)-hb*.022;
+  float tr=sn(vec3(vW9.xz*6.5,vW9.y*.55)+4.), te=smoothstep(.60,.80,tr)*smoothstep(.75,.0,vN9.y); c9=mix(c9,vec3(.120,.048,.018)*(.7+.6*f1),te*.62);  /* 垂れた錆 */
  #endif
  #if FU>1
-  float sj=sf(vec3(vW9.xz*2.6,vW9.y*.45)), sa=smoothstep(.50,.72,sj+(1.-a9)*.22); c9=mix(c9,mix(vec3(.150,.058,.020),vec3(.060,.026,.014),n2),sa*.8); hM*=1.-sa; hR=mix(hR,.95,sa);
+  float sj=sn(vec3(vW9.xz*2.6,vW9.y*.45))*.62+sn(vW9*7.)*.38, sa=smoothstep(.50,.72,sj+(1.-a9)*.22); c9=mix(c9,mix(vec3(.150,.058,.020),vec3(.060,.026,.014),n2)*(.75+.5*f1),sa*.8); hM*=1.-sa; hR=mix(hR,.95,sa); hB+=sa*f2*.006*d1;
   #if FU==2
-   float ko=smoothstep(.10,.55,vN9.y+(sf(vW9*2.2)-.5)*1.5+(1.-a9)*.35); vec3 kc=mix(vec3(.024,.032,.013),vec3(.078,.084,.032),sn(vW9*17.)*.6+n3*.4); c9=mix(c9,kc,ko*.92); hR=mix(hR,1.,ko); hM*=1.-ko; float ji=smoothstep(.66,.70,sn(vW9*7.+3.))*smoothstep(.45,.6,n1)*(1.-ko); c9=mix(c9,vec3(.34,.33,.22),ji*.8);
+   float ko=smoothstep(.10,.55,vN9.y+(sf(vW9*2.2)-.5)*1.5+(1.-a9)*.35); vec3 kc=mix(vec3(.024,.032,.013),vec3(.078,.084,.032),sn(vW9*17.)*.35+f2*.35+n3*.3); c9=mix(c9,kc,ko*.92); hR=mix(hR,1.,ko); hM*=1.-ko; float ji=smoothstep(.66,.70,sn(vW9*7.+3.))*smoothstep(.45,.6,n1)*(1.-ko); c9=mix(c9,vec3(.34,.33,.22),ji*.8); hB+=ko*(.010+f1*.016+f2*.010)*d1;
+   float ne=max(su9(sn(vW9*vec3(1.5,.62,1.5)+80.),.030),su9(sn(vW9*vec3(3.1,1.2,3.1)+47.),.034)*.8)*smoothstep(vQ9.y*2.6,.0,vQ9.x+n1)*step(vQ9.x,8.5)*d2; c9=mix(c9,vec3(.072,.052,.030)*(.6+.8*f1),ne*.95); hB+=ne*.040; hR=mix(hR,.95,ne); hM*=1.-ne;  /* 這い上がる根と蔦 */
   #else
-   float yo=smoothstep(1.6,.1,vK.w+sf(vW9*2.)*1.4-.3), su=smoothstep(.30,.66,vN9.y+(sf(vW9*3.)-.5)*.9); c9=mix(c9,vec3(.30,.285,.25),.35); c9=mix(c9,vec3(.62,.60,.56)*(.8+.3*n2),clamp(yo*(.45+.7*sn(vW9*9.)),0.,1.)*.85); c9=mix(c9,vec3(.42,.325,.205)*(.85+.3*sn(vW9*30.)),su*.9); hR=mix(hR,.97,max(yo,su)); hM*=1.-max(yo,su);
+   float yo=smoothstep(1.6,.1,vQ9.x+sf(vW9*2.)*1.4-.3), sq=smoothstep(.30,.66,vN9.y+(sf(vW9*3.)-.5)*.9); c9=mix(c9,vec3(.30,.285,.25),.25); c9=mix(c9,vec3(.62,.60,.56)*(.72+.3*n2+.2*f2*d1),clamp(yo*(.45+.7*sn(vW9*9.)),0.,1.)*.85); c9=mix(c9,vec3(.42,.325,.205)*(.80+.3*f1),sq*.9); hR=mix(hR,.97,max(yo,sq)); hM*=1.-max(yo,sq); hB+=(yo*f2*.012+sq*f1*.006)*d1;
   #endif
  #endif
- if(hk){ c9=vec3(.030,.034,.036); hR=.3; hM=0.; } diffuseColor.rgb=c9;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(hR,.2,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(hM,0.,1.);').replace('#include <emissivemap_fragment>', `if(hk) totalEmissiveRadiance+=vec3(1.55,2.05,2.30)*uHi*(.75+.5*sn(vP9*6.)); totalEmissiveRadiance+=vec3(1.,.9,.75)*uFl*.6; if(uKi>0.){ float d9=sf(vP9*5.); if(d9<uKi) discard; totalEmissiveRadiance+=vec3(1.5,2.,2.3)*smoothstep(.05,.0,d9-uKi)*.6; }`); };
-  m.customProgramCacheKey = () => 'sora' + fu; return m;
+ #if FU>0
+  float tf=smoothstep(.74,.98,sn(vW9*vec3(5.2,.60,5.2)+61.)+.30*(f1-.5)+.16*(f2-.5))*smoothstep(-.15,.45,vN9.y)*step(vQ9.x,90.)*step(1.2,vQ9.x); c9=mix(c9,vec3(.54,.52,.44)*(.75+.35*f2),tf*.60*d2);  /* 鳥の跡 */
+  float ut=max(vK.w,smoothstep(.50,.16,a9)*.8), hd=smoothstep(.30,.62,sn(vec3(vP9.xy*2.3,vP9.z*1.1)+17.)); vec3 uc=mix(vec3(.036,.016,.009),vec3(.016,.062,.054),hd)*(.7+.7*f1*d1+.35*n2); c9=mix(c9,uc,ut*.90); c9=mix(c9,mix(vec3(.040,.018,.010),vec3(.018,.070,.060),n3),hb*.65); hR=mix(hR,.80,ut); hM*=1.-.7*ut;  /* 輪の内側と割れ目は、白い土地でも溶けない暗い錆と青緑 */
+ #endif
+ if(hk){ c9=vec3(.030,.034,.036); hR=.3; hM=0.; hB=0.; } diffuseColor.rgb=c9;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(hR,.2,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(hM,0.,1.);').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ { vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt9=dot(px,r1); vec2 dh=clamp(vec2(dFdx(hB),dFdy(hB)),-.03,.03); vec3 gr=sign(dt9)*(dh.x*r1+dh.y*r2); normal=normalize(abs(dt9)*normal+gr); }`).replace('#include <emissivemap_fragment>', `if(hk){
+ #if FU>0 && !defined(UGO)
+  float my=step(.55,vQ9.z)*pow(max(0.,sin(uT*.62+vQ9.z*40.)),14.); totalEmissiveRadiance+=vec3(.34,.45,.50)*my*(.55+.6*sn(vP9*3.+uT*.2));  /* 半分ほどの芯は、忘れた頃に一度だけ灯る */
+ #else
+  totalEmissiveRadiance+=vec3(1.55,2.05,2.30)*uHi*(.75+.5*sn(vP9*6.));
+ #endif
+ } totalEmissiveRadiance+=vec3(1.,.9,.75)*uFl*.6; if(uKi>0.){ float d9=sf(vP9*5.); if(d9<uKi) discard; totalEmissiveRadiance+=vec3(1.5,2.,2.3)*smoothstep(.05,.0,d9-uKi)*.6; }`); };
+  m.customProgramCacheKey = () => 'sora' + fu + (ugo ? 'u' : ''); return m;
 }
-const geo9 = id => { const q = aru(id), g = q.geo; if (!q.s9) { const n = q.s9 = new THREE.BufferGeometry(); n.setAttribute('position', g.attributes.position); n.setAttribute('normal', g.attributes.nao); n.setAttribute('nw', g.attributes.nao); n.setAttribute('am', g.attributes.am); n.setIndex(g.index); n.computeBoundingSphere(); n.computeBoundingBox(); } return q.s9; };
+const geo9 = id => { const q = aru(id), g = q.geo; if (!q.s9) { const n = q.s9 = new THREE.BufferGeometry(); n.setAttribute('position', g.attributes.position); n.setAttribute('normal', g.attributes.nao); n.setAttribute('nw', g.attributes.nao); n.setAttribute('am', new THREE.BufferAttribute(g.attributes.am.array, 4, false)); /* 番号のまま渡す */ n.setIndex(g.index); n.computeBoundingSphere(); n.computeBoundingBox(); } return q.s9; };
 // ================= 残骸 =================
 export { ZAN };
 const zm = {};
 /** 残骸を一つ作る。k は ZAN の名、fu は風化の段（1〜3）。Mesh が返る。形と材は使い回す（材は段ごとに一つ） */
-export async function zangai(k, fu = 2) { if (!ZAN[k]) throw Error('空守の残骸：' + k); await kata('zan_' + k); const m = new THREE.Mesh(geo9('zan_' + k), zm[fu] ??= hada(fu)); m.castShadow = m.receiveShadow = true; m.name = 'zan_' + k; return m; }
+export async function zangai(k, fu = 2) { if (!ZAN[k]) throw Error('空守の残骸：' + k); await kata('zan_' + k); const m = new THREE.Mesh(geo9('zan_' + k), zm[fu] ??= hada(fu)); m.castShadow = m.receiveShadow = true; m.name = 'zan_' + k; m.onBeforeRender = toki; return m; }
 /** 同じ残骸を n 個まとめて描く時：InstancedMesh を返す */
-export async function zangaiN(k, n, fu = 2) { await kata('zan_' + k); const m = new THREE.InstancedMesh(geo9('zan_' + k), zm[fu] ??= hada(fu), n); m.castShadow = m.receiveShadow = true; m.name = 'zan_' + k; return m; }
+export async function zangaiN(k, n, fu = 2) { await kata('zan_' + k); const m = new THREE.InstancedMesh(geo9('zan_' + k), zm[fu] ??= hada(fu), n); m.castShadow = m.receiveShadow = true; m.onBeforeRender = toki; m.name = 'zan_' + k; return m; }
 // ================= 体 =================
 const BU = ['sora_wa', 'sora_shin', 'sora_koshi', 'sora_el', 'sora_el', 'sora_te', 'sora_es', 'sora_es', 'sora_tes', 'sora_ea', 'sora_ea', 'sora_ashi', 'sora_ea', 'sora_ea', 'sora_ashi'], [WA, SHIN, KOSHI, R1, R2, RT, L1, L2, LT, A1, A2, AF, B1, B2, BF] = BU.keys();
 const TB = ['sora_wa', 'sora_shin', ...Array(6).fill('sora_tes')], gou = {}; const gatai = (nm, BU) => gou[nm] ??= (() => { const g = new THREE.BufferGeometry(), P = [], N = [], A = [], X = [], I = []; let o = 0; BU.forEach((id, b) => { const q = aru(id).geo, p = q.attributes.position, n = p.count; P.push(p.array); N.push(q.attributes.nao.array); A.push(q.attributes.am.array); const x = new Uint8Array(n * 4); for (let i = 0; i < n; i++) x[i * 4] = b; X.push(x); for (const i of q.index.array) I.push(i + o); o += n; });
@@ -59,7 +81,7 @@ const muke = (q, y, z) => { Y.copy(y).normalize(); Z.copy(z).addScaledVector(Y, 
 function hiji(b1, b2, a, b, l, p) { const d = T1.copy(b).sub(a); let n = d.length(); const D = min(n, l * 1.995); d.multiplyScalar(1 / max(1e-4, n)); const h = Math.sqrt(max(0, l * l - D * D / 4)), e = T2.copy(p).addScaledVector(d, -p.dot(d)).normalize(), k = T3.copy(a).addScaledVector(d, D / 2).addScaledVector(e, h), z = v().crossVectors(d, e).normalize(); b1.position.copy(a); muke(b1.quaternion, v().copy(k).sub(a), z); b2.position.copy(k); muke(b2.quaternion, v().copy(a).addScaledVector(d, D).sub(k), z); return n > D ? d.multiplyScalar(D).add(a) : b; }
 /** 見える体を付ける。f.so に入る。毎コマ f.after から動かす */
 function karada(f, ctx, o = {}) {
-  const L9 = o.tobu ? TB : BU, sc = f.sc, G = new THREE.Group(), bs = L9.map(() => new THREE.Bone()), U = { uHi: { value: 1 }, uFl: { value: 0 }, uKi: { value: 0 } }, mat = hada(o.fu ?? 0, U); G.scale.setScalar(1 / sc); for (const b of bs) G.add(b); const m = new THREE.SkinnedMesh(gatai(o.tobu ? 'tb' : 'so', L9), mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.bind(new THREE.Skeleton(bs, bs.map(() => new THREE.Matrix4())), new THREE.Matrix4()); G.add(m); f.body.root.add(G);
+  const L9 = o.tobu ? TB : BU, sc = f.sc, G = new THREE.Group(), bs = L9.map(() => new THREE.Bone()), U = { uHi: { value: 1 }, uFl: { value: 0 }, uKi: { value: 0 } }, mat = hada(o.fu ?? 0, U, 1); G.scale.setScalar(1 / sc); for (const b of bs) G.add(b); const m = new THREE.SkinnedMesh(gatai(o.tobu ? 'tb' : 'so', L9), mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.bind(new THREE.Skeleton(bs, bs.map(() => new THREE.Matrix4())), new THREE.Matrix4()); G.add(m); f.body.root.add(G);
   const so = f.so = { G, bs, m, U, hi: 1, hiT: 0, yaw: 0, roll: random() * 6, spin: 0, c: v(0, 4.55, 0), thR: -2.0, thL: 1.7, pR: v(-.7, .8, -.3), pL: v(.6, -.3, -.8), ty: v(0, -1, 0), pt: v(), kaeri: 1, ot: null, te: null, tl: null, ph: 0, me: 1, sc };
   const lo = (n, t) => { const p = typeof n === 'string' ? f.body.wp(n, t) : t.copy(n), x = p.x - f.pos.x, y = p.y - f.pos.y, z = p.z - f.pos.z, s = S(f.face), c = C(f.face); return t.set(x * c - z * s, y, x * s + z * c); }, q1 = v(), q2 = v(), q3 = v(), q4 = v(), hp = v(), ch = v(), A = v(), pole = v();
   if (o.tobu) { so.ugoku = dt => { U.uFl.value = f.body.uf?.value ?? 0; f.dead ? ochiru(dt) : o.tobu(dt, so); }; so.tm = 0; return so; }
