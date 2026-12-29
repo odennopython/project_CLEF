@@ -54,6 +54,8 @@ export class Tenkuu {
     this.yo = BUN.map(([x, y, z, t]) => ({ x: x + O.x, z: z + O.z, r: 2.4, s: '読む', ok: () => this.on && Math.abs(this.c.P.pos.y - y - O.y) < 2, f: () => { this.c.A.play?.('foley/leather', { self: 1, pri: 5 }); this.c.tip(t, Math.min(9, 3 + t.length * .11)); } })); }
   /** 幕を下ろして、別の所へ立たせる */
   wataru([x, y, z], a) { const c = this.c, P = c.P; if (c.mode !== 'play' || P.dead) return; c.mode = 'wait'; c.maku.mitsu(.8); c.A.bell?.(.5); setTimeout(async () => { c.clearFoes(); P.pos.set(x, y, z); try { await this.W.ready(x, z); } catch (e) { console.error('都へ渡れない', e.message); } P.pos.y = this.W.ground(x, z, y + 1); P.face = a; c.cam.yaw = a; c.cam.f = null; P.c = null; P.cn = ''; P.inAir = 0; c.tojiru(); P.cl = null; P.fy = undefined; P.cape.first = true; P.okT = c.T + 1; c.mode = 'play'; c.yobi(); c.save(); c.maku.hiku(1.4); }, 900); }
+  /** 日なたか（世界の座標。1＝日なた、0＝陰）。建物の影だけを見る。焼いた図の外（大陸の野）は 1 */
+  hinata(x, y, z) { const k = this.M.kh, i = Math.floor((x - O.x + 768) / 2), j = Math.floor((z - O.z + 576) / 2); if (!k || i < 0 || j < 0 || i >= 768 || j >= 640) return 1; const t = clamp((y - O.y - k[j * 768 + i] + 1.6) / 4.2, 0, 1); return t * t * (3 - 2 * t); }
   /** 行けるか：六つの光がそろった後。確かめの版は初めから */
   get aite() { return !!this.c.kai || (this.c.S.tk?.hi?.length ?? 0) >= 6; }
   ezu(...a) { ezu(this, ...a); }
