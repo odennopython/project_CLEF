@@ -16,6 +16,8 @@ nao(E, '*k*(.62+.38*n.y)*.92+vec3(1.,.68,.40)*b*1.85*(1.-.30*n.y)+vec3(.016,.014
 nao(G, 'clearFoes: () => clearFoes(),', 'clearFoes: () => clearFoes(), tojiru: () => { if (P.gl) GL.close(P); },')
 # 台の上の者（y を持つ者）の屋根の有無を、その高さで見る
 nao('js/seki.js', "const y = e.d.y ?? W.raw", "const y = e.d.y !== undefined && e.z < -2590 ? W.raw(e.s.x, e.s.z) + e.d.y : e.d.y ?? W.raw")
+# 都と大陸の風を、本体の風の式に並べる
+nao('js/kagaku.js', 'this.nobori(p), this.c.kib9?.(p) ?? 0)', 'this.nobori(p), this.c.kib9?.(p) ?? 0, globalThis.TK?.kaze9(p) ?? 0)')
 # 地図の上の端を、大陸の北まで
 nao('js/map.js', '-3900 + h / 2 / z', '-5260 + h / 2 / z'); nao('js/map.js', 'W.tk ? 6460', 'W.tk ? 7820')
 for f, s in F.items(): (D / f).write_text(s)

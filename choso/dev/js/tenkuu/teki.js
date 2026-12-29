@@ -1,5 +1,6 @@
 // 都の拠点：敵の置き方・宝・読む物。座標は都の中（kazu.js の O を足す）。敵と品の番号は docs/75 §2・docs/77
 import { O } from './kazu.js';
+import { NO, UE9, ue } from './riku.js';
 const PI = Math.PI, E = PI / 2, W_ = -PI / 2, N_ = PI, S_ = 0; // 向き：E 東 W_ 西 N_ 北 S_ 南
 // [番号, 名（初めて入った時に出る。無ければ ''）, 種, x, z, y, r, 敵[[種, dx, dz, 向き, dy]…], 品[[番号の終わり, 種, 中身, 名, dx, dz, dy, 箱]…]]
 const L = [
@@ -30,6 +31,8 @@ const L = [
   ['nishi', '離れ島', 'legacy', -470, 232, 6, 20, [['tk_ishi', 8, 8, E], ['tk_ishi', -8, 8, E]], [['nanashi', 'weapon', ['w', 'tk_nanashi'], '名のない剣', 0, 0, .7]]],
   ['kita', '', 'secret', 300, -210, 6, 24, [['tk_mai', -8, 8, S_], ['tk_yumi', 4, 12, S_]], [['tate_mon', 'weapon', ['w', 'tk_tate_mon'], '門の小扉', -10, -10, 0, 1], ['ishi5', 'weapon', ['stone', 2], '', 14, 4, 0]]],
 ];
+for (const q of NO) L.push([q.id, q.na, q.kind, q.x, q.z, q.y, q.r, q.F.map(([k, dx, dz]) => [k, dx, dz, Math.atan2(-dx, -dz + 20)]), q.I.map(([i, k, v, n, dx, dz, b]) => [i, k, v, n, dx, dz, +((ue(q.x + dx, q.z + dz) ?? q.y) - q.y).toFixed(2), ...(b ? [1] : [])])]);
+UE9.forEach(([x, y, z, i]) => L.push(['uki' + i, i === 4 ? '風の果て' : '', 'secret', x, z, y, 12, i === 4 ? [['tk_hane', 5, 0, W_], ['tk_hane', -5, 3, E]] : [], [[...[['u0', 'weapon', ['stone', 2], ''], ['u1', 'echo', 1500, '名残'], ['u2', 'weapon', ['f', 1], '回復薬'], ['u3', 'weapon', ['stone', 3], ''], ['u4', 'charm', ['hp', 2], ''], ['u5', 'charm', ['st', 2], ''], ['u6', 'echo', 2400, '名残']][i], 0, 0, 0, 1]]]));
 const NUSHI = [['boss_tk_mon', '天鎖しのガルドラム', 306, 0, 4, 18, [-12, 0, E]], ['boss_tk_shoku', '', -359.5, 0, 50.02, 20, [0, 0, E]], ['boss_tk_kami', '', -556, -104, 64, 26, [13, -13, -PI / 4]]];
 export const DAI = [['tk_shishi', 'hound'], ['tk_monban', 'elite'], ['tk_yumi', 'spear'], ['tk_mai', 'axe'], ['tk_hane', 'axe'], ['tk_ishi', 'elite'], ['tk_inori', 'spear'], ['tk_kyojin', 'elite']]; // 神々の係の敵が無い組み立てで、代わりに立てる者
 export function sites(ima) {
