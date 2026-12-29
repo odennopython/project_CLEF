@@ -1,6 +1,0 @@
-const {chromium}=require('playwright'),fs=require('fs');(async()=>{const s=fs.readFileSync('../w/demo.html','utf8'),i=s.indexOf('<svg viewBox="0 0 2120 1000"'),logo=s.slice(i,s.indexOf('</svg>',i)+6);
-const f=['japanese','latin'].map(k=>`@font-face{font-family:M;src:url(data:font/woff2;base64,${fs.readFileSync(`shippori-mincho-${k}-700-normal.woff2`).toString('base64')});unicode-range:${k=='latin'?'U+0-24F':'U+3000-9FFF,U+FF00-FFEF'}}`).join('');
-const css=f+'*{margin:0}body{font-family:M;color:#fbf6ea;text-align:center}div{position:absolute;left:0;right:0}b{display:block;font-weight:400;text-shadow:0 2px 24px rgba(0,0,0,.75),0 0 5px rgba(0,0,0,.6)}svg{fill:#f3ecdc;overflow:visible}.v{transform-origin:0 0;transform:scaleY(var(--k))}.sen{opacity:0}.sek{opacity:.85}';
-const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}});const go=async(n,h)=>{await p.setContent(`<style>${css}</style>${h}`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);await p.screenshot({path:n,omitBackground:true})};
-await go('n_1.png','<div style="top:268px"><b style="font-size:74px;letter-spacing:.16em;line-height:1.35">どこへでも行ける</b><b style="font-size:42px;letter-spacing:.42em;padding-left:.42em">オープンワールド</b></div>');
-await go('n_z.png',`<div style="top:140px">${logo.replace('<svg','<svg width="680"')}</div>`);await b.close()})()
