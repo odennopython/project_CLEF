@@ -8,7 +8,7 @@
 | `foes.js` 頭の import | `heishu.js` の import の後ろ | `./tenkuu/kami.js` の `install` を `kami` として読む |
 | `foes.js` `register` | `heishu({...}, ctx);` の後ろ | `kami({...}, ctx);`。敵八種を `FOES` へ足す。渡す口は `heishu` と同じ物に `run space finish act gate FACE gy pillars fx hito` を足した |
 | `lords.js` 頭の import・`yotsume({ E, lord, ctxA })` の後ろ | — | `./tenkuu/kami_nushi.js` の `nushi` を `kaminushi` として読み、`kaminushi({ E, lord, ctxA })` で主を足す |
-| `yoroi.js` の色の式 `else if(id==15)` の前 | — | 質を三つ足す（16 白い石、17 金、18 光）。いままでの具足は使っていない番号なので変わらない |
+| `yoroi.js` の色の式 `else if(id==15)` の前 | — | 質を三つ足す（16 白い石、17 金、18 光。色 p の四つ目が 1 の装いには、16 の光る割れ目を出さない）。いままでの具足は使っていない番号なので変わらない |
 | `arms.js` `one()` | `` `${B}w/${id}.bin` `` | `` `${w.at ?? B + 'w/'}${id}.bin` ``。武器の形を別の置き場から読めるように |
 | `arms.js` `loadData()` | `DATA[...] = ...;` の後ろ | `kamiW(DATA)` で、神々の武器を一覧へ足す |
 

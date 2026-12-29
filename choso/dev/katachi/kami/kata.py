@@ -52,14 +52,19 @@ Me.sdf = Me_sdf
 GRP = lambda *k: k
 # ================= 武器と置き物の書き出し（遊びの武器の形式。28B/点） =================
 #  P：[式, 質] の並び。質：0 鋼 1 鉄 2 青銅 3 木 4 革 5 縄 6 骨 7 塩(白い石) 9 氷 11 布 12 金 14 石 15 火。pat は 質+16*n（3＝研いだ刃）
-def buki(name, b, h, P, cap9=9000, th=1.):
+def buki(name, b, h, P, cap9=9000, tsuru=None):  # tsuru：(弦の x, 半分の長さ)。遊びの側が引く線
     f = lambda p: __import__('functools').reduce(mn, [g(p) for g, _ in P]); V, I, n = mesh(f, *b, h, cap9); D = np.stack([np.broadcast_to(g([V[:, i] for i in range(3)]), len(V)) for g, _ in P]); mt = np.array([m for _, m in P])[D.argmin(0)]; ao = 0
     for t in (.012, .03, .06): ao = ao + clip(np.asarray(f([V[:, i] + n[:, i] * t for i in range(3)])) / (t * .8), 0, 1)
     ao = .30 + .70 * ao / 3; u = np.where(ab(n[:, 2]) >= ab(n[:, 0]), V[:, 0], V[:, 2]); thin = clip(1 - (-np.asarray(f([V[:, i] - n[:, i] * .010 for i in range(3)])) / .010), 0, 1)   # 薄い縁ほど擦れて光る
-    ed = clip(.30 + .35 * ns(V[:, 0] * 9, V[:, 1] * 5, V[:, 2] * 9) + .6 * thin, 0, 1); k = len(V); assert k < 65536
-    buf = V.astype(np.float32).tobytes() + np.stack([u, V[:, 1]], 1).astype(np.float32).tobytes() + np.concatenate([np.round(n * 127), np.round(ao * 127)[:, None]], 1).astype(np.int8).tobytes() + np.stack([mt, np.round(ed * 255), 0 * mt, 0 * mt], 1).astype(np.uint8).tobytes() + I.astype(np.uint16).tobytes()
+    ed = clip(.30 + .35 * ns(V[:, 0] * 9, V[:, 1] * 5, V[:, 2] * 9) + .6 * thin, 0, 1); hz = 0 * mt; na9 = np.round(ao * 127)
+    if tsuru:  # 弦：七つの節、五角。真ん中ほど大きく引かれる
+        x0, ye = tsuru; Y = np.linspace(-ye, ye, 7); A9 = np.arange(5) / 5 * 2 * pi; Q = np.array([[x0 + .0024 * cos(a), y, .0024 * sin(a)] for y in Y for a in A9]); N9 = np.array([[cos(a), 0, sin(a)] for y in Y for a in A9]); W9_ = np.repeat(np.round(255 * (1 - ab(Y) / ye)), 5); k0 = len(V)
+        J = [[k0 + i * 5 + a, k0 + i * 5 + 5 + a, k0 + i * 5 + (a + 1) % 5] for i in range(6) for a in range(5)] + [[k0 + i * 5 + 5 + a, k0 + i * 5 + 5 + (a + 1) % 5, k0 + i * 5 + (a + 1) % 5] for i in range(6) for a in range(5)]
+        V = np.concatenate([V, Q]); n = np.concatenate([n, N9]); I = np.concatenate([I, np.array(J)]); u = np.concatenate([u, Q[:, 0]]); mt = np.concatenate([mt, np.full(35, 5)]); ed = np.concatenate([ed, np.zeros(35)]); hz = np.concatenate([hz, W9_]); na9 = np.concatenate([na9, np.full(35, 120)])
+    k = len(V); assert k < 65536
+    buf = V.astype(np.float32).tobytes() + np.stack([u, V[:, 1]], 1).astype(np.float32).tobytes() + np.concatenate([np.round(n * 127), na9[:, None]], 1).astype(np.int8).tobytes() + np.stack([mt, np.round(ed * 255), hz, 0 * mt], 1).astype(np.uint8).tobytes() + I.astype(np.uint16).tobytes()
     open(DST + 'w/' + name + '.bin', 'wb').write(buf); j = {'v': k, 'i': int(I.size), 'len': round(float(V[:, 1].max()), 3), 'lo': [round(float(x), 3) for x in V.min(0)], 'hi': [round(float(x), 3) for x in V.max(0)], 'mats': sorted({int(x) & 15 for x in mt})}; json.dump(j, open(DST + 'w/' + name + '.json', 'w')); print(name, '点', k, '三角', len(I), len(buf) // 1024, 'KB', j['mats'], j['lo'], j['hi'], flush=True)
 def kaku(name, fn): m = Me(); fn(m); OUT9 = DST + 'yo/'; globals()['OUT'] = OUT9; m.out(name)
 if __name__ == '__main__':
-    W9 = '-w' in ARG; ARG = [a for a in ARG if a != '-w']; g = globals(); exec(open(os.path.join(HERE, 'buki.py' if W9 else 'sets.py')).read(), g); T9 = g['BUKI'] if W9 else g['SETS']
+    W9 = '-w' in ARG; ARG = [a for a in ARG if a != '-w']; g = globals(); exec(open(os.path.join(HERE, 'buki.py' if W9 else 'sets.py')).read(), g); W9 and exec(open(os.path.join(HERE, 'soubi.py')).read(), g); T9 = {**g['BUKI'], **g['SOUBI']} if W9 else g['SETS']
     for k in (ARG or T9): (lambda q: buki(k, *q) if isinstance(q, tuple) else q())(T9[k]()) if W9 else kaku(k, T9[k])
