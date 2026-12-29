@@ -14,3 +14,6 @@ elif len(k) == 1 and 'step(yP.w,.5)' in L[k[0]]: print('済 yoroi.js')
 else: sys.exit('yoroi.js：質 16 の並びが、思っている形と違う')
 # 検査だけの口（本体へは入れない）：oku9 で大きさを変えて置く。window.SC9 = 倍
 kae('game.js', 'foes: [{ k, x: 0, z: 0 }] }, L = []', 'foes: [{ k, x: 0, z: 0, sc: window.SC9 }] }, L = []')
+# 溜め切った一撃だけの倍（js/tenkuu/tsuriai.js の TAME）を効かせる口
+kae('arms.js', "o.dm = k[2]; o.hit = [k[0], k[1], w.dmg * k[2], w.poise * k[3]]; }", "const z = n === 'hs' && w.tame9 || [1, 1]; o.dm = k[2] * z[0]; o.hit = [k[0], k[1], w.dmg * k[2] * z[0], w.poise * k[3] * z[1]]; }")
+kae('arms.js', "dm: w.dmg * f.d * (p.pw ?? 1) * k / Math.sqrt(n), ps: w.poise * f.p, pierce", "dm: w.dmg * f.d * (p.pw ?? 1) * k / Math.sqrt(n) * (c.name === 'hs' && w.tame9?.[0] || 1), ps: w.poise * f.p * (c.name === 'hs' && w.tame9?.[1] || 1), pierce")

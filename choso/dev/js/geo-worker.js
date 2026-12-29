@@ -41,6 +41,7 @@ function fukuro(P, N, I, q) {
   return { pu: Uint16Array.from(pu), nn: Int8Array.from(nn), ix };
 }
 async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre, body }) {
+  if (U instanceof Float32Array) { const u = U; U = new Uint16Array(u.length); for (let i = 0; i < u.length; i++) U[i] = Math.min(65535, Math.max(0, Math.round(u[i] * 65535))); }
   if (big === false) return []; if (pre) { let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); return reg({ id, P, N, U, M, small, big, thin, R, out: pre }); } await S.ready; const I0 = I; if (body) I = uchi(P, N, I); const na = U ? 5 : 3, A = new Float32Array(P.length / 3 * na), out = []; for (let i = 0, n = P.length / 3; i < n; i++) { for (let c = 0; c < 3; c++) A[i * na + c] = N[i * 4 + c] / 127; if (U) { A[i * 5 + 3] = U[i * 2] / 8191.875; A[i * 5 + 4] = U[i * 2 + 1] / 8191.875; } } gs ??= [[0, I.length, !U]]; const J = gs.map(([o, c]) => Uint32Array.from(I.subarray(o, o + c)));
   let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); const E = err ?? (small ? [Math.min(.012, R * .008), Math.min(.04, R * .024), Math.min(.15, R * .07)] : (q => [Math.min(.035, R * .016) * q, Math.min(.1, R * .026) * q, Math.min(.3, R * .05) * q])(rock ? 2.2 : 1)), T = thin ? small ? [600, 200, 60] : [3000, 1100, 420] : [0, 0, 0]; let last = J;
   if (I.length > 300) for (let k = 0; k < 3; k++) {
