@@ -9,7 +9,5 @@ def nao(f, a, b, n=1):
     F[f] = s.replace(a, b)
 # ここまでの当て布は、すべて本体（claude/new-game の r65 の後）に入った。新しい直しだけを、この下へ足す
 E = 'js/engine.js'; G = 'js/game.js'
-# 影の図の広さ（上の都を足して、南北 2176m）
-nao(E, 'return (w.xz-uTk.yz)/vec2(1536.,1280.);', 'return (w.xz-uTk.yz)/vec2(1536.,2176.);')
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')
