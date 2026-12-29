@@ -6,6 +6,7 @@ import { HATD as HAT } from './terrain.js';
 import { HALF } from './stream.js';
 import { WIND, NICHE, CK, gcol } from './flora.js';
 import { uYk } from './yaki.js';
+import { fumu } from './kurashi.js';
 const N = 48, C = 2, R = 25, ZEN = 17, { min, max, abs, floor, hypot, sqrt, round } = Math, cl = (v, a = 0, b = 1) => min(b, max(a, v)), sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, md = i => ((i % N) + N) % N, h1 = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - floor(s); };
 //  地方ごと：背丈の下と上, 枯れの地, 濃さ（海の骸, 息止めの森, 溺れ都, 火葬の浜, 千尋の喉, 座礁の嶺, 弔鐘の島）
 const CHI = [[.24, .62, .78, .80], [.28, .72, .62, .90], [.36, .98, .46, 1.25], [.22, .56, .92, .66], [.30, .80, .52, 1.10], [.22, .55, .88, .70], [.28, .78, .55, 1.05]];
@@ -34,7 +35,7 @@ vec3 fP,fN; void ueru(){ fP=vec3(0.,-9999.,0.); fN=vec3(0.,1.,0.); vCo=vec4(0.);
   // 一升（2m）の、色・濃さ・背丈・枯れ・塩に死んだ割合
   _masu(i, j) {
     const { W, F, e, a, b, c3 } = this, k = (md(j) * N + md(i)) * 4, x = (i + .5) * C, z = (j + .5) * C; a[k + 3] = 0; if (abs(x) > HALF - 12 || abs(z) > HALF - 12) return; const y = W.rawK(x, z), r = W.region(x, z), cd = W.t.code(x, z), [h0, h9, d0, ko] = CHI[r] ?? CHI[6]; gcol(W, x, z, y, c3); a[k] = 255 * sqrt(cl(c3[0] / .6)); a[k + 1] = 255 * sqrt(cl(c3[1] / .6)); a[k + 2] = 255 * sqrt(cl(c3[2] / .6));
-    if (F._in(x, z)) return; F.env(x, z, e); e.y = y - (y < -4.5 ? W.riftY : F.sea); const gk = e.k, ft = F._foot(x, z); if (ft === 1) return;
+    if (F._in(x, z) || fumu(x, z)) return; F.env(x, z, e); e.y = y - (y < -4.5 ? W.riftY : F.sea); const gk = e.k, ft = F._foot(x, z); if (ft === 1) return;
     const sl = hypot(W.rawK(x + 1, z) - W.rawK(x - 1, z), W.rawK(x, z + 1) - W.rawK(x, z - 1)) * .5, pa = W.path[cl(round((z + HALF) / 2), 0, 2560) * 2561 + cl(round((x + HALF) / 2), 0, 2560)] / 255, dn = F._dens(x, z, y, e);
     let p = max(NICHE.turf(e), NICHE.long(e), .8 * NICHE.reed(e)) * (.10 + .90 * dn) * ko * min(1, (CK[cd] ?? 1) * (1 + 1.4 * gk)) * (1 - sm(.12, .46, pa)) * (1 - sm(.55, 1.0, sl)) * (1 - sm(.70, .93, e.s0) * (1 - gk)) * (1 + .5 * gk);
     const rf = min(F._roof(x, z), F._bare(x, z, gk)); if (rf < .12) p = 0; const Sd = sm(.26, .46, e.S), hh = min(rf * .8, (h0 + (h9 - h0) * (.25 + .75 * dn) * (.55 + .45 * sm(.2, .6, e.W))) * (1 - .45 * e.H) * (1 - .28 * e.F) * (1 - .12 * Sd));

@@ -6,6 +6,7 @@ import { HATD as HAT } from './terrain.js';
 import { TILE, HALF, NT } from './stream.js';
 G.uAir ??= { value: new THREE.Vector4(0, 0, .56, 0) };
 import { uYk } from './yaki.js';
+import { fumu } from './kurashi.js';
 import { Nohara } from './nohara.js';
 export const WINDDIR = [.848, .53], AIRK = .0029; // engine.js の cloudAt と同じ目の大きさ。雲の影・靄・草が、同じ風で流れる
 // ---- 風。gust(p)：0〜1。突風の前線が、約45m の間をおいて秒速13m で走る。前は急に立ち、後ろはゆっくり静まる。布・煙・水面もこれを使う（uniform vec4 uAir が要る）
@@ -210,7 +211,7 @@ export class Flora {
   _g(x, z) { let g = 0; for (const b of this.W._bu(x, z)) { const d = b[2] - Math.hypot(x - b[0], z - b[1]); if (d > 0) g = Math.max(g, b[3] * (1 - Math.exp(-d / 32)) * (.86 + .50 * sm(28, 58, b[2]))); } return Math.min(1, g); }
   // ---- 区画を作る
   _put(c, g, sp, x, y, z, h, w, ag, vig, lx, lz, yaw, rk, rg) { (c.L[g] ??= []).push([x, y, z, yaw, h, w, ag, rk, sp + rg, vig * 255, clamp(lx * .5 + .5, 0, 1) * 255, clamp(lz * .5 + .5, 0, 1) * 255]); }
-  _ok(x, z, e, sl, c) { const W = this.W, y = W.rawK(x, z), a = W.rawK(x + .4, z) - y, b = W.rawK(x, z + .4) - y; if (a * a + b * b > sl * sl * .16) return null; e.y = y - (y < -4.5 ? W.riftY : this.sea); return y; }
+  _ok(x, z, e, sl, c) { if (fumu(x, z)) return null; const W = this.W, y = W.rawK(x, z), a = W.rawK(x + .4, z) - y, b = W.rawK(x, z + .4) - y; if (a * a + b * b > sl * sl * .16) return null; e.y = y - (y < -4.5 ? W.riftY : this.sea); return y; }
   _in(x, z) { const lx = x - this.W.origin.x, lz = z - this.W.origin.z; return Math.abs(lx) < 14.5 && Math.abs(lz + 104) < 36.5 || !!this.W.inside?.(x, z); } // 大聖堂の床と、屋内（W.inside）
   // 群れ：30m の大きな塊、8m の群れ、空き。窪みと水の筋に濃く、背では切れる。0＝空き 1＝濃い
   _dens(x, z, y, e) { const r = this.W, a = (r.rawK(x + 5, z) + r.rawK(x - 5, z) + r.rawK(x, z + 5) + r.rawK(x, z - 5)) / 4 - y, q = .52 * wn(x * .033 + 40, z * .033) + .34 * wn(x * .12, z * .12 + 17) + .14 * wn(x * .31 + 5, z * .31) + (r.t.code(x, z) === 11 ? .16 : clamp(a * .55, -.30, .26)) + .20 * (e.W - .45); return sm(.20, .54, q); }
@@ -246,9 +247,9 @@ export class Flora {
   // 物の根もとと、上の段・割れ目・縁
   *_parts(c) {
     yield* this._footmap(c.x, c.z);
-    const W = this.W, T = W.tiles, t = T.id(c.cx, c.cz); if (t < 0) return; const Q = T.tiles[t], cell = ((c.z * 32 + HALF) % TILE >> 5) * 8 + ((c.x * 32 + HALF) % TILE >> 5); for (const b of Q.B) { if (b.cell !== cell || b.tide) continue; const nm = T.kinds[b.k], ft = this.feet[nm], pc = this.perch[nm]; if (!ft && !pc) continue; if (/^(branch|bones)/.test(nm)) continue; const cl = /^(cliff|face|coast|stack)/.test(nm), suna = /suna/.test(nm); /* 砂の壁の層 */ const soft = /^(greyrock)/.test(nm) ? .5 : 1;
+    const W = this.W, T = W.tiles, t = T.id(c.cx, c.cz); if (t < 0) return; const Q = T.tiles[t], cell = ((c.z * 32 + HALF) % TILE >> 5) * 8 + ((c.x * 32 + HALF) % TILE >> 5); for (const b of Q.B) { if (b.cell !== cell || b.tide) continue; const nm = T.kinds[b.k], ft = this.feet[nm], pc = this.perch[nm]; if (!ft && !pc) continue; if (/^(branch|bones|tent)/.test(nm)) continue; const cl = /^(cliff|face|coast|stack)/.test(nm), suna = /suna/.test(nm); /* 砂の壁の層 */ const soft = /^(greyrock)/.test(nm) ? .5 : 1;
       for (let i = b.a; i < b.end; i++) { yield; const m = T.mat, o = i * 16, X = m[o + 12] + Q.x, Y = m[o + 13], Z = m[o + 14] + Q.z, s = Math.hypot(m[o], m[o + 1], m[o + 2]), up = m[o + 5] / s, r = rng(seedOf(Math.round(X * 10), Math.round(Z * 10), 5)), e = this.env(X, Z), rg = W.region(X, Z) * 16, gy = W.rawK(X, Z); e.y = gy - (gy < -4.5 ? W.riftY : this.sea); if (e.y < -.8) continue; e.W = Math.min(1, Math.max(e.W, .30) + .06); const w0 = Math.max(.85, 1.1 - .5 * e.H) * soft, tl = 1 - sm(.8, .95, e.s0); if (tl <= 0) continue;
-        const put = (n, x, y, z, h, w, a, lx, lz, yaw, hug = 1) => this._both(c, n, x, y, z, h, w, a, lx, lz, yaw, r(), rg, e, r(), hug);
+        const put = (n, x, y, z, h, w, a, lx, lz, yaw, hug = 1) => n !== 'moss' && fumu(x, z) ? 0 : this._both(c, n, x, y, z, h, w, a, lx, lz, yaw, r(), rg, e, r(), hug);
         if (ft && up > .8 && !cl) for (const h of ft) { const W0 = []; for (let j = 0; j < h.length; j += 2) W0.push([m[o] * h[j] + m[o + 8] * h[j + 1] + X, m[o + 2] * h[j] + m[o + 10] * h[j + 1] + Z]); let ar = 0; W0.forEach(([x, z], j) => { const q = W0[(j + 1) % W0.length]; ar += x * q[1] - z * q[0]; }); if (ar < 0) W0.reverse(); const size = Math.sqrt(Math.abs(ar) / 2), pn = wn(X * .4, Z * .4);
           for (let j = 0; j < W0.length; j++) { yield; const [ax, az] = W0[j], [bx, bz] = W0[(j + 1) % W0.length], d = Math.hypot(bx - ax, bz - az); if (d < .05) continue; const nx = (bz - az) / d, nz = -(bx - ax) / d, k = Math.max(1, Math.round(d / .26)), sh = .5 - .62 * (nx * .707 - nz * .707), lee = .5 + .5 * (nx * WINDDIR[0] + nz * WINDDIR[1]); // 日陰の側・風下
             for (let q = 0; q < k; q++) { const u = r(), v = r(), g = r(), f = (q + v) / k, of = .03 + .30 * u * u, x = ax + (bx - ax) * f + nx * of, z = az + (bz - az) * f + nz * of; if (g > tl * w0 * (.45 + .55 * lee) * (.40 + 1.1 * wn(x * .9, z * .9))) continue; if (this._in(x, z)) continue; const rf = Math.min(this._roof(x, z), this._roof(x + nx * .2, z + nz * .2), this._bare(x, z, e.k) + .25); if (rf < .06 && size < .8) continue; const y = W.rawK(x, z); if (Math.abs(y - Y) > 1.2 + size || y < this.sea + .1) continue; const cd = W.t.code(x, z), low = cd === 3 || cd === 10 || cd === 2 ? .55 : 1, bg = Math.min(1, .5 + size * .35), z1 = r(), ag = .15 + .85 * r(), lx = nx * .45, lz = nz * .45, ya = r() * TAU, wet = e.W + .25 * sh;
