@@ -5,7 +5,7 @@ import { tomaru } from './todoku.js';
 import { inazuma } from './mei.js';
 import { THREE, loadTex, triMat } from './engine.js';
 import { aizu, sugu, fxKata, aizuFx } from './aizu.js';
-import { loadChar } from './char.js';
+import { loadChar, HAVE } from './char.js';
 import { install as life } from './jobs.js';
 import { plant } from './feet.js';
 import { sugata } from './uke.js';
@@ -37,7 +37,7 @@ function arMat(k) {
   }; m.customProgramCacheKey = () => 'arm_' + k; return m;
 }
 // 体と持ち物は、要る拠点の手前で一種ずつ読む（game.js の wake が ready/load を見る）
-const HAVE = new Set(); let props = null;
+let props = null;
 const loadProps = () => props ??= Promise.all([fetch('assets/foeprops.json').then(r => r.json()), fetch('assets/foeprops.bin').then(r => r.arrayBuffer()), ...['color', 'orm', 'normal'].map((k, i) => loadTex(`assets/foeprops_${k}.webp`, 'cln'[i]))]).then(([j, b, c, r, n]) => {
   for (const k in j) { const e = j[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, e.o, e.v * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b, e.o + e.v * 12, e.v * 2), 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, e.o + e.v * 20, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, e.o + e.v * 24, e.i), 1)); g.computeBoundingSphere(); G[k] = g; }
   G.shaft = G.arrow.clone().translate(0, .36, 0); G.none = new THREE.BufferGeometry(); G.none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); MT.prop = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, metalnessMap: r, aoMap: r, normalMap: n, roughness: 1, metalness: 1, side: THREE.DoubleSide }); MT.saltbit = triMat('salt', 2.6, { tint: [.62, .61, .58], bump: 1.25 }); /* 塩の欠片は、塩柱と同じ材。石の形に、その材の要る向きと遮りを足す */ if (G.rock && !G.rock.attributes.nao) { const N = G.rock.attributes.normal, a = new Float32Array(N.count * 4); for (let i = 0; i < N.count; i++) a.set([N.getX(i), N.getY(i), N.getZ(i), .9], i * 4); G.rock.setAttribute('nao', new THREE.BufferAttribute(a, 4)); } MT.ice = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, normalMap: n, roughness: 1, metalness: 0, transparent: true, opacity: .80 }); HAVE.add('props');
