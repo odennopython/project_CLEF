@@ -24,8 +24,9 @@ export function ishi({ inst = 0 } = {}) {
           if(abs(up)<.5&&gM<.5){ float s1=vn(vec2(vU.x*1.6,vU.y*.07)), s2=vn(vec2(vU.x*6.,vU.y*.22)); kc*=1.-.30*smoothstep(.52,.86,s1*.7+s2*.3)*(.5+.5*(1.-vK.x)); /* 雨だれ */ }
           kc=mix(kc,kc*vec3(.62,.56,.50),(1.-vK.x)*(1.-vK.x)*.55); /* 隅のくすみ */
           if(gM>.5){ float w=smoothstep(.50,.85,n2*.5+n3*.5); gR=mix(gR,gR*1.3+.08,w); kc*=1.-.25*w; } }
+        if(vM==2&&up>.9){ vec2 o9=vFogW.xz-vec2(0.,-3120.); float s9=o9.y<-130.&&o9.x<-120.?8.:12.; vec2 g9=abs(mod(o9,s9)-s9*.5), f9=fwidth(vFogW.xz)+.012; float b9=min(g9.x,g9.y), fa=max(f9.x,f9.y), l9=1.-smoothstep(.40-fa,.40+fa,b9), h9=(1.-smoothstep(.035,.035+fa*1.5,abs(b9-.47)))*smoothstep(.5,.1,fa), d9=1.-smoothstep(1.25-fa*1.4,1.25+fa*1.4,g9.x+g9.y), k9=1.-smoothstep(.42-fa,.42+fa,length(g9)); vec3 lu=vec3(dot(kc,vec3(.33))); kc=mix(kc,lu*vec3(1.02,.70,.60),l9*.85); kc=mix(kc,lu*vec3(.34,.38,.46),d9*.9); kc=mix(kc,vec3(.80,.58,.26),max(h9*(1.-d9),k9)); gM=max(gM,max(h9*(1.-d9),k9)); gR=mix(gR,.42,max(max(l9,d9),h9)); } /* 床の象嵌：軸に合わせた石の帯と、交わる所の菱。形を増やさずに、広い床に寸法を与える */
         if(vM==2||vM==16){ float w=smoothstep(.35,.75,vn(vFogW.xz*.16+9.)); gR*=mix(1.,.62,w); }
-        if(vM==12){ vec2 q=vFogW.xz; float t=gt; tn=vec2(vn(q*1.3+t*.3)-vn(q*1.2-t*.27+5.),vn(q.yx*1.3+t*.26+9.)-vn(q.yx*1.25-t*.31+3.))*.10+vec2(vn(q*4.1+t*.7)-.5,vn(q*4.3-t*.6)-.5)*.05; kc=vec3(.012,.040,.046); }
+        if(vM==12){ vec2 q=vFogW.xz; float t=gt; tn=vec2(vn(q*1.3+t*.3)-vn(q*1.2-t*.27+5.),vn(q.yx*1.3+t*.26+9.)-vn(q.yx*1.25-t*.31+3.))*.10+vec2(vn(q*4.1+t*.7)-.5,vn(q*4.3-t*.6)-.5)*.05; kc=vec3(.20,.27,.33); gM=.55; }
         if(vM==6){ kc=vec3(.02)+kc*.6; gE=kc4.rgb*vec3(.10,.075,.05)*(1.-vK.x*.5); }
         if(vM==22){ vec3 L=normalize(SUN); float s=max(dot(L,-wN),0.); gE=kc4.rgb*kc4.rgb*(vec3(3.6,2.5,1.5)*s*mix(.35,1.,sunVis(vFogW-wN*1.6,-wN))+vec3(.34,.37,.46)); kc*=.05; gR=.5; }
         if(vM==23){ float t=gt; vec2 q=vU; float a=vn(vec2(q.x*2.6,q.y*.22+t*1.5))*.55+vn(vec2(q.x*8.,q.y*.7+t*3.1))*.45, e=smoothstep(.25,.75,a); kc=mix(vec3(.16,.24,.27),vec3(.86,.90,.92),e); gR=.35; tn=vec2(a-.5,0.)*.8; gM=0.; }

@@ -26,7 +26,7 @@ float sunVis0(vec3 w,vec3 n){
   if(uTk.x>.5){ float h=texture2D(uShade,tkU(w+n*.4)).r+uTk.w, a=smoothstep(-1.6,2.6,w.y-h); if(uMidC.w<.5) return a; float k=smoothstep(uMidC.w,uMidC.w*.86,max(abs(w.x-uMidC.x),abs(w.z-uMidC.z)))*step(abs(w.y-uMidC.y),130.); if(k<=0.) return a; vec3 p=(uMidM*vec4(w+n*.22,1.)).xyz; vec2 o=vec2(.65/2048.); float m=.25*(texture(uMid,vec3(p.xy+vec2(-o.x,-o.y)*1.4,p.z))+texture(uMid,vec3(p.xy+vec2(o.x*1.7,-o.y),p.z))+texture(uMid,vec3(p.xy+vec2(-o.x,o.y*1.7),p.z))+texture(uMid,vec3(p.xy+o*1.2,p.z))); return mix(a,m,k); }
 ''')
 # 5 空と石からの返り：建物は点に焼いた値（gTk）、人や物は床の図の値
-nao(E, 'vec3 giLight(vec3 w,vec3 n,vec3 r){ ', '''vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D(uShade,tkU(w)).ba; float k=q.x*q.x, b=q.y*q.y; giOcc=clamp(q.x*1.1,0.,1.); vec3 e=normalize(vec3(SUN.x,.25,SUN.z)); vec3 E=3.14159*(mix(vec3(.40,.46,.62),vec3(.66,.52,.42),clamp(dot(n,e)*.5+.42,0.,1.))*k*(.62+.38*n.y)*.92+vec3(1.,.68,.40)*b*1.85*(1.-.30*n.y)+vec3(.016,.014,.014));
+nao(E, 'vec3 giLight(vec3 w,vec3 n,vec3 r){ ', '''vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D(uShade,tkU(w)).ba; float k=q.x*q.x, b=q.y*q.y; giOcc=clamp(q.x*1.1,0.,1.); vec3 e=normalize(vec3(SUN.x,.25,SUN.z)); vec3 E=3.14159*(mix(vec3(.40,.46,.62),vec3(.66,.52,.42),clamp(dot(n,e)*.5+.42,0.,1.))*(k*1.12+.10*q.x)*(.66+.34*n.y)*1.35+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050));
 #ifdef FIG
   vec3 vd=normalize(cameraPosition-w); float rm=pow(1.-clamp(dot(n,vd),0.,1.),2.6), g=dot(E,vec3(.3,.6,.1)); E+=vec3(.66,.58,.54)*(.62+.38*n.y*n.y)*exp(-g*1.3)*.95+SKYL*rm*(.6+2.*k);
 #endif
