@@ -1,5 +1,5 @@
 # 都の石の画を、実写の石（Poly Haven、CC0）から焼く。使い方：python3 yaku.py <素材の置き場> <いまの assets/tenkuu/tex> <出す所>
-#  素材：large_sandstone_blocks_01（風化した大きな切り石、3m）・sandstone_blocks_04（肌の剥がれた平らな石、3m）・yellow_stone_wall（荒石積み、2m）。いずれも Rob Tuytel／Sơn Nguyễn、2k の diff・nor_gl・rough・ao
+#  素材：large_sandstone_blocks_01（風化した大きな切り石、3m）・sandstone_blocks_04（肌の剥がれた平らな石、3m）・yellow_stone_wall（荒石積み、2m）・stone_pathway_02（踏み減った敷石、2m）。作者は Rob Tuytel／Sơn Nguyễn／Amal Kumar。2k の diff・nor_gl・rough・ao
 #  取り寄せ：https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/<名>/<名>_<diff|nor_gl|rough|ao>_2k.jpg
 import sys, numpy as np
 from PIL import Image
@@ -27,3 +27,5 @@ h, hn = rd(f'{T}/hori_c.webp'), rd(f'{T}/hori_n.webp'); kin = np.clip((h[..., 0]
 C = I * (.66 + .42 * hl)[..., None] * (1 - .16 * kubo)[..., None] * (1 + .10 * np.clip(hn[..., 1:2] - .5, -.5, .5) * 2); C = C * (1 - noko[..., None] * .75) + np.array([.62, .47, .24], f32) * (g / np.median(g))[..., None] * noko[..., None] * .75; dasu('hori', C, .5 + (hn - .5) * .95 + (In - .5) * .8, Ir)
 # 床の寄木：色石の柄を、本物の石の肌の上で褪せさせ、踏まれて欠けた所は下地が出る
 y, yn = rd(f'{T}/yuka2_c.webp'), rd(f'{T}/yuka2_n.webp'); yl = lum(y); y = yl[..., None] + (y - yl[..., None]) * .55; g2 = lum(np.roll(I, (211, 377), (0, 1))); w = g2 / np.median(g2); suri = np.clip((bl(g2, 4) - np.median(g2)) * 7 + .05, 0, 1)[..., None]; C = y * .92 * w[..., None] ** 1.3; C = C * (1 - suri * .7) + I * .8 * suri * .7; dasu('yuka2', C, .5 + (yn - .5) + (np.roll(In, (211, 377), (0, 1)) - .5) * .8, np.clip(Ir * .92, 0, 1))
+# 敷石：暗い石の敷道を、都の石灰岩の明るさへ。落ち葉の黄は色を抜き、目地の暗さは残す
+c, n, r, ao = moto('stone_pathway_02'); l = lum(c); me = nd.median_filter(l, 21, mode='wrap'); ha = np.clip((l - me - .025) / .04, 0, 1); ha = nd.maximum_filter(ha, 3, mode='wrap'); c = c * (1 - ha + ha * me / np.maximum(l, .02))[..., None]; n = n * (1 - .7 * ha[..., None]) + .7 * ha[..., None] * bl(n, 6); dasu('shiki', totonoeru(c, ao, .62, .30, .80, (.985, 1.0, 1.025)), nk(n, 1.3), np.clip(r * 1.02, 0, 1))
