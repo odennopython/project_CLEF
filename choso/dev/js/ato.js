@@ -3,7 +3,7 @@
 // 「知って葬った」時だけに変えるなら、呼ぶ所（game.js の killFoe）を替えるだけで、ここから先は同じ
 const lin = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 // 大きな主：土地ごと生き返る。ほかの主（代わりの主）は 60m
-export const LORD = { boss_salt: 340, boss_ashi_orusu: 320, boss_oto_mizukagami: 300, boss_kuro_kagura: 330, boss_sake_uro: 320, boss_shimo_shigure: 330, boss_oldrek: 180 };
+export const LORD = { boss_salt: 340, boss_ashi_orusu: 320, boss_oto_mizukagami: 300, boss_kuro_kagura: 330, boss_sake_uro: 320, boss_shimo_shigure: 330, boss_oldrek: 180, boss_saigo: 340 };
 // 返事の返った所からも芽吹く主：拠点の中心からの x, z。奥から入口へ 0.55秒ずつ遅れる（戦いの返事の輪と同じ所・同じ順）
 export const TOKORO = { boss_oldrek: { s: 'shima_cathedral', p: [[0, -31], [11.3, -10.2], [-11.3, -3.3], [11.4, 3.7], [-11.2, 5.8], [11.3, 17.9], [-11.2, 26.2]] } };
 export const sizeOf = id => LORD[id] ?? 60;
@@ -20,7 +20,7 @@ export const laid = (S, id, p, R = sizeOf(id)) => { const L = S.laid ??= {}; if 
 // この仕組みより前に主を倒した保存：その主の場所が、もう生き返っていたことにする（3時間前）
 export function mukashi(S, sites) { let n = 0; for (const id of S.slain ?? []) { if (S.laid?.[id] || S.who?.[id] === 1) continue; /* 1＝誰か分かったが、力で倒した主。土地は生き返らない */ const s = sites.find(s => s.foes?.some(f => f.k === id)); if (!s) continue; const a = s.arena ?? s.foes.find(f => f.k === id); (S.laid ??= {})[id] = [a.abs ? a.x : s.x + (a.x ?? 0), a.abs ? a.z : s.z + (a.z ?? 0), Date.now() - 108e5, sizeOf(id)]; n++; } return n; }
 // 輪を土地へ伝える。走っている間（主を葬って2分）は、細かく呼ぶ
-export const bloom = (S, W) => { for (const id in S.laid ?? {}) { const [x, z, t, R] = S.laid[id], [r, k] = rin(Math.max(0, (Date.now() - t) / 6e4), R); W.bury?.(id, x, z, r, k); const q = TOKORO[id], m = (Date.now() - t) / 6e4; if (q && m < 3) { const s = W.sites?.find(s => s.id === q.s); if (s) q.p.forEach(([a, b], i) => { const u = lin(m * 60, 6 + i * .55, 75 + i * .55); if (u > 0) W.bury?.(id + '_' + i, s.x + a, s.z + b, 1.5 + 8 * u ** .6, .35 + .65 * u); }); } } };
+export const bloom = (S, W) => { for (const id in S.laid ?? {}) { const [x, z, t, R, h = 0] = S.laid[id], [r, k] = rin(Math.max(0, (Date.now() - t) / 6e4) + h, R); /* h：葬った後の場面（movie/hon_hana.js）で早回しした分 */ W.bury?.(id, x, z, r, k); const q = TOKORO[id], m = (Date.now() - t) / 6e4; if (q && m < 3) { const s = W.sites?.find(s => s.id === q.s); if (s) q.p.forEach(([a, b], i) => { const u = lin(m * 60, 6 + i * .55, 75 + i * .55); if (u > 0) W.bury?.(id + '_' + i, s.x + a, s.z + b, 1.5 + 8 * u ** .6, .35 + .65 * u); }); } } };
 export const every = S => { const n = Date.now(); for (const id in S.laid ?? {}) if (S.laid[id][3] && n - S.laid[id][2] < 12e4) return 1; return 10; };
 
 // ---------- 葬った後の変化（資料の形：docs/27-core.md §13） ----------
