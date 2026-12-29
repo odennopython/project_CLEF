@@ -56,7 +56,7 @@ def buki(name, b, h, P, cap9=9000, tsuru=None, kusari=None, uti=None, fukasa=(.0
     f = lambda p: __import__('functools').reduce(mn, [g(p) for g, _ in P]); V, I, n = mesh(f, *b, h, cap9); D = np.stack([np.broadcast_to(g([V[:, i] for i in range(3)]), len(V)) for g, _ in P]); mt = np.array([m for _, m in P])[D.argmin(0)]; ao = 0
     for t in fukasa: ao = ao + clip(np.asarray(f([V[:, i] + n[:, i] * t for i in range(3)])) / (t * .8), 0, 1)
     ao = .30 + .70 * ao / 3; u = np.where(ab(n[:, 2]) >= ab(n[:, 0]), V[:, 0], V[:, 2]); thin = clip(1 - (-np.asarray(f([V[:, i] - n[:, i] * .010 for i in range(3)])) / .010), 0, 1)   # 薄い縁ほど擦れて光る
-    ed = clip(.30 + .35 * ns(V[:, 0] * 9, V[:, 1] * 5, V[:, 2] * 9) + .6 * thin, 0, 1); hz = 0 * mt; na9 = np.round(ao * 127)
+    ed = clip(.30 + .35 * ns(V[:, 0] * 9, V[:, 1] * 5, V[:, 2] * 9) + .6 * thin, 0, 1); ed = np.where((mt == 49) & (name == 'ch_souzao'), mn(ed, .52), ed); hz = 0 * mt; na9 = np.round(ao * 127)
     if kusari: hz = np.where(V[:, 1] > kusari, np.clip(np.round(255 * (V[:, 1] - kusari) / (V[:, 1].max() - kusari)), 1, 255), 0)   # しなる所：根もとから先へ
     if uti: hz = np.clip(np.round(255 * np.asarray(uti([V[:, i] for i in range(3)]))), 0, 255)   # 内側の印（空守の残骸）
     if tsuru:  # 弦：七つの節、五角。真ん中ほど大きく引かれる
