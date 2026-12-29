@@ -1,12 +1,12 @@
 // 都を焼いて詰める：node yaku.mjs [光線の数=48] [--soto]　→ shisan/assets/tenkuu/{machi.json,machi.bin,kage.bin}
 //  形：64m の升ごと・粗さ三段。点 16B＝Int16 x,y,z(1/128m),材+返り×32／Int8 向き3+空／Int16 絵の座標2(1/64m)。区切りごとに deflate
-import fs from 'node:fs'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process'; import { Kou, M } from './kou.mjs'; import { tsukuru, KU } from './machi.mjs'; import { KATA } from './kata.mjs';
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process'; import { Kou, M } from './kou.mjs'; import { tsukuru, KU } from './machi.mjs'; import { KATA, UGOKU } from './kata.mjs';
 const D = import.meta.dirname, OUT = D + '/../../shisan/assets/tenkuu/', W = process.env.TMPD ?? '/home/user/w/', RN = +(process.argv[2] ?? 48), T0 = Date.now(), log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1) + 's', ...a); fs.mkdirSync(OUT, { recursive: true });
 let ZOU = {}; try { ZOU = (await import('./zou.mjs')).ZOU; } catch (e) { if (!/zou\.mjs/.test(e.message)) throw e; }
 export const CELL = 64, X0 = -832, Z0 = -576, NX = 24, NZ = 18, PQ = 128, UQ = 64;
 const K = [0, 1, 2].map(L => tsukuru(L)); log('起こした', K.map(k => k.K.length + '点').join(' '));
 // 部品（三段）
-const names = [...new Set(K[0].oki.map(o => o.k))].sort(), PT = {}; for (const n of names) { if (!KATA[n] && !ZOU[n]) throw Error('部品が無い ' + n); PT[n] = [0, 1, 2].map(L => { if (ZOU[n]) return ZOU[n](L); const k = new Kou(L); k.nocol = 1; KATA[n](k); return k; }); }
+const names = [...new Set([...K[0].oki.map(o => o.k), ...UGOKU])].sort(), PT = {}; for (const n of names) { if (!KATA[n] && !ZOU[n]) throw Error('部品が無い ' + n); PT[n] = [0, 1, 2].map(L => { if (ZOU[n]) return ZOU[n](L); const k = new Kou(L); k.nocol = 1; KATA[n](k); return k; }); }
 // 同じ点をまとめる
 function weld(k, tris, ox, oy, oz, s = PQ) { const m = new Map(), V = [], I = []; for (const t of tris) { const q = []; for (let e = 0; e < 3; e++) { const i = k.I[t * 3 + e], p = [Math.round((k.P[i * 3] - ox) * s), Math.round((k.P[i * 3 + 1] - oy) * s), Math.round((k.P[i * 3 + 2] - oz) * s)], n = [0, 1, 2].map(a => Math.round(k.N[i * 3 + a] * 126)), key = p.join() + '|' + n.map(v => v >> 3).join() + '|' + k.K[i] + '|' + Math.round(k.U[i * 2] * 16) + ',' + Math.round(k.U[i * 2 + 1] * 16); let j = m.get(key); if (j === undefined) { m.set(key, j = V.length); V.push([p, n, k.U[i * 2], k.U[i * 2 + 1], k.K[i], i]); } q.push(j); } const [a, b, c] = q.map(j => V[j][0]); if (q[0] === q[1] || q[1] === q[2] || q[0] === q[2]) continue; const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; if (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 2) continue; I.push(...q); } return { V, I }; }
 // 並べ替え：使う順に番号を振り直す（詰まりが良くなる）

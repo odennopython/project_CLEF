@@ -1,16 +1,16 @@
 // 都の材質：石・金・屋根・水・硝子を一つの式で描く。どの材かは点の番号（kou.mjs の MAT と同じ順）で表を引く
 import { THREE, G, TEX, layerOf, layerNeed } from '../engine.js';
-// [質感の層, 1m あたりの繰り返し, 荒さの掛け, 金属, [色], 凹凸]
+// [質感の層, 一枚の幅 m, 荒さの掛け, 金属（1＝絵の金の色の所だけ金属。2＝全部金属）, [色], 凹凸, 枠が足りない時の代わり]
 export const HYOU = [
-  ['stone', .42, .80, 0, [1.30, 1.20, 1.04], .8], ['masonry', .34, .92, 0, [1.42, 1.30, 1.10], 1.1], ['cobble', .30, .72, 0, [1.18, 1.10, .98], .9], ['iron', .5, .42, 1, [2.6, 1.62, .62], .35], ['stone', .5, .8, 0, [1.25, 1.12, .92], 1],
-  ['slate', .42, .62, .25, [.90, .86, .78], 1], ['ice', .2, .14, 0, [.10, .12, .17], .25], ['wood', .55, .7, 0, [.72, .50, .34], .9], ['stone', .5, .35, .15, [.16, .22, .42], .4], ['iron', .8, .6, .8, [.5, .5, .52], .6],
-  ['cloth', 1, .9, 0, [.62, .10, .07], .5], ['wood', .8, .8, 0, [.62, .42, .28], .8], ['ice', .1, .04, 0, [.02, .05, .06], .1], ['turf', .5, .9, 0, [1.5, 1.15, .42], .8], ['masonry', .34, 1, 0, [.34, .31, .29], .8],
-  ['stone', .4, .5, 0, [1.1, .52, .42], .5], ['masonry', .2, .5, 0, [1.36, 1.28, 1.16], .35], ['mud', .4, .95, 0, [1, .9, .8], 1], ['slate', .42, .5, .3, [.42, .66, .82], .9], ['stone', 1, 1, 0, [1, .6, .25], 0], ['rock', .12, .9, 0, [1.1, 1.0, .9], 1.2], ['iron', .4, .5, .9, [1.5, 1.05, .62], .8]];
+  ['tk_ishi', 2.5, 1, 0, [.80, .76, .70], 1, 'stone'], ['tk_tsumi', 4, 1, 0, [.82, .78, .72], 1, 'masonry'], ['tk_yuka', 6, .95, 0, [.78, .75, .70], 1, 'stone'], ['tk_kin', 2, 1, 2, [.95, .86, .70], .8, 'iron'], ['tk_hori', 2, 1, 1, [.80, .76, .70], 1, 'stone'],
+  ['tk_kawara', 2, 1, 0, [.40, .27, .21], 1, 'slate'], ['tk_garasu', 1.5, .8, 0, [.05, .05, .06], .5, 'ice'], ['wood', 1.8, .8, 0, [.62, .42, .28], .9, 'wood'], ['tk_moza', 2, 1, 1, [1, 1, 1], .8, 'stone'], ['iron', 1.2, .6, 2, [.42, .42, .45], .6, 'iron'],
+  ['cloth', 1, .9, 0, [.55, .07, .05], .5, 'cloth'], ['tk_hon', 2.2, 1, 1, [1, .95, .9], 1, 'wood'], ['tk_ishi', 9, .04, 0, [.02, .06, .07], .1, 'ice'], ['turf', 2, .9, 0, [1.5, 1.05, .34], .8, 'turf'], ['tk_tsumi', 4, 1, 0, [.60, .56, .52], 1, 'masonry'],
+  ['tk_ishi', 2.5, .6, 0, [.62, .34, .29], .7, 'stone'], ['tk_yuka2', 3, 1, 1, [.80, .77, .72], 1, 'masonry'], ['mud', 2.5, .95, 0, [1, .9, .8], 1, 'mud'], ['tk_kawara', 2, .9, 0, [.20, .36, .42], 1, 'slate'], ['stone', 1, 1, 0, [1, .6, .25], 0, 'stone'], ['rock', 8, .9, 0, [1.0, .93, .84], 1.2, 'rock'], ['tk_kin', 3, 1.3, 2, [.62, .50, .38], .8, 'iron'], ['tk_garasu', 1.5, 1, 0, [1, 1, 1], .3, 'ice'], ['tk_ishi', 4, .5, 0, [.8, .85, .9], .2, 'ice'], ['turf', 2.4, .95, 0, [.62, .86, .30], 1, 'turf']];
 export const SOU = [...new Set(HYOU.map(h => h[0]))];
-export const yobu = pri => Promise.all(SOU.map(k => layerNeed(k, pri).catch(e => console.warn('都の質感', k, e.message))));
-const N = HYOU.length, T0 = { value: HYOU.map(h => new THREE.Vector4(0, h[1], h[2], h[3])) }, T1 = { value: HYOU.map(h => new THREE.Vector4(...h[4], h[5])) };
+const DAME = new Set(); export const yobu = pri => Promise.all(SOU.map(k => layerNeed(k, pri).catch(e => { DAME.add(k); console.warn('都の質感', k, e.message); })));
+const N = HYOU.length, T0 = { value: HYOU.map(h => new THREE.Vector4(0, 1 / h[1], h[2], h[3])) }, T1 = { value: HYOU.map(h => new THREE.Vector4(...h[4], h[5])) };
 /** 毎コマ：質感の入った層の番号を写す */
-export const awase = () => { HYOU.forEach((h, i) => { T0.value[i].x = layerOf(h[0]).value; }); };
+export const awase = () => { HYOU.forEach((h, i) => { T0.value[i].x = layerOf(DAME.has(h[0]) ? h[6] : h[0]).value; }); };
 export function ishi({ inst = 0 } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, uT0: T0, uT1: T1, gt: G.gt9 ?? (G.gt9 = { value: 0 }) }; m.world = 1;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
@@ -18,10 +18,18 @@ export function ishi({ inst = 0 } = {}) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n { float e=floor(mw/128.); vM=int(mw-e*128.+.5); vK=vec2(max(sk,0.),e/63.); vU=tuv/64.; ${inst ? 'vK*=vec2(isk.x,1.); vK.y=max(vK.y*.8,isk.y*(.55+.45*vK.x)); vU*=1.;' : ''} if(vM==10){ vec3 w0=(modelMatrix*${inst ? 'instanceMatrix*' : ''}vec4(position,1.)).xyz; float a=tuv.y/64.; a=clamp(a,0.,1.); transformed.z+=(sin(gt*1.7+w0.x*.7+w0.y*.5)*.10+sin(gt*3.1+w0.y*1.1+w0.z)*.05)*a*a/${inst ? 'max(length(instanceMatrix[0].xyz),1e-4)' : 'length(modelMatrix[0].xyz)'}; } }`)
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n vWN=inverseTransformDirection(transformedNormal,viewMatrix);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tC,tN,tR; uniform vec4 uT0[${N}],uT1[${N}]; uniform float gt; varying vec2 vU; flat varying int vM; varying vec2 vK; varying vec3 vWN; float gR,gM; vec3 gE=vec3(0.);`)
-      .replace('#include <map_fragment>', `vec4 t0=uT0[vM], t1=uT1[vM]; vec3 wN=normalize(vWN); gTk=vK; vec3 tu=vec3(vU*t0.y,t0.x); vec3 kc=texture(tC,tu).rgb; gR=clamp(texture(tR,tu).r*t0.z,.04,1.); gM=t0.w; vec2 tn=(texture(tN,tu).rg*2.-1.)*t1.w; float dist=distance(vFogW,cameraPosition);
-        float n1=vn(vFogW.xz*.21+vFogW.y*.13), n2=vn(vFogW.zy*vec2(.9,.31)+vFogW.x*.4), n3=vn(vFogW.xz*1.7+vFogW.y*1.1); kc*=t1.rgb; if(vM!=6&&vM!=12&&vM!=19){ kc*=.74+.34*n1+.26*n2*.8; if(abs(wN.y)<.5&&gM<.5) kc*=mix(1.,.72,smoothstep(.55,.85,vn(vec2(vU.x*1.9,vU.y*.09)))*.8); }
-        if(gM>.5){ float w=smoothstep(.52,.80,n2*.5+n3*.5); kc*=mix(1.,.55,w); gR=mix(gR,.62,w); }
-        if(vM==12){ vec2 q=vFogW.xz; float t=gt; tn=vec2(vn(q*1.3+t*.3)-vn(q*1.2-t*.27+5.),vn(q.yx*1.3+t*.26+9.)-vn(q.yx*1.25-t*.31+3.))*.10+vec2(vn(q*4.1+t*.7)-.5,vn(q*4.3-t*.6)-.5)*.05; }
+      .replace('#include <map_fragment>', `vec4 t0=uT0[vM], t1=uT1[vM]; vec3 wN=normalize(vWN); gTk=vK; vec3 tu=vec3(vU.x*t0.y,-vU.y*t0.y,t0.x); vec4 kc4=texture(tC,tu); vec3 kc=kc4.rgb; gR=clamp(texture(tR,tu).r*t0.z,.04,1.); gM=t0.w>1.5?1.:t0.w>.5?smoothstep(.38,.52,kc4.r-kc4.b):0.; vec2 tn=(texture(tN,tu).rg*2.-1.)*t1.w; tn.y=-tn.y; float dist=distance(vFogW,cameraPosition);
+        kc*=t1.rgb; bool ishi9=vM!=6&&vM!=12&&vM!=19&&vM!=22&&vM!=23; float up=wN.y;
+        if(ishi9){ float n1=vn(vFogW.xz*.075+vFogW.y*.05+3.), n2=vn(vec2(vFogW.x+vFogW.z,vFogW.y*.8)*.33), n3=vn(vFogW.xz*1.7+vFogW.y*1.1); kc*=.80+.26*n1+.16*n2; /* 大きなむら */
+          if(abs(up)<.5&&gM<.5){ float s1=vn(vec2(vU.x*1.6,vU.y*.07)), s2=vn(vec2(vU.x*6.,vU.y*.22)); kc*=1.-.30*smoothstep(.52,.86,s1*.7+s2*.3)*(.5+.5*(1.-vK.x)); /* 雨だれ */ }
+          kc=mix(kc,kc*vec3(.62,.56,.50),(1.-vK.x)*(1.-vK.x)*.55); /* 隅のくすみ */
+          if(gM>.5){ float w=smoothstep(.50,.85,n2*.5+n3*.5); gR=mix(gR,gR*1.3+.08,w); kc*=1.-.25*w; } }
+        if(vM==2||vM==16){ float w=smoothstep(.35,.75,vn(vFogW.xz*.16+9.)); gR*=mix(1.,.62,w); }
+        if(vM==12){ vec2 q=vFogW.xz; float t=gt; tn=vec2(vn(q*1.3+t*.3)-vn(q*1.2-t*.27+5.),vn(q.yx*1.3+t*.26+9.)-vn(q.yx*1.25-t*.31+3.))*.10+vec2(vn(q*4.1+t*.7)-.5,vn(q*4.3-t*.6)-.5)*.05; kc=vec3(.012,.040,.046); }
+        if(vM==6){ kc=vec3(.02)+kc*.6; gE=kc4.rgb*vec3(.10,.075,.05)*(1.-vK.x*.5); }
+        if(vM==22){ vec3 L=normalize(SUN); float s=max(dot(L,-wN),0.); gE=kc4.rgb*kc4.rgb*(vec3(3.6,2.5,1.5)*s*mix(.35,1.,sunVis(vFogW-wN*1.6,-wN))+vec3(.34,.37,.46)); kc*=.05; gR=.5; }
+        if(vM==23){ float t=gt; vec2 q=vU; float a=vn(vec2(q.x*2.6,q.y*.22+t*1.5))*.55+vn(vec2(q.x*8.,q.y*.7+t*3.1))*.45, e=smoothstep(.25,.75,a); kc=mix(vec3(.16,.24,.27),vec3(.86,.90,.92),e); gR=.35; tn=vec2(a-.5,0.)*.8; gM=0.; }
+        if(vM==24){ float b=vn(vFogW.xz*21.)*.6+vn(vFogW.xz*57.)*.4; kc*=.72+.62*b; tn=vec2(vn(vFogW.xz*31.)-.5,vn(vFogW.zx*33.+7.)-.5)*.9; }
         if(vM==19){ gE=vec3(5.5,2.7,.8)*(.7+.5*vn(vFogW.xz*3.+gt*4.)); }
         diffuseColor.rgb=kc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
