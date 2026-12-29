@@ -19,8 +19,8 @@ def draw(k, W=1152, H=576):
         if ok.any(): im[yy[ok], xx[ok]] = (u[..., None] * col[f[0]] + v[..., None] * col[f[1]] + w[..., None] * col[f[2]])[ok]; zb[yy[ok], xx[ok]] = zz[ok]; A[yy[ok], xx[ok]] = 1
     o = Image.fromarray(np.dstack([np.clip(im, 0, 1) ** .62 * 255, A * 255]).astype(np.uint8), 'RGBA').resize((384, 192), Image.LANCZOS); o.save(D + f'i/{k}.webp', quality=88, method=6); return o
 if __name__ == '__main__':
-    K = [a for a in sys.argv[1:] if a[0] != '/'] or sorted(f[:-4] for f in os.listdir(D + 'w') if f.startswith('tk_') and f.endswith('.bin'))
+    K = [a for a in sys.argv[1:] if a[0] != '/'] or sorted(f[:-4] for f in os.listdir(D + 'w') if f[:3] in ('tk_', 'ch_') and f.endswith('.bin'))
     with ProcessPoolExecutor(4) as ex: R = list(ex.map(draw, K))
     s = Image.new('RGB', (5 * 390, -(-len(R) // 5) * 200), (30, 30, 33)); [s.paste(r, (i % 5 * 390, i // 5 * 200), r) for i, r in enumerate(R)]; s.save(os.environ.get('KAMI_TMP', '/tmp/') + 'e.png'); print(K)
-    M = {f[:-5]: json.load(open(D + 'w/' + f)) for f in sorted(os.listdir(D + 'w')) if f.startswith('tk_') and f.endswith('.json')}   # 形の数を、遊びの側へ
+    M = {f[:-5]: json.load(open(D + 'w/' + f)) for f in sorted(os.listdir(D + 'w')) if f[:3] in ('tk_', 'ch_') and f.endswith('.json')}   # 形の数を、遊びの側へ
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../js/tenkuu/kami_m.js'), 'w').write('// 武器と盾の形の数（katachi/kami/e.py が書く。手で直さない）\nexport const M9 = {\n' + ''.join(f"  {k}: {json.dumps(v)},\n" for k, v in M.items()) + '};\n')
