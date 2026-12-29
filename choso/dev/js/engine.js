@@ -64,7 +64,7 @@ float cloudAt(vec2 p){ vec2 q=p*.0029+uAir.xy; float a=vn(q)*.66+vn(q*2.7+7.)*.3
 float cloudSun(vec3 w){ if(uTk.x>.5) return 1.-.42*cloudAt(w.xz*.55); return 1.-.75*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
 float slab(float y0,float dy,float L,float k){ float t=dy*k; return exp(-max(y0,-60.)*k)*(abs(t)<1e-5?L:(1.-exp(-clamp(L*t,-30.,30.)))/t); }
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float y=cameraPosition.y, a=fogDensity;
-  if(uTk.x>.5){ float s=max(dot(d,SUN),0.), b=slab(y-uTk.w+34.,d.y,L,1./30.)*.0060+slab(y-uTk.w+34.,d.y,L,1./210.)*.00085; float e=L*.00013; e*=e; vec3 T=exp(-(b*vec3(.86,1.,1.16)+vec3(e))); vec3 h=atmos(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); vec3 S=mix(vec3(.46,.40,.40),h,.72)+vec3(1.,.66,.34)*(pow(s,3.)*.16+pow(s,12.)*.30); return c*T+S*(1.-T); }
+  if(uTk.x>.5){ float s=max(dot(d,SUN),0.), b=slab(y-uTk.w+300.,d.y,L,1./30.)*.0060+slab(y-uTk.w+300.,d.y,L,1./210.)*.00085; float e=L*.00013; e*=e; vec3 T=exp(-(b*vec3(.86,1.,1.16)+vec3(e))); vec3 h=atmos(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); vec3 S=mix(vec3(.46,.40,.40),h,.72)+vec3(1.,.66,.34)*(pow(s,3.)*.16+pow(s,12.)*.30); return c*T+S*(1.-T); }
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1;   // 靄の帯
@@ -98,7 +98,7 @@ float gCs=1.; float sunVis(vec3 w,vec3 n){ gCs=cloudSun(w); return sunVis0(w,n)*
 const vec3 SKYL=vec3(.50,.58,.68); float giOcc;
 // 圧縮できる端末では、2成分ずつ10層（EAC RG11。39→16MB）。できない端末は RGBA 6層
 vec4 giT(vec2 u,float l){ if(textureSize(uGI,0).z<7) return texture(uGI,vec3(u,l)); float k=l>2.5?l*2.-1.:l*2.; vec2 a=texture(uGI,vec3(u,k)).rg; return l==2.||l==5.?vec4(a,0.,0.):vec4(a,texture(uGI,vec3(u,k+1.)).rg); }
-vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D(uShade,tkU(w)).ba; float k=q.x*q.x, b=q.y*q.y; giOcc=clamp(q.x*1.1,0.,1.); vec3 e=normalize(vec3(SUN.x,.25,SUN.z)); vec3 E=3.14159*(mix(vec3(.40,.46,.62),vec3(.66,.52,.42),clamp(dot(n,e)*.5+.42,0.,1.))*k*(.62+.38*n.y)*.92+vec3(1.,.66,.36)*b*1.25*(1.-.30*n.y)+vec3(.016,.014,.014));
+vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D(uShade,tkU(w)).ba; float k=q.x*q.x, b=q.y*q.y; giOcc=clamp(q.x*1.1,0.,1.); vec3 e=normalize(vec3(SUN.x,.25,SUN.z)); vec3 E=3.14159*(mix(vec3(.40,.46,.62),vec3(.66,.52,.42),clamp(dot(n,e)*.5+.42,0.,1.))*(k*1.12+.10*q.x)*(.66+.34*n.y)*1.35+vec3(1.,.74,.50)*b*2.5*(1.-.25*n.y)+vec3(.045,.043,.050));
 #ifdef FIG
   vec3 vd=normalize(cameraPosition-w); float rm=pow(1.-clamp(dot(n,vd),0.,1.),2.6), g=dot(E,vec3(.3,.6,.1)); E+=vec3(.66,.58,.54)*(.62+.38*n.y*n.y)*exp(-g*1.3)*.95+SKYL*rm*(.6+2.*k);
 #endif
@@ -398,7 +398,7 @@ export async function fxSheets(names) {
   const t = comp ? new THREE.CompressedArrayTexture(P[0].L.map((_, i) => ({ data: cat(i), width: Math.max(1, w >> i), height: Math.max(1, h >> i) })), w, h, P.length, THREE.RG11_EAC_Format, THREE.UnsignedByteType) : new THREE.DataArrayTexture(cat(0), w, h, P.length);
   if (!comp) { t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.generateMipmaps = true; } t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.onUpdate = () => { t.onUpdate = null; if (comp) for (const m of t.mipmaps) m.data = null; else t.image = { width: w, height: h, depth: P.length, data: null }; t.source.dataReady = false; }; t.needsUpdate = true; return t;
 }
-const layerJob = (q, half, pri, tag) => { const f = s => url(`assets/tex/${half ? 'h/' : ''}${q}_${s}.webp`); return texJob([{ kind: 'c', src: [f('c')], up: half ? 1 : 0 }, { kind: 'n', src: [f('n')], a: 0, b: 1, up: half ? 1 : 0 }, { kind: 'r', src: [f('n')], a: 2, up: half ? 1 : 0 }], LS.comp, half ? 512 : 1024, pri, tag); };
+const layerJob = (q, half, pri, tag) => { const f = s => url(q.startsWith('tk_') ? `assets/tenkuu/tex/${q.slice(3)}_${s}.webp` : `assets/tex/${half ? 'h/' : ''}${q}_${s}.webp`); return texJob([{ kind: 'c', src: [f('c')], up: half ? 1 : 0 }, { kind: 'n', src: [f('n')], a: 0, b: 1, up: half ? 1 : 0 }, { kind: 'r', src: [f('n')], a: 2, up: half ? 1 : 0 }], LS.comp, half ? 512 : 1024, pri, tag); };
 export function texLater() {
   { const v = G.uHf.value; v[0] = v[1] = 0; for (const k of LS.half) { const l = LS.used.get(k)?.l; if (l >= 0) v[l >> 5] |= 1 << (l & 31); } }
   if (LS.fast || !LS.booted) return; const now = performance.now(); 
@@ -415,7 +415,7 @@ function whole(k, pri) {
 export function texEarly() { const L = LS.later.filter(k => layD(k) < NEARL).sort((a, b) => layD(a) - layD(b)); LS.later = LS.later.filter(k => !L.includes(k)); for (const k of L) whole(k, .9); }
 export function layerNeed(k, pri = 1) {
   if (LS.used.has(k)) { layerTouch(k); return LS.used.get(k).p; } let l = LAYERS[k]; if (l === undefined) { const busy = new Set([...LS.used.values()].map(u => u.l)); for (let i = Object.keys(LAYERS).length; i < LS.cap && l === undefined; i++) if (!busy.has(i)) l = i; if (l === undefined) { const D = n => LS.far.get(n) ?? 1e9, old = [...LS.used].filter(([n, u]) => !(n in LAYERS) && u.ok).sort((a, b) => D(b[0]) - D(a[0]) || a[1].t - b[1].t)[0]; if (!old || D(old[0]) < D(k) + 30) { LS.miss.add(k); return Promise.resolve(); } LS.used.delete(old[0]); LS.half.delete(old[0]); LS.miss.add(old[0]); layerOf(old[0]).value = LAYERS.rock; l = old[1].l; } } LS.miss.delete(k);
-  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const half = !LS.booted || LS.fast; try { const res = await layerJob(q, half, pri, k).catch(e => { if (!half || e.drop) throw e; return layerJob(q, false, pri, k); }); if (half && q === k) { LS.later.push(k); LS.half.add(k); } if (!LS.booted && k in LAYERS) u.res = res; await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); layerOf(k).value = l; u.ok = q === k ? 1 : 2; return; } catch (e) { if (e.drop) { LS.used.delete(k); throw e; } console.warn('質感なし', q, e.message); } } })(); return u.p;
+  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const half = (!LS.booted || LS.fast) && !q.startsWith('tk_'); try { const res = await layerJob(q, half, pri, k).catch(e => { if (!half || e.drop) throw e; return layerJob(q, false, pri, k); }); if (half && q === k) { LS.later.push(k); LS.half.add(k); } if (!LS.booted && k in LAYERS) u.res = res; await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); layerOf(k).value = l; u.ok = q === k ? 1 : 2; return; } catch (e) { if (e.drop) { LS.used.delete(k); throw e; } console.warn('質感なし', q, e.message); } } })(); return u.p;
 }
 // 圧縮の形で受け取れる端末か（描画器ができた後に聞く）
 export const compOK = () => !!RR && canComp(RR);

@@ -5,13 +5,47 @@
 
 | ファイル | 何を | 何に・なぜ |
 |---|---|---|
-| `foes.js` 頭の import | `heishu.js` の import の後ろ | `./tenkuu/kami.js` の `install` を `kami` として読む |
-| `foes.js` `register` | `heishu({...}, ctx);` の後ろ | `kami({...}, ctx);`。敵八種を `FOES` へ足す。渡す口は `heishu` と同じ物に `run space finish act gate FACE gy pillars fx hito` を足した |
-| `lords.js` 頭の import・`yotsume({ E, lord, ctxA })` の後ろ | — | `./tenkuu/kami_nushi.js` の `nushi` を `kaminushi` として読み、`kaminushi({ E, lord, ctxA })` で主を足す |
-| `yoroi.js` の色の式 `else if(id==15)` の前 | — | 質を三つ足す（16 白い石、17 金、18 光）。いままでの具足は使っていない番号なので変わらない |
-| `arms.js` `one()` | `` `${B}w/${id}.bin` `` | `` `${w.at ?? B + 'w/'}${id}.bin` ``。武器の形を別の置き場から読めるように |
-| `arms.js` `loadData()` | `DATA[...] = ...;` の後ろ | `kamiW(DATA)` で、神々の武器を一覧へ足す |
+| `yoroi.js` の質 16〜18 | 二度入っている内の、先に在る三行 | 外す。古い方が勝っていて、獣の具足に余分な光る割れ目が出る |
+
+ほかの直し（敵・主・武器の一覧・絵の道・ほどき・裾の引き上げ）は、もう本体に入っている。
+
+落とし物と褒美（`kitae.js` の `TE` など）には触っていない。置き場所の案は docs/77 §6。
 
 資産：`choso/dev/shisan/assets/kami/`（`kumi.sh` がそのまま重ねる）。
 形の起こし方：`python3 kata.py <写し> [名…]`（着る物）、`python3 kata.py <写し> -w [名…]`（武器・置き物）。要る物：numpy scipy scikit-image fast-simplification。
 見る道具：`node ban.cjs <組み立て> &` で頁を開いたままにし、`node utsu.cjs 種 出力 '{...}'` で撮る。
+
+直した時：形は `zen.sh <写し> [名…]`（着る物）か `kata.py <写し> -w 名…` → `python3 tsume.py`（詰める）→ `python3 e.py`（武器の絵と `kami_m.js`）→ `gu.cjs` と `yoe.py`（具足の絵）→ `naosu.sh`。
+
+## 空守（巨人兵）の読み口　`js/tenkuu/kami_sora.js`
+
+**動く敵**：`tk_soramori`（高さ 6.3m）。`W.sites` の `foes` に、ほかの敵と同じ形で置く。`role: 'shizuka'` を付けると、打たれるまで襲わない（日の方へゆっくり向き続ける）。当て布は要らない（`kami.js` から登録される）。
+- 上が 8m 以上開いた、幅 10m 以上の所。近くに 3m より高い柱か壁を置く（陰が弱点なので、無いと攻略の道が無い）。日の当たりは `W.ray` で日の向きへ 60m 探る。
+
+- `tk_soramori_hau`（這う者。高さ 2.4m、幅 4m）：地上にも都にも。日の当たる所に置くと、7.5m で起きる。`hanshin`・`suwari` などの残骸に混ぜると、どれが動くか分からない。日の当たらない所に置くと、打たれるまで起きない。
+- `tk_soramori_tobu`（滞空する者。幅 4.4m）：上が 8m 以上開いた所。日の下では刃が届かないので、近くに陰を。橋の上は避ける（下の床を探して降りる）。
+
+**残骸**：
+```js
+import { ZAN, zangai, zangaiN } from './tenkuu/kami_sora.js';
+const m = await zangai('suwari', 2);      // THREE.Mesh。位置と向き（rotation.y）を入れて scene へ
+const n = await zangaiN('wa', 6, 3);      // InstancedMesh。setMatrixAt で置く
+ZAN.suwari                                // { tri, lo, hi, box }
+```
+- 二つ目の引数は風化の段：1 欠け、2 錆びと苔、3 塩と砂に埋もれ。材は段ごとに一つを使い回す。段は場所の高さと上向きの面で色が決まるので、同じ形でも置く所で違って見える。
+- `box`：当たりの箱 `[真ん中 x, 真ん中 z, 半分の幅 x, 半分の幅 z, 高さ]`。単位 m、向き 0 の時。回して置く時は箱も回す。
+- 原点は地面（形は地面の下 25cm まで続くので、少しの傾きなら浮かない）。`gake` だけは壁に付ける物で、原点が壁の面、背が -z。腕が 4.2m 下へ垂れる。
+
+| 名 | 形 | 三角 | 大きさ（幅×高さ×奥） |
+|---|---|---|---|
+| `suwari` | 座り込んだ全身 | 8,000 | 6.3×3.3×4.2 |
+| `utsubuse` | うつ伏せの全身 | 8,000 | 4.6×0.8×10.8 |
+| `hanshin` | 伏せて腕を伸ばした上半身 | 8,000 | 3.9×2.1×5.5 |
+| `gake` | 崖に刺さった半身 | 8,000 | 3.3×5.4×1.7 |
+| `yama` | 砕けた破片の山 | 8,000 | 3.5×1.7×3.6 |
+| `wa` | 胸の輪 | 3,200 | 2.6×2.2×1.3 |
+| `shin` | 芯 | 2,600 | 1.1×0.8×1.0 |
+| `ude_naga` | 長い腕と盤の手 | 3,200 | 1.4×0.7×4.9 |
+| `ude_mijika` | 短い腕と盤の手 | 1,800 | 1.0×0.5×2.0 |
+| `te` | 地面から突き出た盤の手 | 2,400 | 1.5×1.3×0.9 |
+| `ashi` | 立ったままの脚 | 2,600 | 1.2×2.7×1.1 |

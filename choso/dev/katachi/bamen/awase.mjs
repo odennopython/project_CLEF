@@ -1,0 +1,4 @@
+// 場面の部品（assets/arsenal/ba/）を、本体の部品の一覧へ混ぜる（docs/81）：node awase.mjs <組み立てた形>。kumi.sh が、包み（pack_start）を作る前に一度呼ぶ
+import fs from 'fs'; const O = process.argv[2], D = O + '/assets/arsenal/ba', rd = f => JSON.parse(fs.readFileSync(f)); if (fs.existsSync(D + '/ba.json')) { const B = rd(D + '/ba.json'), K = rd(O + '/assets/kit.json'), P = rd(O + '/assets/world/k.json'), put = (f, j) => { fs.rmSync(f); fs.writeFileSync(f, JSON.stringify(j)); }; let I;
+  for (const n in B) { if (!K[n] && !B[n].x) throw Error('知らない部品 ' + n); K[n] = B[n].e; P[n] = B[n].k; const t = `${O}/assets/world/k/${n}.bin`; fs.rmSync(t, { force: true }); fs.copyFileSync(`${D}/${n}.bin`, t); if (B[n].x) { I ??= rd(O + '/assets/world/index.json'); if (!I.kit[n]) I.kinds.push(n); I.kit[n] = B[n].x; } }
+  put(O + '/assets/kit.json', K); put(O + '/assets/world/k.json', P); if (I) put(O + '/assets/world/index.json', I); fs.rmSync(D, { recursive: true }); console.log('場面の部品', Object.keys(B).length); }
