@@ -4,7 +4,7 @@ from PIL import Image
 from tsume import yomu
 from concurrent.futures import ProcessPoolExecutor
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../shisan/assets/kami/'); os.makedirs(D + 'i', exist_ok=True)
-MC9 = np.array([(.70,.72,.76),(.40,.39,.40),(.62,.44,.18),(.36,.235,.14),(.24,.15,.105),(.55,.45,.30),(.8,.75,.6),(.9,.9,.86),(.2,.2,.23),(.6,.8,.9),(.8,.5,.4),(.45,.32,.3),(1,.76,.3),(.12,.32,.32),(.62,.59,.53),(.9,.4,.12)])
+MC9 = np.array([(.70,.72,.76),(.40,.39,.40),(.62,.44,.18),(.36,.235,.14),(.24,.15,.105),(.55,.45,.30),(.8,.75,.6),(.9,.9,.86),(.2,.2,.23),(.6,.8,.9),(.8,.5,.4),(.45,.32,.3),(.74,.54,.25),(.12,.32,.32),(.62,.59,.53),(.9,.4,.12)])
 def draw(k, W=1152, H=576, mu=None):  # mu：(横, 縦) の角。置き物を見る時
     m = json.load(open(D + f'w/{k}.json')); b = yomu(D + f'w/{k}.bin'); n = m['v']; P = np.frombuffer(b, np.float32, n * 3).reshape(-1, 3); na = np.frombuffer(b, np.int8, n * 4, n * 20).reshape(-1, 4) / 127; am = np.frombuffer(b, np.uint8, n * 4, n * 24).reshape(-1, 4); I = np.frombuffer(b, np.uint16, m['i'], n * 28).reshape(-1, 3); T = '_tate_' in k; yk = k == 'tk_ishiyumi'
     a = -1.05 if T else -1.2 if yk else -.95 if k == 'ch_rendo' else .42; c, s = np.cos(a), np.sin(a); R1 = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); t = -.35 if T else -1.05; c, s = np.cos(t), np.sin(t); R2 = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]); R = R2 @ R1

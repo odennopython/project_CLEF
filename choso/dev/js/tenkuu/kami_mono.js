@@ -4,12 +4,14 @@ import { GAITOU } from '../gaitou.js';
 import { YURAI } from '../yurai.js';
 import { M9 } from './kami_m.js';
 export const KA = 'assets/kami/';
-const yo = (id, o) => { IRO[id] = { mesh: '../kami/yo/' + (o.mesh ?? id), ...o, mesh9: undefined }; IRO[id].mesh = '../kami/yo/' + (o.mesh ?? id); };
+// 都の色を一段落とす：石は煤けた灰、金は古びて鈍く、布は日に焼けて沈む（明るく艶やかすぎる、という指摘）
+const SUSU = { p: [.53, .53, .55], c: [.56, .54, .50], d: [.74, .72, .72], b: [.62, .62, .62], s: [.80, .80, .80] };
+const yo = (id, o) => { for (const k in SUSU) if (o[k]) o[k] = o[k].map((x, i) => i < 3 ? x * SUSU[k][i] : x); IRO[id] = { mesh: '../kami/yo/' + (o.mesh ?? id), ...o, mesh9: undefined }; IRO[id].mesh = '../kami/yo/' + (o.mesh ?? id); };
 // 色：p 白い石、c 金、d 布、b 羽と毛、s 具足の下の体、g 割れ目と光
 const ISHI = [.44, .405, .345, 0], KIN = [.86, .58, .22];
 yo('tk_monban', { p: ISHI, c: KIN, d: [.115, .088, .062], b: [.5, .45, .36], s: [.050, .042, .034] });
 yo('tk_inori', { p: ISHI, c: KIN, d: [.33, .30, .25], b: [.5, .45, .36], s: [.17, .15, .125] });
-yo('tk_mon', { p: ISHI, c: KIN, d: [.120, .022, .020], b: [.5, .45, .36], s: [.060, .048, .036], g: [3.4, 2.1, .85] });
+yo('tk_mon', { p: ISHI, c: KIN, d: [.078, .019, .017], b: [.5, .45, .36], s: [.060, .048, .036], g: [3.4, 2.1, .85] });
 yo('tk_yumi', { p: ISHI, c: KIN, d: [.30, .275, .23], b: [.5, .45, .36], s: [.10, .085, .07] });
 yo('tk_mai', { p: ISHI, c: KIN, d: [.090, .020, .018], b: [.5, .45, .36], s: [.26, .23, .19] });
 yo('tk_hane', { p: ISHI, c: KIN, d: [.10, .085, .065], b: [.50, .47, .41], s: [.12, .10, .08], g: [2.6, 1.6, .6] });
