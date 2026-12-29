@@ -27,8 +27,8 @@ const nara = () => { if (NARA) return NARA; const J = [MICHI, ...EDA].map((L, q)
 function oka(x, z) { let h = oka0(x, z); const N = nara(); for (const [a, b, r, y] of N.P) { const d = H(x - a, z - b); if (d < r * 2.2) h = mix(y, h, ss(r * .6, r * 2.2, d)); } const L = N.G.get(F(x / 48) * 4096 + F(z / 48)); if (L && z < -345) { let bd = 1e9, y = 0; for (const [p, q] of L) { const X = q[0] - p[0], Z = q[1] - p[1], t = clamp(((x - p[0]) * X + (z - p[1]) * Z) / (X * X + Z * Z || 1), 0, 1), d = H(x - p[0] - X * t, z - p[1] - Z * t); if (d < bd) { bd = d; y = mix(p[2], q[2], t); } } if (bd < 46) h = mix(y, h, ss(6, 46, bd)); } return h; }
 /** 上の面。陸でなければ null */
 export function ue(x, z) { if (x < HANI[0] || x > HANI[1] || z < HANI[2] || z > HANI[3]) return null; const a = kita(x, z); if (a > 0) { const h = oka(x, z), m2 = a < 60 ? ban(x, z) : 0, k = ss(0, 24, a); return m2 > 0 ? mix(-72, h, k) : h - 9 * Math.exp(-a / 3.2); } return ban(x, z) > 0 ? -72 + (fb(x / 30, z / 30, 2) - .5) * 5 : null; }
-/** 下の面：縁で上とつながり、内へ向かって垂れる */
-export function sita(x, z, m, t0) { const n = fb(x / 150 + 60, z / 150 + 21), g = fb(x / 48 + 6, z / 48 + 2, 3); return Math.min(t0, 40) - (1 - Math.exp(-m / 210)) * (260 + 330 * n) - Math.min(m, 40) * 1.1 * g - (g - .5) * Math.min(60, m); }
+/** 下の面：縁で上とつながり、内へ行くほど深く、逆さの峰がぎざぎざに下がる（いちばん深い所で 700m ほど） */
+export function sita(x, z, m, t0) { const g = fb(x / 48 + 6, z / 48 + 2, 3), r1 = 1 - Math.abs(fb(x / 300 + 60, z / 300 + 21) * 2 - 1), r2 = 1 - Math.abs(fb(x / 120 + 11, z / 120 + 71, 3) * 2 - 1), k = clamp(m / 760, 0, 1), c = clamp(1 - H(x / 1500, (z + 800) / 950), 0, 1); return Math.min(t0, 40) - (1 - Math.exp(-m / 55)) * (70 + 60 * r2 * r2) - k ** .7 * (60 + 330 * r1 ** 3 + 150 * r2 ** 3) - c ** 1.3 * 250 - (g - .5) * Math.min(60, m); }
 // ==== 野の六つの土地。真ん中と広さ、そこにしか無い物
 const tai = (x, z) => { const a = ue(x + 3, z), b = ue(x - 3, z), c = ue(x, z + 3), d = ue(x, z - 3); return a === null || b === null || c === null || d === null ? 9 : H(a - b, c - d) / 6; };
 /** 近くの、平らで縁から離れた所 */
