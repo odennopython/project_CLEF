@@ -1,0 +1,10 @@
+// 指から動きまで：触れてから、体のどこかが 2cm / 6cm 動くまでのコマ数と、カメラが動くまで
+async ([sd = 1]) => { const { g, P, W, dt, hone, yubi, nashi } = TE; TE.tane(+sd); nashi(); await TE.go(-227, 895); const out = []; g.S.set = { ...(g.S.set ?? {}) };
+  const yasumu = n => { for (let i = 0; i < n; i++) { P.stm = 100; g.step(dt); } }, zure = (a, b, ex) => Math.max(...Object.keys(a).filter(k => !ex?.includes(k)).map(k => a[k].distanceTo(b[k])));
+  const T = { 斬る: ['bAt'], 避ける前転: ['bRo', 1], 避ける後ろ: ['bRo'], 守る: ['bGu'], 跳ぶ: ['bJu'], 飲む: ['bFl'], 歩き出し: ['stick', .6], 走り出し: ['stick', 1.2] };
+  // 何もしない時の揺れ
+  yasumu(120); { const a = hone(); let m = 0; for (let i = 0; i < 12; i++) { g.step(dt); m = Math.max(m, zure(a, hone())); } out.push('何もしない12コマの揺れ ' + (m * 100).toFixed(1) + 'cm'); }
+  for (const k in T) { P.c = null; P.cn = ''; P.q = null; P.hp = 60; P.flask = 5; yasumu(150); const c = document.getElementById('c'); let f2 = -1, f6 = -1, fr = -1, fs = -1, name = ''; const [id, v] = T[k]; if (id === 'stick') { yubi('pointerdown', c, 120, 250, 5); yubi('pointermove', c, 120, 250 - 50 * v, 5); } else { if (v) { g.IN.my = 1; } yubi('pointerdown', id); } const a = hone(), y0 = P.pos.clone(); for (let i = 1; i <= 40; i++) { g.step(dt); const b = hone(), d = zure(a, b); if (f2 < 0 && d > .02) f2 = i; if (f6 < 0 && d > .06) f6 = i; if (fr < 0 && P.pos.distanceTo(y0) > .02) fr = i; if (P.cn && !name) name = P.cn; if (fs < 0 && P.sp > 3) fs = i; } if (id === 'stick') yubi('pointerup', c, 120, 200, 5); else yubi('pointerup', id); g.IN.my = 0; out.push(`${k}（${name || '歩'}）　2cm ${f2}コマ　6cm ${f6}コマ　位置2cm ${fr}コマ${id === 'stick' ? '　3m/秒 ' + fs + 'コマ' : ''}`); }
+  // 見回し：指を 40点動かした時、同じコマで何度回るか
+  yasumu(100); { const c = document.getElementById('c'), y0 = g.cam.yaw; yubi('pointerdown', c, 600, 150, 7); const o = []; for (let i = 0; i < 6; i++) { yubi('pointermove', c, 600 + 10 * (i + 1), 150, 7); g.step(dt); o.push((TE.wr(g.cam.yaw - y0) * 57.3).toFixed(1)); } yubi('pointerup', c, 660, 150, 7); out.push('見回し：10点/コマの時の角 ' + o.join(' ')); }
+  return out.join('\n'); }
