@@ -4,6 +4,7 @@ import sys,pathlib
 D=pathlib.Path(sys.argv[1]); F={}
 def nao(f,a,b,n=1):
     s=F.get(f) or (D/f).read_text()
+    if b in s: return   # もう本体に入っている
     if s.count(a)!=n: raise SystemExit(f'{f}：{s.count(a)} か所（決まりは {n}）：{a[:90]}')
     F[f]=s.replace(a,b)
 # 1 組み立て：場面の部品を一覧へ混ぜる

@@ -38,6 +38,10 @@ def _(m):
     for s,y in((-1,.16),(1,.13)): m.push(Tr(s*.20,y,0)); m.lathe([(0,0),(.05,.006),(.066,.022)],10,'bronze'); m.lathe([(.066,.022),(.05,.010),(0,.004)],10,'bronze'); [m.tube([(.06*math.cos(a),.022,.06*math.sin(a)),(0,.17,0)],.002,3,'iron') for a in(0,2.1,4.2)]; m.S.pop()
     m.S.pop()
     for x in(-.9,-.6,-.3): m.push(Tr(x,.82,.34)); pot(m,[(0,0),(.05,0),(.10,.04),(.115,.08)],11,'clay',.008); m.push(Tr(0,.045,0)); mound(m,.10,.10,.07,'salt',int(x*9)+20,9,3); m.S.pop(); m.S.pop()
+    for i,x in enumerate((-1.12,-.86,-.60,.86,1.10)):   # 奥の横木に吊るす開き
+        y=1.44-.05*(i%2); m.tube([(x,2.40,-.70),(x,y+.20,-.70)],.005,3,'thatch',cap=False); m.push(Tr(x,y,-.70),Ry(pi/2+.3*(i-2)),Rz(pi/2)); k.fishd(m,.40,i+2,True,'bone'); m.S.pop()
+    for i,(x,z,h_) in enumerate(((.98,.30,.20),(1.16,.42,.15),(.86,.50,.13))): m.push(Tr(x,.82,z)); m.lathe([(.0,.0),(h_*.42,.0),(h_*.36,h_*.55),(h_*.16,h_*.92),(0,h_)],10,'salt',wob=.06,seed=i); m.S.pop()
+    m.push(Tr(.02,.82,.20)); pot(m,[(0,0),(.075,0),(.125,.08),(.115,.17),(.07,.215),(.085,.24)],14,'clay_dark',.010); m.lathe([(.098,.205),(.090,.250),(0,.262)],12,'linen'); m.S.pop()
     return m,dict(aod=.6,ang=55,tone=yogore(9,.5))
 @KN('loom_warp')
 def _(m):
@@ -83,6 +87,19 @@ def _(m):
     for s in(-1,1): e=(0,y(s*.98)+.02,s*L_*.98); m.tube([e,(0,e[1]+.13,s*L_*1.05),(.02,e[1]+.20,s*L_*1.04)],[.05,.035,.012],7,'thatch',rough=.1)
     for z in(-.62,.66): m.tube([(-.80,.055,z),(.80,.06,z+.05)],[.085,.078],9,'timber',rough=.05,seed=int(z*9)+7)
     return m,dict(aod=.45,ang=60)
+@KN('sack_stack')
+def _(m):
+    # 塩の袋を五つ、互い違いに積む。両端は耳に絞って縛り、真ん中に縫い目が走る。重みで下がつぶれる
+    for i,(x,y,z,a,h) in enumerate(((-.42,0,.02,.06,.27),(.42,0,-.02,-.09,.27),(-.24,.235,.02,.14,.28),(.28,.235,-.02,-.12,.28),(.03,.475,.0,.32,.29))):
+        r=rng(i+3); f=vn2(i+4,3.); m.push(Tr(x,y,z),Ry(a)); T=(-1.,-.93,-.86,-.80,-.66,-.40,-.10,.22,.50,.70,.81,.87,.94,1.); W_=(.17,.15,.055,.24,.70,.95,1.02,1.,.93,.68,.24,.055,.15,.18); n=18; V=[]
+        for t,w in zip(T,W_):
+            for j in range(n):
+                c=2*pi*j/n; mu=1 if abs(t)<.78 else .5; e=1+.05*float(f(t*3,c))*mu+(.07*math.sin(c*7+i) if .55<abs(t)<.9 else 0); yy=math.sin(c); V.append((t*.43,h*(.50 if abs(t)<.75 else .56)+(yy*h*.52*w*e if yy>0 else max(yy*1.25,-.94)*h*.52*w*e),math.cos(c)*.29*w*e*(1.10 if yy<0 else 1)))
+        F=[g for a_ in range(len(T)-1) for j in range(n) for g in((a_*n+j,a_*n+(j+1)%n,(a_+1)*n+(j+1)%n),(a_*n+j,(a_+1)*n+(j+1)%n,(a_+1)*n+j))]+[(0,j+1,j) for j in range(1,n-1)]+[((len(T)-1)*n,(len(T)-1)*n+j,(len(T)-1)*n+j+1) for j in range(1,n-1)]; V=A(V); F=A(F)
+        q=V[F[60]]; no=np.cross(q[1]-q[0],q[2]-q[0]); F=F if no@(q.mean(0)-A([q.mean(0)[0],h*.5,0]))>0 else F[:,::-1]; m.add(V,F,'burlap')
+        for s in(-1,1): [m.tube([(s*(.372+.008*l),h*.56+.026*math.sin(c),.026*math.cos(c)) for c in np.arange(8)/8*2*pi],.0085,4,'thatch',closed=True) for l in(0,1)]
+        P9=[(t*.43,h*.5+h*.52*w+.004,.05*math.sin(i)) for t,w in zip(T[3:11],W_[3:11])]; m.tube(P9,.007,4,'thatch'); [m.tube([(p[0],p[1]+.004,p[2]-.022),(p[0]+.012,p[1]+.004,p[2]+.022)],.0045,3,'thatch',cap=False) for p in P9[1:-1]]; m.S.pop()
+    return m,dict(aod=.4,ang=72,tone=yogore(31,.6,.12,('burlap',)))
 @KN('scythe_hooks')
 def _(m):
     # 道具掛け：前は掛け板だけで宙に浮いていた。二本の柱と控えで地面に立てる
