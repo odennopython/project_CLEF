@@ -43,7 +43,31 @@ DROVVN（ドラウン）は、iPhone を横に持って遊ぶ、剣のアクシ�
 〔対応機種。実機の確認の後に書く〕
 〔通信なしで遊べます。アプリの版で確かめてから書く〕
 ```
-「好きな順に」「必ず前触れ」は、出す版でもう一度確かめる。英語の文は、日本語が決まってから英語の話者に見てもらう。
+「好きな順に」「必ず前触れ」は、出す版でもう一度確かめる。
+**英語（下書き。英語の話者に見てもらう前）**
+
+| 欄 | 文 |
+|---|---|
+| 名前 | `DROVVN` |
+| 副題 | `Name the drowned. Bury them.`（28字） |
+| キーワード | `action,rpg,sword,knight,boss,hard,parry,open world,explore,dark fantasy,offline,ruins,duel`（90） |
+
+```
+The sea pulled back, and a drowned kingdom came up with the mud.
+Its people never finished dying. Learn their names. Bury them.
+
+DROVVN is a sword-fighting action RPG for iPhone, played in landscape.
+
+Enemies hit hard and you will die a lot. Every attack has a tell.
+Watch it, learn it, then dodge or parry.
+
+- Walk six regions in the order you like
+- Climb walls and glide from high places
+- Take weapons, shields and armor from camp chests and strong enemies
+- Rest at a bell to heal. The enemies you killed come back too
+
+One purchase. No in-app purchases, no ads, no loot boxes.
+```
 
 ## 4. 画像と動画
 **画像**：横向き 2868×1320。中くらいの Dynamic Island の大きさも必須で、大きい方を縮めて使える［原文］ https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications 。遊んでいる画を使う（2.3.3）。
@@ -81,13 +105,13 @@ SNS 用は同じ素材から 10〜15秒。景色、一騎打ち、やられた�
 |---|---|---|
 | 1月前半 | 名義・売り方を決める。登録。商標の調査 | — |
 | 1月後半 | アプリに包み、オーナーの iPhone に入れる | **門1**：60分を三回、落ちない |
-| 2月 | 知らない人 10〜20人に TestFlight で遊んでもらう | **門2**：機種の違う端末でも落ちない |
-| 3月 | 難しさを直す。どこで死に、どこでやめたかを聞く | **門3**：半分以上が、助けなしで最初の主を倒す［案の線］ |
-| 4月 | 画像・動画・文。公開版を絞る。月の半ばに審査へ | **門4**：審査を通る |
-| 4月末〜5月 | 動画を出し始め、二週ほど置いて発売。最初の二週は宣伝より不具合の直しを先に | — |
+| 2月 | 文を英語に替えられる形にし、下訳を作る。知らない人 10〜20人に TestFlight で遊んでもらう | **門2**：機種の違う端末でも落ちない |
+| 3月 | 英語の話者に読んでもらう。難しさを直す。どこで死に、どこでやめたかを聞く | **門3**：半分以上が、助けなしで最初の主を倒す［案の線］ |
+| 4月 | 画像・動画・文。公開版を絞る。| — |
+| 5月 | 初めに審査へ。通ったら動画を出し始め、月の終わりに発売。最初の二週は宣伝より不具合の直しを先に | **門4**：審査を通る |
 | 発売の後 | 一月は値段を変えない。落ちた報告に答え、直した版を出す | — |
 
-- 門1を越えるまで、発売の時期を外で言わない。予約注文は、出す物が出来上がっている事が条件（2.3.11）。
+- 門1を越えるまで、発売の時期を外で言わない。予約注文はしない（05）。
 - BitSummit 2027 には応募しない（オーナー決定）。人に触ってもらう場が一つ減るので、2月の TestFlight を省かない。
 - 広告費は 0円から。一本の手取りが 255円では、広告費を取り戻すのは難しい。評価が集まる前に買わない。
 - コントローラーに対応する処理は、コードの中に見つからなかった。この層はよく聞くので、発売前に対応するか、しないと書くかを決める。
