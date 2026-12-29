@@ -1,6 +1,7 @@
 // 待っていてくれない目的（docs/79）：袋かつぎ・狼煙・火送り。どれも「行けばそこに在る」では済まない
 //  袋かつぎ　宝の袋を背負った者が、気づくと逃げる。息が切れた所で追いつける。見失えば、袋ごと消える
 //  狼煙　　　落とした砦の薪に火を入れると、煙が遠くから見える。そばで回復薬が満ちる。その代わり、敵が消しに来る
+//  葬列　　　霧の中を、棺を担いだ者たちが歩く。離れて最後まで見送れば棺の中身が残る。近づき過ぎるか斬れば、全員が敵になる
 //  火送り　　灯を一つずつ継いで走る。前の火が消える前に、次へ着く。最後の灯に品が在る。一度通せば、灯は消えない
 import { THREE, G } from './engine.js';
 import { Shape, mat } from './mech/base.js';
@@ -70,13 +71,13 @@ export class Bouken {
   _nigeru(f, dt, E) {
     const { ctx, W, SC } = this.c, P = ctx.P, F = this.fk, p = f.pos, d = H(p.x - P.pos.x, p.z - P.pos.z), a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z); f.body.root.visible = d < 95; if (f.dead) { f.anim(dt); return; } if (f.c) { f.go(dt, 0, 0); f.anim(dt); F.no = 1; f.aggro = 0; return; }
     let vx = 0, vz = 0; if (!F.no) { f.face += S(this.T9 * .6) * .3 * dt; if (d < 24 && (d < 11 || SC.mieru(f)) || f.hp < f.max) { F.no = 1; f.dir = a; ctx.A.growl?.(1.7, .5); this.oto('impact/metal_dagger', p, { dB: 4, r: 1.5 }); } }
-    else { F.u += dt; f.iki -= dt; if (f.iki < -NIGE.yasu) { f.iki = NIGE.iki * rnd(.8, 1.15); f.koke = 0; } if (f.iki < 0 && !f.koke) { f.koke = 1; if (d < 8) { /* 追い詰められて、足がもつれる */ f.play(f.clips?.hurt ?? 's_hurt'); this.oto('impact/metal_dagger', p, { dB: 2, r: 1.3 }); ctx.dust?.(p, 10, .8); } } const hashi = f.iki > 0 && d < 60, sp = (d > 34 ? 2.6 : hashi ? NIGE.hayai : NIGE.osoi);
+    else { F.u += dt; f.iki -= dt; if (f.iki < -NIGE.yasu) { f.iki = NIGE.iki * rnd(.8, 1.15); f.koke = 0; } if (f.iki < 0 && !f.koke) { f.koke = 1; if (d < 8) { /* 追い詰められて、足がもつれる */ f.play(f.clips?.hurt ?? 's_hurt'); this.oto('impact/metal_dagger', p, { dB: 2, r: 1.3 }); ctx.dust?.(p, 10, .8); } } const hashi = f.iki > 0 && d < 60, sp = (d > 34 ? 2.6 : hashi ? NIGE.hayai : NIGE.osoi) * (1 - .22 * min(1, max(0, F.u - 12) / 14)) /* 長く逃げるほど、袋が重くなる */;
       if ((F.k -= dt) < 0) { F.k = .22; let best = -9, ba = f.dir; for (let i = -6; i <= 6; i++) { const q = f.dir + i * .34, r = this._susumu(p, q, 7.2, f.r) * 1.6, v = r * .22 + C(wrap(q - a)) * 1.7 - abs(i) * .10; if (v > best) { best = v; ba = q; } } f.dir = ba; }
       f.turn(f.dir, 7, dt); vx = S(f.face) * sp; vz = C(f.face) * sp; F.cha = (F.cha ?? 0) - dt * sp; if (F.cha < 0) { F.cha = 2.1; this.oto('impact/metal_dagger', p, { dB: -9, r: rnd(1.5, 1.9), pri: 3 }); } }
     f.aggro = 0; f.go(dt, vx, vz); f.anim(dt);
   }
   fukuro(dt, T) {
-    const { ctx, W, SC, YM, S: Sv } = this.c, P = ctx.P, F = this.fk, f = F.f; if (!f) { if ((P.sp ?? 0) > 2 && SC.yoi() && !this.r && !this.rt) F.t -= dt; if (F.t < 0) { F.t = 6; this._fukuroOku(); } return; }
+    const { ctx, W, SC, YM, S: Sv } = this.c, P = ctx.P, F = this.fk, f = F.f; if (!f) { if ((P.sp ?? 0) > 2 && SC.yoi() && !this.r && !this.rt && !this.so) F.t -= dt; if (F.t < 0) { F.t = 6; this._fukuroOku(); } return; }
     const p = f.pos, d = H(p.x - P.pos.x, p.z - P.pos.z), q = f.body.wp('chest', this.v9 ??= new V3()); if (F.g) { F.g.position.set(q.x - S(f.face) * .27, q.y + .12, q.z - C(f.face) * .27); F.g.rotation.set(-.25, f.face, S(T * 11) * .05 * min(1, H(f.vx, f.vz) / 3), 'YXZ'); F.g.visible = d < 95; }
     this._hi(2, p.x, p.y + 1.7, p.z, f.dead ? 0 : F.no ? .10 : .16 + .06 * S(T * 2)); if (!F.no && d < 50) this.hajimete('fk', '袋かつぎ　逃げ足は速い\n追いつけば袋の中身が手に入る');
     if (f.dead) { if (!F.x9) { F.x9 = 1; F.g.removeFromParent(); const n = Sv.fuku = (Sv.fuku ?? 0) + 1, at = p.clone(); this.c.ato(.7, () => { this.oto('world/pickup', at); this.c.kaku(at, YM().erabu({ id: 'fukuro' + n, region: F.s?.region, level: min(5, (F.s?.level ?? 1) + 1) }, 'takami'), 'fuku_' + n); this.c.save(); }); } if (f.dt > 9) this._fukuroKesu(rnd(420, 760)); return; }
@@ -114,11 +115,37 @@ export class Bouken {
     if (d < TOU + .25 && abs(p.y - q.y) < 2.6) { R.i++; if (R.i >= R.o.T.length) { Sv.hi[R.r.id] = 1; const n = Object.keys(Sv.hi).length; this.oto('world/fire', q, { dB: 8 }); ctx.spark?.(new V3(q.x, q.y + 1.6, q.z), 26); this.c.vib?.(24); this.c.tip('火送り　灯がつながった', 3); const a = R.r.a ?? 0, x = q.x + S(a) * 1.5, z = q.z + C(a) * 1.5; this.c.kaku(new V3(x, W.ground(x, z, q.y + 1.2), z), YM().erabu({ id: R.r.id, region: R.r.region, level: min(5, R.r.level + 1) }, 'takami'), R.r.id + '_y'); this.c.save(); this.r = null; this._hi(0, 0, 0, 0, 0); return; } this._tsugi(q); return; }
     if (R.t < 0 || P.dead) { this.r = null; this.hk = T + 2.5; this.oto('world/steam', q, { dB: 6, max: 120 }); this._hi(0, 0, 0, 0, 0); if (!P.dead) this.c.tip('火が消えた', 2); }
   }
+  // ---- 葬列：灯を持った者たちが、棺を担いで歩く。離れて最後まで見送るか、斬りかかるか
+  _souretsuOku() {
+    const { ctx, W, SC } = this.c, P = ctx.P, s0 = this._soba(P.pos.x, P.pos.z), K = HEI[s0?.region]; if (!K || !this.te || !K.slice(0, 2).every(k => this.c.yomu(k))) return 0;
+    for (let i = 0; i < 6; i++) { const a = (P.ma ?? P.face) + rnd(-.8, .8), q = { x: P.pos.x + S(a) * 26, z: P.pos.z + C(a) * 26 }; q.y = W.raw(q.x, q.z); if (abs(q.y - P.pos.y) > 8 || !this._toreru(q.x, q.z, q.y)) continue; const L = this.te._michi(q, a + rnd(-1.3, 1.3)); if (!L || L.length < 26) continue; const M = L.slice(0, 40).map(([x, z]) => [x, z]); if (H(M[0][0] - P.pos.x, M[0][1] - P.pos.z) < 24) continue;
+      const F = []; for (let n = 0; n < 5; n++) { const f = this.c.yobu(K[n % 2], M[0][0], M[0][1], L[0][2], s0); if (!f) break; const E = f.ext; f.ext = { ...E, ai: (o, dt) => this._ayumu(o, dt, E) }; f.sou = n; if (f.body?.weapon) f.body.weapon.visible = false; F.push(f); } if (F.length < 5) { F.forEach(f => this.c.kesu(f)); return 0; }
+      const g = new THREE.Group(), put = (k, m, fn) => { const o = new THREE.Mesh(kata(k, fn), mat(m)); o.castShadow = o.receiveShadow = true; g.add(o); }; put('hitsugi', 'plank', s => { s.board(.62, .36, 1.95, 0, 0, 0); s.board(.70, .07, 2.05, 0, .215, 0); s.board(.10, .05, 2.0, 0, .27, 0); }); put('hitsugi_b', 'bark', s => { for (const x of [-.40, .40]) s.tube([[x, -.10, -1.75], [x + .01, -.12, 0], [x, -.10, 1.75]], .045, 7); for (const z of [-.6, .6]) s.tube([[-.40, -.14, z], [-.34, -.22, z], [.34, -.22, z], [.40, -.14, z]], .018, 5); }); put('hitsugi_n', 'nunoaka', s => { for (const x of [-1, 1]) { let a = null; for (let i = 0; i <= 8; i++) { const z = -.55 + i * .14, y = -.02 - .05 * S(i * 1.7), b = [s.v(x * .36, .25, z), s.v(x * (.37 + .015 * S(i * 2.1)), y, z)]; if (a) { s.quad(a[0], b[0], b[1], a[1]); } a = b; } } }); W.scene.add(g);
+      this.so = { F, g, M, s: s0, u: 0, d: 0, to: 0, t: 0, st: 0 }; return 1; } return 0;
+  }
+  _saki(d, o) { const M = this.so.M, u = max(0, d) / 3, i = min(M.length - 2, u | 0), k = min(1, u - i); o[0] = M[i][0] + (M[i + 1][0] - M[i][0]) * k; o[1] = M[i][1] + (M[i + 1][1] - M[i][1]) * k; return o; }
+  _ayumu(f, dt, E) {
+    const { ctx, W } = this.c, O = this.so; if (!O || O.st === 1 || f.dead) return E.ai(f, dt, ctx); const P = ctx.P, dp = H(f.pos.x - P.pos.x, f.pos.z - P.pos.z); f.body.root.visible = dp < 95; if (f.hp < f.max || f.c) { this._okoru(); return E.ai(f, dt, ctx); } f.aggro = 0;
+    // 並び：先頭の灯、担ぎ手が前後に二人ずつ
+    const n = f.sou, back = [0, 2.6, 2.6, 4.9, 4.9][n], side = [0, .40, -.40, .40, -.40][n], q = this._saki(O.d - back, this.q9 ??= [0, 0]), q2 = this._saki(O.d - back + .8, this.q8 ??= [0, 0]), a = Math.atan2(q2[0] - q[0], q2[1] - q[1]), x = q[0] + C(a) * side, z = q[1] - S(a) * side, dx = x - f.pos.x, dz = z - f.pos.z, l = H(dx, dz), v = min(2.4, l * 4); if (O.st === 0) f.turn(l > .5 ? Math.atan2(dx, dz) : a, 5, dt); else f.turn(Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z), 2.2, dt); f.go(dt, l > .02 ? dx / l * v : 0, l > .02 ? dz / l * v : 0); f.anim(dt, n ? t => { /* 担ぐ肩 */ t[8] = side > 0 ? .22 : t[8]; } : undefined);
+  }
+  _okoru() { const O = this.so; if (O.st) return; O.st = 1; O.t = 0; for (const f of O.F) if (!f.dead) { f.aggro = 1; f.home.copy(f.pos); if (f.body?.weapon) f.body.weapon.visible = true; } this.c.ctx.A.growl?.(.8, .6); this.oto('impact/wood_hammer', O.g.position, { dB: 5 }); O.vy = 0; }
+  souretsu(dt, T) {
+    const { ctx, W, SC, YM, S: Sv, save } = this.c, P = ctx.P; const O = this.so; if (!O) { this.st9 ??= rnd(200, 330); if ((P.sp ?? 0) > 2 && SC.yoi() && !this.r && !this.rt && !this.fk.f) this.st9 -= dt; if (this.st9 < 0) { this.st9 = 7; this._souretsuOku(); } return; }
+    O.u += dt; const A = O.F[1].pos, B = O.F[4].pos, g = O.g, dp = H(g.position.x - P.pos.x, g.position.z - P.pos.z), saigo = (O.M.length - 1) * 3 - .5, owaru = () => { g.removeFromParent(); for (const f of O.F) this.c.kesu(f); this.so = null; this.st9 = rnd(420, 760); };
+    if (O.st === 0) { const mieru = dp < 34, ok = O.F.every(f => H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) > 3); O.d = min(saigo, O.d + 1.45 * dt); if (!ok && O.u > 3) return this._okoru(); if (mieru) O.mi = 1; if (O.mi && O.u > 2) this.hajimete('so', '葬列　離れて見送れば、棺が残る\n近づき過ぎれば襲って来る'); O.to = dp > 52 ? O.to + dt : 0; if (O.to > 9 || P.dead) return owaru(); if (O.d >= saigo) { O.st = 2; O.t = 0; O.vy = 0; } }
+    if (O.st !== 1) { const c = O.F.slice(1), mx = c.reduce((q, f) => q + f.pos.x / 4, 0), mz = c.reduce((q, f) => q + f.pos.z / 4, 0), my = c.reduce((q, f) => q + f.pos.y / 4, 0), a = Math.atan2((O.F[1].pos.x + O.F[2].pos.x - O.F[3].pos.x - O.F[4].pos.x), (O.F[1].pos.z + O.F[2].pos.z - O.F[3].pos.z - O.F[4].pos.z)); const h = O.st === 2 ? 1.42 - 1.18 * min(1, O.t / 1.6) ** 2 : 1.42 + S(O.u * 6.4) * .02; g.position.set(mx, my + h, mz); g.rotation.set(0, a, S(O.u * 3.2) * .02); g.visible = dp < 110; }
+    else if (g.position.y > (O.gy ??= W.ground(g.position.x, g.position.z, g.position.y) + .24)) { O.vy += 14 * dt; g.position.y = max(O.gy, g.position.y - O.vy * dt); if (g.position.y === O.gy) { this.oto('impact/wood_hammer', g.position, { dB: 6 }); ctx.dust?.(g.position, 16, 1.1); } }
+    for (const f of O.F) if (!f.dead && O.st !== 1 && (f.sou === 0 || f.sou > 2)) { const h = f.body.wp('handL', this.v6 ??= new V3()); this.honoo(f.hi8 ??= {}, h.x, h.y + .04, h.z, f.sou ? .10 : .17, H(f.pos.x - P.pos.x, f.pos.z - P.pos.z)); }
+    if (O.st === 0 && (O.ke = (O.ke ?? 0) - dt) < 0) { O.ke = .28; const f = O.F[random() * 5 | 0]; ctx.FX?.put?.(0, { x: f.pos.x + rnd(-2.5, 2.5), y: f.pos.y + .3, z: f.pos.z + rnd(-2.5, 2.5) }, { x: rnd(-.2, .4), y: .06, z: rnd(-.2, .2) }, rnd(1.4, 2.4), [.62, .66, .70], .20, rnd(3, 4.6), { d: .2, tu: .2, gw: .35, in: .8 }); }
+    if (O.st === 2) { O.t += dt; if (O.t > 1.6 && !O.k1) { O.k1 = 1; this.oto('world/creak', g.position, { dB: 4 }); } if (O.t > 3.4) { const n = Sv.sou = (Sv.sou ?? 0) + 1, at = g.position.clone(); at.y = W.ground(at.x, at.z, at.y + .6); for (const f of O.F) ctx.dust?.(f.pos, 16, 1.2); this.oto('amb/gust', at, { dB: 3 }); const a = g.rotation.y; owaru(); const y = W.ground(at.x + C(a) * 1.0, at.z - S(a) * 1.0, at.y + .6); this.c.kaku(new V3(at.x + C(a) * 1.0, y, at.z - S(a) * 1.0), YM().erabu({ id: 'sou' + n, region: O.s?.region, level: min(5, (O.s?.level ?? 1) + 1) }, 'nushi'), 'sou_' + n); this.c.tip('葬列は消えた　棺に納められていた物が残った', 3.2); save(); } return; }
+    if (O.st === 1) { if (O.F.every(f => f.dead)) { if (!O.k2) { O.k2 = 1; const n = Sv.sou = (Sv.sou ?? 0) + 1, at = g.position; this.c.ato(1.2, () => { this.c.kaku(new V3(at.x + 1, W.ground(at.x + 1, at.z, at.y + .6), at.z), ['stone', 3, 2], 'sou_' + n); save(); }); } if (O.F.every(f => f.dt > 8)) owaru(); } else if (P.dead || dp > 90) { if ((O.to += dt) > 4) owaru(); } }
+  }
   _yokeru(x, z) { const { W } = this.c; for (const [u, v] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [2.8, 2], [-2.8, 2], [2.8, -2], [-2.8, -2], [4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]]) if (this._toreru(x + u, z + v, W.raw(x + u, z + v))) return [x + u, z + v]; return [x, z]; }
   _tsugi(q) { const R = this.r, n = R.o.T[R.i]; R.t = R.t0 = H(n.x - q.x, n.z - q.z) / (5.2 + .12 * R.r.level) + 4.4 + max(0, n.y - q.y) * .18 + max(0, q.y - n.y) * .16; this.oto('world/fire', q, { dB: 6 }); this.c.vib?.(10); this.c.ctx.spark?.(new V3(q.x, q.y + 1.5, q.z), 10); }
   get HI9() { return HI; } toride9() { return this.c.W.sites.filter(toride); }
-  tick(dt, T) { this.T9 = T; this.fukuro(dt, T); this.noroshi(dt, T); this.torikaeshi(dt, T); this.hiokuri(dt, T); }
+  tick(dt, T) { this.T9 = T; this.fukuro(dt, T); this.noroshi(dt, T); this.torikaeshi(dt, T); this.hiokuri(dt, T); this.souretsu(dt, T); }
   /** 地図の印：狼煙・見つけた火送りの起点・継ぎ終えた道 */
   chizu() { const { S: Sv } = this.c; return [...Object.values(Sv.noro).map(k => [k[0], k[2], 'noro']), ...HI.filter(r => Sv.hi[r.id] || Sv.hm?.[r.id]).map(r => [r.p[0][0], r.p[0][1], 'hi', Sv.hi[r.id] ? r.p : null])]; }
-  kazu() { return [Object.keys(this.c.S.noro).length, Object.keys(this.c.S.hi).length, this.c.S.fuku ?? 0]; }
+  kazu() { return [Object.keys(this.c.S.noro).length, Object.keys(this.c.S.hi).length, this.c.S.fuku ?? 0, this.c.S.sou ?? 0]; }
 }
