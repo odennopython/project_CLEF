@@ -42,7 +42,7 @@ struct Ku{ float sk,tn,mt,yk,st,kg,hi; };
 Ku kuAt(vec2 q,float y,vec4 a){ Ku k; float d=a.g*32.-4., j=(vn(q*.021+3.)-.5)*34.+(vn(q*.11+8.)-.5)*12., e=q.y-sakaiZ(q.x)+j; float out9=max(smoothstep(-600.,-740.,q.x),smoothstep(240.,330.,q.x)); k.kg=smoothstep(1.,17.,d); k.hi=1.-smoothstep(-2.5,4.5,d);
   k.sk=smoothstep(-62.,-22.,e)*(1.-smoothstep(36.,88.,e))*out9; float n=smoothstep(-16.,-64.,e); k.mt=n*smoothstep(62.,112.,y+(vn(q*.0125)-.5)*40.); k.tn=n-k.mt; float s=(1.-n)*(1.-k.sk); k.yk=s*smoothstep(-40.,40.,q.x); k.st=s-k.yk; return k; }`;
 /** iwa＝1：置いた岩の材（同じ式。面の向きは置き方で回し、足もとだけ地面の色へなじませる） */
-function shitsu(iwa = 0) {
+export function shitsu(iwa = 0) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), L9 = { value: LN.map(() => 0) }, u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, lN: L9, gt: G.gt9 ??= { value: 0 } }; m.world = 1; m.kawaru = () => { LN.forEach((k, i) => { L9.value[i] = layerOf(k).value; }); };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ue; varying float vE; varying vec3 vWN; varying float vLy;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vE=ue; vWN=normal; vLy=9.;' + (iwa ? ' vWN=normalize(mat3(instanceMatrix)*normal); { float s9=length(instanceMatrix[1].xyz); vLy=(position.y-.22)*s9+(s9>3.?100.:0.); }' : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tC,tN,tR; uniform float lN[${LN.length}]; uniform float gt; varying float vE; varying vec3 vWN; varying float vLy; float gR9; vec3 gB9; vec3 gN9; float gSp9;`)
