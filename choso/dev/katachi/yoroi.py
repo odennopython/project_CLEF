@@ -139,7 +139,7 @@ def shikoro(m,mat=0,rows=4,l=.115,fl=.085,half=2.15,cols=22,trim=2,off=.02,y0=.0
 def men(m,mat=7,off=.012,lo=1.588,hi=1.700,half=1.30,trim=None,ch=1,ki=1.,kuchi=1.): # 面頬：鼻・頬の張り・皺・開いた口・顎
     G=lambda x,w:np.exp(-(x/w)**2)
     def pos(U,V,of):
-        a=(U-.5)*2*half; y=hi+.010*np.cos(a*1.3)-.020*G(a,.10)*0+(lo-hi-.010*np.cos(a*1.3))*V; c=np.stack([0*y,y,.012+0*y],-1); d=np.stack([np.sin(a),0*a,np.cos(a)],-1); r=.104+.012*np.cos(a)-.020*np.clip(V-.55,0,1)*np.abs(np.sin(a)); aa=np.abs(a)
+        a=(U-.5)*2*half; y=hi+.010*np.cos(a*1.3)-.020*G(a,.10)*0+(lo-hi-.010*np.cos(a*1.3))*V; c=np.stack([0*y,y,.012+0*y],-1); d=np.stack([np.sin(a),0*a,np.cos(a)],-1); r=.104+.012*np.cos(a)-.020*np.clip(V-.55,0,1)*np.abs(np.sin(a)); aa=np.abs(a); r=r-(.046*np.clip((V-.42)/.58,0,1)**1.25)*(.22+.78*np.abs(np.sin(a)))-.012*np.clip((.22-V)/.22,0,1)+.010*G(aa-.85,.22)*G(V-.30,.18) # 頬から顎へ細る。頬骨を張り、上の縁は眉の下へ沈む
         r=r+off+ch*(.034*G(a,.13)*np.clip(1-((V-.30)/.34)**2,0,1)**.7+.016*G(aa-.16,.07)*G(V-.46,.09)+.017*G(aa-.62,.26)*G(V-.30,.22)-.022*kuchi*G(a,.44)**2*G(V-.665,.062)+.008*G(a,.40)*(G(V-.565,.035)+G(V-.775,.035))+.018*G(a,.24)*np.clip((V-.80)/.14,0,1))
         r=r+ki*ch*.0030*np.sin(V*64+aa*7)*G(aa-.52,.24)*np.clip(1-abs(V-.45)/.5,0,1); return c+d*(r+of)[...,None]
     ita(m,pos,1,34,mat,HEAD,step=.002,per=18,trim=trim,thick=.008)

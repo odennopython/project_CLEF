@@ -1,0 +1,23 @@
+# 本体への当て布（docs/77）：python3 ateru.py <dev の写し>。決まった文字列を置き換える。見つからなければ止まる。何を何にするかの説明は tsunagi.md
+import sys, os
+R = sys.argv[1] + '/js/'
+def kae(f, a, b, n=1):
+    s = open(R + f).read(); c = s.count(a)
+    if b in s and a not in s.replace(b, ''): print('済', f); return
+    if c != n: sys.exit(f'{f}：「{a[:60]}」が {c} か所（{n} か所のはず）')
+    open(R + f, 'w').write(s.replace(a, b)); print('当', f, a[:40])
+# 1 敵八種
+kae('foes.js', "import { install as heishu } from './heishu.js';", "import { install as heishu } from './heishu.js'; import { install as kami } from './tenkuu/kami.js';")
+kae('foes.js', "get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF);", "get G() { return G; }, get MT() { return MT; } }, ctx); kami({ hito: HITO, SHOOT, FOES, spawn, strap, child, rig, brain, run, space, finish, act, gate, FACE, gy, load9: load, shot: addProjectile, pillars: () => pillars, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF);")
+# 2 主三体
+kae('lords.js', "import { yotsume } from './yotsume.js';", "import { yotsume } from './yotsume.js'; import { nushi as kaminushi } from './tenkuu/kami_nushi.js';")
+kae('lords.js', "  yotsume({ E, lord, ctxA }); // 四ツ銘", "  yotsume({ E, lord, ctxA }); // 四ツ銘\n  kaminushi({ E, lord, ctxA }); // 天空の都の三体（docs/77）")
+# 3 着る物の質を三つ足す（16 白い石 17 金 18 光）。防具六揃いも使う
+kae('yoroi.js', " else if(id==15){ K=vec3(.55,.26,.07);", """ else if(id==16){ float v1=vn(vRP.xy*7.+vRP.z*5.3), v2=vn(vRP.zy*19.+vRP.x*11.), ve=smoothstep(.050,.0,abs(v1*.7+v2*.3-.5)); K=yP.rgb*(.84+.26*n1); K=mix(K,K*vec3(.60,.61,.66),ve*.55); R9=.34+.18*n2; K=mix(K,vec3(.80,.77,.70),smoothstep(.45,1.,wr)*.35); K=mix(K,yP.rgb*vec3(.34,.29,.22),smoothstep(.30,.85,(1.-vAo)+n2*.25)*.75); if(vA.w<.5){ float gl=smoothstep(.022,.010,abs(f-.86))*fine; K=mix(K,yC,gl); M9=gl; R9=mix(R9,.26,gl); } hh=n2*.0003-ve*.0004; float c=abs(vn(vRP.xy*13.+vRP.z*11.)*.75+vn(vRP.yz*39.+vRP.x*17.)*.25-.5); yCr=smoothstep(.026,.006,c)*smoothstep(.50,.70,n1)*step(.01,yG.r+yG.b); K*=1.-.6*yCr; }
+ else if(id==17){ K=yC*(.80+.34*n1)+vec3(.05,.032,.010); M9=1.; R9=.25+.20*n2; float gd=smoothstep(.40,.90,(1.-vAo)+n2*.30); K=mix(K,yC*vec3(.26,.19,.12),gd*.8); R9=mix(R9,.65,gd); K=mix(K,yC*1.35+.04,smoothstep(.55,1.,wr)*.5*(1.-gd)); hh=n2*.0004+vn(vRP.xy*29.+vRP.z*23.)*.0009; }
+ else if(id==18){ K=yG*.10; yCr=.55+.45*n1; R9=1.; }
+ else if(id==15){ K=vec3(.55,.26,.07);""")
+# 4 武器の形を別の置き場から読めるようにし、一覧に足せるようにする
+kae('arms.js', "fetch(`${B}w/${id}.bin`)", "fetch(`${w.at ?? B + 'w/'}${id}.bin`)")
+kae('arms.js', "for (const n of NAMES) DATA[ONE[n]] = j[ONE[n]] ?? {};", "for (const n of NAMES) DATA[ONE[n]] = j[ONE[n]] ?? {}; kamiW(DATA);")
+kae('arms.js', "import { GAITOU } from './gaitou.js';", "import { GAITOU } from './gaitou.js'; import { kamiW } from './tenkuu/kami_mono.js';")
