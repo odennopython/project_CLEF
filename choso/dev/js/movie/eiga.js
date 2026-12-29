@@ -52,7 +52,9 @@ export class Eiga {
   /** 名で流す（終わりの二つ）。done は、終わりか飛ばした時に一度だけ。流せなければ 0 */
   nagasu(k, done) { this._kumu(); const D = this.hon[k]; if (!D || this.on) return 0; this.done = done; const m = this._mita(k); this._hajimeru(D, null, m ? D.mijikai?.[0] ?? 0 : 0); this._mita(k, 1); return 1; }
   /** 主を葬った後（hon_hana.js）。一つの主に一度だけ。広げる分は、画が始まる前に保存する（飛ばしても、頁が落ちても、土地は同じ） */
-  houmuru(f) { this._kumu(); const X = this.X, k = 'ha_' + f.bid, D = this.hon[k], G = X.S, L = G.laid?.[f.bid], m = G.eiga ??= {}; if (!D || this.on || X.P.dead || !L || m[k]) return 0; m[k] = 1; L[4] = D.hana; X.save(); this.g = f; this._hajimeru(D, null, 0); return 1; }
+  houmuru(f) { this._kumu(); const X = this.X, k = 'ha_' + f.bid, D = this.hon[k], G = X.S, L = G.laid?.[f.bid], m = G.eiga ??= {}; if (!D || this.on || X.P.dead || !L || m[k]) { if (X.W.tk) X.W.tk.matsu = null; return 0; } m[k] = 1; L[4] = D.hana; X.save(); this.g = f; this._hajimeru(D, null, 0); return 1; }
+  /** 都の主を倒した瞬間に呼ぶ：残る変化（shikake.js の nochi）を、場面が見せる所まで待たせる */
+  matsu(k) { this._kumu(); const tk = this.X.W.tk; if (tk && this.hon['ha_' + k] && !this.X.S.eiga?.['ha_' + k]) tk.matsu = k; }
   /** 「葬」の字と音は、場面が終わってから。預かったら 1 */
   nochi(fn) { if (!this.on || !this.D.hana) return 0; this.nc = fn; return 1; }
   _ichido(k) { this._kumu(); (this.X.S.eiga ??= {})[k] = 1; this.X.save(); const D = this.hon[k]; if (D) this._hajimeru(D, null, 0); }
