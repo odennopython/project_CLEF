@@ -5908,21 +5908,32 @@ const SAMPLERS9 = new Set( [ 0x8b5e, 0x8d66, 0x8dca, 0x8dd2, 0x8b62, 0x8b5f, 0x8
 
 class WebGLUniforms {
 
-	constructor( gl, program ) {
+	// drovvn: wake9 leaves the list empty, to be filled a few uniforms at a time (WebGLProgram.susumu9)
+	constructor( gl, program, wake9 = false ) {
 
 		this.seq = [];
 		this.map = {};
 
+		if ( wake9 ) return;
+
 		const n = gl.getProgramParameter( program, gl.ACTIVE_UNIFORMS );
 
-		for ( let i = 0; i < n; ++ i ) {
+		for ( let i = 0; i < n; ++ i ) this.hitotsu9( gl, program, i );
 
-			const info = gl.getActiveUniform( program, i ),
-				addr = gl.getUniformLocation( program, info.name );
+		this.tojiru9( gl );
 
-			parseUniform( info, addr, this );
+	}
 
-		}
+	hitotsu9( gl, program, i ) {
+
+		const info = gl.getActiveUniform( program, i ),
+			addr = gl.getUniformLocation( program, info.name );
+
+		parseUniform( info, addr, this );
+
+	}
+
+	tojiru9( gl ) {
 
 		// Sort uniforms to prioritize shadow samplers first (for optimal texture unit allocation)
 
@@ -6929,6 +6940,58 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 	}
 
+	// drovvn: every query below waits for an answer from the GPU process. Doing all of them in the frame where the program
+	// is first drawn stopped the game for 80-130 ms. susumu9 does them in small steps before drawing; until it returns
+	// true the object is skipped (matazu). `until` is a performance.now() time; at least one step is always done.
+	let bun9 = null;
+
+	this.sunda9 = function () {
+
+		return cachedUniforms !== undefined;
+
+	};
+
+	this.susumu9 = function ( until ) {
+
+		if ( cachedUniforms !== undefined ) return true;
+		if ( renderer.debug.checkShaderErrors ) { onFirstUse( this ); return true; }
+
+		if ( bun9 === null ) {
+
+			bun9 = { u: new WebGLUniforms( gl, program, true ), n: gl.getProgramParameter( program, gl.ACTIVE_UNIFORMS ), i: 0, a: null };
+			if ( performance.now() > until ) return false;
+
+		}
+
+		while ( bun9.i < bun9.n ) {
+
+			bun9.u.hitotsu9( gl, program, bun9.i ++ );
+			if ( performance.now() > until ) return false;
+
+		}
+
+		if ( bun9.a === null ) {
+
+			bun9.a = fetchAttributeLocations( gl, program );
+			if ( performance.now() > until ) return false;
+
+		}
+
+		if ( cachedUniforms === undefined ) {
+
+			gl.deleteShader( glVertexShader );
+			gl.deleteShader( glFragmentShader );
+			bun9.u.tojiru9( gl );
+			cachedUniforms = bun9.u;
+			cachedAttributes = bun9.a;
+
+		}
+
+		bun9 = null;
+		return true;
+
+	};
+
 	// set up caching for uniform locations
 
 	let cachedUniforms;
@@ -7246,6 +7309,8 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 		const HAS_AOMAP = !! material.aoMap;
 		const HAS_LIGHTMAP = !! material.lightMap;
 		const HAS_BUMPMAP = !! material.bumpMap && material.wireframe === false;
+		// drovvn: depth materials and unlit shader materials never read the facing or the normal defines. Do not make a program for each.
+		const MUKI9 = ( material.isMeshDepthMaterial === true && ! material.displacementMap ) || ( material.isShaderMaterial === true && material.lights !== true );
 		const HAS_NORMALMAP = !! material.normalMap;
 		const HAS_DISPLACEMENTMAP = !! material.displacementMap;
 		const HAS_EMISSIVEMAP = !! material.emissiveMap;
@@ -7431,7 +7496,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 			//
 
 			vertexTangents: !! geometry.attributes.tangent && ( HAS_NORMALMAP || HAS_ANISOTROPY ),
-			vertexNormals: !! geometry.attributes.normal,
+			vertexNormals: MUKI9 === false && !! geometry.attributes.normal,
 			vertexColors: material.vertexColors,
 			vertexAlphas: material.vertexColors === true && !! geometry.attributes.color && geometry.attributes.color.itemSize === 4,
 
@@ -7495,8 +7560,9 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 			premultipliedAlpha: material.premultipliedAlpha,
 
-			doubleSided: material.side === DoubleSide,
-			flipSided: material.side === BackSide,
+			// drovvn: front-side materials never show a back face, so DOUBLE_SIDED gives them the same picture. One program instead of two.
+			doubleSided: MUKI9 === false && material.side !== BackSide,
+			flipSided: MUKI9 === false && material.side === BackSide,
 
 			useDepthPacking: material.depthPacking >= 0,
 			depthPacking: material.depthPacking || 0,
@@ -7767,6 +7833,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 			program = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );
 			programs.push( program );
+			( renderer.mada9 ??= [] ).push( program ); // drovvn: see WebGLRenderer.susumu9
 
 			programsMap.set( cacheKey, program );
 
@@ -11587,6 +11654,12 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 	};
 
 	function setTextureParameters( textureType, texture ) {
+
+		// drovvn: the settings stay with the GPU texture. Bone textures are uploaded every frame; do not send the same settings again.
+		const p9 = properties.get( texture ), h9 = p9.__webglTexture;
+		const k9 = textureType + ',' + texture.wrapS + ',' + texture.wrapT + ',' + texture.wrapR + ',' + texture.magFilter + ',' + texture.minFilter + ',' + texture.compareFunction + ',' + texture.anisotropy;
+		if ( h9 !== undefined && p9.moto9 === h9 && p9.settei9 === k9 ) return;
+		p9.moto9 = h9; p9.settei9 = k9;
 
 		if ( texture.type === FloatType && extensions.has( 'OES_texture_float_linear' ) === false &&
 			( texture.magFilter === LinearFilter || texture.magFilter === LinearMipmapNearestFilter || texture.magFilter === NearestMipmapLinearFilter || texture.magFilter === LinearMipmapLinearFilter ||
@@ -17374,6 +17447,41 @@ class WebGLRenderer {
 
 		};
 
+		// drovvn: once a frame, before drawing: prepare the finished programs within `ms`. See WebGLProgram.susumu9
+		// kumi9: programs handed out this frame. hitotsu9: hand them out one at a time. isogu9: behind the curtain, no limits
+		let mawari9 = 0, kumi9 = 0, hitotsu9 = extensions.has( 'KHR_parallel_shader_compile' ) === false;
+
+		this.susumu9 = function ( ms ) {
+
+			kumi9 = 0;
+			if ( this.isogu9 === true ) ms = 1e4;
+
+			const L = this.mada9;
+			if ( L === undefined || L.length === 0 ) return 0;
+
+			const until = performance.now() + ms;
+
+			for ( let k = this.isogu9 === true ? L.length : Math.min( 6, L.length ); k > 0 && L.length > 0; k -- ) {
+
+				if ( mawari9 >= L.length ) mawari9 = 0;
+
+				const p = L[ mawari9 ];
+
+				if ( p.program === undefined || p.sunda9() ) { L.splice( mawari9, 1 ); continue; }
+				if ( p.isReady() === false ) { mawari9 ++; continue; }
+				const t0 = performance.now(), sumi = p.susumu9( until );
+				if ( this.isogu9 !== true && performance.now() - t0 > 12 ) hitotsu9 = true; // it said "finished", but we had to wait
+				if ( sumi === false ) break;
+
+				L.splice( mawari9, 1 );
+				if ( performance.now() > until ) break;
+
+			}
+
+			return L.length;
+
+		};
+
 		// compileAsync
 
 		/**
@@ -17511,6 +17619,8 @@ class WebGLRenderer {
 		 * @param {Camera} camera - The camera.
 		 */
 		this.render = function ( scene, camera ) {
+
+			if ( this.matazu === true ) this.susumu9( 2 ); // drovvn
 
 			round9 ++; // drovvn: see WebGLUniforms.upload
 
@@ -18441,6 +18551,17 @@ class WebGLRenderer {
 
 			let program = materialProperties.currentProgram;
 
+			// drovvn: while playing, hand out at most one new program a frame, and only one at a time where the browser cannot
+			// tell us when it is finished (or says so too early). A query waits for every compile handed out before it.
+			if ( needsProgramChange === true && program === undefined && _this.matazu === true && _this.isogu9 !== true && ( kumi9 > 0 || ( hitotsu9 && _this.mada9 !== undefined && _this.mada9.length > 0 ) ) ) {
+
+				materialProperties.__version = - 1;
+				return null;
+
+			}
+
+			const kazu9 = programCache.programs.length;
+
 			if ( needsProgramChange === true || needsProgramVariant === true ) {
 
 				program = ( needsProgramVariant === true ) ? getProgramVariant( material, scene, object, colorSpace, toneMapping ) : getProgram( material, scene, object );
@@ -18455,8 +18576,10 @@ class WebGLRenderer {
 
 			}
 
+			if ( programCache.programs.length > kazu9 ) kumi9 ++;
+
 			// choso: while playing, never wait for a compile. Skip the object until its program is ready (at most 6 s)
-			if ( _this.matazu === true && program.isReady() === false ) {
+			if ( _this.matazu === true && program.sunda9() === false ) {
 
 				program.matiT ??= performance.now();
 				if ( performance.now() - program.matiT < 6000 ) return null;

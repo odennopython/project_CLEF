@@ -202,7 +202,7 @@ export function install3(E, ctx0) {
     ai(f, dt, c) {
       const so = f.so, PP = c.P, q = f.c; dt = hi9(f, dt, c);
       so.tm += ((q?.tame && f.t > q.tame[0] && f.t < (q.maku?.[1] ?? 9) ? 1 : 0) - so.tm) * min(1, dt * 3);
-      /* 刃を弾かれると、片膝をつく。殻が開ききった後（半分から）は、本体の決まりどおり二度 */ if (!f.hon && !f.dead && q?.hit && c.P.cn === 'haji' && f.pzT > (f.hj9 ?? -9) + 1 && c.T - f.pzT < .12) { f.hj9 = c.T; f.comb = []; f.poise = f.pz; f.open = 1; f.play('so_stag'); c.A.slam?.(.7); c.shake(.5); return; }
+      /* 刃を弾かれると、片膝をつく。殻が開ききった後（半分から）は、本体の決まりどおり二度 */ if (!f.hon && !f.dead && (q?.hit || q?.boom || f.cn === 's_wall') && c.P.cn === 'haji' && f.pzT > (f.hj9 ?? -9) + 1 && c.T - f.pzT < .45) { f.hj9 = c.T; f.comb = []; f.poise = f.pz; f.open = 1; f.play('so_stag'); c.A.slam?.(.7); c.shake(.5); return; }
       if (q?.osu && !f.dead && once(f, 'kn', q.boom[0])) c.A.bell?.(1.1);   /* 短い腕の先は割れた鐘。突くと鳴る */
       if (q?.ushiro && !f.dead) { const [a, b, h, e] = q.ushiro, t = f.t, u = cl((t - a) / (b - a), 0, 1), th = PI + 2.2 * (1 - u) ** 2, y = t < b ? 1.2 + 4.6 * S(u * PI * .5) : t < h ? 5.8 * (1 - (t - b) / (h - b)) + .2 : .2; so.te = t > a && t < e ? (so.te ?? v()).set(S(-th) * 3.1, y, C(th) * 3.4) : null; } else if (q?.sasaru && !f.dead && f.t > q.sasaru[0] && f.t < q.sasaru[1]) { if (!f.fl.ss9) { f.fl.ss9 = 1; so.te = v(.1, -.10, 4.5 + .2); c.A.clang?.(.5); } so.te.x = .1 + .05 * S(f.t * 34) * cl((f.t - 2.4) * 2, 0, 1); /* 避けられると、爪が地へ刺さって抜けない。ここが打ち込む所 */ } else so.te = null; nagu(f); if (!f.kowa) so.kg += ((so.hiku ? .95 : 0) - so.kg) * min(1, dt * 6);
       if (q === M.so_hikari && !f.dead) maku(f, dt, c); else if (so.mk) for (const m of so.mk) m.visible = false;

@@ -106,7 +106,7 @@ function matome(L) { let n = 0, m = 0; for (const g of L) { n += g.attributes.po
 // 三段：[升の幅, 目, 目の数, 塊の目, 持つ近さ, 捨てる遠さ, 裾]
 const DAN3 = [[32, .5, 64, 64, 46, 58, .7], [128, 2, 64, 16, 176, 214, 2.2]];
 export class Tairiku {
-  constructor(R) { this.R = R; this.root = new THREE.Group(); this.root.position.set(O.x, O.y, O.z); this.m = shitsu(); zuIreru(); this.L = [new Map(), new Map()]; this.C = []; this.fr = new THREE.Frustum(); this.nokori = 1; { const L = [...SOU, ...LN]; layerFar(new Map(L.map(k => [k, 0])), new Set(L)); } /* 野の材も「足もとの物」に数える。数えないと、半分の細かさの絵のまま替わらず、足もとがぼける */ this.kusa = new Kusa(this.root); this.mi = shitsu(1); this.root.updateMatrixWorld(true); this.ki = new Ki(this.root, this.mi); this.mz = new Mizu(this.root, this.m); this.zangai(); }
+  constructor(R) { this.R = R; this.root = new THREE.Group(); this.root.userData.sugu = 1; this.root.position.set(O.x, O.y, O.z); this.m = shitsu(); zuIreru(); this.L = [new Map(), new Map()]; this.C = []; this.fr = new THREE.Frustum(); this.nokori = 1; { const L = [...SOU, ...LN]; layerFar(new Map(L.map(k => [k, 0])), new Set(L)); } /* 野の材も「足もとの物」に数える。数えないと、半分の細かさの絵のまま替わらず、足もとがぼける */ this.kusa = new Kusa(this.root); this.mi = shitsu(1); this.root.updateMatrixWorld(true); this.ki = new Ki(this.root, this.mi); this.mz = new Mizu(this.root, this.m); this.zangai(); }
   /** 見せる・隠す：地上に居る間は、借りた光の図を元へ戻す */
   miseru(v) { this.root.visible = !!v; zuSasu(v); }
   /** 描く直前（カメラが決まった後） */

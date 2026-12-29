@@ -19,6 +19,13 @@ Opus 5.6 の発表前後に紹介された例も、この組み合わせに近�
 - 人物：距離場で約15〜50万面を造形 → 8千〜2万2千面に減らし、凹凸・色・粗さを焼き込む
 - 動き：手・足・刃の位置を書き、関節は逆運動学で計算。マントは布の計算
 - 質感：土・草地・岩・石畳・樹皮・錆は [Poly Haven](https://polyhaven.com) の実写素材（CC0）を世界の色に揃えて使う。石積みは自作の目地に実写の石肌を重ね、木目は自作
+- **天空の都の石（12/29、描いた絵をやめた）**：オーナー「都の壁、リアリティがなく、安い安いテクスチャのようです」。原因は、壁の欠けや染みが、計算で描いた絵だったこと。実写の石を撮った素材（いずれも Poly Haven、CC0）から焼き直した。焼く道具は `choso/dev/katachi/tenkuu/ishi/yaku.py`
+  - 切り石の壁 `tk_tsumi`：[large_sandstone_blocks_01](https://polyhaven.com/a/large_sandstone_blocks_01)
+  - 荒石（剥がれた所）`tk_ara`：[yellow_stone_wall](https://polyhaven.com/a/yellow_stone_wall)
+  - 柱・像・段・敷石の肌 `tk_ishi`：[sandstone_blocks_04](https://polyhaven.com/a/sandstone_blocks_04)（目地の段を均した）
+  - 敷石 `tk_shiki`：[stone_pathway_02](https://polyhaven.com/a/stone_pathway_02)（落ち葉の点を抜いた）。作者は Rob Tuytel（1・3 番目）、Sơn Nguyễn（荒石）、Amal Kumar（敷石）
+  - 彫り `tk_hori`・象嵌の床 `tk_yuka2` は、自作の形に上の石の肌を重ねた
+  - 汚れの形も、むらの式でなく実写の石の斑から取る。**式で描いた染みは、どれだけ細かくしても絵に見える**
 - 光：低い夕日の逆光。空・霧・水面が同じ式を使う。HDR で描いて滲み・光芒・色調整
 - 草：位置を GPU が決め、プレイヤーの周りだけに約1万5千株
 - 負荷：1画面およそ100〜190回の描画命令、影も含め約50万〜100万三角形。重いときは解像度を自動で下げる
