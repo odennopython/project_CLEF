@@ -1,0 +1,34 @@
+// 光を焼く：点ごとに、空の見える割合と、日の当たった石からの返り。使い方：yaki <三角.bin> <点.bin> <出力> <光線の数>
+//  三角：float32×9＋材 float32（計40B）　点：float32×6（位置・向き）　出力：1点2B（空・返り）。最後に、三角の無い所の影の高さの図は shade の口で別に作る
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <pthread.h>
+typedef float f; typedef struct{f x,y,z;}V; typedef struct{V a,e1,e2,n;int m;f lit;}T; typedef struct{f lo[3],hi[3];int l,r,s,c;}N;
+static T*t;static int nt;static N*n;static int nn;static int*ix;static f*cen;static f(*bb)[6];
+static f SUN[3]={.656f,.375f,-.656f};
+static f AL[32]={.62,.60,.58,.55,.55,.35,0,.3,.15,.2,.4,.25,.1,.15,.3,.3,.5,.3,.2,.8,.3,.35};
+static V sub(V a,V b){V r={a.x-b.x,a.y-b.y,a.z-b.z};return r;} static V cr(V a,V b){V r={a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};return r;} static f dt(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+static int build(int s,int c){int k=__sync_fetch_and_add(&nn,1);N*q=&n[k];for(int i=0;i<3;i++){q->lo[i]=1e9;q->hi[i]=-1e9;}f cl[3]={1e9,1e9,1e9},ch[3]={-1e9,-1e9,-1e9};for(int j=s;j<s+c;j++){int i=ix[j];for(int a=0;a<3;a++){if(bb[i][a]<q->lo[a])q->lo[a]=bb[i][a];if(bb[i][a+3]>q->hi[a])q->hi[a]=bb[i][a+3];f v=cen[i*3+a];if(v<cl[a])cl[a]=v;if(v>ch[a])ch[a]=v;}}q->s=s;q->c=c;q->l=-1;if(c<=4)return k;int ax=0;for(int a=1;a<3;a++)if(ch[a]-cl[a]>ch[ax]-cl[ax])ax=a;if(ch[ax]-cl[ax]<1e-5)return k;
+ // 表面積で分ける（16区切り）
+ enum{B=16};f bl[B][6];int bc[B]={0};for(int b=0;b<B;b++)for(int a=0;a<3;a++){bl[b][a]=1e9;bl[b][a+3]=-1e9;}f sc=B/(ch[ax]-cl[ax]);for(int j=s;j<s+c;j++){int i=ix[j],b=(int)((cen[i*3+ax]-cl[ax])*sc);if(b>=B)b=B-1;bc[b]++;for(int a=0;a<3;a++){if(bb[i][a]<bl[b][a])bl[b][a]=bb[i][a];if(bb[i][a+3]>bl[b][a+3])bl[b][a+3]=bb[i][a+3];}}
+ f ra[B];f x[6]={1e9,1e9,1e9,-1e9,-1e9,-1e9};int cc=0;int rc[B];for(int b=B-1;b>0;b--){for(int a=0;a<3;a++){if(bl[b][a]<x[a])x[a]=bl[b][a];if(bl[b][a+3]>x[a+3])x[a+3]=bl[b][a+3];}cc+=bc[b];rc[b]=cc;f d=x[3]-x[0],e=x[4]-x[1],g=x[5]-x[2];ra[b]=cc?(d*e+e*g+g*d)*cc:0;}f best=1e30;int bi=-1;for(int a=0;a<3;a++){x[a]=1e9;x[a+3]=-1e9;}cc=0;for(int b=0;b<B-1;b++){for(int a=0;a<3;a++){if(bl[b][a]<x[a])x[a]=bl[b][a];if(bl[b][a+3]>x[a+3])x[a+3]=bl[b][a+3];}cc+=bc[b];if(!cc||!rc[b+1])continue;f d=x[3]-x[0],e=x[4]-x[1],g=x[5]-x[2],k2=(d*e+e*g+g*d)*cc+ra[b+1];if(k2<best){best=k2;bi=b;}}
+ int m=s;if(bi<0){m=s+c/2;}else{int i=s,j=s+c-1;while(i<=j){int b=(int)((cen[ix[i]*3+ax]-cl[ax])*sc);if(b>=B)b=B-1;if(b<=bi)i++;else{int w=ix[i];ix[i]=ix[j];ix[j]=w;j--;}}m=i;}if(m==s||m==s+c)m=s+c/2;int L=build(s,m-s),R=build(m,s+c-m);n[k].l=L;n[k].r=R;return k;}
+// 当たる一番近い三角。any：何かに当たれば良い
+static int hit(V o,V d,f mx,int any,f*tt){f id[3]={1/(fabsf(d.x)<1e-8f?1e-8f:d.x),1/(fabsf(d.y)<1e-8f?1e-8f:d.y),1/(fabsf(d.z)<1e-8f?1e-8f:d.z)},O[3]={o.x,o.y,o.z};int st[96],sp=0,h=-1;st[sp++]=0;while(sp){N*q=&n[st[--sp]];f a=0,b=mx;for(int i=0;i<3;i++){f u=(q->lo[i]-O[i])*id[i],v=(q->hi[i]-O[i])*id[i];if(u>v){f w=u;u=v;v=w;}if(u>a)a=u;if(v<b)b=v;}if(a>b)continue;if(q->l<0){for(int j=q->s;j<q->s+q->c;j++){T*g=&t[ix[j]];V p=cr(d,g->e2);f D=dt(g->e1,p);if(fabsf(D)<1e-9f)continue;f iv=1/D;V s=sub(o,g->a);f u=dt(s,p)*iv;if(u<0||u>1)continue;V Q=cr(s,g->e1);f v=dt(d,Q)*iv;if(v<0||u+v>1)continue;f w=dt(g->e2,Q)*iv;if(w>1e-3f&&w<mx){mx=w;h=ix[j];if(any)return h;}}}else{f dd=n[q->l].lo[0]+n[q->l].hi[0]-n[q->r].lo[0]-n[q->r].hi[0],de=n[q->l].lo[2]+n[q->l].hi[2]-n[q->r].lo[2]-n[q->r].hi[2];if(dd*d.x+de*d.z>0){st[sp++]=q->l;st[sp++]=q->r;}else{st[sp++]=q->r;st[sp++]=q->l;}}}*tt=mx;return h;}
+static float*P;static int np;static unsigned char*out;static int RN;static f(*DR)[3];static volatile int cur=0;static int mode=0;
+static f rd(unsigned*s){*s^=*s<<13;*s^=*s>>17;*s^=*s<<5;return (*s>>8)*(1.f/16777216.f);}
+static void*work(void*_){for(;;){int a=__sync_fetch_and_add(&cur,512);if(a>=(mode?nt:np))break;int b=a+512;if(b>(mode?nt:np))b=mode?nt:np;for(int i=a;i<b;i++){if(mode){T*g=&t[i];V c={g->a.x+(g->e1.x+g->e2.x)/3+g->n.x*.05f,g->a.y+(g->e1.y+g->e2.y)/3+g->n.y*.05f,g->a.z+(g->e1.z+g->e2.z)/3+g->n.z*.05f},s={SUN[0],SUN[1],SUN[2]};f q=dt(g->n,s),w;g->lit=q>0&&hit(c,s,900,1,&w)<0?q:0;continue;}
+  f*p=P+i*6;V N0={p[3],p[4],p[5]};f l=sqrtf(dt(N0,N0));if(l<.1f){N0.x=0;N0.y=1;N0.z=0;l=1;}N0.x/=l;N0.y/=l;N0.z/=l;V U={fabsf(N0.y)<.9f?0:1,fabsf(N0.y)<.9f?1:0,0},X=cr(U,N0);l=sqrtf(dt(X,X));X.x/=l;X.y/=l;X.z/=l;V Y=cr(N0,X);V o={p[0]+N0.x*.06f,p[1]+N0.y*.06f,p[2]+N0.z*.06f};unsigned s=(unsigned)i*2654435761u+12345u;if(!s)s=1;rd(&s);f rot=rd(&s)*6.2831853f,cs=cosf(rot),sn=sinf(rot),sky=0,bo=0;int back=0;for(int r=0;r<RN;r++){f*e=DR[r],x=e[0]*cs-e[1]*sn,y=e[0]*sn+e[1]*cs;V d={X.x*x+Y.x*y+N0.x*e[2],X.y*x+Y.y*y+N0.y*e[2],X.z*x+Y.z*y+N0.z*e[2]};f w;int h=hit(o,d,260,0,&w);if(h<0){sky+=d.y>-.05f?1:.35f/*雲の海の返り*/;}else{T*g=&t[h];f fc=dt(g->n,d);if(g->m==6){sky+=.30f;bo+=.5f;}/*硝子*/else if(g->m==19){bo+=1.6f;}else if(fc>0&&w<.6f){back++;}else{f k=AL[g->m];bo+=k*(g->lit*1.0f+.10f);sky+=k*.10f;}}}
+  if(back>RN*3/4){out[i*2]=out[i*2+1]=0;continue;}f d=1.f/(RN-back*.7f);sky*=d;bo*=d;sky=sqrtf(sky>1?1:sky);bo=sqrtf(bo>1?1:bo);out[i*2]=(unsigned char)(sky*255+.5f);out[i*2+1]=(unsigned char)(bo*255+.5f);}}return 0;}
+static void run(){pthread_t th[8];cur=0;for(int i=0;i<4;i++)pthread_create(&th[i],0,work,0);for(int i=0;i<4;i++)pthread_join(th[i],0);}
+int main(int c,char**v){FILE*g=fopen(v[1],"rb");fseek(g,0,2);nt=ftell(g)/40;fseek(g,0,0);f*B=malloc(nt*40L);if(fread(B,40,nt,g)!=nt)return 1;fclose(g);t=malloc(sizeof(T)*(long)nt);cen=malloc(nt*12L);bb=malloc(nt*24L);ix=malloc(nt*4L);n=malloc(sizeof(N)*(2L*nt+8));
+ for(int i=0;i<nt;i++){f*p=B+i*10;V a={p[0],p[1],p[2]},b={p[3],p[4],p[5]},d={p[6],p[7],p[8]};t[i].a=a;t[i].e1=sub(b,a);t[i].e2=sub(d,a);V m=cr(t[i].e1,t[i].e2);f l=sqrtf(dt(m,m));if(l<1e-12f)l=1;m.x/=l;m.y/=l;m.z/=l;t[i].n=m;t[i].m=(int)p[9]&31;ix[i]=i;for(int k=0;k<3;k++){f x=p[k],y=p[k+3],z=p[k+6];f lo=x<y?x:y,hi=x>y?x:y;if(z<lo)lo=z;if(z>hi)hi=z;bb[i][k]=lo;bb[i][k+3]=hi;cen[i*3+k]=(lo+hi)/2;}}free(B);build(0,nt);
+ mode=1;run();mode=0;int lit=0;for(int i=0;i<nt;i++)lit+=t[i].lit>0;
+ if(c>5){/* 影の高さの図：v[2]＝"x0 z0 刻み 数w 数h y0" を環境で受ける */}
+ RN=atoi(v[4]);DR=malloc(RN*12);for(int i=0;i<RN;i++){f u=(i+.5f)/RN,r=sqrtf(u),a=i*2.39996323f;DR[i][0]=r*cosf(a);DR[i][1]=r*sinf(a);DR[i][2]=sqrtf(1-u);}
+ g=fopen(v[2],"rb");fseek(g,0,2);np=ftell(g)/24;fseek(g,0,0);P=malloc(np*24L);if(fread(P,24,np,g)!=np)return 1;fclose(g);out=malloc(np*2L);run();g=fopen(v[3],"wb");fwrite(out,2,np,g);fclose(g);
+ // 影の高さ：v[5]＝点(x,z) の表 → 日の当たり始める高さ
+ if(c>7){g=fopen(v[5],"rb");fseek(g,0,2);int m=ftell(g)/8;fseek(g,0,0);f*q=malloc(m*8L);if(fread(q,8,m,g)!=m)return 1;fclose(g);f*h=malloc(m*4L);for(int i=0;i<m;i++){/* 下から二分：日へ向かう線が何にも当たらない一番低い高さ */f lo=atof(v[7]),hi=150;V s={SUN[0],SUN[1],SUN[2]};f w;for(int k=0;k<12;k++){f md=(lo+hi)/2;V o={q[i*2],md,q[i*2+1]};/* 途中の隙間は見ない */if(hit(o,s,1200,1,&w)<0)hi=md;else lo=md;}h[i]=hi;}g=fopen(v[6],"wb");fwrite(h,4,m,g);fclose(g);}
+ fprintf(stderr,"三角 %d 日なた %d 点 %d\n",nt,lit,np);return 0;}
