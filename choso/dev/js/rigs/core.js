@@ -1,5 +1,5 @@
 // 獣の体の土台：骨は全部「体の座標」に直に置く（親子の掛け算をしない）。解き方だけを共有し、形と動きは獣ごと
-import { THREE, loadTex } from '../engine.js';
+import { THREE, loadTex, ban16 } from '../engine.js';
 import { hitSkin } from '../kizu.js';
 export const V3 = THREE.Vector3, Q = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), PI = Math.PI, TAU = PI * 2;
 export const cl = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dmp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), fr = x => x - Math.floor(x);
@@ -25,7 +25,7 @@ export const hasRig = n => !!assets[n];
 export function loadRig(n) {
   return wait[n] ??= (async () => {
     const at = (typeof document !== 'undefined' && window.CHOSO_BEASTS) || 'assets/chars/', [j, b] = await Promise.all([fetch(`${at}${n}.json`).then(r => { if (!r.ok) throw Error(n + ' の素材が無い'); return r.json(); }), fetch(`${at}${n}.bin`).then(r => r.arrayBuffer())]), N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const A = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
-    A(Float32Array, 'position', 3); A(Float32Array, 'uv', 2); A(Int8Array, 'normal', 4, true); A(Uint8Array, 'skinIndex', 4); A(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, o, j.index), 1)); g.computeBoundingSphere();
+    A(Float32Array, 'position', 3); A(Float32Array, 'uv', 2); A(Int8Array, 'normal', 4, true); A(Uint8Array, 'skinIndex', 4); A(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(ban16(b, o, j.index, g.attributes.position.count), 1)); g.computeBoundingSphere();
     const L = (u, c, rep) => new THREE.TextureLoader().loadAsync(u).then(t => { t.anisotropy = 4; t.colorSpace = c ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }); grain ??= L('assets/tex/rock_c.webp', 0, 1);
     const [c, r, nn, gr] = await Promise.all([loadTex(`${at}${n}_color.webp`, 'c'), loadTex(`${at}${n}_orm.webp`, 'l'), loadTex(`${at}${n}_normal.webp`, 'n'), grain]); assets[n] = { j, g, c, r, nn, gr };
   })();
