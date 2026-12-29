@@ -1,0 +1,13 @@
+// heap の写しを読む：node heap.cjs <写し.heapsnapshot> [比べる前の写し]　大きな物と、それを握っている道／作り手（constructor）ごとの量。二つ渡すと、増えた物
+const fs = require('fs'); function yomu(f) {
+  const t = fs.readFileSync(f), H = 4; let s; try { s = JSON.parse(t.toString('latin1')); } catch (e) { console.log('読めない', e.message.slice(0, 200)); process.exit(1); }
+  const M = s.snapshot.meta, NF = M.node_fields, n9 = NF.length, N = s.nodes, E = s.edges, e9 = M.edge_fields.length, T = M.node_types[0], ET = M.edge_types[0], S = s.strings, cnt = N.length / n9, iN = NF.indexOf('name'), iS = NF.indexOf('self_size'), iE = NF.indexOf('edge_count');
+  const first = new Uint32Array(cnt + 1); for (let i = 0; i < cnt; i++) first[i + 1] = first[i] + N[i * n9 + iE]; const par = new Int32Array(cnt).fill(-1), pe = new Int32Array(cnt), Q = [0]; par[0] = 0;
+  // 根から幅優先（弱い参照は通らない）
+  for (let h = 0; h < Q.length; h++) { const u = Q[h]; for (let k = first[u]; k < first[u + 1]; k++) { const o = k * e9; if (ET[E[o]] === 'weak') continue; const v = E[o + 2] / n9; if (par[v] < 0) { par[v] = u; pe[v] = k; Q.push(v); } } }
+  const nm = i => S[N[i * n9 + iN]], ty = i => T[N[i * n9]], en = k => { const o = k * e9, t = ET[E[o]]; return t === 'element' || t === 'hidden' ? '[]' : S[E[o + 1]]; };
+  const michi = i => { const r = []; for (let k = 0; k < 14 && i; k++) { const q = en(pe[i]); if (q !== '[]' || r[0] !== '[]') r.unshift(q + (ty(par[i]) === 'object' && !/^(Object|Array|system)/.test(nm(par[i])) ? '' : '')); i = par[i]; } return r.filter(x => !/^(elements|table|properties|backing_store|native_context|context|extension)$/.test(x)).slice(-7).join('.').slice(0, 170); };
+  const big = new Map(), con = new Map(); let sum = 0; for (let i = 0; i < cnt; i++) { const z = N[i * n9 + iS]; sum += z; const t = ty(i), k = t === 'object' || t === 'native' ? nm(i).slice(0, 60) : '(' + t + ')', c = con.get(k) ?? [0, 0]; c[0]++; c[1] += z; con.set(k, c); if (z > 6e4) { const m = michi(i).replace(/\d+/g, '#'), b = big.get(m) ?? [0, 0]; b[0]++; b[1] += z; big.set(m, b); } }
+  return { sum, big, con }; }
+const a = yomu(process.argv[2]), b = process.argv[3] && yomu(process.argv[3]), mb = v => (v / 1048576).toFixed(2), top = (m, o, n) => { const K = [...m].map(([k, [c, z]]) => { const q = o?.get(k) ?? [0, 0]; return [k, c - q[0], z - q[1]]; }).sort((x, y) => y[2] - x[2]).slice(0, n); for (const [k, c, z] of K) if (z > 3e4) console.log(mb(z).padStart(8) + 'MB', String(c).padStart(7), k); };
+console.log('合計', mb(a.sum) + 'MB', b ? '前 ' + mb(b.sum) : ''); console.log('== 大きな物（6万バイト超）を握る道'); top(a.big, b?.big, 45); console.log('== 作り手ごと'); top(a.con, b?.con, 25);
