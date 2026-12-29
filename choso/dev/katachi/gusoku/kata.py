@@ -141,8 +141,11 @@ def hakama(m, l=.52, mat=4, n=66, y=.995, flare=.10, off=.034, hida=.016, nh=17,
     ita(m, pos, 1, n, mat, W or suso(y), step=.0, per=rows, trim=None, thick=.006, wrap=wari is None, top=False)
 # 胸の型：同じ丸い一枚板にしないための、載せ物（どれも胴の表に沿わせる）
 def _omo(x, y, off):  # 胴の前の表（x, y は列）
-    a = np.arctan2(x, .19); c = np.stack([0 * y, y, 0 * y - .012], -1); d = np.stack([sin(a), 0 * a, cos(a)], -1); r = uchiD(c, d, off, .30, .05); return c + d * smooth(np.asarray(r)[None], 2)[0][:, None], d
+    a = np.arctan2(x, .19) * (1 + 1.1 * clip(ab(x) - .16, 0, .2) / .2); c = np.stack([0 * y, y, 0 * y - .012], -1); d = np.stack([sin(a), 0 * a, cos(a)], -1); r = uchiD(c, d, off, .30, .05); return c + d * smooth(np.asarray(r)[None], 2)[0][:, None], d
 def kawaobi(m, A, B9, w=.017, mat=44, off=.050, kane=.5, n=18):  # 革帯：A から B9（x, y）へ斜めに締め、留め具を付ける
+    dx, dy = B9[0] - A[0], B9[1] - A[1]
+    if ab(dx) > .15: A, B9 = (A[0] - dx * .42, A[1] - dy * .16), (B9[0] + dx * .42, B9[1] + dy * .16); n = 26; kane = .5 + (kane - .5) * .55 if kane else 0
+    elif ab(dy) > .2: B9 = (B9[0], .985)
     t = np.linspace(0, 1, n); x = A[0] + (B9[0] - A[0]) * t; y = A[1] + (B9[1] - A[1]) * t; P, d = _omo(x, y, off); T9 = nz(np.gradient(P, axis=0)); s = nz(np.cross(T9, d)); k = np.array([-1, -.55, .55, 1]); h = np.array([-.003, .0025, .0025, -.003]); G9 = P[:, None] + s[:, None] * (k * w)[None, :, None] + d[:, None] * h[None, :, None]; m.grid(G9, np.stack([np.broadcast_to(k * w, G9.shape[:2]), np.broadcast_to((t * 3)[:, None] * .3, G9.shape[:2])], -1), np.stack([0 * G9[..., 0] + mat, np.broadcast_to(np.array([200, 60, 60, 200.]), G9.shape[:2]), 0 * G9[..., 0] + 120, 0 * G9[..., 0] + 1], -1).reshape(-1, 4), WD, .95, flip=True); m.grid(G9, np.zeros(G9.shape[:2] + (2,)), [mat, 60, 0, 1], WD, .5)
     if kane: i = int(kane * (n - 1)); q, T8, s8, d8 = P[i], T9[i], s[i], d[i]; L = [q + s8 * w * 1.35 * a + T8 * .017 * b + d8 * .006 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; m.tube(np.array(L), .0036, 2, WD, k=5, closed=True); m.tube([q - s8 * w * .2 + T8 * .017 + d8 * .006, q - s8 * w * .2 - T8 * .015 + d8 * .009], .0026, 2, WD, k=5)
 def ategane(m, x, y, w, h, mat=7, off=.050, seed=0, byou=1):  # 当て金：形の揃わない鉄の継ぎ当てを鋲で打つ
@@ -177,6 +180,12 @@ def kutsu(m, ka='nuno', mat=None):  # 履物：nuno 布巻き・wara 藁沓・ke
 def sodeguchi(m, mat=43, off=.015):  # 腕の布：肩から肘の先まで
     for s in 'LR': F9 = JT['fore' + s]; m.sdf(lambda p: ell(p, F9, (.066, .066, .064)) - .003 * sin((p[1] + p[0] * .5) * 190), F9 - .085, F9 + .085, .0115, 44, bone(**{'arm' + s: .5, 'fore' + s: .5}), 320, am3=2)   # 肘
     for s in 'LR': q = 1 if s == 'L' else -1; tsutsu(m, 'arm' + s, 'fore' + s, 'arm' + s, -.02, 1.10, [0, 0, 1], PI, off, mat, 1, 14, None, .100, wf=lambda P, s=s: (lambda k: bone(**{'arm' + s: 1}) * (1 - k) + bone(**{'fore' + s: 1}) * k)((ss(.78, 1.10, (P - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]) / ((JT['fore' + s] - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]))) * .8)[:, None]), shibo=.7, shiwa=.0055, per=18)
+def kubimaki(m, mat=4):  # 首を襟まで塞ぐ布。兜と襟の間に闇を見せない
+    m.sdf(lambda p: cap(p, (0, 1.475, -.024), (0, 1.612, .006), .083, .072) - .0032 * sin(p[1] * 175 + p[0] * 34 + 1.3 * sin(p[2] * 30)), (-.105, 1.45, -.125), (.105, 1.632, .10), .0088, mat, lambda P: (lambda k: HEAD * k + bone(neck=1) * (1 - k))(ss(1.55, 1.61, P[:, 1])[:, None]), 620, am3=2)
+def kaina(m, ka='maki'):  # 腕の作り分け：maki 布に紐、sode 大きな袖、kusari 重ねた鉄、ke 毛皮、wara 藁
+    if ka == 'maki': return himomaki(m)
+    mat, rows, off, st = {'sode': (4, 1, .040, .004), 'kusari': (1, 6, .022, .009), 'ke': (5, 2, .026, .008), 'wara': (6, 3, .026, .010), 'uroko': (12, 6, .022, .007)}[ka]
+    for s in 'LR': tsutsu(m, 'arm' + s, 'fore' + s, 'arm' + s, .02, .92, [0, 0, 1], PI, off, mat, rows, 14, None, .110, step=st, wf=lambda P, s=s: (lambda k: bone(**{'arm' + s: 1}) * (1 - k) + bone(**{'fore' + s: 1}) * k)((ss(.80, 1.10, (P - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]) / ((JT['fore' + s] - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]))) * .8)[:, None]), shibo=.45, shiwa=.012 if ka == 'sode' else 0., flare=0, per=18 if rows == 1 else None)
 def himomaki(m):  # 二の腕と腿に巻いた細い紐。無地の筒に見せない
     for s in 'LR':
         for a, b_, t0, t1, n9 in (('arm', 'fore', .30, .78, 3), ('thigh', 'shin', .48, .84, 3)):
