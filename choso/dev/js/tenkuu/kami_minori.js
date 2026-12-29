@@ -25,7 +25,7 @@ function ireru() {
 export function minori(E, tane) {
   ireru(); const Q = v();
   /** 刃の通る低い所から、麦の屑が立つ */
-  const kuzu = (f, c, n) => { const y = E.gy(f.pos.x, f.pos.z, f.pos.y + 1.5), b = f.body; for (let i = 0; i < n; i++) { Q.lerpVectors(b.grip, b.tip, rnd(.45, 1.05)); if (Q.y > y + 1.6) continue; c.FX.add({ x: Q.x, y: max(Q.y, y + .95), z: Q.z }, { x: rnd(-.7, .7), y: rnd(1.6, 3.4), z: rnd(-.7, .7) }, [1.0, .78, .36, 1], rnd(.07, .13), .9, 5); } };   // 刃の居る所から穂が跳ねる。麦に沈んだ刃の在りかを見せる
+  const kuzu = (f, c, n) => { const y = E.gy(f.pos.x, f.pos.z, f.pos.y + 1.5), b = f.body; for (let i = 0; i < n; i++) { Q.lerpVectors(b.grip, b.tip, rnd(.45, 1.05)); if (Q.y > y + 1.6) continue; c.FX.add({ x: Q.x, y: max(Q.y, y + 1.1), z: Q.z }, { x: rnd(-.7, .7), y: rnd(1.6, 3.4), z: rnd(-.7, .7) }, [1.0, .78, .36, 1], rnd(.07, .13), .9, 5); } };   // 刃の居る所から穂が跳ねる。麦に沈んだ刃の在りかを見せる
   tane(K, 'mr', { W: ['kushigama'], tr: 3.4, gap: { lo: 2.4, hi: 4.4, bk: .8, walk: 2.0, run: 4.8, dash: 3, side: 1.3, face: .6, cd: [.9, 1.7] }, sp: { sc: 1.52, r: .38, h: 1.75, hp: 470, pz: 95, echo: 480, tough: 1, br: .8, step: .9, view: 0 },
     arm(f) { motsu(f, 'kushigama', 1); },
     make(f, c) {
@@ -34,7 +34,7 @@ export function minori(E, tane) {
     },
     think(f, dt, c) {
       if (f.dead) return; if ((f.ht9 -= dt) < 0) { f.ht9 = .3; f.hg9 = hinata(c, f.pos.x, f.pos.y, f.pos.z, 2.2); } f.hi9 += ((f.hg9 ?? 1) - f.hi9) * min(1, dt * 2); if (f.c && f.cn !== 'mr_miru') f.t = max(0, f.t - dt * .28 * (1 - f.hi9));   // 陰では鈍る
-      const h = f.c?.hit; if (h && f.t > h[0] && f.t < h[1] && f.cn !== 'mr_tatsu') kuzu(f, c, 11); if (f.cn === 'mr_shigoto' && f.t > 1.0 && f.t < 1.6 && Math.random() < .3) kuzu(f, c, 1);
+      const h = f.c?.hit; if (h && f.t > h[0] - .05 && f.t < h[1] && f.cn !== 'mr_tatsu') kuzu(f, c, 11); if (f.cn === 'mr_shigoto' && f.t > 1.0 && f.t < 1.6 && Math.random() < .3) kuzu(f, c, 1);
       if (!f.odayaka) { if (!f.aggro && !f.c) f.odayaka = 1; else return; }
       if (!E.gate(f, c)) return 1; const d = c.near(f, c.P); if (!c.P.dead && d < 6.5 && abs(c.P.pos.y - f.pos.y) < 2.5) { f.odayaka = 0; f.aggro = 1; f.comb = []; f.play('mr_miru'); f.cd = .3; c.A.growl?.(1.2, .4); return; }
       f.aggro = 0; if (f.c) { E.finish(f, dt, c, 0, 0); return 1; } if ((f.sg9 -= dt) < 0) { f.sg9 = rnd(.5, 1.4); f.play('mr_shigoto'); E.finish(f, dt, c, 0, 0); return 1; }
