@@ -39,7 +39,7 @@ export class Eiga {
     X.ctx.mount && X.oriru?.(); const mita = X.S.eiga?.[f.bid ?? f.kind]; this._hajimeru(D, f, mita ? D.mijikai?.[0] ?? 0 : 0); return 1;
   }
   /** 冒頭。done は、終わりか飛ばした時に一度だけ */
-  hajime(done) { this._kumu(); const D = this.hon.hajime; if (!D || this.on) return 0; this.done = done; this._hajimeru(D, null, 0); return 1; }
+  hajime(done) { this._kumu(); const D = this.hon.hajime; if (!D || this.on) return 0; this.done = done; const m = this._mita('hajime'); this._hajimeru(D, null, m ? D.mijikai?.[0] ?? 0 : 0); this._mita('hajime', 1); return 1; }
 
   /** 遊びの毎コマ：都へ渡る場面の番。一度だけ流れる物を、条件がそろった所で始める */
   mi() {
@@ -47,6 +47,10 @@ export class Eiga {
     if (P.pos.z < -2590) { if (!mita.tk_miyako && tk.on && X.T > (this.tk9 ??= X.T + .1)) this._ichido('tk_miyako'); return; } this.tk9 = undefined;
     const h = tk.HK; if (h && !mita.tk_michi && h.s?.hi?.length >= 6 && h.dan && h.near) { if (X.foes.some(f => f.aggro && !f.dead && H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) < 30)) return; this._ichido('tk_michi'); }
   }
+  // 端末に残す「見た」印：最初から遊び直しても、冒頭と終わりは短い形になる
+  _mita(k, v) { try { const L = JSON.parse(localStorage.getItem('choso.mita') ?? '{}'); if (!v) return L[k]; L[k] = 1; localStorage.setItem('choso.mita', JSON.stringify(L)); } catch { } return 0; }
+  /** 名で流す（終わりの二つ）。done は、終わりか飛ばした時に一度だけ。流せなければ 0 */
+  nagasu(k, done) { this._kumu(); const D = this.hon[k]; if (!D || this.on) return 0; this.done = done; const m = this._mita(k); this._hajimeru(D, null, m ? D.mijikai?.[0] ?? 0 : 0); this._mita(k, 1); return 1; }
   _ichido(k) { this._kumu(); (this.X.S.eiga ??= {})[k] = 1; this.X.save(); const D = this.hon[k]; if (D) this._hajimeru(D, null, 0); }
 
   _hajimeru(D, f, t0) {
@@ -122,7 +126,7 @@ export class Eiga {
     R.hid = 0; if (c.ato) { // 終わりの画：普段の目より主人公に寄った所を出て、退きながら普段の目へ重なる（外へは出さない。船べりの板のような、目を止めない薄い物の裏へ回るため）
       const k = 1 - EASE.io(u0), [x, y, z] = c.ato, a = q.getWorldDirection(this.w), l = H(a.x, a.z) || 1, rx = -a.z / l, rz = a.x / l; this.v.copy(q.position); const e = new V3(this.v.x + (rx * x - a.x / l * z) * k, this.v.y + y * k, this.v.z + (rz * x - a.z / l * z) * k), g = W.ray(this.v, e, .2, 1); q.position.lerp(e, MAX(0, g - .06)); const gy = W.raw(q.position.x, q.position.z) + .2; if (q.position.y < gy) q.position.y = gy; if (this.f) { this.f.body.wp('chest', this.w); (this.qk ??= new THREE.Object3D()).position.copy(q.position); const m = this.m4 ??= new THREE.Matrix4(); m.lookAt(q.position, this.w, q.up); this.qk.quaternion.setFromRotationMatrix(m); q.quaternion.slerp(this.qk.quaternion, k * .92); } /* 主から目を離さずに渡す */ const fv = q.fov; q.fov = mix(fv, c.fov?.[0] ?? fv, k); this.fv0 = fv;
     } else {
-      this._me(c, u, q.position); const l = this._mi(c, u, this.w); if (!this.lk) this.lk = l.clone(); else this.lk.lerp(l, 1 - Math.exp(-(c.oi ?? 14) * dt)); const fv = c.fov ?? [40]; q.fov = MIN(80, mix(fv[0], fv.at(-1), u) * (por ? c.tate ?? 1.42 : 1));
+      if (c.tsuku) c.org = null; /* 動く物に付いて行く画 */ this._me(c, u, q.position); const l = this._mi(c, u, this.w); if (!this.lk || c.tsuku) this.lk = l.clone(); else this.lk.lerp(l, 1 - Math.exp(-(c.oi ?? 14) * dt)); const fv = c.fov ?? [40]; q.fov = MIN(80, mix(fv[0], fv.at(-1), u) * (por ? c.tate ?? 1.42 : 1));
       if (c.yure !== 0) { const n = (c.yure ?? 1) * .006 * q.position.distanceTo(this.lk); this.lk.x += n * (S(T * .9) + .5 * S(T * 2.3 + 1)); this.lk.y += n * .7 * (S(T * 1.1 + 2) + .5 * S(T * 2.7)); }
       const s = this.furue ?? 0; if (s > .002) { q.position.y += S(T * 71) * s * .06; q.position.x += S(T * 57 + 1) * s * .05; }
       const g = W.raw(q.position.x, q.position.z) + .14; if (q.position.y < g && !c.uchi) q.position.y = g; q.up.set(0, 1, 0); q.lookAt(this.lk); if (c.roll) q.rotateZ(typeof c.roll === 'function' ? c.roll(t) : mix(c.roll[0], c.roll.at(-1), u));
