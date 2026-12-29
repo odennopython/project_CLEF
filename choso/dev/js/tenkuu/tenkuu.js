@@ -35,7 +35,9 @@ kaze9(p) { if (p.z >= KITA) return 0; let b = 0; for (const k of this.K?.kaze ??
   na(x, z) { return '天空の都'; }
   // ---- 入る・出る
   hairu() { return this.hp ??= (async () => { texFast(1); const okuru = setInterval(() => texPump(1e9), 8); try { layerFar(new Map(SOU.map(k => [k, 0])), new Set(SOU)); await Promise.all([this.M.load(), yobu(0)]); } finally { clearInterval(okuru); texFast(0); } if (!this.sora) this.sora = new Sora(this.R); this.sora.chijou(this.o); this.M.midMat = this.W.mid.mat; this.M.atari(this.W); if (!this.TR) { this.TR = new Tairiku(this.R); this.R.scene.add(this.TR.root); } if (!this.M.root.parent) this.R.scene.add(this.M.root); this.on = 1; this.K ??= new Shikake(this); for (const u of this.yo) if (!this.c.ctx.uses?.includes(u)) (this.c.ctx.uses ??= []).push(u); this.kakusu(1); this.sora.kae(1, this.M.kage); this.midN = null; })().catch(e => { this.hp = null; throw e; }); }
-  deru() { if (!this.on) return; this.on = 0; this.K?.katazuke(); this.K = null; this.hp = null; this.M.root.visible = false; if (this.TR) this.TR.root.visible = false; this.sora?.kae(0); this.kakusu(0); this.W.mid.x = 1e9; this.W.mid.phase = -1; this.W.mid.cam.top = this.W.mid.cam.bottom = 0; }
+  deru() { if (!this.on) return; this.on = 0; this.K?.katazuke(); this.K = null; this.hp = null; this.M.root.visible = false; if (this.TR) this.TR.root.visible = false; this.sora?.kae(0); this.kakusu(0); this.W.mid.x = 1e9; this.W.mid.phase = -1; this.W.mid.cam.top = this.W.mid.cam.bottom = 0; clearTimeout(this.st9); this.st9 = setTimeout(() => this.hanatsu(), 1500); }
+  /** 地上に落ち着いたら、都の物を全部手放す */
+  hanatsu() { if (this.on || this.hp || !this.M.J) return; this.M.hanatsu(this.W); this.TR?.hanatsu(); this.TR = null; this.hi = this.hi9 = this.l4 = null; this.midN = undefined; }
   /** 地上の物を消す（形は持ったまま。見えない物は描かれない） */
   kakusu(v) { const W = this.W; if (v) { this.M.root.visible = true; if (this.TR) this.TR.root.visible = true; this.kie = []; const hide = o => { if (o?.isObject3D && o.visible) { this.kie.push(o); o.visible = false; } }; for (const o of this.moto) hide(o); for (const P of W.pools) for (const m of P.M) hide(m); for (const C of [W.cells, W.ones, W.mids]) { for (const q of C.near) C.drop(q); C.near.clear(); } for (const T of W.far) hide(T.far.m); for (const s of W.sup) hide(s?.m); hide(W.farLife?.smoke); hide(W.farLife?.flock); } else { for (const o of this.kie ?? []) o.visible = true; this.kie = null; } }
   // ---- 毎コマ
@@ -56,7 +58,7 @@ kaze9(p) { if (p.z >= KITA) return 0; let b = 0; for (const k of this.K?.kaze ??
   /** 幕を下ろして、別の所へ立たせる */
   wataru([x, y, z], a) { const c = this.c, P = c.P; if (c.mode !== 'play' || P.dead) return; c.mode = 'wait'; c.maku.mitsu(.8); c.A.bell?.(.5); setTimeout(async () => { c.clearFoes(); P.pos.set(x, y, z); try { await this.W.ready(x, z); } catch (e) { console.error('都へ渡れない', e.message); } P.pos.y = this.W.ground(x, z, y + 1); P.face = a; c.cam.yaw = a; c.cam.f = null; P.c = null; P.cn = ''; P.inAir = 0; c.tojiru(); P.cl = null; P.fy = undefined; P.cape.first = true; P.okT = c.T + 1; c.mode = 'play'; c.yobi(); c.save(); c.maku.hiku(1.4); }, 900); }
   /** 日なたか（世界の座標。1＝日なた、0＝陰）。建物の影だけを見る。焼いた図の外（大陸の野）は 1 */
-  hinata(x, y, z) { const k = this.M.kh, i = Math.floor((x - O.x + 768) / 2), j = Math.floor((z - O.z + 576) / 2); if (!k || i < 0 || j < 0 || i >= 768 || j >= 640) return 1; const t = clamp((y - O.y - k[j * 768 + i] + 1.6) / 4.2, 0, 1); return t * t * (3 - 2 * t); }
+  hinata(x, y, z) { const k = this.M.kh, i = Math.floor((x - O.x + 768) / 2), j = Math.floor((z - O.z + 1472) / 2); if (!k || i < 0 || j < 0 || i >= 768 || j >= 1088) return 1; const t = clamp((y - O.y - k[j * 768 + i] + 1.6) / 4.2, 0, 1); return t * t * (3 - 2 * t); }
   /** 影の庭：回る影の中か（世界の座標。1＝影の中）。niwa は庭の寸法と柱（shikake.js の niwa） */
   niwaKage(x, z) { return this.K?.nw?.kage(x, z) ?? 0; }
   get niwa() { return this.K?.nw ?? null; }

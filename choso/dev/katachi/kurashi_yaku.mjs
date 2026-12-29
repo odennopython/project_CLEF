@@ -12,6 +12,11 @@ export const kurashi = () => O.split(';').flatMap(q => { const [v, x, z, a, y, d
 export const bamen = () => O.split(';').map(q => { const [v, x, z, , y] = q.split(','); return [+v, x / 10, z / 10, y / 50]; });
 /** 撮影と検査のため：[種, x, z, 向き, y] */
 export const oki = () => O.split(';').map(q => { const [v, x, z, a, y] = q.split(','); return [+v, x / 10, z / 10, a / 50, y / 50]; });
+/** 草木を退ける所（場面の中は人が踏む。真ん中 1.9m は必ず、2.9m までは疎らに）。flora.js・litter.js が読む（docs/81） */
+let G9; const masu = () => { if (!G9) { G9 = new Map(); for (const [, x, z] of bamen()) { const k = Math.floor(x / 16) * 4096 + Math.floor(z / 16); (G9.get(k) ?? G9.set(k, []).get(k)).push(x, z); } } return G9; };
+export const fumu = (x, z) => { const g = masu(), i = Math.floor(x / 16), j = Math.floor(z / 16); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const L = g.get((i + a) * 4096 + j + b); if (L) for (let k = 0; k < L.length; k += 2) { const d = Math.hypot(L[k] - x, L[k + 1] - z); if (d < 1.9 || d < 2.9 && Math.abs(Math.sin(x * 91.7 + z * 47.3)) > (d - 1.9)) return true; } } return false; };
+/** 近い順に n か所を [x, z] で a へ（要らない分は遠く）。1秒に数度呼ぶ */
+export const chikai = (x, z, a) => { const g = masu(), i = Math.floor(x / 16), j = Math.floor(z / 16), Q = []; for (let u = -2; u < 3; u++) for (let v = -2; v < 3; v++) { const L = g.get((i + u) * 4096 + j + v); if (L) for (let k = 0; k < L.length; k += 2) Q.push([Math.hypot(L[k] - x, L[k + 1] - z), L[k], L[k + 1]]); } Q.sort((p, q) => p[0] - q[0]); a.forEach((o, n) => o.set(Q[n]?.[1] ?? 1e6, Q[n]?.[2] ?? 1e6)); return a; };
 /** 火の要る物：[x, y, z, 炎の半分の幅, 煙の濃さ, 種]。焚き火・鍋の下・火籠・松明（kibutsu.js が炎を立てる） */
 const HB = { campfire: [.14, .50, 1.2], hearth_pot: [.06, .19, .6], firepan: [1.50, .32, .7], torch: [2.12, .12, .25] };
 export const hiba = () => kurashi().filter(q => HB[q[0]]).map(([n, x, y, z, , s], i) => [x, y + HB[n][0] * s, z, HB[n][1] * s, HB[n][2], i]);
