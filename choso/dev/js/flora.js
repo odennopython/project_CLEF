@@ -6,6 +6,7 @@ import { HATD as HAT } from './terrain.js';
 import { TILE, HALF, NT } from './stream.js';
 G.uAir ??= { value: new THREE.Vector4(0, 0, .56, 0) };
 import { uYk } from './yaki.js';
+import { Nohara } from './nohara.js';
 export const WINDDIR = [.848, .53], AIRK = .0029; // engine.js の cloudAt と同じ目の大きさ。雲の影・靄・草が、同じ風で流れる
 // ---- 風。gust(p)：0〜1。突風の前線が、約45m の間をおいて秒速13m で走る。前は急に立ち、後ろはゆっくり静まる。布・煙・水面もこれを使う（uniform vec4 uAir が要る）
 export const WIND = /* glsl */`
@@ -132,7 +133,7 @@ const tr = (v, a, b, c, d) => v <= a || v >= d ? 0 : v < b ? (v - a) / (b - a) :
 const LIM = { turf: .40, long: .38, reed: .44, fern: .30, succ: .94, moss: .36, creep: .50, fla: .42, flb: .28, tall: .30, shrub: .32, sap: .24, vine: .36, sprout: .34 };
 const VIG = (l, s) => sm(.18, .92, (l - s) / l); // 勢い：塩が限りに近いほど、枯れ色で低い。緑は、塩の薄い所だけの物
 //  塩は、ここには入れない。塩は「生きているか、立ったまま枯れているか」だけを決める
-const NICHE = {
+export const NICHE = {
   turf: E => tr(E.W, .06, .28, .92, 1.1) * sm(.08, .30, E.D) * (1 - sm(.62, .9, E.H)) * (.8 + .2 * sm(.02, .2, E.H)) * sm(.2, 1.3, E.y),
   long: E => tr(E.W, .10, .32, .94, 1.1) * sm(.16, .44, E.D) * (1 - sm(.36, .75, E.H)) * (1 - .55 * sm(.6, .95, E.F)) * sm(.4, 1.5, E.y),
   reed: E => sm(.52, .72, E.W) * sm(.25, .5, E.D) * (1 - sm(.1, .35, E.H)) * sm(-.4, .3, E.y),
@@ -151,7 +152,7 @@ const NICHE = {
 const FAM8 = { turf: [24, 40, 1.7, .09, .26, .40, .055, 1.0], long: [11, 22, 1.0, .40, 1.0, .60, .085, .85], tall: [2.0, 6, .9, .95, 1.95, .62, .09, .5], fern: [2.4, 6, .8, .24, .55, .60, .12, .8], succ: [15, 12, 1.5, .05, .14, .15, .10, .65], moss: [3, 9, .7, .022, .050, .20, .16, .9], creep: [2.0, 4, .9, .05, .10, .75, .09, .5], fla: [1.6, 12, .9, .14, .28, .33, .11, .6], flb: [1.4, 12, .9, .30, .55, .40, .10, .5], sprout: [4, 11, .9, .025, .055, .075, .12, .6] };
 const FAM32 = { reed: [18, 22, 2.0, 1.3, 2.5, .95, .040, .3], shrub: [15, 3, 1.9, .55, 1.45, 1.35, .045, 1.15], sap: [6, 2, 3, 1.5, 3.4, 1.9, .03, .8], tuss: [210, 3, 2.6, .40, .85, 1.05, .055, .55] };
 //  細かい地面の種類（fine.py の CODE）で、草・苔が残る割合
-const CK = [1, .10, .24, .22, .50, .5, 1, .6, .15, .2, .20, .9], CKM = [1, .7, .15, .7, .1, .8, .8, .9, .1, 0, .25, 0];
+export const CK = [1, .10, .24, .22, .50, .5, 1, .6, .15, .2, .20, .9], CKM = [1, .7, .15, .7, .1, .8, .8, .9, .1, 0, .25, 0];
 //  x, z, 半径, 葬る前に伸びてよい高さ, 葬った後に足す高さ（村の班と決めた。拠点 shima_mura）
 const BARE = [[-1145.1, 1984.4, 4.2, .16, .75], [-1153.2, 1983.4, 2.4, .10, .10], [-1151.6, 1986.6, 1.8, 0, .12], [-1152.4, 2003.9, 2.2, .06, .10], [-1137, 1973.6, 1.4, 0, .12], [-1143.2, 2000.6, 2.6, .06, .10]];
 const SOFT = new Set(['moss', 'sprout', 'fla', 'flb', 'creep']); // 枯れると跡が残らない、柔らかい草
@@ -294,11 +295,11 @@ export class Flora {
   _work(until) { while (performance.now() < until) { if (!this.job) { const q = this.q.shift(); if (!q) return; if (this.ch.has(q[1])) continue; this._go(this._new(q)); } if (this.job.next().done) { this._end(this.jc); this.job = null; } } }
   _go(c) { this.jc = c; this.job = this.chunk(c); }
   tick(p, dt, time) {
-    G.uAir.value.w = time; if (!this.E) return; const t0 = performance.now(); if (Math.hypot(p.x - this.at.x, p.z - this.at.z) > 3) this._list(p); this._work(t0 + .5);
+    G.uAir.value.w = time; if (!this.E) return; const t0 = performance.now(); const to = Math.hypot(p.x - this.at.x, p.z - this.at.z); if (to > 3) this._list(p); const n9 = this.q[0]?.[0] ?? 1e9; if (to > 60) { while (this.q.length && this.q[0][0] < 70 && performance.now() - t0 < 420) this._work(performance.now() + 8); } /* 鐘で移った時は、幕の間に足もとを生やし切る。前は 30 秒ほど裸の地面が見えていた */ else this._work(t0 + (n9 < 14 ? 2.4 : n9 < 46 ? 1.3 : .5));
     // 芽吹いている所は、5秒ごとに育て直す（1コマに一つ）
     if (!this.q.length && !this.job && this.ch.size) { if (!this.A || this.Av !== this.ch.size) { this.A = [...this.ch.values()]; this.Av = this.ch.size; } const A = this.A; for (let i = 0; i < 16; i++) { const c = A[this.ri = ((this.ri ?? 0) + 1) % A.length]; if (t0 - c.t > 4000 && Math.abs(this._sum(c) - c.s) > .012) { this._go(c); break; } } }
     // 踏み跡：足もと一つと、通った所七つ。踏まれた草は約4秒で起き上がる
-    const s = this.stp; s[0].set(p.x, p.y, p.z, 1); if (Math.hypot(p.x - (this.sx ?? 1e9), p.z - (this.sz ?? 0)) > .55) { this.sx = p.x; this.sz = p.z; const l = s[7]; for (let i = 7; i > 1; i--) s[i] = s[i - 1]; s[1] = l; l.set(p.x, p.y, p.z, 1); } for (let i = 1; i < 8; i++) s[i].w = Math.max(0, s[i].w - dt * .26); this.ms = this.ms * .95 + (performance.now() - t0) * .05;
+    (this.no ??= new Nohara(this)).tick(p, to > 60); const s = this.stp; s[0].set(p.x, p.y, p.z, 1); if (Math.hypot(p.x - (this.sx ?? 1e9), p.z - (this.sz ?? 0)) > .55) { this.sx = p.x; this.sz = p.z; const l = s[7]; for (let i = 7; i > 1; i--) s[i] = s[i - 1]; s[1] = l; l.set(p.x, p.y, p.z, 1); } for (let i = 1; i < 8; i++) s[i].w = Math.max(0, s[i].w - dt * .26); this.ms = this.ms * .95 + (performance.now() - t0) * .05;
   }
   // 見えている区画を選ぶ（軽い）。株を集めるのは _fill が一種類ずつ
   //  目の外の株は、一株ずつ外す（区画の球だけだと、描く三角の半分以上が画面の外だった）。余りは、振り向く速さに合わせて広げる
@@ -321,7 +322,7 @@ export class Flora {
   _tris() { let t = 0; for (const D of this.D) t += D.t ?? 0; return t; }
   // 描く直前。目が 1m か 3度動いたら選び直す。集めるのは1コマ 0.6ms までで、続きは次のコマへ。遠くへ飛んだ時だけ一度に済ませる
   see(fr, cam) {
-    if (!this.E) return; const c = cam.position, e = cam.matrixWorld.elements, L = this.lk ??= [1e9, 0, 0, 0, 0, 0, -1, 0], rt = this.W.R.rt, t0 = performance.now(); this.U.uEye.value.copy(c); this.U.uPx.value = 2 / cam.projectionMatrix.elements[5] / (rt?.height ?? 800);
+    if (!this.E) return; this.no?.see(cam); const c = cam.position, e = cam.matrixWorld.elements, L = this.lk ??= [1e9, 0, 0, 0, 0, 0, -1, 0], rt = this.W.R.rt, t0 = performance.now(); this.U.uEye.value.copy(c); this.U.uPx.value = 2 / cam.projectionMatrix.elements[5] / (rt?.height ?? 800);
     const mv = Math.hypot(c.x - L[0], c.y - L[1], c.z - L[2]), rot = e[8] * L[3] + e[9] * L[4] + e[10] * L[5], K = this.K ??= this.D.filter(D => !D.F), all = mv > 12 || rot < .5 || this.sync; this.todo ??= 0; this.dn ??= 1;
     // 丘の向こうの区画は送らない（27m より先だけ。W.hidden が無ければ何もしない）。1コマに40ずつ聞き直し、答えが替わったら選び直す
     const H = this.Ho; if (this.W.hidden) { const he = this.he ??= new THREE.Vector3(1e9, 0, 0), jump = he.distanceTo(c) > 30; he.copy(c); if (jump) { for (const ck of this.ch.values()) if (ck.V) for (const q of ck.V) q.hid = false; this.hv = 0; } else if (H?.length) for (let i = Math.min(40, H.length); i--;) { const q = H[this.hi = ((this.hi ?? 0) + 1) % H.length], h = this.W.hidden(q.cx, q.y + 1.5, q.cz, q.R + 1); if (h !== !!q.hid) { q.hid = h; this.hv = Math.max(this.hv ?? 0, h ? 1 : 2); } } }
