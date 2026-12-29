@@ -10,6 +10,11 @@ def G_noubi(m):  # 野火：焼け焦げた具足。右の袖が無く、角が�
     dou(m, mat=0, rows=7); obi(m, 1.0, .010, musubi=1, maki=2); sode(m, 'L', rows=6, l=.26, w=1.15); kusazuri(m, 7, rows=4); k_(m); s_(m)
     tsuno9(m, [[.045, 1.775, .115], [.085, 1.825, .150], [.125, 1.895, .150], [.140, 1.975, .115], [.125, 2.045, .070]], .0165, 2, wa=1); m.sdf(lambda p: mx(curve(p, [[-.045, 1.775, .115], [-.072, 1.808, .140], [-.092, 1.845, .152]], [.0165, .0150, .0135]), .7 * (p[1] - 1.836) + .5 * (p[0] + .09) + .004 * sin(p[0] * 700) + .003 * sin(p[2] * 900)), (-.12, 1.75, .09), (-.02, 1.87, .18), .0045, 2, HEAD, 700)
     saya(m)
+def kai(m, c, n9, up, R, W, N=13, fuka=.30, kake=1, cap9=1500, th=.010, h=None, mat=41):  # 帆立：放射の畝・同心の年輪・厚み・縁の欠け。c は蝶番、n9 は膨らむ向き、up は扇の開く向き
+    c = np.array(c, float); n9 = nz(np.array(n9, float)); up = np.array(up, float); up = nz(up - n9 * (up @ n9)); s = np.cross(up, n9)
+    def f(p):
+        d = [p[i] - c[i] for i in range(3)]; X = sum(d[i] * s[i] for i in range(3)); Y = sum(d[i] * up[i] for i in range(3)); Z = sum(d[i] * n9[i] for i in range(3)); r = hyp(X, Y - .03 * R) + 1e-6; a = np.arctan2(X, Y); t = r / R; rb = cos(a * N); H = R * fuka * (1 - (2 * t - .9) ** 2 * .82) ; H = H + rb * .034 * R * ss(.05, .5, t); e = R * (1 + .030 * rb - .05 * ss(1.0, 1.45, ab(a))); e = e - kake * R * (.16 * exp(-((a - .72) / .10) ** 2) + .10 * exp(-((a + .95) / .07) ** 2) + .05 * exp(-((a + .2) / .05) ** 2)); fan = mx(r - e, (ab(a) - 1.32) * r); d9 = mx(ab(Z - H) / 1.5 - th / 2, fan); mimi = box([X, Y, Z], (0, .015 * R, H.min() * 0 + .10 * R), (.15 * R, .070 * R, th * .5), .003); return mn(d9, mimi)
+    e = (ab(s) + ab(up)) * R * 1.12 + ab(n9) * R * .45 + .01; lo = c - e; hi = c + e; m.sdf(f, lo, hi, h or max(.0058, R * .030), mat, W, cap9, am3=1, uv=lambda V: (lambda D: np.stack([np.arctan2(D @ s, D @ up - .03 * R) * N / 6.2832, np.linalg.norm(D, axis=1) / R], 1))(V - c))
 def G_hikishio(m):  # 引潮：目を布で巻き、昆布が頭頂から厚く垂れる。胴に破れた網と藤壺、左の肩に巻き貝
     moto(m); kage9(m)
     def kai9(p):  # 巻き貝の兜：螺旋の段が頂へ細る。口の縁が庇になる
@@ -26,7 +31,7 @@ def G_hikishio(m):  # 引潮：目を布で巻き、昆布が頭頂から厚く�
     a9 = np.arange(44) / 44 * 2 * PI; haru(m, np.stack([0 * a9, 1.346 + .100 * ss(.28, .80, ab(cos(a9))), -.012 + 0 * a9], -1), np.stack([sin(a9), 0 * a9, cos(a9)], -1), .0085, 3, closed=True)
     L = []
     for i in range(16): a = -.75 + .75 * q.rand(); y = 1.10 + .16 * q.rand(); o = np.array([sin(a), .15, cos(a)]); r = float(uchiD(np.array([[0, y, -.012]]), np.array([[sin(a), 0, cos(a)]]), .028, .3, .05)[0]); L.append((np.array([sin(a) * r, y, cos(a) * r - .012]), o, .011 + .011 * q.rand()))
-    fujitsubo(m, L, WD, 5); obi(m, 1.02, .013, maki=3, musubi=-1); k_(m, mat=4, rows=6, trim=None); s_(m, mat=4, rows=6, trim=None, knee=0); d_(m, mat=14, rows=3, l=.18, w=1.05, off=.026, step=.012, trim=None); saya(m)
+    fujitsubo(m, L, WD, 5); obi(m, 1.02, .013, maki=3, musubi=-1); k_(m, mat=4, rows=6, trim=None); s_(m, mat=4, rows=6, trim=None, knee=0); [kai(m, [q * .150, 1.555, -.012], [q * .75, .65, 0], [q * .72, -.80, 0], .190, SH(s), N=10, fuka=.24, cap9=1200, th=.010) for s, q in (('L', 1), ('R', -1))]; saya(m)
 def makigai(m, c, R, W, mat=28):  # 巻き貝：本物と同じ螺旋。口は前の外へ開く
     c = np.array(c, float); t = np.linspace(0, 3.4, 90); e = np.exp(-.52 * t); a = 2 * PI * t + .6; x = c[0] + R * 1.9 * (1 - e) * .55; L = np.stack([x, c[1] + R * .55 * cos(a) * e + R * .75 * (1 - e) * .5, c[2] + R * .55 * sin(a) * e], -1); r = R * .56 * e + .0015
     T9 = nz(np.gradient(L, axis=0)); k = 18; ax = np.array([1., .3, 0]); X = nz(np.cross(T9, ax)); Y = nz(np.cross(X, T9)); u = np.arange(k) / k * 2 * PI; sr = 1 + .085 * cos(t * 46)[:, None]; P = L[:, None] + (X[:, None] * cos(u)[None, :, None] + Y[:, None] * sin(u)[None, :, None]) * (r[:, None] * sr)[..., None]; m.grid(P, np.stack([np.broadcast_to(u / 6.28 * .1, P.shape[:2]), np.broadcast_to((t * .23)[:, None], P.shape[:2])], -1), [mat, 100, 90, 0], W, .72 + .28 * cos(u)[None] * 0 + np.zeros(P.shape[:2]), wrap=True, flip=True)
@@ -122,10 +127,10 @@ def G_kujira(m):  # 鯨骨：背から胸へ回る肋と、下顎の骨を頬に
 def itamen(m):  # 板の面：縦の板を五枚、縄で二段に綴じて曲げた物。横一筋の切れ込みから覗く。人の顔に似せない
     c = (0, 0, .006)
     def f(p):
-        x, y, z = p; r = hyp(x * 1.04, z - c[2]); a = np.arctan2(x, z - c[2]); u = a / .40 + .5; k = np.floor(u); v = u % 1 - .5; R = .147 + .010 * ss(1.70, 1.60, y) * 0 + .0030 * sin(k * 2.3) - .0045 * g1(ab(v) - .5, .07); d = ab(r - R) - .0062
-        d = mx(d, (ab(a) - 1.0) * .14); d = mx(d, y - 1.795 - .010 * sin(k * 2.9 + 1)); d = mx(d, 1.585 + .016 * sin(k * 3.7) + .010 * ab(v) - y); return sx(d, -mx(mx(ab(y - 1.700 - .03 * ab(x)) - .0110, ab(a) - .54), .03 - z), .002)
-    m.sdf(f, (-.155, 1.555, .05), (.155, 1.825, .175), .0058, 33, HEAD, 2600, am3=2, uv=lambda V: np.stack([np.arctan2(V[:, 0], V[:, 2] - c[2]) * .16, V[:, 1]], 1))
-    a = np.linspace(-1.02, 1.02, 24); [m.tube(np.stack([sin(a) * .1565 / 1.04, y + .003 * sin(a * 16), cos(a) * .1565 + c[2]], -1), .0050, 3, HEAD, k=5) for y in (1.752, 1.640)]
+        x, y, z = p; r = hyp(x * 1.04, z - c[2]); a = np.arctan2(x, z - c[2]); u = a / .40 + .5; k = np.floor(u); v = u % 1 - .5; R = .137 + .0030 * sin(k * 2.3) - .0045 * g1(ab(v) - .5, .07); d = ab(r - R) - .0062
+        d = mx(d, (ab(a) - 1.42) * .13); d = mx(d, y - 1.795 - .010 * sin(k * 2.9 + 1)); d = mx(d, 1.585 + .016 * sin(k * 3.7) + .010 * ab(v) - y); return sx(d, -mx(mx(ab(y - 1.700 - .03 * ab(x)) - .0110, ab(a) - .54), .03 - z), .002)
+    m.sdf(f, (-.155, 1.555, -.01), (.155, 1.825, .170), .0058, 33, HEAD, 2600, am3=2, uv=lambda V: np.stack([np.arctan2(V[:, 0], V[:, 2] - c[2]) * .16, V[:, 1]], 1))
+    a = np.linspace(-1.44, 1.44, 28); [m.tube(np.stack([sin(a) * .1465 / 1.04, y + .003 * sin(a * 16), cos(a) * .1465 + c[2]], -1), .0050, 3, HEAD, k=5) for y in (1.752, 1.640)]
 def kimen(m, mat=27, ka='ki', cap9=3000):  # 覆面の外へかぶせる面。ki 彫った木・ishi 割った石・yaki 下の欠けた焼き物・kami 折った紙。どれも眼窩を深く、目は外上がりの切れ目
     def f(p):
         x, y, z = p; X = ab(x); q = [X, y, z]
@@ -143,7 +148,7 @@ def kimen(m, mat=27, ka='ki', cap9=3000):  # 覆面の外へかぶせる面。ki
         return mx(mx(d, -.004 - z), 1.576 - y)
     m.sdf(f, (-.125, 1.555, -.045), (.125, 1.83, .19), .0052, mat, HEAD, cap9, am3=2); a9 = np.arange(30) / 30 * 2 * PI; m.tube(np.stack([sin(a9) * .1005, 1.722 + .010 * cos(a9), .006 + cos(a9) * .110], -1)[5:26], .0058, 3, HEAD, k=5)
 def G_moraiki(m):  # 葦葺き：深い藁笠と蓑、木の面
-    moto(m, ka='wara'); kage9(m); itamen(m); kasa(m, R=.245, h=.20, y=1.955, tilt=.05);
+    moto(m, ka='wara'); kage9(m); itamen(m); [fusa(m, np.stack([sin(a9) * .118, 0 * a9 + y9, cos(a9) * .125 - .006], -1), .0062, 6, HEAD, n=54, l=.125, hiro=.40, sage=1.) for a9 in (np.linspace(1.35, 2 * PI - 1.35, 30),) for y9 in (1.765, 1.690)]; kasa(m, R=.245, h=.20, y=1.955, tilt=.05);
     dou(m, mat=6, rows=5, step=.012, trim=None, kata=None); eri(m, 6, r1=.225, r0=.080, dan=3, rows=9, step=.016, hida=0, off=.030, kobu=.004, thick=.012); obi(m, 1.0, .013, maki=3, musubi=1); d_(m, mat=6, rows=3, l=.24, w=1.35, flare=.07, step=.016, off=.026, trim=None); kusazuri(m, 8, mat=6, rows=3, l=.36, flare=.09, step=.016, trim=None, gapf=.02); s_(m, mat=4, rows=4, knee=0, trim=3); k_(m, mat=4, rows=4, trim=3)
     r = np.random.RandomState(5)
     for i in range(16): z = -.225 - .05 * r.rand(); o = (r.rand() - .5) * .20; a = .62 + (r.rand() - .5) * .22; L = .62 + .24 * r.rand(); c = np.array([.02 + o * .6, 1.42 - o * .6, z]); d = np.array([sin(a), cos(a), 0]); m.tube([c - d * L * .5, c + [.006, -.008, 0], c + d * L * .5], [.011 + .006 * r.rand(), .012, .005], 27, CH, k=6)
@@ -185,6 +190,13 @@ def G_mumei(m):  # 名乗らず：黒一色。前立の鏡が割れている
     c = np.array([0, 1.945, .180]); T9 = lambda p: rot(p, 0, .20, tuple(c)); m.sdf(lambda p: (lambda q: mx(hyp(q[0], q[1] - c[1]) - .114, ab(q[2] - c[2]) - .006))(T9(p)), c - .128, c + .128, .0070, 25, HEAD, 1300, kage=.3, am3=1); m.sdf(lambda p: (lambda q: mn(tor(q, c, .1185, .0095, 2), mn(cap(q, c + [-.130, 0, -.002], c + [-.114, 0, 0], .009), cap(q, c + [.114, 0, -.002], c + [.130, 0, -.002], .009))))(T9(p)), c - .144, c + .144, .0064, 2, HEAD, 1900)
     m.sdf(lambda p: mn(curve([ab(p[0]), p[1], p[2]], [[.020, 1.752, .128], [.046, 1.790, .150], [.058, 1.836, .162]], [.0085, .0070, .0060], .006), sm(cap(p, (0, 1.750, .130), (0, 1.822, .158), .012, .008), ell(p, (0, 1.757, .136), (.034, .012, .010)), .008)), (-.08, 1.735, .10), (.08, 1.85, .19), .0056, 2, HEAD, 1100)   # 鉢から立つ金具
     tatewari(m, 1.42, 1.02, mat=7); dou(m, mat=1, rows=4, trim=7, step=.012); obi(m, 1.0, .010, mat=4, maki=2, musubi=1); d_(m, mat=0, rows=6, l=.36, w=1.45, off=.036, flare=.09, up=.075, trim=2); kusazuri(m, 6, rows=3, l=.22, trim=7); k_(m, trim=7); s_(m, trim=7)
+def karada9(p):  # 殻の胴：卵の丸みの殻。割れ口は折れ線で、左の脇は大きく抜ける
+    x, y, z = p; d = ell(p, (0, 1.255, .004), (.258, .268, .240)); a = np.arctan2(x, z) / (2 * PI) * 13; t = np.floor(a); v = a - t; h = lambda n: hsh(n % 13, 4.); k = h(t) * (1 - v) + h(t + 1) * v; k = k + .30 * (np.abs(((a * 2.7) % 1) - .5) - .25)
+    d = mx(ab(d + .007) - .0075, 1.120 + .150 * k - y); d = mx(d, y - 1.462 + .03 * ab(sin(a * 1.7)))
+    c = mx(ab((x - .115) + .55 * (y - 1.30)) + .75 * ab(y - 1.285) - .070 - .018 * sin(np.arctan2(y - 1.285, x - .115) * 5), -z); d = mx(d, -c)   # 右胸の欠け
+    L = [[(.075, 1.330), (.040, 1.352), (.030, 1.392), (-.010, 1.402)], [(.060, 1.262), (.015, 1.240), (-.012, 1.262), (-.060, 1.236)], [(-.012, 1.262), (-.034, 1.302), (-.082, 1.318)]]; e = 9.
+    for q in L: e = mn(e, curve([x, y, 0 * x], [[*w, 0] for w in q], np.linspace(.0050, .0018, len(q))))
+    return mx(d, -mx(e, -z))
 def G_kaerazu(m):  # 孵らず：頭まで一つの卵の殻。片側が欠けて、中の闇から目が覗く。割れは奥だけが光る
     moto(m, ka='sode'); zu(m, mat=21); me9(m); m.tube([[0, 1.46, -.022], [0, 1.60, .004], [0, 1.64, .01]], [.074, .072, .072], 43, NEK, k=16);  e = lambda p: (lambda k: ell([p[0] * k, p[1], (p[2] - .016) * k + .016], (0, 1.722, .016), (.118, .162, .138)))(1 + .9 * clip(p[1] - 1.75, 0, .2))
     R1 = [(-.030, 1.700, .034), (-.056, 1.738, .026), (-.020, 1.668, .022), (-.072, 1.704, .020)]
@@ -201,7 +213,7 @@ def G_kaerazu(m):  # 孵らず：頭まで一つの卵の殻。片側が欠け�
         for L in WR: n = len(L); d = mn(d, curve(P, [[*q, 0] for q in L], np.linspace(.0042, .0016, n)))
         return mx(d, .02 - p[2])
     m.sdf(lambda p: mx(mx(mx(mx(e(p), -(e(p) + .011)), 1.590 - p[1]), -kake(p)), -mx(wa(p), -(e(p) + .0065))), (-.13, 1.58, -.14), (.13, 1.90, .17), .0052, 14, HEAD, 6500, am3=1)
-    dou(m, mat=4, rows=2, off=.016, trim=None, kata=None); dou(m, mat=14, rows=1, y0=1.075, off=.030, bulge=.034, step=0., trim=None, kata=None, saki=.0); q5 = np.random.RandomState(3); [ategane(m, x, 1.060 + .018 * q5.rand(), .040 + .010 * q5.rand(), .040 + .012 * q5.rand(), mat=14, seed=i * 9 + 3, off=.030, byou=0) for i, x in enumerate((-.150, -.075, .005, .085, .155))]; eri(m, 14, r1=.190, r0=.088, y0=1.625, dan=2, rows=8, step=.012, hida=0, sake=.0, off=.018, thick=.010); obi(m, 1.0, .011, mat=4, maki=2, musubi=1); d_(m, ('L',), mat=14, rows=3, l=.24, w=1.30, off=.034, flare=.06, step=.016, trim=None); d_(m, ('R',), mat=14, rows=3, l=.22, w=1.2, off=.028, trim=None); kusazuri(m, 5, mat=14, rows=2, l=.26, step=.014, flare=.08, trim=None, skip=(1,)); k_(m, mat=14, off=.012, trim=None); s_(m, mat=14, off=.012, trim=None)
+    dou(m, mat=43, rows=2, off=.006, trim=None, kata=None); m.sdf(karada9, (-.29, 1.02, -.27), (.29, 1.50, .27), .0085, 14, WD, 5200, am3=1); eri(m, 14, r1=.190, r0=.088, y0=1.625, dan=2, rows=8, step=.012, hida=0, sake=.0, off=.018, thick=.010); obi(m, 1.0, .011, mat=4, maki=2, musubi=1); d_(m, ('L',), mat=14, rows=3, l=.24, w=1.30, off=.034, flare=.06, step=.016, trim=None); d_(m, ('R',), mat=14, rows=3, l=.22, w=1.2, off=.028, trim=None); kusazuri(m, 5, mat=14, rows=2, l=.26, step=.014, flare=.08, trim=None, skip=(1,)); k_(m, mat=14, off=.012, trim=None); s_(m, mat=14, off=.012, trim=None)
 def fujitsubo(m, P9, W, seed=7):  # 藤壺：縦の稜のある火口形。口は暗い
     r = np.random.RandomState(seed)
     for p, o, R in P9:
@@ -315,7 +327,7 @@ def G_kabutogani(m):  # 兜蟹：馬蹄の甲羅を頭に、棘のある腹を�
     def hara(p):  # 背の腹甲：段の継ぎ目と、脇の動く棘
         x, y, z = p; X = ab(x); t = (1.52 - y) / .34; w = .135 - .055 * clip(t, 0, 1) ** 1.4; zs = -.155 - .040 * sin(clip(t, 0, 1) * PI) + .10 * (X / .16) ** 2 * .35; d = mx(ab(z - zs) - .010, X - w); d = mx(d, ab(y - 1.35) - .170); return d - .0045 * (1 - (((1.52 - y) / .048) % 1)) * 1.0 - .008 * exp(-(X / .012) ** 2)
     m.sdf(hara, (-.16, 1.15, -.24), (.16, 1.54, -.09), .0085, 24, CH, 1900, am3=2); [tsuno9(m, [[q * (.118 - .007 * i), 1.475 - .050 * i, -.150], [q * (.165 - .006 * i), 1.455 - .050 * i, -.190], [q * (.188 - .006 * i), 1.410 - .050 * i, -.225]], .0115, 24, W=CH, n=6, k=6) for i in range(6) for q in (1, -1)]; tsuno9(m, [[0, 1.20, -.175], [0, 1.14, -.225], [.01, 1.05, -.280], [.015, .80, -.320], [.01, .50, -.335]], .026, 24, W=bone(chest=.45, spine=.55), n=16, k=8)
-    dou(m, mat=24, rows=4, trim=None, step=.012); eri(m, 4, r1=.150, nh=7); obi(m, 1.0, .012, mat=4, maki=2, musubi=1); d_(m, mat=24, rows=4, l=.24, w=1.2, off=.028, flare=.05, step=.012, trim=None); kusazuri(m, 7, mat=24, rows=3, l=.27, step=.011, trim=None); k_(m, mat=24, rows=4, trim=None); s_(m, mat=24, rows=3, trim=None)
+    dou(m, mat=24, rows=4, trim=None, step=.012); eri(m, 4, r1=.200, nh=7); obi(m, 1.0, .012, mat=4, maki=2, musubi=1); d_(m, mat=24, rows=4, l=.24, w=1.2, off=.028, flare=.05, step=.012, trim=None); kusazuri(m, 7, mat=24, rows=3, l=.27, step=.011, trim=None); k_(m, mat=24, rows=4, trim=None); s_(m, mat=24, rows=3, trim=None)
 def G_warabocchi(m):  # 雪囲い：頭から肩まで藁で包む。顔だけが開いている
     moto(m, ka='wara'); kage9(m); maki(m, 4, r=.030, n=3, y=1.500, R=.098)
     dou(m, mat=6, rows=4, off=.026, step=.016, trim=None, kata=None); obi(m, 1.0, .015, maki=2, musubi=1); obi(m, 1.20, .012, off=.030); kusazuri(m, 6, mat=6, rows=2, l=.42, flare=.11, step=.020, trim=None, gapf=.0, off=.040); k_(m, mat=6, rows=3, off=.016, trim=3); s_(m, mat=6, rows=4, off=.020, trim=3, knee=0)
