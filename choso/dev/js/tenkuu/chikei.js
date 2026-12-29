@@ -8,6 +8,8 @@ export const hs = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668
 export const vn = (x, y) => { const i = F(x), j = F(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return mix(mix(hs(i, j), hs(i + 1, j), u), mix(hs(i, j + 1), hs(i + 1, j + 1), u), v); }, fb = (x, y, n = 4) => { let s = 0, a = .5; for (let k = 0; k < n; k++) { s += vn(x, y) * a; a *= .5; const t = x * 1.6 + y * 1.2 + 7.1; y = y * 1.6 - x * 1.2 + 3.7; x = t; } return s / (1 - a * 2); };
 /** 上の都の台地 [x0,x1,z0,z1,床の高さ]（katachi/tenkuu/machi.mjs の ue_miyako と同じ） */
 export const TODAI = [[-700, 760, -700, -372, 40], [-700, 235, -1150, -700, 54], [-200, 200, -1150, -930, 68], [-128, 330, -372, -300, 37], [-332, -128, -372, -330, 40]];
+/** 地面の段は、都の擁壁より 8m 奥で上げる。壁の線で上げると、粗い升が手前へ斜めに張り、迫持を岩で塞ぐ */
+const TODAIJ = [[-700, 760, -700, -372, 40], [-700, 235, -708, -700, 40], [-700, 235, -1150, -708, 54], [-192, 192, -1150, -938, 68], ...TODAI.slice(3)];
 export const miyako = (x, z, m = 0) => TODAI.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
 export const HANI = [-1960, 1960, -2060, 480], IKE = [430, -860, 170, 37.4];
 const TOU = [[560, 210], [330, 260], [150, 390], [-90, 440], [-420, 400], [-640, 250], [-740, 60], [-240, 480], [470, -190], [640, -330], [300, -470], [400, -330]];
@@ -83,7 +85,7 @@ function komaka(x, z, h, s) { const kk = ss(.62, 1.25, s); let o = 0;
   return o; }
 /** 上の都の門。外 60m は、細かい物も足さない */
 const MON = [[-420, -1156], [-706, -536], [766, -536]];
-function oka(x, z) { const N9 = nara(); let h = hiku(x, z), kp = 1; const s = H(V.gx, V.gz); let b = 1e9, y = 0; if (x > -726 && x < 786 && z > -1176) for (const [a, c, e, f, g] of TODAI) { const d = Math.max(a - x, x - c, e - z, z - f); if (d < b || d <= 0 && g > y) { b = d; y = g; } } if (b < -7) return y - 2.2; if (b < 9) return y - .3; if (b < 24) kp = ss(9, 24, b);
+function oka(x, z) { const N9 = nara(); let h = hiku(x, z), kp = 1; const s = H(V.gx, V.gz); let b = 1e9, y = 0; if (x > -726 && x < 786 && z > -1176) for (const [a, c, e, f, g] of TODAIJ) { const d = Math.max(a - x, x - c, e - z, z - f); if (d < b || d <= 0 && g > y) { b = d; y = g; } } if (b < -7) return y - 2.2; if (b < 9) return y - .3; if (b < 24) kp = ss(9, 24, b);
   for (const [a, c, r, y9] of N9) { const d = H(x - a, z - c); if (d < r * 2.2) { const k = ss(r * .6, r * 2.2, d); h = mix(y9, h, k); kp *= k; } } for (const [a, c] of MON) { const d = H(x - a, z - c); if (d < 76) kp *= ss(58, 76, d); } const m = michi(x, z); if (m < 9) kp *= .12 + .88 * ss(3, 9, m); const e = H(x - IKE[0], (z - IKE[1]) * 1.35) - IKE[2]; if (e < 60) kp *= ss(6, 60, e); if (kp > .01) kp *= 1 - .88 * mizuN(x, z); if (kp > .01) { const kz = Math.min(kp, m < 18 ? ss(11, 18, m) : 1, mamo(x, z)); /* 層は、道から 11m までと、拠点・鐘のまわりには入れない */ h += kp * komaka(x, z, h, s) + (kz > .01 ? kz * sou(x, z, h, s) : 0); } if (b < 24) h = mix(y - .3, h, ss(9, 24, b)); return h; }
 /** 下の都の、陸へ張り出した床 [x0,x1,z0,z1,床の高さ]。野の地面は、この下では床より 2.2m 低く、まわり 24m でなじませる（床から土が突き出ない） */
 const YUKA = [[-62, 62, -300, -172, 34], [-332, -128, -330, -132, 40], [-128, 330, -372, -300, 37]];
