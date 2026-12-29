@@ -28,7 +28,13 @@ kaze9(p) { if (p.z >= KITA) return 0; let b = 0; for (const k of this.K?.kaze ??
   /** いちばん上の「地面」（橋や屋根は数えない）。何も無い所は奈落。拠点の真ん中だけは、その拠点の床（本体が、敵と品の高さの元にする） */
   yuka(x, z) { const T9 = this.moto9?.get(x * 8191 + z); if (T9 !== undefined) return T9; const c = this.W.grid.at(x, z); let g = O.y + NAI; if (c) for (const p of c.p) { if (!p.b9) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (h > g) g = h; } const h = ue(x - O.x, z - O.z); return h !== null && h + O.y > g ? h + O.y : g; }
   mizu(x, z) { return -999; }
-  _ashi(p, ax, az, y0) { const W = this.W, nx = p.x + ax, nz = p.z + az, d = H(ax, az), g0 = W.ground(p.x, p.z, y0), g = W.ground(nx, nz, y0), up = g - g0; if (p !== this.c.P?.pos && g < y0 - 2.4 && g0 > y0 - 2.4) return false; if (up > d * 1.25 + .02 && g > y0 + (W.sora ? .02 : -.3) && g - y0 >= .5) return false; p.x = nx; p.z = nz; return true; }
+  // 登れる傾きは、いつも 10cm 先との差で見る（地上の world.js の move と同じ。一歩の長さで見ると、こま数で登れる所が変わる）
+  _ashi(p, ax, az, y0) {
+    const W = this.W, d = H(ax, az); if (d < 1e-6) return true; const nx = p.x + ax, nz = p.z + az, ux = ax / d, uz = az / d;
+    if (p !== this.c.P?.pos && W.ground(nx, nz, y0) < y0 - 2.4 && W.ground(p.x, p.z, y0) > y0 - 2.4) return false;
+    for (let s = 0; s < d; s += .1) { const x = p.x + ux * s, z = p.z + uz * s, g0 = W.ground(x, z, y0), g = W.ground(x + ux * .1, z + uz * .1, y0); if (g - g0 > .158 && g > y0 + (W.sora ? .02 : -.3) && g - y0 >= .5) return false; }
+    p.x = nx; p.z = nz; return true;
+  }
   // 歩き：段は 0.5m まで。壁は押し返す（world.js の move と同じ決まり）
   ugoku(p, dx, dz, r) {
     const W = this.W, y0 = p.y; if (!this._ashi(p, dx, dz, y0)) { this._ashi(p, dx, 0, y0); this._ashi(p, 0, dz, y0); }
