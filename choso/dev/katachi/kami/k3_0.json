@@ -1,1 +1,1 @@
-{"tk_minori":{"n":0,"ng":[],"mesh":24558,"hp":635,"r":0.58,"uki":0,"waza":["mr_karu","mr_kaesu","mr_tatsu","mr_hiku"],"te":4,"hit":8,"mv":9.2,"bad":[]},"boss_tk_shoku":{"n":0,"ng":[],"mesh":24558,"hp":7000,"r":0.92,"uki":0,"waza":["sk_nagi","sk_kaesu"],"te":7,"hit":10,"mv":8.6,"bad":[]},"tk_kageoi":{"n":0,"ng":[],"mesh":24558,"hp":864,"r":0.83,"uki":0,"waza":["ko_harau","ko_fuse"],"te":2,"hit":2,"mv":4.4,"bad":[]}}
+{"tk_minori":{"n":0,"ng":[],"mesh":24558,"hp":635,"r":0.59,"uki":0,"waza":["mr_karu","mr_kaesu","mr_hiku","mr_tatsu"],"te":4,"hit":7,"mv":12.7,"bad":[]}}
