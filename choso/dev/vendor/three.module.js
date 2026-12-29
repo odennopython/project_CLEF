@@ -5902,6 +5902,10 @@ function parseUniform( activeInfo, addr, container ) {
 
 // Root Container
 
+// drovvn: see WebGLUniforms.upload
+let round9 = 0;
+const SAMPLERS9 = new Set( [ 0x8b5e, 0x8d66, 0x8dca, 0x8dd2, 0x8b62, 0x8b5f, 0x8dcb, 0x8dd3, 0x8b60, 0x8dcc, 0x8dd4, 0x8dc5, 0x8dc1, 0x8dcf, 0x8dd7, 0x8dc4 ] );
+
 class WebGLUniforms {
 
 	constructor( gl, program ) {
@@ -5971,6 +5975,15 @@ class WebGLUniforms {
 				v = values[ u.id ];
 
 			if ( v.needsUpdate !== false ) {
+
+				// drovvn: values tagged shared9 (engine.js G) cannot change inside one render() call. Once a program has received them in this round, do not compare or send them again. Samplers are excluded: their texture units are handed out per material.
+				if ( v.shared9 === true ) {
+
+					if ( u.round9 === round9 ) continue;
+					if ( u.sampler9 === undefined ) u.sampler9 = u.type === undefined || SAMPLERS9.has( u.type );
+					if ( u.sampler9 === false ) u.round9 = round9;
+
+				} else u.round9 = - 1; // another material's own value went in
 
 				// note: always updating when .needsUpdate is undefined
 				u.setValue( gl, v.value, textures );
@@ -7871,6 +7884,11 @@ function painterSortStable( a, b ) {
 
 		return a.renderOrder - b.renderOrder;
 
+	} else if ( a.material.program9 !== b.material.program9 ) {
+
+		// drovvn: opaque only. Keep draws that share a program together; many materials share one, and their ids are scattered. A program switch re-sends camera, light and shared values.
+		return ( a.material.program9 || 0 ) - ( b.material.program9 || 0 );
+
 	} else if ( a.material.id !== b.material.id ) {
 
 		return a.material.id - b.material.id;
@@ -9390,6 +9408,8 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 	function renderObject( object, camera, shadowCamera, light, layers, type ) {
 
 		if ( object.visible === false ) return;
+
+		if ( object.isBone === true && object.hollow9 === true ) return;
 
 		const visible = object.layers.test( layers );
 
@@ -17492,6 +17512,8 @@ class WebGLRenderer {
 		 */
 		this.render = function ( scene, camera ) {
 
+			round9 ++; // drovvn: see WebGLUniforms.upload
+
 			if ( camera !== undefined && camera.isCamera !== true ) {
 
 				error( 'WebGLRenderer.render: camera is not an instance of THREE.Camera.' );
@@ -17725,6 +17747,9 @@ class WebGLRenderer {
 		function projectObject( object, camera, groupOrder, sortObjects ) {
 
 			if ( object.visible === false ) return;
+
+			// drovvn: a bone with nothing but bones below it has nothing to draw
+			if ( object.isBone === true && object.hollow9 === true ) return;
 
 			const visible = object.layers.test( camera.layers );
 
@@ -18444,6 +18469,8 @@ class WebGLRenderer {
 
 			const p_uniforms = program.getUniforms(),
 				m_uniforms = materialProperties.uniforms;
+
+			if ( material.program9 !== program.id ) material.program9 = program.id; // drovvn: see painterSortStable
 
 			if ( state.useProgram( program.program ) ) {
 
