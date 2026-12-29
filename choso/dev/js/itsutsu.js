@@ -4,6 +4,7 @@
 //  髪長のモクヨ（大裂け目）：自分は動かない。這って来る髪を、足もとへ来た時に斬る。二房（後半は三房）斬ると、櫛を探して手が止まる
 //  足裏のサキガケ（白嶺）　：氷の裏にもう一人居て、足の裏を追って来る。立ち止まった足をつかむ。跳んだ後だけ、二人の足が離れる
 import { THREE } from './engine.js';
+import { aizuFx } from './aizu.js';
 import { STF } from './moves_foes.js';
 import { K as KEY } from './char.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), S = Math.sin, C = Math.cos, H = Math.hypot, cl = (x, a, b) => Math.min(b, Math.max(a, x)), IX = Object.fromEntries(KEY.map((k, i) => [k, i]));
@@ -60,6 +61,7 @@ export function itsutsu({ E, lord, ctxA }) {
 
   // ================= 大裂け目：髪長のモクヨ =================
   const KAMI = 'void main(){ float r=length(p.xz)+1e-4; if(r>1.) discard; float g=atan(p.x,p.z)+.9*r+.25*sin(t*.3+r*6.), s=n2(vec2(g*21.,r*3.))*.6+n2(vec2(g*57.,r*7.-t*.12))*.4, e=smoothstep(1.,.45,r+.25*(s-.5)); float st=smoothstep(.40,.72,s); gl_FragColor=vec4(mix(vec3(.008,.010,.010),vec3(.050,.058,.052),st*st),e*(.72+.26*st)*a); }';
+  aizuFx(KAMI);
   // 長い髪：頭の周りから落ち、床を這って広がる帯。毎コマ、頭の位置から作り直す
   const NS = 110, NP = 13; const kamige = (f, ctx) => {
     const g = new THREE.BufferGeometry(), n = NS * NP * 2, A = new Float32Array(n * 3), N = new Float32Array(n * 3), I = []; for (let i = 0; i < NS; i++) for (let j = 0; j < NP - 1; j++) { const a = (i * NP + j) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(I);
@@ -86,6 +88,7 @@ export function itsutsu({ E, lord, ctxA }) {
 
   // ================= 白嶺：足裏のサキガケ =================
   const KAGE = 'void main(){ float r=length(p.xz*vec2(1.,.62))+1e-4, n=n2(p.xz*5.+t*.6)*.5+n2(p.xz*13.)*.3; float e=smoothstep(.62,.12,r+.28*(n-.4)); if(e<.01) discard; gl_FragColor=vec4(mix(vec3(.010,.022,.034),vec3(.16,.30,.36),k*(.4+.6*n)),e*(.62+.30*k)*a); }';
+  aizuFx(KAGE);
   lord('boss_shimo_zou', { p: 'sk', v8: ['v_knight/alert', .92], mesh: 'saltstatue', name: '薄氷の兄弟', say: '立ち止まるな。氷の下から足をつかまれる', end: '', tint: [.72, .92, 1.10], tr: 3.4, cd: [.6, .6], gap: { lo: 2.2, hi: 5.0, bk: .9, walk: 3.0, run: 5.2, side: 1.9 },
     body: { sc: 1.55, r: .36, h: 1.95, hp: 1500, pz: 130, echo: 3000, step: .4, quake: 0 }, arm(f) { strap(f, [E.G.wedgeknife, E.MT.prop], [], 1.15, 1.05); },
     make(f, ctx) { const m = f.shita = E.fx('disc', KAGE, {}, 0); m.scale.set(1.35, 1, 1.35); m.renderOrder = 6; ctx.R.scene.add(m); f.ku = 0; }, free(f) { f.shita.removeFromParent(); f.shita.material.dispose(); },
