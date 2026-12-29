@@ -20,6 +20,7 @@ const CSS = `#eiga{position:fixed;inset:0;z-index:50;pointer-events:auto;touch-a
 #eiga p{bottom:calc(var(--f) + 14px);font-size:clamp(15px,2.5vmax,21px);letter-spacing:.14em}
 #eiga b{bottom:calc(var(--f) + 16px);font-size:clamp(21px,3.7vmax,33px);letter-spacing:.22em;text-indent:.22em}
 #eiga small{left:auto;right:calc(18px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;letter-spacing:.1em;transition:opacity .25s}
+body.held #eiga{display:none}
 body.eiga>:not(#c,#eiga,#fade,#held,#menu,script,style){opacity:0!important;pointer-events:none!important;transition:none!important}`;
 export class Eiga {
   /** X：本体の側の口（tsunagi.md）。{ P, W, R, A, S, T, cam, foes, ctx（どれも getter）, save, setMode(v), oshieru(文, 秒) } */
@@ -34,7 +35,7 @@ export class Eiga {
     this.aim = f.body?.root; /* 近づいたら、この体の本物の絵を先に読む */ if (P.dead) return 0; const ar = f.arena ??= X.ctx.arena ?? { x: f.home.x, z: f.home.z, w: 18, l: 18, y: f.home.y };
     if (!(ABS(P.pos.x - ar.x) < ar.w - .8 && ABS(P.pos.z - ar.z) < ar.l - .8 && ABS(P.pos.y - ar.y) < 6.2 && d < (D.toi ?? 60))) return 0;
     if (P.inAir || P.gl || P.cl) return this.mts = 1; /* 足が着くまでは、主も起こさない */
-    if (f.body?.root?.userData?.mada) { this.mt = this.mt ?? performance.now(); if (performance.now() - this.mt < 2500) return 1; return 0; } /* 体の式と絵が揃うまで起こさない。2.5秒待っても揃わなければ、ムービー無しで始める */ this.mt = undefined;
+    if (f.body?.root?.userData?.mada || f.h8 && D.kara !== 0 && (!f.kara8 || f.kara8.some(m => m && !m.layers.mask))) { this.mt = this.mt ?? performance.now(); if (performance.now() - this.mt < 2500) return 1; return 0; } /* 体の式と絵、体に付いた殻（mochimono.js の kara8。少しずつ作られる）が揃うまで起こさない。2.5秒待っても揃わなければ、ムービー無しで始める */ this.mt = undefined;
     X.ctx.mount && X.oriru?.(); const mita = X.S.eiga?.[f.bid ?? f.kind]; this._hajimeru(D, f, mita ? D.mijikai?.[0] ?? 0 : 0); return 1;
   }
   /** 冒頭。done は、終わりか飛ばした時に一度だけ */
@@ -64,7 +65,7 @@ export class Eiga {
     if (!this.css) { this.css = document.createElement('style'); this.css.textContent = CSS; document.head.append(this.css); }
     const e = this.e = document.createElement('div'); e.id = 'eiga'; e.innerHTML = '<i class="y"></i><i class="u"></i><i class="s"></i><p></p><b></b><small></small>'; [this.ey, this.eu, this.es, this.ep, this.eb, this.eo] = e.children; this.eo.textContent = 'もう一度触れると飛ばす'; document.body.append(e);
     const go = ev => { ev.preventDefault?.(); ev.stopPropagation?.(); if (!this.on) return; if (this.t0 || performance.now() - (this.o9 ?? -1e9) < 3200) { this.tobasu(); return; } this.o9 = performance.now(); this.eo.style.opacity = .85; clearTimeout(this.to); this.to = setTimeout(() => this.eo && (this.eo.style.opacity = 0), 3000); };
-    this.o9 = undefined; e.addEventListener('pointerdown', go); for (const n of ['touchstart', 'touchmove', 'click']) e.addEventListener(n, v => { v.preventDefault(); v.stopPropagation(); }, { passive: false }); this.kd = v => { if (!v.repeat && !/^(F\d+|Meta|Alt|Control|Shift)/.test(v.key)) go(v); else v.stopPropagation(); }; addEventListener('keydown', this.kd, true);
+    this.o9 = undefined; e.addEventListener('pointerdown', go); for (const n of ['touchstart', 'touchmove', 'click']) e.addEventListener(n, v => { v.preventDefault(); v.stopPropagation(); }, { passive: false }); this.kd = v => { if (document.body.classList.contains('held')) return; /* 止めた時の画は、いつもどおり触れる */ if (!v.repeat && !/^(F\d+|Meta|Alt|Control|Shift)/.test(v.key)) go(v); else v.stopPropagation(); }; addEventListener('keydown', this.kd, true);
   }
   _ji(t) {
     const D = this.D, f = MAX(0, MIN(cl((t - this.t0) / .5), cl((D.len - t) / .7))), hi = innerHeight, h = Math.round((innerWidth > hi ? .085 : .17) * hi * (D.fuchi ?? 1) * EASE.io(f)); if (h !== this.h9) { this.h9 = h; this.eu.style.height = this.es.style.height = h + 'px'; this.e.style.setProperty('--f', h + 'px'); }
@@ -86,7 +87,7 @@ export class Eiga {
   }
   _kiku(c, at) { // この置き方が使えるか。0〜1
     const { W } = this.X, p = new V3(), q = new V3(); let r = 1; for (const u of [0, .33, .66, 1]) { this._me(c, u, p); const g = W.raw(p.x, p.z), wl = W.waterLevel ? W.waterLevel(p.x, p.z) : W.tide; if (p.y < g + .16 || p.y < wl + .12) return 0;
-      if (at) { this._mi(c, u, q); r = MIN(r, W.ray(q, p, .14, 1)); } else r = MIN(r, 1); for (const [x, y, z] of [[.4, 0, 0], [-.4, 0, 0], [0, 0, .4], [0, 0, -.4]]) if (W.ray(p, q.set(p.x + x, p.y + y, p.z + z), .05) < .9) r = MIN(r, .3); } return r; }
+      if (at) { this._mi(c, u, q); r = MIN(r, W.ray(q, p, .14, 1)); } if (c.futari) { const h = this.X.P.pos; r = MIN(r, W.ray(q.set(h.x, h.y + 1.2, h.z), p, .3)); /* 主人公も写す画 */ } for (const [x, y, z] of [[.4, 0, 0], [-.4, 0, 0], [0, 0, .4], [0, 0, -.4]]) if (W.ray(p, q.set(p.x + x, p.y + y, p.z + z), .05) < .9) r = MIN(r, .3); } return r; }
   _sagasu(c) {
     if (c.kimeta) return c; c.dA = 0; c.ura = 1; c.yo = 1; const at = c.miru !== 0; let b = this._kiku(c, at), B = [0, 1, 1]; if (b < .97 && !c.ugokazu) out: for (const y of [1, .78, .6]) for (const a of [0, .3, -.3, .6, -.6, .95, -.95, 1.4, -1.4, 2, -2, 2.7]) for (const m of [1, -1]) { c.dA = a; c.ura = m; c.yo = y; const r = this._kiku(c, at); if (r > b + .02) { b = r; B = [a, m, y]; } if (b >= .97) break out; }
     [c.dA, c.ura, c.yo] = B; c.yoi = b; (this.log ??= []).push([this.D.id ?? this.f?.kind, c.t, +b.toFixed(2), ...B]); return c;
@@ -133,7 +134,7 @@ export class Eiga {
   tobasu() { if (!this.on || this.nuke) return; this.nuke = 1; const o = document.getElementById('fade'), D = this.D; if (this.t0) return this._owari(); o.style.transition = 'opacity .16s'; o.style.opacity = 1; setTimeout(() => { this._owari(); setTimeout(() => { o.style.opacity = 0; setTimeout(() => o.style.transition = '', 400); }, 90); }, 190); }
   _owari() {
     if (!this.on) return; const { P, W, R, cam, S: G, ctx } = this.X, f = this.f, D = this.D; for (; this.ki < (D.koto?.length ?? 0); this.ki++) if (D.koto[this.ki][2]) this._yaru(D.koto[this.ki][1]);
-    if (f && !f.dead) { this.okosu(0); f.cd = D.ma ?? 1.1; f.comb = []; if (this.nuke || this.t0) { f.c = null; f.cn = ''; f.from.set(f.buf); } } D.owari?.(this); this.on = 0; W.fogK = this.kiri0;
+    if (f && !f.dead) { this.okosu(0); f.cd = D.ma ?? 1.1; f.comb = []; if (this.nuke || this.t0 || f.c?.hold) { f.from.set(f.buf); f.c = null; f.cn = ''; f.bl = .3; } /* 止まったままの芝居を、戦いへ持ち込まない */ } D.owari?.(this); this.on = 0; W.fogK = this.kiri0;
     for (const o of this.haco ?? []) o.visible = true; this.kyoku(1); for (const q of this.hid) if (q.body?.root) q.body.root.visible = true; const q = R.cam; q.near = this.near0; if (this.fv0) { q.fov = this.fv0; } q.updateProjectionMatrix(); if (f) { P.face = this.aPima() + PI; cam.show = null; if (this.nuke) { cam.yaw = P.face; cam.pitch = .12; cam.f = null; } if (P.c?.hold) { P.c = null; P.cn = ''; } P.safe = MAX(P.safe ?? 0, .5); (G.eiga ??= {})[f.bid ?? f.kind] = 1; this.X.save(); }
     removeEventListener('keydown', this.kd, true); clearTimeout(this.to); this.e.remove(); this.e = this.eo = null; this.w8 = this.h9 = this.y9 = this.k9 = this.u9 = this.m9 = undefined; document.body.classList.remove('eiga'); this.aim = null; this.X.setMode('play'); this.X.nuku?.(); if (this.iu) { this.X.oshieru(...this.iu); this.iu = null; } const d = this.done; this.done = null; d?.(this.nuke);
   }
