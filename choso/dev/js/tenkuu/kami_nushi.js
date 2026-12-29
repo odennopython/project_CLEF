@@ -1,6 +1,7 @@
 // 天空の都の三体（docs/77）
 //   天鎖しのガルドラム（門の主）　二枚の扉で前を閉ざす。打つ時だけ開く。半分で扉を床へ投げ、閃きを放つ。扉の陰に居れば当たらない
 import { THREE } from '../engine.js';
+import { aizuFx } from '../aizu.js';
 import { MF, STF, COMBOS } from '../moves_foes.js'; const STF9 = () => STF;
 import { v, rnd, cl, junbi, mono, motsu, kiru, chime } from './kami_kata.js';
 import { ireru } from './kami_ugoki.js';
@@ -8,6 +9,7 @@ import * as HI from './kami_fx.js'; import { no9 } from './kami_no.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, random } = Math;
 // 宙の手が床へ落とす影。低いほど濃い。落ちて来る所の予告にもなる
 const KAGE = 'void main(){ float r=length(u*2.-1.); if(r>1.) discard; gl_FragColor=vec4(c,a*smoothstep(1.,.25,r)); }';
+aizuFx(KAGE);
 export function nushi({ E, lord, ctxA }) {
   ireru(); const { FOES, gy, FACE } = E, once = (f, k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1), Q = v(), D = v();
   const yomu = (k, yo, W) => { let ok = 0; Object.assign(FOES[k], { mesh8: undefined, ready: () => ok, load: () => junbi(E, 'player', yo, W).then(() => { ok = 1; }) }); };

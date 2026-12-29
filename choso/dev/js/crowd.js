@@ -37,12 +37,13 @@ export class Crowd {
       if (!m.isMeshStandardMaterial || m.transparent || o.customDepthMaterial || Object.hasOwn(o, 'onBeforeRender') || o.geometry.attributes.aDet) return; if (m.U && m.depth) return; // 弦や鞭のように、形が動く武器はまとめない
       const k = o.geometry.uuid + m.uuid; let L = K.get(k); if (!L) K.set(k, L = []); L.push(o); }); }
     for (const [k, g] of this.G) { const L = K.get(k); if (L && L.length > 2) continue; for (const o of g.L) this.free(o); g.I.removeFromParent(); g.I.dispose(); this.G.delete(k); }
-    for (const [k, L] of K) { if (L.length < 3) continue; let g = this.G.get(k); if (!g) this.G.set(k, g = { L: [], I: null }); const now = new Set(L); for (const o of g.L) if (!now.has(o)) this.free(o); g.L = L; for (const o of L) if (!o.userData.held) { o.userData.held = o.layers.mask || 1; o.layers.mask = 0; }
-      if (!g.I || g.I.instanceMatrix.count < L.length) { g.I?.removeFromParent(); g.I?.dispose(); const I = g.I = new THREE.InstancedMesh(L[0].geometry, L[0].material, Math.ceil(L.length * 1.5)); I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.userData.crowd = 1; I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.add(I); } }
+    for (const [k, L] of K) { if (L.length < 3) continue; let g = this.G.get(k); if (!g) this.G.set(k, g = { L: [], I: null, machi: 1 }); const now = new Set(L); for (const o of g.L) if (!now.has(o)) this.free(o); g.L = L; if (!g.machi) this.kakusu(L);
+      if (!g.I || g.I.instanceMatrix.count < L.length) { g.I?.removeFromParent(); g.I?.dispose(); const I = g.I = new THREE.InstancedMesh(L[0].geometry, L[0].material, Math.ceil(L.length * 1.5)); I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.userData.crowd = 1; I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (g.machi) I.userData.machi = 1, I.onAfterRender = r => { /* まとめ描きの式が組み上がるまでは、一つずつの方を描き続ける。先に隠すと、三人目が並んだ途端に、皆の武器や飛んでいる矢が 0.4 秒ほど消える */ if (r.matazu === true && r.properties.get(I.material).currentProgram?.sunda9() !== true) return; g.machi = I.userData.machi = 0; I.onAfterRender = () => { }; if (this.G.get(k) === g) this.kakusu(g.L); }; S.add(I); } }
     this.S = [...K.values()].filter(L => L.length < 3).flat(); this.P = P; this.glows(glow);
   }
   // 描き終えたら、体の形を元へ戻す（ほかの処理が形を書き換えるため）
   done() { const w = this.sw; for (let i = 0; i < w.length; i += 2) w[i].geometry = w[i + 1]; w.length = 0; }
+  kakusu(L) { for (const o of L) if (!o.userData.held) { o.userData.held = o.layers.mask || 1; o.layers.mask = 0; } }
   free(o) { if (o.userData.held) { o.layers.mask = o.userData.held; delete o.userData.held; } }
   // 光：形は1枚の板、色と場所だけが違う
   glows(L) {
