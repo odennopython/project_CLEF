@@ -2,7 +2,7 @@
 //  置き場は no_basho.js（katachi/tenkuu_no/okiba.mjs が、地面の式を測って書く）、並びは no_bamen.js・no_na.js、描くのは no_egaku.js、敵は no_teki.js、仕掛けは no_shikake.js、地上に落ちた岩は no_ochi.js
 import { THREE } from '../engine.js';
 import { O } from './kazu.js';
-import { ue, kita } from './riku.js';
+import { ue, kita, hinataNo } from './riku.js';
 import { okosu, BA } from './no_bamen.js';
 import { BASHO, NAO } from './no_basho.js';
 import { NA } from './no_na.js';
@@ -20,7 +20,7 @@ export class No {
   ue(x, z) { return ue(x, z); }
   // ---- 空へ入る時に一度：場面を起こし、拠点の一覧へ足す
   hairu() {
-    if (this.on) return; this.on = 1; this.kz = new Map(); const L = [], U = [], ST = []; this.te = new Teki(this); const moto = (b, id, na, kind, r) => { const y0 = ue(b.x, b.z) ?? 0, X = b.x, Z = b.z, take = (x, z) => ue(X + x, Z + z) ?? y0; for (const o of b.L) L.push(o); b.U.forEach(([k, x, z, v], i) => { const [px, pz] = b.w(x, z); U.push({ k, x: px, z: pz, v: v ?? 0, a: b.a, id: id + '_u' + i, st: 'tk_n_' + id }); });
+    if (this.on) return; this.on = 1; const L = [], U = [], ST = []; this.te = new Teki(this); const moto = (b, id, na, kind, r) => { const y0 = ue(b.x, b.z) ?? 0, X = b.x, Z = b.z, take = (x, z) => ue(X + x, Z + z) ?? y0; for (const o of b.L) L.push(o); b.U.forEach(([k, x, z, v], i) => { const [px, pz] = b.w(x, z); U.push({ k, x: px, z: pz, v: v ?? 0, a: b.a, id: id + '_u' + i, st: 'tk_n_' + id }); });
       const F9 = b.F.map(([k, dx, dz, role, a]) => ({ k, x: +dx.toFixed(2), z: +dz.toFixed(2), a, ...(role === 'shizuka' ? { role } : {}), y: +(take(dx, dz) - y0 + .03).toFixed(2) })), I9 = b.I.map(([dx, dz, hako], i) => { const v = this.nakami(id, i, hako, X, Z); return { id: `tk_no_${id}_${i}`, kind: v[0], name: v[2] ?? '', x: +dx.toFixed(2), z: +dz.toFixed(2), y: +(take(dx, dz) - y0 + .05).toFixed(2), ...(v[0] === 'echo' ? { value: v[1] } : { gear: v[1] }), ...(hako ? { hako: 1, a: b.a } : {}) }; });
       ST.push({ id: 'tk_n_' + id, no9: 1, ...(na ? { name: na } : {}), kind, x: X + O.x, z: Z + O.z, r, level: 5, region: F9.length < 2 ? 'tenkuu.' + id : 'tenkuu', hk9: 0, no9n: 1, doors: [], life: [], foes: F9, items: I9 }); };
     for (const q of BASHO) { const b = okosu(q); moto(b, `${q[0]}_${Math.round(q[1])}_${Math.round(q[2])}`, '', 'camp', BA[q[0]].r + 8); }
@@ -32,10 +32,10 @@ export class No {
   /** 主を倒した後の変わり目：影の谷の底に、日が一筋だけ射す */
   ato(L) { if (!this.c.S.slain?.includes('boss_tk_no')) { this.hs = null; return; } const q = NAO.find(q => q[0] === 'narihora'); if (!q) return; const [, x, z] = q; this.hs = { x: x - 60, z: z + 24, w: 9, l: 60 }; for (let i = 0; i < 46; i++) { const u = (h9(i, 1) - .5) * 2, v = (h9(i, 2) - .5) * 2, X = this.hs.x + u * 46 + v * 3, Z = this.hs.z + u * -34 + v * 5; L.push({ k: i % 3 ? 'hinata' : 'mugi', x: X, z: Z, a: 2.356 + (h9(i, 3) - .5) * .3, s: .8 + h9(i, 4) * .5 }); } }
   // ---- 日と影
-  /** 山の影（1＝影）。4m の升ごとに一度だけ求めて覚える */
-  yamakage(x, z) { const i = Math.round(x / 4), j = Math.round(z / 4), k = i * 8192 + j; let v = this.kz.get(k); if (v !== undefined) return v; const X = i * 4, Z = j * 4, h = ue(X, Z); v = 0; if (h !== null) for (let d = 9; d < 1150; d = d * 1.10 + 1.5) { const g = ue(X + SUN9[0] / .928 * d, Z + SUN9[2] / .928 * d); if (g !== null && g > h + 1.5 + d * SUN9[1] / .928) { v = 1; break; } } if (this.kz.size > 24000) this.kz.clear(); this.kz.set(k, v); return v; }
+  /** 山と崖の影（1＝影）。地形の係の影の図を引く */
+  yamakage(x, z) { return hinataNo(x, z) < .5 ? 1 : 0; }
   /** 日が当たるか 0〜1（世界の座標） */
-  hi(x, y, z, h = 1.2) { const X = x - O.x, Z = z - O.z; if (this.kaeshi(x, z)) return 1; if (this.hs && this.suji(X, Z)) return 1; if (this.yamakage(X, Z)) return 0; for (const u of this.ug?.values() ?? []) if (u.kage && u.ita && u.kage(X, y - O.y + h, Z)) return 0; const a = this.v1 ??= new V3(), b = this.v2 ??= new V3(); a.set(x, y + h, z); b.set(x + SUN9[0] * 62, y + h + SUN9[1] * 62, z + SUN9[2] * 62); return this.W.ray(a, b, .1) > .985 ? 1 : 0; }
+  hi(x, y, z, h = 1.2) { const X = x - O.x, Z = z - O.z; if (this.kaeshi(x, z)) return 1; if (this.hs && this.suji(X, Z)) return 1; if (hinataNo(X, Z, y - O.y + .4) < .5) return 0; for (const u of this.ug?.values() ?? []) if (u.kage && u.ita && u.kage(X, y - O.y + h, Z)) return 0; const a = this.v1 ??= new V3(), b = this.v2 ??= new V3(); a.set(x, y + h, z); b.set(x + SUN9[0] * 62, y + h + SUN9[1] * 62, z + SUN9[2] * 62); return this.W.ray(a, b, .1) > .985 ? 1 : 0; }
   suji(X, Z) { const h = this.hs, u = ((X - h.x) * 46 - (Z - h.z) * 34) / 3272, v = ((X - h.x) * 34 + (Z - h.z) * 46) / 57.2; return abs(u) < 1 && abs(v) < 7; }
   /** 日返しの光の中か（世界の座標） */
   kaeshi(x, z) { for (const u of this.ug?.values() ?? []) if (u.naka?.(x - O.x, z - O.z)) return 1; return 0; }
@@ -60,5 +60,5 @@ export class No {
   /** 検査のため：全部の当たり */
   zenbu(v = 1) { this.E?.zenbu(v); }
   // ---- 地上へ戻る
-  deru() { if (!this.on) return; this.on = 0; for (const g of this.ug?.values() ?? []) g.sute(); this.ug = new Map(); this.te?.katazuke(); this.te = null; this.hk?.geometry.dispose(); this.hk?.material.dispose(); this.hk = null; this.uses = []; this.E?.hanatsu(); this.E = null; const D = new Set(this.sites); this.W.sites = this.W.sites.filter(s => !D.has(s)); this.sites = null; this.U = null; this.kz = null; this.c.yobi(); }
+  deru() { if (!this.on) return; this.on = 0; for (const g of this.ug?.values() ?? []) g.sute(); this.ug = new Map(); this.te?.katazuke(); this.te = null; this.hk?.geometry.dispose(); this.hk?.material.dispose(); this.hk = null; this.uses = []; this.E?.hanatsu(); this.E = null; const D = new Set(this.sites); this.W.sites = this.W.sites.filter(s => !D.has(s)); this.sites = null; this.U = null; this.c.yobi(); }
 }
