@@ -155,4 +155,11 @@ def shirotsurugi():  # 中に居た者の剣：飾りのない一振り
     def ha(p): x, y, z = p; w = .027 * clip((1.14 - y) / .14, 0, 1) ** .6 * (1 - .12 * y); return mx(mx(ab(x) - w, ab(z) - .0078 * clip((w - ab(x)) / .020, 0, 1) - .0006), .05 - y) * .75
     def tuba(p): return mn(box(p, (0, .045, 0), (.092, .012, .014), .006), mn(ell(p, (0, -.215, 0), (.024, .017, .020)), cyl(p, (0, -.19, 0), .015, .006)))
     return ([[-.12, -.25, -.04], [.12, 1.17, .04]], .0062, [(ha, 48), (tuba, 12), (lambda p: cap(p, (0, -.19, 0), (0, .04, 0), .0135), 4), (lambda p: maki(p, -.17, .02, .0135, .0042, 13), 11)], 4200)
-BUKI = {'tobira': tobira, 'kagihoko': kagihoko, 'kannuki9': kannuki9, 'rin': rin, 'nagayumi': nagayumi, 'nagaya': nagaya, 'rinto': rinto, 'maisuso': maisuso, 'tsubasa_a': tsubasa_a, 'tsubasa_b': tsubasa_b, 'tenso': tenso, 'oreba': oreba, 'kyochuu': kyochuu, 'tategami': tategami, 'nichirin': nichirin, 'mikaduki': mikaduki, 'te_hira': te_hira, 'te_kobushi': te_kobushi, 'te_yubi': te_yubi, 'kouhai9': kouhai9, 'kamitsurugi': kamitsurugi, 'shirotsurugi': shirotsurugi}
+def oishi():  # 影を負う者の背の板：焼けた石の扉の欠片。+z が体の側。y の上が頭の上へ張り出す
+    def ban(p):
+        x, y, z = p; zc = .10 * clip((y - .35) / .55, 0, 1) ** 2; n = ns(x * 7, y * 7, 1.3) - .5; d = mx(mx(ab(x) - .50 - .05 * n, mx(y - .96 - .10 * n, -.66 - y - .08 * n)), ab(z - zc) - .062 - .012 * n); d = mx(d, .78 * x + .62 * y - .78 - .05 * n); d = mx(d, -.86 * x - .50 * y - .60 - .04 * n)  # 上の右角と下の左角が割れ落ちている
+        hibi = .020 * np.exp(-((x + .30 * y - .10 + .05 * sin(y * 9)) / .012) ** 2)
+        return d + hibi
+    def nawa(p): return mn(mn(box(p, (0, -.12, .005), (.515, .020, .082), .014), box(p, (0, .10, .005), (.515, .020, .082), .014)), box([ab(p[0]), p[1], p[2]], (.24, 0, .005), (.018, .30, .084), .014))
+    return ([[-.60, -.78, -.12], [.60, 1.08, .24]], .0155, [(ban, 7), (nawa, 4)], 3000)
+BUKI = {'oishi': oishi, 'tobira': tobira, 'kagihoko': kagihoko, 'kannuki9': kannuki9, 'rin': rin, 'nagayumi': nagayumi, 'nagaya': nagaya, 'rinto': rinto, 'maisuso': maisuso, 'tsubasa_a': tsubasa_a, 'tsubasa_b': tsubasa_b, 'tenso': tenso, 'oreba': oreba, 'kyochuu': kyochuu, 'tategami': tategami, 'nichirin': nichirin, 'mikaduki': mikaduki, 'te_hira': te_hira, 'te_kobushi': te_kobushi, 'te_yubi': te_yubi, 'kouhai9': kouhai9, 'kamitsurugi': kamitsurugi, 'shirotsurugi': shirotsurugi}
