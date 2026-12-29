@@ -28,8 +28,11 @@ export class Arasoi {
   // 近づいて来た拠点のうち、決まった所へ、別の群れが攻め込んでいる
   mawari() {
     const { c } = this, { P, W, live, foes } = c; if (foes.length > 44 || foes.some(f => f.te9 && !f.dead)) return;
-    for (const s of W.sites9 ?? W.sites) { const d = H(s.x - P.pos.x, s.z - P.pos.z); if (d > 74 || d < 26 || this.sumi.has(s.id)) continue; const L = live.get(s.id); if (!L || !s.foes?.length || s.arena || s.start || s.kind === 'npc' || s.kind === 'bell') continue; const A = L.filter(f => !f.dead && ha(f) && !f.who && !f.boss && !f.chief); if (A.length < 2) continue; this.sumi.add(s.id); if (h01(s.id + 'arasoi') > .34 || A.some(f => f.aggro) || W.bells.some(b => H(b.x - s.x, b.z - s.z) < 30)) continue;
-      const m = A.reduce((q, f) => [q[0] + f.pos.x / A.length, q[1] + f.pos.z / A.length], [0, 0]); if (this.semeru(m[0], m[1], ha(A[0]), Math.min(4, Math.max(2, A.length)), s.level ?? 1)) return; }
+    const S = W.sites9 ?? W.sites; for (let i = 0; i < S.length; i++) { const s = S[i], d = H(s.x - P.pos.x, s.z - P.pos.z); if (d > 74 || d < 26 || this.sumi.has(s.id)) continue; if (this._mawari1(s)) return; }
+  }
+  _mawari1(s) { // 拠点を一つ調べる（輪の中で閉包を作らない）
+    { const { c } = this, { W, live } = c, L = live.get(s.id); if (!L || !s.foes?.length || s.arena || s.start || s.kind === 'npc' || s.kind === 'bell') return; const A = L.filter(f => !f.dead && ha(f) && !f.who && !f.boss && !f.chief); if (A.length < 2) return; this.sumi.add(s.id); if (h01(s.id + 'arasoi') > .34 || A.some(f => f.aggro) || W.bells.some(b => H(b.x - s.x, b.z - s.z) < 30)) return;
+      const m = A.reduce((q, f) => [q[0] + f.pos.x / A.length, q[1] + f.pos.z / A.length], [0, 0]); if (this.semeru(m[0], m[1], ha(A[0]), Math.min(4, Math.max(2, A.length)), s.level ?? 1)) return 1; }
   }
   /** さすらいの群れが、別の群れと行き合っている */
   tsui(s, k, L) { if (!HA[k]) return; if (this.semeru(s.x, s.z, HA[k], L.length, s.level)) for (const f of L) f.te9 = s.id; }

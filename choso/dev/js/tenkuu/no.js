@@ -37,7 +37,7 @@ export class No {
   /** 山と崖の影（1＝影）。地形の係の影の図を引く */
   yamakage(x, z) { return hinataNo(x, z) < .5 ? 1 : 0; }
   /** 日が当たるか 0〜1（世界の座標） */
-  hi(x, y, z, h = 1.2) { const X = x - O.x, Z = z - O.z; if (this.kaeshi(x, z)) return 1; if (this.hs && this.suji(X, Z)) return 1; if (hinataNo(X, Z, y - O.y + .4) < .5) return 0; for (const u of this.ug?.values() ?? []) if (u.kage && u.ita && u.kage(X, y - O.y + h, Z)) return 0; const a = this.v1 ??= new V3(), b = this.v2 ??= new V3(); a.set(x, y + h, z); b.set(x + SUN9[0] * 62, y + h + SUN9[1] * 62, z + SUN9[2] * 62); return this.W.ray(a, b, .1) > .985 ? 1 : 0; }
+  hi(x, y, z, h = 1.2) { const X = x - O.x, Z = z - O.z; if (this.kaeshi(x, z)) return 1; if (this.hs && this.suji(X, Z)) return 1; if (hinataNo(X, Z, y - O.y + .4) < .5) return 0; for (const f of this.c.foes) { const k = f.kage9s; if (k && !f.dead && H(k.x - x, k.z - z) < k.r) return 0; } /* 影を負う者の、背の影の中（世界の座標） */ for (const u of this.ug?.values() ?? []) if (u.kage && u.ita && u.kage(X, y - O.y + h, Z)) return 0; const a = this.v1 ??= new V3(), b = this.v2 ??= new V3(); a.set(x, y + h, z); b.set(x + SUN9[0] * 62, y + h + SUN9[1] * 62, z + SUN9[2] * 62); return this.W.ray(a, b, .1) > .985 ? 1 : 0; }
   suji(X, Z) { const h = this.hs, u = ((X - h.x) * 46 - (Z - h.z) * 34) / 3272, v = ((X - h.x) * 34 + (Z - h.z) * 46) / 57.2; return abs(u) < 1 && abs(v) < 7; }
   /** 日返しの光の中か（世界の座標） */
   kaeshi(x, z) { for (const u of this.ug?.values() ?? []) if (u.naka?.(x - O.x, z - O.z)) return 1; return 0; }

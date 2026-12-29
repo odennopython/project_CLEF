@@ -32,7 +32,7 @@ function sip(ctx) {
 }
 // 64m より先では、体だけを描く（影なし・道具なし。要の幟・旗・灯だけは残す）（背負い物・塩・灯の一つずつが、描く回数を増やすため）
 function thin(q, d) {
-  const far = d > 66 ? 1 : d < 62 ? 0 : q.thin8 ?? 0, B = q.body; if (!far && !q.thin8 || !B?.mesh) return; const roots = [B.root, B.r?.root, B.h?.root].filter(o => typeof o?.traverse === 'function'); if (!roots.length) return; // 馬に乗る者は、人と馬で体が二つ
+  const far = d > 66 ? 1 : d < 62 ? 0 : q.thin8 ?? 0, B = q.body; if (!far && !q.thin8 || !B?.mesh) return; if (far && q.thin8 && (q.th9 = (q.th9 ?? 0) + 1) % 8) return; /* 隠し直すのは八コマに一度 */ const roots = [B.root, B.r?.root, B.h?.root].filter(o => typeof o?.traverse === 'function'); if (!roots.length) return; // 馬に乗る者は、人と馬で体が二つ
   q.thin8 = far; if (!far) { for (const o of q.hid8 ?? []) o.visible = true; q.hid8 = null; if (q.flag8) q.flag8.castShadow = true; for (const R of roots) R.traverse(o => { if (o.isSkinnedMesh && !q.shade8) o.castShadow = true; }); return; }
   B.mesh.castShadow = false; if (q.flag8) q.flag8.castShadow = false; const H = q.hid8 ??= new Set(); for (const R of roots) R.traverse(o => { if (o.isSkinnedMesh) o.castShadow = false; else if ((o.isMesh || o.isSprite) && o !== B.mesh && o !== q.flag8 && !q.keep8?.has(o) && o.visible) { o.visible = false; H.add(o); } }); // 技が出し直した道具も、そのつど隠す
 }

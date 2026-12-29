@@ -6,10 +6,11 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(M
 export const C = { gap: .36, up: 1.25, side: 1.0, down: 1.6, cost: 6.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5 };   // 満タン100で約22m
 export class Climb {
   constructor(W) { this.W = W; Climb.cur = this; }   // cur：動きの側（anim/climb.js）が手足の先を壁に当てるのに使う
+  _ataru(c, x, y, z) { const W = this.W; if (c.off || c.thin || c.noclimb === 2 || y > c.top || y < c.bot || W.hid(c.tide)) return false; const X = x - c.x, Z = z - c.z; return c.r ? X * X + Z * Z < c.r * c.r : Math.abs(X * c.c - Z * c.s) < c.w && Math.abs(X * c.s + Z * c.c) < c.l; }
   // その点は固いか
   solid(x, y, z) {
-    const W = this.W; if (y < W.raw(x, z)) return 1; const hit = c => { if (c.off || c.thin || c.noclimb === 2 || y > c.top || y < c.bot || W.hid(c.tide)) return 0; const X = x - c.x, Z = z - c.z; return c.r ? X * X + Z * Z < c.r * c.r : Math.abs(X * c.c - Z * c.s) < c.w && Math.abs(X * c.s + Z * c.c) < c.l; };
-    const L = W.grid.at(x, z); if (L) { for (const c of L.c) if (hit(c)) return c.noclimb ? 3 : 2; for (const p of L.p) { if (p.off || W.hid(p.tide)) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (y < h && y > h - .22) return 2; } } for (const c of W.dyn) if (hit(c)) return c.noclimb ? 3 : 2; return 0;
+    const W = this.W; if (y < W.raw(x, z)) return 1;
+    const L = W.grid.at(x, z); if (L) { for (const c of L.c) if (this._ataru(c, x, y, z)) return c.noclimb ? 3 : 2; for (const p of L.p) { if (p.off || W.hid(p.tide)) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (y < h && y > h - .22) return 2; } } for (const c of W.dyn) if (this._ataru(c, x, y, z)) return c.noclimb ? 3 : 2; return 0;
   }
   // 向き a へ、固い所までの距離（max まで無ければ max）
   dist(x, y, z, a, max = 1.1) { const s = Math.sin(a), c = Math.cos(a); let d = 0; for (; d < max; d += .09) if (this.solid(x + s * d, y, z + c * d)) { let lo = Math.max(0, d - .09), hi = d; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; this.solid(x + s * m, y, z + c * m) ? hi = m : lo = m; } return hi; } return max; }
@@ -56,14 +57,16 @@ export class Climb {
     if (vy > 0 && this.solid(p.x, p.y + 1.92, p.z)) { vy = 0; // 軒や張り出し：頭がつかえたら、外へ乗り出して縁の上へ
       k.ov = (k.ov ?? 0) + dt; if (k.ov > .22 && P.stm > 12) for (const o of [.35, .55, .75, .95, 1.15]) { const X = p.x - s * o, Z = p.z - c * o; if (this.solid(X, p.y + 1.95, Z) || this.solid(X, p.y + 2.5, Z) || this.solid(X, p.y + 1.1, Z)) continue; const q = o - .42, x1 = p.x - s * q, z1 = p.z - c * q, G = W.ground(x1, z1, p.y + 2.1), up = G - p.y; if (up > 1.7 && up < 3.05 && !this.solid(x1, G + .6, z1) && !this.solid(x1, G + 1.5, z1)) { P.stm -= 9; k.m = { t: 0, x0: X, y0: p.y, z0: Z, x1, y1: G, z1: z1, ov: 1 }; p.x = X; p.z = Z; k.ov = 0; k.leap = 0; return ''; } } } else k.ov = 0;
     p.y += vy * dt; k.ph = (k.ph + Math.hypot(vx / .70, vy / .90) * dt) % 1; k.dx += (clamp(vx, -1, 1) - k.dx) * damp(12, dt); k.dy += (clamp(vy, -1, 1) - k.dy) * damp(12, dt);
-    const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .02 && vy <= 0) { p.y = gy; if (vy < 0 || my < -.2) { P.cl = null; return 'land'; } }
+    const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .02 && vy <= 0) { if ((vy < 0 || my < -.2) && !W._p && this._kyuu(p.x, p.z)) { /* 立てない坂（53度から）に足が触れても、着いた事にしない。坂から体を離して、そのまま下り続ける（着いた事にすると、踏ん張って足場へ戻され、いつまでも下りられなかった） */ for (let i = 0; i < 12 && W.ground(p.x, p.z, p.y + .6) > p.y; i++) { p.x -= s * .05; p.z -= c * .05; } } else { p.y = gy; if (vy < 0 || my < -.2) { P.cl = null; return 'land'; } } }
     // 面に沿わせる：胸の高さで測り、無ければ頭と腰で探す
     k.a = wrap(k.a + wrap(this.face(p, p.y + 1.15, k.a) - k.a) * damp(9, dt)); P.face = k.a; const S = Math.sin(k.a), Q = Math.cos(k.a), d1 = this.dist(p.x, p.y + 1.15, p.z, k.a, 1.25), d0 = this.dist(p.x, p.y + .45, p.z, k.a, 1.25); const dt1 = vy > 0 || k.leap > 0 || my > .1 ? Math.min(this.dist(p.x, p.y + 1.6, p.z, k.a, .8), this.dist(p.x, p.y + 1.95, p.z, k.a, .8)) : .8; let d = Math.min(d1, d0 + .25, (k.out ?? 0) < 1.3 && dt1 < .8 ? dt1 : 9); if (Math.min(d0, d1) < 1) k.out = 0;   // 頭の上の張り出しは、当たる前に体を外へ逃がして越える
     k.lean = (k.lean ?? 0) + (clamp(Math.atan2(d1 - d0, .7), -.35, .75) - (k.lean ?? 0)) * damp(8, dt);
     // 上の縁：頭の先に壁が無く、その向こうに立てる面がある
     const dh = this.dist(p.x, p.y + 1.62, p.z, k.a, 1.05); if (my > .1 || k.leap > 0) { for (const f of [.62, .85, 1.1]) { const X = p.x + S * f, Z = p.z + Q * f, G = W.ground(X, Z, p.y + 1.15), up = G - p.y; if (dh > f + .12 && up > -.1 && up < 1.75 && !this.solid(X, G + .5, Z) && !this.solid(X, G + 1.6, Z) && this._flat(X, Z, G)) { k.m = { t: 0, x0: p.x, y0: p.y, z0: p.z, x1: X, y1: G, z1: Z }; k.leap = 0; return ''; } } }
-    if (d >= 1.24) { k.lost = (k.lost ?? 0) + dt; if (k.lost > .15) { P.cl = null; return 'fall'; } return ''; } k.lost = 0; const e = d - C.gap; let mv = clamp(e, -.25, .25) * damp(16, dt); if (mv < 0 && this.solid(p.x - S * .3, p.y + 1, p.z - Q * .3)) mv = 0; if (mv < 0) k.out = (k.out ?? 0) - mv; p.x += S * mv; p.z += Q * mv; return '';
+    if (d >= 1.24) { k.lost = (k.lost ?? 0) + dt; if (k.lost > .15) { P.cl = null; return 'fall'; } return ''; } k.lost = 0; const e = d - C.gap; let mv = clamp(e, -.25, .25) * damp(16, dt); if (mv < 0 && this.solid(p.x - S * .3, p.y + 1, p.z - Q * .3)) mv = 0; if (mv < 0) k.out = (k.out ?? 0) - mv; if (mv > 0 && vy < 0 && W.ground(p.x + S * mv, p.z + Q * mv, p.y + .6) > p.y) mv = 0; p.x += S * mv; p.z += Q * mv; return '';
   }
+  // 立てない坂か（fumi.js の kyuu と同じ決まり）
+  _kyuu(x, z) { const W = this.W, e = .5, f = W.raw0 ? 'raw0' : 'raw', h = W[f](x, z), sx = W[f](x + e, z) - W[f](x - e, z), sz = W[f](x, z + e) - W[f](x, z - e), m = Math.hypot(sx, sz) / (2 * e); if (!(m > 1.35)) return false; const a = sx / m / 2, b = sz / m / 2; return W[f](x + a, z + b) - h > .4 && h - W[f](x - a, z - b) > .4; }
   _flat(x, z, g) { const W = this.W, e = .3; W.ground(x, z, g + .4); const made = !!W._p; let m = 0; for (const [i, j] of [[e, 0], [-e, 0], [0, e], [0, -e]]) m = Math.max(m, Math.abs(W.ground(x + i, z + j, g + .4) - g)); return m < .34 || (made && m > .9); }   // 立てる傾き。塀や煙突の狭い天端は、端が落ちていても立てる。地形の急な面には乗らない
 }
 // 登る姿は anim/climb.js（手足を壁に掴ませる）。game.js の呼び口だけを残す

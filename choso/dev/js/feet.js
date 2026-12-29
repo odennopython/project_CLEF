@@ -8,7 +8,7 @@ export function plant(f, o = {}) {
   const mk = s => { const t = J['toe' + s].clone().sub(J['foot' + s]); return { s, g: s === 'L' ? 1 : -1, k: s === 'L' ? I.lx : I.rx, o: t, len: b.rest[s].tl + b.rest[s].sl, th: J['thigh' + s].clone().sub(J.hips), x: 0, z: 0, on: false, sw: null, ex: 0, ez: 0 }; }, F = [mk('L'), mk('R')];
   f.anim = (d, idle) => { dt = Math.max(1e-4, Math.min(d, .05)); an(d, idle); };
   // char.js の limb は一つ前のコマの肩と腰の位置を使っており、速い動きで手足が数cm遅れる。解く前に今の位置へ直す
-  const lb = b.limb; b.limb = function (sd, n, ...r) { const p = this.par[n], w = this.w[n], P = this.w[p]; w.p.copy(J[n]).sub(J[p]).applyQuaternion(P.q).add(P.p); return lb.call(this, sd, n, ...r); };
+  const lb = b.limb; b.limb = function (sd, n, f9, h, A, B, T9, po, qa, qf, fl) { const p = this.par[n], w = this.w[n], P = this.w[p]; w.p.copy(J[n]).sub(J[p]).applyQuaternion(P.q).add(P.p); return lb.call(this, sd, n, f9, h, A, B, T9, po, qa, qf, fl); };
   f.feet = F; f.unplant = () => { ready = false; };
   // 姿勢の値から、つま先の付け根の世界座標を出す
   const toe = (p, m, pos, c, s, out) => { const lp = p[m.k + 3], fy = p[I.yaw] * .45 + m.g * .16, cl = Math.cos(lp), sl = Math.sin(lp), ty = m.o.y * cl - m.o.z * sl, tz = m.o.y * sl + m.o.z * cl, cx = Math.cos(fy), sx = Math.sin(fy); m.rx = m.o.x * cx + tz * sx; m.ry = ty; m.rz = -m.o.x * sx + tz * cx; const x = p[m.k] + m.rx, z = p[m.k + 2] + m.rz; out.x = pos.x + (x * c + z * s) * S; out.z = pos.z + (-x * s + z * c) * S; return out; };
@@ -16,7 +16,7 @@ export function plant(f, o = {}) {
   b.apply = (p, pos, face, ground) => {
     q.set(p); const cl = f.c, c = Math.cos(face), s = Math.sin(face);
     // 角のある速度の変わり目を20ミリ秒でならす（足と前転の角度は除く）
-    if (!ready || (last && Math.hypot(last.x - pos.x, last.z - pos.z) > 2.5)) { sm.set(q); ready = true; for (const m of F) { m.on = false; m.sw = null; m.ex = m.ez = 0; } } last = { x: pos.x, z: pos.z };
+    if (!ready || (last && Math.hypot(last.x - pos.x, last.z - pos.z) > 2.5)) { sm.set(q); ready = true; for (const m of F) { m.on = false; m.sw = null; m.ex = m.ez = 0; } } last ??= { x: 0, z: 0 }; last.x = pos.x; last.z = pos.z;
     if (!cl?.noblend) { const k = 1 - Math.exp(-dt / .020); for (let i = 0; i < I.lx; i++) q[i] = sm[i] += (q[i] - sm[i]) * k; } else sm.set(q);
     if (f.air || Math.abs(q[I.roll]) > .02 || o.off?.()) { for (const m of F) { m.on = false; m.sw = null; m.ex = m.ez = 0; } return ap(q, pos, face, ground); }
     if (!cl && f.w > .02) { const r = Math.sqrt(S), run = Math.min(1, Math.max(0, (Math.hypot(f.vx, f.vz) / S - 2.2) / 2.2)); if (Math.abs(r - 1) > .02) for (const m of F) { const lx = m.g * (.115 - run * .03) * f.w + f.st[m.k] * (1 - f.w), lz = run * .02 * f.w + f.st[m.k + 2] * (1 - f.w); q[m.k] = lx + (q[m.k] - lx) * r; q[m.k + 2] = lz + (q[m.k + 2] - lz) * r; } }
