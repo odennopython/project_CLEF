@@ -181,12 +181,12 @@ def wari(m,p,R,L_,rz,r,q=4):
     m.push(Tr(*p),Rz(rz),Ry(r.uniform(-.03,.03))); w=pi*2/q; T=[-w/2+w*i/3 for i in range(4)]; O=[(0,-R*.42)]+[(math.sin(t)*R*r.uniform(.94,1.04),math.cos(t)*R-R*.42) for t in T]; h=L_/2; n=len(O); d=[r.uniform(-.012,.012) for _ in O]
     v=lambda i,s: (O[i][0],O[i][1],s*h+d[i]); quad=lambda a,b,mt: m.add(A([v(a,1),v(b,1),v(b,-1),v(a,-1)]),A([(0,2,1),(0,3,2)]),mt)
     quad(0,1,'timber'); [quad(i,i+1,'bark') for i in(1,2,3)]; quad(4,0,'timber'); 
-    for s in(1,-1): V=A([v(i,s) for i in range(n)]); F=A([(0,i,i+1) for i in range(1,n-1)]); m.add(V,F[:,::-1] if s>0 else F,'greywood')
+    for s in(1,-1): V=A([v(i,s) for i in range(n)]); F=A([(0,i,i+1) for i in range(1,n-1)]); m.add(V,F[:,::-1] if s>0 else F,'bone')
     m.S.pop()
 def maru(m,p,R,L_,r,n=7):
     """丸太の薪一本：皮の胴と、明るい木口"""
     m.push(Tr(*p),Rz(r.uniform(0,6)),Ry(r.uniform(-.02,.02))); O=[(math.cos(2*pi*i/n)*R*r.uniform(.94,1.05),math.sin(2*pi*i/n)*R*r.uniform(.94,1.05)) for i in range(n)]; h=L_/2; V=A([(x,y,s*h) for s in(1,-1) for x,y in O]); m.add(V,A([f for i in range(n) for f in((i,n+(i+1)%n,(i+1)%n),(i,n+i,n+(i+1)%n))]),'bark')
-    for s in(1,-1): F=A([(0,i,i+1) for i in range(1,n-1)]); m.add(A([(x*.97,y*.97,s*(h+.001)) for x,y in O]),F if s>0 else F[:,::-1],'greywood')
+    for s in(1,-1): F=A([(0,i,i+1) for i in range(1,n-1)]); m.add(A([(x*.97,y*.97,s*(h+.001)) for x,y in O]),F if s>0 else F[:,::-1],'bone')
     m.S.pop()
 @KN('woodpile')
 def _(m):
@@ -262,17 +262,18 @@ def _(m):
     m.push(Tr(0,.40,0)); pot(m,[(.02,.0),(.20,.012),(.36,.09),(.455,.24),(.47,.40),(.445,.50),(.50,.55)],26,'iron',.018); m.lathe([(.452,.43),(.30,.437),(0,.432)],20,'bronze'); [m.tube([(s*.45,.42,-.08),(s*.56,.45,-.06),(s*.56,.45,.06),(s*.45,.42,.08)],.018,6,'iron') for s in(-1,1)]
     m.tube([(.16,.40,.10),(.30,.62,.20),(.47,.95,.33)],[.016,.014,.013],6,'iron'); m.tube([(.455,.915,.32),(.50,1.02,.355)],.020,6,'plank'); m.S.pop()
     return m,dict(aod=.4,ang=45)
-D('hiyoke',(2.4,1.6,1.9),'burlap','二股の支えに棒を渡し、帆布を後ろへ流して杭で留めた片流れの日除け'); XK['hiyoke']=dict(col=[],plat=[],size=[2.4,1.6,1.9],r=1.5,cl=.9)
+D('hiyoke',(2.4,1.6,1.9),'burlap','四本の柱に渡した布の屋根。後ろへ低く流し、綱で杭に引く'); XK['hiyoke']=dict(col=[],plat=[],size=[2.4,1.6,1.9],r=1.5,cl=.9)
 @KN('hiyoke')
 def _(m):
-    H=1.24; zr=.70
-    for s in(-1,1): m.tube([(s*1.08,-.3,zr),(s*1.06,.7,zr+.01),(s*1.05,H,zr)],[.036,.032,.027],8,'bark',rough=.08,seed=s+30); [m.tube([(s*1.05,H-.05,zr),(s*1.05+.02*q,H+.12,zr+.09*q)],.016,5,'bark') for q in(-1,1)]; m.tube([(s*1.05,H-.02,zr),(s*1.12,.62,zr+.45),(s*1.16,.0,zr+.78)],.007,4,'thatch'); m.tube([(s*1.15,.12,zr+.74),(s*1.17,-.15,zr+.82)],.020,5,'bark')
-    m.tube([(-1.22,H+.03,zr),(0,H,zr),(1.22,H+.035,zr)],[.026,.029,.022],7,'bark',rough=.05)
-    Wd,Hd=2.12,2.24; n,q=44,40; R=grid(Wd,Hd,n,q); X_,Y_=mid(R); f=vn2(14,4.); keep=(Y_<Hd-.05+.04*f(X_*2,Y_*0))&(np.hypot(X_+.52,(Y_-1.15)*.9)>.11*(1+.5*f(X_*2,Y_*2))); t=R[...,1]; u=R[...,0]; fr=.16   # 手前へ少し垂らす
-    L_=math.hypot(H,1.62); tt=np.clip((t-fr)/L_,0,1); P0=np.stack([u*.985,np.where(t<fr,H+.035-(fr-t),H+.035-(H-.02)*tt),np.where(t<fr,zr+.045,zr-1.62*tt)],-1); pin=np.zeros(R.shape[:2],bool); j=int(round(fr/Hd*q)); pin[:,j]=True; g_=[np.argmin(abs(u[:,0]-v)) for v in(-1.05,-.36,.36,1.05)]; je=int(round((fr+L_)/Hd*q)); [pin.__setitem__((i,min(je,q-1)),True) for i in g_]
-    def hit(P,w): P[:,1]=np.maximum(P[:,1],.015)
-    X=tarasu(R,P0,keep,pin,(.04,0,-.10),17,220,15,.07,hit); X=narasu(X,keep,2,7); nuu(m,X,keep,620,'burlap',.010,.005,lambda i,j: 'linen' if abs(X_[i,j]-.50)<.30 else 'burlap'); oru(m,X,keep&(np.abs(X_-.18)<.04),'dyed',.008,34,1)
-    for i in g_: p=X[i,min(je,q-1)]; m.tube([p+A([0,.10,.02]),p+A([0,-.14,-.05])],.018,5,'bark')
+    # 四本の柱に渡した布の屋根。後ろへ低く、真ん中がたるむ。前は縁を折って垂らし、後ろの隅は綱で杭へ引く
+    F_=(1.46,.82); B_=(1.02,-.80)
+    for s in(-1,1):
+        for (h,z),w in((F_,.034),(B_,.030)): m.tube([(s*1.10,-.3,z),(s*1.08,h*.5,z),(s*1.07,h,z)],[w,w*.92,w*.82],8,'bark',rough=.08,seed=int(s*3+z*9)+30); [m.tube([(s*1.07,h-.05,z),(s*1.07+.03*q,h+.10,z+.03*q)],.013,4,'bark') for q in(-1,1)]
+        m.tube([(s*1.07,F_[0]-.02,F_[1]),(s*1.20,.66,F_[1]+.34),(s*1.30,.0,F_[1]+.62)],.007,4,'thatch'); m.tube([(s*1.29,.12,F_[1]+.58),(s*1.32,-.15,F_[1]+.66)],.020,5,'bark'); m.tube([(s*1.07,B_[0]-.02,B_[1]),(s*1.24,.0,B_[1]-.62)],.007,4,'thatch'); m.tube([(s*1.23,.12,B_[1]-.58),(s*1.26,-.15,B_[1]-.66)],.020,5,'bark')
+    for h,z in(F_,B_): m.tube([(-1.24,h+.03,z),(0,h-.01,z),(1.24,h+.035,z)],[.027,.030,.023],7,'bark',rough=.05)
+    L_=math.hypot(F_[0]-B_[0],F_[1]-B_[1]); fr,bk=.17,.22; Wd,Hd=2.16,(L_+fr+bk)*1.03; n,q=44,44; R=grid(Wd,Hd,n,q); X_,Y_=mid(R); f=vn2(14,4.); keep=(Y_<Hd-.03+.03*f(X_*2,Y_*0))&(Y_>.02+.02*f(X_*3,Y_*0+4))&(np.hypot(X_+.55,(Y_-1.25)*.9)>.10*(1+.5*f(X_*2,Y_*2))); u=R[...,0]; t=R[...,1]
+    j1=int(round(fr/Hd*q)); j2=int(round((Hd-bk)/Hd*q)); tt=np.clip((t-t[0,j1])/(t[0,j2]-t[0,j1]),0,1); y=F_[0]+.04+(B_[0]-F_[0])*tt; z=F_[1]+(B_[1]-F_[1])*tt; y=np.where(t<t[0,j1],y-(t[0,j1]-t),np.where(t>t[0,j2],y-(t-t[0,j2]),y)); z=np.where(t<t[0,j1],F_[1]+.045,np.where(t>t[0,j2],B_[1]-.045,z)); P0=np.stack([u*.975,y,z],-1); pin=np.zeros(R.shape[:2],bool); pin[:,j1]=True; pin[:,j2]=True
+    X=tarasu(R,P0,keep,pin,(.04,0,.06),17,240,14,.07); X=narasu(X,keep,2,7); nuu(m,X,keep,700,'burlap',.010,.005,lambda i,j: 'linen' if abs(X_[i,j]-.50)<.30 else 'burlap'); oru(m,X,keep&(np.abs(X_-.16)<.04),'dyed',.008,40,1)
     return m,dict(aod=.6,ang=62,tone=yogore(33,.55))
 D('zou_inoru',(.95,1.75,.85),'stone','台座に立つ祈りの像。頭巾を被り、胸の前で椀を捧げる。顔は磨り減っている',col=[C(0,0,.36,1.6)]); XK['zou_inoru']=dict(col=[C(0,0,.36,1.6)],plat=[],size=[.95,1.75,.85],r=1.,cl=1.2)
 @KN('zou_inoru')
@@ -326,7 +327,7 @@ def _(m):
     for i in range(13): t=-.62+1.36*i/12; m.push(Tr((-1)**i*.13+r.uniform(-.05,.05),.10-.06*abs(t),.12+t),Ry(i*1.3),Rx(r.uniform(-.12,.12))); w=r.uniform(.12,.16); k.pebble_(m,w*1.1,w*.80,w,r,'stone',13); m.S.pop()
     m.push(Tr(0,-.3,-.78),Rx(-.10),Rz(.05)); m.ext(A([(-.15,0),(.14,0),(.17,1.0),(.16,1.42),(.05,1.60),(-.09,1.56),(-.17,1.35),(-.18,.9)]),[circ(.0,1.30,.035,10)],-.020,.020,'greywood',bev=.006); m.box((0,.95,.024),(.20,.03,.010),'greywood',ch=.003); [m.box((x,1.12+.012*(i%2),.022),(.006,.05,.004),'tarwood') for i,x in enumerate((-.09,-.05,-.01,.03,.07))]; m.S.pop()
     m.tube([(.0,.98,-.80),(.10,.85,-.72),(.02,.72,-.74),(-.10,.85,-.72),(.0,.98,-.80)],.007,5,'thatch'); return m,dict(aod=.35,ang=48)
-for n_,M_ in(('chair_broken',{'tarwood':'plank','timber_tar':'timber'}),('firepan',{'ash':'tarwood'}),('fish_rack',{'fish':'bone'})):
+for n_,M_ in(('chair_broken',{'tarwood':'plank','timber_tar':'timber'}),('firepan',{'ash':'tarwood'}),('fish_rack',{'fish':'bone'}),('tally_desk',{'tarwood':'plank','timber_tar':'timber'})):
     def _(m,g=getattr(k,'m_'+n_),M_=M_): m,o=g(m); m.mats=[M_.get(a,a) for a in m.mats]; return m,o
     KN(n_,_)
 for n_ in('voice_jars','jar_broken','tsubo','urns_wall'):
