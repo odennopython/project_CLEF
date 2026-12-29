@@ -9,14 +9,15 @@ H9=os.path.dirname(os.path.abspath(__file__)); a=sys.argv; G=a[1]+'/assets/world
 K=np.array(J['kinds']); d=F(J['d'],'<f4').reshape(-1,8); off=np.array(J['off']); f=F(Q['f'],'u1'); w=F(Q['w'],'<f4'); u=F(Q['u'],'<i2'); o=F(O['o'],'<f4').reshape(-1,34); M=F(O['m'],'<f4').reshape(-1,16).astype(float)
 b=raw(G+'inst.bin'); o0=np.frombuffer(b,'<u4',401); R=np.frombuffer(b,'<u2',offset=1604).reshape(-1,10); n=len(R); moto=np.full(len(d),-1); 
 for t in range(400): moto[off[t]:off[t]+o0[t+1]-o0[t]]=np.arange(o0[t],o0[t+1])   # 組み立てた一覧の番号 → inst.bin の番号（後から足した場面の物は -1）
-I=o[:,0].astype(int); k=d[I,0].astype(int); nm=K[k]; Y=o[:,2:10].astype(float); E=o[:,10:18].astype(float); gap=Y-E; mx=gap.max(1); org=moto[I]; tide=np.where(org>=0,(R[org,9]>>8)&12,0)
+I=o[:,0].astype(int); k=d[I,0].astype(int); nm=K[k]; Y=o[:,2:10].astype(float); E=o[:,10:18].astype(float); SARA=np.isin(nm,['boulder_d','shorerock_a']); Y+=(np.where(nm=='boulder_d',.13,np.where(nm=='shorerock_a',.42,0))*M[:,15])[:,None]; gap=Y-E; mx=gap.max(1); # boulder_d の形は、足もとに平らな皿（約1m2）が付き、shorerock_a は高さ 20〜45cm に棚が広がる。皿の上の面が土に隠れるまで沈める
+org=moto[I]; tide=np.where(org>=0,(R[org,9]>>8)&12,0)
 Hh=np.array([A[q]['H'] for q in nm])*M[:,15]
 m1=lambda rx: np.array([bool(re.match(rx,q)) for q in K])[k]
 SKIP=m1(r'(jetty|bridge|boardwalk|stairs|ledge|lily|wall|citywall|v_|mura_|house|sus_|gake_|iwa_|ki_|kr_|fu_|kane_|cityhouse|butt_tower|foundry|ship_broken|shrine|bell_rope|gate|pier)')|(org<0)
 WA=m1(r'(rope_line|chain_line|weed_line|salt_line)'); NERU=WA|m1(r'(log_|branch_|stick_|column_fallen|mast_fallen|ladder_fallen|plank_|coffin|boat|reed_boat|sledge|pew|bones|bone_beast|cart|cloth_|shovel|jar_broken|bed_straw|crate|oke|slab_|kai|caravan|hay|sari|stone_row|rubble_wall|hull_|bench|basket)')
 IWA=m1(r'(boulder|greyrock|mossrock|shorerock|slag|coral|roots|stump|crucible|cairn)'); OO=m1(r'(cliff|basalt|face_|stack|ice_|salt_pillar|root_arch|tree|pine|mangrove|willow|whale_rib)')
 kaku=np.where(WA,65,np.where(NERU,32,np.where(IWA,34,np.where(OO,0,np.where(m1(r'(barricade|net_rack|stakes|lantern_string|clothes_line|monohoshi|chain_post|fence|tent|grave)'),9,3))))); sage=np.where(WA,.05,np.where(NERU,np.maximum(.16,.60*Hh),np.where(IWA,.60*Hh,np.where(OO,np.minimum(.72*Hh,6.),np.minimum(.32*Hh,1.3)))))
-mizu=w[I]>E.mean(1)+.1; dame=SKIP|(o[:,1]>0)|((f[I]&6)>0)|mizu|(tide>0); T=(mx>np.where(WA,.10,.25))&~dame
+mizu=w[I]>E.mean(1)+.1; dame=SKIP|(o[:,1]>0)|((f[I]&6)>0)|mizu|(tide>0); T=(mx>np.where(WA|SARA,.10,.25))&~dame
 yb=lambda z: np.frombuffer(zlib.decompress(z[16:],-15),'u1').reshape(2,-1).T.copy().view('<i2').ravel().astype(int); z=open(H9+'/taka.bin','rb').read(); D0=np.zeros(len(I))
 if '--moto' in a: q=org>=0; D0[q]=(yb(z)-yb(open(a[a.index('--moto')+1],'rb').read()))[org[q]]*idx['yr']/65535; sage=np.maximum(0,sage+np.minimum(D0,0))   # くり返しても、沈める深さの上限は初めからの合計で見る
 print('測った',len(I),'25cm超',(mx>.25).sum(),'うち直す相手',T.sum())
