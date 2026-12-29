@@ -1,1 +1,1 @@
-{"tk_kageoi":{"n":0,"ng":[],"mesh":24558,"hp":864,"r":0.84,"uki":0,"waza":["ko_harau","ko_fuse"],"te":2,"hit":4,"mv":7.4,"bad":[]}}
+{"boss_tk_kami":{"n":0,"ng":[],"mesh":24558,"hp":10098,"r":1.53,"uki":0,"waza":[],"te":11,"hit":1,"mv":0.2,"bad":[]},"tk_kageoi":{"n":0,"ng":[],"mesh":24558,"hp":864,"r":0.84,"uki":0,"waza":["ko_harau","ko_fuse"],"te":2,"hit":4,"mv":4.1,"bad":[]},"tk_mai":{"n":42,"ng":[],"mesh":24558,"hp":169,"r":0.38,"uki":0,"waza":["ma_kiru","ma_tobu"],"te":4,"hit":16,"mv":13.4,"bad":[]}}
