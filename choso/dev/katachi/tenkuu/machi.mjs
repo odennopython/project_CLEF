@@ -1,5 +1,6 @@
 // 都の配置。x 東＋／z 南＋（都の中の座標。世界へは js/tenkuu/kazu.js の O を足す）。y=0 は橋の床。東の台から西の「日の座」へ登っていく
 import { Kou, M, KURI, scale, rnd, hs } from './kou.mjs';
+import { BUN } from '../../js/tenkuu/teki.js';
 import { ie, men, mawari, tesuri, yagura, doumu, hikae, tobihari, shita, rou, hiroma } from './tate.mjs';
 const { sin: S, cos: C, PI, abs, min, max, floor, ceil, round, hypot: H } = Math; const YB = -78; // 石組みの底（雲の下）
 export const KU = { dai: '光の台', hashi: '六燈の大橋', mon: '大門', machi: '下の町', hiro: '天秤の広場', niwa: '水の庭', sho: '大書庫', haka: '王墓', toride: '鐘守の砦', do: '大聖堂', hi: '日の座', shima: '離れ島' };
@@ -181,5 +182,6 @@ function hiza(k) {
 // ==== 周りの塔（届かない）と離れ島
 function mawariT(k) { k.tag = 14; const q = rnd(4); const L = [[470, -190, 70, 13], [560, 210, 58, 11], [330, 260, 84, 14], [400, -330, 96, 16], [160, -330, 70, 12], [150, 390, 74, 13], [-90, 440, 92, 15], [-420, 400, 88, 15], [-640, 250, 112, 18], [-430, -360, 104, 17], [-700, -250, 90, 14], [640, -330, 60, 12], [-740, 60, 120, 18], [300, -470, 60, 11], [-240, 480, 70, 12]]; for (const [i, [x, z, h, r]] of L.entries()) k.at(x, 0, z, q() * 6, () => tooi(k, h, r, i)); k.tag = 13; k.at(-470, 6, 232, 0, () => { shimaA(k, 20, 3); k.at(0, 0, 0, 0, () => azumaya(k, 6, 8, 6, 3)); }); k.at(300, 6, -210, 0, () => { shimaA(k, 24, 5); k.at(4, 0, -4, 0, () => { ie(k, 0, 0, 0, 0, 11, 11, 4, 3, 91); }); }); }
 function tooi(k, h, r, i) { const L0 = k.L; k.L = max(1, L0); k.nocol = 1; const y0 = YB; let y = y0, w = r * 1.5; for (let j = 0; j < 4; j++) { const e = (h - y0) * [.4, .28, .2, .12][j]; mawari(k, w, w, y, [{ h: e, k: ['ko', 'futa', 'mado', 'ko'][j], n: 2, wh: e * .6, w: w * .18, b: e * .2, fill: M.kage }]); k.kuri(k.rect(0, 0, w, w), y + e - 1, KURI.oo, M.ishi); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(a * w / 2, y, b * w / 2, w * .16, e + 3, w * .16, M.tsumi, { f: 'xXzZy' }); y += e; k.poly(k.rect(0, 0, w + 1, w + 1), y + .7, M.yuka2); w *= .78; } i % 3 === 0 ? k.maruyane(0, y + .7, 0, w * .56, w * .8, 20, M.kin, { rib: 8 }) : k.toge(0, y + .7, 0, w * .7, w * 2.1, 8, i % 3 === 1 ? M.aoi : M.kin); k.nocol = 0; k.L = L0; }
-export const TSUKURU = [hashi, mon, machi, hiro, niwa, sho, haka, toride, dou, hiza, mawariT];
+function bun(k) { k.tag = 15; for (const [x, y, z] of BUN) { k.ok('sekihi', x, y, z, hs(x, z) * 1.2 - .6 + (x < 0 ? PI / 2 : PI / 2), 1, { c: [.55, 1.4] }); } }
+export const TSUKURU = [hashi, mon, machi, hiro, niwa, sho, haka, toride, dou, hiza, mawariT, bun];
 export function tsukuru(L, only) { const k = new Kou(L); for (const f of TSUKURU) if (!only || only.includes(f.name)) f(k); return k; }
