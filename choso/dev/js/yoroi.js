@@ -28,7 +28,7 @@ export const IRO = {
   ryuurin: { a: [.030, .055, .042], p: [.05, .07, .06, 1], b: [.20, .17, .12], c: [.34, .27, .13], d: [.028, .030, .026] }, todai: { c: [.34, .245, .115], d: [.050, .055, .045], b: [.30, .25, .16], p: [.3, .22, .1, 1] },
   nanazao: { b: [.40, .32, .20], d: [.026, .040, .052], p: [.055, .066, .075, 1] }, mumei: { a: [.012, .012, .014], p: [.030, .030, .034, 1], b: [.046, .044, .098], c: [.06, .06, .065], d: [.012, .012, .014] },
   w_sao: { b: [.34, .30, .15], p: [.150, .145, .150, 1] }, w_juunou: { g: [1.5, .28, .04] }, w_kusagama: { b: [.40, .34, .16] }, w_ookama: { g: [1.6, .28, .04], d: [.10, .05, .035] }, w_kooriduchi: { d: [.07, .06, .055] }, w_tsurara: { d: [.07, .06, .055] }, w_yukibera: {}, w_hasuba: { d: [.040, .034, .015], c: [.46, .36, .15], b: [.30, .36, .14] }, w_koorigama: { b: [.42, .36, .18] },
-  kaerazu: { b: [.6, .6, .58], d: [.052, .044, .038], c: [.6, .6, .6], g: [.05, .20, .36] } };
+  kaerazu: { b: [.22, .175, .115], d: [.026, .023, .022], c: [.30, .22, .12], p: [.07, .066, .064, 1], g: [.05, .20, .36] } };
 const VS = 'attribute vec4 nao,am; attribute vec2 aU; varying vec2 vU; varying vec4 vA; varying float vAo; varying vec3 vRP,vNo;';
 const FS = `uniform float yH; uniform vec3 yA,yB,yC,yD,yG; uniform vec4 yP; uniform float uFlash,uDis,uFade,uT9; uniform sampler2D uDet; varying vec2 vU; varying vec4 vA; varying float vAo; varying vec3 vRP,vNo; ${BAYER}
  float hs9(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }

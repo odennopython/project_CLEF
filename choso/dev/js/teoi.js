@@ -9,7 +9,7 @@ const okuTori = (W, k, x, z, d, R = 110) => { const L = W.life?.src; if (!L) ret
 export class Tori {
   constructor(c) { this.c = c; this.t = rnd(14, 26); this.L = []; }
   tick(dt) {
-    const { W, ctx } = this.c, P = ctx.P; if ((P.sp ?? 0) > 2 && !P.gl && !P.cl && !P.swim) this.t -= dt; if (this.t > 0) return; this.t = 3; for (const s of this.L) if (!s.off && H(s.x - P.pos.x, s.z - P.pos.z) > 150) s.off = 1; this.L = this.L.filter(s => !s.off); if (this.L.length > 2 || W.inside) return;
+    const { W, ctx } = this.c, P = ctx.P; if ((P.sp ?? 0) > 2 && !P.gl && !P.cl && !P.swim) this.t -= dt; if (this.t > 0) return; this.t = 3; for (const s of this.L) if (!s.off && H(s.x - P.pos.x, s.z - P.pos.z) > 150) s.off = 1; this.L = this.L.filter(s => !s.off); if (this.L.length > 2 || W.inside?.(P.pos.x, P.pos.z) > 0) return;
     for (let i = 0; i < 10; i++) { const a = (P.ma ?? P.face) + rnd(-.75, .75), r = rnd(30, 52), x = P.pos.x + S(a) * r, z = P.pos.z + C(a) * r, y = W.raw(x, z), w = W.waterLevel(x, z); if (y < w + .15 || abs(y - P.pos.y) > 9 || [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([u, v]) => abs(W.raw(x + u, z + v) - y) > .9) || W.grid?.at(x, z)?.c.length > 2) continue; const umi = y < w + 3.2 || [0, 1.57, 3.14, 4.71].some(q => W.raw(x + S(q) * 26, z + C(q) * 26) < w); this.L.push(okuTori(W, umi ? 'gull' : 'crow', x, z, { n: 7 + (Math.random() * 8 | 0), r: rnd(3.2, 6) }, 100)); if (umi && y < w + 2 && Math.random() < .6) this.L.push(okuTori(W, 'crab', x + rnd(-6, 6), z + rnd(-6, 6), { n: 7, r: 5 }, 60)); this.L = this.L.filter(Boolean); this.t = rnd(26, 60); return; }
   }
 }
@@ -38,9 +38,9 @@ export class Teoi {
     o.count = c; o.instanceMatrix.needsUpdate = true; o.visible = true; this.tori = okuTori(W, 'crow', x, z, { fly: 1, n: 8, R: 11, up: 13 }, 340);
   }
   tick(dt, T) {
-    const { ctx, S: Sv, W, tip, live } = this.c, P = ctx.P, s = this.s; if (!this.st) { if (this.c.shizuka() && !P.gl && !P.cl && !P.swim && !P.inAir && !W.inside && (P.sp ?? 0) > 2) this.t -= dt; if (this.t > 0 || H(s.x - P.pos.x, s.z - P.pos.z) < 230) return; this.t = 5; for (let i = 0; i < 3; i++) { const L = this._michi(P.pos, (P.ma ?? P.face) + rnd(-.9, .9)); if (L) { this.hajime(L); break; } } return; }
+    const { ctx, S: Sv, W, tip, live } = this.c, P = ctx.P, s = this.s; if (!this.st) { if (this.c.shizuka() && !P.gl && !P.cl && !P.swim && !P.inAir && !(W.inside?.(P.pos.x, P.pos.z) > 0) && (P.sp ?? 0) > 2) this.t -= dt; if (this.t > 0 || H(s.x - P.pos.x, s.z - P.pos.z) < 230) return; this.t = 5; for (let i = 0; i < 3; i++) { const L = this._michi(P.pos, (P.ma ?? P.face) + rnd(-.9, .9)); if (L) { this.hajime(L); break; } } return; }
     this.u += dt; const [x0, z0] = this.L[0], d0 = H(x0 - P.pos.x, z0 - P.pos.z), d = H(s.x - P.pos.x, s.z - P.pos.z); if (!this.mi && d0 < 7) { this.mi = 1; (Sv.osh ??= {}).chi = (Sv.osh.chi ?? 0) + 1; if (Sv.osh.chi < 3) tip('血の跡が続いている', 3); }
-    if (this.t0 === 'teoi') { const L = live?.get(s.id); if (L?.length) { const f = L[0]; if (!f.te9) { f.te9 = 1; f.hp = f.max * .62; } if (f.dead && !s.items.length && !this.deta) { this.deta = 1; s.x = f.pos.x; s.z = f.pos.z; s.items = [{ id: s.id + '_m', kind: 'weapon', gear: this.hou, name: '', x: 0, z: 0, y: 0 }]; this.c.yobi(); } } }
+    if (this.t0 === 'teoi') { const L = live?.get(s.id); if (L?.length) { const f = L[0]; if (!f.teo9) { f.teo9 = 1; f.hp = f.max * .62; } if (f.dead && !s.items.length && !this.deta) { this.deta = 1; s.x = f.pos.x; s.z = f.pos.z; s.items = [{ id: s.id + '_m', kind: 'weapon', gear: this.hou, name: '', x: 0, z: 0, y: 0 }]; this.c.yobi(); } } }
     const got = Sv.got.includes(s.id + '_m'); if (got && !this.g9) { this.g9 = 1; this.u = max(this.u, 1e3); } if (got && this.tori) this.tori.off = 1; if ((got || this.u > 260 && d0 > 60) && d > 130 || d > 420 && d0 > 300) this.owari();
   }
   owari() { this.st = this.mi = this.deta = this.g9 = 0; this.chi.visible = false; if (this.tori) this.tori.off = 1; this.t = rnd(170, 320); this.s.items = []; this.s.foes = []; this.s.x = 9.4e3; this.s.z = 9e3; this.c.yobi(); }
