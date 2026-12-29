@@ -17,6 +17,8 @@
 | 都市 | `claude/tenkuu` | `choso/dev/js/tenkuu/`（`kami*.js` を除く）、`choso/dev/katachi/tenkuu/`、`choso/dev/shisan/assets/tenkuu/`、`choso/docs/76-tenkuu-machi.md` |
 | 神々 | `claude/tenkuu-kami` | `choso/dev/js/tenkuu/kami*.js`、`choso/dev/katachi/kami/`、`choso/dev/shisan/assets/kami/`、`choso/docs/77-tenkuu-kami.md` |
 | ムービー | `claude/movie` | `choso/dev/js/movie/`、`choso/dev/katachi/movie/`、`choso/dev/shisan/assets/movie/`、`choso/docs/78-movie.md` |
+| 兵と具足 | `claude/gusoku` | `choso/dev/js/yoroi.js`・`heishu.js`、`choso/dev/katachi/yoroi*.py`・`choso/dev/katachi/gusoku/`、`choso/dev/shisan/assets/yoroi/`、`choso/docs/80-gusoku.md` |
+| 場面と盾・武器 | `claude/bamen` | `choso/dev/js/kurashi.js`・`fuyashi.js`・`kibutsu.js`、`choso/dev/katachi/{kr_s,kurashi_*,fuyashi_def,fu_*,buki2*,icon2}*`・`choso/dev/katachi/bamen/`、`choso/dev/shisan/assets/arsenal/`、`choso/docs/81-bamen.md` |
 | 統合 | `claude/new-game` | 残り全部。公開（project_soul）は統合の係だけがする |
 
 本体（`game.js`・`world.js` など）に手を入れたい時は、直接書き換えず、自分の持ち場の `tsunagi.md` に「どのファイルの・どの行の・何を・何に」を短く書く。手元で試すための当て布は `katachi/<自分>/ateru.py`（決まった文字列の置き換え。見つからなければ止まる）にして残す。統合の係がそれを本体に入れる。
