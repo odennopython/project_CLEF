@@ -7,8 +7,8 @@ import { ZAN as KATA, zangai } from './tenkuu/kami_sora.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, TOOI = 270, h01 = (a, b) => { const s = S(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 const FU = { shio: 1, ashi: 2, oto: 2, kuro: 1, sake: 2, shimo: 3 };
 const HAU = new Set([4, 5, 14, 16, 25, 27, 36, 38, 48, 50, 56, 57]); // まだ動く者：伏せて眠り、日の当たる所で近づくと芯に灯が入る（tk_soramori_hau）
-// 立ったまま眠る、壊れた空守（tk_soramori_kowa）：まわり 9m が平らな所を測って選んだ 15 か所。[番号]: [ずらす x, z]。都の完全体ほどの力は出ないが、強い
-const KOWA = { 3: [-22, 0], 7: [0, 8], 15: [0, 22], 17: [6.9, -4], 20: [13, 7.5], 26: [4, -6.9], 28: [-10, -5.7], 34: [-5.8, -10], 37: [-9.3, -16], 39: [-5.7, 10], 44: [-13, -7.5], 47: [-6.9, 4], 49: [-18.5, 0], 58: [-6.9, -4], 59: [-10, -5.7] };
+// 立ったまま眠る、壊れた空守（tk_soramori_kowa）：まわり 14m が平らな所を測って選んだ 15 か所。[番号]: [ずらす x, z]。都の完全体ほどの力は出ないが、強い
+const KOWA = { 1: [-15, 26], 3: [-22.2, 12.8], 15: [22.2, -12.8], 17: [4, -6.9], 23: [0, 30], 26: [6.9, -4], 35: [6.2, 10.7], 37: [-12.8, -22.2], 39: [-4, -6.9], 44: [-6.2, -10.7], 47: [-12.4, 0], 49: [25.6, 0], 58: [6.9, -4], 59: [-18.4, -10.6], 61: [-12.8, -22.2] };
 const NUSHI = { gake: ['suwari', 'suwari', 'hanshin'], no: ['utsubuse', 'hanshin', 'suwari', 'utsubuse'], one: ['suwari', 'te'], mizu: ['te', 'ude_naga', 'hanshin'] }, SOE = { gake: ['yama', 'ude_mijika', 'wa'], no: ['ashi', 'yama', 'ude_naga', 'shin'], one: ['yama', 'shin', 'ude_mijika'], mizu: ['wa', 'ude_mijika', 'yama'] };
 export const narabe11 = W => OKU.forEach(([, x, z, , region, level], i) => W.sites.push({ id: 'zan' + i, kind: 'kakure', kt: 'zan', x, z, r: 8, level: min(5, level + 1), region, foes: KOWA[i] ? [{ k: 'tk_soramori_kowa', x: KOWA[i][0], z: KOWA[i][1], a: i * 1.7 }] : HAU.has(i) ? [{ k: 'tk_soramori_hau', x: 0, z: 0, a: i * 1.7 }] : [], items: [], life: [], doors: [] }));
 export class Zangai {
