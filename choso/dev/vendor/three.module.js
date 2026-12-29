@@ -5325,10 +5325,16 @@ function initShadowTexture( texture ) {
 
 // Single texture (2D / Cube)
 
+// DROVVN：どの材質でも同じ絵を差す口（名で決める）は、いつも同じ番号に差したままにする。前は、材質ごとに番号がずれ、同じ絵を一コマに百回以上差し直していた。
+// 番号は、断片の処理の上限（16）とは別に数えられる合わせた口（WebGL2 は 32 以上）の後ろ半分を使う。31 は、three が作業用に使う
+const SASU9 = { tC: 16, tN: 17, tR: 18, uShade: 19, uGI: 20, uMid: 21, envMap: 22, directionalShadowMap: 23, uYk: 24, tN9: 25, uNq: 26, uEco: 27, uNz: 28, kT: 29 };
+// 並びの値は、前に送った物と同じなら送らない
+function onaji9( cache, d ) { const n = d.length; let i = 0; if ( cache.length === n ) for ( ; i < n && cache[ i ] === d[ i ]; i ++ ); if ( i === n && cache.length === n ) return true; for ( i = 0; i < n; i ++ ) cache[ i ] = d[ i ]; cache.length = n; return false; }
+
 function setValueT1( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit();
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5356,7 +5362,7 @@ function setValueT1( gl, v, textures ) {
 function setValueT3D1( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit();
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5372,7 +5378,7 @@ function setValueT3D1( gl, v, textures ) {
 function setValueT6( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit();
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5400,7 +5406,7 @@ function setValueT6( gl, v, textures ) {
 function setValueT2DArray1( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit();
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5479,7 +5485,7 @@ function setValueV1fArray( gl, v ) {
 
 function setValueV2fArray( gl, v ) {
 
-	const data = flatten( v, this.size, 2 );
+	const data = flatten( v, this.size, 2 ); if ( onaji9( this.cache, data ) ) return;
 
 	gl.uniform2fv( this.addr, data );
 
@@ -5487,7 +5493,7 @@ function setValueV2fArray( gl, v ) {
 
 function setValueV3fArray( gl, v ) {
 
-	const data = flatten( v, this.size, 3 );
+	const data = flatten( v, this.size, 3 ); if ( onaji9( this.cache, data ) ) return;
 
 	gl.uniform3fv( this.addr, data );
 
@@ -5495,7 +5501,7 @@ function setValueV3fArray( gl, v ) {
 
 function setValueV4fArray( gl, v ) {
 
-	const data = flatten( v, this.size, 4 );
+	const data = flatten( v, this.size, 4 ); if ( onaji9( this.cache, data ) ) return;
 
 	gl.uniform4fv( this.addr, data );
 
@@ -5592,7 +5598,7 @@ function setValueT1Array( gl, v, textures ) {
 
 	const n = v.length;
 
-	const units = allocTexUnits( textures, n );
+	const units = n === 1 && this.u9 ? this.w9 ??= new Int32Array( [ this.u9 ] ) : allocTexUnits( textures, n );
 
 	if ( ! arraysEqual( cache, units ) ) {
 
@@ -5766,7 +5772,7 @@ class SingleUniform {
 
 	constructor( id, activeInfo, addr ) {
 
-		this.id = id;
+		this.id = id; this.u9 = SASU9[ id ];
 		this.addr = addr;
 		this.cache = [];
 		this.type = activeInfo.type;
@@ -5782,7 +5788,7 @@ class PureArrayUniform {
 
 	constructor( id, activeInfo, addr ) {
 
-		this.id = id;
+		this.id = id; this.u9 = SASU9[ id ];
 		this.addr = addr;
 		this.cache = [];
 		this.type = activeInfo.type;
