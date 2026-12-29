@@ -17,16 +17,26 @@ export class WingBody extends Rig {
     const ax = t4.set(0, .84, .5).applyQuaternion(B.q), fw = t5.set(0, -.55, -.55).applyQuaternion(hq), sl = Math.sqrt(Math.max(0, 1 - (Math.min(D, len) / len) ** 2)), c1 = t6.copy(b0).addScaledVector(ax, len * (.34 + sl * .30)), c2 = t7.copy(hd).addScaledVector(fw, len * (.30 + sl * .34)); const at = (t, o) => { const u = 1 - t; return o.copy(b0).multiplyScalar(u * u * u).addScaledVector(c1, 3 * u * u * t).addScaledVector(c2, 3 * u * t * t).addScaledVector(hd, t * t * t); };
     this.nk.forEach((n, i) => { const w = W[n]; at(i / L, w.p); at((i + 1) / L, t8); t8.sub(w.p); q2.setFromUnitVectors(t9.subVectors(i < L - 1 ? J[this.nk[i + 1]] : J.head, J[n]).normalize().applyQuaternion(B.q), t8.normalize()).multiply(B.q); w.q.copy(q2).slerp(hq, (i + 1) / L * .35); }); W.head.p.copy(hd); this.rel('jaw', axa(X, P('jaw'), q3)); this.fk('tail', q3.copy(B.q).multiply(eul(P('tail') - ar * .20 + br * .02 + fs * .06 * fl, Math.sin(this.br * .7) * .06 - this.bank * .3, 0, q4)));
     // 翼
-    for (const w of this.wg) {
-      const R = w.s < 0, f = cl(P('fold') + (R ? P('foldR') : 0), 0, 1), up = P('up') + (R ? P('upR') : 0) + fl * (.10 + .72 * Math.cos(this.ph)) , sw = P('sw') + (R ? P('swR') : 0), tw = P('tw') + fl * -.42 * Math.sin(this.ph), lag = fl * .55 * Math.sin(this.ph), sh = this.at('body', t1.copy(J[w.bones[0]]).add(t2.set(w.s * .025 * f, .085 * f, -.12 * f)), t1);
+    for (const w of this.wg) { /* 畳み切る時だけ（fd）、束を一つずつ胴の脇の決めた所へ寄せ、瓦に重ねて尾へそろえる。半ばまで開いた姿は変えない */
+      const R = w.s < 0, f = cl(P('fold') + (R ? P('foldR') : 0), 0, 1), up = P('up') + (R ? P('upR') : 0) + fl * (.10 + .72 * Math.cos(this.ph)) , sw = P('sw') + (R ? P('swR') : 0), tw = P('tw') + fl * -.42 * Math.sin(this.ph), lag = fl * .55 * Math.sin(this.ph), fd = ss(.62, 1, f), sh = this.at('body', t1.copy(J[w.bones[0]]).add(t2.set(w.s * .025 * f, .085 * f, -.12 * f)), t1);
       // 翼の面：畳むほど体の脇へ立ち、先が尾へ向く
       const pq = q1.copy(B.q).multiply(eul(lerp(tw - ar * .55, -.62, ss(0, .8, f)), 0, 0, q3)).multiply(axa(Z, w.s * lerp(up, -1.47, ss(.1, .9, f)), q3)).multiply(axa(X, lerp(0, .06, f), q4)); const yaw = a => axa(Y, w.s * a, q3);
       const a1 = lerp(sw - .02, 1.44, f), a2 = lerp(sw + .02, -1.50, f), a3 = lerp(sw * 1.2, 1.46, f); const n1 = w.bones[0], n2 = w.bones[1], n3 = w.bones[2]; W[n1].p.copy(sh); W[n1].q.copy(pq).multiply(yaw(a1)); this.fk(n2, q2.copy(pq).multiply(axa(Z, -w.s * lag * .35 * (1 - f), q4)).multiply(yaw(a2))); this.fk(n3, q2.copy(pq).multiply(axa(Z, -w.s * lag * .85 * (1 - f), q4)).multiply(yaw(a3)));
-      const pf = P('fan') * (1 - f); for (const G of w.gr) { const b = G.b, bend = lag * (.3 + G.inc) * (1 - f); q2.copy(pq).multiply(axa(Z, -w.s * bend, q4)).multiply(yaw(lerp(sw * (.6 + G.inc * .5) - pf * G.inc * .25, G.a * .98 + (k => k === 'q' ? .05 : k === 'p' ? .03 : 0)(G.b[2]), f))).multiply(axa(X, lerp(-.05 - bend * .25, .02 + G.inc * .03, f), q4)); this.fk(b, q2); }
+      const pf = P('fan') * (1 - f); for (const G of w.gr) { const b = G.b, bend = lag * (.3 + G.inc) * (1 - f); q2.copy(pq).multiply(axa(Z, -w.s * bend, q4)).multiply(yaw(lerp(sw * (.6 + G.inc * .5) - pf * G.inc * .25, G.a * .98 + (k => k === 'q' ? .05 : k === 'p' ? .03 : 0)(G.b[2]), f))).multiply(axa(X, lerp(-.05 - bend * .25, .02 + G.inc * .03, f), q4)); this.fk(b, q2); this.tojiru(w, b, B, fd); }
+      if (fd > 0) for (const b of w.bones) this.tojiru(w, b, B, fd);
     }
     // 脚
     for (const L of this.legs) { const f = F[L.i], hip = this.at('body', J[L.a], t1); if (ar > .25) { t2.set(L.home.x * .55, L.an - .04, -.34).sub(J.body).applyQuaternion(B.q).add(B.p); t2.lerp(this.at('body', t3.set(L.home.x, .16, .30), t4), P('tuck') < 0 ? -P('tuck') : 0); solve2(this, L.a, L.b, L.r, hip, t2, t3.set(0, .2, -1).applyQuaternion(B.q)); this.fk(L.c, q2.copy(B.q).multiply(axa(X, P('tuck') < 0 ? -.7 : 1.3, q4))); } else { this.toLocal(f.w, t2); const u = f.on ? 0 : Math.sin(Math.min(1, f.t) * PI); t2.y += L.an; solve2(this, L.a, L.b, L.r, hip, t2, t3.set(0, .1, -1).applyQuaternion(B.q)); this.fk(L.c, eul(u * .8, 0, 0, q2)); } }
     softStep(this, g); this.extra?.(p, st); const sg = st.seg; if (sg === 'WL' || sg === 'WR') { const n = sg; this.seg0.copy(W[n + '2'].p); this.at(n + 'q', this.T[n + 'q'], this.seg1); } else if (sg === 'G') { this.seg0.copy(W[this.legs[0].c].p); this.seg1.copy(W[this.legs[1].c].p); } else { this.at('head', J.head, this.seg0); this.at('head', this.T.head, this.seg1); } this.end([this.seg0, this.seg1]);
   }
+  /** 羽の束 b を、畳んだ所へ fd だけ寄せる。TOJI は [下, 後ろ, 外, 先の向き(1.57 が真後ろ), 幅]。長さは上腕を .346 とした比 */
+  tojiru(w, b, B, fd) {
+    const M = TOJI[b[2]], J = this.J, W = this.w[b]; if (!M) return; const o = this.b[b]; o.scale.set(lerp(1, M[4], fd), 1, 1); if (fd <= 0) return;
+    const S0 = J[w.bones[0]], k = w.k9 ??= S0.distanceTo(J[w.bones[1]]) / .3463, T = this.T[b], an = Math.atan2(-(T.z - J[b].z), w.s * (T.x - J[b].x) * M[4]);
+    const pq = tq.copy(B.q).multiply(eul(-.46, 0, 0, tr)).multiply(axa(Z, -w.s * 1.62, tr)).multiply(axa(X, .20, tr)); tp.set(w.s * M[0], M[2], -M[1]).multiplyScalar(k).applyQuaternion(pq); this.at('body', S0, tk2).add(tp); W.p.lerp(tk2, fd);
+    W.q.slerp(pq.multiply(axa(Y, w.s * (M[3] - an), tr)), fd);
+  }
 }
+const TOJI = { 1: [-.01, .06, -.04, 1.25, 1], 2: [.07, .32, -.05, -1.62, 1], 3: [.07, -.02, -.04, 1.55, 1], q: [.10, .24, .020, 1.66, .20], p: [.08, .19, .030, 1.64, .28], s: [.04, .19, .044, 1.60, .38], t: [-.01, .15, .054, 1.56, .38], e: [.11, .12, .050, 1.62, .34], d: [.03, .10, .064, 1.60, .42], v: [.03, .055, .068, 1.60, .38], u: [-.01, .02, .072, 1.57, .44] };
+const tq = new Q(), tr = new Q(), tp = v(), tk2 = v();
 const tk = v(), t0 = v(), t1 = v(), t2 = v(), t3 = v(), t4 = v(), t5 = v(), t6 = v(), t7 = v(), t8 = v(), t9 = v(), q1 = new Q(), q2 = new Q(), q3 = new Q(), q4 = new Q();
