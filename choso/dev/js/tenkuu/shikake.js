@@ -20,7 +20,7 @@ export class Shikake {
   suji(w = .5, col = [1.9, 1.25, .6]) { const g = this.gs ??= new THREE.PlaneGeometry(1, 1).translate(0, .5, 0), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, fog: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new V3(...col) }, a: { value: new V3() }, b: { value: new V3() }, w: { value: w }, t: this.R.time, k: { value: 1 } }, vertexShader: 'uniform vec3 a,b; uniform float w; varying vec2 v; void main(){ v=vec2(uv.x*2.-1.,uv.y); vec3 p=mix(a,b,uv.y), d=normalize(b-a), r=normalize(cross(d,cameraPosition-p)); gl_Position=projectionMatrix*viewMatrix*vec4(p+r*position.x*w*2.,1.); }', fragmentShader: 'uniform vec3 c; uniform float t,k; varying vec2 v; void main(){ float e=1.-abs(v.x); gl_FragColor=vec4(c*k*(e*e*.55+pow(e,8.)*1.1)*(.9+.1*sin(t*3.+v.y*20.)),1.); }' }), o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 8; o.go = (p, q, k = 1) => { m.uniforms.a.value.set(p[0] + O.x, p[1] + O.y, p[2] + O.z); m.uniforms.b.value.set(q[0] + O.x, q[1] + O.y, q[2] + O.z); m.uniforms.k.value = k; o.visible = k > .01; }; o.visible = false; this.R.scene.add(o); (this.sj ??= []).push(o); return o; }
   // ---- 置く
   oki() {
-    this.T = []; const d = Object.fromEntries(['tenbin', 'tenkyuu', 'kuzure'].map(k => [k, this.t.M.J.den.find(q => q.t === k)])); if (d.tenbin) this.tenbin(d.tenbin); if (d.tenkyuu) this.tenkyuu(d.tenkyuu); if (d.kuzure) this.kuzure(d.kuzure); this.kagami(); this.tobira(); this.atoTk(); this.kazeOku(); this.niwa(); this.tougi();
+    this.T = []; const d = Object.fromEntries(['tenbin', 'tenkyuu', 'kuzure'].map(k => [k, this.t.M.J.den.find(q => q.t === k)])); if (d.tenbin) this.tenbin(d.tenbin); if (d.tenkyuu) this.tenkyuu(d.tenkyuu); if (d.kuzure) this.kuzure(d.kuzure); this.kagami(); this.tobira(); this.michibiki(); this.atoTk(); this.kazeOku(); this.niwa(); this.tougi();
   }
   /** 大天秤：二つの皿。小鐘を鳴らすと、低い皿が昇り、高い皿が降りる（広場の上 27m まで） */
   tenbin(d) {
@@ -77,6 +77,14 @@ export class Shikake {
     this.use(-191, 50, 0, 3.6, `灯　${s.tomo.length}／3`, () => !hiraku(), () => { this.oto('world/creak', -194, 52, 0, 0, .8); }); this.uT = this.uses.at(-1); this.T.push(() => { this.uT.s = `灯　${Math.min(3, s.tomo.length)}／3`; });
     // 四つの区の種火：それぞれの奥に在る。灯すと、大聖堂の前にも灯る
     for (const [n, x, y, z, a] of [['niwa', 0, 2.7, 352, 0], ['sho', 0, 68, -262, 0], ['haka', -311, 40.02, -231, 0], ['toride', -288, 34 + 86.16, 295, 0]]) { const g = this.mono('hidai', x, y, z, a), f = this.honoo(x, y + 2.9, z, 1.4); this.kabe(x, z, .9, .9, 0, y - 1, y + 3); this.T.push(() => { f.visible = s.tomo.includes(n); }); this.use(x, y, z, 2.8, '火を灯す', () => !s.tomo.includes(n), () => { s.tomo.push(n); this.hozon(); this.c.A.bell?.(1); this.c.ctx.vib?.(30); this.c.tip?.(`灯　${Math.min(3, s.tomo.length)}／3`, 3); if (n === 'haka') this.kz?.go(); }); }
+  }
+  /** 導き：矢印も光の筋も出さず、灯で導く。まだ火の無い種火へ続く道の灯だけが点く。三つ灯せば、大聖堂へ続く大路だけが残る
+   *  北の並木（大書庫・王墓）／南の庭（水の庭・鐘守の砦）／橋の先（それぞれ）。大路と大聖堂の前は、いつも点いている */
+  michibiki() {
+    const s = this.s, na = n => !s.tomo.includes(n); let k = '', t = 0;
+    const f = (x, y, z) => { if (z < -372 || x > 40) return 1; const m = s.tomo.length < 3; if (Math.abs(x) < 16 && z < -50) return m && (na('sho') || na('haka')); if (x < -120 && z < -120) return m && na('haka'); if (Math.abs(x) < 70 && z < -220) return m && na('haka'); if (Math.abs(x) < 16 && z > 20) return m && (na('niwa') || na('toride')); if (z > 120) return m && na('toride'); return 1; };
+    this.T.push(dt => { if ((t -= dt) > 0) return; t = .5; const q = s.tomo.join(); if (q !== k || !this.md) { if (this.t.M.tomosu(f)) { k = q; this.md = 1; } }
+      if (this.c.S.bell === 'tk_hiro' && !s.michi && this.c.mode === 'play' && !s.tomo.length) { s.michi = 1; this.hozon(); this.c.tip?.('大聖堂の扉は、三つの火を待つ\n灯の点いた道の先に、種火がある', 6); } });
   }
   /** 上がり下がりする格子。ok() の間は上がっている */
   D(id, n, x, y, z, a, sc, w, h, ok) { const g = this.mono(n, x, y, z, a, sc), c = this.kabe(x, z, w / 2, .4, a, y - 1, y + h), q = { id, g, c, y, h, k: 0, ok }; q.k = ok() ? 1 : 0; this.T.push(dt => { const v = ok() ? 1 : 0; if (v && q.k === 0) { this.oto('world/chain', x, y, z, 8, .7); if (H(this.c.P.pos.x - x - O.x, this.c.P.pos.z - z - O.z) < 60) this.c.ctx.shake?.(.3); } q.k += clamp(v - q.k, -dt * .35, dt * .35); g.position.y = y + ss(q.k) * h * 1.02; c.off = q.k > .35; g.visible = q.k < .995; }); return q; }
