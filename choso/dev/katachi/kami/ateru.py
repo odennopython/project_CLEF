@@ -8,7 +8,7 @@ def kae(f, a, b, n=1):
     open(R + f, 'w').write(s.replace(a, b)); print('当', f, a[:40])
 # 1 敵八種
 kae('foes.js', "import { install as heishu } from './heishu.js';", "import { install as heishu } from './heishu.js'; import { install as kami } from './tenkuu/kami.js';")
-kae('foes.js', "get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF);", "get G() { return G; }, get MT() { return MT; } }, ctx); kami({ hito: HITO, FOES, spawn, strap, child, rig, brain, run, space, finish, act, gate, FACE, gy, load9: load, shot: addProjectile, pillars: () => pillars, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF);")
+kae('foes.js', "get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF);", "get G() { return G; }, get MT() { return MT; } }, ctx); kami({ hito: HITO, SHOOT, FOES, spawn, strap, child, rig, brain, run, space, finish, act, gate, FACE, gy, load9: load, shot: addProjectile, pillars: () => pillars, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF);")
 # 2 主三体
 kae('lords.js', "import { yotsume } from './yotsume.js';", "import { yotsume } from './yotsume.js'; import { nushi as kaminushi } from './tenkuu/kami_nushi.js';")
 kae('lords.js', "  yotsume({ E, lord, ctxA }); // 四ツ銘", "  yotsume({ E, lord, ctxA }); // 四ツ銘\n  kaminushi({ E, lord, ctxA }); // 天空の都の三体（docs/77）")

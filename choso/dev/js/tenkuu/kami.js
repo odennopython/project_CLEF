@@ -6,6 +6,7 @@ import { MF } from '../moves_foes.js';
 import { v, rnd, cl, junbi, EK, kata, mono, motsu, kiru, oku, UP } from './kami_kata.js';
 import { ireru } from './kami_ugoki.js';
 import * as HI from './kami_fx.js';
+import { install2 } from './kami_mutsu.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, random } = Math;
 let made = 0;
 export function install(E, ctx0) {
@@ -46,4 +47,5 @@ export function install(E, ctx0) {
       if (f.cn === 'in_tomosu' && f.t > 2.6) f.shoku = min(NR, max(f.shoku, Math.floor((f.t - 2.6) / .09)));
       if (q?.toge && once(f, 'to', q.toge[0])) { const k = q.toge[1]; if (k === 'hashira') { const n = min(4, f.shoku); for (let i = 0; i < n; i++) (f.q ??= []).push({ t: T + i * .44, o: { k: 'zone', kind: 'light', r: 1.5, tell: 1.05, dm: 22 * f.dmg, ps: 44, lead: i % 2 ? .45 : 0 } }); f.shoku -= n; } else if (k === 'suji') { const n = 9, a = f.face, g = {}; for (let i = 0; i < n; i++) { const r = 2.4 + i * 1.7, p = v(f.pos.x + S(a) * r, f.pos.y + .5, f.pos.z + C(a) * r); shot({ k: 'zone', kind: 'light', grp: g, p, r: 1.05, tell: .80 + i * .07, dm: 24 * f.dmg, ps: 46 }); } f.shoku -= min(3, f.shoku); } else if (k === 'megumi' && f.nakama && !f.nakama.dead) { const o = f.nakama; f.shoku -= min(2, f.shoku); o.hp = min(o.max, o.hp + o.max * .35); o.ki9 = T + 7; o.cd = min(o.cd ?? 0, .3); o.poise = o.pz; HI.hashira(o.pos, 5.5, 1.5, 1.6, [2.2, 1.5, .6], () => o.pos); c.A.bell?.(.4); } }
     } });
+  install2(E, tane, once);
 }
