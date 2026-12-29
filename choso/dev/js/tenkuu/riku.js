@@ -3,6 +3,7 @@
 import { O } from './kazu.js';
 import { ZAN } from './kami_zan.js';
 import { clamp, ss, vn, fb, hs, H, kita, ue, michi, miyako, IKE, NIWA, MICHI, HIRA } from './chikei.js';
+import { shizenG } from './no_ga_oki.js';
 export * from './chikei.js';
 // ==== 野の六つの土地。真ん中と広さ、そこにしか無い物
 const tai = (x, z) => { const a = ue(x + 3, z), b = ue(x - 3, z), c = ue(x, z + 3), d = ue(x, z - 3); return a === null || b === null || c === null || d === null ? 9 : H(a - b, c - d) / 6; };
@@ -23,12 +24,8 @@ export async function nagasu(g, ms = 1) { for (;;) { const t = performance.now()
 function* okuG() {
   const o = {}, c = [], p = [], kabe = (x, z, w, l, a, b, t) => c.push([x, z, w, l, a, b, t, 0]); const put = (k, x, z, a, s, r = 0, h = 6, dy = 0, y = ue(x, z)) => { if (y === null) return null; x = +x.toFixed(1); z = +z.toFixed(1); (o[k] ??= []).push([x, +(y + dy).toFixed(2), z, a, s, 1, .92, .5]); if (r) c.push([x, z, r, y - 2, y + h, 0]); return y; };
   const nashi = [...NO.map(q => [q.x, q.z, q.hi]), ...HIRA], aku = (x, z, r = 0) => michi(x, z) < 7 + r || nashi.some(q => H(q[0] - x, q[1] - z) < q[2] + r) || H(x - IKE[0], (z - IKE[1]) * 1.35) < IKE[2] + 34 + r || miyako(x, z, 14 + r);
-  // 森：西の丘と北の麓。糸杉は参道の両脇だけ
-  for (let i = -74; i < 74; i++) for (let j = -80; j < 16; j++) { if (!(j & 3)) yield; const u = hs(i + 500, j + 900), v = hs(i + 77, j + 31), x = i * 25 + (u - .5) * 22, z = j * 25 + (v - .5) * 22, m = kita(x, z); if (m < 16 || z > -350 && Math.abs(x) < 700) continue; const f = fb(x / 210 + 70, z / 210 + 33, 3), w = hs(i + 9, j + 5); if (f < .52 || w > (f - .5) * 7 || aku(x, z) || tai(x, z) > .55 || x > 980 && z > -800 || x < -1000 && z > -900) continue; put('ki', x, z, u * 6.28, 1.7 + v * 1.7, .7, 6, -.15); }
   // 崩れた参道：両脇の柱（立つ・折れた）、またぐ迫持、糸杉
   for (let i = 0; i < MICHI.length - 1; i++) { const [a, b] = MICHI[i], [d, e] = MICHI[i + 1], l = H(d - a, e - b), X = (d - a) / l, Z = (e - b) / l, an = Math.atan2(X, Z); for (let t = 14, q = 0; t < l - 8; t += 17, q++) for (const s of [-1, 1]) { const x = a + X * t - Z * s * 8.6, z = b + Z * t + X * s * 8.6, h = hs(i * 50 + q, s + 4); if (z > -345 || tai(x, z) > .5) continue; if (h < .34) put('orebashira', x, z, h * 18, 1.3, 1, 3, -.1); else if (h < .56) put('hashira', x, z, 0, 1.05, .8, 10, -.2); else if (h < .80) put('sugi', x, z, h * 9, 1.5, .7, 8, -.15); } const x = a + X * l * .5, z = b + Z * l * .5; if (i && tai(x, z) < .4) { const y = put('kuzuremon', x, z, an, 1.15, 0, 0, -.3); for (const s of [-1, 1]) kabe(x + Math.cos(an) * s * 6, z - Math.sin(an) * s * 6, 2, 1.2, an, y - 2, y + 12); } }
-  // 石の森：風で細った岩の柱
-  for (let i = 0; i < 26; i++) for (let j = 0; j < 22; j++) { if (!(j & 3)) yield; const u = hs(i + 41, j + 700), v = hs(i + 811, j + 12), x = -1700 + i * 27 + (u - .5) * 20, z = -930 + j * 27 + (v - .5) * 20, d = H((x + 1350) / 350, (z + 630) / 300); if (d > 1 || hs(i, j + 60) > .62 * (1.25 - d) || aku(x, z, 5) || kita(x, z) < 14) continue; const s = .5 + u * u * 1.15; put('iwabashira', x, z, v * 6.28, s, 3.1 * s, 25 * s, -.6); }
   // 風の草原：空の岩が東へ階段のように並ぶ（草は tairiku.js の Kusa）
   for (const [x, y, z, s] of UKI) { put('ukiiwa', x, z, hs(x | 0, 3) * 6, s, 0, 0, 0, y); const R = 9.2 * s; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI, w = 2 * R * Math.sin(Math.PI / 12) + .1; p.push([x, z, w, 2 * R * Math.cos(Math.PI / 12), a, y, y]); } c.push([x, z, R * .72, y - 9 * s, y - .5, 0]); }
   // 逆さの滝：池の水が、空の岩へ昇る
@@ -42,10 +39,9 @@ function* okuG() {
   { const x = 700, z = -1230, y = (ue(x, z) ?? 60) + 86; put('ukiiwa', x, z, 1, 1.7, 0, 0, 0, y); put('gyakutou', x, z, 0, 1.1, 0, 0, -6, y); }
   yield; for (const a of [.35, 1.15, 1.75, 2.6, -2.3, -1.5, -.6]) { let r = 2300; const X = Math.sin(a), Z = Math.cos(a); while (r > 300 && kita(X * r, -760 + Z * r) < 1.2) { r -= 2; if (!(r % 80)) yield; } const x = X * r, z = -760 + Z * r, gx = kita(x + 4, z) - kita(x - 4, z), gz = kita(x, z + 4) - kita(x, z - 4); if (z > -345 && Math.abs(x) < 720) continue; put('ochitaki', x, z, Math.atan2(-gx, -gz), .8 + hs(r | 0, 4) * .7, 0, 0, .4); }
   { const [x, z, r] = NIWA, y = put('niwayuka', x, z, 0, 1, 0, 0, .05); for (let i = 0; i < 12; i++) p.push([x, z, 2 * r * Math.tan(Math.PI / 24) + .1, 2 * r, i * Math.PI / 12, y + .05, y + .05]); for (let i = 0; i < 28; i++) { const a = (i + .5) / 28 * 6.2832, h = .9 + hs(i, 77) * 2.6; if (Math.abs(Math.sin(a / 2)) < .16 || hs(i, 78) < .22) continue; kabe(+(x + Math.sin(a) * 46.4).toFixed(2), +(z + Math.cos(a) * 46.4).toFixed(2), 4.9, .7, a, y - 1, y + h); } }
-  // 縁：垂れる根と、崩れて離れた島のかけら
-  for (let i = 0; i < 150; i++) { yield; const a = i / 150 * 6.283; let r = 2300; const X = Math.sin(a), Z = Math.cos(a); while (r > 300 && kita(X * r, -760 + Z * r) < .8) { r -= 4; if (!(r % 160)) yield; } const x = X * r, z = -760 + Z * r, gx = kita(x + 4, z) - kita(x - 4, z), gz = kita(x, z + 4) - kita(x, z - 4), l = H(gx, gz) || 1; if (z > -345 && Math.abs(x) < 760) continue; if (hs(i, 60) < .75) put('tarene', x, z, Math.atan2(-gx, -gz), .8 + hs(i, 61) * .9, 0, 0, -.4); if (hs(i, 62) < .34) { const d = 26 + hs(i, 63) * 90; put('ukiiwa', x - gx / l * d, z - gz / l * d, i, .22 + hs(i, 64) ** 2 * .9, 0, 0, 0, (ue(x, z) ?? 20) - 34 + hs(i, 65) * 60); } }
-  // 点々と：岩と、丘の上の石の輪
-  for (let i = 0; i < 420; i++) { if (!(i & 3)) yield; const x = -1800 + hs(i, 201) * 3640, z = -1950 + hs(i, 202) * 1600, s = .5 + hs(i, 203) ** 3 * 3.2; if (kita(x, z) < 12 || aku(x, z, 4) || tai(x, z) > .8 || (o.ki ?? []).some(k => H(k[0] - x, k[2] - z) < 2.2 + 2 * s)) continue; put('iwa', x, z, i, s, s > .9 ? 1.5 * s : 0, 1.7 * s, -.2); }
+  // 木・石・草の茂み・縁の根（地形の係の no_ga_oki.js）
+  yield* shizenG(c, aku);
+  // 丘の上の石の輪
   for (const [i, [x, z, r, n, k]] of [[840, -640, 24, 10, 'hashira'], [-980, -240, 22, 8, 'zou_tsurugi'], [980, -60, 26, 9, 'sekichuu'], [-1180, -1080, 26, 11, 'hashira'], [1210, -1000, 30, 12, 'zou_tsurugi'], [-130, -1650, 26, 12, 'sekichuu']].entries()) for (let q = 0; q < n; q++) { if (hs(i * 40 + q, 3) < .22) continue; const a = q / n * 6.283; put(k, x + Math.sin(a) * r, z + Math.cos(a) * r, a + Math.PI, 1 + hs(q, i) * .5, k === 'hashira' ? .9 : 1.5, 9, -.25); }
   for (const [k, x, z, a, s] of ZANGAI) { const C = Math.cos(a), S9 = Math.sin(a), y = ue(x, z) ?? 40; for (const [X, Z, w, l, h] of ZAN[k].box) kabe(+(x + (X * C + Z * S9) * s).toFixed(2), +(z + (Z * C - X * S9) * s).toFixed(2), w * s, l * s, a, y - 1, y + h * s * .9); }
   for (const b of KANE2) put('kanemon', b.x - O.x, b.z - O.z, b.a, 1, 0, 0, 0, b.y - O.y);
