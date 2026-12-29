@@ -6,7 +6,7 @@ import { kiseru, nugu } from './yoroi.js';
 import { MEI, JUN, KETSU } from './mei.js';
 import * as THREE9 from 'three';
 import { THREE } from './engine.js';
-import * as A from './arms.js';
+import * as A from './arms.js'; import { e9 } from './tenkuu/kami_mono.js';
 import { C as CL } from './climb.js';
 import { G as GL } from './glide.js';
 import * as K from './kitae.js';
@@ -51,7 +51,7 @@ const trait = w => (w.answers ?? []).filter(a => a.by === '癖' || a.by === '種
 /** 拾った物の札は、品も残響も瓶も鍵も、これ一つ（docs/37 §13）。穏やかな時は上の真ん中、戦いの間は命の棒の下に一行 */
 export const fuda = o => show1(o);
 function show1(o) {
-  C.yuzuru?.(1);   card ??= el('div', '', document.body); card.id = 'got'; card.innerHTML = ''; const p = el('div', 'gi', card); if (o.t === 'w') { const m = el('img', '', p); m.src = I + o.id + '.webp'; } else if (!o.t) p.remove(); else p.innerHTML = glyph(o.ic || (o.t === 'c' ? D.charm[o.id].ic : o.t));
+  C.yuzuru?.(1);   card ??= el('div', '', document.body); card.id = 'got'; card.innerHTML = ''; const p = el('div', 'gi', card); if (o.t === 'w') { const m = el('img', '', p); m.src = e9('w', o.id); } else if (!o.t) p.remove(); else p.innerHTML = glyph(o.ic || (o.t === 'c' ? D.charm[o.id].ic : o.t));
   const x = el('div', 'gx', card); el('b', '', x, o.name); if (o.sub) el('i', '', x, o.sub); if (o.line) el('span', '', x, o.line); if (o.t === 'w' || o.t === 'c' || o.t === 'y') { off = { s: o.t === 'c' && o.full ? '付け替え' : '装備', f: () => { off = null; if (o.t === 'w') A.equip(o.id); else if (o.t === 'y') haoru(o.id); else wear([...S.charms.slice(o.full ? 1 : 0), o.id]); C.A.clang?.(.35); cardT = Math.min(cardT, C.T + 1); }, t: C.T + 9 }; } else off = null;
   card.className = ''; void card.offsetWidth; card.className = ko(); cardT = C.T + (o.t === 'w' || o.t === 'c' ? 5 : 4); /* 持つための手は、札が消えた後も 9 秒まで残る */
 }
@@ -133,7 +133,7 @@ let tab = 'w', sel = null, mae9 = null; export function open(back, t0) { if (t0)
     T('w', '武器'); T('y', '防具'); T('c', 'お守り'); T('m', '持ち物'); el('button', 'modoru', h, '戻る').onclick = close; if (tab === 'm') return mono(draw);
     const W = tab === 'w', Y9 = tab === 'y', own = W ? [...S.own].filter(i => D.weapon[i]).reverse() : Y9 ? [...S.yOwn].filter(i => GAITOU[i]).reverse() : [...S.charmOwn].filter(i => D.charm[i]).reverse(), ima = i => W ? i === S.hand : Y9 ? i === S.yo : S.charms.includes(i); sel ??= W ? S.hand : Y9 ? S.yo : S.charms[0] ?? own[0];
     const G = el('div', 'sg ' + tab, ui), V = el('div', 'sv', ui), R = el('div', 'sr', ui); let px = null; V.onpointerdown = e => { px = e.clientX + e.clientY * 0; V.setPointerCapture?.(e.pointerId); }; V.onpointermove = e => { if (px === null) return; const q = innerHeight > innerWidth ? e.clientY : e.clientX; V.q ??= q; C.sugata?.(2, (q - V.q) * .011); V.q = q; }; V.onpointerup = V.onpointercancel = () => { px = null; V.q = undefined; };
-    for (const i of own) { const x = W ? D.weapon[i] : Y9 ? GAITOU[i] : D.charm[i], b = el('button', (i === sel ? 'sel ' : '') + (ima(i) ? 'use' : ''), G); if (W || Y9 && x.yo) { const m = el('img', '', b); m.loading = 'lazy'; m.src = W ? I + i + '.webp' : `assets/yoroi/i/${x.yo}.webp`; } else { b.innerHTML = glyph(Y9 ? 'cloth' : x.ic); if (Y9) { const c = new THREE9.Color(...x.c.map(v => Math.min(1, v * 2.6))); b.querySelector('svg').style.fill = '#' + c.getHexString(); } } el('b', '', b, x.name); if (W && S.forge[i]) el('u', '', b, `+${S.forge[i]}`);
+    for (const i of own) { const x = W ? D.weapon[i] : Y9 ? GAITOU[i] : D.charm[i], b = el('button', (i === sel ? 'sel ' : '') + (ima(i) ? 'use' : ''), G); if (W || Y9 && x.yo) { const m = el('img', '', b); m.loading = 'lazy'; m.src = W ? e9('w', i) : e9('y', x.yo); } else { b.innerHTML = glyph(Y9 ? 'cloth' : x.ic); if (Y9) { const c = new THREE9.Color(...x.c.map(v => Math.min(1, v * 2.6))); b.querySelector('svg').style.fill = '#' + c.getHexString(); } } el('b', '', b, x.name); if (W && S.forge[i]) el('u', '', b, `+${S.forge[i]}`);
       b.onclick = async () => { const sm = sel === i; sel = i; if (W) { if (!ima(i)) { mae9 = S.hand; tap(); await A.equip(i); C.A.clang?.(.35); } } else if (Y9) { if (!ima(i)) { mae9 = S.yo; haoru(i); C.A.play?.('foley/cape', { self: 1, pri: 6 }); } } else if (ima(i) ? sm : S.charms.length < SLOTS) { wear(ima(i) ? S.charms.filter(x => x !== i) : [...S.charms, i]); C.A.clang?.(.25); } else tap(); draw(1); }; }
     if (!own.length) el('p', 'nai', G, 'なし'); if (keep) G.scrollTop = y0; else G.querySelector('.sel')?.scrollIntoView?.({ block: 'nearest' });
     if (sel && own.includes(sel)) W ? weapon(R, sel, draw) : Y9 ? gaito(R, sel, draw) : charm(R, sel, draw); }; draw();
@@ -143,7 +143,7 @@ const row = (R, t) => { const bad = t[0] === '！', [a, v] = t.replace('！', ''
 // 数：大きく一つ。替える前との差だけを、上がれば金、下がれば赤で添える
 const kazu = (R, n, a, b, up = 1, tail = '') => { const p = el('p', 'kz9', R); el('span', '', p, n); const q = el('b', '', p, b + tail); if (a !== null && a !== b) el('i', (b > a) === !!up ? '' : 'he', q, `${b > a ? '▲' : '▼'}${Math.abs(b - a)}`); return p; };
 /** ポーズの画面へ：いま身に付けている物 */
-export function ima() { const w = D.weapon[S.hand], y = GAITOU[S.yo], c = S.charms.map(i => D.charm[i]?.name).filter(Boolean), M = S.mei; return { w: { name: w ? w.name + (S.forge[S.hand] ? ` +${S.forge[S.hand]}` : '') : 'なし', img: w ? I + S.hand + '.webp' : null, svg: '', sub: M?.on ? `銘　${MEI[M.on].n}` : '' }, y: { name: y?.name ?? 'なし', img: y?.yo ? `assets/yoroi/i/${y.yo}.webp` : null, svg: glyph('cloth'), sub: (y?.text ?? '').split('\n')[0].replace('|', ' ') }, c: { name: c.join('・') || 'なし', svg: glyph('knot'), sub: '' } }; }
+export function ima() { const w = D.weapon[S.hand], y = GAITOU[S.yo], c = S.charms.map(i => D.charm[i]?.name).filter(Boolean), M = S.mei; return { w: { name: w ? w.name + (S.forge[S.hand] ? ` +${S.forge[S.hand]}` : '') : 'なし', img: w ? e9('w', S.hand) : null, svg: '', sub: M?.on ? `銘　${MEI[M.on].n}` : '' }, y: { name: y?.name ?? 'なし', img: y?.yo ? e9('y', y.yo) : null, svg: glyph('cloth'), sub: (y?.text ?? '').split('\n')[0].replace('|', ' ') }, c: { name: c.join('・') || 'なし', svg: glyph('knot'), sub: '' } }; }
 function weapon(R, i, draw) { const w = D.weapon[i], c = D.class[w.class], lv = q => S.forge[q] ?? 0, n = lv(i), dm = (q, o = w) => Math.round(o.dmg * (1 + A.FORGE * q)), k = K.hiyo(n), dn = K.danOf(n), H = mae9 ? D.weapon[mae9] : null;
   const h = el('h3', '', R, w.name + (n ? ` +${n}` : '')); el('small', '', R, c.name); kazu(R, '攻撃力', H ? dm(lv(mae9), H) : null, dm(n)); kazu(R, '消費スタミナ', H ? Math.round(H.stam) : null, Math.round(w.stam), 0); if (w.kiku) row(R, '特攻|' + K.ATE[w.kiku]); for (const t of [trait(w), c.rule].filter(Boolean)) row(R, t);
   const f = el('button', 'kyo', R); el('b', '', f, n >= MAXF ? '強化済み' : '強化'); if (n < MAXF) { el('span', '', f, `攻撃力 ${dm(n)} → ${dm(n + 1)}`); el('span', S.ishi[dn] >= k ? '' : 'he', f, `${K.DANNA[dn]} ${S.ishi[dn]}／${k}`); } f.disabled = !K.utero(S, i); f.onclick = () => { if (forge(i)) { mae9 = null; C.A.clang?.(1); draw(1); } };
