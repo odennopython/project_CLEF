@@ -1,6 +1,7 @@
 """道の絵（build/world.npz の path）を 10m ごとに写す：python3 tools/yaku_michi1b.py <yaku_michi1 が出した道の頭>"""
 import os,sys,numpy as np
-P=np.asarray(np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../build/world.npz'))['path'],np.float32); P=P/max(1,P.max()); o=np.zeros((512,512),np.uint8)
+# build/world.npz の無い機械では、遊びの頁の W.path（2561×2561 の1バイト）を書き出した紙を YAKU_PATH で渡す
+P=np.asarray(np.fromfile(os.environ['YAKU_PATH'],np.uint8).reshape(2561,2561) if os.environ.get('YAKU_PATH') else np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../build/world.npz'))['path'],np.float32); P=P/max(1,P.max()); o=np.zeros((512,512),np.uint8)
 for j in range(512):
     for i in range(512): a=round((i*10+5)/2); b=round((j*10+5)/2); o[j,i]=int(255*P[max(0,b-2):b+3,max(0,a-2):a+3].max())
 # 細かい地面が道の線を持っていれば（design/fine/*.npz の michi・michi_kesu）、その四角の前の道の絵を消して、線を道に数える

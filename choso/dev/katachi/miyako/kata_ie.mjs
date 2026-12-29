@@ -1,5 +1,5 @@
 // 家の型：約七十。広さ・段数・屋根・壊れ方の組。都ではこれを向きと高さを変えて並べる（形は一度だけ届け、手元で組む）
-import { ie } from './tate.mjs'; import { haikyo } from './kowa.mjs'; import { hs, rnd } from './kou.mjs';
+import { ie } from './tate.mjs'; import { haikyo } from './kowa.mjs'; import { Kou } from './kou.mjs'; import { KATA } from './kata.mjs'; Kou.UME = KATA;
 export const IEK = []; const add = (t, q, w, l, n, g, o = {}) => IEK.push({ i: IEK.length, t, q, w, l, n, g, sd: IEK.length * 37 + 11, ...o });
 // q：使う区（3 町・4 刻の段・5 王の段・2 下の町・f 崖の裾の高い家）
 for (const [w, l, n, g] of [[8, 9, 2, 0], [9.5, 9.5, 3, 0], [8.4, 11, 3, 1], [11.5, 9.5, 3, 0], [12.5, 10.5, 2, 1], [7.4, 9, 4, 0], [10.4, 10, 4, 1], [13, 9.4, 3, 3], [6.4, 8, 3, 0], [6.2, 7.4, 2, 1], [6.8, 7.6, 2, 0], [6, 8.6, 3, 1], [7, 7, 3, 2]]) add('ie', '3', w, l, n, g);
