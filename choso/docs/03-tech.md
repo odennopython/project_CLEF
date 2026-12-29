@@ -18,7 +18,8 @@ Opus 5.6 の発表前後に紹介された例も、この組み合わせに近�
 ## 画づくりの中身
 - 人物：距離場で約15〜50万面を造形 → 8千〜2万2千面に減らし、凹凸・色・粗さを焼き込む
 - 動き：手・足・刃の位置を書き、関節は逆運動学で計算。マントは布の計算
-- 質感：土・草地・岩・石畳・樹皮・錆は [Poly Haven](https://polyhaven.com) の実写素材（CC0）を世界の色に揃えて使う。石積みは自作の目地に実写の石肌を重ね、木目は自作
+- 質感：土・草地・岩・石畳・樹皮・錆は [Poly Haven](https://polyhaven.com) の実写素材（CC0）を世界の色に揃えて使う。石積み・木・鉄・切石も実写（次の行）
+- **地上の石積み・木・鉄・切石（12/29）**：いずれも [Poly Haven](https://polyhaven.com)、CC0。石積みは sandstone_blocks_05（Rob Tuytel）・stone_wall（Dario Barresi、Charlotte Baglioni）・medieval_blocks_03（Rob Tuytel）・rock_wall_08（Amal Kumar）・castle_wall_slates（Rob Tuytel）。木は rough_wood（Rob Tuytel）。鉄は rust_coarse_01、切石は rock_boulder_dry（どちらも Dimitrios Savva、Rico Cilliers）。焼く道具は `dev/katachi/bamen/ishi_yaku.py`・`zai_yaku.py`
 - **天空の都の石（12/29、描いた絵をやめた）**：オーナー「都の壁、リアリティがなく、安い安いテクスチャのようです」。原因は、壁の欠けや染みが、計算で描いた絵だったこと。実写の石を撮った素材（いずれも Poly Haven、CC0）から焼き直した。焼く道具は `choso/dev/katachi/tenkuu/ishi/yaku.py`
   - 切り石の壁 `tk_tsumi`：[large_sandstone_blocks_01](https://polyhaven.com/a/large_sandstone_blocks_01)
   - 荒石（剥がれた所）`tk_ara`：[yellow_stone_wall](https://polyhaven.com/a/yellow_stone_wall)
@@ -26,6 +27,13 @@ Opus 5.6 の発表前後に紹介された例も、この組み合わせに近�
   - 敷石 `tk_shiki`：[stone_pathway_02](https://polyhaven.com/a/stone_pathway_02)（落ち葉の点を抜いた）。作者は Rob Tuytel（1・3 番目）、Sơn Nguyễn（荒石）、Amal Kumar（敷石）
   - 彫り `tk_hori`・象嵌の床 `tk_yuka2` は、自作の形に上の石の肌を重ねた
   - 汚れの形も、むらの式でなく実写の石の斑から取る。**式で描いた染みは、どれだけ細かくしても絵に見える**
+- **獣と人でない敵の毛・羽・皮・殻（12/29、式の模様をやめた。[83](83-kemono.md)）**：すべて Poly Haven、CC0
+  - 毛皮と、植える毛の房の筋：[street_rat](https://polyhaven.com/a/street_rat)（Sean Buckley。模型の絵の、毛の写っている所だけを使う）
+  - 羽の羽枝の筋：[thatch_roof_angled](https://polyhaven.com/a/thatch_roof_angled)（茅の筋。羽の写真で CC0 の物は見つからなかった）
+  - 蟹の甲：[lambis_shell](https://polyhaven.com/a/lambis_shell)（Kuutti Siitonen。巻貝の殻）
+  - 裸の皮・脚・蛸の肌：[fabric_leather_02](https://polyhaven.com/a/fabric_leather_02)、[coral_gravel](https://polyhaven.com/a/coral_gravel)、鼻と口の中：[brown_leather](https://polyhaven.com/a/brown_leather)・[leather_red_03](https://polyhaven.com/a/leather_red_03)
+  - 嘴・骨・歯：[worn_rock_natural_01](https://polyhaven.com/a/worn_rock_natural_01)、角と蹄：[bark_willow_02](https://polyhaven.com/a/bark_willow_02)
+  - 房と羽の切り抜きの輪郭は自作
 - 光：低い夕日の逆光。空・霧・水面が同じ式を使う。HDR で描いて滲み・光芒・色調整
 - 草：位置を GPU が決め、プレイヤーの周りだけに約1万5千株
 - 負荷：1画面およそ100〜190回の描画命令、影も含め約50万〜100万三角形。重いときは解像度を自動で下げる

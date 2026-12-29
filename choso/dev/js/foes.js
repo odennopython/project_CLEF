@@ -4,7 +4,8 @@
 import { tomaru } from './todoku.js';
 import { inazuma } from './mei.js';
 import { THREE, loadTex, triMat } from './engine.js';
-import { loadChar } from './char.js';
+import { aizu, sugu, fxKata, aizuFx } from './aizu.js';
+import { loadChar, HAVE } from './char.js';
 import { install as life } from './jobs.js';
 import { plant } from './feet.js';
 import { sugata } from './uke.js';
@@ -36,7 +37,7 @@ function arMat(k) {
   }; m.customProgramCacheKey = () => 'arm_' + k; return m;
 }
 // 体と持ち物は、要る拠点の手前で一種ずつ読む（game.js の wake が ready/load を見る）
-const HAVE = new Set(); let props = null;
+let props = null;
 const loadProps = () => props ??= Promise.all([fetch('assets/foeprops.json').then(r => r.json()), fetch('assets/foeprops.bin').then(r => r.arrayBuffer()), ...['color', 'orm', 'normal'].map((k, i) => loadTex(`assets/foeprops_${k}.webp`, 'cln'[i]))]).then(([j, b, c, r, n]) => {
   for (const k in j) { const e = j[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, e.o, e.v * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b, e.o + e.v * 12, e.v * 2), 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, e.o + e.v * 20, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, e.o + e.v * 24, e.i), 1)); g.computeBoundingSphere(); G[k] = g; }
   G.shaft = G.arrow.clone().translate(0, .36, 0); G.none = new THREE.BufferGeometry(); G.none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); MT.prop = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, metalnessMap: r, aoMap: r, normalMap: n, roughness: 1, metalness: 1, side: THREE.DoubleSide }); MT.saltbit = triMat('salt', 2.6, { tint: [.62, .61, .58], bump: 1.25 }); /* 塩の欠片は、塩柱と同じ材。石の形に、その材の要る向きと遮りを足す */ if (G.rock && !G.rock.attributes.nao) { const N = G.rock.attributes.normal, a = new Float32Array(N.count * 4); for (let i = 0; i < N.count; i++) a.set([N.getX(i), N.getY(i), N.getZ(i), .9], i * 4); G.rock.setAttribute('nao', new THREE.BufferAttribute(a, 4)); } MT.ice = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, normalMap: n, roughness: 1, metalness: 0, transparent: true, opacity: .80 }); HAVE.add('props');
@@ -46,7 +47,7 @@ const tomari = (f, c, P) => { if (f.boss) return c?.yose ?? .9; /* yose：腕の
 export const load = k => Promise.all([loadProps(), HAVE.has(k) ? 0 : loadChar(k).then(() => HAVE.add(k))]);
 import { install as heishu } from './heishu.js'; import { install as kami } from './tenkuu/kami.js';
 export async function register(ctx) {
-  C = ctx; ctx.waza8 = COMBOS; heishu({ FOES, spawn, strap, child, rig, brain, load9: load, shot: addProjectile, get G() { return G; }, get MT() { return MT; } }, ctx); kami({ hito: HITO, SHOOT, FOES, spawn, strap, child, rig, brain, run, space, finish, act, gate, FACE, gy, load9: load, shot: addProjectile, pillars: () => pillars, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF); Object.assign(ctx.ST, STF); ctx.push ??= push; ctx.bodyForces ??= bodyForces; ctx.high ??= (f, dt) => HIGH.high(f, dt, ctx); ctx.hearHigh ??= f => HIGH.hear(f, ctx);
+  C = ctx; fxKata(fxMat); ctx.waza8 = COMBOS; heishu({ FOES, spawn, strap, child, rig, brain, load9: load, shot: addProjectile, get G() { return G; }, get MT() { return MT; } }, ctx); kami({ hito: HITO, SHOOT, FOES, spawn, strap, child, rig, brain, run, space, finish, act, gate, FACE, gy, load9: load, shot: addProjectile, pillars: () => pillars, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } }, ctx); Object.assign(ctx.M, MF); Object.assign(ctx.ST, STF); ctx.push ??= push; ctx.bodyForces ??= bodyForces; ctx.high ??= (f, dt) => HIGH.high(f, dt, ctx); ctx.hearHigh ??= f => HIGH.hear(f, ctx);
   MURE.setup({ glow: () => glowTex(), finish, stand: f => HOLD[f.grip_] ?? f.st, get G() { return G; }, get MT() { return MT; }, gy, wood: () => MT.wood ??= arMat('wood') }); HIGH.setup({ shot: o => addProjectile(o), stone: k => { const m = new THREE.Mesh(G.rock, MT.prop); m.scale.setScalar(k); m.castShadow = true; C.R.scene.add(m); return m; } });
   MT = { string: new THREE.MeshBasicMaterial({ color: 0x8d8674 }), core: new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6), fog: false }), salt: arMat('salt') };
   G = {};
@@ -55,7 +56,7 @@ export async function register(ctx) {
 }
 const FXV = 'varying vec3 p,wv; varying vec2 u; void main(){ p=position; u=uv; wv=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
 const FB = 'float fb(vec2 p){ return n2(vec2(p.x*.80-p.y*.60,p.x*.60+p.y*.80))*.55+n2(vec2(p.x*1.39+p.y*1.63+3.7,p.y*1.39-p.x*1.63+1.9))*.45; } float yu(float g){ return .5*sin(3.*g+1.3)+.3*sin(7.*g-2.1)+.2*sin(13.*g+.7); }'; // fb：向きを変えて重ねたむら（升目を見せない） yu：縁のゆらぎ
-const fxMat = (frag, uni, add = 1) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 0 }, a: { value: 1 }, t: C.R.time, c: { value: new THREE.Color(1, 1, 1) }, ...uni }, vertexShader: FXV, fragmentShader: `varying vec3 p,wv; varying vec2 u; uniform float k,a,t; uniform vec3 c; ${NZ} ${FB} ${frag}` });
+const fxMat = (frag, uni, add = 1) => sugu(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 0 }, a: { value: 1 }, t: C.R.time, c: { value: new THREE.Color(1, 1, 1) }, ...uni }, vertexShader: FXV, fragmentShader: `varying vec3 p,wv; varying vec2 u; uniform float k,a,t; uniform vec3 c; ${NZ} ${FB} ${frag}` }));
 // 予告の輪は、白い塩の上でも暗い床でも読めるよう、明るさの足し算でなく塗りで描く。sty 0=水 1=地 2=火 3=灯
 //   どれも「中から外へ満ちて、縁に着いた時に来る」。何が来るかは材で読む。水＝波紋が詰まり縁に泡、地＝割れ目が伸びて縁がつながる、火＝焦げが広がり縁がくすぶる、灯＝水底の光の網が集まる
 const DISC = `uniform float sty; float tri(float x){ return abs(fract(x)-.5)*4.-1.; }
@@ -75,6 +76,7 @@ const COL = 'void main(){ float y=u.y, r=length(p.xz)+1e-4, sh=r>.70?1.3:r>.37?5
 const WALL = 'uniform vec4 gp; uniform float L; void main(){ float x=(u.x-.5)*L; float o=min(smoothstep(gp.y-.5,gp.y+.5,abs(x-gp.x)),smoothstep(gp.w-.5,gp.w+.5,abs(x-gp.z)))*smoothstep(L*.5,L*.5-.55-.35*n2(vec2(u.y*3.,t*2.)),abs(x)); float s=n2(vec2(x*3.1,u.y*1.4-t*2.6)), f=n2(vec2(x*7.,u.y*6.-t*5.))*.6+n2(vec2(x*19.,u.y*14.-t*9.))*.4; float y=u.y; vec3 deep=mix(vec3(.012,.022,.024),vec3(.050,.082,.082),smoothstep(.1,.8,y+.35*(s-.5))); deep+=vec3(.040,.058,.056)*smoothstep(.55,.95,s)*(1.-y*.4); float foam=smoothstep(.60,.88,y+.45*(f-.5))+smoothstep(.16,.0,y-.16*f)*.8; vec3 q=mix(deep,vec3(.44,.48,.47)*(.62+.5*f),clamp(foam,0.,1.)); float top=smoothstep(1.02,.80,y+.34*(1.-f)); gl_FragColor=vec4(q,a*o*top*mix(.90,1.,clamp(foam,0.,1.))); }';
 const waveG = w => { const n = Math.max(16, Math.round(w * 5)), g = new THREE.PlaneGeometry(w * 2, 1, n, 12).translate(0, .5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.sin(x * 1.9 + w) * .5 + Math.sin(x * 4.7 + 2) * .3, e = Math.min(1, (w - Math.abs(x)) / .9); p.setXYZ(i, x, y * (.55 + .45 * Math.sqrt(Math.max(0, e))) * (1 + .10 * r), -.75 + .55 * y + 1.35 * y * y * y * y + .28 * r * y - (1 - Math.max(0, e)) * .8); } return g; };
 const BEAM = 'void main(){ float s=u.y; float w=abs(u.x*2.-1.); float n=.75+.25*n2(vec2(s*30.-t*1.5,w*3.)); float e=pow(max(0.,1.-w),1.6); gl_FragColor=vec4(c*e*n*(1.-s*.82)*a,1.); }';
+aizuFx(DISC, WALL, COL, BEAM); aizu(() => MT.prop && [new THREE.Mesh(G.arrow, sugu(MT.prop)), new THREE.Mesh(G.rock, MT.prop)], () => MT.core && [sugu(MT.core), sugu(MT.string)]);
 
 // 火の予告が来た瞬間：炎の塊が不揃いに立ち、煤がかぶる。水は後の C.splash が受け持つ
 const hifuki = o => { if (o.kind !== 'fire') return 1; const X = C.FX, r = o.r, rn = (a, b) => a + Math.random() * (b - a); for (let i = 0; i < 9; i++) { const a = i * 2.4 + rn(-.3, .3), q = Math.sqrt(i / 9) * r * .78, w = r * rn(.50, .80) * (1.2 - q / r * .5); if (i < 4) X.put(0, { x: o.p.x + rn(-.3, .3) * r, y: o.p.y + r * .9, z: o.p.z + rn(-.3, .3) * r }, { x: 0, y: rn(1.4, 2.4), z: 0 }, r * rn(.40, .62), [.052, .044, .038], .42, rn(1.1, 1.7), { d: 1.3, gw: r * .9, ro: rn(0, 6), rs: rn(-.6, .6), wi: .5, tu: .6 }); X.put(1, { x: o.p.x + Math.sin(a) * q, y: o.p.y + w * .55, z: o.p.z + Math.cos(a) * q }, { x: Math.sin(a) * .5, y: rn(1.2, 3.0), z: Math.cos(a) * .5 }, w, [1.6, 1.35, 1.1], 1, rn(.42, .85), { fps: 30, d: 1.5, gw: w * .7 }); } X.burst(o.p, 22, 4.2, [5, 1.7, .45, .9], .02, .8, { g: -4 }); return 1; };

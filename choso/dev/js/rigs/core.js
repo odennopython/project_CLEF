@@ -1,6 +1,7 @@
 // 獣の体の土台：骨は全部「体の座標」に直に置く（親子の掛け算をしない）。解き方だけを共有し、形と動きは獣ごと
 import { THREE, loadTex, ban16 } from '../engine.js';
 import { hitSkin } from '../kizu.js';
+import { Kura } from '../tebanashi.js';
 import { ueru } from './ueru.js';
 export const V3 = THREE.Vector3, Q = THREE.Quaternion, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), PI = Math.PI, TAU = PI * 2;
 export const cl = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dmp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), fr = x => x - Math.floor(x);
@@ -24,9 +25,11 @@ export function evalClip(c, t, from, out) { const k = c.ks; let i = 0; while (i 
 const assets = {}, wait = {}; let grain = null;
 /** 獣の肌の粒。どの獣も同じ一枚。空へ渡る幕の裏で先に送っておける（初めの獣が見えた一コマで 4MB を送らないように） */
 export const arabi = () => grain ??= new THREE.TextureLoader().loadAsync('assets/tex/rock_c.webp').then(t => { t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
-export const hasRig = n => !!assets[n];
+const kura = new Kura(n => assets[n] && { ...assets[n], T: [assets[n].c, assets[n].r, assets[n].nn] }, n => { delete assets[n]; delete wait[n]; });
+/** 尋ねられた種は、いま使う物とみなす */
+export const hasRig = n => !!assets[n] && (kura.tsukau(n), true);
 export function loadRig(n) {
-  return wait[n] ??= (async () => {
+  kura.tsukau(n); return wait[n] ??= (async () => {
     const at = (typeof document !== 'undefined' && window.CHOSO_BEASTS) || 'assets/chars/', [j, b] = await Promise.all([fetch(`${at}${n}.json`).then(r => { if (!r.ok) throw Error(n + ' の素材が無い'); return r.json(); }), fetch(`${at}${n}.bin`).then(r => r.arrayBuffer())]), N = j.verts, g = new THREE.BufferGeometry(); let o = 0; const A = (T, k, s, nm) => { g.setAttribute(k, new THREE.BufferAttribute(new T(b, o, N * s), s, nm)); o += N * s * T.BYTES_PER_ELEMENT; };
     A(Float32Array, 'position', 3); A(Float32Array, 'uv', 2); A(Int8Array, 'normal', 4, true); A(Uint8Array, 'skinIndex', 4); A(Uint8Array, 'skinWeight', 4, true); g.setIndex(new THREE.BufferAttribute(ban16(b, o, j.index, g.attributes.position.count), 1)); g.computeBoundingSphere();
     arabi();
@@ -47,7 +50,9 @@ float grn(vec3 p){ vec3 w=pow(abs(normalize(vRN)),vec3(5.)); w/=w.x+w.y+w.z; vec
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n vec3 vd=normalize(vViewPosition); float nv=dot(normal,vd); float fr=pow(1.-clamp(nv,0.,1.),3.5)*smoothstep(.0,.16,nv); vec3 sv=normalize((viewMatrix*vec4(SUN,0.)).xyz); reflectedLight.directSpecular+=vec3(1.,.66,.4)*fr*max(0.,-dot(sv,vd)*.5+.5)*.5*step(.05,1.-uDis); reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.42,.28)*uGa.z*(pow(max(0.,dot(-sv,vd)),2.)*.8+.25)*fr;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.7,.85,.9)*dz*1.3+uGlow*smoothstep(.55,1.,dc0.r-dc0.b*.6);'); hitSkin(s, B); };
   if (o.bug) { const f = m.onBeforeCompile, t = m.userData.t = { value: 0 }; m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uT = t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('vRP=position;', 'vRP=position; { float lx=abs(position.x)-.20; float ph=dot(instanceMatrix[3].xyz,vec3(7.,0.,5.)); if(lx>0.&&position.z<.5){ float w=sin(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.); transformed.y+=max(0.,w)*lx*.32; transformed.z+=cos(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.)*lx*.28; } if(position.z>.6) transformed.x+=sin(uT*9.+ph)*.10*(position.z-.6); }'); }; }
-  if (A.ke) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKe; varying vec4 vKe;').replace('vRP=position;', 'vRP=position; vKe=aKe;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vKe;').replace('#include <map_fragment>', '#include <map_fragment>\n if(vKe.a>.75) diffuseColor.rgb=diffuse*vKe.rgb*vKe.rgb; else if(vKe.a>.25) diffuseColor.rgb*=vKe.rgb*vKe.rgb*2.;'); }; } /* 植え足した羽と毛の色（ueru.js） */
+  if (A.ke) { m.side = THREE.DoubleSide; const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uKe = { value: A.ke }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKe; attribute vec2 aKu; varying vec4 vKe; varying vec2 vKu;').replace('vRP=position;', 'vRP=position; vKe=aKe; vKu=aKu;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uKe; varying vec4 vKe; varying vec2 vKu;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\n vec4 k9=texture2D(uKe,vKu); if(vKu.x>0.){ if(k9.a<.42) discard; diffuseColor.rgb=diffuse*textureLod(map,vMapUv,4.).rgb; k9.rgb*=2.; } else k9.rgb=vec3(1.); if(vKe.a>.75) diffuseColor.rgb=diffuse*vKe.rgb*vKe.rgb*k9.rgb; else if(vKe.a>.1) diffuseColor.rgb*=vKe.rgb*vKe.rgb*2.*k9.rgb;')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(vKu.x>0.||vKe.a>.75) normal=normalize(vNormal);').replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace('float ambientOcclusion =', 'float ambientOcclusion = vKe.a>.75 ? .9 :')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if(vKu.x>0.){ metalnessFactor=0.; roughnessFactor=max(roughnessFactor,.55); }'); }; } /* 植え足した羽と毛の札（ueru.js）。裏からも見える */
   m.customProgramCacheKey = () => 'beast' + (o.bug ? 'bug' : '') + (A.ke ? 'ke' : ''); return m;
 }
 /** 体。Body（char.js）と同じ口を持つ：b root mesh uf dis grip tip mid wp apply dispose */
@@ -71,7 +76,7 @@ export class Rig {
   toLocal(w, o = v()) { const c = Math.cos(this.face), s = Math.sin(this.face), S = this.scale, x = (w.x - this.pos.x) / S, z = (w.z - this.pos.z) / S; return o.set(x * c - z * s, (w.y - this.pos.y) / S, x * s + z * c); }
   begin(pos, face, dt) { this.dt = cl(dt || 1 / 60, 1e-4, .06); const f = this.first || this.pos.distanceTo(pos) > 6; if (f) { this.pp = pos.clone(); this.pf = face; this.vel = v(); this.av = 0; } const k = dmp(16, this.dt); this.vel.x += ((pos.x - this.pp.x) / this.dt - this.vel.x) * k; this.vel.z += ((pos.z - this.pp.z) / this.dt - this.vel.z) * k; this.av += (wrap(face - this.pf) / this.dt - this.av) * dmp(9, this.dt); this.pp.copy(pos); this.pf = face; this.pos.copy(pos); this.face = face; this.first = false; return f; }
   /** 骨へ書き込み、打つ部位を世界の座標に直す。seg は [骨, 先の骨か点] */
-  end(seg) { for (const n in this.w) { const w = this.w[n], b = this.b[n]; b.position.copy(w.p); b.quaternion.copy(w.q); if (this.off) { const k = this.off[n]; if (k !== undefined) b.scale.setScalar(k ? .0001 : 1); } } this.root.position.copy(this.pos); this.root.rotation.set(0, this.face, 0); this.root.updateMatrixWorld(true); if (seg) { this.toWorld(seg[0], this.grip); this.toWorld(seg[1], this.tip); this.mid.lerpVectors(this.grip, this.tip, .5); } }
+  end(seg) { for (const n in this.w) { const w = this.w[n], b = this.b[n]; b.position.copy(w.p); b.quaternion.copy(w.q); if (this.off) { const k = this.off[n]; if (k !== undefined) { b.scale.setScalar(k ? .0001 : 1); if (k) { let q = n; while (this.off[this.par[q]]) q = this.par[q]; b.position.copy(this.w[q].p); } } /* 隠した節は一点に集める（節の間に糸が残らないように） */ } } this.root.position.copy(this.pos); this.root.rotation.set(0, this.face, 0); this.root.updateMatrixWorld(true); if (seg) { this.toWorld(seg[0], this.grip); this.toWorld(seg[1], this.tip); this.mid.lerpVectors(this.grip, this.tip, .5); } }
   wp(n, o = v()) { return o.setFromMatrixPosition((this.b[n] ?? this.b[this.al[n]] ?? this.root).matrixWorld); }
   dispose() { this.scene.remove(this.root); this.mat.dispose(); this.mesh.skeleton.dispose(); }
 }
@@ -98,8 +103,8 @@ export class Steps {
     for (const f of this.f) {
       const F = free?.(f.i); if (F) { r.toWorld(F, f.n); if (!f.free) { f.free = 1; f.p.copy(f.w); } f.p.lerp(f.n, dmp(26, dt)); f.w.copy(f.p); f.on = false; f.t = 0; f.T = T; f.from.copy(f.w); f.y = 0; f.usr = 1; continue; } if (f.usr) { f.usr = 0; f.free = 0; f.on = false; f.t = 0; f.T = T * 1.1; f.from.copy(f.w); }
       const lead = T * o.lead + (sp > .1 ? o.reach * S * .5 / Math.max(sp, .5) : 0), a = r.face + r.av * lead, c = Math.cos(a), s = Math.sin(a), x = f.l.x * S, z = f.l.z * S; f.n.set(r.pos.x + x * c + z * s + r.vel.x * lead, 0, r.pos.z - x * s + z * c + r.vel.z * lead); f.n.y = ground(f.n.x, f.n.z, r.pos.y + .9 * S); if (Math.abs(f.n.y - r.pos.y) > .8 * S) f.n.y = r.pos.y;
-      if (f.on) { r.toWorld(f.l, s1); const e = Math.hypot(f.w.x - s1.x, f.w.z - s1.z) / S, q = e / (o.reach * (sp + Math.abs(r.av) > .15 ? 1 : .35)); f.e = q; if (q > worst) { worst = q; need = f; } }
-      else { f.t += dt / f.T; const u = Math.min(1, f.t), k = u * u * (3 - 2 * u); f.w.x = lerp(f.from.x, f.n.x, k); f.w.z = lerp(f.from.z, f.n.z, k); f.w.y = lerp(f.from.y, f.n.y, k) + Math.sin(u * PI) * o.lift * S * cl(.35 + Math.hypot(f.n.x - f.from.x, f.n.z - f.from.z) / (o.reach * S * 1.6), .3, 1); if (u >= 1) { f.on = true; f.w.copy(f.n); this.on?.(f); } }
+      if (f.on) { r.toWorld(f.l, s1); const e = Math.hypot(f.w.x - s1.x, f.w.z - s1.z) / S; let q = e / (o.reach * (sp + Math.abs(r.av) > .15 ? 1 : .35)); if (o.yaw) { f.fa ??= r.face; q = Math.max(q, Math.abs(wrap(r.face - f.fa)) / o.yaw); } /* その場で向きを変える時も、足を踏み替える */ f.e = q; if (q > worst) { worst = q; need = f; } }
+      else { f.fa = null; f.t += dt / f.T; const u = Math.min(1, f.t), k = u * u * (3 - 2 * u); f.w.x = lerp(f.from.x, f.n.x, k); f.w.z = lerp(f.from.z, f.n.z, k); f.w.y = lerp(f.from.y, f.n.y, k) + Math.sin(u * PI) * o.lift * S * cl(.35 + Math.hypot(f.n.x - f.from.x, f.n.z - f.from.z) / (o.reach * S * 1.6), .3, 1); if (u >= 1) { f.on = true; f.w.copy(f.n); this.on?.(f); } }
     }
     if (need && worst > 1) { let ag = 0; for (const f of this.f) if (!f.on && !f.usr) ag = 1 + f.g; const g = ag ? ag - 1 : need.g; if (!ag || worst > 2.2) for (const f of this.f) if (f.on && f.g === (ag ? need.g : g) && f.e > .45) { f.on = false; f.t = 0; f.T = T; f.from.copy(f.w); } }
     return this.f;
