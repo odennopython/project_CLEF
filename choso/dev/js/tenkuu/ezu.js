@@ -3,12 +3,11 @@ import { O, ZOU6 } from './kazu.js';
 /** 絵の北の端（世界の z）。地上の絵の北の端 −2560 から、途切れずに続く */
 export const KITA9 = -5440;
 const HABA = 2560, DAN = [[1280, 3], [640, 5]]; // 段ごとの升の大きさ（m）と縦の数。いちばん北の段だけは 320m
-/** 絵：地上の絵を置いた後、縁のぼかしの前に。yomu は map.js の升の読み手 */
-export function ezu(t, x, X, Y, z, w, h, ask, o, yomu) {
-  if (!yomu || Y(-2080) < 0) return; const D = Math.min(3, globalThis.devicePixelRatio || 1), oku = (k, a, b, p, q) => { const i = yomu(k, ask); if (i) x.drawImage(i, X(a), Y(b), p * z + .6, q * z + .6); };
-  oku('sora_kage', -HABA, -HABA, 5120, 480); if (Y(-HABA) > 0) { oku('sora', -HABA, KITA9, 5120, 2880); // 影は、地上の海と北の岸へも落ちる
-    const lv = z * D > 1 ? 1 : z * D > .3 ? 0 : -1; if (lv >= 0) { const [s, n] = DAN[lv], a = Math.max(0, Math.floor((X(-HABA) < 0 ? -X(-HABA) : 0) / z / s)), b = Math.min(5120 / s - 1, Math.floor((w - X(-HABA)) / z / s)); for (let j = 1; j <= n; j++) { const y1 = -HABA - (j - 1) * s, y0 = Math.max(KITA9, y1 - s); if (Y(y1) < 0 || Y(y0) > h) continue; for (let i = a; i <= b; i++) oku(`sora/${lv}/${j}_${i}`, i * s - HABA, y0, s, y1 - y0); } }
-    if (!t.aite) oku('sora_kiri', -HABA, KITA9, 5120, 2880); } // 道の開くまでは、雲に包まれている
+const MASU = DAN.map(([s, n], lv) => { const L = []; for (let j = 1; j <= n; j++) { const y1 = -HABA - (j - 1) * s, y0 = Math.max(KITA9, y1 - s); for (let i = 0; i < 5120 / s; i++) L.push([`sora/${lv}/${j}_${i}`, i * s - HABA, y0, s, y1 - y0]); } return L; }), ZEN = k => [k, -HABA, KITA9, 5120, 2880];
+/** 絵：地上の絵を置いた後、縁のぼかしの前に。shiku は map.js の、升を読んで敷く手 */
+export function ezu(t, x, X, Y, z, w, h, ask, o, g) {
+  if (!g || Y(-2080) < 0) return; g.shiku(['sora_kage', -HABA, -HABA, 5120, 480], []); // 影は、地上の海と北の岸へも落ちる
+  g.shiku(ZEN('sora'), MASU[g.dan] ?? []); if (!t.aite) g.shiku(ZEN('sora_kiri'), []); // 道の開くまでは、雲に包まれている
 }
 /** 光：灯した巨像から、都へ金の筋 */
 export function hikariSuji(t, x, X, Y, z) {
@@ -19,4 +18,4 @@ export const KUNI = { name: '天空の都', c: [0, -4680] };
 // 七区と、鐘の無い都の所。都の中の座標。鐘のある所の名は、鐘の字が書く
 const KU = [['焼け野', 1240, -420], ['日除けの里', -1200, -400], ['影の境', -1330, -905], ['影の境', 1330, -870], ['影の谷', -1060, -1085], ['日を割る峰', 560, -1500], ['縁', -1560, -190]], TOKORO = [['上の都', -210, -536], ['中の都', -330, -860], ['下の町', 163, 120], ['六燈の大橋', 490, 34], ['日の座', -556, -78]];
 /** 字：map.js の、重なる字は書かない仕組みへ渡す */
-export function ezuJi(t, X, Y, z, ji) { const hi = t.c.S.tk?.hi ?? [], U = a => X(a + O.x), V = b => Y(b + O.z); if (z < .62 && !t.aite) ji(`光　${hi.length}／6`, X(KUNI.c[0]), Y(KUNI.c[1]) + 27, 15, '#33241a', 500); if (z > .13 && z < .9) for (const [n, a, b] of KU) ji(n, U(a), V(b), 15, '#4a3828', 500); if (t.aite && z > .32) for (const [n, a, b] of TOKORO) ji(n, U(a), V(b), 13.5, '#33241a', 500); }
+export function ezuJi(t, X, Y, z, Ji, ji0) { const ji = (n, ...a) => { if (!Ji.some(q => q[0] === n && q[3] < 15)) ji0(n, ...a); }; const hi = t.c.S.tk?.hi ?? [], U = a => X(a + O.x), V = b => Y(b + O.z); if (z < .62 && !t.aite) ji(`光　${hi.length}／6`, X(KUNI.c[0]), Y(KUNI.c[1]) + 27, 15, '#33241a', 500); if (t.aite && z > .13 && z < .9) for (const [n, a, b] of KU) ji(n, U(a), V(b), 15, '#4a3828', 500); if (t.aite && z > .32) for (const [n, a, b] of TOKORO) ji(n, U(a), V(b), 13.5, '#33241a', 500); }
