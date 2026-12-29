@@ -18,6 +18,6 @@ export const fumu = (x, z) => { const g = masu(), i = Math.floor(x / 16), j = Ma
 /** 近い順に n か所を [x, z] で a へ（要らない分は遠く）。1秒に数度呼ぶ */
 export const chikai = (x, z, a) => { const g = masu(), i = Math.floor(x / 16), j = Math.floor(z / 16), Q = []; for (let u = -2; u < 3; u++) for (let v = -2; v < 3; v++) { const L = g.get((i + u) * 4096 + j + v); if (L) for (let k = 0; k < L.length; k += 2) Q.push([Math.hypot(L[k] - x, L[k + 1] - z), L[k], L[k + 1]]); } Q.sort((p, q) => p[0] - q[0]); a.forEach((o, n) => o.set(Q[n]?.[1] ?? 1e6, Q[n]?.[2] ?? 1e6)); return a; };
 /** 火の要る物：[x, y, z, 炎の半分の幅, 煙の濃さ, 種]。焚き火・鍋の下・火籠・松明（kibutsu.js が炎を立てる） */
-const HB = { campfire: [.14, .50, 1.2], hearth_pot: [.06, .19, .6], firepan: [1.50, .32, .7], torch: [2.12, .12, .25], hai_yama: [.40, .11, 2.2] };
+const HB = { campfire: [.14, .50, 1.2], hearth_pot: [.06, .19, .6], firepan: [1.50, .32, .7], torch: [2.12, .12, .25], nabe_ro: [.16, .17, .5] };
 export const hiba = () => kurashi().filter(q => HB[q[0]]).map(([n, x, y, z, , s], i) => [x, y + HB[n][0] * s, z, HB[n][1] * s, HB[n][2], i]);
 `); console.log(fs.statSync(D + 'nana/kurashi.js').size);
