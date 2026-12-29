@@ -14,6 +14,7 @@ def kae(a, b):
     global src
     assert a in src, a; src = src.replace(a, b)
 kae("S='/tmp/claude-0/s/678062605581/scratchpad/omoi/'", f"S={TMP!r}"); kae("S+f'hm/assets/chars/", f"{PS + '/assets/chars/'!r}+f'"); kae("exec(open(S+'nana/yoroi_sets.py').read())", ''); kae("MOTO='soldier' if '--hei' in sys.argv else 'player'", f"MOTO={'soldier' if HEI else 'player'!r}")
+kae('W,np.array([[.9,.5]]),flip=False)','W,np.array([[.42,.18]]),flip=False)'); kae('n=cols; t=np.linspace(0,1,8); a=np.arange(n)/n*2*PI;','n=cols; t=np.linspace(0,1,8); a=np.arange(n)/n*2*PI+PI;')
 # 隠す部品を抜いた体から距離の場を作る（襟や兜が、消えた頭巾の分だけ浮くのを防ぐ）
 kae("if MOTO=='player': BP=shita(BP)", "BP0,BN0,SI0,SW0=BP,BN,SI,SW; KQ=np.ones(len(BI),bool)\nfor k_ in (('zukin','koshi','mune','ita') if MOTO=='player' else ('kasa','kata','zubon','himo','kai','atama')):\n    for a_,c_ in KAKU[k_]: KQ[a_:a_+c_]=False\nVQ=np.unique(BI[KQ]); BP=BP[VQ]; BN=BN[VQ]; SI=SI[VQ]; SW=SW[VQ]"); kae("field_{MOTO}3.npy", "field_{MOTO}g7.npy")
 # 横の目盛りを段の中でそろえる：裾の広がりで、毛や縅が斜めに寝るのを防ぐ
@@ -138,6 +139,20 @@ def hakama(m, l=.52, mat=4, n=66, y=.995, flare=.10, off=.034, hida=.016, nh=17,
     def pos(U, V, of):
         a = (PI if wari else 0) + (U - .5) * 2 * a1; q = hsh(np.floor(U * nh * 2.3), 2.) * .6 + hsh(np.floor(U * nh * 5.1), 7.) * .4; yy = y - l * V * (1 - sake * q); c = np.stack([0 * yy, yy, -.012 + 0 * yy], -1); d = np.stack([sin(a), 0 * a, cos(a)], -1); c1 = c.copy(); c1[..., 1] = mx(yy, .90); sh = yy.shape; r = uchi(c1.reshape(-1, 3), d.reshape(-1, 3), off, .29, .05).reshape(sh); r = smooth(r, 4, wari is None) if min(sh) > 2 else r; h = (ab(sin(a * nh / 2 + .6 * sin(a * 3 + 1))) - .62) * 1.0 + .28 * sin(a * nh * 1.3 + V * 3); return c + d * (r + (flare * (.72 + .28 * sin(a * 2 + 1.1))) * V ** 1.15 + hida * h * ss(0, .35, V) + of)[..., None]
     ita(m, pos, 1, n, mat, W or suso(y), step=.0, per=rows, trim=None, thick=.006, wrap=wari is None, top=False)
+# 胸の型：同じ丸い一枚板にしないための、載せ物（どれも胴の表に沿わせる）
+def _omo(x, y, off):  # 胴の前の表（x, y は列）
+    a = np.arctan2(x, .19); c = np.stack([0 * y, y, 0 * y - .012], -1); d = np.stack([sin(a), 0 * a, cos(a)], -1); r = uchiD(c, d, off, .30, .05); return c + d * smooth(np.asarray(r)[None], 2)[0][:, None], d
+def kawaobi(m, A, B9, w=.017, mat=44, off=.040, kane=.5, n=18):  # 革帯：A から B9（x, y）へ斜めに締め、留め具を付ける
+    t = np.linspace(0, 1, n); x = A[0] + (B9[0] - A[0]) * t; y = A[1] + (B9[1] - A[1]) * t; P, d = _omo(x, y, off); T9 = nz(np.gradient(P, axis=0)); s = nz(np.cross(T9, d)); k = np.array([-1, -.55, .55, 1]); h = np.array([-.003, .0025, .0025, -.003]); G9 = P[:, None] + s[:, None] * (k * w)[None, :, None] + d[:, None] * h[None, :, None]; m.grid(G9, np.stack([np.broadcast_to(k * w, G9.shape[:2]), np.broadcast_to((t * 3)[:, None] * .3, G9.shape[:2])], -1), np.stack([0 * G9[..., 0] + mat, np.broadcast_to(np.array([200, 60, 60, 200.]), G9.shape[:2]), 0 * G9[..., 0] + 120, 0 * G9[..., 0] + 1], -1).reshape(-1, 4), WD, .95, flip=True); m.grid(G9, np.zeros(G9.shape[:2] + (2,)), [mat, 60, 0, 1], WD, .5)
+    if kane: i = int(kane * (n - 1)); q, T8, s8, d8 = P[i], T9[i], s[i], d[i]; L = [q + s8 * w * 1.35 * a + T8 * .017 * b + d8 * .006 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; m.tube(np.array(L), .0036, 2, WD, k=5, closed=True); m.tube([q - s8 * w * .2 + T8 * .017 + d8 * .006, q - s8 * w * .2 - T8 * .015 + d8 * .009], .0026, 2, WD, k=5)
+def ategane(m, x, y, w, h, mat=7, off=.042, seed=0, byou=1):  # 当て金：形の揃わない鉄の継ぎ当てを鋲で打つ
+    q = np.random.RandomState(seed); P, d = _omo(np.array([x, x]), np.array([y, y]), off); p = P[0]; d = nz(d[0]); s = nz(np.cross([0, 1, 0], d)); u = np.cross(d, s); th = (q.rand() - .5) * .35; s, u = s * cos(th) + u * sin(th), u * cos(th) - s * sin(th); r = .5 + .25 * q.rand(4)
+    def f(P9): D = [P9[i] - p[i] for i in range(3)]; a = sum(D[i] * s[i] for i in range(3)); b_ = sum(D[i] * u[i] for i in range(3)); c = sum(D[i] * d[i] for i in range(3)) + 1.9 * a * a + .3 * b_ * b_; e = mx(ab(a) - w, ab(b_) - h); [e := mx(e, (sa * a / w + sb * b_ / h - 1 - r[i]) * min(w, h) * .7) for i, (sa, sb) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1)))]; e = mx(e, ab(c) - .0052); return mn(e, mx(np.sqrt((ab(a) - w * .72) ** 2 + (ab(b_) - h * .72) ** 2 + (c - .004) ** 2) - .0068, -1 + 0 * a)) if byou else e
+    R = max(w, h) * 1.3 + .02; m.sdf(f, p - R, p + R, .0062, mat, WD, 620, am3=2)
+def gofu(m, x, y, l=.13, w=.026, off=.046, n=1, seed=0):  # 護符：墨の字の掠れた紙札。裾が反り、端が破れる
+    for i in range(n): t = np.linspace(0, 1, 9); xx = x + (i - (n - 1) / 2) * w * 2.2; P, d = _omo(xx + .010 * t * ((i + seed) % 2 * 2 - 1), y - l * (1 - .25 * ((i * 7 + seed) % 3) / 2) * t, off); P = P + d * (.030 * t ** 2.2 + .006 * sin(t * 5 + i))[:, None]; s = nz(np.cross([0, 1, 0], d)); k = np.linspace(-1, 1, 5); G9 = P[:, None] + s[:, None] * (k * w)[None, :, None] - np.array([0, 1, 0]) * (hsh(np.floor(k * 9), i + seed) * .018)[None, :, None] * (t[:, None] > .95)[..., None]; U = np.stack([np.broadcast_to(k, G9.shape[:2]), np.broadcast_to(t[:, None], G9.shape[:2])], -1); m.grid(G9, U, [47, 60, 40 * i + seed * 20, 1], WD, .95, flip=True); m.grid(G9, U, [47, 60, 40 * i, 1], WD, .5)
+def tatewari(m, y0=1.42, y1=1.03, off=.034, r=.0075, mat=2):  # 前の合わせ目：縦の筋金と鋲
+    y = np.linspace(y0, y1, 14); P, d = _omo(0 * y, y, off); m.tube(P, r, mat, WD, k=7, flat=1.8); [m.sdf(lambda p: ell(p, P[i] + d[i] * .006, (.0095, .0095, .0070)), P[i] - .018, P[i] + .018, .0050, mat, WD, 70) for i in range(1, 14, 3)]
 # 腕と脛：上下の口をすぼめて体へ付ける（空の筒にしない）
 def tsutsu(m, a, b_, wt, t0, t1, fr, half, off, mat, rows, cols, trim, rmax, step=.004, r0=.012, flare=0., wrap=True, wf=None, shibo=1., shiwa=0., per=None):
     A, Bq = JT[a], JT[b_]; ax = nz(Bq - A); L = np.linalg.norm(Bq - A); fr = nz(np.array(fr) - ax * np.dot(fr, ax)); sd = np.cross(ax, fr)
@@ -147,7 +162,7 @@ def tsutsu(m, a, b_, wt, t0, t1, fr, half, off, mat, rows, cols, trim, rmax, ste
 def momo(m, mat=44, off=.020):  # 股引：斑の出る素の腿を布で覆う
     for s in 'LR': tsutsu(m, 'thigh' + s, 'shin' + s, 'thigh' + s, .04, 1.06, [0, 0, 1], PI, off, mat, 1, 16, None, .125, wf=lambda P, s=s: (lambda k: bone(**{'thigh' + s: 1}) * (1 - k) + bone(**{'shin' + s: 1}) * k)((ss(.58, .47, P[:, 1]) * .6)[:, None]), shibo=.8, shiwa=.0065, per=20)
 def sodeguchi(m, mat=43, off=.015):  # 腕の布：肩から肘の先まで
-    for s in 'LR': F9 = JT['fore' + s]; m.sdf(lambda p: ell(p, F9, (.066, .066, .064)) - .003 * sin((p[1] + p[0] * .5) * 190), F9 - .085, F9 + .085, .0115, mat, bone(**{'arm' + s: .5, 'fore' + s: .5}), 320, am3=2)   # 肘
+    for s in 'LR': F9 = JT['fore' + s]; m.sdf(lambda p: ell(p, F9, (.066, .066, .064)) - .003 * sin((p[1] + p[0] * .5) * 190), F9 - .085, F9 + .085, .0115, 44, bone(**{'arm' + s: .5, 'fore' + s: .5}), 320, am3=2)   # 肘
     for s in 'LR': q = 1 if s == 'L' else -1; tsutsu(m, 'arm' + s, 'fore' + s, 'arm' + s, -.02, 1.10, [0, 0, 1], PI, off, mat, 1, 14, None, .100, wf=lambda P, s=s: (lambda k: bone(**{'arm' + s: 1}) * (1 - k) + bone(**{'fore' + s: 1}) * k)((ss(.78, 1.10, (P - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]) / ((JT['fore' + s] - JT['arm' + s]) @ (JT['fore' + s] - JT['arm' + s]))) * .8)[:, None]), shibo=.7, shiwa=.0055, per=18)
 def kote(m, side, mat=1, rows=1, off=.010, half=2.2, trim=2): s = 1 if side == 'L' else -1; tsutsu(m, 'fore' + side, 'hand' + side, 'fore' + side, .08, .90, [s * .8, .6, 0], half, off, mat, rows, 12, trim, .047)
 def suneate(m, side, mat=1, rows=1, off=.011, half=1.75, trim=2, knee=1, t0=.10, saki=.0):
