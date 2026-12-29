@@ -5,6 +5,6 @@ node $H/studio.cjs $A $T '{"W":330,"H":300,"cy":1.725,"D":2.62,"up":0.12,"gm":0.
 import sys; from PIL import Image, ImageEnhance as E
 T,O,A,J=sys.argv[1:]; ks=A.split(','); o=Image.new('RGBA',(330*6,300*4),(58,60,62,255))
 for i,k in enumerate(ks):
-    im=Image.open(T+k+'.png').convert('RGBA'); a=im.getchannel('A'); q=im.convert('RGB').point(lambda v:min(255,int((v/255)**1.10*255))); q=E.Color(E.Contrast(q).enhance(1.18)).enhance(1.10); q.putalpha(a); q.save(O+k+'.webp',quality=90,method=6); o.alpha_composite(q,(i%6*330,i//6*300))
+    im=Image.open(T+k+'.png').convert('RGBA'); a=im.getchannel('A'); q=im.convert('RGB').point(lambda v:min(255,int((v/255)**1.10*255))); q=E.Color(E.Contrast(q).enhance(1.18)).enhance(1.10); q.putalpha(a); q.save(O+k+'.webp',quality=90,method=4); o.alpha_composite(q,(i%6*330,i//6*300))
 if J!='/dev/null': o.convert('RGB').save(J,quality=92)
 P

@@ -12,7 +12,7 @@ const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), { sin: S
 const ST = {
   sao: P({ yaw: -.55, tw: -.10, ln: .16, hy: -.10, R: [-.23, -.29, .11], B: [.66, .22, .72], two: 1, fL: [.14, 0, .28, 0], fR: [-.18, 0, -.22, .10], hh: .42 }),   // 長物：腰に溜め、先を相手の喉へ
   ryou: P({ yaw: .06, tw: .04, ln: .46, hy: -.24, R: [-.40, -.20, .26], B: [-.30, .30, .90], L: [.40, -.22, .24], fL: [.18, 0, .22, 0], fR: [-.20, 0, -.20, .18], hp: -.32 }),   // 両手：低く、獣のように
-  tsuchi: P({ yaw: -.30, tw: -.12, ln: .12, hy: -.05, R: [-.20, .02, .16], B: [-.30, .82, -.48], two: .9, fL: [.17, 0, .18, 0], fR: [-.20, 0, -.18, .08], hh: .24, hp: .05 }),   // 大槌：肩に担ぐ
+  tsuchi: P({ yaw: -.30, tw: -.12, ln: .12, hy: -.05, R: [-.26, .0, .20], B: [-.38, .84, -.38], two: .9, fL: [.17, 0, .18, 0], fR: [-.20, 0, -.18, .08], hh: .24, hp: .05 }),   // 大槌：肩に担ぐ
   kama: P({ yaw: -.62, tw: -.34, ln: .22, hy: -.10, R: [-.25, .02, .29], B: [-.50, .82, -.18], two: .9, fL: [.15, 0, .28, 0], fR: [-.19, 0, -.22, .12], hh: .56 }),   // 大鎌：後ろへ流す
   nage: P({ yaw: -.40, tw: -.16, ln: .04, hy: -.04, R: [-.47, -.04, .06], B: [.10, .20, .97], L: [.24, -.22, .32], fL: [.13, 0, .24, 0], fR: [-.17, 0, -.22, .12], hh: .36 }),   // 投げ手：肩の外に、握りを見せて構える（笠と体に触れない）
   hata: P({ yaw: -.08, tw: 0, ln: .02, hy: 0, R: [-.26, .02, .24], B: [0, 1, .06], L: [.20, -.30, .14], fL: [.12, 0, .06, 0], fR: [-.13, 0, -.06, .02], hp: .12 }),   // 旗：立てて持つ
@@ -71,11 +71,11 @@ export const HS = {
   hs_hatamochi: { yo: 'h_hatamochi', r: 'oto', of: 'axe', st: 'hata', W: 'hata', tint: [1.05, .94, .70], hp: 78, pz: 26, gap: [5, 9, 1.4, 3.2, .7], co: [C9(5, 2.5, 22, 'h_furu'), C9(3, 0, 1.9, 'h_ishizuki')], cd: [2.4, 3.6] },
   hs_souken: { yo: 'h_souken', r: 'oto', of: 'axe', st: 'ryou', W: 'awabi', k: 1.06, L: 1, tint: [1.12, .98, .72], hp: 66, pz: 22, gap: [1.4, 3.4, 1.9, 4.6, 1.9], co: ryo, cd: [.6, 1.3] },
   hs_roban: { yo: 'h_roban', r: 'kuro', of: 'elite', st: 'tsuchi', W: 'ondo', k: .96, tint: [1.2, .86, .68], hp: 190, pz: 76, sc: 1.18, echo: 170, gap: [1.2, 2.5, 1.2, 2.9, .5], co: tsu, ato: 'hi' },
-  hs_haimaki: { yo: 'h_haimaki', r: 'kuro', of: 'axe', st: 'nage', W: 'soukama', k: 1.05, tint: [.80, .72, .70], hp: 56, pz: 20, gap: [5, 10, 1.8, 3.8, 1.0], co: nag, cd: [1.6, 2.8], tama: 'hai' },
+  hs_haimaki: { yo: 'h_haimaki', r: 'kuro', of: 'axe', st: 'nage', W: 'kane_no_shita', k: .93, tint: [.80, .72, .70], hp: 56, pz: 20, gap: [5, 10, 1.8, 3.8, 1.0], co: nag, cd: [1.6, 2.8], tama: 'hai' },
   hs_yakigama: { yo: 'h_yakigama', r: 'kuro', of: 'spear', st: 'kama', W: 'nagagama', k: 1.12, tint: [1.15, .84, .68], hp: 82, pz: 32, gap: [1.3, 2.7, 1.6, 4.0, 1.0], co: kam },
   hs_kagite: { yo: 'h_kagite', r: 'sake', of: 'spear', st: 'kama', W: 'abara', k: 1.18, tint: [.86, .93, 1.0], hp: 86, pz: 32, gap: [1.6, 3.2, 1.6, 3.8, 1.0], co: kam },
   hs_ishikatsugi: { yo: 'h_ishikatsugi', r: 'sake', of: 'elite', st: 'tsuchi', W: 'ishiusu', k: 1.05, tint: [.78, .84, .94], hp: 205, pz: 84, sc: 1.20, echo: 180, gap: [1.2, 2.5, 1.1, 2.7, .5], co: [...tsu, C9(2.2, 6, 20, 'h_nageru9')], tama: 'ishi' },
-  hs_kagefumi: { yo: 'h_kagefumi', r: 'sake', of: 'axe', st: 'kage', W: 'sunahebi', k: .967, tint: [.70, .73, .80], hp: 52, pz: 18, gap: [2.6, 5.4, 2.0, 5.6, 2.6], co: kag, cd: [.7, 1.5] },
+  hs_kagefumi: { yo: 'h_kagefumi', r: 'sake', of: 'axe', st: 'kage', W: 'ashigari', k: .92, tint: [.70, .73, .80], hp: 52, pz: 18, gap: [2.6, 5.4, 2.0, 5.6, 2.6], co: kag, cd: [.7, 1.5] },
   hs_hyouzuchi: { yo: 'h_hyouzuchi', r: 'shimo', of: 'elite', st: 'tsuchi', W: 'houkou', k: 1.16, tint: [1.0, 1.06, 1.12], hp: 200, pz: 82, sc: 1.18, echo: 180, gap: [1.2, 2.5, 1.1, 2.8, .5], co: tsu, ato: 'kori' },
   hs_tsuraraya: { yo: 'h_tsuraraya', r: 'shimo', of: 'spear', st: 'sao', W: 'tsuraranari', k: 1.04, tint: [1.0, 1.05, 1.10], hp: 74, pz: 28, gap: [1.4, 2.7, 1.6, 3.9, 1.0], co: sao },
   hs_yukikaki: { yo: 'h_yukikaki', r: 'shimo', of: 'axe', st: 'nage', W: 'hyouono', k: 1.15, tint: [1.12, 1.16, 1.20], hp: 62, pz: 24, gap: [4.5, 9, 1.6, 3.6, .8], co: nag, cd: [1.4, 2.6], tama: 'yuki' },
