@@ -11,7 +11,7 @@ aru('js/game.js', "from './miyako/miyako.js'")
 aru('js/game.js', "if (MIYA) W.my = new Miyako({ W, R });")
 aru('js/stream.js', "export const MIYA = ")
 aru('js/stream.js', "from './miyako/kie.js'")
-aru('js/stream.js', "const ki = MIYA && kie(T.x + x, T.z + z, k); if (ki) s.set(0, 0, 0);")
+aru('js/stream.js', "const ki = MIYA && kie(T.x + x, T.z + z, k)")
 aru('js/stream.js', "m.compose(p.set(x, y, z), q, ki ? s : s.set(sc, sc, sc))")
 def nao(f, a, b):
     s = (D / f).read_text()
