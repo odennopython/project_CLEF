@@ -24971,6 +24971,53 @@ class Bone extends Object3D {
 
 		this.type = 'Bone';
 
+		this._h9 = undefined;
+
+	}
+
+	// drovvn: true while nothing but bones hangs below this bone. The renderer does not walk into such a bone to look for things to draw.
+	get hollow9() {
+
+		if ( this._h9 === undefined ) {
+
+			this._h9 = true;
+
+			for ( const c of this.children ) if ( c.isBone !== true || c.hollow9 === false ) { this._h9 = false; break; }
+
+		}
+
+		return this._h9;
+
+	}
+
+	_changed9() {
+
+		for ( let p = this; p !== null && p.isBone === true; p = p.parent ) p._h9 = undefined;
+
+	}
+
+	add( ...o ) {
+
+		super.add( ...o );
+		this._changed9();
+		return this;
+
+	}
+
+	remove( ...o ) {
+
+		super.remove( ...o );
+		this._changed9();
+		return this;
+
+	}
+
+	attach( o ) {
+
+		super.attach( o );
+		this._changed9();
+		return this;
+
 	}
 
 }

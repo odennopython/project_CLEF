@@ -6,10 +6,11 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(M
 export const C = { gap: .36, up: 1.25, side: 1.0, down: 1.6, cost: 6.0, hang: .55, start: 20, leapCost: 15, leap: 1.55, leapT: .46, mantle: .62, wait: .16, waitFoe: .5 };   // 満タン100で約22m
 export class Climb {
   constructor(W) { this.W = W; Climb.cur = this; }   // cur：動きの側（anim/climb.js）が手足の先を壁に当てるのに使う
+  _ataru(c, x, y, z) { const W = this.W; if (c.off || c.thin || c.noclimb === 2 || y > c.top || y < c.bot || W.hid(c.tide)) return false; const X = x - c.x, Z = z - c.z; return c.r ? X * X + Z * Z < c.r * c.r : Math.abs(X * c.c - Z * c.s) < c.w && Math.abs(X * c.s + Z * c.c) < c.l; }
   // その点は固いか
   solid(x, y, z) {
-    const W = this.W; if (y < W.raw(x, z)) return 1; const hit = c => { if (c.off || c.thin || c.noclimb === 2 || y > c.top || y < c.bot || W.hid(c.tide)) return 0; const X = x - c.x, Z = z - c.z; return c.r ? X * X + Z * Z < c.r * c.r : Math.abs(X * c.c - Z * c.s) < c.w && Math.abs(X * c.s + Z * c.c) < c.l; };
-    const L = W.grid.at(x, z); if (L) { for (const c of L.c) if (hit(c)) return c.noclimb ? 3 : 2; for (const p of L.p) { if (p.off || W.hid(p.tide)) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (y < h && y > h - .22) return 2; } } for (const c of W.dyn) if (hit(c)) return c.noclimb ? 3 : 2; return 0;
+    const W = this.W; if (y < W.raw(x, z)) return 1;
+    const L = W.grid.at(x, z); if (L) { for (const c of L.c) if (this._ataru(c, x, y, z)) return c.noclimb ? 3 : 2; for (const p of L.p) { if (p.off || W.hid(p.tide)) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (y < h && y > h - .22) return 2; } } for (const c of W.dyn) if (this._ataru(c, x, y, z)) return c.noclimb ? 3 : 2; return 0;
   }
   // 向き a へ、固い所までの距離（max まで無ければ max）
   dist(x, y, z, a, max = 1.1) { const s = Math.sin(a), c = Math.cos(a); let d = 0; for (; d < max; d += .09) if (this.solid(x + s * d, y, z + c * d)) { let lo = Math.max(0, d - .09), hi = d; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; this.solid(x + s * m, y, z + c * m) ? hi = m : lo = m; } return hi; } return max; }
