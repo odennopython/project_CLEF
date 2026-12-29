@@ -36,7 +36,7 @@ function hiku(x, z) { const u = clamp((x - X0) / D, 1, W - 3), v = clamp((z - Z0
 export const ueA = (x, z) => hiku(x, z);
 // ==== 道
 /** 参道：上の都の北の門から、峰の聖所まで */
-export const MICHI = [[-420, -1156], [-560, -1215], [-640, -1330], [-430, -1410], [-150, -1450], [-130, -1600]];
+export const MICHI = [[-420, -1156], [-560, -1215], [-603, -1284], [-640, -1345], [-430, -1410], [-150, -1450], [-130, -1600]];
 /** 野の道（参道の先・影の庭へ・西の里へ・東の焼け野へ・境に沿う道） */
 export const MICHI2 = ZU.michi, TANI = ZU.tani, KARE = ZU.kare, IWA1 = ZU.iwa1, TSUI = ZU.tsui, MIZU = ZU.mizu, HORA = ZU.hora;
 const GM = new Map(); for (const k in MICHI2) { const L = MICHI2[k], w = k === 'mine' ? 0 : 1.5; for (let i = 0; i < L.length - 1; i++) { const [a, b] = L[i], [c, d] = L[i + 1], n = Math.ceil(H(c - a, d - b) / 24), S = new Set(); for (let q = 0; q <= n; q++) { const X = F(mix(a, c, q / n) / 48), Z = F(mix(b, d, q / n) / 48); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) S.add((X + u) * 4096 + Z + v); } for (const e of S) (GM.get(e) ?? GM.set(e, []).get(e)).push([a, b, c - a, d - b, w]); } }
@@ -68,7 +68,7 @@ function komaka(x, z, h, s) { const kk = ss(.62, 1.25, s); let o = 0;
   return o; }
 /** 上の都の門。外 60m は、細かい物も足さない */
 const MON = [[-420, -1156], [-706, -536], [766, -536]];
-function oka(x, z) { const N9 = nara(); let h = hiku(x, z), kp = 1; const s = H(V.gx, V.gz); let b = 1e9, y = 0; if (x > -712 && x < 772 && z > -1162) for (const [a, c, e, f, g] of TODAI) { const d = Math.max(a - x, x - c, e - z, z - f); if (d < b || d <= 0 && g > y) { b = d; y = g; } } if (b < -7) return y - 2.2; if (b < 9) return y - .3; if (b < 24) kp = ss(9, 24, b);
+function oka(x, z) { const N9 = nara(); let h = hiku(x, z), kp = 1; const s = H(V.gx, V.gz); let b = 1e9, y = 0; if (x > -726 && x < 786 && z > -1176) for (const [a, c, e, f, g] of TODAI) { const d = Math.max(a - x, x - c, e - z, z - f); if (d < b || d <= 0 && g > y) { b = d; y = g; } } if (b < -7) return y - 2.2; if (b < 9) return y - .3; if (b < 24) kp = ss(9, 24, b);
   for (const [a, c, r, y9] of N9) { const d = H(x - a, z - c); if (d < r * 2.2) { const k = ss(r * .6, r * 2.2, d); h = mix(y9, h, k); kp *= k; } } for (const [a, c] of MON) { const d = H(x - a, z - c); if (d < 76) kp *= ss(58, 76, d); } const m = michi(x, z); if (m < 9) kp *= .12 + .88 * ss(3, 9, m); const e = H(x - IKE[0], (z - IKE[1]) * 1.35) - IKE[2]; if (e < 60) kp *= ss(6, 60, e); if (kp > .01) kp *= 1 - .88 * mizuN(x, z); if (kp > .01) h += kp * komaka(x, z, h, s); if (b < 24) h = mix(y - .3, h, ss(9, 24, b)); return h; }
 /** 上の面。陸でなければ null */
 export function ue(x, z) { if (x < HANI[0] || x > HANI[1] || z < HANI[2] || z > HANI[3]) return null; if (OKU2[Math.round((z - Z0) / D) * W + Math.round((x - X0) / D)]) return oka(x, z); const a = kita(x, z); if (a > 0) { const h = oka(x, z), m2 = a < 60 ? ban(x, z) : 0, k = ss(0, 24, a); return m2 > 0 ? mix(-72, h, k) : h - 9 * Math.exp(-a / 3.2); } return ban(x, z) > 0 ? -72 + (fb(x / 30, z / 30, 2) - .5) * 5 : null; }
