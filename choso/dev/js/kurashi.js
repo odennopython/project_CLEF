@@ -9,5 +9,5 @@ export const bamen = () => O.split(';').map(q => { const [v, x, z, , y] = q.spli
 /** 撮影と検査のため：[種, x, z, 向き, y] */
 export const oki = () => O.split(';').map(q => { const [v, x, z, a, y] = q.split(','); return [+v, x / 10, z / 10, a / 50, y / 50]; });
 /** 火の要る物：[x, y, z, 炎の半分の幅, 煙の濃さ, 種]。焚き火・鍋の下・火籠・松明（kibutsu.js が炎を立てる） */
-const HB = { campfire: [.16, .36, 1], hearth_pot: [.07, .15, .5], firepan: [1.52, .26, .6], torch: [2.12, .12, .25] };
+const HB = { campfire: [.14, .50, 1.2], hearth_pot: [.06, .19, .6], firepan: [1.50, .32, .7], torch: [2.12, .12, .25] };
 export const hiba = () => kurashi().filter(q => HB[q[0]]).map(([n, x, y, z, , s], i) => [x, y + HB[n][0] * s, z, HB[n][1] * s, HB[n][2], i]);

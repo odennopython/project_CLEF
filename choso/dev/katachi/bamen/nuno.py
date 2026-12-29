@@ -72,6 +72,14 @@ def oru(m,X,sel,mat,up=.006,tris=60,side=-1):
     N=np.cross(np.gradient(X,axis=0),np.gradient(X,axis=1)); N/=np.maximum(np.linalg.norm(N,axis=-1),1e-9)[...,None]; v,f,_=men(X+N*up*side,sel); 
     if len(f)>tris: v,f,_=deci(v,f,None,tris)
     V,F=atsumi(v,f,.005); m.add(V,F,mat)
+def obi(m,X,W,H,L,w,mat,up=.008,n=9,side=-1):
+    """帯：広げた布の上の折れ線 L [(x,y)…]（x は真ん中が 0）に沿って、幅 w*2 の帯を布の面に這わせる"""
+    a,b=X.shape[0]-1,X.shape[1]-1; Nn=np.cross(np.gradient(X,axis=0),np.gradient(X,axis=1)); Nn/=np.maximum(np.linalg.norm(Nn,axis=-1),1e-9)[...,None]
+    def at(G,p): u=np.clip((p[:,0]/W+.5)*a,0,a-1e-6); v=np.clip(p[:,1]/H*b,0,b-1e-6); i,j=u.astype(int),v.astype(int); f,g=(u-i)[:,None],(v-j)[:,None]; return (G[i,j]*(1-f)+G[i+1,j]*f)*(1-g)+(G[i,j+1]*(1-f)+G[i+1,j+1]*f)*g
+    L=A(L,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L,axis=0),axis=1))]; t=np.linspace(0,d[-1],n); C=np.stack([np.interp(t,d,L[:,k]) for k in(0,1)],1); T=np.gradient(C,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]; Q=np.stack([-T[:,1],T[:,0]],1); P=[at(X,C+Q*w*s)+at(Nn,C+Q*w*s)*up*side for s in(-1,0,1)]; V=np.concatenate(P); F=[]
+    for r in range(2):
+        for i in range(n-1): p=r*n+i; F+=[(p,p+1,p+n+1),(p,p+n+1,p+n)]
+    F=A(F); c=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]); F=F if c@(at(Nn,C[:1])[0]*side)>0 else F[:,::-1]; V,F=atsumi(V,F,.005); m.add(V,F,mat)
 def grid(w,h,n,q): u=np.linspace(-w/2,w/2,n+1); v=np.linspace(0,h,q+1); return np.stack(np.meshgrid(u,v,indexing='ij'),-1)
 def mid(R): c=(R[:-1,:-1]+R[1:,1:]+R[:-1,1:]+R[1:,:-1])/4; return c[...,0],c[...,1]
 def fuku(m,kata,x,y,z=0,s=1.,mat='linen',eri=None,seed=1,tris=330,wind=(.1,0,.5),yaw=0,ts='burlap',res=.030,hang=None):
@@ -89,12 +97,12 @@ def fuku(m,kata,x,y,z=0,s=1.,mat='linen',eri=None,seed=1,tris=330,wind=(.1,0,.5)
     else:
         W,H=.40*s,.50*s; R=grid(W,H,int(W/res),int(H/res)); X_,Y_=mid(R); ax=np.abs(X_); keep=(ax<W/2-.05*s*(Y_<.18*s))&~((ax<.06*s)&(Y_<.09*s))&(Y_<H-.02+.03*f(X_*2,Y_*0)); pin=np.zeros(R.shape[:2],bool); q=R[:,0,0]; pin[:,0]=np.isin(np.arange(len(q)),[np.argmin(abs(q-v)) for v in(hang or (-.13*s,.13*s))]); P0=np.stack([R[...,0]*.90,-R[...,1],0*R[...,0]],-1)
     X=tarasu(R,P0,keep,pin,wind,seed); c,q=math.cos(yaw),math.sin(yaw); X=X@A([[c,0,-q],[0,1,0],[q,0,c]])+A([x,y,z]); X=narasu(X,keep,3,seed); nuu(m,X,keep,tris,mat)
-    if kata in('kosode','happi'):   # 襟は首から斜めに裾へ。裾の折り返しと、当て布
-        e=lambda y: np.where(y<.24*s,.075*s*(1-y/(.24*s)),-(y-.24*s)*.10); w=.032*s
-        for sd in(-1,1): sel=keep&(np.abs(X_-sd*(e(Y_)+w*(sd if 1 else 1)*1.))<w)&(Y_<(H*.93 if sd<0 else .26*s)); oru(m,X,sel,eri or 'dyed',.007,70); oru(m,X,sel&(Y_<.12*s),eri or 'dyed',.007,16,1)
-        a=(np.abs(X_+.17*s)<.075*s)&(np.abs(Y_-H*.80)<.07*s)&keep; oru(m,X,a,ts,.005,14)
+    if kata in('kosode','happi'):   # 襟は首の両脇から胸の前で重なる。袖口と裾に帯、腰に当て布
+        ec=eri or 'dyed'; Le=(.56 if kata=='kosode' else .60)*H; so2=(.40 if kata=='kosode' else .30)*s; O=lambda L,w,up=.008,n=9,sd=-1: obi(m,X,W,H,L,w,ec,up,n,sd); O([(.095*s,.015),(.055*s,.16*s),(-.02*s,Le*.78)],.030*s,.008); O([(-.095*s,.015),(-.055*s,.16*s),(.06*s,Le)],.030*s,.012,11); [O([(sd*.10*s,.015),(sd*.075*s,.10*s)],.030*s,.008,3,1) for sd in(-1,1)]
+        [O([(sd*(W/2-.052*s),.012),(sd*(W/2-.058*s),so2-.075*s)],.020*s,.007,5) for sd in(-1,1)]; b9=(.31+.032)*s; O([(-b9+.02,H-.095*s),(b9-.02,H-.095*s)],.020*s,.007,13)
+        a=(np.abs(X_+.17*s)<.070*s)&(np.abs(Y_-H*.72)<.065*s)&keep; oru(m,X,a,ts,.005,14)
     elif kata=='momohiki': oru(m,X,keep&(Y_<.05*s),eri or 'burlap',.006,24); oru(m,X,keep&(Y_<.05*s),eri or 'burlap',.006,24,1); oru(m,X,keep&(np.abs(X_+.19*s)<.06*s)&(np.abs(Y_-.62*H)<.06*s),ts,.005,12)
-    elif kata=='tenugui': oru(m,X,keep&(np.abs(Y_-H*.93)<.022*s),eri or 'dyed',.004,16); oru(m,X,keep&(np.abs(Y_-H*.87)<.010*s),eri or 'dyed',.004,16)
+    elif kata=='tenugui': [obi(m,X,W,H,[(-W/2+.02,H*q),(W/2-.02,H*q)],w9*s,eri or 'dyed',.006,6) for q,w9 in((.92,.020),(.87,.009),(.08,.020),(.13,.009))]
     return X,keep
 def yogore(seed=0,lo=.62,yb=None,mats=('linen','burlap','dyed')):
     """染み：布の点だけ、雑音と裾の近さで暗くする（finish の tone へ渡す）"""
