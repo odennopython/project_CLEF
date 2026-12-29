@@ -63,6 +63,9 @@ function WebGLAttributes( gl ) {
 
 	const buffers = new WeakMap();
 
+	// drovvn: free the GL buffer of an attribute that was collected without remove(). A live VAO state keeps its attributes referenced, so nothing in use is freed.
+	const registry = new FinalizationRegistry( ( buffer ) => gl.deleteBuffer( buffer ) );
+
 	function createBuffer( attribute, bufferType ) {
 
 		const array = attribute.array;
@@ -231,6 +234,7 @@ function WebGLAttributes( gl ) {
 
 		if ( data ) {
 
+			registry.unregister( attribute );
 			gl.deleteBuffer( data.buffer );
 
 			buffers.delete( attribute );
@@ -266,7 +270,10 @@ function WebGLAttributes( gl ) {
 
 		if ( data === undefined ) {
 
-			buffers.set( attribute, createBuffer( attribute, bufferType ) );
+			const created = createBuffer( attribute, bufferType );
+
+			buffers.set( attribute, created );
+			registry.register( attribute, created.buffer, attribute );
 
 		} else if ( data.version < attribute.version ) {
 
@@ -3852,7 +3859,14 @@ function WebGLGeometries( gl, attributes, info, bindingStates ) {
 	const geometries = {};
 	const wireframeAttributes = new WeakMap();
 
-	const registry = new FinalizationRegistry( ( id ) => delete geometries[ id ] );
+	// drovvn: a geometry that was dropped without dispose() still owned its VAOs, and through them its attributes (JS arrays and GL buffers). Release them once it has been collected.
+	const registry = new FinalizationRegistry( ( id ) => {
+
+		delete geometries[ id ];
+		bindingStates.releaseStatesOfGeometry( { id: id } );
+		info.memory.geometries --;
+
+	} );
 
 	function onGeometryDispose( event ) {
 
@@ -4357,6 +4371,9 @@ function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 	let updateMap = new WeakMap();
 
+	// drovvn: same net for instanced meshes dropped without dispose() (their VAOs hang on a geometry that may live on).
+	const registry = new FinalizationRegistry( ( id ) => bindingStates.releaseStatesOfObject( { isInstancedMesh: true, id: id } ) );
+
 	function update( object ) {
 
 		const frame = info.render.frame;
@@ -4379,6 +4396,7 @@ function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 			if ( object.hasEventListener( 'dispose', onInstancedMeshDispose ) === false ) {
 
 				object.addEventListener( 'dispose', onInstancedMeshDispose );
+				registry.register( object, object.id, object );
 
 			}
 
@@ -4428,6 +4446,7 @@ function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 		instancedMesh.removeEventListener( 'dispose', onInstancedMeshDispose );
 
+		registry.unregister( instancedMesh );
 		bindingStates.releaseStatesOfObject( instancedMesh );
 
 		attributes.remove( instancedMesh.instanceMatrix );
@@ -7009,7 +7028,7 @@ class WebGLShaderCache {
 
 			shaderStage.usedTimes --;
 
-			if ( shaderStage.usedTimes === 0 ) this.shaderCache.delete( shaderStage.code );
+			// drovvn: keep the stage. Programs are never thrown away here (engine.js keep9), so a forgotten stage came back with a new id and compiled the same program again, forever.
 
 		}
 

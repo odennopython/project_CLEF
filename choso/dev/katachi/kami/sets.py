@@ -60,9 +60,9 @@ def kabuto(m, f, lo, hi, h=.0105, mat=SHI, cap9=5000, W=None, **k): m.sdf(f, lo,
 def tama_kabuto(p, r=(.128, .165, .150), c=(0, 1.725, .018), saki=.030):
     x, y, z = p; k = saki * np.exp(-(x / .045) ** 2) * clip((y - 1.56) / .06, 0, 1) * clip((1.86 - y) / .10, 0, 1); return ell([x, y, z - k * (z > 0)], c, r)
 
-def hiyoke(m, c, R, kata=0., mae=0., W=None, n=11, kake=2.4, oya=None):  # 日除け：骨と、煤で黒くした薄い石。日の沈まない都で、皆がこれを負う。c 真ん中、kata 横の傾き、mae 前への傾き、kake 欠けた所の向き
+def hiyoke(m, c, R, kata=0., mae=0., W=None, n=11, kake=2.4, oya=None, atsu=44):  # 日除け：骨と、煤で黒くした薄い石。日の沈まない都で、皆がこれを負う。c 真ん中、kata 横の傾き、mae 前への傾き、kake 欠けた所の向き
     c = np.array(c, float); W = HEAD if W is None else W; cz, sz, cx, sx = np.cos(kata), np.sin(kata), np.cos(mae), np.sin(mae); U = np.array([[cz, sz, 0], [-sz * cx, cz * cx, sx], [sz * sx, -cz * sx, cx]])   # 行：右・上・前
-    def f(p): q = [sum((p[i] - c[i]) * U[k][i] for i in range(3)) for k in range(3)]; r = hyp(q[0], q[2]); a = np.arctan2(q[0], q[2]); e = ab(sin(a * n * .5)); da = ab(((a - kake + pi) % (2 * pi)) - pi); rr = R * (1 - .075 * e - .34 * clip(1 - da / .42, 0, 1) - .03 * ns(q[0] * 14, q[2] * 14, 2.)); ana = (ns(q[0] * 9 / R * .5 + 3, q[2] * 9 / R * .5, 5.) - 1.25 + 1.1 * clip(r / R, 0, 1)) * R * .10; return mx(mx(ab(q[1] + .16 * R * (r / R) ** 2) - max(.0085, R / 44), r - rr), clip(ana, -.05, .05)) * .8
+    def f(p): q = [sum((p[i] - c[i]) * U[k][i] for i in range(3)) for k in range(3)]; r = hyp(q[0], q[2]); a = np.arctan2(q[0], q[2]); e = ab(sin(a * n * .5)); da = ab(((a - kake + pi) % (2 * pi)) - pi); rr = R * (1 - .075 * e - .34 * clip(1 - da / .42, 0, 1) - .03 * ns(q[0] * 14, q[2] * 14, 2.)); ana = (ns(q[0] * 9 / R * .5 + 3, q[2] * 9 / R * .5, 5.) - 1.25 + 1.1 * clip(r / R, 0, 1)) * R * .10; return mx(mx(ab(q[1] + .16 * R * (r / R) ** 2) - max(.0085, R / atsu), r - rr), clip(ana, -.05, .05)) * .8
     b = R * 1.08; m.sdf(f, tuple(c - b), tuple(c + b), R / 40, 9, W, 3400)
     P = lambda a, r, y=0.: tuple(c + U[0] * sin(a) * r * R + U[2] * cos(a) * r * R + U[1] * (y - .16 * R * r * r))
     for i in range(n):
@@ -127,7 +127,14 @@ def nushi_mon(m):  # 門の主：塔の冠、厚い胸、長い前垂れ。胸�
             kata9(m, s, lambda p, r=r, y=y, t=t: tor([p[0], p[1] + .22 * (p[0] - .245), p[2]], (.245, y - t + .004, -.012), r + .004, .010, 1), (.03, y - .16, -.24), (.47, y + .10, .22), h=.0090, mat=KIN, cap9=900)
     eri(m, [(.112, 1.640), (.135, 1.590), (.180, 1.535), (.225, 1.500)], KIN)
     mekakushi(m, (.136, .196, .160), 1.742)
-    hiyoke(m, (0, 2.10, -.07), .74, .10, .20, W=CH, n=13, kake=2.0, oya=((.05, 1.30, -.20), (.03, 1.72, -.30)))   # 肩よりずっと広い日除けを、背から頭の上へ
+    # 庇：両肩の塔から立つ二本の太い柱が、三枚の厚い石の板を頭の上に支える。傘でなく、門の屋根の切れ端。前の角が一つ欠けている
+    def hisasi(p):
+        d = 9.
+        for i, (w, l, y) in enumerate(((.70, .46, 2.015), (.58, .38, 2.075), (.44, .29, 2.130))): z = p[2] + .03 + .02 * i; yy = p[1] - y + .16 * z + .10 * p[0] * p[0]; d = mn(d, box([p[0], yy, z], (0, 0, 0), (w, .024, l), .006))
+        return mx(d, -(hyp(p[0] - .74, p[2] - .46) - .27 - .05 * ns(p[0] * 13, p[1] * 13, p[2] * 13))) * .85
+    m.sdf(hisasi, (-.76, 1.86, -.58), (.76, 2.22, .52), .0135, 9, CH, 3600)
+    for q in (1, -1): m.sdf(lambda p: mn(mn(box(p, (q * .330, 1.72, -.270), (.066, .330, .066), .006), box(p, (q * .330, 2.000, -.230), (.120, .034, .170), .006)), box(p, (q * .300, 1.470, -.235), (.120, .100, .110), .010)) + .005 * (ab(((p[1] / .118) % 1) - .5) < .06), (min(q * .15, q * .47), 1.34, -.43), (max(q * .15, q * .47), 2.06, -.03), .0120, 9, CH, 1300)   # 角石を積んだ太い柱。背の側に立ち、下は肩当てに埋まる。面は塞がない
+    m.tube([[-.68, 2.00, .44], [0, 1.955, .46], [.42, 1.98, .45]], .020, KIN, CH, k=6)
 
 def yumi(m):  # 長弓の射手：細い体に長衣。傾けた日除けを背から差し、窓一筋の面。背に長い矢
     dou(m, mat=SHI, rows=5, off=.022, step=.007, trim=KIN); obi(m, 1.0, .012, mat=KIN); obi(m, .975, .012, mat=4); koromo(m, 6, l=.70, flare=.05, trim=KIN); nuno(m, 0, l=.86, w=.15, a0=PI, flare=.20, off=.05); nuno(m, 0, l=.80, w=.12, a0=2.2, flare=.16, off=.05); nuno(m, 0, l=.80, w=.12, a0=-2.2, flare=.16, off=.05)
@@ -152,7 +159,7 @@ def mai(m):  # 舞い手：扇の形に開く頭飾り。胴は細く、裾は�
     kan(m, 1.800, .106, .013, mat=KIN, z=-.006, tilt=.02); tama(m, [0, 1.822, .108], .018, 18, HEAD)
 
 def hane(m):  # 翼の者：羽を重ねた裾と肩。面は細く、額に小さな日除け
-    dou(m, mat=SHI, rows=3, off=.024, step=.010, trim=KIN); obi(m, 1.0, .014, mat=KIN); kusazuri(m, 8, mat=13, rows=5, l=.52, flare=.10, step=.013, trim=None, gapf=-.02, off=.030); d_(m, mat=13, rows=4, l=.24, w=1.25, off=.024, flare=.06, step=.013, trim=None); k_(m, mat=KIN, off=.012, trim=None); s_(m, mat=KIN, off=.013, trim=None); eri(m, [(.075, 1.590), (.105, 1.560), (.160, 1.518), (.205, 1.475)], KIN)
+    dou(m, mat=SHI, rows=3, off=.024, step=.010, trim=KIN); obi(m, 1.0, .014, mat=KIN); kusazuri(m, 9, mat=13, rows=6, l=.66, flare=.035, step=.010, trim=None, gapf=.30, off=.030); d_(m, mat=13, rows=4, l=.24, w=1.25, off=.024, flare=.06, step=.013, trim=None); k_(m, mat=KIN, off=.012, trim=None); s_(m, mat=KIN, off=.013, trim=None); eri(m, [(.075, 1.590), (.105, 1.560), (.160, 1.518), (.205, 1.475)], KIN)
     mekakushi(m, (.100, .160, .126), 1.735, 1.716, .0060)
     hiyoke(m, (0, 1.90, -.06), .27, 0., .42, n=7, kake=9.)   # 額から後ろへ寝た、小さな日除け
     m.sdf(lambda p: mn(tor(p, (0, 1.32, .165), .060, .012, 2), ell(p, (0, 1.32, .160), (.036, .036, .02))), (-.09, 1.23, .12), (.09, 1.41, .20), .0075, KIN, SP, 1400)

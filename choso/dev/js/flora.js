@@ -180,6 +180,7 @@ const GT = [], bq = (v, n) => Math.min(n, Math.round(Math.sqrt(Math.max(0, v) / 
 // 年齢 7bit と地面の色 17bit（6・6・5）を、一つの数に詰める。24bit までは 32bit の小数でも狂わない。色0＝地面を持たない株（壁の蔦・垂れる根）
 const agc = (W, gi, x, y, z, ag) => { let c = 0; if (gi !== GI.climb && gi !== GI.kabu && gi !== GI.vine && gi !== GI.root) { const h = W.rawK(x, z); if (y - h > .4) { GT[0] = .15; GT[1] = .133; GT[2] = .108; } else gcol(W, x, z, h, GT); c = Math.max(32, (bq(GT[0], 63) * 64 + bq(GT[1], 63)) * 32 + bq(GT[2], 31)); } return c * 128 + Math.round(clamp(ag, 0, 1) * 127); };
 
+const KARU9 = [1, .8, .62, .46];
 export class Flora {
   constructor(W) {
     this.W = W; this.ch = new Map(); this.q = []; this.fm = new Map(); this.low = {}; this.fires = []; this.over = []; this.job = null; this.at = new THREE.Vector3(1e9, 0, 0); this.ver = 0; this.n = 0; this.ms = 0; this.stp = Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)); this.U = { ...W.t.hU, uEye: { value: new THREE.Vector3() }, uPx: { value: .0013 }, uStep: { value: this.stp }, uYk }; this.D = []; this.root = new THREE.Group(); W.scene.add(this.root);
@@ -323,14 +324,14 @@ export class Flora {
   _tris() { let t = 0; for (const D of this.D) t += D.t ?? 0; return t; }
   // 描く直前。目が 1m か 3度動いたら選び直す。集めるのは1コマ 0.6ms までで、続きは次のコマへ。遠くへ飛んだ時だけ一度に済ませる
   see(fr, cam) {
-    if (!this.E) return; this.no?.see(cam); const c = cam.position, e = cam.matrixWorld.elements, L = this.lk ??= [1e9, 0, 0, 0, 0, 0, -1, 0], rt = this.W.R.rt, t0 = performance.now(); this.U.uEye.value.copy(c); this.U.uPx.value = 2 / cam.projectionMatrix.elements[5] / (rt?.height ?? 800);
+    if (!this.E) return; const KR = KARU9[this.W.R.karu ?? 0]; /* 遅い端末で、三角の枠を狭める（engine.js の adapt） */ this.no?.see(cam); const c = cam.position, e = cam.matrixWorld.elements, L = this.lk ??= [1e9, 0, 0, 0, 0, 0, -1, 0], rt = this.W.R.rt, t0 = performance.now(); this.U.uEye.value.copy(c); this.U.uPx.value = 2 / cam.projectionMatrix.elements[5] / (rt?.height ?? 800);
     const mv = Math.hypot(c.x - L[0], c.y - L[1], c.z - L[2]), rot = e[8] * L[3] + e[9] * L[4] + e[10] * L[5], K = this.K ??= this.D.filter(D => !D.F), all = mv > 12 || rot < .5 || this.sync; this.todo ??= 0; this.dn ??= 1;
     // 丘の向こうの区画は送らない（27m より先だけ。W.hidden が無ければ何もしない）。1コマに40ずつ聞き直し、答えが替わったら選び直す
     const H = this.Ho; if (this.W.hidden) { const he = this.he ??= new THREE.Vector3(1e9, 0, 0), jump = he.distanceTo(c) > 30; he.copy(c); if (jump) { for (const ck of this.ch.values()) if (ck.V) for (const q of ck.V) q.hid = false; this.hv = 0; } else if (H?.length) for (let i = Math.min(40, H.length); i--;) { const q = H[this.hi = ((this.hi ?? 0) + 1) % H.length], h = this.W.hidden(q.cx, q.y + 1.5, q.cz, q.R + 1); if (h !== !!q.hid) { q.hid = h; this.hv = Math.max(this.hv ?? 0, h ? 1 : 2); } } }
     const Lf = this.Lf ??= [0, 0, 1], w = Math.acos(Math.min(1, e[8] * Lf[0] + e[9] * Lf[1] + e[10] * Lf[2])); Lf[0] = e[8]; Lf[1] = e[9]; Lf[2] = e[10]; this.wv = all ? 0 : Math.max(w, (this.wv ?? 0) * .85); this.mk ??= .1; const mk = Math.min(.36, .10 + this.wv * 3), slim = this.mk > .2 && mk < .13;   /* wv＝1コマに振り向く角度。止まったら、余りの狭い選びへ戻す */
     if (all || slim || this.hv && t0 - L[7] > (this.hv > 1 ? 40 : 250) || mv > 1 || rot < .9986 || this.ver !== L[6] && t0 - L[7] > 180) { L[0] = c.x; L[1] = c.y; L[2] = c.z; L[3] = e[8]; L[4] = e[9]; L[5] = e[10]; L[6] = this.ver; L[7] = t0; this.hv = 0; this.mk = mk; this._cells(fr, c); this.todo = K.length; }
-    if (all) { this.sync = 0; for (let k = 0; k < 9; k++) { for (const D of K) this._fill(D, c); const t = this._tris(); if (t < 3e5) break; this.dn *= Math.max(.6, Math.sqrt(2.8e5 / t)); } this.todo = 0; }
-    else while (this.todo > 0 && performance.now() - t0 < .6) { this.ki = ((this.ki ?? -1) + 1) % K.length; this._fill(K[this.ki], c); if (--this.todo === 0) { const t = this._tris(); if (t > (this.mk > .2 ? 3.4e5 : 3e5)) { this.dn = Math.max(.3, this.dn * Math.max(.9, Math.sqrt(2.8e5 / t))); this.todo = K.length; } else if (t < 2.5e5 && this.mk < .2 && this.dn < 1) this.dn = Math.min(1, this.dn * 1.04); } } // 三角の枠（30万）に合わせて、届く距離を少しずつ伸び縮みさせる
+    if (all) { this.sync = 0; for (let k = 0; k < 9; k++) { for (const D of K) this._fill(D, c); const t = this._tris(); if (t < 3e5 * KR) break; this.dn *= Math.max(.6, Math.sqrt(2.8e5 * KR / t)); } this.todo = 0; }
+    else while (this.todo > 0 && performance.now() - t0 < .6) { this.ki = ((this.ki ?? -1) + 1) % K.length; this._fill(K[this.ki], c); if (--this.todo === 0) { const t = this._tris(); if (t > (this.mk > .2 ? 3.4e5 : 3e5) * KR) { this.dn = Math.max(.3, this.dn * Math.max(.9, Math.sqrt(2.8e5 * KR / t))); this.todo = K.length; } else if (t < 2.5e5 * KR && this.mk < .2 && this.dn < 1) this.dn = Math.min(1, this.dn * 1.04); } } // 三角の枠（30万）に合わせて、届く距離を少しずつ伸び縮みさせる
     this.sm = performance.now() - t0;
   }
   get stat() { let dr = 0, n = 0; for (const D of this.D) if (D.n) { dr++; n += D.n; } return { 命令: dr, 三角: this._tris() | 0, 株: n, 送り: n * 36, 区画: this.ch.size, 縮め: +this.dn.toFixed(2), 選ぶ: +(this.sm ?? 0).toFixed(2), 育てる: +this.ms.toFixed(2) }; }

@@ -3,14 +3,15 @@
 //  2. 人の体は、遠いほど粗い形へ替える（頂点は同じ。索引だけ）。大きな体は、大きいぶん遠くまで細かいまま（誤差は体の寸法に掛かるので、距離を体の倍率で割る）。影は粗い形で落とし、影の届かない人は落とさない
 //  3. 拾い物の光は、全部を1回で描く
 import * as THREE from 'three';
-import { geoJob } from './engine.js';
+import { geoJob, dropFree } from './engine.js';
 const M4 = THREE.Matrix4, V3 = THREE.Vector3, SH = 25, EVERY = 14;   // SH：影の地図の届く距離、EVERY：何コマごとに顔ぶれを見直すか
 const FAR = [9, 21, 44], ERR = [.012, .030, .065];                       // 体の形を替える距離（m）と、その形の誤差（m）
 const lods = new WeakMap(), cuts = new Map(), CUTS = 48, out = o => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q.isScene) return true; } return false; };
+const ix16 = (a, n) => { const q = new THREE.BufferAttribute(n < 65536 && a instanceof Uint32Array ? Uint16Array.from(a) : a, 1); q.onUpload(dropFree); return q; }; // 番号は 16bit に収め、GPU へ送ったら手元の写しを手放す（描く時しか使わない。前は 32bit のまま二重に持ち、三周で 40MB 余りあった）
 const mkLod = (g, I, L) => { const P = g.attributes.position?.array, n = g.attributes.normal; if (!P?.length || !n || n.itemSize !== 4 || !I || I.length < 9000 || g.groups.length || P.length / 3 > 65535) return L;
   const u = g.attributes.uv?.array, U = !u ? undefined : u instanceof Uint16Array ? u.slice() : Uint16Array.from(u, x => Math.min(65535, Math.max(0, Math.round(x * 65535)))); // 絵の座標も渡す。渡さないと、絵の縫い目を跨いで点がつながり、9mより遠い体の鎧や顔に、別の所の絵が三角に貼り付く
-  geoJob({ P: P.slice(), N: n.array.slice(), U, body: 1, I: Uint32Array.from(I), err: ERR }).then(d => { if (d.err || !d.out || L.dead) return; for (const ix of d.out) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(ix, 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; L.push(q); }
-    for (let k = 1; d.kata && k < L.length; k++) { const q = L[k], { pu, nn, ix } = d.kata[k - 1], n = pu.length / 2; for (const m in g.attributes) { const a = g.attributes[m], s = a.itemSize, t = a.array, o = new t.constructor(n * s), h = m === 'uv' ? 1 : 0; for (let i = 0; i < n; i++) { const j = pu[i * 2 + h] * s; for (let c = 0; c < s; c++) o[i * s + c] = t[j + c]; if (m === 'normal') { o[i * s] = nn[i * 3]; o[i * s + 1] = nn[i * 3 + 1]; o[i * s + 2] = nn[i * 3 + 2]; } } q.setAttribute(m, new THREE.BufferAttribute(o, s, a.normalized)); } q.kage = q.index; q.setIndex(new THREE.BufferAttribute(ix, 1)); } /* 粗い形は、自分の点（場所・絵の座標・向き）を持つ。元の形の影だけは、点を分け合う索引 kage で落とす */ }); return L; };
+  geoJob({ P: P.slice(), N: n.array.slice(), U, body: 1, I: Uint32Array.from(I), err: ERR }).then(d => { if (d.err || !d.out || L.dead) return; for (const ix of d.out) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(ix16(ix, P.length / 3)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; L.push(q); }
+    for (let k = 1; d.kata && k < L.length; k++) { const q = L[k], { pu, nn, ix } = d.kata[k - 1], n = pu.length / 2; for (const m in g.attributes) { const a = g.attributes[m], s = a.itemSize, t = a.array, o = new t.constructor(n * s), h = m === 'uv' ? 1 : 0; for (let i = 0; i < n; i++) { const j = pu[i * 2 + h] * s; for (let c = 0; c < s; c++) o[i * s + c] = t[j + c]; if (m === 'normal') { o[i * s] = nn[i * 3]; o[i * s + 1] = nn[i * 3 + 1]; o[i * s + 2] = nn[i * 3 + 2]; } } { const A = new a.constructor(o, s, a.normalized); A.onUpload(dropFree); q.setAttribute(m, A); } } q.kage = q.index; q.setIndex(ix16(ix, n)); } /* 粗い形は、自分の点（場所・絵の座標・向き）を持つ。元の形の影だけは、点を分け合う索引 kage で落とす */ }); return L; };
 function bodyLod(g) { let L = lods.get(g); if (!L) { lods.set(g, L = [g]); mkLod(g, g.index?.array, L); } return L; }
 // 殻や釘を外した体：索引が一体ずつ違うので、残っている部品の組み合わせごとに粗い形を作り、同じ組み合わせの体で分け合う。使っていない物から捨てる
 function cutLod(g, o, now) {

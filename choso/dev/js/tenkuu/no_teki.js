@@ -10,7 +10,7 @@ import { O } from './kazu.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, atan2, random } = Math, rnd = (a, b) => a + random() * (b - a), V3 = THREE.Vector3;
 Object.assign(STAND, {
   no_yake: { k: 'ashghoul', sc: 1.02, dmg: 1, hp: 1.1, tint: [.30, .26, .25] }, no_sumi: { k: 'hound', sc: 1.05, dmg: 1, hp: 1.3, tint: [.22, .20, .20] }, no_sato: { k: 'spear', sc: 1, dmg: 1, hp: 1.1, tint: [1.12, 1.06, .96] }, no_kasa: { k: 'elite', sc: 1.02, dmg: 1, hp: 1.1, tint: [1.15, 1.0, .82] }, no_kari: { k: 'axe', sc: 1, dmg: 1, hp: 1.1, tint: [1.02, .94, .76] }, no_kakashi: { k: 'axe', sc: 1.05, dmg: 1.1, hp: 1.3, tint: [.26, .25, .28] }, no_kage: { k: 'mourner', sc: 1.05, dmg: 1, hp: 1.2, tint: [.40, .46, .58] }, no_menashi: { k: 'frostwolf', sc: 1.12, dmg: 1.05, hp: 1.15, tint: [.78, .72, .76] },
-  no_kagami: { k: 'knight', sc: 1.28, dmg: 1.25, hp: 5.5, tint: [1.5, 1.15, .62] }, no_ori: { k: 'headsman', sc: 1.05, dmg: 1.15, hp: 3.2, tint: [.62, .72, 1.05] }, no_kama: { k: 'hs_yakigama', sc: 1.30, dmg: 1.25, hp: 6, tint: [1.5, 1.25, .7] }, no_ooguchi: { k: 'frostwolf', sc: 1.95, dmg: 1.4, hp: 9, tint: [.70, .64, .70] }, no_ishiuchi: { k: 'hs_hyouzuchi', sc: 1.36, dmg: 1.3, hp: 6, tint: [1.05, 1.0, .95] }, no_kusari: { k: 'hs_kagite', sc: 1.28, dmg: 1.25, hp: 6, tint: [.95, .72, .55] },
+  no_kagami: { k: 'knight', sc: 1.28, dmg: 1.25, hp: 5.5, tint: [1.5, 1.15, .62] }, no_ori: { k: 'headsman', sc: 1.05, dmg: 1.05, hp: 1.7, tint: [.62, .72, 1.05] }, no_kama: { k: 'hs_yakigama', sc: 1.30, dmg: 1.25, hp: 6, tint: [1.5, 1.25, .7] }, no_ooguchi: { k: 'frostwolf', sc: 1.95, dmg: 1.4, hp: 9, tint: [.70, .64, .70] }, no_ishiuchi: { k: 'hs_hyouzuchi', sc: 1.36, dmg: 1.3, hp: 6, tint: [1.05, 1.0, .95] }, no_kusari: { k: 'hs_kagite', sc: 1.28, dmg: 1.25, hp: 6, tint: [.95, .72, .55] },
 });
 /** 強い者の名 */
 export const TSUYOI = { no_kagami: '眼磨きのオルドウェン', no_ori: '織り手の長マウラ', no_kama: '刈り頭ゴーシュ', no_ooguchi: '鳴らずの大口', no_ishiuchi: '石切りのドノヴァル', no_kusari: '鎖番のイェルク' };
@@ -24,7 +24,7 @@ export class Teki {
   kageHe(f) { const no = this.no, W = this.c.W ?? no.W; for (let i = 0; i < 40; i++) { const r = 1.2 + i * .42, a = i * 2.4, x = f.home.x + S(a) * r, z = f.home.z + C(a) * r, y = W.ground(x, z, f.pos.y + 2.5); if (abs(y - f.pos.y) > 3 || no.hi(x, y, z) > .5) continue; f.pos.set(x, y, z); f.home.x = x; f.home.z = z; f.px9 = x; f.pz9 = z; f.hi9 = 0; f.hiT9 = .2; f.kw9 = 1; return; } }
   hajime(f) {
     const k = f.def?.own ?? f.def?.k; f.no9 = k; f.kg9 = KAGE.has(k); f.me9 = MENASHI.has(k); f.hi9 = 0; f.hiT9 = random() * .3; f.yk9 = 0; f.px9 = f.pos.x; f.pz9 = f.pos.z; if (f.me9) { f.view0 = f.view; f.view = 0; }
-    if (TSUYOI[k]) { f.named = TSUYOI[k]; f.name = TSUYOI[k]; f.tsu9 = 1; f.tough = 1; f.echo = Math.round((f.echo ?? 100) * 5); }
+    if (TSUYOI[k]) { f.named = TSUYOI[k]; f.name = TSUYOI[k]; f.tsu9 = 1; f.tough = 1; f.echo = Math.min(12000, Math.round((f.echo ?? 100) * 5)); }
     if (k === 'no_kasa') { const b = f.body?.b?.chest; if (b) { const m = f.ka9 = new THREE.Mesh(kasaG(), this.km); m.castShadow = true; m.position.set(-.24, 1.08, .10); m.rotation.set(.10, 0, .10); b.add(m); f.kap = 46; const h0 = f.onHit; f.onHit = h => { if (f.kap > 0 && !f.dead) { f.kap -= h.ps ?? 10; if (f.kap <= 0) this.kasaOchi(f); } return h0 ? h0(h) : h; }; } }
     if (k === 'no_kakashi') { f.kk9 = 1; f.view = 0; const [x, y, z] = [f.pos.x - O.x, f.pos.y - O.y, f.pos.z - O.z]; f.km9 = this.no.E.mono('kakashi', x, y, z, f.face, f.sc ?? 1); const h0 = f.onHit; f.onHit = h => { if (f.kk9) this.arawareru(f); return h0 ? h0(h) : h; }; }
     const d0 = f.dispose; f.dispose = () => { f.km9?.removeFromParent(); f.km9 = null; d0?.(); };
@@ -36,7 +36,7 @@ export class Teki {
     // 主人公の立てる音：止まる・歩く 0、小走り 12m、走る 24m、振る 17m、転がる・落ちる 16m
     { const sp = P.sp ?? 0, r = P.dead ? 0 : P.c?.hit && P.t > P.c.hit[0] - .1 ? 17 : P.cn === 'roll' ? 16 : sp > 4.3 ? 24 : sp > 2.9 ? 12 : 0; if ((this.t -= dt) < 0 && r) { this.t = .25; this.oto(p.x, p.z, r); } }
     this.oto9 = this.oto9.filter(o => T - o.t < max(.5, o.s) && T >= o.t); const tuyo = this.oto9.find(o => o.s);
-    for (const f of c.foes) { if (!f.site?.no9) { if (f.so && !f.dead && f.pos.z < -2590) this.soraHi(f, dt); continue; } if (!f.no9) this.hajime(f); if (f.so && !f.dead) this.soraHi(f, dt); const d = H(f.pos.x - p.x, f.pos.z - p.z); if (f.dead) { if (f.ka9 && !f.kd9) { f.kd9 = 1; this.kasaOchi(f); } continue; }
+    for (const f of c.foes) { if (!f.site?.no9) { if (f.so && !f.dead && f.pos.z < -2590) this.soraHi(f, dt); continue; } if (!f.no9) this.hajime(f); if (f.so && !f.dead) this.soraHi(f, dt); const d = H(f.pos.x - p.x, f.pos.z - p.z); if (f.dead) { if (f.ka9 && !f.kasaz) { f.kasaz = 1; this.kasaOchi(f); } continue; }
       if (f.kk9) { f.aggro = 0; f.view = 0; f.body.root.visible = false; f.cd = 1; if (d < 3.3 && abs(p.y - f.pos.y) < 2 && !P.dead) this.arawareru(f); f.pos.x = f.px9; f.pos.z = f.pz9; continue; }
       if (f.tsu9 && f.aggro && !f.na9 && d < 22) { f.na9 = 1; c.big?.('', TSUYOI[f.no9]); }
       if (f.me9) this.mimi(f, dt, T, d, tuyo);
