@@ -19,7 +19,7 @@ G=nd.gaussian_filter
 def shita():
     p=Q+'/hiro.npz'
     if os.path.exists(p): return np.load(p)
-    h=rd('h.f32',f32,GN,GW); ki=rd('kishi.f32',f32,GN,GW); ok=(h>-900)&(ki>0); ix=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); hf=h[ix[0],ix[1]]
+    h=rd('h.f32',f32,GN,GW); ki=rd('kishi.f32',f32,GN,GW); ok=(h>-900)&(ki>0); ix=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); hf=h[ix[0],ix[1]]; ku=rd('ku.u8',np.uint8,GN,GW,6)[ix[0],ix[1]]; hi=rd('hi.u8',np.uint8,GN,GW)[ix[0],ix[1]] # 陸の外は、いちばん近い陸の値（にじませる時に、外の 0 を拾うと黒い筋が出る）
     Z=json.load(open(Q+'/zai.json')); xx,zz=np.meshgrid(np.arange(0,GW,2)*2.-2560,np.arange(0,GN,2)*2.-2320); H4=hf[::2,::2].astype(f32)
     # 都の床：無い所は、いちばん近い床
     yu=np.full(H4.shape,-999.,f32)
@@ -28,25 +28,25 @@ def shita():
     # 床の上に地面が出ている所は地面
     ari=yu>-900; iy=nd.distance_transform_edt(~ari,return_distances=False,return_indices=True); d=nd.distance_transform_edt(~ari)*4; ft=yu[iy[0],iy[1]]; m=((zz>-345)&(H4<-30))|(d<30); ft=np.where(ari|m,ft,H4); w=G((ari|m).astype(f32),6); ba=G(ft,12)*w+G(ft,2)*(1-w)
     # 大陸の下へ落ちる影・雲
-    ke=ok[::2,::2]; de=nd.distance_transform_edt(~ke)*4
+    ke=ok[::2,::2]; de=nd.distance_transform_edt(~ke)*4; pk=np.pad(ke,((0,140),(0,0))); kt=nd.binary_closing(np.pad(pk,60),nd.generate_binary_structure(2,1),iterations=34)[60:-60,60:-60]; kage=G(kt.astype(f32),13); sukima=G((kt&~pk).astype(f32),5)[:ke.shape[0]]
     L=np.fromfile(Q+'/chijou.f32',f32).reshape(400,2561)>-.55; g=np.zeros((GN+399,GW),bool); g[GN-1:]=L; umi=nd.distance_transform_edt(~g)[:GN+60]*2
-    np.savez(p,hf=hf,ld=ok,ki=ki,H4=H4,a=G(H4,3.2),b=G(H4,8),c=G(H4,22),ba=ba.astype(f32),yu=yu,de=de.astype(f32),umi=umi.astype(f32)); return np.load(p)
+    np.savez(p,kage=kage,sukima=sukima,ku=ku,hi=hi,hf=hf,ld=ok,ki=ki,H4=H4,a=G(H4,3.2),b=G(H4,8),c=G(H4,22),ba=ba.astype(f32),yu=yu,de=de.astype(f32),umi=umi.astype(f32)); return np.load(p)
 B={k:v for k,v in shita().items()}; ZA=json.load(open(Q+'/zai.json'))
-KU6=rd('ku.u8',np.uint8,GN,GW,6); HI=rd('hi.u8',np.uint8,GN,GW); MI=rd('michi.f32',f32,GN,GW); TRI=np.memmap(Q+'/tri.f32',f32,mode='r').reshape(-1,11)
+KU6=B['ku']; HI=B['hi']; MI=rd('michi.f32',f32,GN,GW); TRI=np.memmap(Q+'/tri.f32',f32,mode='r').reshape(-1,11)
 #        焼け野        日除けの里     影の境         影の谷         峰             縁             都の石
-TI=np.array([[214,184,136],[190,176,124],[188,170,98],[118,126,122],[206,203,194],[176,164,128],[212,194,152]],f32)
+TI=np.array([[206,182,142],[182,172,128],[178,164,108],[122,127,122],[206,203,196],[176,164,132],[208,191,152]],f32)
 KC=np.array([[136,102,72],[128,104,74],[118,94,60],[72,74,78],[112,110,110],[118,98,74],[128,104,80]],f32)
-KS=np.array([[142,124,78],[116,116,68],[140,130,62],[74,88,78],[136,140,130],[118,116,72],[110,112,70]],f32)
+KS=np.array([[132,120,80],[106,108,68],[122,118,66],[74,88,78],[136,140,130],[118,116,72],[110,112,70]],f32)
 KSA=np.array([.30,.85,1.,.75,.25,.6,.35],f32)
-YRO=A3(96,82,72); KAGO=(190,330) # 影の落ちる先（m）：高い所に浮く分だけ、岸から離す
+YRO=A3(96,82,72); KAGO=(230,360) # 影の落ちる先（m）：高い所に浮く分だけ、岸から離す
 def taiyou(X,Y,S):
     "岩・雲・影の濃さ。広い所から引く"
     g=lambda A,x,y,o=1: nd.map_coordinates(A,[np.clip((y-YT)/4,0,A.shape[0]-1.01),np.clip(x/4,0,A.shape[1]-1.01)],order=o)
-    de=g(B['de'],X,Y); ds=g(B['de'],X-KAGO[0]+(noise(X,Y,120,81)-.5)*60,Y-KAGO[1]+(noise(X,Y,90,82)-.5)*50); kg=sm(95,-10,ds+ (g(B['de'],X-KAGO[0],Y-KAGO[1])<=0)*-20)
+    de=g(B['de'],X,Y); kg=sm(.12,.80,g(B['kage'],X-KAGO[0]+(fbm(X,Y,240,81)-.5)*150,Y-KAGO[1]+(fbm(X,Y,200,82)-.5)*120))*(.80+.30*fbm(X*.4,Y*1.4,70,80))
     # 雲：大陸のまわりを回り込む、寝かせた筆。塊（mo）と筆の筋（su）
     wx=(fbm(X,Y,520,83)-.5)*520; wy=(fbm(X,Y,430,84)-.5)*220; mo=fbm(X*.42+wx*.42,Y*1.35+wy,210,85); hen=np.exp(-((de-170)/230)**2)*.95+np.exp(-((de-620)/420)**2)*.30; ku=sm(.58-.18*hen,.86-.18*hen,mo)*np.clip(hen*1.25,0,1)
     su=fbm(X*.34+wx*.30,Y*1.15+wy*1.0,62,86)*.62+noise(X*.10+wx*.16,Y*1.1+wy*.9,13,87)*.38
-    return de,kg,ku*(1-sm(-330,-90,Y)),su
+    su_=g(B['sukima'],X,Y); return de,kg,np.maximum(ku*(1-sm(-330,-90,Y)),sm(.25,.8,su_)*.62*(1-sm(-200,-60,Y))),su
 def yaku(lv,J,I,Hpx=1024):
     S=[.8,1.6,.2][lv]; P=1024; M=[56,72,20][lv]; W=P+2*M; n=(Hpx+2*M,W); k=1/S
     oy=J*P+P-Hpx if lv!=2 else -Hpx; xs=(I*P-M+np.arange(n[1])+.5)*k; ys=(oy-M+np.arange(n[0])+.5)*k; X,Y=np.meshgrid(xs.astype(f32),ys.astype(f32))
@@ -60,7 +60,7 @@ def yaku(lv,J,I,Hpx=1024):
     um=nd.map_coordinates(B['umi'],[np.clip((Y-YT)/2,0,B['umi'].shape[0]-1.01),np.clip(X/2,0,GW-1.01)],order=1); dp=np.clip(um/[230,150,300][lv],0,1)**.7; C=A3(142,152,138)*(1-dp[...,None])+A3(74,92,94)*dp[...,None]; C=C*(.80+.40*f1)[...,None]*(.95+.10*f3)[...,None]; wv=(fbm(X,Y,60,11)-.5)
     for r,a in ((7,.46),(15,.34),(26,.24),(40,.16),(58,.10)): r=r*[1.5,1,3][lv]; C=mix(C,np.clip([1.15,1.5,1][lv]-np.abs(um+wv*r*.5-r)/k,0,1)*a*(.5+f3),A3(40,52,54))
     nami=noise(X*.35,Y*2.2,16,40); C=mix(C,sm(.80,.93,nami)*.16*dp,A3(176,186,172))
-    de,kg,ku,su=taiyou(X,Y,S); C=mix(C,kg*.44,A3(30,40,42))
+    de,kg,ku,su=taiyou(X,Y,S); C=mix(C,kg*.50,A3(26,36,40))
     kumo=lambda C,a: mix(mix(C,a*(.30+.46*sm(.34,.66,su)),A3(190,191,174)),a*sm(.47,.30,su)*.15,A3(84,96,94)); C=kumo(C,ku)
     has=(de.min()<230)
     if has:
@@ -69,9 +69,13 @@ def yaku(lv,J,I,Hpx=1024):
             w,hh=n[1]*qq,n[0]*qq; Yb=np.full((hh,w),-2000,f32); D=np.zeros((hh,w),f32); N=np.zeros((hh,w,3),np.int8); Mt=np.full((hh,w),255,np.uint8); K=np.zeros((hh,w),np.uint16); p=lambda A:A.ctypes.data_as(ctypes.c_void_p); t=np.ascontiguousarray(tri,f32); ba=B['ba']; c=ctypes.c_float
             CE.nuru(p(t),ctypes.c_long(len(t)),p(ba),ba.shape[1],ba.shape[0],c(-2560),c(-2320),c(S*qq),c((I*P-M)*qq),c((oy-M-YT*S)*qq),w,hh,c(ue),c(ma),c(sg),kage,p(Yb),p(D),p(N),p(Mt),p(K)); return Yb,D,N,Mt,K
         ds=lambda A: A.reshape(n[0],q,n[1],q).mean((1,3)).astype(f32)
-        s=rd('sita.f32',f32,361,641); s=np.where((s>900)&nd.binary_dilation(s<900,np.ones((3,3))),nd.minimum_filter(np.where(s<900,np.maximum(s,B['ba'][::2,::2][:361,:641]*0+30),99),3),s); jj,ii=np.mgrid[0:360,0:640]; v=lambda a,b:(np.stack([(ii+b)*8.-2560,s[jj+a,ii+b],(jj+a)*8.-2320],-1)); use=(s[jj,ii]<900)&(s[jj+1,ii]<900)&(s[jj,ii+1]<900)&(s[jj+1,ii+1]<900); a,b,c,d=[v(*o)[use] for o in ((0,0),(1,0),(0,1),(1,1))]; zz=np.zeros((len(a),2)); T=np.concatenate([np.concatenate([a,b,c,zz],1),np.concatenate([c,b,d,zz],1)]).astype(f32)
-        Yb,D,N,_,_=ras(T,1,1,1.12,0,1); iw=(Yb>-1900); fu=-D; nx=N[...,0]/127.; dep=np.clip(fu/420,0,1); tex=noise(X*1.7+f3*30,Y*.35,7,88); tex2=noise(X*.6,Y*.12,9,89)
-        Cr=A3(150,130,102)*(.62+.40*sm(.6,-.6,nx+(tex2-.5)*.9))[...,None]*(.86+.26*tex)[...,None]; Cr=mix(Cr,sm(.62,.80,tex)*.35,A3(48,36,30)); Cr=mix(Cr,dep*.72,A3(80,90,88)); Ed=np.clip(np.hypot(*[nd.sobel(np.where(iw,D,-420),a) for a in (0,1)])/900,0,1); Cr=mix(Cr,sm(.25,.8,Ed)*.7,A3(40,31,27)); C=np.where(iw[...,None],Cr,C); fr=np.clip(nd.binary_dilation(iw,iterations=1).astype(f32)-iw,0,1); C=mix(C,fr*.6*(1-dep),A3(40,31,27))
+        s=rd('sita.f32',f32,361,641); eb=B['ba'][::2,::2][:361,:641]; dr=np.where(s<900,(eb-s)*1.12,0); seki=np.maximum(-30-(np.arange(361)[:,None]*8.-2880),4); dr=seki*(1-np.exp(-dr/seki)); s=np.where((s<900)|nd.binary_dilation(s<900,np.ones((3,3))),eb-dr/1.12,999.); jj,ii=np.mgrid[0:360,0:640]; v=lambda a,b:(np.stack([(ii+b)*8.-2560,s[jj+a,ii+b],(jj+a)*8.-2320],-1)); use=(s[jj,ii]<900)&(s[jj+1,ii]<900)&(s[jj,ii+1]<900)&(s[jj+1,ii+1]<900); a,b,c,d=[v(*o)[use] for o in ((0,0),(1,0),(0,1),(1,1))]; zz=np.zeros((len(a),2)); T=np.concatenate([np.concatenate([a,b,c,zz],1),np.concatenate([c,b,d,zz],1)]).astype(f32)
+        Yb,D,N,_,_=ras(T,1,1,1.12,0,1); yu9,yu8=(noise(X,Y,13,71)-.5)*9*S*sm(6,40,-D),(noise(X,Y,17,72)-.5)*7*S*sm(6,40,-D); jy,ix9=np.mgrid[0:n[0],0:n[1]]; at9=(np.clip(np.rint(jy+yu9),0,n[0]-1).astype(int),np.clip(np.rint(ix9+yu8),0,n[1]-1).astype(int)); Yb,D,N=Yb[at9],D[at9],N[at9]; iw=(Yb>-1900); fu=-D; jr,ir=np.mgrid[0:n[0],0:n[1]]; vs=np.floor(jr-np.maximum(fu,0)*1.12*S).astype(int)-1; out=vs<0; ldm=U(B['ki'],.6)>0; iw&=out|ldm[np.clip(vs,0,n[0]-1),ir]|ldm[np.clip(vs-int(8*S),0,n[0]-1),ir]; nx=N[...,0]/127.
+        # 岸との間の細かい欠けを、近くの岩で埋める
+        e=int(18*S)|1; pad=np.pad(iw|ldm,e); fill=(nd.minimum_filter(nd.maximum_filter(pad.astype(np.uint8),e),e)>0)[e:-e,e:-e]&~iw&~ldm; far_=nd.distance_transform_edt(~iw,return_indices=True)[1] if iw.any() else None
+        if far_ is not None: nx=np.where(fill,nx[far_[0],far_[1]],nx); fu=np.where(fill,np.minimum(fu[far_[0],far_[1]],20),fu); D=np.where(fill,-fu,D); iw=iw|fill
+        dep=np.clip(fu/420,0,1); tex=noise(X*1.7+f3*30,Y*.35,7,88); tex2=noise(X*.6,Y*.12,9,89)
+        nx=G(np.where(iw,nx,0),[5,9,2][lv]); su9=noise(X*1.15+(f3-.5)*9,Y*.20+wv*4,5.5,88); su8=noise(X*.45+wv*8,Y*.10,8,89); Cr=A3(130,108,86)*(.74+.42*sm(.45,-.45,nx))[...,None]*(.84+.32*su8)[...,None]; Cr=mix(Cr,sm(.52,.82,su9)*.42,A3(50,38,31)); Cr=mix(Cr,sm(.40,.18,su9)*.24,A3(226,206,168)); Cr=mix(Cr,sm(.10,.85,dep*1.4)*.34,A3(44,38,36)); Cr=mix(Cr,dep*.55,A3(80,90,88)); Ed=np.clip(np.hypot(*[nd.sobel(np.where(iw,D,-420),a) for a in (0,1)])/900,0,1); Cr=mix(Cr,sm(.45,1.0,Ed)*.45*(.5+f3),A3(40,31,27)); C=np.where(iw[...,None],Cr,C); fr=np.clip(nd.binary_dilation(iw,iterations=1).astype(f32)-iw,0,1); C=mix(C,fr*.6*(1-dep),A3(40,31,27))
         C=kumo(C,ku*iw*.9*sm(.12,.4,dep)+0) # 裾に雲がかかる
         # ==== 陸。ここから下は ezu3.py と同じ手
         h=U(B['hf'],[.9,.7,2.2][lv]); gx,gy=gr(h); sf=np.hypot(gx,gy); ha,hb,hc=[g4(B[o]) for o in 'abc']; ld=U(B['ki'],.6)>0
@@ -91,22 +95,23 @@ def yaku(lv,J,I,Hpx=1024):
         for sg in (1,-1):
             px,py=ii.copy(),jj.copy()
             for _ in range(R): a=np.clip(px,0,n[1]-1.01); b=np.clip(py,0,n[0]-1.01); acc+=nd.map_coordinates(nx_,[b,a],order=1); ia,ib=a.astype(int),b.astype(int); px+=sg*ux[ib,ia]; py+=sg*uy[ib,ia]
-        acc=(acc-acc.mean())/(acc.std()+1e-6); fude=sm(-.4,1.5,acc); L=mix(L,ck*.58,Kc*(.92+.30*np.clip(Lt,-1,1))[...,None]); L=mix(L,ck*fude*.42,A3(48,34,28)); L=mix(L,ck*sm(-.3,-1.5,acc)*.26*(Lt>-.2),A3(236,216,176)); L=mix(L,sm(.42,.95,sf)*(1-ck)*fude*.20,A3(66,50,38))
-        lap=-nd.gaussian_laplace(h,[1.7,2.4,1.2][lv]); hut=np.clip(nd.maximum_filter(ck,3)-ck,0,1); L=mix(L,G(np.where(lap>.02,hut,0).astype(f32),.55)*1.25*(.55+.6*f3),A3(38,27,22))
+        acc=(acc-acc.mean())/(acc.std()+1e-6); hiro=sm(.45,.95,G(ck.astype(f32),[14,26,4][lv])); fude=sm(-.4,1.5,acc)*(1-.62*hiro);
+        q9=(h+(noise(X,Y,170,73)-.5)*60+(f3-.5)*5)/[30,27,60][lv]; t9=q9-np.floor(q9); wq=np.clip(sf/[30,27,60][lv]/S,1e-4,1); kire=sm(.50,.62,fbm(X,Y,70,74)+.12*(f3-.5)); tana=np.clip([1.4,2.0,1.3][lv]-t9/wq,0,1)*hiro*kire*sm(.5,.12,wq); tana2=sm(1,0,t9/.45)*hiro*kire; L=mix(L,ck*.58,Kc*(.92+.30*np.clip(Lt,-1,1))[...,None]); L=mix(L,ck*fude*.42,A3(48,34,28)); L=mix(L,ck*sm(-.3,-1.5,acc)*.26*(1-.6*hiro)*(Lt>-.2),A3(236,216,176)); L=mix(L,tana2*.24,A3(58,44,36)); L=mix(L,tana*.70,A3(38,28,24)); L=mix(L,sm(.42,.95,sf)*(1-ck)*fude*.20,A3(66,50,38))
+        lap=-nd.gaussian_laplace(h,[1.7,2.4,1.2][lv]); hut=np.clip(nd.maximum_filter(ck,3)-ck,0,1); L=mix(L,np.clip(G(np.where(lap>.02,hut,0).astype(f32),.55)*1.25*(.55+.6*f3),0,.74),A3(38,27,22))
         lo=ld.astype(f32); C=np.where(ld[...,None],L,C); dl=nd.distance_transform_edt(ld)*k; du=nd.distance_transform_edt(~ld)*k
-        C=mix(C,np.where(ld,np.exp(-dl/[10,7,22][lv])*.42,0),A3(236,222,184)); C=mix(C,np.clip([1.35,1.9,1.05][lv]-np.minimum(np.where(ld,99,du),np.where(ld,dl,99))/k,0,1)*.88,A3(36,28,24))
+        C=mix(C,np.where(ld,np.exp(-dl/[10,7,22][lv])*.42,0)*(1-mach),A3(236,222,184)); C=mix(C,np.clip([1.35,1.9,1.05][lv]-np.minimum(np.where(ld,99,du),np.where(ld,dl,99))/k,0,1)*.88,A3(36,28,24))
         # 水
         new=lambda: Image.new('L',(n[1]*q,n[0]*q),0); X0,Y0=I*P-M,oy-M; tr=lambda x,z:(((x+2560)*S-X0)*q,((z-560)*S-Y0)*q); arr=lambda v: np.asarray(v.resize((n[1],n[0]),Image.BOX),f32)/255; lw=[2,3,1][lv]
         mi=new(); D_=ImageDraw.Draw(mi)
         hw=np.zeros(n,bool); XX,ZZ=X-2560,Y+560
         for x,z,y,r,e in [(*t,1.) for t in ZA['tama']]+[(ZA['ike'][0],ZA['ike'][1],ZA['ike'][3],ZA['ike'][2]+27,.745)]: hw|=(np.hypot(XX-x,(ZZ-z)/e)<r*(1.12+.5*(fbm(X,Y,34,96)-.5)))&(h<y+.15)
         for Lw in ZA['nagare']:
-            for a,b in zip(Lw,Lw[1:]): e=max((a[3]+b[3])*S*q*1.05,[2.6,2.6,1.2][lv]*q); p0,p1=tr(*a[:2]),tr(*b[:2]); D_.line([p0,p1],fill=255,width=int(e+.5)); [D_.ellipse((u-e/2,v_-e/2,u+e/2,v_+e/2),fill=255) for u,v_ in (p0,)]
+            for i9,(a,b) in enumerate(zip(Lw,Lw[1:])): e=max((a[3]+b[3])*S*q*1.05,[2.6,2.6,1.2][lv]*q)*min(1,.25+.15*min(i9,len(Lw)-2-i9)); p0,p1=tr(*a[:2]),tr(*b[:2]); D_.line([p0,p1],fill=255,width=int(e+.5)); [D_.ellipse((u-e/2,v_-e/2,u+e/2,v_+e/2),fill=255) for u,v_ in (p0,p1)]
         mz=np.maximum(arr(mi),G(hw.astype(f32),.8))*lo; mb=mz>.5; dm=nd.distance_transform_edt(mb)*k; WA=A3(132,146,136)*(1-np.clip(dm/60,0,1)[...,None]**.7)+A3(84,104,106)*np.clip(dm/60,0,1)[...,None]**.7; WA=WA*(.86+.28*f1)[...,None]
         for r,a in ((7,.46),(15,.34),(26,.24)): WA=mix(WA,np.clip([1.15,1.5,1][lv]-np.abs(dm+wv*r*.5-r)/k,0,1)*a*(.5+f3),A3(40,52,54))
         C=mix(C,sm(.25,.75,mz),WA); C=mix(C,np.clip([1.2,1.6,.9][lv]-np.abs(np.where(mb,dm,nd.distance_transform_edt(~mb)*k))/k,0,1)*.70*(mb.any()),A3(44,40,36))
         # 道
-        md=nd.map_coordinates(MI,[np.clip(pt[0]+(noise(X,Y,70,22)-.5)*7,0,GN-1),np.clip(pt[1]+(noise(X,Y,70,23)-.5)*7,0,GW-1)],order=1)+(noise(X,Y,9,21)-.5)*2.2; wd=[3.4,3.0,5.][lv]; m=ld&(mz<.3); C=mix(C,np.clip((wd+1.2*k-md)/k,0,1)*m*[.44,.55,.22][lv],A3(70,50,34)); C=mix(C,np.clip((wd-md)/k+.3,0,1)*m*[.90,.94,.62][lv],A3(232,214,172)); mn_=(md<wd+3)
+        md=nd.map_coordinates(MI,[np.clip(pt[0]+(fbm(X,Y,110,22)-.5)*16,0,GN-1),np.clip(pt[1]+(fbm(X,Y,110,23)-.5)*16,0,GW-1)],order=1)+(noise(X,Y,9,21)-.5)*1.5-.8; wd=[3.4,3.0,5.][lv]; m=ld&(mz<.3); C=mix(C,np.clip((wd+1.2*k-md)/k,0,1)*m*[.44,.55,.22][lv],A3(70,50,34)); C=mix(C,np.clip((wd-md)/k+.3,0,1)*m*[.90,.94,.62][lv],A3(232,214,172)); mn_=(md<wd+3)
         # 草木
         kl,ki,kh,kn,kc=new(),new(),new(),new(),new(); KL,KI,KH,KN,KP=[ImageDraw.Draw(v) for v in (kl,ki,kh,kn,kc)]; st=[11,6.6,34][lv]; L9=[]; mori=veg*(.35+1.25*sm(.30,.70,fbm(X,Y,58,70)))*(.6+.8*noise(X,Y,15,71)); yu=g4(B['yu'])>-900
         for gj in range(int(ys[0]//st),int(ys[-1]//st)+1):
@@ -134,20 +139,24 @@ def yaku(lv,J,I,Hpx=1024):
         # ==== 建物：本当の形を、南から斜めに見下ろした小さな絵に。壁は暗い石、屋根は赤土、日の当たる側を明るく、墨の縁
         if True:
             tri=TRI; Yk,Dk,_,_,_=ras(tri,0,1,0,1); Yb,D,N,Mt,K=ras(tri,.52,44.,.34,0); ari=Yb>-1900; ny=N[...,1]/127.; nx=N[...,0]/127.; f=np.repeat(np.repeat(f3,q,0),q,1)[...,None]
+            # 床か：斜めに起こした分だけ下の、本当の床の高さと比べる（ならした足もとの高さだけで見ると、広い庭に丸い継ぎ目が出る）
+            yu0=np.where(B['yu']>-900,B['yu'],-300); yuka0=np.zeros(Yb.shape,bool)
+            for A_ in (yu0,nd.maximum_filter(yu0,3),nd.minimum_filter(yu0,3)): yuka0|=np.abs(np.repeat(np.repeat(nd.map_coordinates(A_,[np.clip((Y-YT)/4,0,A_.shape[0]-1),np.clip(X/4,0,A_.shape[1]-1)],order=0),q,0),q,1)-Yb)<1.6
             yane=(np.isin(Mt,[5])|((ny>.35)&(ny<.94)&(D>5)&~np.isin(Mt,[15,2])))&(ny>.2); kin=np.isin(Mt,[3,21])&(D>3); ha=np.isin(Mt,[13,24,25]); yuka=(ny>=.6)&~yane; miz=np.isin(Mt,[12,23]); kabe=~yuka&~yane; ter=np.isin(Mt,[20])
-            kb=np.where(nx<-.25,175/255,np.where(nx>.25,250/255,225/255))[...,None]; CB=np.where(yuka[...,None],A3(222,204,162)*(.90+.18*f),A3(196,180,148)*(1.22-.72*kb)); CB=np.where((yuka&(D<-6))[...,None],A3(150,130,104),CB); lit=(nx*.8+N[...,2]/127.*.45)<0; CR=A3(142,96,68)*(.86+.28*f); CR=np.where(lit[...,None],CR*.54+A3(206,158,112)*.46,CR); CB=np.where(yane[...,None],CR,CB); CB=np.where((kin&(ny>.1))[...,None],np.where(lit[...,None],A3(222,182,104),A3(166,124,66)),CB); CB=np.where((ha&yuka)[...,None],A3(136,134,86),CB); CB=np.where(miz[...,None],A3(104,122,120),CB); CB=np.where((kabe&(D<0))[...,None],CB*(1-.35*np.clip(-D/90,0,1))[...,None],CB)
+            kb=np.where(nx<-.25,175/255,np.where(nx>.25,250/255,225/255))[...,None]; CB=np.where(yuka[...,None],A3(222,204,162)*(.90+.18*f),A3(196,180,148)*(1.22-.72*kb)); CB=np.where((yuka&(D<-12))[...,None],A3(150,130,104),CB); lit=(nx*.8+N[...,2]/127.*.45)<0; ko=(((K.astype(np.int64)//10)*2654435761+(K%10)*97)%1000/1000.)[...,None]; huru=np.where(K%10==1,sm(.52,.60,ko[...,0]),.35*(K==0))[...,None]; CR=(A3(142,96,68)*(1-huru*.8)+A3(134,116,92)*huru*.8)*(.86+.28*f)*(.86+.26*((ko*7.3)%1)); CR=np.where(lit[...,None],CR*.54+A3(206,158,112)*.46,CR); CB=np.where(yane[...,None],CR,CB); CB=np.where((kin&(ny>.1))[...,None],np.where(lit[...,None],A3(222,182,104),A3(166,124,66)),CB); CB=np.where((ha&yuka)[...,None],np.where(((K%10==2)&(D>12))[...,None],A3(160,146,106),A3(136,134,86))*(.82+.40*f),CB); CB=np.where(miz[...,None],A3(104,122,120),CB); CB=np.where((kabe&(D<0))[...,None],CB*(1-.35*np.clip(-D/90,0,1))[...,None],CB)
             kg_=(Dk>D+2.5)&(D<3)&yuka; CB=np.where(kg_[...,None],CB*.56+A3(40,30,24)*.44,CB)
-            big=(D>5)&ari; far=nd.distance_transform_edt(~big)/(S*q); toori=sm(5,15,far)[...,None]; up=lambda A: np.repeat(np.repeat(A,q,0),q,1); mo=up((.74+.34*f1+.30*(f2-.35)+.22*(f3-.45)+.14*(noise(X*.5,Y*2.2,9,97)-.5)))[...,None]; yk_=(yuka&~ha&~miz&(D<5)&(D>-6))[...,None]; CB=np.where(yk_,(A3(190,168,130)*(1-toori)+A3(212,192,151)*toori)*mo,CB)
+            big=(D>5)&ari; far=nd.distance_transform_edt(~big)/(S*q); toori=sm(5,15,far)[...,None]; up=lambda A: np.repeat(np.repeat(A,q,0),q,1); mo=up((.74+.34*f1+.30*(f2-.35)+.22*(f3-.45)+.07*(noise(X*.8,Y*.8,9,97)-.5)))[...,None]; yk_=(yuka&~ha&~miz&(yuka0|((D<3)&(D>-12))))[...,None]; CB=np.where(yk_,(A3(190,168,130)*(1-toori)+A3(212,192,151)*toori)*mo,CB)
+            CB=np.where((yuka&~yk_[...,0]&(D>=3)&~ha&~miz)[...,None],A3(196,180,146)*(.80+.34*f),CB)
             # 墨の縁：高さの段差と、面の折れ目
             YY=np.where(ari,Yb,-150); d1=np.maximum(np.abs(np.diff(YY,axis=0,prepend=YY[:1])),np.abs(np.diff(YY,axis=1,prepend=YY[:,:1]))); cl=yane*1+kabe*2+yuka*4+(kin*8); d2=(np.diff(cl,axis=0,prepend=cl[:1])!=0)|(np.diff(cl,axis=1,prepend=cl[:,:1])!=0); nn=N.astype(np.int16); d3=np.maximum(np.abs(np.diff(nn,axis=0,prepend=nn[:1])).max(-1),np.abs(np.diff(nn,axis=1,prepend=nn[:,:1])).max(-1)); ed=np.clip((d1-[2.6,1.7,6][lv])/3,0,1)*.95; ed=np.maximum(ed,d2*(D>2)*.55); ed=np.maximum(ed,(d3>70)*(D>3)*.40); ed=nd.maximum_filter(ed,2) if lv==1 else ed
-            CB=CB*(1-(ed*[.62,.84,.40][lv])[...,None])+A3(38,27,22)*(ed*[.62,.84,.40][lv])[...,None]; aa=ds(ari); pre=np.stack([ds(CB[...,c]*ari) for c in range(3)],-1); C=C*(1-aa[...,None])+pre
-            gk=ds(((Dk>3)&~ari).astype(f32)); C=mix(C,gk*.42*np.maximum(lo,0),A3(40,30,24))
+            CB=CB*(1-(ed*[.62,.84,.40][lv])[...,None])+A3(38,27,22)*(ed*[.62,.84,.40][lv])[...,None]; wy9,wx9=[((noise(X,Y,o1,o2)-.5)*2.2+(noise(X,Y,7,o2+1)-.5)*1.0)*S*q*[1.0,.8,.5][lv] for o1,o2 in ((22,75),(24,77))]; up9=lambda A: np.repeat(np.repeat(A,q,0),q,1); jy,ix9=np.mgrid[0:Yb.shape[0],0:Yb.shape[1]]; at9=(np.clip(np.rint(jy+up9(wy9)),0,Yb.shape[0]-1).astype(int),np.clip(np.rint(ix9+up9(wx9)),0,Yb.shape[1]-1).astype(int)); CB=CB[at9]; ari=ari[at9]; aa=ds(ari); pre=np.stack([ds(CB[...,c]*ari) for c in range(3)],-1); C=C*(1-aa[...,None])+pre
+            gk=np.maximum(ds(((Dk>3)&~ari).astype(f32)),.55*np.clip(G(ds(ari),[6,11,1.5][lv])*1.6-aa,0,1)*(1-aa)); C=mix(C,gk*.42*np.maximum(lo,0),A3(40,30,24))
         # 野の跡・岩・柱：ezu3 と同じ小さな絵
         if lv!=2:
             ka_,kb_,ya,yh,im=[new() for _ in range(5)]; KA,KB,YA,YH,DD=[ImageDraw.Draw(v) for v in (ka_,kb_,ya,yh,im)]; so=[3,5][lv]; BB=[]
             for kd in ('iwa0','iwa1','iwa2'):
                 for x,z,s9,_,_ in ZA['S'].get(kd,[]):
-                    r=s9*2.3*S*q*.8
+                    r=s9*2.3*S*q*1.05
                     if r>=[2.4,3.4][lv]: BB.append((z,x,'i',max(r,[3.5,5.5][lv]),0,0))
             for kd in ('hashira0','hashira1','hashira2'):
                 for x,z,s9,_,_ in ZA['S'].get(kd,[]): BB.append((z,x,'h',max(s9*3.6*S*q,2),s9*22,0))
@@ -168,21 +177,29 @@ def yaku(lv,J,I,Hpx=1024):
                 m0,m1=((tp[0][0]+tp[3][0])/2,(tp[0][1]+tp[3][1])/2),((tp[1][0]+tp[2][0])/2,(tp[1][1]+tp[2][1])/2)
                 if ty!='b': KB.polygon(tp,fill=120); DD.line(tp+[tp[0]],fill=230,width=max(1,lw-1)); continue
                 YA.polygon(tp,fill=255); YH.polygon([tp[0],tp[1],m1,m0] if tp[0][1]+tp[1][1]<tp[2][1]+tp[3][1] else [tp[3],tp[2],m1,m0],fill=255); DD.line(tp+[tp[0]],fill=245,width=max(1,lw-1)); DD.line([m0,m1],fill=170,width=1)
-            for X9,Y9,Z9,s9,x,y,z in ZA['kusari']: DD.line([tr(x,z),tr(X9,Z9)],fill=230,width=max(1,lw-1))
-            for x,z,s9,_,_ in ZA['S'].get('kakera',[]):
-                u,v_=tr(x,z); r=max(s9*1.25,3)*S*q; j=(int(u*7+v_*13)&7)/7; up=[(u-r,v_-r*.1),(u-r*.5,v_-r*.5),(u+r*.4,v_-r*(.45+.15*j)),(u+r,v_-r*.05),(u+r*.35,v_+r*.28),(u-r*.45,v_+r*.3)]; dn=[up[0],up[5],up[4],up[3],(u+r*.45,v_+r*.95),(u+r*.05,v_+r*(1.5+.4*j)),(u-r*.5,v_+r*.85)]; [o.polygon(p,fill=0) for o in (YA,YH,DD) for p in (up,dn)]; KB.polygon(dn,fill=225); KB.polygon(up,fill=110); DD.line(dn+[dn[0]],fill=215,width=max(1,lw-1)); DD.line(up+[up[0]],fill=200,width=1)
+            for X9,Y9,Z9,s9,x,y,z in ZA['kusari']: # 鎖：たるんだ破線
+                (u0,v0),(u1,v1)=tr(x,z),tr(X9,Z9); l9=np.hypot(u1-u0,v1-v0); m9=max(2,int(l9/(2.2*q))); P9=[(u0+(u1-u0)*t,v0+(v1-v0)*t+np.sin(t*np.pi)*l9*.16) for t in np.linspace(0,1,m9*2)]; [DD.line(P9[i:i+2],fill=200,width=max(1,lw-1)) for i in range(0,len(P9)-1,2)]
+            for x,z,r,h9,ue9 in [(x,z,max(s9*1.25,3)*S*q,0,0) for x,z,s9,_,_ in ZA['S'].get('kakera',[])]+[(o[0],o[2],o[4]*8.6*S*q,1,min(o[1]-float(h[int(np.clip((o[2]-560)*S-Y0,0,n[0]-1)),int(np.clip((o[0]+2560)*S-X0,0,n[1]-1))]),70)) for o in ZA['uki']]:
+                u,v_=tr(x,z)
+                if not(-200<u<n[1]*q+200 and -200<v_<n[0]*q+200): continue
+                g9=np.random.default_rng(int(abs(x)*13+abs(z)*7)); N9=13; an=np.linspace(0,2*np.pi,N9,endpoint=False); R9=r*g9.uniform(.76,1.10,N9)
+                if h9: KA.polygon([(u+ue9*.32*S*q+np.cos(t)*e*1.05,v_+ue9*.25*S*q+np.sin(t)*e*.62) for t,e in zip(an,R9)],fill=150); v_-=ue9*.18*S*q
+                up=[(u+np.cos(t)*e,v_+np.sin(t)*e*.50) for t,e in zip(an,R9)]; ku9=g9.uniform(.75,1.35); sue=[(u+r*(.86-.172*i)*g9.uniform(.8,1.05),v_+r*ku9*(.30+.95*(1-abs(i-5)/5.5)**1.1*g9.uniform(.72,1.12))) for i in range(11)]; dn=[up[0]]+sue+[up[N9//2]]+up[N9//2+1:]
+                [o.polygon(p,fill=0) for o in (YA,YH,DD) for p in (dn,)]; KB.polygon(dn,fill=215); KB.polygon([p for p in dn if p[0]<=u-r*.1]+[(u-r*.1,v_+r*ku9*1.0),(u-r*.1,v_)],fill=165) if r>4 else None; KB.polygon(up,fill=118)
+                [DD.line([(a9:=u+r*g9.uniform(-.75,.8),v_+r*g9.uniform(.35,.5)),(a9*.9+u*.1+r*.05,v_+r*ku9*g9.uniform(.6,.95))],fill=110,width=1) for _ in range(int(min(9,r/2.2)))]
+                DD.line(dn+[dn[0]],fill=205,width=max(1,lw-1),joint='curve'); DD.line(up[:N9//2+1],fill=130,width=1)
+                if h9 and lv==1: [KI.ellipse((a9-3,b9-4,a9+3,b9+2),fill=0) for a9,b9 in up[:0]]
             C=mix(C,arr(ka_)*.44*lo,A3(40,30,24)); kb=arr(kb_); C=mix(C,np.minimum(kb*1.5,1)*.90,A3(196,180,148)*(1.16-.72*kb)[...,None]); C=mix(C,arr(ya)*.90,A3(142,96,68)*(.86+.28*f3)[...,None]); C=mix(C,arr(yh)*.46,A3(206,158,112)); C=mix(C,arr(im)*.84,A3(38,27,22))
     # 紙：繊維・染み・折り目（地上と同じ式の続き）
     fi=NO[(np.arange(n[0])*2+oy*(1 if lv!=2 else 1))%1024][:,(np.arange(n[1])*2+I*P)%1024]-.5; C=C*(1+.045*fi+.05*(noise(X*3,Y*.5,14,50)-.5))[...,None]; C=C*(1-.13*sm(.60,.80,fbm(X,Y,420,60)))[...,None]
     for A_ in (X,Y): d=np.abs((A_+640)%1280-640)/k; C=C*(1-np.exp(-(d/1.6)**2)*.13-np.exp(-(d/9)**2)*.05)[...,None]
-    g=C@A3(.3,.59,.11); C=g[...,None]+(C-g[...,None])*.92; C=C*A3(1.0,.985,.945)
+    g=C@A3(.3,.59,.11); C=g[...,None]+(C-g[...,None])*.88; C=C*A3(1.0,.985,.945)
     o=np.clip(C[M:-M,M:-M],0,255).astype(np.uint8); os.makedirs(OUT+f'/{lv}',exist_ok=True); fn=OUT+(f'/{lv}/{-J}_{I}' if lv!=2 else '/all'); Image.fromarray(o).save(fn+'.png'); print(fn,flush=True)
 def kasane():
     "地上の絵の上へ重ねる影（0.4点/m、Y 0〜480）と、まだ道の開かない都を包む雲（0.2点/m、大陸の絵と同じ広さ）"
     X,Y=np.meshgrid(((np.arange(2048)+.5)*2.5).astype(f32),((np.arange(192)+.5)*2.5).astype(f32)); g=lambda A,x,y: nd.map_coordinates(A,[np.clip((y-YT)/4,0,720),np.clip(x/4,0,1279.9)],order=1)
-    # 大陸の図は Y=0 までしか無いので、北の岸からの離れをそのまま使う
-    d2=nd.distance_transform_edt(np.pad(B['de']>0,((0,160),(0,0)),constant_values=True))*4; gg=lambda x,y: nd.map_coordinates(d2,[np.clip((y-YT)/4,0,879),np.clip(x/4,0,1279.9)],order=1); x9,y9=X-KAGO[0],Y-KAGO[1]; ds=gg(x9+(noise(X,Y,120,81)-.5)*60,y9+(noise(X,Y,90,82)-.5)*50); a=sm(95,-10,ds+(gg(x9,y9)<=0)*-20)*.44
-    o=np.zeros((192,2048,4),np.uint8); o[...,:3]=(30,39,39); o[...,3]=np.clip(a*255,0,255); Image.fromarray(o).save(OUT+'/kage.png'); print('影',a.max(),a[-1].max())
+    x9,y9=X-KAGO[0]+(fbm(X,Y,240,81)-.5)*150,Y-KAGO[1]+(fbm(X,Y,200,82)-.5)*120; a=np.clip(sm(.12,.80,nd.map_coordinates(B['kage'],[np.clip((y9-YT)/4,0,B['kage'].shape[0]-1),np.clip(x9/4,0,1279.9)],order=1))*(.80+.30*fbm(X*.4,Y*1.4,70,80)),0,1)*.50*sm(470,330,Y)
+    o=np.zeros((192,2048,4),np.uint8); o[...,:3]=(26,35,38); o[...,3]=np.clip(a*255,0,255); Image.fromarray(o).save(OUT+'/kage.png'); print('影',a.max(),a[-1].max())
     X,Y=np.meshgrid(((np.arange(1024)+.5)*5).astype(f32),((np.arange(576)+.5)*5-2880).astype(f32)); de,_,_,_=taiyou(X,Y,.2); wx=(fbm(X,Y,520,83)-.5)*520; wy=(fbm(X,Y,430,84)-.5)*220; mo=fbm(X*.5+wx*.4,Y*1.3+wy,230,98); su=fbm(X*.34+wx*.3,Y*1.15+wy,62,86); a=sm(260,20,de)*(.52+.40*sm(.36,.60,mo)); c=A3(150,154,142)*(1-sm(.32,.66,su))[...,None]+A3(200,198,180)*sm(.32,.66,su)[...,None]; c=c*(.86+.24*mo)[...,None]
     Image.fromarray(np.clip(np.concatenate([c,a[...,None]*255],-1),0,255).astype(np.uint8)).save(OUT+'/kiri.png')
 if __name__=='__main__':
