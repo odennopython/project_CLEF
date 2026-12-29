@@ -15,10 +15,10 @@ export function kumuTk() {
   tasu('tk_michi', { len: 13.2, wa: muki, fuchi: 1.1,
     junbi(E) { const h = E.h = E.X.W.tk?.HK; E.i6 = h ? Object.keys(E.X.W.tk.HK.k).findIndex((_, i) => h.s.hi[5] === ['shio', 'ashi', 'oto', 'kuro', 'sake', 'shimo'][i]) : -1; E.X.A.dip?.(-10, 3, 2); },
     cut: [
-      { t: 0, futari: 1, me: [[2.6, 6.8, -11], [2.0, 9.0, -15]], mi: E => E.v.copy(E.X.P.pos).lerp(TOU, .006), fov: [50, 52], yure: .3, miru: 0 },                                     // 頂に立つ背。足もとから光が昇る
+      { t: 0, futari: 1, me: [[.8, 6.6, -4.2], [1.4, 10.5, -8.5], [2.0, 13, -14]], mi: [[0, .8, .4], [0, 1.0, 13]], fov: [50, 56], yure: .2, miru: 0 }, // 王冠の中に立つ主人公。目が昇ると、土地が開ける
       { t: 3.4, me: [[40, 8, 16], [44, 14, 12]], mi: [[0, 2, 0], [0, 9, 8]], fov: [46, 50], e: 'io', yure: .2 },                                                              // 横から、空へ伸びる筋
       { t: 6.4, me: [[.9, 1.9, 1.4], [.8, 2.0, 1.8]], mi: E => E.v.copy(TOU).setY(1010), fov: [22, 17], e: 'lin', yure: .02, miru: 0 },                                        // 六つの筋の集まる、空の都
-      { t: 8.9, futari: 1, me: [[4.6, 6.4, -9.5], [3.2, 6.0, -10.5]], mi: [[0, 6.5, 12], [0, 3.6, 8]], fov: [56, 54], e: 'io', yure: .3, miru: 0 },                                           // 光の段が、上から一枚ずつ降りて並ぶ
+      { t: 8.9, futari: 1, me: [[3.8, 9.4, -10.5], [2.6, 9.0, -11.5]], mi: [[0, 5.4, 14], [0, 1.6, 7]], fov: [58, 56], e: 'io', yure: .3, miru: 0 },                                           // 光の段が、上から一枚ずつ降りて並ぶ
       { t: 12, ato: [.3, -.2, -1.6] } ],
     koto: [[.8, E => { E.X.A.bell?.(.7); E.yure(.4); E.oto('koka/wa', 'hito', { dB: 4, r: .6 }); }], [3.6, E => E.oto('amb/gust', 'hito', { dB: 4 })], [6.5, E => E.X.A.bell?.(.35)], [9.0, E => E.X.A.bell?.(.5)], [9.2, E => E.oto('koka/wa', 'hito', { dB: 0, r: 1.1 })], [10.3, E => E.oto('koka/wa', 'hito', { dB: 1, r: 1.3 })], [11.3, E => E.oto('koka/wa', 'hito', { dB: 2, r: 1.5 })]],
     nagare(E, t, dt) { const h = E.h; if (!h) return; if (t < .8 && E.i6 >= 0) h.k[E.i6] = 0; if (h.dan) h.dan.k.value = t < 8.9 ? 0 : cl((t - 8.9) / 3.1); const P = E.X.P; P.face += Math.atan2(S(muki(E)[1] - P.face), C(muki(E)[1] - P.face)) * min(1, dt * 3); },
@@ -40,7 +40,7 @@ export function kumuTk() {
   // ================ 門の主：天鎖しのガルドラム ================  扉の開く時だけ、刃が通る
   { const s = (k, o) => clip(STF.boss_tk_mon, k, o); Object.assign(M, {
     eg_gn_tatsu: s([{ t: .02, yaw: 0, tw: 0, ln: .02, hy: -.02, R: [-.46, -.06, .24], B: [0, 1, 0], L: [.40, -.40, .14], fL: [.17, 0, .06, 0], fR: [-.17, 0, -.06, 0], hh: 0, hp: .22 }, { t: 2, hp: .25 }, { t: 4, hp: .20 }], { hold: 1, len: 99 }) }); }
-  tasu('boss_tk_mon', { len: 11.0, mijikai: [7.4, 9.1], wa: 'men', kara: 0, na: [8.0, 1.6], tatsu: 12.5,
+  tasu('boss_tk_mon', { sorou: f => f.body.mesh.visible, len: 11.0, mijikai: [7.4, 9.1], wa: 'men', kara: 0, na: [8.0, 1.6], tatsu: 15,
     cut: [
       { t: 0, me: [[0, 1.3, 12.6], [0, 1.4, 11.2]], mi: [0, 3.3, 0], fov: [40, 38], yure: 0, e: 'lin' },                       // 閉じた門のように立つ
       { t: 2.7, me: [[.5, 3.7, 4.4], [.25, 3.8, 3.7]], mi: ['chest', 0, 0, .3], fov: [38, 34], yure: .3, e: 'lin' },           // 扉の合わせ目から、光が漏れて、閉じる
@@ -55,7 +55,7 @@ export function kumuTk() {
   // ================ 中ほどの主：日喰みの聖女メルグレイア ================  日が欠けたら、光の落ちる所へ
   { const s = (k, o) => clip(STF.boss_tk_shoku, k, o); Object.assign(M, {
     eg_sk_oriru: s([{ t: .02, yaw: 0, tw: 0, ln: .22, hy: -.10, hp: .5, hh: 0, R: [-.16, -.10, .30], B: [0, 1, .1], L: [.16, -.10, .30], fL: [.06, 0, .06, .2], fR: [-.06, 0, .0, .3] }, { t: 1.0 }, { t: 2.6, ln: .02, hy: .02, hp: .16, fL: [.05, 0, .06, .7], fR: [-.06, 0, -.10, .9], e: 'io' }, { t: 3.6, hp: -.06, R: [-.34, -.20, .24], L: [.34, -.20, .24] }], { hold: 1, len: 99 }) }); }
-  tasu('boss_tk_shoku', { len: 12.2, mijikai: [9.0, 10.7], wa: 'men', kara: 0, na: [9.3, 1.6], tatsu: 8.2,
+  tasu('boss_tk_shoku', { sorou: f => f.body.mesh.visible, len: 12.2, mijikai: [9.0, 10.7], wa: 'men', kara: 0, na: [9.3, 1.6], tatsu: 8.2,
     cut: [
       { t: 0, me: [[4.9, .9, 4.6], [4.3, 1.0, 4.2]], mi: [[0, 1.5, 0], [0, 1.9, 0]], fov: [42, 40], yure: .2, e: 'lin' },      // 裾が床から離れ、影が遠のく
       { t: 3.0, me: [[1.2, 3.6, 4.4], [.8, 4.0, 3.7]], mi: ['head', 0, .08, 0], fov: [36, 33], yure: .3 },                      // 金の面と、黒い日輪
@@ -70,7 +70,7 @@ export function kumuTk() {
   // ================ 都の神：見殺しの神 ================  大きさ。床に着いた手だけが、斬れる
   { const s = (k, o) => clip(STF.boss_tk_kami, k, o); Object.assign(M, {
     eg_km_suwaru: s([{ t: .02, hp: -.10, ln: 0 }, { t: 5.0, hp: -.10 }, { t: 7.2, hp: .40, ln: .16, e: 'io' }, { t: 12, hp: .42 }], { hold: 1, len: 99 }) }); }
-  tasu('boss_tk_kami', { len: 12.4, mijikai: [9.4, 10.9], wa: 'ma', kara: 0, na: [9.7, 1.5], tatsu: 17, fuchi: 1.1,
+  tasu('boss_tk_kami', { sorou: f => performance.now() - (f.mt9 ??= performance.now()) > 1500, len: 12.4, mijikai: [9.4, 10.9], wa: 'ma', kara: 0, na: [9.7, 1.5], tatsu: 17, fuchi: 1.1,
     junbi(E) { const P = E.X.P.pos, a = E.aP, W = E.X.W, at = (x, z) => { const p = new V3(P.x + C(a) * x + S(a) * z, 0, P.z - S(a) * x + C(a) * z); p.y = W.ground(p.x, p.z, P.y + 2); return p; }; E.ta = at(-3.0, -1.4); E.tb = at(1.2, -4.6); E.tq = E.f.te?.find(q => q.s > 0); },
     cut: [
       { t: 0, me: E => [[1.6, .8, E.dP + 3.8], [1.2, .9, E.dP + 3.2]], mi: E => E.v.copy(E.X.P.pos).lerp(E.ta, .62).setY(E.ta.y + 1.15), fov: [46, 44], yure: .2, e: 'lin' },                  // 主人公の脇の、白い岩

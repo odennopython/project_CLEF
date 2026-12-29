@@ -35,7 +35,7 @@ export class Eiga {
     this.aim = f.body?.root; /* 近づいたら、この体の本物の絵を先に読む */ if (P.dead) return 0; const ar = f.arena ??= X.ctx.arena ?? { x: f.home.x, z: f.home.z, w: 18, l: 18, y: f.home.y };
     if (!(ABS(P.pos.x - ar.x) < ar.w - .8 && ABS(P.pos.z - ar.z) < ar.l - .8 && ABS(P.pos.y - ar.y) < 6.2 && d < (D.toi ?? 60))) return 0;
     if (P.inAir || P.gl || P.cl) return this.mts = 1; /* 足が着くまでは、主も起こさない */
-    if (f.body?.root?.userData?.mada || f.h8 && D.kara !== 0 && (!f.kara8 || f.kara8.some(m => m && !m.layers.mask))) { this.mt = this.mt ?? performance.now(); if (performance.now() - this.mt < 2500) return 1; return 0; } /* 体の式と絵、体に付いた殻（mochimono.js の kara8。少しずつ作られる）が揃うまで起こさない。2.5秒待っても揃わなければ、ムービー無しで始める */ this.mt = undefined;
+    if (f.body?.root?.userData?.mada || D.sorou && !D.sorou(f) || f.h8 && D.kara !== 0 && (!f.kara8 || f.kara8.some(m => m && !m.layers.mask))) { this.mt = this.mt ?? performance.now(); if (performance.now() - this.mt < 2500) return 1; return 0; } /* 体の式と絵、体に付いた殻（mochimono.js の kara8。少しずつ作られる）、着る物（sorou）が揃うまで起こさない。2.5秒待っても揃わなければ、ムービー無しで始める */ this.mt = undefined;
     X.ctx.mount && X.oriru?.(); const mita = X.S.eiga?.[f.bid ?? f.kind]; this._hajimeru(D, f, mita ? D.mijikai?.[0] ?? 0 : 0); return 1;
   }
   /** 冒頭。done は、終わりか飛ばした時に一度だけ */
