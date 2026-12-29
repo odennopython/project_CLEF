@@ -424,7 +424,9 @@ float awa(vec2 p,float ed,float px,float t){
   layers() { return layerStat(); }
   _suberu(v, sec, pt, dt) { if (v === null || v === undefined) return this.kOf(this.tide); const d = pt - v, m = dt / sec; return Math.abs(d) <= m * .25 ? pt : v + Math.sign(d) * m * Math.min(1, .25 + Math.abs(d) * 7); }
   _tame(n, f) { return this.R._try ? this.R._try(n, f) : f(); } // 一つの誤りで、歩きや画まで止めない
-  update(p, cam, dt, t) {
+  // 仕上げの「屋外の昼」の強さ。室内・屋根の下・主の間・天空・ムービーでは 0。1.5 秒で移る
+  _hiru(c, dt) { const { x, y, z } = c.position, f = this.R.fx; let on = !this.eiga9 && !(this.tk?.on) && !G.uTk.value.x && !this.inside(x, z); if (on) { this.sk9 ??= this.idx.sites.filter(s => s.kind === 'boss'); for (const s of this.sk9) if (Math.hypot(s.x - x, s.z - z) < (s.r ?? 20) * 1.1) { on = false; break; } } if (on) for (const e of this.grid.at(x, z)?.c ?? []) { if (e.bot < y + .3 || e.bot > y + 14) continue; const dx = x - e.x, dz = z - e.z; if (e.r ? dx * dx + dz * dz < e.r * e.r : Math.abs(dx * e.c - dz * e.s) < e.w && Math.abs(dx * e.s + dz * e.c) < e.l) { on = false; break; } } const v = on ? 1 : 0; f.hiru = this.load ? v : f.hiru + Math.sign(v - f.hiru) * Math.min(Math.abs(v - f.hiru), dt / 1.5); }
+  update(p, cam, dt, t) { this._hiru(cam, dt);
     this.uP = p; this.uT = t; const F9 = this.f9 ??= { sup: () => this._supply(this.uP), tab: () => { this.cells.tick(this.uP, this.uT); this.ones.tick(this.uP, this.uT); this.mids.tick(this.uP, this.uT); }, iwa: () => this.rocks.tick(this.uP), tex: () => { texPump(); texLater(); matTable(this.idx.materials); }, mid: () => this._midDraw(this.uP), snap: v => Math.round(v / 64) * 64, yuru: x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); } }; /* 毎コマ渡す閉包は、一度だけ作る */
     if (this.t.mk) (this.t.kime ?? this.t.mk(this.path)).tick(p.x, p.z);
     this.job.shift()?.(); if (this.box && !this.wg && (p.x < this.box[0] + 150 || p.z < this.box[1] + 150 || p.x > this.box[2] - 150 || p.z > this.box[3] - 150)) this.wholeGo(); /* 馬や滑空で、本物の範囲の端へ先に着きそうな時は、列を待たずに届け始める */
