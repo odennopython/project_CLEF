@@ -2,7 +2,7 @@
 # 建てる前と後で、着ける物を比べる：aruku.sh <前の頁の口> <後の頁の口> <名> <x0,z0,x1,z1> <始まり x,y,z>　（前の版の結果は $TMPD/mae_<名>.json に残して使い回す。KAE=1 なら $TMPD/atari.json の当たりで検べる）
 D=$(dirname $(readlink -f "$0")); python3 - "$D" "$@" <<'P'
 import json,os,subprocess,sys
-D,m,a,n,h,s=sys.argv[1:];T=os.environ['TMPD'];L=[q for q in json.load(open(T+'/yugi.json')) if q[0] in '拠敵品鐘仕'];src=open(D+'/aruku.js').read();R={}
+D,m,a,n,h,s=sys.argv[1:];T=os.environ['TMPD'];L=[q for q in json.load(open(T+'/yugi.json')) if q[0] in '拠敵品鐘仕'];src=open(D+'/aruku.js').read().replace('//@ ../kimari.js',open(D+'/../kimari.js').read());R={}
 for k,p in(('mae',m),('ato',a)):
     c=f'{T}/mae_{n}.json'
     if k=='mae' and os.path.exists(c): R[k]=json.load(open(c)); continue
