@@ -24,3 +24,4 @@
 - 新しいファイル：`js/tenkuu/tairiku.js`（資産なし）。
 - kagaku.js：風の式に `globalThis.TK?.kaze9(p)` を並べる（W.updraft は包まなくなった）。
 - 新しいファイル：`js/tenkuu/riku.js`（大陸の式と置き場）。`machi.bin/json` は焼き直し。
+- r65 の後：`ateru.py` は空（足す当て布なし）。`kazu.js` の FS は 128（`machi.bin` と組で替える事）。
