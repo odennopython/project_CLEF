@@ -9,7 +9,7 @@ def kae(f, a, b, n=1):
 # 敵・主・武器・絵の道・ほどき・裾の引き上げは、もう本体に入っている。ここにあるのは、まだ入っていない直しだけ
 # 大きい敵（f.hiki）と近い間は、カメラを引く。振り上げた腕が画面に入る。主と同じ式の、主でない相手への広げ
 kae('game.js', ': -.4 + clamp(((boss.h ?? 3) - 2) * .45, 0, boss.oo ? 3.6 : 1.6) : 0) - (cam.bd ?? 0))', ': -.4 + clamp(((boss.h ?? 3) - 2) * .45, 0, boss.oo ? 3.6 : 1.6) : cam.hk0 = foes.reduce((m, f) => f.hiki && f.aggro && !f.dead && near(f, P) < 15 ? Math.max(m, f.hiki) : m, 0)) - (cam.bd ?? 0))')
-kae('game.js', 'const pc = cam.pitch + (cam.up ?? 0),', 'cam.hk = (cam.hk ?? 0) + ((lock === boss && boss ? 0 : cam.hk0 ?? 0) - (cam.hk ?? 0)) * damp(1.6, dt); const pc = cam.pitch + (cam.up ?? 0) - cam.hk * .050 * clamp((cam.pitch + .25) / .3, 0, 1),')
+kae('game.js', 'const pc = cam.pitch + (cam.up ?? 0),', 'cam.hg9 = (cam.hg9 ?? 0) + ((lock === boss && boss ? 0 : cam.hk0 ?? 0) - (cam.hg9 ?? 0)) * damp(1.6, dt); const pc = cam.pitch + (cam.up ?? 0) - cam.hk * .050 * clamp((cam.pitch + .25) / .3, 0, 1),')
 # 画面に写っているかの判定：f.h は生まれる時に sc を掛けた後の高さなのに、もう一度 sc を掛けている。9m の空守は 43m と数えられ、近くでは「写っていない」になって攻めない
 kae('rule.js', 'H = (f.h ?? 1.7) * ((f.sc ?? 1) > 1.6 ? f.sc : 1);', 'H = f.h ?? 1.7 * (f.sc ?? 1);')
 # 石と金と光の質（16〜18）が yoroi.js に二度入っている。先に在る古い方（光る割れ目を止める step(yP.w,.5) が無い方）を外す
