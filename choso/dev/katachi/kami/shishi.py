@@ -13,7 +13,7 @@ def omomi(V, bones, pw=5.): # 近い骨ほど重い
     for i, b in enumerate(bones): W[:, IX9[b]] = w[:, i]
     return W
 def tasu(f, lo, hi, h, mat, bones, cap9, am3=1, pw=5., wear=70):
-    global n9; V, I, n = mesh(f, lo, hi, h, max(90, int(cap9 * .56))); ao = 0  # 遠目に見える凹凸だけを残す
+    global n9; V, I, n = mesh(f, lo, hi, h, max(90, int(cap9 * globals().get('GEN', .56)))); ao = 0  # 遠目に見える凹凸だけを残す
     for t in (.014, .035, .07): ao = ao + clip(np.asarray(f([V[:, i] + n[:, i] * t for i in range(3)])) / (t * .8), 0, 1)
     ao = .28 + .72 * ao / 3; u = np.where(ab(n[:, 2]) >= ab(n[:, 0]), V[:, 0], V[:, 2]); PV.append(np.concatenate([V, np.stack([u, 0 * u + .35], 1)], 1)); PN.append(np.concatenate([n, ao[:, None]], 1)); PA.append(np.stack([0 * u + mat, 0 * u + wear, 0 * u + 100, 0 * u + am3], 1)); W = omomi(V, bones, pw) if len(bones) > 1 else np.eye(len(BN9))[[IX9[bones[0]]]].repeat(len(V), 0); PW.append(W); PI9.append(I + n9); n9 += len(V)
 SHI, KIN, HIK = 16, 17, 18; P3 = lambda b, q=0: (J9 if not q else T9_)[b]
@@ -34,7 +34,8 @@ tasu(karada, (-.33, .42, -.62), (.33, 1.20, .82), .0125, SHI, ['chest', 'hips', 
 for b, r in (('FL', (.100, .070, .050, .050)), ('FR', (.100, .070, .050, .050)), ('HL', (.118, .068, .044, .048)), ('HR', (.118, .068, .044, .048))):
     q = P3(b + 'd'); lo = [min(P3(b + c)[i] for c in 'abcd') - .13 for i in range(3)]; hi = [max(P3(b + c)[i] for c in 'abcd') + .15 for i in range(3)]; lo[1] = -.02
     tasu(lambda p: ashi(p, b, r), lo, hi, .0105, SHI, [b + 'a', b + 'b', b + 'c'], 1700, pw=7.); tasu(lambda p: te(p, q, 1.26 if b[0] == 'F' else 1.10), (q[0] - .13, -.04, q[2] - .12), (q[0] + .13, .13, q[2] + .20), .0072, SHI, [b + 'd'], 1300)
-    c = np.array(P3(b + 'c')); e = np.array(P3(b + 'd')); k = c + (e - c) * .42; tasu(lambda p: mn(tor(p, tuple(k), .062, .013, 1), tor(p, (k[0], k[1] + .034, k[2]), .059, .007, 1)), k - [.11, .04, .11], k + [.11, .06, .11], .0085, KIN, [b + 'c'], 700)
+    c = np.array(P3(b + 'c')); e = np.array(P3(b + 'd')); k = c + (e - c) * .42; h9 = np.array(P3(b + 'b')) if b[0] == 'F' else c  # 肘と踵から後ろへ出る石の刃。輪を外し、管に見えた脚の輪郭を割る
+    for j9, (dy, L9_) in enumerate(((.03, .15), (-.045, .105), (-.11, .07))): s9 = h9 + np.array([0, dy, -.02]); tasu(lambda p: curve(p, [tuple(s9), tuple(s9 + [0, .030, -L9_ * .55]), tuple(s9 + [0, .085, -L9_])], [.026, .019, .002]), s9 - [.05, .05, L9_ + .04], s9 + [.05, .13, .05], .0085, KIN if j9 == 0 else SHI, [b + ('b' if b[0] == 'F' else 'c')], 230)
 KO = 1.44; KC = np.array([0, .975, .70])
 def oo(f): return lambda p: f([KC[i] + (p[i] - KC[i]) / KO for i in range(3)]) * KO
 def tasu2(f, lo, hi, h, mat, bones, cap9, **k): lo, hi = [KC + (np.array(q) - KC) * KO for q in (lo, hi)]; tasu(oo(f), lo, hi, h * 1.1, mat, bones, cap9, **k)
