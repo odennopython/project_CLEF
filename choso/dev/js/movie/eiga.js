@@ -52,11 +52,11 @@ export class Eiga {
   /** 名で流す（終わりの二つ）。done は、終わりか飛ばした時に一度だけ。流せなければ 0 */
   nagasu(k, done) { this._kumu(); const D = this.hon[k]; if (!D || this.on) return 0; this.done = done; const m = this._mita(k); this._hajimeru(D, null, m ? D.mijikai?.[0] ?? 0 : 0); this._mita(k, 1); return 1; }
   /** 主を葬った後（hon_hana.js）。一つの主に一度だけ。広げる分は、画が始まる前に保存する（飛ばしても、頁が落ちても、土地は同じ） */
-  houmuru(f) { this._kumu(); const X = this.X, k = 'ha_' + f.bid, D = this.hon[k], G = X.S, L = G.laid?.[f.bid], m = G.eiga ??= {}; if (!D || this.on || X.P.dead || !L || m[k]) { if (X.W.tk) X.W.tk.matsu = null; return 0; } m[k] = 1; L[4] = D.hana; X.save(); this.g = f; this._hajimeru(D, null, 0); return 1; }
+  houmuru(f) { this._kumu(); const X = this.X, chikara = f.who && !f.laid, k = (chikara ? 'ma_' /* 力で倒した：対の画 */ : 'ha_') + f.bid, D = this.hon[k], G = X.S, L = G.laid?.[f.bid], m = G.eiga ??= {}; if (!D || this.on || X.P.dead || !L && !chikara || m[k]) { if (X.W.tk) X.W.tk.matsu = null; return 0; } m[k] = 1; if (!chikara) L[4] = D.hana; X.save(); this.g = f; this._hajimeru(D, null, 0); return 1; }
   /** 都の主を倒した瞬間に呼ぶ：残る変化（shikake.js の nochi）を、場面が見せる所まで待たせる */
   matsu(k) { this._kumu(); const tk = this.X.W.tk; if (tk && this.hon['ha_' + k] && !this.X.S.eiga?.['ha_' + k]) tk.matsu = k; }
   /** 「葬」の字と音は、場面が終わってから。預かったら 1 */
-  nochi(fn) { if (!this.on || !this.D.hana) return 0; this.nc = fn; return 1; }
+  nochi(fn) { if (!this.on || this.D.hana === undefined) return 0; this.nc = fn; return 1; }
   _ichido(k) { this._kumu(); (this.X.S.eiga ??= {})[k] = 1; this.X.save(); const D = this.hon[k]; if (D) this._hajimeru(D, null, 0); }
 
   _hajimeru(D, f, t0) {
@@ -65,7 +65,7 @@ export class Eiga {
     this.hid = []; if (f) { P.face = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z); for (const q of this.X.foes) if (q !== f && q.aggro && !q.dead && q.body?.root?.visible) { q.body.root.visible = false; this.hid.push(q); } /* 追って来た雑兵は、映っている間だけ消す */ }
     if (f) this._tatasu(f, D);
     this.p0 = f ? f.pos.clone() : P.pos.clone(); this.a0 = f ? f.face : P.face; this.aP = f ? Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : P.face; this.dP = f ? H(P.pos.x - f.pos.x, P.pos.z - f.pos.z) : 0;
-    const hb = f ?? (D.hana ? this.g : null); this.haco = hb ? R.scene.children.filter(o => o.isGroup && o.visible && o.children.length === 4 && o.children[3].isGroup && o.children[3].children.length === 3 && H(o.position.x - hb.pos.x, o.position.z - hb.pos.z) < 7) : []; for (const o of this.haco) o.visible = false; /* 主と同じ所に置かれた宝箱（hako.js）は、映っている間だけ消す */
+    const hb = f ?? (D.hana !== undefined ? this.g : null); this.haco = hb ? R.scene.children.filter(o => o.isGroup && o.visible && o.children.length === 4 && o.children[3].isGroup && o.children[3].children.length === 3 && H(o.position.x - hb.pos.x, o.position.z - hb.pos.z) < 7) : []; for (const o of this.haco) o.visible = false; /* 主と同じ所に置かれた宝箱（hako.js）は、映っている間だけ消す */
     this.near0 = cam.n0 ?? R.cam.near; this.kiri0 = W.fogK; this._dom(); document.body.classList.add('eiga'); D.junbi?.(this);
     if (f) { const K = globalThis.__g?.KK9; if (K?.cur && K.cur.n !== 'ikusa') K.stop?.(1.4); }
     if (t0) { let q = null; for (const s of D.sei ?? []) if (s[0] <= t0) { q = s; this.si++; } if (q && f) { f.play(q[1], 0); f.t = t0 - q[0]; } for (const k of D.koto ?? []) if (k[0] < t0) { this.ki++; k[2] && k[1](this); } for (const s of D.hito ?? []) if (s[0] < t0) this.hi++; }
