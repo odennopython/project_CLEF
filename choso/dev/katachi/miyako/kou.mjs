@@ -81,7 +81,7 @@ export class Kou {
     if (o.side !== 0 && o.back) this.quad([x + w / 2, 0, z - n * r], [x - w / 2, 0, z - n * r], [x - w / 2, n * h, z - n * r], [x + w / 2, n * h, z - n * r], o.ms ?? m); this.yuka(x, z - n * r / 2, w, n * r, n * h, 0, 0, { d: 1 });
   }
   /** 部品を置く（一つずつは描かず、同じ形をまとめて描く） */
-  ok(k, x, y, z, a = 0, s = 1, o = {}) { if (this.L) return; const f = this.f, p = this.w(x, y, z); this.oki.push({ k, x: p[0], y: p[1], z: p[2], a: f.a + a, s, h: this.tag, ...o }); }
+  ok(k, x, y, z, a = 0, s = 1, o = {}) { if (Kou.UME && !/^(fuchi|tesuri|kou_s)/.test(k)) { /* 数の少ない部品は、その場の形に埋める（描く回数を増やさない） */ if (this.L > 1) return; const w = this.w(x, y, z), i0 = this.P.length; this.at(x, y, z, a, () => { const nc = this.nocol; this.nocol = 1; Kou.UME[k](this); this.nocol = nc; }); if (s !== 1) for (let i = i0; i < this.P.length; i += 3) for (let e = 0; e < 3; e++) this.P[i + e] = w[e] + (this.P[i + e] - w[e]) * s; if (o.c && !this.L) this.maru(x, z, o.c[0], y - .5, y + o.c[1] * s); return; } if (this.L) return; const f = this.f, p = this.w(x, y, z); this.oki.push({ k, x: p[0], y: p[1], z: p[2], a: f.a + a, s, h: this.tag, ...o }); }
   /** 伝（遊びに渡す印）：扉・宝・敵・灯など */
   shi(t, x, y, z, a = 0, o = {}) { if (this.L) return; const p = this.w(x, y, z); this.den.push({ t, x: p[0], y: p[1], z: p[2], a: this.f.a + a, ...o }); }
   // ---- 組み物
