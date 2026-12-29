@@ -1,0 +1,43 @@
+// 冒頭（docs/78-movie.md §2）。始まりの浜に、いま在る物だけを写す：海が退いて、国が現れる。鐘が鳴ると、溺れた者が起きる。同じ鐘で、主人公も起きる
+//  向きの輪は「世」（wa: 'yo'）。数字は、始まりの船の中で寝ている主人公の足もとから（横＝東、上、前＝南）。画の外の声や説明の画は無い
+import { THREE } from '../engine.js';
+import { M } from '../moves.js';
+import { tasu } from './hon_nushi.js';
+import { ori } from './eiga.js';
+const SHIO = [[0, 12.3], [4.6, 12.3], [13.4, 5.6], [21, 1.95], [36, 1.95], [38.4, 1.5], [46, .95], [53, .45]], NAMI = [[-1145.6, 2193.6, 2.2], [-1142.6, 2195.2, -.9], [-1140.6, 2192.8, 1.1]]; // 潮の高さ、浜に倒れている三人（x, z, 向き）
+export function hajimeKumu() {
+  const V3 = THREE.Vector3, S = Math.sin, C = Math.cos;
+  tasu('hajime', { wa: 'yo', len: 53, fuchi: 1.15,
+    yami: [[0, 1], [2, 1], [4.8, 0], [13.0, 0], [13.5, 1], [13.8, 1], [14.8, 0], [37.2, 0], [38, 1], [39.4, 1], [41.6, 0]],
+    moji: [[7.2, 4.8, '海が退き、沈んだ国が現れた'], [31, 4.8, '溺れた者たちは、死にきれずにいる'], [43.4, 4, '名を知り、葬れ']],
+    junbi(E) {
+      const X = E.X, W = X.W, P = X.P, z = M.wake.ks[0].p; E.to0 = W.tideTo; W.tide = SHIO[0][1]; P.c = null; P.cn = ''; E.ne = z; P.buf.set(z); P.from.set(z); E.kane = W.bells?.find(b => b.id === 'shima_0'); E.shi = []; E.hori = null; E.tt9 = 0; X.A.dip?.(-10, 2, 3); X.yobu?.('resident'); /* 浜の者の体を、海が退く間に読んでおく */ },
+    // 浜の者を寝かせる。体が間に合わなければ、その画は飛ばす（読み込み途中の物は映さない）
+    naraberu(E) { const X = E.X, W = X.W, P = X.P, z = E.ne;
+      if (!E.shi.length) for (const [x, y, a] of NAMI) { const f = X.yobu?.('resident', x, y, a); if (!f) continue; f.hid = 1; f.sleep = 1; f.eg = 1; f.buf.set(z); f.from.set(z); f.vx = f.vz = 0; E.shi.push(f); }
+      { const s = W.sites.find(q => q.start), d = s?.foes?.find(q => q.job?.k === 'dig'); if (d) { const f = E.hori = X.yobu?.('resident', s.x + d.x, s.z + d.z, d.a, { ...d, site: s, x: s.x + d.x, z: s.z + d.z }); if (f) f.eg = 1; } } /* 墓を掘る者は、いつも居る所に、いつもの仕事で */
+    },
+    cut: [
+      { t: 0, me: [[30.6, 12.6, -23.6], [30.0, 10.4, -25.6]], mi: [[21, 30, -200], [21, 27, -200]], fov: [46, 42], e: 'lin', yure: .02, miru: 0 },                    // 海に頭だけ出した鐘と、遠い岩山の聖堂。海が退く
+      { t: 13.5, me: [[40, 13, 34], [31, 8.5, 25]], mi: [[2, 1, 0], [-1, 1.6, 0]], fov: [40, 38], e: 'io', yure: .15, miru: 0 },                                      // 打ち上げられた船
+      { t: 21, me: E => { const p = E.hori.pos, o = E.p0, x = p.x - o.x, y = p.y - o.y, z = p.z - o.z; E.hoS = [x, y, z]; return [[x + 6.2, y + 1.0, z - 2.4], [x + 5.2, y + 1.1, z - 2.2]]; }, mi: E => E.v.copy(E.p0).add(new V3(E.hoS[0] + .2, E.hoS[1] + 1.1, E.hoS[2])), fov: [44, 42], e: 'lin', yure: .3 }, // 墓を掘り続ける一人
+      { t: 27.2, me: E => { const b = E.kane, o = E.p0, q = [b.x - o.x, b.y - o.y, b.z - o.z]; E.kaS = q; return [[q[0] - 1.7, q[1] + 4.3, q[2] + 4.4], [q[0] - 1.5, q[1] + 4.3, q[2] + 4.0]]; }, mi: E => E.v.copy(E.p0).add(new V3(E.kaS[0], E.kaS[1] + 3.0, E.kaS[2])), fov: [40, 40], e: 'lin', yure: .2 }, // 鐘
+      { t: 30.2, me: [[18.4, 1.5, -.3], [19.2, 1.6, -.9]], mi: [[25.6, 1.0, -2.6], [26, 1.7, -2.8]], fov: [44, 40], e: 'io', yure: .4 },                             // 浜の者が起きる
+      { t: 38.4, me: [[4.7, 1.55, 1.75], [4.4, 1.65, 1.55]], mi: [[3.2, 1.35, .8], [.6, .9, .2]], fov: [38, 42], e: 'io', yure: .2 },                                 // 船の底の若い芽と、その向こうに寝ている一人
+      { t: 46, me: [[1.7, 1.15, -1.0], [1.45, 1.05, -.8]], mi: 'head', dare: 'hito', fov: [36, 32], e: 'lin', yure: .3 },                                            // 顔
+      { t: 49.4, ato: [1.2, -.5, 1.6], hajime: E => { E.X.cam.f = null; } } ],
+    koto: [[.4, E => E.X.A.bell(.16)], [1.0, E => E.X.A.play?.('water/bubble', { dB: 2 })], [2.6, E => E.X.A.play?.('water/bubble', { dB: 0, r: .8 })], [4.6, E => E.X.A.play?.('amb/tide_fall', { dB: 6 })], [15, E => E.oto('world/creak', E.p0, { dB: 8, r: .6, max: 200, ref: 40 })],
+      [27.5, E => E.utsu(1)], [33.6, E => E.utsu(.6)], [40.2, E => E.utsu(.3)], [46.6, E => E.utsu(.45)], [47.6, E => E.oto('breath/gasp', 'hito', { dB: 4 })], [42.6, E => E.oto('water/drip', E.p0, { dB: 2 })], [44.9, E => E.oto('world/creak', E.p0, { dB: 0, r: .8 })]],
+    // 主人公は、起きる動きの一コマ目のまま寝ている
+    neru(E) { const { P, W } = E.X; P.c = null; P.buf.set(E.ne); P.body.apply(P.buf, P.pos, P.face, (x, z, y) => W.ground(x, z, y)); },
+    nagare(E, t, dt) {
+      const X = E.X, W = X.W, P = X.P; W.tide = W.tideTo = ori(SHIO, t); 
+      E.utsu ??= v => { E.X.A.bell(v); if (E.kane) E.kane.sw = .16 + .3 * v; };
+      if (t > 15 && t < 20.4 && !E.hori && t > (E.tt9 ?? 0)) { E.tt9 = t + .8; E.D.naraberu(E); } // 読み終えていれば、船の画の間に並べる。まだなら .8 秒おきに見る
+      const mada = f => !f?.body || f.body.root.userData.mada; if (E.i === 1 && t > 20.95 && (mada(E.hori) || !E.hori.body.root.visible)) E.tobi(27.2); if (E.i === 3 && t > 30.15 && (E.shi.length < 3 || E.shi.some(mada))) E.tobi(37.3);
+      if (E.hori && !E.hori.aggro) E.hori.ext?.ai(E.hori, dt, X.ctx); // 掘る手は、止めない
+      E.shi.forEach((f, i) => { const t0 = 31.0 + i * .75, k = [1, .8, .9][i]; if (t < t0) { f.buf.set(E.ne); f.from.set(E.ne); f.body.apply(f.buf, f.pos, f.face, (x, z, y) => W.ground(x, z, y)); } else { if (!f.ok9) { f.ok9 = 1; f.play(M.wake, 0); E.oto('water/emerge', f.pos, { dB: 2, r: .8 }); } f.anim(dt * k); } });
+      if (E.c?.ato) { X.cam.intro = 6.2; X.cam.pitch = .34; }
+    },
+    owari(E) { const W = E.X.W; W.tide = Math.min(1.95, W.tide); W.tideTo = E.to0; for (const f of [...E.shi, E.hori]) if (f) E.X.kesu?.(f); E.shi = []; E.kane = E.hori = null; } });
+}
