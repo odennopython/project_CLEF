@@ -1,0 +1,3 @@
+const { sin: S, cos: C, max } = Math, HIa = 2.356;
+/** 霜の段の並び：一段目は地面のすぐ上。以下は 0.92m ずつ登る（置き場を選ぶ道具も同じ式で、段の下に地面が当たらない所を探す） */
+export const SHIMO9 = [13.4, .3]; export const shimoDan = (no, x0, z0) => { const L = [], G9 = (u, v) => no.ue(x0 + u * C(HIa) + v * S(HIa), z0 - u * S(HIa) + v * C(HIa)) ?? -99, y = G9(-7, 0) - .5; let ng = 0; for (let i = 0; i < 8; i++) { const u = -7 + i * 2.4, v = S(i * 1.3) * .8, h = y + 1.0 + i * .92; for (const e of [-1, 1]) for (const f of [-1, 1]) ng = max(ng, G9(u + e, v + f) - h + .25); L.push({ u, v, h }); } for (const e of [-2, 0, 2]) for (const f of [-2, 0, 2]) ng = max(ng, G9(SHIMO9[0] + e, SHIMO9[1] + f) - y - 5.2); return { y, L, ng, sita: y + 8.3 - G9(...SHIMO9) }; };
