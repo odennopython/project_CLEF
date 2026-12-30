@@ -371,7 +371,7 @@ float awa(vec2 p,float ed,float px,float t){
    *  一つずつ裏方へ写しを渡し、縮んだ物が届いてから元を手放す。途中で誤っても、元か縮んだ物のどちらかは必ず在る */
   tatamu9() {
     if (this.tj9 || typeof CompressionStream === 'undefined') return; const J = this.tj9 = { L: [], yame: 0 }, F = this.t.F, one = (o, k) => ({ a: o[k], oku: v => { o[k] = v; } });
-    J.p = (async () => { for (const q of [this.ecoA && { a: this.ecoA[0], oku: v => { const n = 1281 * 1281; this.ecoA = v.length ? [0, 1, 2, 3, 4, 5].map(i => v.subarray(i * n, i * n + n)) : null; }, eco: 1 }, one(this.tiles, 'mat'), one(this, 'path'), one(this, 'pfA'), one(F, 'M'), one(this, 'pondF'), one(this, 'A'), one(this, 'B')]) {
+    J.p = (async () => { for (const q of [this.ecoA && { a: this.ecoA[0], oku: v => { const n = 1281 * 1281; this.ecoA = v.length ? [0, 1, 2, 3, 4, 5].map(i => v.subarray(i * n, i * n + n)) : null; }, eco: 1 }, one(this.tiles, 'mat'), { a: this.path, oku: v => { this.path = v; if (this.t.kime) this.t.kime.path = v; /* 刻む側も握っている */ } }, { a: this.pfA, oku: v => { this.pfA = v; const t = this.wu.pF.value; if (t?.image) { t.image.data = v; t.source.dataReady = v.length > 0; t.dispose(); } /* 絵の元。空に居る間に空の表で送り直される事があるので、広げたら捨てて、必ず送り直させる */ } }, one(F, 'M'), one(this, 'pondF'), one(this, 'A'), one(this, 'B')]) {
       if (!q?.a?.byteLength || !q.eco && (q.a.byteOffset || q.a.byteLength !== q.a.buffer.byteLength)) continue; if (J.yame) return; const C = q.a.constructor, b0 = q.a.buffer, r = await geoJob({ ta: { b: b0 } }); if (r.err || !r.b?.byteLength || J.yame) return; J.L.push({ z: r.b, n: b0.byteLength, C, oku: q.oku }); q.oku(new C(0)); q.a = null; b0.transfer?.(0); } })().catch(e => console.warn('表を畳めない', e.message));
   }
   /** 畳んだ表を広げる。地上の仕事（ready・update）は、これが済むまで始めない */
