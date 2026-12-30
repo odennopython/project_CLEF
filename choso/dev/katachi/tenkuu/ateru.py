@@ -9,5 +9,6 @@ def nao(f, a, b, n=1):
     F[f] = s.replace(a, b)
 # ここまでの当て布は、すべて本体（claude/new-game の r65 の後）に入った。新しい直しだけを、この下へ足す
 E = 'js/engine.js'; G = 'js/game.js'
+nao('js/ookina.js', 'vec3 m8=vZb.z>.05?p8.xzy:p8;', 'vec3 m8=vZb.z>.05?(vZb.z>.12&&vZb.z<.18?p8.zyx:p8.xzy):p8;') # 木目を横（x）へも通す（塩の難破船の梁）
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')
