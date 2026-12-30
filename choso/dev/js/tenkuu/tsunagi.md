@@ -33,5 +33,9 @@
 ## 塩の大きな建物（2026-12-30、docs/103）
 - 新しいファイル：`js/shio.js`、`shisan/assets/shio.bin`（1.2MB。形は `katachi/tenkuu/shio.mjs`）。入口は `tenkuu.js` の中（`this.SH = new Shio(c)` と `tick`）なので、`game.js` は変えない。
 - 当て布は無い（二巡目の三つは本体に入った）。`ateru.py` は、もう入っている当て布を飛ばして止まらない。
+
+## 葦の大きな建物（docs/106）
+- 新しいファイル：`js/ashi_ookii.js`、`shisan/assets/ashi.bin`（形は `katachi/tenkuu/ashi.mjs`、道具箱は `dougu9.mjs`）。入口は `tenkuu.js` の中（`this.AS`）。`shio_kie.js` に、葦の窓壁十三枚を消す表を足した。
+- 当て布は四つ（ateru.py、全部 `ookina.js`）：葦の材（木の式の中の枝。`zb.w` が .4〜.6 の時だけ）・目のすぐ前で透ける・太束の溝・穂先の揺れ。**必ず要る**（無いと葦が黒い木に見える）。
 - 口：`W.shioTou.kaku(T)`＝回る灯の向き（ラジアン。一周 16 秒、光は二本）。`W.shioTou.tome`＝向きを止める（撮る時だけ）。
 - 足す光の式が一つ増えた（ShaderMaterial、絵の枠 0）。
