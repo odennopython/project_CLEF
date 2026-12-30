@@ -103,7 +103,7 @@ export class Shikake {
    *  北の並木（大書庫・王墓）／南の庭（水の庭・鐘守の砦）／橋の先（それぞれ）。大路と大聖堂の前は、いつも点いている */
   michibiki() {
     const s = this.s, na = n => !s.tomo.includes(n); let k = '', t = 0;
-    const f = (x, y, z) => { if (z < -372 || x > 40) return 1; const m = s.tomo.length < 3; if (Math.abs(x) < 16 && z < -50) return m && (na('sho') || na('haka')); if (x < -120 && z < -120) return m && na('haka'); if (Math.abs(x) < 70 && z < -220) return m && na('haka'); if (Math.abs(x) < 16 && z > 20) return m && (na('niwa') || na('toride')); if (z > 120) return m && na('toride'); return 1; };
+    const f = this.t.hiF = (x, y, z) => { if (x > 380 && this.t.DK?.HS.kie(x, z)) return 0; /* 橋の出来事（hashihi.js） */ if (z < -372 || x > 40) return 1; const m = s.tomo.length < 3; if (Math.abs(x) < 16 && z < -50) return m && (na('sho') || na('haka')); if (x < -120 && z < -120) return m && na('haka'); if (Math.abs(x) < 70 && z < -220) return m && na('haka'); if (Math.abs(x) < 16 && z > 20) return m && (na('niwa') || na('toride')); if (z > 120) return m && na('toride'); return 1; };
     this.T.push(dt => { if ((t -= dt) > 0) return; t = .5; const q = s.tomo.join(); if (q !== k || !this.md) { if (this.t.M.tomosu(f)) { k = q; this.md = 1; } }
       if (this.c.S.bell === 'tk_hiro' && !s.michi && this.c.mode === 'play' && !s.tomo.length) { s.michi = 1; this.hozon(); this.c.tip?.('灯火を三つともせ', 6); } });
   }
