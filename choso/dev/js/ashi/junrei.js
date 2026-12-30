@@ -1,0 +1,31 @@
+// 葦、沼の手前の斜面から聴罪院の上まで（docs/105 の 14 の下ごしらえ、docs/95 §11）：灯を提げた裸足の巡礼が、間を置いて、同じ道を聴罪院へ歩く
+//  暗い崖の下で、道がどこか分からない人の目印になる。前にも後ろにも、いつも一つか二つ、動く灯が見える。誰も主人公に構わない。戻って来る者は居ない
+//  列は一本。道のりを三つに分け、それぞれの拠点が、その中に居る者だけを受け持つ（境では、同じ所で受け渡す）
+import { Ba, site } from '../michikusa4.js';
+import { LAMP } from '../moves_life.js';
+import { shiranu, okoru, iku, hito } from '../shio/itonami.js';
+import { fuseru } from '../shio/akari.js';
+const { hypot: H, atan2 } = Math;
+const MICHI = [[-1980, 1055], [-1991, 1055], [-2007, 1055], [-2023, 1055], [-2039, 1055], [-2052, 1047], [-2063, 1036], [-2079, 1035], [-2092, 1027], [-2106, 1023], [-2119, 1015], [-2132, 1007], [-2147, 1005], [-2161, 1000], [-2175, 995], [-2189, 990], [-2200, 979], [-2212, 967], [-2223, 956], [-2225, 941], [-2220, 926], [-2217, 911], [-2209, 897], [-2202, 881], [-2193, 870], [-2180, 860], [-2169, 849], [-2157, 837], [-2153, 823], [-2145, 811], [-2130, 805], [-2122, 792], [-2109, 785]];
+const NAGA = []; { let d = 0; MICHI.forEach((p, i) => { if (i) d += H(p[0] - MICHI[i - 1][0], p[1] - MICHI[i - 1][1]); NAGA.push(d); }); }
+const ZEN = NAGA.at(-1), HAYASA = 1.12, AIDA = 34; // 道のり全部・歩く速さ・前の人との間（m）
+/** 道のり s の所：[x, z, 向き] */
+const tokoro = s => { let i = 0; while (i < NAGA.length - 2 && NAGA[i + 1] < s) i++; const [a, b] = [MICHI[i], MICHI[i + 1]], k = (s - NAGA[i]) / (NAGA[i + 1] - NAGA[i]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, atan2(b[0] - a[0], b[1] - a[1])]; };
+const KU = [0, .34, .67, 1].map(k => k * ZEN), NIN = Math.ceil((KU[1] - KU[0]) / AIDA) + 1, AKA = { stand: LAMP, free: 0, *plan() { for (;;) yield { w: 5 }; } };
+const kumi = q => { const s0 = KU[q], s1 = KU[q + 1], [cx, cz] = tokoro((s0 + s1) / 2); return class Junrei extends Ba {
+  constructor(m) { super(m, 'junrei' + q, cx, cz, 175); }
+  static site() { return site('junrei' + q, cx, cz, 40, 2, 'ashi', Array.from({ length: NIN }, (_, i) => { const [x, z, a] = tokoro(Math.min(s1 - 1, s0 + i * AIDA)); return hito(x - cx, z - cz, a, 'mk_junrei', { k: 'keep', at: [x - cx, z - cz, a] }, { prop: 'lantern' }); })); }
+  go(dt, p, L) {
+    const c = this.c, W = c.W, M = L.filter(f => !f.dead); if (!M.length) return; this.d9 = 1; const T = c.T;
+    for (const f of M) if (f.hp < f.max && !f.ika9) { /* 打たれた者と、15m 以内の者だけが怒る */ const E = M.filter(q => !q.ika9 && !q.kie9 && H(q.pos.x - f.pos.x, q.pos.z - f.pos.z) < 15); for (const q of E) q.ika9 = 1; okoru(c, E, p); }
+    const owari = c.S.slain?.includes('boss_ashi_orusu'), base = T * HAYASA, k0 = Math.ceil((s0 - base) / AIDA), use = new Set(); /* いま、この区切りに居る番号 k（道のり base + k × 間） */ const K = []; for (let k = k0; base + k * AIDA < s1; k++) K.push(k); const aki = [];
+    for (const f of M) { if (f.ika9) continue; if (K.includes(f.jn9) && !use.has(f.jn9)) use.add(f.jn9); else aki.push(f); }
+    for (const k of K) if (!use.has(k)) { const f = aki.pop(); if (!f) break; use.add(k); f.jn9 = k; const [x, z, a] = tokoro(base + k * AIDA); f.pos.set(x, W.ground(x, z, W.raw(x, z) + 2), z); f.face = a; f.kie9 = 0; f.hid = 0; f.body.root.visible = true; if (f.cape) f.cape.m.visible = true; }
+    for (const f of aki) { f.kie9 = 1; f.jn9 = undefined; f.hid = 1; f.body.root.visible = false; if (f.cape) f.cape.m.visible = false; if (c.lock === f) c.hodoku9?.(); shiranu(c, f); }
+    for (const f of M) { if (f.ika9 || f.kie9) continue; shiranu(c, f); const J = f.J; if (J && J.K !== AKA) { J.K = AKA; J.stand = LAMP; f.st = LAMP; } if (f.hang && f.ak9 !== f.hang.m) { f.ak9 = f.hang.m; f.gl9 = f.hang.m.children.find(q => q.isSprite); if (f.gl9) { f.gl9.material = f.gl9.material.clone(); f.gl9.material.fog = false; f.gl9.material.opacity = 1; } } if (f.gl9) { /* 遠くからも見える灯：画の中の大きさを、離れても保つ（120m まで） */ const l = c.R.cam.position.distanceTo(f.pos), u = Math.max(0, 1 - Math.max(0, l - 95) / 45); f.gl9.scale.setScalar(Math.max(1.5, l * .062) * u + .01); f.gl9.material.color.setRGB(2.4, 1.05, .30); }
+      const s = base + f.jn9 * AIDA, [x, z, a] = tokoro(s); if (owari) { /* 主を討った後：歩くのをやめ、膝をついて灯を置く */ const n = fuseru(f.kind); if (n && f.cn !== n) f.play(n, .3); f.sus = .4; if (f.c && f.cn === n) f.t += dt; continue; }
+      const d = H(f.pos.x - x, f.pos.z - z); if (d > 6 && H(f.pos.x - p.x, f.pos.z - p.z) > 26) { f.pos.set(x, W.ground(x, z, W.raw(x, z) + 2), z); f.face = a; } iku(f, x, z, a); }
+  }
+  modoru() { }
+}; };
+export const JU = Object.fromEntries([0, 1, 2].map(q => { const K = kumi(q); K.nokoru = 1; return ['junrei' + q, K]; }));
