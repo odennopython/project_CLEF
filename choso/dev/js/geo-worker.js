@@ -1,6 +1,6 @@
 // 遠くで使う粗い形と、小物を 32m ごとに束ねた形を、主スレッドを止めずに作る。粗い形は頂点をそのまま使い、添字だけを減らす（meshoptimizer、MIT）
 // 段1＝誤差3.5cm、段2＝10cm、段3＝30cm（小さい部品は大きさに合わせてもっと細かく）。細い枝や蔓（thin）は、消えないように枚数の下限を決める
-import './net.js';
+import './net.js'; import { migaku } from './hito_kata.js';
 import { MeshoptSimplifier as S } from '../vendor/meshopt_simplifier.js';
 import { boxes, STEP } from './rock.js'; import { okosu } from './ookina_kata.js'; import { kizamu, noki, MURA } from './mura_kata.js';
 const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）。ほどくのは閉じる裏方、溜めるのは閉じない裏方1本（engine.js の mkW が so を渡す）
@@ -164,4 +164,6 @@ const okosi = ({ id, oo, hd }) => { const d = okosu(oo, hd); postMessage({ id, d
 const kezuru = ({ id, kz: { P, N, M, I, k } }) => { const q = kizamu(P, N, null, M, I, () => 'masonry', k); postMessage({ id, ...q }, [q.P, q.N, q.M, q.I].map(a => a.buffer)); };
 // 使わない間の表を縮める（ta.b）・広げる（ta.b と hi）。中身はそのまま戻る（world.js の tatamu9）
 const tatami = async ({ id, ta }) => { const b = await new Response(new Blob([ta.b]).stream().pipeThrough(new (ta.hi ? DecompressionStream : CompressionStream)('deflate-raw'))).arrayBuffer(); postMessage({ id, b }, [b]); };
-const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.ta ? tatami(d) : d.oo ? okosi(d) : d.kz ? kezuru(d) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
+// 道標の像の近い形（hito_kata.js）
+const migaki = ({ id, mg: { P, N, I } }) => { const q = migaku(P, N, I); postMessage({ id, ...q }, [q.P, q.N, q.I].map(a => a.buffer)); };
+const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.ta ? tatami(d) : d.oo ? okosi(d) : d.kz ? kezuru(d) : d.mg ? migaki(d) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
