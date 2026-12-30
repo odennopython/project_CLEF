@@ -35,7 +35,7 @@ export class Akari {
   constructor(m) { this.m = m; this.c = m.c; this.a = 1.2; this.k = 0; this.at = 0; this.d = 'mawaru'; this.t = 0; this.yami = 0; this.kr = 0; }
   iru(p) { return uchi(p, MINATO, 34); }
   /** 空へ渡った時：日を戻し、帯を消す（翳りを空へ持ち込まない） */
-  sute() { if (!this.kon && !(this.k > 0) && !(this.nk > 0)) return; this.kr = this.k = this.nk = 0; this.kon = this.non = 0; kurasa(this.c.R, 'shio_no', 0); kurasa(this.c.R, 'todai', 0); if (this.g) this.g.visible = false; G.uTouP.value.w = G.uTouG.value.x = 0; this.c.R.namari.todai = this.c.R.namari.shio_no = 0; this.d = 'mawaru'; this.tatasu(); }
+  sute() { if (!this.kon && !(this.k > 0) && !(this.nk > 0)) return; this.kr = this.k = this.nk = 0; this.kon = this.non = 0; kurasa(this.c.R, 'shio_no', 0); kurasa(this.c.R, 'todai', 0); if (this.g) this.g.visible = false; G.uTouP.value.w = G.uTouG.value.x = 0; if (this.c.R.namari) this.c.R.namari.todai = this.c.R.namari.shio_no = 0; this.d = 'mawaru'; this.tatasu(); }
   /** 灯から見た向きと道のり */
   muki(q) { const x = q.x - TOU[0], z = q.z - TOU[2]; return [atan2(x, z), H(x, z)]; }
   /** 光の中に居て、遮る物が無いか */
@@ -59,7 +59,7 @@ export class Akari {
   iro(u) { const [p, q] = IRO, m = i => p[i] + (q[i] - p[i]) * u; this.ir = [m(0), m(1), m(2)]; G.uTouE.value.set(...this.ir, G.uTouE.value.w); }
   /** 堤から岩山まで：頂の光が掃いて過ぎる。真を返す間は、港の分は動かさない */
   tooi(dt, p, on) {
-    const c = this.c, R = c.R, T = c.T; this.nk = (this.nk ?? 0) + ((on ? 1 : 0) - (this.nk ?? 0)) * min(1, dt * .8); if (this.nk < .01) { if (this.non) { this.non = 0; kurasa(R, 'shio_no', 0); G.uTouP.value.w = G.uTouG.value.x = 0; this.tatasu(); } if (R.namari.shio_no) { R.namari.shio_no = 0; kurasa(R, 'shio_no', 0); } return 0; } R.namari.shio_no = .15 * this.nk;
+    const c = this.c, R = c.R, T = c.T; R.namari ??= {}; this.nk = (this.nk ?? 0) + ((on ? 1 : 0) - (this.nk ?? 0)) * min(1, dt * .8); if (this.nk < .01) { if (this.non) { this.non = 0; kurasa(R, 'shio_no', 0); G.uTouP.value.w = G.uTouG.value.x = 0; this.tatasu(); } if (R.namari.shio_no) { R.namari.shio_no = 0; kurasa(R, 'shio_no', 0); } return 0; } R.namari.shio_no = .15 * this.nk;
     if (!on) { kurasa(R, 'shio_no', .15 * this.nk); if (this.non) { this.non = 0; this.tatasu(); G.uTouP.value.w = G.uTouG.value.x = 0; } return 0; } /* 抜けた後の明るさだけを戻す */ this.non = 1; if (this.g) this.g.visible = false; if (this.kon) { this.kr -= this.kr * min(1, dt * .9); this.kon = this.kr > .01; kurasa(R, 'todai', this.kon ? this.kr : 0); R.namari.todai = this.kon ? this.kr / .74 : 0; } this.k = 0; this.d = 'mawaru'; kurasa(R, 'shio_no', .15 * this.nk);
     const mu = q => { const x = q.x - UE[0], z = q.z - UE[2]; return [atan2(x, z), H(x, z)]; }, k0 = c.W.shioTou?.kaku(T) ?? T * PI / 8, [ap, lp] = mu(p), e0 = wrap(ap - k0), a = abs(e0) < PI / 2 ? k0 : k0 + PI, e = wrap(ap - a); G.uTouP.value.set(...UE, 3.0 * this.nk); G.uTouD.value.set(S(a), C(a), .042, 950); G.uTouE.value.set(...IRO[0], 26); G.uTouG.value.set(.016 * this.nk, .36, .055, 20);
     const U = G.uTouH.value; let n = 0; const put = (x, z, r, t) => { if (n < 12) U[n++].set(x, z, r, t); }; if (abs(e) * lp < 70) { put(p.x, p.z, .30, p.y + 1.72); const F = c.foes.filter(f => !f.dead && f.body?.root?.visible && H(f.pos.x - p.x, f.pos.z - p.z) < 26).slice(0, 5); for (const f of F) put(f.pos.x, f.pos.z, .30 * f.sc, f.pos.y + (f.fu9 && f.c ? 1.0 : 1.75) * f.sc); if (this.bt === undefined || T - this.bt > .5 || T < this.bt) { this.bt = T; this.B = this.hashira(p); } for (const q of this.B) put(...q); } for (; n < 12; n++) U[n].z = 0;
