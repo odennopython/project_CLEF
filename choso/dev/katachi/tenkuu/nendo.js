@@ -1,0 +1,2 @@
+// 都の材質を、色を抜いた粘土にする（A=1）／戻す（A=0）。形の大中小の段だけを見るため。使い方：node yaru.cjs nendo.js 9333 1
+const t = Object.values(globalThis.TK).find(v => v?.kakure) ?? TK, M = t.M; for (const m of [M.mat, M.mi]) { m.moto9 ??= m.onBeforeCompile; const f = m.moto9, a = A; m.onBeforeCompile = function (s, r) { f.call(this, s, r); if (a) s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb=kc;', 'if(vM!=19&&vM!=25){ kc=vec3(.40); gE=vec3(0.); gR=.93; gM=0.; tn=vec2(0.); } diffuseColor.rgb=kc;'); }; m.customProgramCacheKey = () => 'nendo' + a + (m === M.mi); m.needsUpdate = true; } return A;

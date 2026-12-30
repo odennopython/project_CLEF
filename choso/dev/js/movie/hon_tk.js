@@ -24,6 +24,14 @@ export function kumuTk() {
     nagare(E, t, dt) { const h = E.h; if (!h) return; if (t < .8 && E.i6 >= 0) h.k[E.i6] = 0; if (h.dan) h.dan.k.value = t < 8.9 ? 0 : cl((t - 8.9) / 3.1); const P = E.X.P; P.face += Math.atan2(S(muki(E)[1] - P.face), C(muki(E)[1] - P.face)) * min(1, dt * 3); },
     owari(E) { const h = E.h; if (h) { if (h.dan) h.dan.k.value = 1; if (E.i6 >= 0) h.k[E.i6] = 1; } const { P, cam } = E.X; cam.yaw = P.face; E.h = null; } });
 
+  // ================ 大扉か灯火に初めて触れた ================  門の上の空から、大聖堂までの都の全部。鐘の一打ごとに、灯火の光が一つずつ立つ（shikake.js の hikari4）
+  tasu('tk_tomo', { len: 7.4, wa: tk, fuchi: 1,
+    junbi(E) { const K = E.K4 = E.X.W.tk?.K; if (K) { K.saki4 = [0, 1, 2, 3]; K.mi4 = 4; } },
+    cut: [{ t: 0, me: [[500, 118, 52], [462, 108, 44], [436, 104, 40]], mi: [[-210, 62, 22], [-230, 72, 20]], fov: [52, 48], e: 'io', yure: .1, miru: 0 }, { t: 6.4, ato: [.3, -.2, -1.6] }],
+    koto: [[.9, E => E.hi4(2)], [2.0, E => E.hi4(1)], [3.1, E => E.hi4(0)], [4.2, E => E.hi4(3)]],
+    nagare(E) { E.hi4 ??= i => { const K = E.K4; if (K) K.saki4 = K.saki4.filter(v => v !== i); if (!K?.s.tomo.includes(['niwa', 'sho', 'haka', 'toride'][i])) E.X.A.bell?.(.5); }; },
+    owari(E) { const K = E.K4; if (K) K.saki4 = []; E.K4 = null; } });
+
   // ================ 初めて都に着く ================  光の台から、大橋・門・町・大聖堂。字は名だけ
   tasu('tk_miyako', { len: 19.2, wa: tk, fuchi: 1.15, yami: [[0, 1], [.5, 1], [2.0, 0]], nafuda: '天空の都', na: [14.4, 3.2],
     junbi(E) { const P = E.X.P; P.face = -PI / 2; E.X.cam.yaw = P.face; E.X.cam.pitch = .06; E.X.cam.f = null; },

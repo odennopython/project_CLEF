@@ -9,10 +9,18 @@ const g0 = PLAYER_EXTRA.guard, rest = PLAYER_EXTRA.parry.ks.at(-1).p; // 構え�
 export const UGOKI = { uke: { ...g0, ks: [{ ...g0.ks[0], t: .05 }, { ...g0.ks[0], t: UKE }, { t: .92, e: g0.ks[0].e, p: rest }], hold: 0, len: .92, walk: .45, on: undefined, free: UKE, esc: HAJIKU, track: .30, cost: 3, uke: 1 },
   haji: { ...PLAYER_EXTRA.parry, ks: PLAYER_EXTRA.parry.ks.map((k, i) => ({ ...k, t: [.03, .10, .22, .56][i] })), len: .56, free: .20, parry: undefined, cost: 0 },
   ukehit: { ...PLAYER_EXTRA.guardhit, free: .24, esc: .14, to: undefined, len: .46, mv: [0, .14, -.20], ks: [...PLAYER_EXTRA.guardhit.ks, { t: .46, e: g0.ks[0].e, p: rest }] }, ukebreak: { ...PLAYER_EXTRA.guardbreak } };
+// ---------- 構えの三つの姿（docs/94 §2）：盾・両手・片手 ----------
+//  盾：左の前腕を胸の前へ立て、剣は腰に引く。両手：左手を柄に添え、刃を寝かせて受ける。片手：前からの構え
+const HOZON = {}; for (const n of ['uke', 'haji', 'ukehit', 'ukebreak']) HOZON[n] = UGOKI[n].ks; const kae9 = (P0, o) => { const p = Float32Array.from(P0); for (const k in o) p[I[k]] = o[k]; return p; };
+const TATE = { uke: { Lx: .06, Ly: .03, Lz: .42, Rx: -.34, Ry: -.34, Rz: .06, Bx: -.10, By: .30, Bz: .95, yaw: .22, tw: .10, ln: .18, hy: -.13, two: 0 }, oshi: { Lx: .02, Ly: .12, Lz: .54, Rx: -.36, Ry: -.30, Rz: -.02, Bx: -.10, By: .40, Bz: .90, yaw: -.05, tw: -.30, ln: .24, two: 0 }, osu: { Lx: .08, Ly: .00, Lz: .30, Rx: -.36, Ry: -.34, Rz: .0, Bx: -.10, By: .30, Bz: .95, yaw: .20, tw: .14, ln: -.02, two: 0 } };
+const sugata9 = { kata: (n, k, i) => k.p, ryo: (n, k, i) => kae9(k.p, { two: n === 'ukebreak' ? 0 : 1 }), tate: (n, k, i, L) => n === 'ukebreak' ? k.p : i === L - 1 && n !== 'uke' ? kae9(k.p, { two: 0 }) : n === 'uke' ? i === L - 1 ? kae9(k.p, { two: 0 }) : kae9(k.p, TATE.uke) : n === 'haji' ? kae9(k.p, i < 1 ? TATE.uke : TATE.oshi) : kae9(k.p, i < 1 ? TATE.osu : TATE.uke) };
+let ima9 = 'kata'; export function kamaeSugata(s) { if (s === ima9) return; ima9 = s; const f = sugata9[s]; for (const n in HOZON) UGOKI[n].ks = HOZON[n].map((k, i, A) => ({ ...k, p: f(n, k, i, A.length) })); }
+/** 盾で打つ：防いだ直後の攻撃だけ。体ごと前へ、面で押す */
+export const tateuchi = (dm, ps, cost) => { const P0 = TATE.uke, q = (t, o, e) => ({ t, e: g0.ks[0].e, p: kae9(rest, { ...P0, ...o }) }); return { ks: [q(.09, { Lx: .10, Ly: -.02, Lz: .24, yaw: .42, tw: .34, ln: .06, hy: -.16 }), q(.19, { Lx: .0, Ly: .10, Lz: .60, yaw: -.18, tw: -.42, ln: .32, hy: -.12, lz: .46, rz: -.34 }), q(.32, { Lx: .0, Ly: .08, Lz: .56, yaw: -.18, tw: -.40, ln: .30, hy: -.12, lz: .46, rz: -.34 }), { t: .62, e: g0.ks[0].e, p: rest }], len: .62, hit: [.13, .25, dm, ps], hit0: [.13, .25, dm, ps], dm: 1, mv: [.05, .22, 1.9], free: .40, track: .14, cost, tate9: 1, name: 'tb', next: 'l1', two: 0, rad: .24, bank: undefined, dir: 't' }; };
 /** その技を 2 弾ける・1 受けるだけ・0 受けられない（避けるしかない） */
 export function ukeru(c, h = c?.hit) { if (!c || !h) return 0; if (c.parry) return 2; const b = (h === c.hit2 ? c.dir2 : c.dir) === 'b' || c.grab; return b || h[3] >= 60 ? 0 : 1; }
 /** 構える前に呼ぶ。続けて連打すると、弾ける幅が半分になる（押しっぱなしの代わりにさせない） */
-export function kamae(P, T, ma = 0) { const t9 = T - (P.ukT ?? -9); P.uw = P.ukOk || t9 > .95 ? HAJIKU + ma : t9 < .40 ? .03 : HAJIKU / 2; /* 連打では弾けない */ P.ukT = T; P.ukOk = 0; }
+export function kamae(P, T, ma = 0) { const t9 = T - (P.ukT ?? -9); P.uw = P.ukOk || t9 > .95 ? HAJIKU + ma + (P.tate ? .05 : 0) /* 盾は、弾ける間が広い */ : t9 < .40 ? .03 : HAJIKU / 2; /* 連打では弾けない */ P.ukT = T; P.ukOk = 0; }
 /** 当たる瞬間に呼ぶ。返り値：null 受けていない／{k:'haji'|'uke'|'break', dm, stm}。src は打った敵（矢なら無し） */
 export function uke(P, src, from, dm, ps, big) {
   const c = P.c; if (!c?.uke && c !== UGOKI.ukehit && c !== UGOKI.haji) return null; if (c.uke && P.t > UKE) return null; if (abs(wrap(atan2(from.x - P.pos.x, from.z - P.pos.z) - P.face)) > (P.tate ? 1.55 : MAE)) return null;

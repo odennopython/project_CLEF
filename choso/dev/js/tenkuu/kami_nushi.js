@@ -17,7 +17,7 @@ export function nushi({ E, lord, ctxA }) {
   // ================= 天鎖しのガルドラム =================
   K('boss_tk_mon', [[3, 0, 5.4, 'gn_nagi', 1], [2.4, 0, 6.4, 'gn_otosu', 1], [2.6, 3.4, 11, 'gn_tsuku', 1], [2.4, 3, 26, 'gn_hasamu', 1], [3, 0, 5.4, 'gn_nagi gn_kaesu', 2], [2, 0, 5.4, 'gn_nagi gn_kaesu gn_otosu', 2], [2.4, 3.4, 11, 'gn_tsuku gn_kaesu', 2], [2.6, 6, 22, 'gn_tobi', 2], [2.2, 3, 26, 'gn_hasamu gn_tsuku', 2], [6, 0, 40, 'gn_tozasu', 2, f => f.E9T !== undefined && f.T9 > f.E9T]]);
   const KT = .60, HZ = .335; // 扉の大きさと、面の前後
-  lord('boss_tk_mon', { yuka: 1, p: 'gn', v8: ['v_giant/alert', .50], mesh: 'player', name: '天鎖しのガルドラム', say: '扉の開く時だけ、刃が通る', end: '', tr: 1.9, cd: [.9, .8], gap: { lo: 1.8, hi: 4.4, walk: 1.9, run: 3.6, dash: 3, side: .35 },
+  lord('boss_tk_mon', { yuka: 1, p: 'gn', v8: ['v_giant/alert', .50], mesh: 'player', name: '天鎖しのガルドラム', say: '扉が開いたら斬れ', end: '', tr: 1.9, cd: [.9, .8], gap: { lo: 1.8, hi: 4.4, walk: 1.9, run: 3.6, dash: 3, side: .35 },
     body: { sc: 3.05, r: .40, h: 1.95, hp: 5700, pz: 480, echo: 16000, step: 1.6, quake: .20 },
     arm(f) { motsu(f, 'kannuki9', .86); },
     make(f, ctx) {
