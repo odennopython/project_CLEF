@@ -1,4 +1,4 @@
-import { fuchi } from './fuchi.js';
+import { fuchi, fuchiL } from './fuchi.js';
 import { Crowd as Seki } from './seki.js';
 import { kwMaku } from './mochimono.js'; import { hakaruBotan, hakaruTour } from './hakaru.js';
 import { triMat, texRush, texMada, texPump, THREE, G, Renderer, loadEnv, texReady, SUN, LITE, SAVE, DAN } from './engine.js';
@@ -196,7 +196,7 @@ function naosu() {
   P.nao = 1; P.stm += P.c.cost * (k && tatsu(S, 'uke') ? KAZU.korogari : 1); P.c = null; P.cn = ''; P.q = { k: 'roll', t: T, a: 0, T0: T }; act();
 }
 // 縁の止め（fuchi.js）が効くのは、主か強敵と戦っている間、その場と周り 8m の中だけ。跳ぶ・登る・滑空・滑り落ちている間は効かない
-const fuchi9 = (x0, z0, dt) => { const a = arena; fuchi(P, W, x0, z0, dt, !!(a && boss && !boss.dead && !P.hop && !P.cl && !P.gl && !P.swim && !(P.slv > 1.5) && Math.abs(P.pos.x - a.x) < a.w + 8 && Math.abs(P.pos.z - a.z) < a.l + 8 && Math.abs(P.pos.y - (a.y ?? P.pos.y)) < 9), !!moveDir() && P.q?.k !== 'roll' && (!P.c || !!P.c.walk || P.cn === 'fumi')); };
+const fuchi9 = (x0, z0, dt) => { const a = arena; fuchi(P, W, x0, z0, dt, !!(a && boss && !boss.dead && !P.hop && !P.cl && !P.gl && !P.swim && !(P.slv > (fuchiL.jb ? 0 : 4)) /* 自分で歩いて出た坂は、そのまま滑る */ && Math.abs(P.pos.x - a.x) < a.w + 8 && Math.abs(P.pos.z - a.z) < a.l + 8 && Math.abs(P.pos.y - (a.y ?? P.pos.y)) < 9), !!moveDir() && !(P.q?.k === 'roll' && !P.inAir) && (!P.c || !!P.c.walk || P.cn === 'fumi')); };
 function player(dt) {
   P.safe = W.call ? .5 : Math.max(0, (P.safe ?? 0) - dt); P.tao = moveDir() ? (P.tao ?? 0) + dt : 0; act(); if (P.c && !P.nao) if (T - P.rT < .1) naosu(); else if (P.c === M.roll && P.t < .1) { const d = moveDir(); if (d?.m > .5) P.face = P.rd = d.a; } /* 待ってから出た前転も、出た瞬間の棒の向きへ */ const c = P.c, d = moveDir(); let vx = 0, vz = 0; const dep = wetAt(P.pos), sl = dep > .35 ? clamp(1.12 - dep * .55, .38, 1) : 1;
   // 押している間は構えを保つ。離せば解く。受けた後・弾いた後も、押したままなら構えへ戻る
