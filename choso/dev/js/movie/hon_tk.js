@@ -45,7 +45,7 @@ export function kumuTk() {
     owari(E) { const { cam, P } = E.X; cam.yaw = P.face; cam.pitch = .06; } });
 
   if (!STF.boss_tk_mon) return; // 主の体がまだ無い版では、渡る場面だけ
-  // ================ 門の主：天鎖しのガルドラム ================  扉の開く時だけ、刃が通る
+  // ================ 門の主：天を閉ざすガルドラム ================  扉の開く時だけ、刃が通る
   { const s = (k, o) => clip(STF.boss_tk_mon, k, o); Object.assign(M, {
     eg_gn_tatsu: s([{ t: .02, yaw: 0, tw: 0, ln: .02, hy: -.02, R: [-.46, -.06, .24], B: [0, 1, 0], L: [.40, -.40, .14], fL: [.17, 0, .06, 0], fR: [-.17, 0, -.06, 0], hh: 0, hp: .22 }, { t: 2, hp: .25 }, { t: 4, hp: .20 }], { hold: 1, len: 99 }) }); }
   tasu('boss_tk_mon', { sorou: f => (f.body.yo||f.body.mesh.visible), len: 11.0, mijikai: [7.4, 9.1], wa: 'men', kara: 0, na: [8.0, 1.6], tatsu: 15,

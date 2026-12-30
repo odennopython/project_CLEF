@@ -1,5 +1,5 @@
 // 天空の都の三体（docs/77）
-//   天鎖しのガルドラム（門の主）　二枚の扉で前を閉ざす。打つ時だけ開く。半分で扉を床へ投げ、閃きを放つ。扉の陰に居れば当たらない
+//   天を閉ざすガルドラム（門の主）　二枚の扉で前を閉ざす。打つ時だけ開く。半分で扉を床へ投げ、閃きを放つ。扉の陰に居れば当たらない
 import { THREE } from '../engine.js';
 import { aizuFx } from '../aizu.js';
 import { MF, STF, COMBOS } from '../moves_foes.js'; const STF9 = () => STF;
@@ -17,10 +17,10 @@ export function nushi({ E, lord, ctxA }) {
   const ASI0 = { value: [...Array(6)].map(() => v()) }; /* 揺れる布を脚の太さで押し出す式を切る：素足に薄い衣では、膝の先で布が皿になる */
   /** 体も着る物も一枚の形（katachi/nushi/）。借りた体は見せない */
   const kakusu9 = (f, id) => { const B = f.body, k = () => { B.mesh.visible = false; }; B.yuU = ASI0; kiru(f, id, { gai: [1, 1, 1], after: k })?.then?.(k); };
-  // ================= 天鎖しのガルドラム =================
+  // ================= 天を閉ざすガルドラム =================
   K('boss_tk_mon', [[3, 0, 5.4, 'gn_nagi', 1], [2.4, 0, 6.4, 'gn_otosu', 1], [2.6, 3.4, 11, 'gn_tsuku', 1], [2.4, 3, 26, 'gn_hasamu', 1], [3, 0, 5.4, 'gn_nagi gn_kaesu', 2], [2, 0, 5.4, 'gn_nagi gn_kaesu gn_otosu', 2], [2.4, 3.4, 11, 'gn_tsuku gn_kaesu', 2], [2.6, 6, 22, 'gn_tobi', 2], [2.2, 3, 26, 'gn_hasamu gn_tsuku', 2], [6, 0, 40, 'gn_tozasu', 2, f => f.E9T !== undefined && f.T9 > f.E9T]]);
   const KT = .60, HZ = .335; // 扉の大きさと、面の前後
-  lord('boss_tk_mon', { yuka: 1, p: 'gn', v8: ['v_giant/alert', .50], mesh: 'player', name: '天鎖しのガルドラム', say: '扉が開いたら斬れ', end: '', tr: 1.9, cd: [.9, .8], gap: { lo: 1.8, hi: 4.4, walk: 1.9, run: 3.6, dash: 3, side: .35 },
+  lord('boss_tk_mon', { yuka: 1, p: 'gn', v8: ['v_giant/alert', .50], mesh: 'player', name: '天を閉ざすガルドラム', say: '扉が開いたら斬れ', end: '', tr: 1.9, cd: [.9, .8], gap: { lo: 1.8, hi: 4.4, walk: 1.9, run: 3.6, dash: 3, side: .35 },
     body: { sc: 3.05, r: .40, h: 1.95, hp: 5700, pz: 480, echo: 16000, step: 1.6, quake: .20 },
     arm(f) { motsu(f, 'kannuki9', .86); },
     make(f, ctx) {
