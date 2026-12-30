@@ -1,4 +1,4 @@
-// 孵らずの姿勢（docs/65）：いくつかの数から、全部の骨の曲げを決める
+// かえらぬ卵の姿勢（docs/65）：いくつかの数から、全部の骨の曲げを決める
 export const NAGI0 = { py: -.28, pit: 0, rol: 0, nk: 0, ny: 0, hd: 0, jw: .05, tw: 0, aL: 0, aR: 0, oL: 0, oR: 0, eL: 0, eR: 0, tl: 0, ty: 0, wk: 0, wa: 0, cu: 0 };
 /** pit 上体の傾き（+前）、nk 首（+前へ）、ny 首の横、hd 頭、jw 口、tw 胴のひねり、aL/aR 腕の上げ、oL/oR 腕の開き、eL/eR 肘の曲げ、tl/ty 尾、wk/wa 這う拍と量、cu 卵の中の丸まり */
 export function nagiPose(p, set) {
