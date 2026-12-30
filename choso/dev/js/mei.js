@@ -6,7 +6,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export const KETSU = { hi: [1.7, .42, .05], shimo: [.30, .72, 1.20], rai: [.62, .70, 1.75], shio: [.06, .62, .52], yon: [.9, .85, .75] };
 export const KATSU = { hi: 'shio', shimo: 'hi', rai: 'shimo', shio: 'rai' }; // その銘の持ち主に、よく通る銘
 export const JUN = ['hi', 'shimo', 'rai', 'shio'];
-export const MEI = { hi: { n: '野火', t: '攻撃で敵に着火', y: '垂氷' }, shimo: { n: '垂氷', t: '攻撃を重ねると凍結', y: '遠雷' }, rai: { n: '遠雷', t: '四撃ごとに落雷', y: '引潮' }, shio: { n: '引潮', t: '与ダメージの4%を回復', y: '野火' }, yon: { n: '四ツ銘', t: '一撃ごとに四つの銘が順に宿る', y: '' } };
+export const MEI = { hi: { n: '野火', t: '攻撃で敵に着火', y: 'つらら' }, shimo: { n: 'つらら', t: '攻撃を重ねると凍結', y: '遠雷' }, rai: { n: '遠雷', t: '四撃ごとに落雷', y: '引潮' }, shio: { n: '引潮', t: '与ダメージの4%を回復', y: '野火' }, yon: { n: '四ツ銘', t: '一撃ごとに四つの銘が順に宿る', y: '' } };
 /** 当たりの度に。返すのは威力の倍率。h：arms.js の手（status, hit, heal, near, wet, setBase） */
 export function ataru(mei, f, dm, hv, st, h, C) { if (!mei) return 1; const k = mei === 'yon' ? JUN[st.mn = ((st.mn ?? -1) + 1) % 4] : mei, s = hv ? 1.7 : 1, y = mei === 'yon' ? 2.2 : 1; st.mk = k; let m = 1.06;
   if (k === 'hi') { h.status(f, 'ember', 15 * s * y); m = 1.12; } else if (k === 'shimo') h.status(f, 'frost', 15 * s * y); else if (k === 'shio') { h.status(f, 'soak', 12 * s * y); h.heal(dm * .04 * y); }

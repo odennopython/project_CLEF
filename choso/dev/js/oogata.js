@@ -33,7 +33,7 @@ aizu(kousen, TAMA); /* 灯台の光・吐く息・飛ぶ火 */
 //  灯台：巡る輪の中心と半径。竜：巣と、空を回る輪
 const TOU = [['shio', -700, 980, 72], ['ashi', -1617.8, -1041, 72], ['oto', -824.4, -390.1, 72], ['kuro', 1112, -412, 72], ['sake', -709.1, -1026.5, 72], ['shimo', 1102.3, -2237.3, 72]];
 export const RYUU = {
-  oki: { name: '燠食み', r: 'kuro', nest: [1352.9, 530.3], loop: 210, sc: 1.32, hp: 9000, dmg: 1.5, lay: 'basalt', gr: .34, tint: [.34, .30, .30], iki: 'hi', hc: [5.2, 1.5, .28], kimo: '燠の肝', koka: '炎を浴びても、傷を受けない' },
+  oki: { name: '火種食い', r: 'kuro', nest: [1352.9, 530.3], loop: 210, sc: 1.32, hp: 9000, dmg: 1.5, lay: 'basalt', gr: .34, tint: [.34, .30, .30], iki: 'hi', hc: [5.2, 1.5, .28], kimo: '燠の肝', koka: '炎を浴びても、傷を受けない' },
   shimo: { name: '霜柱', r: 'shimo', nest: [-980, -1280], loop: 240, sc: 1.38, hp: 12000, dmg: 1.8, lay: 'rock', gr: .30, tint: [1.05, 1.16, 1.28], iki: 'kori', hc: [.7, 1.5, 2.9], kimo: '霜の肝', koka: 'スタミナの戻りが速くなる' },
   senjin: { name: '千尋', r: 'sake', nest: [-864, -728], loop: 170, sc: 1.36, hp: 9800, dmg: 1.7, lay: 'rock', gr: .26, tint: [.30, .46, .50], iki: 'mizu', hc: [.4, 1.3, 1.5], kimo: '千尋の肝', koka: '泳いでも、壁を登っても、スタミナが減りにくい' },
   oishio: { name: '老い潮', r: 'shio', nest: [756, 1000], loop: 420, sc: 1.95, haya: .8, toberu: 1.7, aegu: 4.6 /* 老いた巨体。技の全部が 2割遅く、そう何度も飛べず、降りると長く喘ぐ */, hp: 6800, dmg: 2.2, lay: 'bone', gr: .22, tint: [.80, .75, .66], iki: 'hi', hc: [1.5, .95, .45], kimo: '老い潮の肝', koka: '平らな地面からでも、飛び立てる' } };

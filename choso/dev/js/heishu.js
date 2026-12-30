@@ -97,8 +97,8 @@ export const GM = {
   gm_torikago: G8('籠番の与一', 'ashi', 'torikago', 'kage', 'ookagi', 1.15, [.075, .070, .058], kag, { hp: 290, gap: [2.0, 4.6, 1.9, 5.2, 2.2], cd: [.5, 1.2] }),
   gm_tsurigane: G8('鐘守の六郎太', 'oto', 'tsurigane', 'tsuchi', 'kannuki', 1.0, [.052, .034, .050], tsu, { tai: 'oo', hp: 420, pz: 120, sc: 1.18, gap: [1.2, 2.5, 1.2, 3.0, .5], kane: 1 }),
   gm_haguruma: G8('時計守の宗次', 'oto', 'haguruma9', 'tsuchi', 'haguruma', 1.35, [.052, .030, .022], tsu, { hp: 340 }),
-  gm_rousoku: G8('燭持ちの円寂', 'kuro', 'rousoku', 'tsuchi', 'shokudai', 1.12, [.090, .016, .018], [...tsu, C9(2, 5, 18, 'h_nageru9')], { hp: 380, ato: 'hi', tama: 'hai', gap: [1.3, 2.8, 1.3, 3.2, .6] }),
-  gm_kabuto: G8('兜蟹の権蔵', 'sake', 'kabutogani', 'ryou', 'sangotou', 1.05, [.045, .036, .026], ryo, { tai: 'oo', hp: 400, pz: 110, L: 1, gap: [1.4, 3.6, 1.8, 4.8, 1.6], cd: [.5, 1.2] }),
+  gm_rousoku: G8('ろうそく持ちの円寂', 'kuro', 'rousoku', 'tsuchi', 'shokudai', 1.12, [.090, .016, .018], [...tsu, C9(2, 5, 18, 'h_nageru9')], { hp: 380, ato: 'hi', tama: 'hai', gap: [1.3, 2.8, 1.3, 3.2, .6] }),
+  gm_kabuto: G8('かぶとがにの権蔵', 'sake', 'kabutogani', 'ryou', 'sangotou', 1.05, [.045, .036, .026], ryo, { tai: 'oo', hp: 400, pz: 110, L: 1, gap: [1.4, 3.6, 1.8, 4.8, 1.6], cd: [.5, 1.2] }),
   gm_wara: G8('雪囲いのお滝', 'shimo', 'warabocchi', 'kama', 0, 1, [.075, .050, .040], kam, { tai: 'hoso', E: ['w_koorigama', 1.135], hp: 380, ato: 'kori', gap: [1.2, 2.6, 1.3, 3.2, .6] }) };
 Object.assign(HS, GM);
 /** 八人を、土地の大きな拠点に一人ずつ置く。いちばん人の多い所の、番をしている者と替わる */

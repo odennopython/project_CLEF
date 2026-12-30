@@ -32,6 +32,6 @@
 
 ## 塩の大きな建物（2026-12-30、docs/103）
 - 新しいファイル：`js/shio.js`、`shisan/assets/shio.bin`（1.2MB。形は `katachi/tenkuu/shio.mjs`）。入口は `tenkuu.js` の中（`this.SH = new Shio(c)` と `tick`）なので、`game.js` は変えない。
-- 当て布は一つ（ateru.py）：`ookina.js` の木目を横（x）へも通す。`vZb.z` が .12〜.18 の時だけなので、今までの物の見た目は変わらない。無くても動く（船の梁の木目の向きが違うだけ）。
+- 当て布は無い（木目と灯の芯は、どちらも本体に入った）。`ateru.py` は、もう入っている当て布を飛ばして止まらない。
 - 口：`W.shioTou.kaku(T)`＝回る灯の向き（ラジアン。一周 16 秒、光は二本）。`W.shioTou.tome`＝向きを止める（撮る時だけ）。
 - 足す光の式が一つ増えた（ShaderMaterial、絵の枠 0）。
