@@ -1,0 +1,2 @@
+// 地上の強敵と拠点の頭の名簿：主・空の者を除き、boss_ の付く敵と具足持ちが、どこに、どの段で居るか
+async () => { const { W } = TE, o = []; for (const s of W.sites) for (const f of s.foes ?? []) if (/^boss_/.test(f.k) && !/^boss_(oldrek|salt|saigo|ashi_orusu|oto_mizukagami|sake_uro|kuro_kagura|shimo_shigure|ro\d|ya\d|tk_.*)$/.test(f.k) || /^gm_|^GM/.test(f.k)) o.push([f.k, s.id, s.kind, ['shio', 'ashi', 'oto', 'kuro', 'sake', 'shimo', 'shima'][W.region(s.x, s.z)] ?? '?', s.level].join(' ')); return o.join('\n'); }
