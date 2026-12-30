@@ -3,7 +3,7 @@
 import sys, io, subprocess
 from yomi import *
 from scipy.spatial import cKDTree
-MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys('tsurigane torikago hikishio mumei haguruma9 kabutogani kamome warabocchi rousoku rofu moraiki'.split(), '8443b75867'); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
+MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys('tsurigane torikago hikishio mumei haguruma9 kabutogani kamome warabocchi rousoku rofu moraiki'.split(), '8443b75867'); MOTO9.update(dict.fromkeys('kaerazu shimogitsune nanazao kamome kujira'.split(), '8a3e493dcd')); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
 # MOTO9：作り直した組は、kata.py が書いたままの形を commit して、その番号を入れる。GARA：腿と袖の仕立て（0 縫い目と当て布 1 刺し子 2 紐で締める 3 革の前当て）
 GARA = dict(sabi=3, moraiki=2, kujira=0, kamome=1, rofu=3, ami=0, hasu=2, tsurigane=1, rousoku=1, torikago=3, haguruma9=3, kabutogani=2, warabocchi=2, konoe=1, nanazao=0, todai=0, noubi=2, taruhi=3, enrai=2, hikishio=0, mumei=1, ryuurin=3, kaerazu=0)
 AN = np.arange(8) * np.pi / 4; YO0 = 21; YOSE = .85; SODE = {'L': 37, 'R': 38}; SE, MAE = 39, 40
