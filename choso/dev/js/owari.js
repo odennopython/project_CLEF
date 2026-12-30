@@ -10,7 +10,7 @@ const MOCHI = { hama_hori: 'spade', hama_chichi: 'mallet', hama_ami: 'gutknife',
 const V3 = THREE.Vector3;
 export const HIKU = -30, KANE = 'shima_1', FUNE = [-1165.5, 2196.5], BIDS = GOALS.map(g => g[1]);
 // 文は docs/27・28 の言葉から。葬った数で二行目が変わる
-export const BUN = (left, all) => ['六人の主も、王も、もういない。', left === 0 ? '浜には、誰も残っていなかった。' : left >= all ? '浜には、大勢の人影が立っていた。' : '浜には、まだ人影があった。', '船を出した。'];
+export const BUN = (left, all) => ['六人の主と王を倒した。', left === 0 ? '浜には誰も居なかった。' : left >= all ? '浜に、大勢が立っていた。' : '浜に、何人か立っていた。', '船を出した。'];
 export const ready = S => BIDS.length > 0 && BIDS.every(b => S.slain.includes(b));
 export class Owari {
   constructor(x) { this.x = x; this.men = []; this.t = 0; }
