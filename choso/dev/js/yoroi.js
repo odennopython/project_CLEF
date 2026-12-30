@@ -154,7 +154,7 @@ export async function kiseru(B, id, o = {}) { B.yoId = id; if (o.gai && B.gai) B
 for (const [t, L] of Object.entries({ shio: 'shiokaki karamochi moriuchi', ashi: 'ashigakure mizusao', oto: 'hatamochi souken', kuro: 'roban haimaki yakigama', sake: 'kagite ishikatsugi kagefumi', shimo: 'hyouzuchi tsuraraya yukikaki' })) for (const k of L.split(' ')) IRO['h_' + k].t = t;
 /** 一番多く会う六種の装い（docs/80 §一番多く会う兵）。形は一つ、色は土地で変える：id は h_ono_shio のように土地の名が付く */
 const HEI6 = { axe: ['h_ono', 'naka'], spear: ['h_yari', 'naka'], archer: ['h_yumi', 'hoso'], elite: ['h_moyai', 'naka'], resident: ['h_sato', 'naka'], knight: ['h_hitsugi', 'naka'], /* 置き方の yosooi で選ぶ：裸足の巡礼、三つの背格好（置き方の sc も変える：naga 1.10・oi .90） */ junrei: ['h_junrei', 'naka'], junrei_naga: ['h_junrei', 'hoso'], junrei_oi: ['h_junrei', 'oi'] };
-const TOCHI = { // d 布・b 藁と革・p 鉄・c 木と骨・a 差し色
+export const TOCHI = { // d 布・b 藁と革・p 鉄・c 木と骨・a 差し色
   shio: { d: [.062, .050, .036], b: [.30, .245, .165], p: [.105, .068, .046, .6], c: [.38, .30, .20], a: [.03, .05, .07] }, shima: { d: [.050, .066, .072], b: [.40, .34, .24], p: [.100, .066, .046, .6], c: [.38, .31, .22], a: [.03, .05, .07] },
   ashi: { d: [.052, .060, .038], b: [.25, .22, .12], p: [.060, .063, .050, .8], c: [.27, .23, .14], a: [.05, .07, .03] }, oto: { d: [.054, .034, .025], b: [.27, .20, .11], p: [.108, .070, .036, .9], c: [.34, .24, .13], a: [.10, .015, .012] },
   kuro: { d: [.050, .040, .037], b: [.20, .16, .13], p: [.082, .072, .068, 1], c: [.17, .13, .10], a: [.12, .030, .012] }, sake: { d: [.040, .045, .055], b: [.29, .27, .23], p: [.074, .080, .092, 1], c: [.25, .23, .21], a: [.03, .06, .08] },
