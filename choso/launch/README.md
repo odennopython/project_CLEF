@@ -9,6 +9,7 @@
 | **[05-kettei.md](05-kettei.md)** | **決定表。まずここを読む** |
 | **[douga/](douga/README.md)** | 紹介動画（横・縦、25秒） |
 | **[06-marketing.md](06-marketing.md)** | X で広める戦略（アカウント、投稿、当たった時の動き） |
+| **[moji/](moji/README.md)** | ゲームの画面に出る言葉の見直し（一覧・前後の表・当てる道具） |
 | [04-shouhyou.md](04-shouhyou.md) | 商標：調べる手順と、出願の下書き |
 | [03-misekata.md](03-misekata.md) | 誰に何を伝えるか、ストアの文、画像と動画、予定表、他社の名の扱い |
 
