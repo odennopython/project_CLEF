@@ -4,6 +4,7 @@ import { basho, semai } from './hako.js';
 import { DATA, S as AS } from './arms.js';
 import { GAITOU } from './gaitou.js';
 import { IWA_NOMI } from './iwamono.js';
+import { Michikusa } from './michikusa.js';
 const H = Math.hypot, OF = new Set(['camp', 'dungeon', 'legacy', 'field', 'secret', 'boss']), CHI = new Set(['camp', 'dungeon', 'legacy', 'secret', 'boss', 'vista', 'kibutsu']), MIH = 620;
 export const h01 = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return ((h ^ h >>> 13) >>> 0) / 4294967296; };
 export class Yorimichi {
@@ -34,10 +35,11 @@ export class Yorimichi {
   /** 制圧は、主人公が最後の一人を倒した時だけ。主人公でない者に倒された敵は、残りには数えないが、それだけでは片付いた事にしない */
   taoshita(f) { const s = f.site; if (f.hoka) { if (f.key) (this.hoka9 ??= new Set()).add(f.key); return; } if (!s || !OF.has(s.kind) || f.sasu || this.sumi(s)) return; const n = this.teki(s).length; if (n < 2 || this.nokori(s)) return; const S = this.S, k = this.c.h9(s.id); (S.yori ??= {})[k] = 1; (S.mi ??= {})[k] = 1; this.now = { s, p: f.pos.clone(), t: 1.5 }; }
   /** 天空の都の鐘に、初めて触れた時の褒美：まだ持っていない物を一つ、鐘のそばに置く */
-  kane(b) { const id = 'kane_' + this.c.h9(b.id), S = this.S; if (S.got.includes(id) || S.fell?.[id]) return; const s = this.c.W.sites.filter(s => /^tk_[sn]_/.test(s.id) && !s.boss).sort((a, c) => H(a.x - b.x, a.z - b.z) - H(c.x - b.x, c.z - b.z))[0]; if (!s) return; this.oku(s, b.p ?? this.mae(), this.erabu({ id: b.id, level: 5, region: 'tenkuu' }, 'kane'), id); }
+  kane(b) { const id = 'kane_' + this.c.h9(b.id), S = this.S; if (S.got.includes(id) || S.fell?.[id]) return; const s = this.c.W.sites.filter(s => (b.region ? s.x !== undefined && s.kind !== 'soko' && !/^(tk_|iwa9_|sora9_)/.test(s.id) : /^tk_[sn]_/.test(s.id)) && !s.boss).sort((a, c) => H(a.x - b.x, a.z - b.z) - H(c.x - b.x, c.z - b.z))[0]; if (!s) return; this.oku(s, b.p ?? this.mae(), this.erabu({ id: b.id, level: b.level ?? 5, region: b.region ?? 'tenkuu' }, 'kane'), id); }
   // 主の落とす物：石だけだった小さな主も、必ず新しい物を持つ
   nushi(f) { return this.erabu(f.site ?? { id: f.bid, level: 1, region: 'shima' }, 'nushi'); }
   tick(dt) {
+    (this.MK ??= new Michikusa(Object.create(this.c, { kane: { value: b => this.kane(b) } }))).tick(dt); // 長い道の途中で起きる事
     const { P, W, A, S } = this.c, q = this.now; if (q && (q.t -= dt) < 0) { this.now = null; const hk = (q.s.items ?? []).find(i => i.id === 'yori_' + this.c.h9(q.s.id)); if (hk) { hk.fu = 0; this.c.save(); this.c.tip('制圧\n宝箱が開くようになった', 3); A.kachi?.(); A.clang?.(.4); this.c.vib?.(24); return; } let p = q.p; if (H(p.x - P.pos.x, p.z - P.pos.z) > 30 || (W.waterLevel?.(p.x, p.z) ?? -99) > W.ground(p.x, p.z, p.y + 1) + .3 || Math.abs(W.ground(p.x, p.z, p.y + 1) - p.y) > 2) p = this.mae(); this.oku(q.s, p, this.erabu(q.s, q.s.kind), 'yori_' + this.c.h9(q.s.id)); this.c.save(); this.c.tip('制圧', 2.4); A.kachi?.(); this.c.vib?.(24); }
     if ((this.t -= dt) > 0) return; this.t = .7; this.hakoban(); const M = S.mi ??= {}; let nu = 0;
     for (const s of this.c.chika()) { if (!CHI.has(s.kind)) continue; const d = H(P.pos.x - s.x, P.pos.z - s.z); if (d > (s.r ?? 20) + 22) continue; const k = this.c.h9(s.id); if (M[k]) continue; if (s.kind === 'vista') { if (d > (s.r ?? 10) + 6 || P.gl || P.inAir || s.zou && !(P.pos.y > W.raw(s.x, s.z) - 3 && this.c.zouOk())) continue; let n = 0; for (const o of W.sites) if (CHI.has(o.kind) && o !== s && H(o.x - s.x, o.z - s.z) < MIH) { const j = this.c.h9(o.id); if (!M[j]) { M[j] = 2; n++; } } M[k] = 1; nu = 1; if (n) { this.c.tip(`見晴らし　${n}か所を地図に記録`, 3.2); A.kachi?.(1); } } else { M[k] = 1; nu = 1; } }
