@@ -263,7 +263,7 @@ const kasuri = f => { if (!f.who || f.aggro || f.boss || f === lock || !foes.som
 // 相手の硬さ：崩れている間と、倒す一撃では、誰でも折れる
 const katasa = f => f.open || f.hp <= 0 ? 'niku' : f.tough ? 'kata' : omoi(f) > 1.2 ? 'oo' : 'niku';
 // 踏み込みは、刃の中ほどが届く所で止める。体の半径がぶつかるまで進むと、当たる所が体に隠れ、斬るのでなく押して見える（docs/94 §6）。離れた所からの伸びは変えない
-const maai = c => { if (!c?.hit || c === M.crit || c === M.tb || c.nowall || !P.body?.tip) return 1; const L = clamp((P.body.grip.distanceTo(P.body.tip) - .25) * .55, 0, .5); let k = 1; for (const f of foes) { if (f.dead || f.hid || Math.abs(wrap(angTo(P, f) - P.face)) > .9) continue; const g = near(P, f) - P.r - f.r; if (g < L + .3) k = Math.min(k, clamp((g - L) / .3, 0, 1)); } return k; };
+const maai = c => { if (!c?.hit || c === M.crit || c === M.tb || c.nowall || !P.body?.tip) return 1; const L = clamp((P.body.grip.distanceTo(P.body.tip) - .25) * .45, 0, .38); let k = 1; for (const f of foes) { if (f.dead || f.hid || Math.abs(wrap(angTo(P, f) - P.face)) > .9) continue; const g = near(P, f) - P.r - f.r; if (g < L + .14) k = Math.min(k, clamp((g - L) / .14, 0, 1)); } return k; };
 // 自分の刃：受けられたら壁と同じに跳ね返り、硬い相手なら半分だけ返る。大物には、押し戻されるだけで振り抜く
 function hajiku9(f, sv, ka, lv) {
   const c = P.c; if (!c?.hit || !inW(P.t, c.hit) || c === M.crit || c.nowall || mount?.riding || P.dead) return; hajikare(P, sv, ka, lv, P.ryo); if (ka === 'oo' || !M.wall) return;
