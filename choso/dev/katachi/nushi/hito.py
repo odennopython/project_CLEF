@@ -39,7 +39,7 @@ def make():
         x1, y1, zm = P[-1]
         for y in np.linspace(y1 - .008, ye, 15): u = (y1 - y) / max(y1 - ye, .01); x = x1 + (x0 * .72 - x1) * u * .8 + .0025 * sin(u * 5 + ph); hh = trf.ray_cast([x, y, .4], [0, 0, -1], .5)[0]; zs = hh[2] if hh is not None else -1; zm = max(zm - .0008, zs + lf * .8); P.append(V(x, y, zm))
         P = np.array(P); P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; s = np.linspace(0, 1, len(P)); T_ = nz(np.gradient(P, axis=0)); N = nz(P - C * [1, 0, 1] - V(0, 1, 0) * P[:, 1:2]); X_ = nz(np.cross(T_, N)); wd = w0 * np.minimum(1, s * 6 + .3) * (1 - s ** 2.2 * .94); u = np.linspace(-1, 1, 3); Q = P[:, None] + X_[:, None] * (u[None, :, None] * wd[:, None, None]) + N[:, None] * (.35 * (1 - u ** 2)[None, :, None] * wd[:, None, None]); K.add(grid(Q), HADA, bone(head=1), aw=2, U=np.stack([np.broadcast_to(u * w0 + seed * .37, Q.shape[:2]), np.broadcast_to(s[:, None] * .2, Q.shape[:2])], -1).reshape(-1, 2), kage=int(seed % 4 == 0), mamoru=1)
-    for i in range(46): c9 = [-.068, -.060, -.050, -.018, -.010, .000][i % 6]; maegami(c9 + rg.normal(0, .0045), 1.556 - .020 * [1.8, .9, .3, 1.6, .5, 1.0][i % 6] + rg.normal(0, .006), rg.uniform(.0022, .0052), 200 + i)
+    for i in range(34): c9 = [-.070, -.063, -.055, -.014, -.006, .002][i % 6]; maegami(c9 + rg.normal(0, .0045), 1.556 - .020 * [1.8, .9, .3, 1.6, .5, 1.0][i % 6] + rg.normal(0, .006), rg.uniform(.0022, .0052), 200 + i)
     for i in range(46): a = PI + rg.uniform(-2.05, 2.05); fusa(a, rg.uniform(.15, 1.35), rg.uniform(.42, .74), rg.uniform(.010, .020), 100 + i)
     for i in range(34): sg = [-1, 1][i % 2]; fusa(sg * rg.uniform(.05, 1.2), rg.uniform(1.02, 1.50), rg.uniform(.34, .66), rg.uniform(.006, .014), 200 + i, mae=1)
     # 衣：上は体に沿い、袖は前腕で裂ける。胸元は開く
@@ -55,6 +55,8 @@ def make():
     # 左の肩に残った殻：割れた石の衣と、垂れた金の縁
     for lo, hi, of, sd, cap in ((-.10, .62, .030, 41, 5200), (.35, 1.25, .024, 47, 2600)):
         e = nz(J['foreL'] - J['armL']); tt = ((v - J['armL']) @ e) / np.linalg.norm(J['foreL'] - J['armL']); fc = np.minimum.reduce([(g('armL', 'clavL', 'chest') - .8) * .1, (al + g('clavL') - .28) * .1, (tt - lo - .10 * noise(v, 18., sd)) * .25, (hi + .16 * noise(v, 16., sd + 1) - tt) * .25, v[:, 0] - .070, sv[:, 1] - 1.18]); h9 = ridge(tt * 1.5 + 1.1 * noise(sv, 4., sd + 3) + 3 * sv[:, 1], .6); x, q2, _, G2 = cut_iso(sv + sn * (of + .012 * h9 + .003 * noise(sv, 50., sd + 4))[:, None], q, fc, G); x, q2, G2 = hemmed(x, q2, G2, t=.013, lip=.004, r=.0025); K.gen((x, tri(q2)), cap, ISHI, G2, aw=2)
+    # 顔の石の半分に、まだ一本だけ、溺れた者の手が掛かっている。腕は折れて、背へ垂れる
+    hp, hi = te('L', [(.42, .50, .32), (.40, .52, .34), (.44, .56, .36), (.50, .62, .42)], hiraki=.45, oya=(-.1, .35, .2), ude=.05, tekubi=-.45); Y = nz(V(-.62, .06, .78)); Z = nz(V(.80, .10, .58)); Z = nz(Z - Y * (Z @ Y)); X = np.cross(Y, Z); q9 = (hp * 1.12) @ np.stack([X, Y, Z], 0) + V(.112, 1.566, .010) + Z * .030 + V(.006, 0, .012); yb = clip((-hp[:, 1] - .01) / .16, 0, 1.3)[:, None]; q9 = q9 + V(.01, -.05, -.02) * yb ** 1.8; q9 = q9 @ M.T + t; K.add(karu(q9, tri(hi), 3200), HADA, bone(head=1), aw=0)
     pv = V(0, 1.475, -.004); 
     for d in K.L:   # 俯く：顎を胸へ。重みと同じ割合で、首からなだらかに
         P = d['P']; hw = d['W'][:, BN.index('head')] if np.ndim(d['W']) == 2 else np.full(len(P), d['W'][BN.index('head')]); k = np.maximum(ss(1.43, 1.56, P[:, 1]) * (np.hypot(P[:, 0], P[:, 2]) < .20), hw) * (P[:, 1] > 1.40); Q = P.copy()
