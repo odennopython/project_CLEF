@@ -1,0 +1,3 @@
+// 影の者の置き直しの表を書く：node hinata.mjs <hinata.js の出力> 。地形か置き場を変えたら、hinata.js を回してから書き直す
+import fs from 'node:fs'; let d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); if (typeof d === 'string') d = JSON.parse(d); const T = {}; for (const [s, i, , b] of d.out) (T[s.slice(5)] ??= []).push([i, ...(b || [])]);
+const p = new URL('../../js/tenkuu/no_hinata.js', import.meta.url), t = fs.readFileSync(p, 'utf8'), a = t.indexOf('export const HINATA = {'), b = t.indexOf('\n};', a) + 3; fs.writeFileSync(p, t.slice(0, a) + 'export const HINATA = {\n' + Object.keys(T).sort().map(k => `  '${k}': ${JSON.stringify(T[k])}`).join(',\n') + '\n};' + t.slice(b)); console.log('場面', Object.keys(T).length, '影へ', d.out.filter(q => q[3]).length, '替える', d.out.filter(q => !q[3]).length);

@@ -1,7 +1,7 @@
-// 大引き（docs/65）：何の前ぶれも無く、海が丸ごと引く。二分足らずの間だけ、海の底が陸になる。奥ほど良い物が在り、時が来れば波が戻る
+// 大引き（docs/65）：何の前ぶれも無く、海が丸ごと引く。二分あまりの間だけ、海の底が陸になる。奥ほど良い物が在り、時が来れば波が戻る
 //  地図のどこにも書かれない。欲を出した分だけ、帰り道が長くなる
 import { THREE, G } from './engine.js';
-const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, rnd = (a, b) => a + Math.random() * (b - a), V3 = THREE.Vector3; export const SOKO = -12.5; const KAZU = 7, NAGASA = 96;
+const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, rnd = (a, b) => a + Math.random() * (b - a), V3 = THREE.Vector3; export const SOKO = -12.5; const KAZU = 7, NAGASA = 152, YOKOKU = 37; /* 走り 5.2m/s に合わせた（7.4m/s の頃は 96・26）。いちばん遠い品（260m）まで行って、迷わず帰れば少し余る。二つ目へ寄ると間に合わない */
 export const narabe4 = W => { for (let i = 0; i < KAZU; i++) W.sites.push({ id: 'hiki' + i, kind: 'kakure', kt: 'hoshi', x: 9e3 + i * 40, z: 9e3, r: 4, level: 3, region: 'shio', foes: [], doors: [], life: [], items: [] }); };
 export class Obiki {
   constructor(c) { this.c = c; this.t = 200 + Math.random() * 160; this.st = 0; this.s = c.W.sites.filter(s => /^hiki\d$/.test(s.id)); const W = c.W, N = this.s.length; this._hashira(W, N);
@@ -16,7 +16,7 @@ export class Obiki {
   tick(dt, T) {
     const { W, S: Sv, A, ctx, tip } = this.c, P = ctx.P, p = P.pos; if (!this.st) { if (this.c.shizuka() && !P.gl && !P.cl && !P.swim) this.t -= dt; if (this.t < 0) { this.t = 9; const L = this._sagasu(p); if (L) this.hajime(p, L); } return; }
     const u = this.u += dt, got = i => !this.s[i].items.length || Sv.got.includes(this.s[i].items[0].id); this.hi.visible = true; this.L.forEach(([y], i) => { const w = W.tide < y + .3 ? 1 : 0, a = this.A.array, k = got(i) || u > NAGASA + 4 ? 0 : w * (.30 + .70 * min(1, -y / 11)); a[i * 4 + 3] += (k - a[i * 4 + 3]) * min(1, dt * 1.6); }); this.A.needsUpdate = true;
-    if (this.st === 1) { if (W.tideTo !== SOKO) W.tideTo = SOKO; if (u > NAGASA - 26 && !this.k1) { this.k1 = 1; A.play?.('amb/boom', { self: 1, dB: 4, r: .6, pri: 8 }); A.play?.('amb/tide_rise', { self: 1, dB: 2, r: .7, pri: 8 }); ctx.shake(.3); tip('海鳴り　波が戻って来る', 4); } if (u > NAGASA - 26) { if (Math.random() < dt * 1.2) ctx.shake(.05 + .12 * (u - NAGASA + 26) / 26); }
+    if (this.st === 1) { if (W.tideTo !== SOKO) W.tideTo = SOKO; if (u > NAGASA - YOKOKU && !this.k1) { this.k1 = 1; A.play?.('amb/boom', { self: 1, dB: 4, r: .6, pri: 8 }); A.play?.('amb/tide_rise', { self: 1, dB: 2, r: .7, pri: 8 }); ctx.shake(.3); tip('海鳴り　波が戻って来る', 4); } if (u > NAGASA - YOKOKU) { if (Math.random() < dt * 1.2) ctx.shake(.05 + .12 * (u - NAGASA + YOKOKU) / YOKOKU); }
       if (u > NAGASA - 13) { this.st = 2; this.k1 = 0; this.f = -330; this.a = Math.atan2(this.d[0], this.d[1]); this.c0 = { x: p.x, z: p.z }; } }
     else { const V = 27; this.f += V * dt; const [dx, dz] = this.d, X = this.c0.x + dx * this.f, Z = this.c0.z + dz * this.f, o = this.nami, k = min(1, (this.f + 330) / 70) * max(0, 1 - max(0, this.f - 120) / 130); o.visible = k > 0; o.position.set(X, max(W.tide, -5), Z); o.rotation.y = this.a; o.material.uniforms.k.value = k; const e = (p.x - X) * dx + (p.z - Z) * dz; if (e < 70 && !this.k2) { this.k2 = 1; W.tideTo = Sv.tide ? 2.75 : -.55; W.hayasa = 9; } if (abs(e) < 90) ctx.shake(.5 * (1 - abs(e) / 90)); if (Math.random() < dt * 5) { const r = rnd(-60, 60); A.play?.('water/wave', { p: new V3(p.x + dz * r - dx * max(0, e), p.y + 2, p.z - dx * r - dz * max(0, e)), dB: 12 - max(0, e) * .05, r: rnd(.5, .7), ref: 24, max: 420, pri: 6 }); }
       const lv = Sv.tide ? 2.75 : -.55; if (!this.k3 && e < 3) { this.k3 = 1; if (p.y < lv + 3 && !P.dead) { ctx.hurtMe(64, 90, new V3(p.x - dx * 4, p.y, p.z - dz * 4), 1); P.vx += dx * 16; P.vz += dz * 16; ctx.splash(p, 90, 4); } else if (p.y < lv + 9) ctx.splash(p, 40, 3); }

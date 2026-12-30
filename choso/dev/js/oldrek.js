@@ -107,7 +107,7 @@ export function install(E) {
     const { P, T, A, W, near, angTo, wrap, inW } = ctx, o = f.o8, ar = f.arena, d = near(f, P), a = angTo(f, P); let vx = 0, vz = 0, c = f.c; const see = d <= 95; f.body.root.visible = f.cape.m.visible = see; if (!see) return;
     D = { f, ctx }; P.still8 = !P.c && Math.hypot(P.vx ?? 0, P.vz ?? 0) < .7 ? (P.still8 ?? 0) + dt : 0; use.x = f.pos.x; use.z = f.pos.z;
     if (f.sleep) inori(f, dt, ctx); if (f.sleep) { f.anim(dt, t => { t[1] = -.36; t[5] = .3; t[26] = .45; t[3] = t[4] = 0; t[7] = -.03; t[8] = -.12; t[9] = .4; t[10] = 0; t[11] = 1; t[12] = .1; }); f.cape.step(dt, T, () => ar.y); if (Math.abs(P.pos.x - ar.x) < ar.w - 2 && Math.abs(P.pos.z - ar.z) < ar.l - 2 && d < 42 && !P.dead) { ctx.startFight(f); if (ctx.S && !ctx.S.shikyo) { ctx.S.shikyo = 1; ctx.save?.(); o.hatsu = o.hajime = 1; o.hT = T; } for (const w of waves) w.home = null; f.play('b_roar'); later(T + .95, () => A.roar()); } return; }
-    if (f.wake) { f.wake = 0; if (f.cn === 'b_stag') f.t = 3.7; } if (f.open && !(c?.open && inW(f.t, c.open))) f.open = 0; f.hush = 0;
+    if (f.wake) { f.wake = 0; if (f.cn === 'b_stag') f.t = 3.7; } if (f.open && !(c?.open && f.t < c.open[1])) f.open = 0; /* 窓は .2秒から始まるので、始まりも見ると、崩れた次のコマで印が消え、致命の一撃が一度も入らなかった */ f.hush = 0;
     // 人が出る
     o.sk = !f.bare && f.hp <= f.max * .502 ? (o.sk ?? 0) + dt : 0; const soko = o.sk > 3.8 && P.cn !== 'crit'; // 半分で止まったら、3.8秒のうちに必ず（崩し続けられて終わらなくなるのを防ぐ）
     if ((!f.ph2 || !f.bare && f.cn !== 'o_ware') && f.hp < f.max * .55 && !f.air && !(c?.hit && f.t < c.hit[1]) && (soko || !c?.open)) { f.ph2 = 1; f.phase = 2; f.open = 0; f.comb = []; o.w = null; f.play('o_ware'); c = f.c; }
@@ -141,7 +141,7 @@ export function install(E) {
 
   FOES[ID] = { state: 'candidate', mesh8: 'boss', // ready・load は foes.js が mesh8 から付ける
     make(ctx, d) {
-      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '国沈めの司教オルドレク'; f.end = '国沈めの司教、潮へ還る'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
+      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '国沈めの司教オルドレク'; f.end = '国沈めの司教オルドレク'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
       f.onHit = h => { const o = f.o8; let r = h; if (f.cn === 'o_machi') { r = { ...h, dm: h.dm * 1.3 }; f.lur8 = ctx.T; if (f.bare && !o.cut) o.cut = ctx.T; } else if (f.cn === 'o_kiku' && f.bare) { o.heard = 0; f.lur8 = ctx.T; if (f.t < 2.4) { f.comb = ['b_slam']; f.play('o_inai'); } } return keep(f, r); };
       const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; sodate(f, ctx); return f;
     }, ai };
