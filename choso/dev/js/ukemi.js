@@ -106,4 +106,20 @@ export function hajikiNokoru(P, dt) {
   const n = P.hj9; if (!n || !(dt > 0)) return; if (P.dead || P.cl || P.q?.k === 'roll' && P.cn === 'roll') { P.hj9 = null; return; } if (P.hs > 0) n.k += (1 - n.k) * (1 - Math.exp(-dt / .014)); else { const w = 2 * PI * 2.6, s = max(1, Math.ceil(dt / .009)), h = dt / s; for (let i = 0; i < s; i++) { n.v += (-w * w * n.k - 1.5 * w * n.v) * h; n.k += n.v * h; } if (abs(n.k) < .012 && abs(n.v) < .2) { P.hj9 = null; return; } }
   const B = P.body.b, a = -n.m * n.k; for (const [b, r] of n.ry ? [['spine', .35], ['chest', .55]] : [['spine', .10], ['chest', .22], ['armR', .75]]) if (B[b]?.parent) mawasu(B[b], n.a, a * r); P.body.root.updateMatrixWorld(true);
 }
+// ---------- 敵の溜め（docs/94 §10） ----------
+// 振りかぶった所で、絵が止まって見えていた。いまの構えを、そのまま少しずつ深める：背と腕のねじれ・反りが増し、腰が沈み、細かく震え、当たる手前で抜ける。
+// 刃の当たりを決め終えた後で骨を傾けるだけなので、当たる時刻・刃の通り道・受けの間は変わらない
+const FUKA = [['spine', .42], ['chest', .46], ['thorax', .46], ['clavR', .3], ['clavL', .3], ['armR', .15], ['armL', .15], ['foreR', .10], ['neck', -.22]], TN = { bu: '', sg: 0, x: 0, z: 0 };
+// 放つ瞬間：当たりの印があればそれ、無い技（扉を立てる・灯をともす）は、姿の並びでいちばん速く動く所
+const HANA = new WeakMap(), hanatsu = c => { if (c.hit && c.hit[0] < 8) return c.hit[0]; const q = [c.shoot?.[0], c.kyuu?.[0], c.boom?.[0], c.tate, c.cast?.[0] < 8 ? c.cast[0] : 0].find(q => q > .5); if (q) return q; let h = HANA.get(c); if (h === undefined) { h = 0; const K9 = c.ks ?? []; let m = 0; if (!c.uke && !c.shi && !c.open && !c.hold && !c.walk && c.len > 1.3) for (let i = 1; i < K9.length; i++) { const a = K9[i - 1], b = K9[i], d = b.t - a.t; if (!(d > .01) || a.t < .35 || !a.p || !b.p) continue; let e = 0; for (let j = 0; j < 17; j++) e += (b.p[j] - a.p[j]) ** 2; e = Math.sqrt(e) / d; if (e > m) { m = e; h = a.t; } } HANA.set(c, h); } return h; };
+// 打った後の引きずり：得物の重さに引かれて、腰と胸が前へ沈んだまま残り、半秒かけて起きる。当たる間（c.hit[1] まで）は掛けない
+function nokosu(f, c, B, o, h0) { if (!c.hit || !(c.hit[1] < 8) || c.bow || f.air || !B.footL || !B.shinL || !B.thighL) return; const t = f.t - c.hit[1], S3 = (a, b, x) => { const u = max(0, min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, L = max(.35, min(.9, (c.len - c.hit[1]) * .7)), g = S3(-.02, .09, t) * (1 - S3(L * .35, L, t)); if (g < .01 || t < 0) return; const sc = f.sc ?? 1, x = cos(f.face), z = -sin(f.face);
+  o.updateMatrixWorld(true); asiOku(B); o.position.y -= .10 * sc * g; NA.set(x, 0, z); for (const [b, k] of [['spine', .15], ['chest', .16], ['neck', .06]]) if (B[b]?.parent) mawasu(B[b], NA, k * g); o.updateMatrixWorld(true); asiToku(B, f, TN, 0); }
+export function tameru(f, dt) {
+  const c = f.c, B = f.body?.b, o = f.body?.root; if (!c || !B?.chest || !o?.quaternion || f.dead || f.nk || f.open || !(dt > 0)) return; const h0 = hanatsu(c); if (!(h0 > .5)) return; if (f.t >= h0) { nokosu(f, c, B, o, h0); return; }
+  const S3 = (a, b, x) => { const u = max(0, min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, u = f.t / h0, g = (.35 * S3(.2, .5, u) + .65 * max(0, min(1, (u - .35) / .5))) * (1 - S3(h0 - .14, h0 - .03, f.t)); if (g < .01) return; const sc = f.sc ?? 1, om = Math.sqrt(max(.8, min(2, sc))), fu = sin(f.t * 47 / om) * .010 * S3(.45, .9, u) * g, asi = !f.air && B.footL && B.shinL && B.thighL;
+  if (asi) { o.updateMatrixWorld(true); asiOku(B); o.position.y -= .15 * sc * g; }
+  for (const [b, k] of FUKA) { const q = B[b]?.quaternion; if (!q || c.bow && /^(clav|arm|fore)/.test(b)) continue; /* 弓は、矢と手と弓の線を崩さない */ const w = min(1, abs(q.w)), an = 2 * Math.acos(w), s = Math.sqrt(max(0, 1 - w * w)); if (s < .02) continue; const e = q.w < 0 ? -1 : 1; NA.set(q.x * e / s, q.y * e / s, q.z * e / s); q.multiply(NQ.setFromAxisAngle(NA, min(.44, an * abs(k) * 1.2) * (k < 0 ? -1 : 1) * g + fu)); }
+  o.updateMatrixWorld(true); if (asi) asiToku(B, f, TN, 0);
+}
 export function nkModosu(f) { if (f.nk?.r || f.nr) { const r = f.body?.root?.rotation; if (r) r.x = r.z = 0; f.nr = f.nk ? 1 : 0; } }
