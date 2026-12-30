@@ -66,6 +66,8 @@ async function readChar(n, half) {
 }
 export const charFull = n => { const A = assets[n], T = A.j.tex ?? n; return ['color', 'orm', 'normal'].reduce((p, k, i) => p.then(() => texFull([A.c, A.r, A.nn][i], `assets/chars/${T}_${k}.webp`)), Promise.resolve()); };
 export const TAI = { naka: { kata: 1, mune: [1, 1], hara: [.97, .97], kosi: [1, 1], ude: .87, asi: .92, ul: 1, mata: 0, kubi: 1, kao: 1, te: 1 }, hoso: { kata: .86, mune: [.80, .80], hara: [.76, .78], kosi: [.84, .84], ude: .74, asi: .78, ul: 1.05, mata: .040, kubi: 1.22, kao: .97, te: .94 }, oo: { kata: 1.24, mune: [1.24, 1.26], hara: [1.24, 1.42], kosi: [1.18, 1.26], ude: 1.34, asi: 1.24, ul: 1.05, mata: -.045, kubi: .62, kao: 1.0, te: 1.16 } };
+/** 兵の体（soldier）の体つき：五頭身に見えて滑稽だったので、脚を約一割長く（股を上げる。腰と手の高さは同じ＝当たりは同じ）、頭を一割小さく */
+export const HTAI = { naka: { ...TAI.naka, mata: .080, kao: .89, kubi: 1.06 }, hoso: { ...TAI.hoso, mata: .098, kao: .87 }, oo: { ...TAI.oo, mata: .035, kao: .90, kubi: .74, asi: 1.16, hara: [1.16, 1.30] }, oi: { ...TAI.hoso, kata: .92, mune: [.90, 1.02], mata: .02, kubi: .80, kao: .95 } };
 export class Body {
   constructor(name, scene, R, scale = 1, tint = 1) {
     this.name = name; this.me9 = name === 'player' && scale === 1 && !!assets.shujin; /* 主人公だけの体（shujin）。骨は player と同じ。具足を着る間は player に替わる（yoroi.js） */ const A = this.A9 = assets[this.me9 ? 'shujin' : name], J = this.J = Object.fromEntries(Object.entries(A.j.joints).map(([k, a]) => [k, new V3(...a)])); this.scale = scale; this.R = R;
