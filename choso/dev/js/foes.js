@@ -8,6 +8,7 @@ import { inazuma } from './mei.js';
 import { THREE, loadTex, triMat } from './engine.js';
 import { aizu, sugu, fxKata, aizuFx } from './aizu.js';
 import { loadChar, HAVE } from './char.js';
+import { kiseru6 } from './yoroi.js';
 import { install as life } from './jobs.js';
 import { plant } from './feet.js';
 import { sugata } from './uke.js';
@@ -307,15 +308,15 @@ const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.po
 // ---------- 種類 ----------
 const TQ9 = new THREE.Quaternion(), UP9 = new THREE.Vector3(0, 1, 0);
 export const FOES = {
-  knight: {
+  knight: { mesh8: 'soldier',
     make(ctx, d) {
-      const f = spawn(ctx, d, { kind: 'knight', sc: 1.06, r: .40, h: 1.95, hp: 130, pz: 60, echo: 120, metal: 1, tough: 1, step: .95, clips: { hurt: 'k_hurt', stag: 'k_broken', die: 'k_die' } }); f.tr = 4.6; strap(f, [G.wedgeknife, MT.prop], [], 1.13); f.shield = child(f.body, G.board, MT.prop, 1.0); f.guard = f.gmax = 70; rig(f, ctx);
+      const f = spawn(ctx, d, { kind: 'knight', mesh: 'soldier', sc: 1.06, r: .40, h: 1.95, hp: 130, pz: 60, echo: 120, metal: 1, tough: 1, step: .95, clips: { hurt: 'k_hurt', stag: 'k_broken', die: 'k_die' } }); f.tr = 4.6; strap(f, [G.wedgeknife, MT.prop], [], 1.13); f.shield = child(f.body, G.board, MT.prop, 1.0); f.guard = f.gmax = 70; rig(f, ctx); kiseru6(f, 'knight', d);
       // 盾：正面で受ける間は刃が通らない。重い一撃か、軽い連撃5回で割れて致命を取れる
       f.onHit = h => { const c = f.c, up = !f.dead && f.aggro && (!c || c === MF.k_block) && Math.abs(ctx.wrap(ctx.angTo(f, ctx.P) - f.face)) < 1.1; if (!up) return h; f.gT = ctx.T; f.guard -= h.ps * (h.hv ? 1.15 : 1); if (f.guard <= 0) { f.guard = f.gmax; f.open = 1; f.comb = []; f.play('k_broken'); ctx.A.clang?.(1.2); ctx.spark(h.at ?? f.pos, 26); return { ...h, dm: h.dm * .4, ps: 0, blocked: 1, broke: 1 }; } f.play('k_block'); f.cd = Math.min(f.cd, .35); ctx.A.clang?.(.8); ctx.spark(h.at ?? f.pos, 12); return { ...h, dm: h.dm * .08, ps: 0, blocked: 1 }; }; return f;
     }, ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: 1.3, hi: 2.3, walk: 1.35, run: 3.9, dash: 1.2, side: .65, cd: [.9, 1.9] })
   },
-  archer: {
-    make(ctx, d) { const f = spawn(ctx, d, { kind: 'archer', sc: 1.0, r: .34, h: 1.85, hp: 58, pz: 20, echo: 62, view: 30, clips: { hurt: 'a_hurt', stag: 'a_stag', die: 'a_die' } }); f.tr = 5.5; strap(f, [G.shaft, MT.prop], [], .80); f.bow = child(f.body, G.bow, MT.prop, 1.0); f.str = [0, 1].map(() => { const m = new THREE.Mesh(STR(), MT.string); f.bow.add(m); return m; }); rig(f, ctx); return f; },
+  archer: { mesh8: 'soldier',
+    make(ctx, d) { const f = spawn(ctx, d, { kind: 'archer', mesh: 'soldier', sc: 1.0, r: .34, h: 1.85, hp: 58, pz: 20, echo: 62, view: 30, clips: { hurt: 'a_hurt', stag: 'a_stag', die: 'a_die' } }); f.tr = 5.5; strap(f, [G.shaft, MT.prop], [], .80); f.bow = child(f.body, G.bow, MT.prop, 1.0); f.str = [0, 1].map(() => { const m = new THREE.Mesh(STR(), MT.string); f.bow.add(m); return m; }); rig(f, ctx); kiseru6(f, 'archer', d); return f; },
     ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: 7, hi: 17, bk: .8, walk: 1.6, run: 3.2, side: .5, cd: [1.1, 2.3], sight: 1 })
   },
   monk: {
