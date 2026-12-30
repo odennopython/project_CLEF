@@ -109,6 +109,8 @@ const KAKO = [
   ['kagari', 668.8, 1799, 0, ['axe', -1.0, .4, 'sit'], ['spear', 1.1, -.3, 'watch', { a: .6 }]],
   ['oka', 93.6, 1532.9, 0, ['spear', .9, .2, 'watch', { a: 1.6 }], ['resident', -1.0, -.4, 'cairn']],
   ['semuke', 740.4, 1929.3, 1, ['resident', -.9, .2, 'sit', { a: -2.5 }], ['axe', .9, -.3, 'sit', { a: -2.5 }]] /* 籠の灯に背を向けて座る */ ];
-export const kako = W => { for (const [id, x, z, hiku, ...M] of KAKO) if (!W.sites.some(s => s.id === 'mk_k_' + id)) W.sites.push(site('k_' + id, x, z, 16, 1, 'shio', M.map(([k, dx, dz, job, o = {}]) => { const { michi, id: na, with: tsu, back, mat, prop, a = atan2(-dx, -dz) } = o; return { k, x: michi ? michi[0][0] : dx, z: michi ? michi[0][1] : dz, a, ...(hiku ? { tide: 'low' } : {}), ...(prop ? { prop } : {}), job: michi ? { k: job, path: michi, ...(na ? { id: na } : {}), ...(tsu ? { with: tsu, back } : {}) } : { k: job, at: [dx, dz, a], ...(mat ? { mat } : {}) } }; }))); };
+/** 組の表を拠点へ（ほかの土地も使う）：na＝印の頭、region・level＝土地と段 */
+export const kumiOku = (W, L, na, region, level) => { for (const [id, x, z, hiku, ...M] of L) if (!W.sites.some(s => s.id === 'mk_' + na + id)) W.sites.push(site(na + id, x, z, 16, level, region, M.map(([k, dx, dz, job, o = {}]) => { const { michi, id: nm, with: tsu, back, mat, prop, a = atan2(-dx, -dz) } = o; return { k, x: michi ? michi[0][0] : dx, z: michi ? michi[0][1] : dz, a, ...(hiku ? { tide: 'low' } : {}), ...(prop ? { prop } : {}), ...(job ? { job: michi ? { k: job, path: michi, ...(nm ? { id: nm } : {}), ...(tsu ? { with: tsu, back } : {}) } : { k: job, at: [dx, dz, a], ...(mat ? { mat } : {}) } } : {}) }; }))); };
+export const kako = W => kumiOku(W, KAKO, 'k_', 'shio', 1);
 for (const K of [Ido, Niguruma, Enden, Shiomachi]) K.nokoru = 1; // 営みは、品を渡した後も続く（一度きりの出来事ではない）
 export const IT = { ido: Ido, niguruma: Niguruma, enden: Enden, shiomachi: Shiomachi };
