@@ -75,13 +75,14 @@ vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1; if(uTcS.w>.5){ M*=uTcK.w; R*=mix(1.,uTcK.w,.5); } { float k9=smoothstep(6.,70.,L); R*=mix(.35,1.,k9); M*=mix(.12,1.,k9); }  // 靄の帯。手前は澄み、奥だけ霞む
   float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00019; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
-  if(uTcB.w>0.&&uTcN.z>0.) M+=uTcN.z*clamp(L-distance(cameraPosition.xz,uTcB.xz)-uTcB.w,0.,120.); /* 主より奥だけ霞ませる */
+  if(uTcB.w>0.&&uTcN.z>0.) { vec2 t9=uTcB.xz-cameraPosition.xz; float D9=length(t9); M+=uTcN.z*clamp(L-D9-uTcB.w,0.,120.)*smoothstep(.62,.95,dot(d.xz,t9)/max(D9*length(d.xz),1e-3)); } /* 主の後ろだけ霞ませる。横と手前の陰は締めたまま */
   vec3 T=exp(-(R*vec3(.74,1.,1.36)+vec3(M+J+far)));
   // 散った光：日の側は暖かく、反対の側は空の青。遠いほど地平の色へ
   vec3 sky=mix(vec3(.268,.308,.352),vec3(.44,.395,.345),s*s), sunc=vec3(1.,.70,.42), hz=atmos(normalize(vec3(d.x,max(d.y,.015),d.z)));
   float sh=1.; if(L>60.){ vec3 e=r*min(1.,1100./L); sh=.5*(cloudSun(cameraPosition+e*.28)+cloudSun(cameraPosition+e*.75)); }
   float mie=(pow(s,2.5)*.095+pow(s,9.)*.27)*(.25+.75*sh);
   if(uTcS.w>.5) sky*=uTcK.rgb; vec3 S=mix(sky*(.62+.38*sh),hz*.95,smoothstep(300.,2400.,L)); S+=sunc*mie;
+  if(uLow.x<-10.) S*=mix(1.,.50,smoothstep(uLow.x+42.,uLow.x+4.,w.y)*smoothstep(12.,80.,L)); /* 裂け目の霧：底と奥ほど暗い */
   return c*T+S*(1.-T); }`;
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vFogW; uniform vec3 fogColor; uniform float fogDensity; uniform vec4 uLow,uAir;\n${ATMOS}\n${FOG}
 #ifdef STANDARD
