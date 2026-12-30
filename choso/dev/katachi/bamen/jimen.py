@@ -143,9 +143,20 @@ def heri(j,i,x,z):
     g=gg[j,i]+1e-6; ux,uz=gx9[j,i]/g,gz9[j,i]/g; n=TAIRA[int(rng.integers(6))]; s=float(rng.uniform(1.5,2.5))*(.42 if n=='shorerock_a' else 1); a=np.arctan2(ux,uz)+rng.normal(0,.16)+(np.pi if rng.random()<.5 else 0); ue=hh[min(nz-1,int(j+uz*2+.5)),min(nx-1,int(i+ux*2+.5))]; return [n,float(x+ux*.25),float(ue+rng.uniform(-.04,.14)-HT[n]*s*.93),float(z+uz*.25),float(a),s,float(-uz*.10+rng.normal(0,.05)),float(ux*.10+rng.normal(0,.05))]
 def koro(j,i,x,z):
     n=['greyrock_3','greyrock_5','greyrock_1','boulder_e','greyrock_2','boulder_d'][int(rng.choice(6,p=[.3,.2,.2,.1,.12,.08]))]; s=float(rng.uniform(.55,1.25)); return [n,float(x),float(hh[j,i]-HT[n]*s*rng.uniform(.22,.5)),float(z),float(rng.uniform(0,6.28)),s,float(rng.normal(0,.14)),float(rng.normal(0,.14))]
-base=(W>.75)&(dP>2.3)&(hh>.15); a1=oku(base&(gg>.16)&(led>.08)&(dP<18),1.35,heri,120)+oku(base&(gg>.22)&(led>.12)&(dP<48),1.6,heri,90)
+base=(W>.75)&(dP>2.3)&(hh>.15); kire=vn(X*.19+5,Z*.19)*.7+vn(X*.55,Z*.55+9)*.3>.44; a1=oku(base&kire&(gg>.16)&(led>.08)&(dP<18),1.25,heri,95)+oku(base&kire&(gg>.22)&(led>.12)&(dP<48),1.45,heri,75)     # 縁の岩も、所々で切れる
 moto=nd.maximum_filter((T>.95)&(S0>.35),11)&(T<.62)&base&(dP<62)     # 崖や段の足もとへ転がり落ちた石
-a2=oku(moto,1.7,koro,110); a3=oku(base&(iwa>.25)&(gg<.3)&(dP<45),1.9,koro,60)
+# 転がった石は群れで置く：大きい一つに、大小の石が片側へ寄る。群れの間は空ける（一定以上離すだけの撒き方は、等間隔に見えた。§44）
+def oya(j,i,x,z): q=koro(j,i,x,z); s=float(rng.uniform(1.25,2.1)); q[2]=float(hh[j,i]-HT[q[0]]*s*rng.uniform(.25,.42)); q[5]=s; return q
+def mure(cand,sp,mx):
+    m0=len(ST); oku(cand,sp,oya,mx)
+    for q in ST[m0:]:
+        a0=rng.uniform(0,6.28); n=int(rng.choice([1,2,4,6,8],p=[.16,.22,.28,.22,.12]))
+        for k9 in range(n):
+            s=float(q[5]*rng.uniform(.22,.62)*(1-.05*k9)); a=a0+rng.normal(0,.75); r9=.50*q[5]+.45*s+abs(rng.normal(0,.55))+.12*k9; x,z=q[1]+np.cos(a)*r9,q[3]+np.sin(a)*r9; i=int((x-X0)*2+.5); j=int((z-Z0)*2+.5)
+            if not(10<j<nz-10 and 10<i<nx-10) or not base[j,i] or any((x-b[1])**2+(z-b[3])**2<(.36*(s+b[5]))**2 for b in ST): continue
+            p=koro(j,i,x,z); p[2]=float(hh[j,i]-HT[p[0]]*s*rng.uniform(.18,.45)); p[5]=s; ST.append(p)
+    return len(ST)-m0
+a2=mure(moto,6.5,34); a3=mure(base&(iwa>.25)&(gg<.3)&(dP<45),8.5,16)
 import collections; print('並べた岩',a1,a2,a3,dict(collections.Counter(q[0] for q in ST)))
 def at(x,z): return float(hh[int(np.clip((z-Z0)*2+.5,0,nz-1)),int(np.clip((x-X0)*2+.5,0,nx-1))])
 T9=tan(G(hh,.5)); ok=(W>.45)&(hh>.2)
