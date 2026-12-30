@@ -1,4 +1,5 @@
 // 野の部品。原点は足もと、+z が前。単位 m。k.maru・k.kabe・k.yuka は当たり（形と同じ所から出す）
+import { ICHIMAI } from './kata_ichimai.mjs';
 import { M, hs, rnd, vn, fb, add, sub, mul, mid } from './dougu.mjs';
 const { sin: S, cos: C, PI, hypot: H, min, max, abs, floor } = Math, wa9 = (r, y, n = 12, sx = 1, sz = 1) => Array.from({ length: n + 1 }, (_, i) => [S(i / n * 2 * PI) * r * sx, y, C(i / n * 2 * PI) * r * sz]);
 /** 四隅から垂らした布：四隅の点と、垂れ・皺・破れ */
@@ -184,4 +185,5 @@ export const KATA = {
   tsunabashi: k => { for (let i = 0; i < 8; i++) if (i !== 5) k.ita((hs(i, 1) - .5) * .1, -.05 + (hs(i, 2) - .5) * .04, (i - 3.5) * .5, 1.5, .06, .38, i % 3 ? 'kifuru' : 'ki', { rz: (hs(i, 3) - .5) * .08 }); for (const s of [-1, 1]) { k.kan([[s * .72, -.03, -2], [s * .72, -.03, 2]], .035, 4, 'nawa'); k.kan([[s * .82, .95, -2], [s * .84, .90, 0], [s * .82, .95, 2]], .03, 4, 'nawa'); for (const z of [-1.5, -.5, .5, 1.5]) k.kan([[s * .72, 0, z], [s * .83, .93, z]], .014, 3, 'nawa', { futa: 0 }); } k.yuka(0, 0, 1.5, 4.02, 0); },
   // 落ちた塊：鎖の先で宙に吊られた岩（上に荷）
   tsuriiwa: k => { k.kata([[0, -4.6], [1.3, -3.6], [2.6, -1.8], [3.1, -.4], [2.8, 0], [0, .1]], 12, 'iwa', { T: .26, sd: 5 }); k.kata([[2.82, -.05], [2.6, .10], [0, .16]], 12, 'shiba', { T: .20, sd: 5 }); },
+  ...ICHIMAI,
 };

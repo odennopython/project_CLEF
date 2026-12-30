@@ -12,6 +12,7 @@ import { Egaku } from './no_egaku.js';
 import { Teki } from './no_teki.js';
 import { KATA9, SUN9 } from './no_shikake.js';
 import { Ochi, OCHI } from './no_ochi.js';
+import { ichimai, hidamari, HATA } from './no_ichimai.js';
 const V3 = THREE.Vector3, { hypot: H, floor: F, abs, max, min, sin: S, cos: C } = Math, h9 = (a, b) => { let n = Math.imul(Math.round(a * 10), 374761393) + Math.imul(Math.round(b * 10), 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 const NB = Object.fromEntries(NA.map(q => [q.id, q])), NAGO = new Set(['yane', 'hikaeshi']);
 /** 名のある所の褒美：[箱の番ごとの中身]。武器と具足は no_shina（③で足す） */
@@ -30,7 +31,7 @@ export class No {
       ST.push({ id: 'tk_n_' + id, no9: 1, ...(na ? { name: na } : {}), kind, x: X + O.x, z: Z + O.z, r, level: 5, region: F9.length < 2 ? 'tenkuu.' + id : 'tenkuu', hk9: 0, no9n: 1, doors: [], life: [], foes: F9, items: I9 }); };
     const na9 = NAO.filter(q => NB[q[0]]).map(q => [q, okosu(['', q[1], q[2], q[3], F(h9(q[1], q[2]) * 9999), NB[q[0]]])]), ba9 = BASHO.map(q => [q, okosu(q)]); mabiku([...na9, ...ba9].map(q => q[1])); for (const [q, b] of ba9) moto(b, `${q[0]}_${Math.round(q[1])}_${Math.round(q[2])}`, '', 'camp', BA[q[0]].r + 8);
     for (const [[id], b] of na9) { const q = NB[id]; moto(b, id, q.na, q.kind, q.r); }
-    this.ato(L); this.U = U; this.sites = ST; for (const s of ST) this.W.sites.push(s); modosu9(ST); this.c.yobi(); this.E = new Egaku(this.t, ue, L); this.ug = new Map(); this.R.scene.add(this.E.root); this.kageU = U.filter(u => NAGO.has(u.k)); return this.E.load();
+    this.ato(L); ichimai(L); this.U = U; this.sites = ST; for (const s of ST) this.W.sites.push(s); modosu9(ST); this.c.yobi(); this.E = new Egaku(this.t, ue, L); this.ug = new Map(); this.R.scene.add(this.E.root); this.E.root.add(this.hd = hidamari(ue)); for (const b of this.W.bells) { const q = HATA[b.id]; if (q) b.hata = { ok: true, up: false, p: [0, q[0] + O.x, (ue(q[0], q[1]) ?? 0) + O.y, q[1] + O.z] }; } this.kageU = U.filter(u => NAGO.has(u.k)); return this.E.load();
   }
   /** 品の中身。[種, 中身, 名]：場所から決まるので、いつ来ても同じ */
   nakami(id, i, hako, x, z) { const H9 = HOUBI[id]?.[i]; if (H9) return ['weapon', H9, '']; const r = h9(x + i * 31, z - i * 17); if (hako) return r < .52 ? ['weapon', ['stone', 3]] : r < .68 ? ['charm', [r < .60 ? 'hp' : 'st', 1]] : r < .84 ? ['weapon', ['f', 1], '回復薬'] : ['echo', 2200 + 100 * F(r * 97 % 12), '名残']; return r < .50 ? ['echo', 900 + 100 * F(r * 83 % 14), '名残'] : r < .84 ? ['weapon', ['stone', 2]] : ['weapon', ['f', 1], '回復薬']; }
@@ -48,7 +49,7 @@ export class No {
   kageban(x, z) { const o = []; for (const s of this.sites) if (H(s.x - O.x - x, s.z - O.z - z) < 90) for (const f of s.foes) if (/(kage|menashi|ooguchi)$/.test(f.k)) o.push(H(s.x - O.x + f.x - x, s.z - O.z + f.z - z)); return o; }
   // ---- 毎コマ
   tick(dt, T) {
-    this.oc.tick(dt, T); if (!this.on || !this.t.on) return; if (!this.E?.ok) { /* 読めなかった時は、八秒ごとに読み直す（読んでいる途中は同じ約束が返る） */ if (this.E && (this.yt = (this.yt ?? 8) - dt) < 0) { this.yt = 8; const E = this.E; E.load().catch(e => console.warn('野の中身を読み直せない', e.message)); } return; } const p = this.c.P.pos, x = p.x - O.x, z = p.z - O.z; this.E.tick(p, T); if ((this.ut = (this.ut ?? 0) - dt) < 0) { this.ut = .3; if (!this.hs && this.c.S.slain?.includes('boss_tk_no')) this.ato([]); /* 倒したその時から筋が射す。花は、次に空へ来た時に咲いている */ for (const u of this.U) { const d = H(u.x - x, u.z - z), g = this.ug.get(u.id), R = u.k === 'yane' || u.k === 'yaki' || u.k === 'kusari' || u.k === 'shimo' ? 420 : 150; if (d < R && !g) { const K = KATA9[u.k], o = Object.create(K.prototype); this.now9 = u; const m = new K(this, u.x, u.z, u.v, u.a); m.id9 = u.st; this.ug.set(u.id, m); break; } if (d > R + 60 && g) { g.sute(); this.ug.delete(u.id); } } const U = this.c.ctx.uses ??= []; for (const u of this.uses) if (!U.includes(u)) U.push(u); this.hikariKeshi(); }
+    this.oc.tick(dt, T); if (!this.on || !this.t.on) return; if (!this.E?.ok) { /* 読めなかった時は、八秒ごとに読み直す（読んでいる途中は同じ約束が返る） */ if (this.E && (this.yt = (this.yt ?? 8) - dt) < 0) { this.yt = 8; const E = this.E; E.load().catch(e => console.warn('野の中身を読み直せない', e.message)); } return; } const p = this.c.P.pos, x = p.x - O.x, z = p.z - O.z; this.E.tick(p, T); this.hd?.tick(T); if ((this.ut = (this.ut ?? 0) - dt) < 0) { this.ut = .3; if (!this.hs && this.c.S.slain?.includes('boss_tk_no')) this.ato([]); /* 倒したその時から筋が射す。花は、次に空へ来た時に咲いている */ for (const u of this.U) { const d = H(u.x - x, u.z - z), g = this.ug.get(u.id), R = u.k === 'yane' || u.k === 'yaki' || u.k === 'kusari' || u.k === 'shimo' ? 420 : 150; if (d < R && !g) { const K = KATA9[u.k], o = Object.create(K.prototype); this.now9 = u; const m = new K(this, u.x, u.z, u.v, u.a); m.id9 = u.st; this.ug.set(u.id, m); break; } if (d > R + 60 && g) { g.sute(); this.ug.delete(u.id); } } const U = this.c.ctx.uses ??= []; for (const u of this.uses) if (!U.includes(u)) U.push(u); this.hikariKeshi(); }
     for (const g of this.ug.values()) { if (H(g.x - x, g.z - z) > 260) continue; try { g.tick(dt, T); } catch (e) { if (!this.ng) { this.ng = 1; console.error('野の仕掛け', e); } } } this.te.tick(dt, T); if (this.hs) this.sujiKaku(x, z);
   }
   /** 幕の間に、まわりを一度に作る。残りがあれば 1 */
@@ -65,5 +66,5 @@ export class No {
   /** 検査のため：全部の当たり */
   zenbu(v = 1) { this.E?.zenbu(v); }
   // ---- 地上へ戻る
-  deru() { if (!this.on) return; this.on = 0; for (const g of this.ug?.values() ?? []) g.sute(); this.ug = new Map(); this.te?.katazuke(); this.te = null; this.hk?.geometry.dispose(); this.hk?.material.dispose(); this.hk = null; this.uses = []; this.E?.hanatsu(); this.E = null; const D = new Set(this.sites); this.W.sites = this.W.sites.filter(s => !D.has(s)); this.sites = null; this.U = null; this.c.yobi(); }
+  deru() { if (!this.on) return; this.on = 0; for (const g of this.ug?.values() ?? []) g.sute(); this.ug = new Map(); this.te?.katazuke(); this.te = null; this.hk?.geometry.dispose(); this.hk?.material.dispose(); this.hk = null; this.uses = []; this.hd?.sute(); this.hd = null; this.E?.hanatsu(); this.E = null; const D = new Set(this.sites); this.W.sites = this.W.sites.filter(s => !D.has(s)); this.sites = null; this.U = null; this.c.yobi(); }
 }
