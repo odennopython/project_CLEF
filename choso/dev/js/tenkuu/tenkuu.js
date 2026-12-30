@@ -43,8 +43,9 @@ kaze9(p) { if (p.z >= KITA) return 0; let b = 0; for (const k of this.K?.kaze ??
   }
   // 歩き：段は 0.5m まで。壁は押し返す（world.js の move と同じ決まり）
   ugoku(p, dx, dz, r) {
-    const W = this.W, y0 = p.y; if (!this._ashi(p, dx, dz, y0)) { this._ashi(p, dx, 0, y0); this._ashi(p, 0, dz, y0); }
+    const W = this.W, y0 = p.y, x9 = p.x, z9 = p.z; if (!this._ashi(p, dx, dz, y0)) { this._ashi(p, dx, 0, y0); this._ashi(p, 0, dz, y0); }
     for (let k = 0; k < 2; k++) { const L = k ? W.dyn : W.grid.at(p.x, p.z)?.c; if (L) for (const c of L) { if (c.off || p.y > c.top - (k ? 0 : c.u ? .45 : .20) /* 台地の縁は、段（0.5m まで）として上がれる */ || p.y + 1.7 < c.bot) continue; const X = p.x - c.x, Z = p.z - c.z; if (c.r) { const d = H(X, Z), m = c.r + r; if (d < m && d > 1e-4) { p.x = c.x + X / d * m; p.z = c.z + Z / d * m; } continue; } if (X * X + Z * Z > c.R2) continue; let lx = X * c.c - Z * c.s, lz = X * c.s + Z * c.c; const qx = clamp(lx, -c.w, c.w), qz = clamp(lz, -c.l, c.l), ex = lx - qx, ez = lz - qz, d = H(ex, ez); if (d >= r) continue; if (d < 1e-4) { if (c.w - Math.abs(lx) < c.l - Math.abs(lz)) lx = Math.sign(lx) * (c.w + r); else lz = Math.sign(lz) * (c.l + r); } else { lx = qx + ex / d * r; lz = qz + ez / d * r; } p.x = c.x + lx * c.c + lz * c.s; p.z = c.z - lx * c.s + lz * c.c; } }
+    /* 敵は、柱や欄干の当たりに押されて縁の外へ出ない（目の前で勝手に雲へ落ちていた）。主人公に打たれて 1.5 秒の間だけは、落ちる */ if (p !== this.c.P?.pos && W.ground(p.x, p.z, y0 + .3) < y0 - 2.4 && W.ground(x9, z9, y0 + .3) > y0 - 2.4) { const f = this.c.foes.find(f => f.pos === p); if (f && !f.boss && !(this.c.T - (f.utT ?? -99) < 1.5)) { p.x = x9; p.z = z9; } }
   }
   na(x, z) { let b = null, m = 1e9; for (const k of this.W.bells) if (k.z < KITA) { const d = H(k.x - x, k.z - z); if (d < m) { m = d; b = k; } } return b?.id.startsWith('tk_n_') ? '天空の大陸' : '天空の都'; }
   // ---- 入る・出る
