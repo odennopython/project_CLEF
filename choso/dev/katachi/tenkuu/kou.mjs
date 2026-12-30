@@ -4,7 +4,7 @@ const { sin: S, cos: C, PI, abs, min, max, floor, ceil, round, hypot: H, sqrt, a
 export const rnd = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const hs = (...a) => { let h = 2166136261; for (const v of a) { h ^= round(v * 97) | 0; h = Math.imul(h, 16777619); h ^= h >>> 13; } return (h >>> 0) / 4294967296; };
 // 材：番号は js/tenkuu/ishi.js の表と同じ順
-export const MAT = ['ishi', 'tsumi', 'yuka', 'kin', 'hori', 'kawara', 'garasu', 'ki', 'moza', 'tetsu', 'nuno', 'hon', 'mizu', 'kusa', 'kage', 'aka', 'yuka2', 'tsuchi', 'aoi', 'hi', 'iwa', 'dou', 'uchi', 'taki', 'shiba', 'ha', 'ara9', 'shiki9', 'juhi'];
+export const MAT = ['ishi', 'tsumi', 'yuka', 'kin', 'hori', 'kawara', 'garasu', 'ki', 'moza', 'tetsu', 'nuno', 'hon', 'mizu', 'kusa', 'kage', 'aka', 'yuka2', 'tsuchi', 'aoi', 'hi', 'iwa', 'dou', 'uchi', 'taki', 'shiba', 'ha', 'ara9', 'shiki9', 'juhi', 'yaki9', 'migaki', 'oishi'];
 export const M = Object.fromEntries(MAT.map((k, i) => [k, i]));
 export class Kou {
   constructor(L = 0) { this.L = L; this.P = []; this.N = []; this.U = []; this.I = []; this.K = []; this.B = []; this.BC = [null]; this.b = 0; this.F = [{ x: 0, y: 0, z: 0, c: 1, s: 0, a: 0 }]; this.col = []; this.plat = []; this.oki = []; this.tag = 0; this.G = []; this.q = 5.5; this.nocol = 0; this.den = []; }
