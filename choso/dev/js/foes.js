@@ -8,6 +8,7 @@ import { inazuma } from './mei.js';
 import { THREE, loadTex, triMat } from './engine.js';
 import { aizu, sugu, fxKata, aizuFx } from './aizu.js';
 import { loadChar, HAVE } from './char.js';
+import { kiseru6 } from './yoroi.js';
 import { install as life } from './jobs.js';
 import { plant } from './feet.js';
 import { sugata } from './uke.js';
@@ -77,7 +78,7 @@ const COL = 'void main(){ float y=u.y, r=length(p.xz)+1e-4, sh=r>.70?1.3:r>.37?5
 // 波：根もとが後ろへ引き、頭が前へ巻く。青黒い腹に縦の筋が立ち昇り、頭と裾に泡
 const WALL = 'uniform vec4 gp; uniform float L; void main(){ float x=(u.x-.5)*L; float o=min(smoothstep(gp.y-.5,gp.y+.5,abs(x-gp.x)),smoothstep(gp.w-.5,gp.w+.5,abs(x-gp.z)))*smoothstep(L*.5,L*.5-.55-.35*n2(vec2(u.y*3.,t*2.)),abs(x)); float s=n2(vec2(x*3.1,u.y*1.4-t*2.6)), f=n2(vec2(x*7.,u.y*6.-t*5.))*.6+n2(vec2(x*19.,u.y*14.-t*9.))*.4; float y=u.y; vec3 deep=mix(vec3(.012,.022,.024),vec3(.050,.082,.082),smoothstep(.1,.8,y+.35*(s-.5))); deep+=vec3(.040,.058,.056)*smoothstep(.55,.95,s)*(1.-y*.4); float foam=smoothstep(.60,.88,y+.45*(f-.5))+smoothstep(.16,.0,y-.16*f)*.8; vec3 q=mix(deep,vec3(.44,.48,.47)*(.62+.5*f),clamp(foam,0.,1.)); float top=smoothstep(1.02,.80,y+.34*(1.-f)); gl_FragColor=vec4(q,a*o*top*mix(.90,1.,clamp(foam,0.,1.))); }';
 const waveG = w => { const n = Math.max(16, Math.round(w * 5)), g = new THREE.PlaneGeometry(w * 2, 1, n, 12).translate(0, .5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.sin(x * 1.9 + w) * .5 + Math.sin(x * 4.7 + 2) * .3, e = Math.min(1, (w - Math.abs(x)) / .9); p.setXYZ(i, x, y * (.55 + .45 * Math.sqrt(Math.max(0, e))) * (1 + .10 * r), -.75 + .55 * y + 1.35 * y * y * y * y + .28 * r * y - (1 - Math.max(0, e)) * .8); } return g; };
-const BEAM = 'void main(){ float s=u.y; float w=abs(u.x*2.-1.); float n=.75+.25*n2(vec2(s*30.-t*1.5,w*3.)); float e=pow(max(0.,1.-w),1.6); gl_FragColor=vec4(c*e*n*(1.-s*.82)*a,1.); }';
+const BEAM = 'uniform float kb; void main(){ float s=u.y; float w=abs(u.x*2.-1.); float n=.75+.25*n2(vec2(s*30.-t*1.5,w*3.)); float e=pow(max(0.,1.-w),mix(1.1,1.6,kb)); gl_FragColor=vec4(c*e*n*(1.-s*.82)*a*kb,1.); }'; /* kb：一本目は、空気の中の帯（engine.js の tgOb）が主役なので、板は芯だけに弱める。二本目は板のまま */
 aizuFx(DISC, WALL, COL, BEAM); aizu(() => MT.prop && [new THREE.Mesh(G.arrow, sugu(MT.prop)), new THREE.Mesh(G.rock, MT.prop)], () => MT.core && [sugu(MT.core), sugu(MT.string)]);
 
 // 火の予告が来た瞬間：炎の塊が不揃いに立ち、煤がかぶる。水は後の C.splash が受け持つ
@@ -249,7 +250,9 @@ function cast(f, kind, tell, ctx) {
 function queue(f, ctx) { if (f.q?.length) f.q = f.q.filter(e => { if (ctx.T < e.t) return true; const o = e.o, P = ctx.P; o.p = o.at ?? P.pos.clone(); if (o.lead) { const s = Math.sin(P.face), c = Math.cos(P.face), w = P.vz * o.lead, u = P.vx * o.lead; o.p.x += s * w + c * u; o.p.z += c * w - s * u; } addProjectile(o); return false; }); }
 // 灯の筋。照らされたら印がつく（痛みは無い）。遮蔽・塩柱・転がりで避けられる
 const near2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const lamps = ctx => [0, 1].map(() => { const L = 46, g = new THREE.PlaneGeometry(1, 1, 1, 1); const p = g.attributes.position; for (let i = 0; i < 4; i++) { const x = p.getX(i), y = p.getY(i) + .5; p.setXYZ(i, x * (.45 + y * 6.4), 0, y * L); } g.computeBoundingSphere(); const m = new THREE.Group(); m.mat = fxMat(BEAM, { c: { value: new THREE.Color(2.6, 1.75, .8) } }); for (const r of [0, Math.PI / 2]) { const q = new THREE.Mesh(g, m.mat); q.rotation.z = r; q.frustumCulled = false; q.renderOrder = 9; m.add(q); } ctx.R.scene.add(m); beams.push(m); return m; });
+/** 縁の無い滲み。中ほどから外へ、なだらかに 0 へ（丸い板に見えない） */
+let yw9; const YAWA = () => { if (yw9) return yw9; const n = 64, D = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.min(1, Math.hypot(i % n - 31.5, (i / n | 0) - 31.5) / 31.5), v = Math.round(255 * (.75 * Math.exp(-r * r * 22) + .25 * Math.exp(-r * r * 5)) * (1 - r * r) ** 2); D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = v; D[i * 4 + 3] = 255; } yw9 = new THREE.DataTexture(D, n, n); yw9.minFilter = yw9.magFilter = THREE.LinearFilter; yw9.needsUpdate = true; return yw9; };
+const lamps = ctx => [0, 1].map(ib => { const L = 46, g = new THREE.PlaneGeometry(1, 1, 1, 1); const p = g.attributes.position; for (let i = 0; i < 4; i++) { const x = p.getX(i), y = p.getY(i) + .5; p.setXYZ(i, x * (.45 + y * 6.4), 0, y * L); } g.computeBoundingSphere(); const m = new THREE.Group(); m.mat = fxMat(BEAM, { c: { value: new THREE.Color(2.6, 1.75, .8) }, kb: { value: 0 } }); for (const r of [0, Math.PI / 2]) { const q = new THREE.Mesh(g, m.mat); q.rotation.z = r; q.frustumCulled = false; q.renderOrder = 9; m.add(q); } ctx.R.scene.add(m); beams.push(m); return m; });
 function beam(f, c, ctx) {
   const { P, T, wrap } = ctx, [t0, t1, arc] = c.beam, on = f.t > t0 - .55 && f.t < t1 + .25, u = ctx.clamp((f.t - t0) / (t1 - t0), 0, 1), n = f.phase === 2 ? 2 : 1; f.beams ??= lamps(ctx);
   const o = f.body.wp('head', v()); o.y += .29 * f.sc; const live = f.t >= t0 && f.t <= t1;
@@ -305,15 +308,15 @@ const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.po
 // ---------- 種類 ----------
 const TQ9 = new THREE.Quaternion(), UP9 = new THREE.Vector3(0, 1, 0);
 export const FOES = {
-  knight: {
+  knight: { mesh8: 'soldier',
     make(ctx, d) {
-      const f = spawn(ctx, d, { kind: 'knight', sc: 1.06, r: .40, h: 1.95, hp: 130, pz: 60, echo: 120, metal: 1, tough: 1, step: .95, clips: { hurt: 'k_hurt', stag: 'k_broken', die: 'k_die' } }); f.tr = 4.6; strap(f, [G.wedgeknife, MT.prop], [], 1.13); f.shield = child(f.body, G.board, MT.prop, 1.0); f.guard = f.gmax = 70; rig(f, ctx);
+      const f = spawn(ctx, d, { kind: 'knight', mesh: 'soldier', sc: 1.06, r: .40, h: 1.95, hp: 130, pz: 60, echo: 120, metal: 1, tough: 1, step: .95, clips: { hurt: 'k_hurt', stag: 'k_broken', die: 'k_die' } }); f.tr = 4.6; strap(f, [G.wedgeknife, MT.prop], [], 1.13); f.shield = child(f.body, G.board, MT.prop, 1.0); f.guard = f.gmax = 70; rig(f, ctx); kiseru6(f, 'knight', d);
       // 盾：正面で受ける間は刃が通らない。重い一撃か、軽い連撃5回で割れて致命を取れる
       f.onHit = h => { const c = f.c, up = !f.dead && f.aggro && (!c || c === MF.k_block) && Math.abs(ctx.wrap(ctx.angTo(f, ctx.P) - f.face)) < 1.1; if (!up) return h; f.gT = ctx.T; f.guard -= h.ps * (h.hv ? 1.15 : 1); if (f.guard <= 0) { f.guard = f.gmax; f.open = 1; f.comb = []; f.play('k_broken'); ctx.A.clang?.(1.2); ctx.spark(h.at ?? f.pos, 26); return { ...h, dm: h.dm * .4, ps: 0, blocked: 1, broke: 1 }; } f.play('k_block'); f.cd = Math.min(f.cd, .35); ctx.A.clang?.(.8); ctx.spark(h.at ?? f.pos, 12); return { ...h, dm: h.dm * .08, ps: 0, blocked: 1 }; }; return f;
     }, ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: 1.3, hi: 2.3, walk: 1.35, run: 3.9, dash: 1.2, side: .65, cd: [.9, 1.9] })
   },
-  archer: {
-    make(ctx, d) { const f = spawn(ctx, d, { kind: 'archer', sc: 1.0, r: .34, h: 1.85, hp: 58, pz: 20, echo: 62, view: 30, clips: { hurt: 'a_hurt', stag: 'a_stag', die: 'a_die' } }); f.tr = 5.5; strap(f, [G.shaft, MT.prop], [], .80); f.bow = child(f.body, G.bow, MT.prop, 1.0); f.str = [0, 1].map(() => { const m = new THREE.Mesh(STR(), MT.string); f.bow.add(m); return m; }); rig(f, ctx); return f; },
+  archer: { mesh8: 'soldier',
+    make(ctx, d) { const f = spawn(ctx, d, { kind: 'archer', mesh: 'soldier', sc: 1.0, r: .34, h: 1.85, hp: 58, pz: 20, echo: 62, view: 30, clips: { hurt: 'a_hurt', stag: 'a_stag', die: 'a_die' } }); f.tr = 5.5; strap(f, [G.shaft, MT.prop], [], .80); f.bow = child(f.body, G.bow, MT.prop, 1.0); f.str = [0, 1].map(() => { const m = new THREE.Mesh(STR(), MT.string); f.bow.add(m); return m; }); rig(f, ctx); kiseru6(f, 'archer', d); return f; },
     ai: (f, dt, ctx) => brain(f, dt, ctx, { lo: 7, hi: 17, bk: .8, walk: 1.6, run: 3.2, side: .5, cd: [1.1, 2.3], sight: 1 })
   },
   monk: {
@@ -403,7 +406,7 @@ export const FOES = {
   boss_salt: {
     make(ctx, d) {
       const f = spawn(ctx, d, { kind: 'boss_salt', sc: 2.2, r: .42, h: 2.2, hp: 2100, pz: 150, echo: 4200, boss: 1, br: .9, tough: 1, step: 1.6, quake: .14, metal: 1, clips: { hurt: 'bs_hurt', stag: 'bs_stag', die: 'bs_die' } }); f.boss = true; f.name = '夜灼きのハルヴァン'; f.end = '灯は消え、塩だけが残る'; f.tr = 3.4; f.sleep = 1; f.comb = []; f.phase = 1; f.dmg = 1 + ((ctx.level?.(d.site) ?? 1) - 1) * .5;
-      { const q9 = aru('horabashira'); f.body.arm(q9.geo, q9.mat, 1, 2.52); } kigae(f, 'tk_halv'); f.trail = new ctx.Trail(ctx.R.scene, [1, .9, .7]); const c = f.core = new THREE.Mesh(new THREE.SphereGeometry(.062, 12, 10), MT.core.clone()); c.scale.y = 1.7; c.position.set(0, .295, 0); f.body.b.head.add(c); const gl = f.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(1.6, 1.0, .42), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(1.1); gl.position.copy(c.position); f.body.b.head.add(gl);
+      { const q9 = aru('horabashira'); f.body.arm(q9.geo, q9.mat, 1, 2.52); } kigae(f, 'tk_halv'); f.trail = new ctx.Trail(ctx.R.scene, [1, .9, .7]); const c = f.core = new THREE.Mesh(new THREE.SphereGeometry(.062, 12, 10), MT.core.clone()); c.scale.y = 1.7; c.position.set(0, .295, 0); f.body.b.head.add(c); const gl = f.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: YAWA(), color: new THREE.Color(1.1, .72, .32), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(1.5); gl.position.copy(c.position); f.body.b.head.add(gl);
       { const o = new THREE.Group(); o.name = 'tomoshibi'; o.position.copy(c.position); const m = new THREE.Mesh(new THREE.CylinderGeometry(.098, .098, .20, 12, 1, true, Math.PI * .62, Math.PI * .76), new THREE.MeshStandardMaterial({ color: 0x3a3128, roughness: .5, metalness: .8, side: THREE.DoubleSide })); m.name = 'tomoshibi_kage'; o.add(m); f.body.b.head.add(o); f.tomoshi = { o, a: 0, w: -Math.PI / 6, p: new THREE.Vector3(), tome: 0 }; }   /* 灯の芯（docs/98 §14）：o は灯の位置、a は光の向き（世界の角。f.face と同じ数え方）、w は回る速さ（12 秒で一周、上から見て時計回り）、tome は 1 で止まって狙う。体の向きとは別に回る。光の部屋は a と p を読む */
       f.dispose = () => { f.beams?.forEach(b => { ctx.R.scene.remove(b); b.mat.dispose(); beams = beams.filter(x => x !== b); }); }; rig(f, ctx); return f;
     },
