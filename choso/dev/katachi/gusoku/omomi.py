@@ -3,9 +3,11 @@
 import sys, io, subprocess
 from yomi import *
 from scipy.spatial import cKDTree
-MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys('tsurigane torikago hikishio mumei haguruma9 kabutogani kamome warabocchi rousoku rofu moraiki'.split(), '8443b75867'); MOTO9.update(dict.fromkeys('kaerazu shimogitsune nanazao kamome kujira'.split(), '8a3e493dcd')); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
+MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys(SOROI, '9f0a5a0a12'); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
 # MOTO9：作り直した組は、kata.py が書いたままの形を commit して、その番号を入れる。GARA：腿と袖の仕立て（0 縫い目と当て布 1 刺し子 2 紐で締める 3 革の前当て）
 GARA = dict(sabi=3, moraiki=2, kujira=0, kamome=1, rofu=3, ami=0, hasu=2, tsurigane=1, rousoku=1, torikago=3, haguruma9=3, kabutogani=2, warabocchi=2, konoe=1, nanazao=0, todai=0, noubi=2, taruhi=3, enrai=2, hikishio=0, mumei=1, ryuurin=3, kaerazu=0)
+# 体の芯の三つの型（docs/96 §10）：omo 広い肩と厚い脛・karu 締まった腰と細い脚・nuno 間。値は 肩の張り, 腰の締め, ふくらはぎ・前腕の張り, 肩当ての大きさ
+SHIN9 = dict(omo=(.075, .020, .20, 1.10), karu=(.030, .085, .08, 1.0), nuno=(.045, .045, .13, 1.0)); KATA9 = {**dict.fromkeys('sabi konoe noubi rofu kabutogani haguruma9 todai ryuurin tsurigane nanazao'.split(), 'omo'), **dict.fromkeys('enrai mumei hikishio ami hasu kamome torikago kaerazu'.split(), 'karu')}
 AN = np.arange(8) * np.pi / 4; YO0 = 21; YOSE = .85; SODE = {'L': 37, 'R': 38}; SE, MAE = 39, 40
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def suji(P):  # 布：まわりは隣り合う二筋、上下は 腰→上の節→下の節
@@ -17,13 +19,13 @@ def tume(W):  # 四本に絞って 255 へ
 def hirogari(P, a, b):  # 芯 a-b のまわりを、どれだけ囲んでいるか（度）
     a, b = np.array(a), np.array(b); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(d, u); h = P - a; an = np.sort(np.degrees(np.arctan2(h @ v, h @ u))); g = np.diff(np.r_[an, an[0] + 360]); return 360 - g.max()
 def komono(p, K, I, n0, gara, na, SA9=[]):
-    """遊ぶ距離で点に見える小さな物を、組ごとに七つ：緒の結び目（垂れ二本）、大きな鋲、鉄の環、ほつれた当て布。いちばん外の面に載せ、そこの点と同じ重みで動かす"""
+    """遊ぶ距離で点に見える小さな物を、組ごとに四つ：緒の結び目（垂れ二本）、大きな鋲、鉄の環、ほつれた当て布。いちばん外の面に載せ、そこの点と同じ重みで動かす"""
     q = np.random.RandomState(sum(ord(c_) * (i_ + 3) for i_, c_ in enumerate(na)) % 99991); V, F, M, S9, W9 = [], [], [], [], []; P0 = p[:n0]; idn = K['am'][:n0, 0]; T = cKDTree(P0); nv = [len(p)]
     def oku(v, f, m, si, sw, uv=None): V.append(v); F.append(np.asarray(f) + nv[0]); nv[0] += len(v); M.append(np.tile(np.array(m, np.uint8), (len(v), 1))); S9.append(np.tile(si, (len(v), 1))); W9.append(np.tile(sw, (len(v), 1)))
     def kuda(L, rad, k=6):  # 線に沿う管
         L = np.asarray(L, float); t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9; u = np.cross(t, [.3, .2, 1.]); u /= np.linalg.norm(u, axis=1, keepdims=True) + 1e-9; w = np.cross(t, u); a = np.arange(k) / k * 2 * np.pi; rad = np.broadcast_to(rad, len(L)); v = (L[:, None] + rad[:, None, None] * (np.cos(a)[None, :, None] * u[:, None] + np.sin(a)[None, :, None] * w[:, None])).reshape(-1, 3)
         f = [[i * k + j, i * k + (j + 1) % k, (i + 1) * k + j] for i in range(len(L) - 1) for j in range(k)] + [[(i + 1) * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k] for i in range(len(L) - 1) for j in range(k)]; return v, f
-    basho = [(.45, 1.36, 0), (-.62, 1.20, 1), (.95, 1.03, 0), (-.30, 1.02, 2), (.10, 1.40, 1), (2.6, 1.28, 0), (-2.4, 1.05, 2)]; q.shuffle(basho); syu = [0, 1, 2, 3, 0, 1, 3]
+    basho = [(.45, 1.36, 0), (-.62, 1.20, 1), (.95, 1.03, 0), (-.30, 1.02, 2), (.10, 1.40, 1), (2.6, 1.28, 0), (-2.4, 1.05, 2)]; q.shuffle(basho); basho = basho[:4]; syu = [0, 1, 3, 2]
     for (a, y, _), k9 in zip(basho, syu):
         a = a + (q.rand() - .5) * .35; y = y + (q.rand() - .5) * .06; d = np.array([np.sin(a), 0, np.cos(a)]); h = P0 - [0, y, -.01]; al = h @ d; lat = np.linalg.norm(h - al[:, None] * d, axis=1); m = (lat < .022) & (al > .05) & (al < .30) & (np.abs(P0[:, 0]) < .24) & ~np.isin(idn, [9, 21, 5, 30, 13, 15]); m[SA9] = 0
         if m.sum() < 2: continue
@@ -43,9 +45,14 @@ def komono(p, K, I, n0, gara, na, SA9=[]):
 def nikuzuke(r, gara=0, na9=''):
     """主人公の具足だけ：①腰のくびれを太らせる ②腿と二の腕の無地の筒を細かく割り、膝と股・肘に寄る襞と、膝上の膨らみを本当の形で起こす（質は 50 番）"""
     p = r['p'].copy(); g = lambda x, w: np.exp(-(x / w) ** 2); W = np.zeros((len(p), 21)); [np.add.at(W, (np.arange(len(p)), r['si'][:, k]), r['sw'][:, k] / 255.) for k in range(4)]
-    tr = W[:, :3].sum(1) + W[:, [9, 17]].sum(1) * (p[:, 1] > .80); f = np.clip(tr, 0, 1) * np.where(p[:, 1] > 1.10, g(p[:, 1] - 1.10, .125), g(p[:, 1] - 1.10, .19)); p[:, 0] *= 1 + .085 * f; p[:, 2] = np.where(p[:, 2] > 0, p[:, 2] * (1 + .15 * f), p[:, 2] * (1 + .11 * f)); 
+    tr = W[:, :3].sum(1) + W[:, [9, 17]].sum(1) * (p[:, 1] > .80); f = np.clip(tr, 0, 1) * np.where(p[:, 1] > 1.10, g(p[:, 1] - 1.10, .125), g(p[:, 1] - 1.10, .19)); ka9, ko9, ha9, so9 = SHIN9[KATA9.get(na9, 'nuno')]; mune = np.clip(tr, 0, 1) * g(p[:, 1] - 1.37, .13); kosi = np.clip(tr, 0, 1) * g(p[:, 1] - 1.085, .085); near = np.hypot(p[:, 0], p[:, 2]) < .27
+    p[:, 0] *= 1 + ka9 * mune + (.030 * f - ko9 * kosi) * near; p[:, 2] = p[:, 2] * (1 + ka9 * .9 * mune * near + (.055 * f - ko9 * .8 * kosi) * near)   # 胸を張り、腰を締める
+    for s_, q_ in (('L', 1), ('R', -1)):  # 肩当て・袖は、張った胸の分だけ外へ
+        wa = np.clip(W[:, BI['arm' + s_]] * 1.5, 0, 1) * ss(1.18, 1.36, p[:, 1]); p[:, 0] += q_ * wa * ka9 * .24; A = np.array(J0['arm' + s_]); hd = wa * np.isin(r['am'][:, 0], [0, 1, 2, 7, 8, 12, 24]); p += (p - A) * (hd * (so9 - 1))[:, None]
+        for a_, b_ in (('fore', 'hand'), ('shin', 'foot')):  # 前腕と脛：上三分の一が張り、手首と足首で締まる
+            A, B = np.array(J0[a_ + s_]), np.array(J0[b_ + s_]); d = B - A; l = np.linalg.norm(d); d /= l; h = p - A; tt = (h @ d) / l; v = h - (h @ d)[:, None] * d; rr = np.linalg.norm(v, axis=1); f9 = np.clip(W[:, BI[a_ + s_]] * 1.2, 0, 1) * (rr < .17) * (g(tt - .30, .20) * ha9 * 1.25 - g(tt - .82, .14) * .10); p += v * f9[:, None]
     for s_ in "LR":   # 腿は一割半、すねは一割絞る（太く短い脚に見えていた）
-        for a_, b_, k_, t0, t1 in (('thigh', 'shin', .15, .10, .86), ('shin', 'foot', .11, .10, .86)):
+        for a_, b_, k_, t0, t1 in (('thigh', 'shin', .15, .10, .86), ('shin', 'foot', .06, .10, .86)):
             A, B = np.array(J0[a_ + s_]), np.array(J0[b_ + s_]); d = B - A; l = np.linalg.norm(d); d /= l; h = p - A; tt = (h @ d) / l; v = h - (h @ d)[:, None] * d; rr = np.linalg.norm(v, axis=1); wt = W[:, BI[a_ + s_]] if a_ == 'shin' else W[:, BI['thigh' + s_]] * (W[:, 0] < .03)
             f = k_ * np.clip(wt * 1.3, 0, 1) * ss(t0 - .12, t0 + .12, tt) * ss(t1 + .14, t1 - .10, tt) * (rr < .16); p -= v * f[:, None]
     ka = np.isin(r['am'][:, 0], list(KATAI)); c = tsunagi(r['p'], r['i']); K = {k: r[k] for k in ('uv', 'nao', 'am', 'si', 'sw')}; I = r['i']; SAYA_ = np.unique(I[r['j']['parts']['saya'][0] // 3:sum(r['j']['parts']['saya']) // 3]) if 'saya' in r['j'].get('parts', {}) else []; tc = c[I[:, 0]]; nn = K['nao'][:, :3] / 127.   # tc：三角の塊の番号（割って足した三角は -1）
@@ -133,6 +140,17 @@ def omomi(r, yu=True, am=None, momo9=None):
             v = ww.mean(0); b = int(v.argmax()); W[x] = 0
             if v[b] > .75 or kat and k != 'koshi': W[x, b] = 1
             else: W[x] = v / v.sum()   # 布に付いた鋲や輪：全部の点を同じ重みで
+    # 大袖の縁の筋・下がる氷柱・鋲は、必ずその袖と同じ骨に（別に動くと、縁だけが宙に残る）
+    if yu:
+        for s_ in 'LR':
+            sd = [j for j in cs if info[j][0] == 'sode' and (info[j][3][0] > 0) == (s_ == 'L')]
+            if not sd: continue
+            Ts = cKDTree(p[np.concatenate([X[j] for j in sd])]); A_, F_ = np.array(J0['arm' + s_]), np.array(J0['fore' + s_]); e_ = (F_ - A_) / np.linalg.norm(F_ - A_)
+            for j in cs:
+                k, kat, w, m, sz, nn = info[j]; x = X[j]
+                if k == 'sode' or not kat or w[B['arm' + s_]] < .45: continue
+                h_ = p[x] - A_; r_ = np.linalg.norm(h_ - (h_ @ e_)[:, None] * e_, axis=1); d_ = Ts.query(p[x])[0]
+                if np.median(r_) > .100 and d_.min() < .030 and hirogari(p[x], A_, F_) < 215: W[x] = 0; W[x, SODE[s_]] = 1
     # 鉄のすぐ上下の布・縄は、その鉄と一緒に動く（別々に動くと刺さる）。境は布の面に沿ってならす
     from scipy.sparse import coo_matrix
     kt = np.array([info[j][1] for j in cs]); kd = {j: info[j][0] for j in cs}; hard = np.isin(c, cs[kt]); soft = ~hard; fo = O[:, [B['footL'], B['footR'], B['toeL'], B['toeR'], B['head']]].sum(1) > .5

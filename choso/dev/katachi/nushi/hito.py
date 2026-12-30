@@ -1,4 +1,4 @@
-# 神の殻から出る人（docs/98 §12）：見ていて、投げなかった人。左の目には神の窓の折れた鎧戸が縛られ、胸には投げなかった縄の束。左の手首も縄に絡んで伸ばせない。右の目から涙
+# 神の殻から出る人（docs/98 §12）：見ていて、投げなかった人。俯いて、濡れた前髪の影で目は見えない。胸には投げなかった縄の束。左の手首も縄に絡んで伸ばせない。右の目から涙
 #  python3 hito.py [-m 画の頭]　→ assets/kami/yo/tk_hito.*
 from nu import *
 from geo import smooth, hemmed, cut_iso
@@ -9,7 +9,7 @@ def make():
     # 頭：下地を彫り直してから、姿勢へ写す
     hd = g('head') + g('neck'); p = face.sculpt(b['v0'], q, dict(gaunt=.70, brow=.25, droop=.75, worry=1.5, bag=.75, neck=1.0, nose=-.20, age=.32, open=.0065, scale=dict(jaw=-.06, cheek=.03))); w = ss(.35, .9, g('head'))[:, None]; v = v * (1 - w) + (p @ M.T + t) * w; al = g('armL', 'foreL', 'handL'); ar = g('armR', 'foreR', 'handR')
     ude = lambda n: clip(((v - J['fore' + n]) @ nz(J['hand' + n] - J['fore' + n])) / .268, -1, 2)
-    def hada(mk, n, **k): qq, p, W = kiru(q, mk, v, G); K.gen((p, tri(qq)), n, HADA, W, **k)
+    def hada(mk, n, **k): qq, p, W = kiru(q, mk, v, G); K.gen((p, tri(qq)), n, HADA, W, aw=3, **k)
     hada((hd > .5) & (v[:, 2] > -.02) & (np.abs(v[:, 0]) < .082) & (v[:, 1] > 1.52), 11000); hada((hd > .25) & (v[:, 1] < 1.56) & (v[:, 1] > 1.40) & (np.abs(v[:, 0]) < .17), 2600); hada((g('chest', 'clavL', 'clavR') > .4) & (v[:, 1] > 1.18) & (v[:, 2] > 0) & (np.abs(v[:, 0]) < .13) & (v[:, 1] < 1.52), 1500)
     for n in 'LR': hada((g('fore' + n, 'hand' + n) > .6) & (ude(n) > .30), 6200); hada((g('thigh' + n, 'shin' + n, 'foot' + n, 'toe' + n) > .6) & (v[:, 1] < .66), 4600)
     # 目：白目と、暗い瞳
@@ -18,26 +18,13 @@ def make():
     tb = BVHTree.FromPolygons(hv9.tolist(), tri(q).tolist()) if (hv9 := p @ M.T + t) is not None else None; L = []   # 右の目から顎へ、一筋の涙
     for y in np.linspace(1.560, 1.468, 18): c = M @ V(-.026 - .010 * sin((1.56 - y) * 26) - .10 * max(0, 1.52 - y), y, .0) + t; h9 = tb.ray_cast((c + V(0, 0, .4)).tolist(), [0, 0, -1], .5)[0]; h9 is not None and L.append(V(*h9) + V(0, 0, .0002))
     K.add(tube(L, np.r_[np.linspace(.0008, .0011, len(L) - 2), .0019, .0008], 6, up=(1, 0, 0)), 22, bone(head=1), wear=0, ao=1., aw=2)
-    # 左の目に残った、神の窓の破片：折れた鎧戸を、縄で頭に縛ってある。桟の隙から左の目
-    Rb = rotv(V(0, 1, 0), .40) @ rotv(V(1, 0, 0), -.10) @ rotv(V(0, 0, 1), -.13); cb = V(.047, 1.575, .117); bo = lambda Q: ((np.asarray(Q) @ Rb.T + cb) @ M.T + t)
-    def waku(Q): x, y, z = Q.T; ax = np.abs(x); d = np.maximum(np.minimum.reduce([np.abs(ax - .034), np.abs(y + .070), np.abs(y - .030)]) - .0072, np.maximum(ax - .0405, np.maximum(-y - .077, y - .078 - .55 * x + .012 * noise(Q * [1, 0, 0], 90., 5)))); return np.maximum(d, np.abs(z) - .0062) + .0006 * noise(Q * [3, .5, 1], 60., 6)
-    P9, I9 = sdf(waku, (-.045, -.082, -.010), (.045, .110, .010), .0026, 2600); K.add((bo(P9), I9), 69, bone(head=1), wear=130)
-    for j in range(13):
-        y9 = -.060 + .0118 * j
-        if abs(y9 - .030) < .008 or j in (5, 6) or y9 > .078: continue
-        xe = .030 if y9 < .05 else .030 - rg.uniform(.004, .022); q9 = np.array([[a_, y9 + v_ * .0066, -v_ * .0050 + h_] for h_ in (0, .0020) for a_, v_ in ((-.030, -1), (xe, -1), (xe, 1), (-.030, 1))]); I9 = np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0]]); c9 = q9.mean(0); fl = np.einsum('ij,ij->i', np.cross(q9[I9[:, 1]] - q9[I9[:, 0]], q9[I9[:, 2]] - q9[I9[:, 0]]), q9[I9].mean(1) - c9); I9 = np.where(fl[:, None] > 0, I9, I9[:, ::-1]); K.add((bo(q9[I9].reshape(-1, 3)), np.arange(36).reshape(-1, 3)), 69, bone(head=1), wear=140)
-    for y9, tl in ((1.612, .03), (1.540, -.02)):   # 縛る縄
-        a9 = np.linspace(0, 2 * PI, 70)[:-1]; C9 = V(0, 0, .004); L9 = []
-        for x9 in a9: d9 = V(sin(x9), 0, cos(x9)); o9 = V(0, y9 + tl * sin(x9) - .012 * cos(x9), .0); r9 = 1 / np.hypot(sin(x9) / .0985, cos(x9) / .112); r9 = max(r9, .134 * np.exp(-((x9 - .42) / .42) ** 4)); L9.append(o9 + d9 * r9)
-        L9 = np.array(L9); u9 = nz(np.gradient(L9, axis=0)); n9_ = nz(L9 * [1, 0, 1]); b9 = np.cross(u9, n9_)
-        for j in range(2): h9 = a9 * 34 + j * PI; K.add(tube((L9 + n9_ * (cos(h9) * .0022)[:, None] + b9 * (sin(h9) * .0022)[:, None]) @ M.T + t, .0026, 4, closed=True), 3, bone(head=1), az=60)
-    # 髪：白く長い。背へ落ち、毛先は揺れの骨へ
+    # 髪：濡れて束になった前髪が、両の目を隠す
     hv, hq = p @ M.T + t, q; mk = (g('head') > .8) & ((p[:, 1] > 1.633 + .010 * noise(p, 45., 71) - .012 * ss(.02, .06, np.abs(p[:, 0]))) | (p[:, 2] < .025)) & (p[:, 1] > 1.50) & ~((np.abs(p[:, 0]) > .070) & (p[:, 1] < 1.60)); qq, sp = kiru(q, mk, hv); n = vnorm(sp, tri(qq)); cq, ci = karu(sp + n * .0022, tri(qq), 2600); K.add((cq, ci), HADA, bone(head=1), aw=2, ao=.42, U=np.stack([np.arctan2(cq[:, 0], cq[:, 2] - .02) * .11, cq[:, 1]], 1))
     from scipy.spatial import cKDTree; tr = BVHTree.FromPolygons(hv.tolist(), tri(kiru(q, hd > .4)[0]).tolist()) if 0 else BVHTree.FromPolygons(sp.tolist(), tri(qq).tolist()); C = M @ V(0, 1.60, .005) + t
     def fusa(a, h, L, w0, seed, mae=0):  # 髪の房：頭の丸みに沿って落ち、肩から背へ
-        d = V(sin(a) * cos(h), sin(h), cos(a) * cos(h)); h0 = tr.ray_cast((C + d * .3).tolist(), (-d).tolist(), .3)[0]; p0 = (V(*h0) if h0 is not None else C + d * .11) + d * .005; P = [p0]; lf = .006 + .010 * np.random.default_rng(seed).random(); o = nz(V(sin(a), 0, cos(a))); k = 26; r9 = np.random.default_rng(seed); ph = r9.uniform(0, 6); o = nz(V(np.sign(sin(a)), 0, .02 + .12 * abs(cos(a)))) if mae else o
+        d = V(sin(a) * cos(h), sin(h), cos(a) * cos(h)); h0 = tr.ray_cast((C + d * .3).tolist(), (-d).tolist(), .3)[0]; p0 = (V(*h0) if h0 is not None else C + d * .11) + d * .005; P = [p0]; lf = .006 + .010 * np.random.default_rng(seed).random(); o = nz(V(sin(a), 0, cos(a))); k = 26; r9 = np.random.default_rng(seed); ph = r9.uniform(0, 6); o = nz(V(np.sign(sin(a)), 0, .02 + .12 * abs(cos(a)))) if mae == 1 else o
         for i in range(k):
-            x = P[-1]; g_ = V(0, -1, 0); r_ = x - C; if_ = x[1] > C[1] - .06; tg = nz(g_ - nz(r_) * (g_ @ nz(r_)) + o * (.95 * ss(C[1] + .02, C[1] + .10, x[1]) if mae else .10)) if if_ else nz(V(o[0] * .10 + .10 * sin(i * .5 + ph), -1, o[2] * .10 + .05 * cos(i * .4 + ph) - (.10 if o[2] < .3 and not mae else -.06))); x = x + tg * L / k
+            x = P[-1]; g_ = V(0, -1, 0); r_ = x - C; if_ = x[1] > C[1] - .06; tg = nz(g_ - nz(r_) * (g_ @ nz(r_)) + o * (.95 * ss(C[1] + .02, C[1] + .10, x[1]) if mae == 1 else .35 if mae else .10)) if if_ else nz(V(o[0] * .10 + .10 * sin(i * .5 + ph), -1, o[2] * .10 + .05 * cos(i * .4 + ph) - (.10 if o[2] < .3 and not mae else -.06))); x = x + tg * L / k
             if if_:
                 q0, n0 = tr.find_nearest(x.tolist())[:2]; q0, n0 = V(*q0), V(*n0); n0 = n0 if n0 @ (q0 - C) > 0 else -n0; x = q0 + n0 * lf * min(1, .3 + i * .15) if np.linalg.norm(x - q0) < .03 else x
             else: rr = np.hypot(x[0] / 1.45, x[2] + .01); m = .118 + .05 * ss(1.55, 1.44, x[1]); x = x if rr > m or x[1] > 1.56 else V(x[0] * m / rr, x[1], (x[2] + .01) * m / rr - .01)
@@ -46,8 +33,16 @@ def make():
         P = np.array(P); P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; s = np.linspace(0, 1, len(P)); T_ = nz(np.gradient(P, axis=0)); N = nz(P - C * [1, 0, 1] - V(0, 1, 0) * P[:, 1:2]); X_ = nz(np.cross(T_, N)); wd = w0 * (np.minimum(1, s * 8 + .3) * (1 - s ** 3 * .92)); u = np.linspace(-1, 1, 3); Q = P[:, None] + X_[:, None] * (u[None, :, None] * wd[:, None, None]) + N[:, None] * (.30 * (1 - u ** 2)[None, :, None] * wd[:, None, None]); Ug = np.stack([np.broadcast_to(u * w0 + seed * .37, Q.shape[:2]), np.broadcast_to(s[:, None] * L, Q.shape[:2])], -1).reshape(-1, 2)
         def wh(R): k1 = ss(1.62, 1.52, R[:, 1:2]); k2 = ss(1.46, 1.16, R[:, 1:2]) * .55; bk = (R[:, 2:3] < .03) * 1.; return bone(head=1) * (1 - k1) + (bone(chest=1) * (1 - k2) + (bone(yu18=1) * bk + bone(yu19=1) * (1 - bk)) * k2) * k1
         K.add(grid(Q), HADA, wh, aw=2, U=Ug, kage=int(seed % 4 == 0), mamoru=1)
-    for i in range(230): a = PI + rg.uniform(-2.2, 2.2); fusa(a, rg.uniform(.10, 1.45), rg.uniform(.07, .20), rg.uniform(.0026, .0062), 100 + i)
-    for i in range(120): sg = [-1, 1][i % 2]; fusa(sg * rg.uniform(.05, 1.3), rg.uniform(.95, 1.50), rg.uniform(.07, .15), rg.uniform(.0022, .0052), 200 + i, mae=1)
+    for i in range(120): a = PI + rg.uniform(-2.2, 2.2); fusa(a, rg.uniform(.10, 1.45), rg.uniform(.07, .20), rg.uniform(.0026, .0062), 100 + i)
+    trf = BVHTree.FromPolygons(hv.tolist(), tri(q).tolist())
+    def maegami(x0, ye, w0, seed):  # 濡れた前髪：頭頂から額を越えて真っすぐ落ち、目の前に垂れる。顔の丸みには沿わない
+        r9 = np.random.default_rng(seed); ye = (M @ V(x0, ye + .008, .09) + t)[1]; a0 = x0 / .085; P = []; zm = -1.; lf = .0045 + .009 * r9.random(); ph = r9.uniform(0, 6)
+        for h9 in np.linspace(r9.uniform(1.15, 1.45), .42, 12): d = V(sin(a0 * (1.0 - .25 * h9)) * cos(h9), sin(h9), cos(a0 * (1. - .25 * h9)) * cos(h9)); q0 = trf.ray_cast((C + d * .3).tolist(), (-d).tolist(), .3)[0]; q0 = V(*q0) if q0 is not None else C + d * .11; P.append(q0 + d * lf)
+        x1, y1, zm = P[-1]
+        for y in np.linspace(y1 - .008, ye, 15): u = (y1 - y) / max(y1 - ye, .01); x = x1 + (x0 * .72 - x1) * u * .8 + .0025 * sin(u * 5 + ph); hh = trf.ray_cast([x, y, .4], [0, 0, -1], .5)[0]; zs = hh[2] if hh is not None else -1; zm = max(zm - .0008, zs + lf * .8); P.append(V(x, y, zm))
+        P = np.array(P); P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; s = np.linspace(0, 1, len(P)); T_ = nz(np.gradient(P, axis=0)); N = nz(P - C * [1, 0, 1] - V(0, 1, 0) * P[:, 1:2]); X_ = nz(np.cross(T_, N)); wd = w0 * np.minimum(1, s * 6 + .3) * (1 - s ** 2.2 * .94); u = np.linspace(-1, 1, 3); Q = P[:, None] + X_[:, None] * (u[None, :, None] * wd[:, None, None]) + N[:, None] * (.35 * (1 - u ** 2)[None, :, None] * wd[:, None, None]); K.add(grid(Q), HADA, bone(head=1), aw=2, U=np.stack([np.broadcast_to(u * w0 + seed * .37, Q.shape[:2]), np.broadcast_to(s[:, None] * .2, Q.shape[:2])], -1).reshape(-1, 2), kage=int(seed % 4 == 0), mamoru=1)
+    for i in range(105): c9 = [-.055, -.036, -.019, -.004, .013, .030, .050, .066][i % 8]; maegami(c9 + rg.normal(0, .0045), 1.556 - .020 * [0, .9, .2, 1.6, .4, 1.1, -.3, .6][i % 8] + rg.normal(0, .006), rg.uniform(.0022, .0052), 200 + i)
+    for i in range(46): sg = [-1, 1][i % 2]; fusa(sg * rg.uniform(.9, 1.7), rg.uniform(.6, 1.35), rg.uniform(.20, .32), rg.uniform(.0022, .0052), 400 + i, mae=2)
     # 衣：上は体に沿い、袖は前腕で裂ける。胸元は開く
     sv = smooth(v, q, 40); sn = nz(smooth(vnorm(sv, tri(q)), q, 6)); tr9 = g('chest', 'spine', 'hips', 'clavL', 'clavR', 'thighL', 'thighR'); ub = al + ar; fc = np.minimum.reduce([(tr9 + ub - .5) * .1, sv[:, 1] - .935, (.30 - hd) * .1, np.where(sv[:, 2] > 0, np.abs(sv[:, 0] + .004) - .020 * ss(1.40, 1.50, sv[:, 1]), .1), (.1 - g('handL', 'handR')) * .1])
     for n in 'LR': fc = np.where(g('fore' + n, 'hand' + n) > .4, np.minimum(fc, (.52 + .16 * noise(v, 22., 7) + .08 * noise(v, 60., 8) - ude(n)) * .26), fc)
@@ -69,6 +64,11 @@ def make():
     F9, H9_ = J['foreL'], J['handL']; e9 = nz(H9_ - F9); a_ = nz(np.cross(e9, V(0, 0, 1))); b_ = np.cross(e9, a_); s9_ = np.linspace(0, 1, 110); nawa(F9 + e9 * (.10 + .175 * s9_)[:, None] + (a_ * cos(s9_ * 44)[:, None] + b_ * sin(s9_ * 44)[:, None]) * (.046 - .010 * s9_)[:, None], .0046, 240, bone(foreL=1))
     s9_ = np.linspace(0, 1, 60)[:, None]; p0_, p1_ = F9 + e9 * .27 + V(0, -.03, 0), V(.185, 1.04, .10); nawa(p0_ * (1 - s9_) + p1_ * s9_ + V(0, -.16, .03) * sin(PI * s9_), .0052, 90, lambda R: (lambda z: bone(foreL=1) * z + bone(hips=1) * (1 - z))(ss(.22, .42, R[:, :1])))
     cu = V(-.205, .860, .045); du = nz(V(-.10, -1, .05)); yy9 = np.array([-1, -.94, -.6, 0, .6, .94, 1.]); K.add(tube(cu + du * (yy9 * .085)[:, None], np.array([.008, .030, .043, .047, .043, .030, .008]), 14), 64, wYu, wear=90); [K.add(tube(cu + du * (z9 * .085) + (nz(np.cross(du, V(0, 0, 1))) * cos(h9)[:, None] + np.cross(du, nz(np.cross(du, V(0, 0, 1)))) * sin(h9)[:, None]) * .047, .0052, 5, closed=True, up=du), 55, wYu) for z9 in (-.45, .45) for h9 in (np.arange(18) / 18 * 2 * PI,)]; nawa(np.stack([np.linspace(-.17, cu[0] + .008, 14), np.linspace(1.03, cu[1] + .08, 14), np.linspace(.07, cu[2], 14)], 1), .0050, 26, wYu)
+    pv = V(0, 1.475, -.004); 
+    for d in K.L:   # 俯く：顎を胸へ。重みと同じ割合で、首からなだらかに
+        P = d['P']; hw = d['W'][:, BN.index('head')] if np.ndim(d['W']) == 2 else np.full(len(P), d['W'][BN.index('head')]); k = np.maximum(ss(1.43, 1.56, P[:, 1]) * (np.hypot(P[:, 0], P[:, 2]) < .20), hw) * (P[:, 1] > 1.40); Q = P.copy()
+        for a9 in range(4): c9, s9 = cos(.60 / 4 * k), sin(.60 / 4 * k); y, z = Q[:, 1] - pv[1], Q[:, 2] - pv[2]; Q[:, 1] = pv[1] + y * c9 - z * s9; Q[:, 2] = pv[2] + y * s9 + z * c9
+        d['P'] = Q
     return K
 if __name__ == '__main__':
     K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; K.yosan(108000, 90); d = K.out('tk_hito', dict(yu=1, hide=[]), rays=30, far=.16); m and miru(d, m, eval(os.environ.get('V9', '[((0,.95,0),.35,.02,3.4),((0,.95,0),3.4,.1,3.4),((0,1.68,.05),.15,-.02,.75)]')), W=560, HH=760)
