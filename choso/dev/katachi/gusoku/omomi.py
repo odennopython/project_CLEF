@@ -15,7 +15,8 @@ def tume(W):  # 四本に絞って 255 へ
 def hirogari(P, a, b):  # 芯 a-b のまわりを、どれだけ囲んでいるか（度）
     a, b = np.array(a), np.array(b); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(d, u); h = P - a; an = np.sort(np.degrees(np.arctan2(h @ v, h @ u))); g = np.diff(np.r_[an, an[0] + 360]); return 360 - g.max()
 def omomi(r, yu=True, am=None, momo9=None):
-    p = r['p']; c = tsunagi(p, r['i']); n = len(p); W = np.zeros((n, 41)); [np.add.at(W, (np.arange(n), r['si'][:, k]), r['sw'][:, k] / 255.) for k in range(4)]; am = r['am'] if am is None else am; ids = am[:, 0]; ka = np.isin(ids, list(KATAI)); O = W.copy(); cs = np.unique(c); X = {j: np.flatnonzero(c == j) for j in cs}
+    p = r['p']; c0 = c = tsunagi(p, r['i']); n = len(p); W = np.zeros((n, 41)); [np.add.at(W, (np.arange(n), r['si'][:, k]), r['sw'][:, k] / 255.) for k in range(4)]; am = r['am'] if am is None else am; ids = am[:, 0]; ka = np.isin(ids, list(KATAI)); O = W.copy(); c = c0 * 2 + ka.astype(int); cs = np.unique(c); # 布と鉄がつながった塊は、鉄だけを一枚に分ける
+    X = {j: np.flatnonzero(c == j) for j in cs}
     B = {n_: i for n_, i in BI.items()}; info = {}
     for j in cs:
         x = X[j]; w = O[x].mean(0); lo, hi = p[x].min(0), p[x].max(0); m = p[x].mean(0); kat = ka[x].mean() > .5; leg = w[B['thighL']] + w[B['thighR']]; kind = None; sm = max(w[B['thighL']], w[B['thighR']]) / max(leg, 1e-6)
@@ -40,7 +41,9 @@ def omomi(r, yu=True, am=None, momo9=None):
         W[x] = 0; W[x, b] = 1
     for j in big:
         k, kat, w, m, sz, nn = info[j]; x = X[j]; wide = k == 'koshi' and hirogari(p[x], [0, 1, 0], [0, 0, 0]) > 100
-        if k == 'koshi' and (not kat or wide): W[x] = suji(p[x]) if not kat else suji(p[x])
+        if (ids[x] == 9).mean() > .5 and k: W[x] = 0; W[x, 0] = 1   # 鞘は腰に固く
+        elif k == 'koshi' and kat and wide and p[x, 1].max() > .90 and p[x, 1].min() > .80: W[x] = 0; W[x, 0] = 1   # 腰をひと回りする鉄の輪は、腰に固く
+        elif k == 'koshi' and (not kat or wide): W[x] = suji(p[x])
         elif k == 'mae' or k == 'se': b = MAE if k == 'mae' else SE; t = ss(p[x, 1].max(), p[x, 1].max() - .16, p[x, 1])[:, None]; W[x] = O[x] * (1 - t); W[x, b] += t[:, 0]
         elif kat: kataku(j)
     for j in cs:
@@ -68,6 +71,16 @@ def omomi(r, yu=True, am=None, momo9=None):
         Wu = np.zeros((m, 41)); nu = np.bincount(inv, minlength=m); np.add.at(Wu, inv, W1); Wu /= np.maximum(nu, 1)[:, None]
         for _ in range(3): Wu = .5 * Wu + .5 * (G @ Wu) / de[:, None]
         W[sv] = Wu[inv[sv]]
+    # 塊ごとに、三角と点の向きを外向きへそろえる（袖・腕・脛・前立ては両方そろって内向きだった。両面で描くので光は合うが、裏張りと上向きの粉の判定が逆になる）
+    I = r['i']; tc = c0[I[:, 0]]; nf = r['nao'][:, :3].astype(float); ura = 0
+    ST = [('hips', 'chest'), ('chest', 'head')] + [(a + s_, b_ + s_) for s_ in 'LR' for a, b_ in (('arm', 'fore'), ('fore', 'hand'), ('thigh', 'shin'), ('shin', 'foot'))]; SA = np.array([J0[a] for a, _ in ST]); SB = np.array([J0[b_] for _, b_ in ST]); SB[1] = [0, 1.75, .01]; SD = SB - SA
+    for q in np.unique(tc):
+        t = np.flatnonzero(tc == q); x = np.unique(I[t]); P = p[I[t]]; key = np.unique(np.round(p[x] / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); mp = np.zeros(n, int); mp[x] = key; f = mp[I[t]]; e = np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], 1); e = e[e[:, 0] != e[:, 1]]; cn = np.unique(e, axis=0, return_counts=True)[1]; fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); m = P.mean(1)
+        if (cn == 1).mean() < .01: g = ((m - m.mean(0)) * fn).sum() < 0   # 閉じた塊：中身の体積の符号
+        else:
+            h = m[:, None] - SA; tt = np.clip((h * SD).sum(2) / (SD * SD).sum(1), 0, 1); v = h - tt[..., None] * SD; k_ = np.linalg.norm(v, axis=2).argmin(1); k_[:] = np.bincount(k_).argmax(); v = v[np.arange(len(m)), k_]; g = (v * fn).sum() < 0
+        if g: I[t] = I[t][:, [0, 2, 1]]; r['nao'][x, :3] = np.clip(-r['nao'][x, :3].astype(int), -127, 127); ura += len(t)
+    r['i'] = I; r['ura'] = ura / len(I)
     r['si'], r['sw'] = tume(W); r['yu'] = bool((r['si'][r['sw'] > 0] >= 21).any()); return r, info
 if __name__ == '__main__':
     A = [a for a in sys.argv[1:] if a[:2] != '--']; L = A[0].split(',') if A else SOROI + [f[:-5] for f in sorted(os.listdir(YO)) if f[:2] == 'h_' and f.endswith('.json')]; T = os.environ.get('GU_TMP', '/tmp/gu_moto') + '/'; os.makedirs(T, exist_ok=True)
@@ -80,4 +93,4 @@ if __name__ == '__main__':
         if r['yu']: r['j']['yu'] = 1
         kaku(na, r); u = {}
         for k, kat, *_ in info.values(): u[k] = u.get(k, 0) + 1
-        print(na, u)
+        print(na, u, '内向きだった三角 %.0f%%' % (100 * r['ura']))
