@@ -3,9 +3,11 @@
 //  Seiretsu  鐘守の砦。整列した兵。一人が打たれるか、列へ踏み込むと、三人ずつ間を置いて出て来る
 //  kurasa    王墓。雲の影が居座り、灯を持つ者だけが遠くから見える（橋の出来事と同じ口で日を落とす）
 import { O } from './kazu.js';
-const { hypot: H, min, max, abs } = Math, KURA = new Map();
+const { hypot: H, min, max, abs } = Math, KURA = new Map(); let YAMI = 0;
 /** 日を落とす強さ 0〜1。頼んだ者ごとに覚え、いちばん強い物を使う。R.fx には入れない（engine.js が fx の中を全部、最後の式の変数へ写す） */
-export function kurasa(R, dare, k) { if (k > .004) KURA.set(dare, k); else if (!KURA.delete(dare) && !KURA.size && !R.kumoK9) return; const m = KURA.size ? max(...KURA.values()) : 0; R.kumoK9 = m; const q = R.tkP; if (q) { KURA.x0 ??= q.x; q.x = KURA.x0 * (1 - .66 * m); } }
+export function kurasa(R, dare, k) { if (k > .004) KURA.set(dare, k); else if (!KURA.delete(dare) && !KURA.size && !R.kumoK9) return; const m = KURA.size ? min(1, max(...KURA.values())) : 0; R.kumoK9 = m; const q = R.tkP; if (q) { KURA.x0 ??= q.x; q.x = KURA.x0 * (1 - .66 * m) * (1 - YAMI); } }
+/** 灯がすべて落ちる 0〜1（宮殿の一度だけ）。画の全部が黒くなる。必ず 0 へ戻す事 */
+export function yami(R, v) { YAMI = min(.985, max(0, v)); kurasa(R, 'yami', v > 0 ? .01 : 0); if (!v) kurasa(R, 'yami', 0); const q = R.tkP; if (q && KURA.x0) q.x = KURA.x0 * (1 - .66 * (R.kumoK9 ?? 0)) * (1 - YAMI); }
 /** 王墓の暗がり：参道の口から奥へ、だんだん濃く */
 export class Kurayami {
   constructor(d) { this.c = d.c; this.k = 0; }
@@ -24,10 +26,10 @@ export class Mimi {
   okiru(f) { f.in9 = 2; f.yT9 = 0; if (/^hiza9/.test(f.cn ?? '')) { f.c = null; f.cn = ''; } f.aggro = 1; f.cd = max(f.cd ?? 0, .6); }
 }
 export class Seiretsu {
-  constructor(d) { this.c = d.c; this.on = 0; }
+  constructor(d, koto = 'seiretsu', yoru = 7.5) { this.c = d.c; this.on = 0; this.koto = koto; this.yoru = yoru; }
   tick(dt) {
-    const c = this.c, p = c.P.pos, L = c.foes.filter(f => f.def?.koto === 'seiretsu' && !f.dead); if (!L.length) { this.on = 0; return; } const T = c.T;
-    if (!this.on) { const w = L.some(f => f.hp < f.max || !f.sdk9 && !c.P.dead && abs(f.pos.y - p.y) < 3 && H(f.pos.x - p.x, f.pos.z - p.z) < 7.5); if (!w) { for (const f of L) { f.yT9 = T + .4; if (f.aggro) f.aggro = 0; } return; } this.on = 1; this.t = 0; c.A.clang?.(1); c.ctx.vib?.(16); }
+    const c = this.c, p = c.P.pos, L = c.foes.filter(f => f.def?.koto === this.koto && !f.dead); if (!L.length) { this.on = 0; return; } const T = c.T;
+    if (!this.on) { const w = L.some(f => f.hp < f.max || !f.sdk9 && !c.P.dead && abs(f.pos.y - p.y) < 3 && H(f.pos.x - p.x, f.pos.z - p.z) < this.yoru); if (!w) { for (const f of L) { f.yT9 = T + .4; if (f.aggro) f.aggro = 0; } return; } for (const f of L) if (/^hiza9/.test(f.cn ?? '')) { f.c = null; f.cn = ''; } this.on = 1; this.t = 0; c.A.clang?.(1); c.ctx.vib?.(16); }
     if (c.P.dead) { this.on = 0; return; } this.t -= dt; const de = L.filter(f => f.de9), mada = L.filter(f => !f.de9); for (const f of mada) if (f.hp < f.max) { f.de9 = 1; f.yT9 = 0; f.aggro = 1; } else { f.yT9 = T + .4; f.aggro = 0; const a = Math.atan2(p.x - f.pos.x, p.z - f.pos.z) - f.face; f.face += Math.atan2(Math.sin(a), Math.cos(a)) * min(1, dt * 3); }
     /* 前の三人が一人以下になるか、12 秒たって三人以下なら、近い順に次の三人（同時は六人まで） */ if (mada.length && (this.t < 0 && de.length < 4 || de.length < 2 && this.t < 9)) { this.t = 12; mada.sort((a, b) => H(a.pos.x - p.x, a.pos.z - p.z) - H(b.pos.x - p.x, b.pos.z - p.z)).slice(0, 3).forEach((f, i) => { f.de9 = 1; f.yT9 = 0; f.aggro = 1; f.cd = .5 + i * .7; }); }
     if (this.on && !de.some(f => f.aggro) && de.length && H(L[0].pos.x - p.x, L[0].pos.z - p.z) > 45) { this.on = 0; for (const f of L) f.de9 = 0; } /* 逃げ切った */
