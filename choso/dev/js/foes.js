@@ -287,7 +287,7 @@ function finish(f, dt, ctx, vx, vz) {
   // 自分からは深みへ踏み込まない。技の勢いと、押されたときは入る（誘って落とせる）
   if (!f.c && f.kind !== 'diver' && Math.hypot(vx, vz) > .05) { const l = Math.hypot(vx, vz), n = depthAt(ctx, f.pos.x + vx / l * (.6 + f.r), f.pos.z + vz / l * (.6 + f.r), f.pos.y + 1); if (n > (f.water?.fumu ?? .6) && n > (f.depth ?? 0)) vx = vz = 0; }
   // 縁の上で待つ者は、仲間に押されても踏み外さない。間合いを取って下がる足も、崖の縁で止まる
-  if (f.cn !== f.clips?.hurt && f.cn !== 's_wall' && f.aggro && f.hi?.role !== 'round' && f.hi?.role !== 'down' && (ctx.P.pos.x - f.pos.x) * vx + (ctx.P.pos.z - f.pos.z) * vz < .3 * ctx.near(f, ctx.P) * Math.hypot(vx, vz) && HIGH.brink(ctx.W, f, vx, vz, 1.5)) vx = vz = 0;
+  if (f.cn !== f.clips?.hurt && f.cn !== 's_wall' && f.aggro && f.hi?.role !== 'round' && f.hi?.role !== 'down' && !(f.air && f.alt) /* 羽で浮いている者に、縁は無い */ && (ctx.P.pos.x - f.pos.x) * vx + (ctx.P.pos.z - f.pos.z) * vz < .3 * ctx.near(f, ctx.P) * Math.hypot(vx, vz) && HIGH.brink(ctx.W, f, vx, vz, 1.5)) vx = vz = 0;
   // 追う足も、崖は越えない：8.5m より深い縁はいつでも、3m より深い縁と、立っていられない急な坂（2.2m 先で 3.4m 下）は、相手が下に居ない限り。縁に沿って回り、道が無ければ止まる（技の勢いと、押された時は落ちる）
   if (f.aggro && !f.c && !f.air && f.hi?.role !== 'round') { const l = Math.hypot(vx, vz); if (l > .3 && gake9(f, ctx, vx, vz, l)) { let ok = 0; for (const q of KAWASU) { const a = q * (f.or || 1), x = vx * Math.cos(a) + vz * Math.sin(a), z = vz * Math.cos(a) - vx * Math.sin(a); if (!gake9(f, ctx, x, z, l)) { vx = x; vz = z; ok = 1; break; } } if (!ok) vx = vz = 0; } }
   if (f.hi?.role === 'edge') { const l = Math.hypot(vx, vz); if (l > .02 && f.pos.y - gy(f.pos.x + vx / l * .32, f.pos.z + vz / l * .32, f.pos.y) > 1) vx = vz = 0; }
@@ -296,7 +296,7 @@ function finish(f, dt, ctx, vx, vz) {
 }
 function brain(f, dt, ctx, o) {
   if (!gate(f, ctx)) { if (f.aggro && !f.boss) { f.aggro = 0; f.back = 1; f.oK9 = null; } return; } f.hdt = dt; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
-  if (!f.boss && f.sc < 1.6 && f.kind !== 'diver' && (r = HIGH.high(f, dt, ctx))) return finish(f, dt, ctx, ...r);
+  if (!f.boss && f.sc < 1.6 && f.kind !== 'diver' && !(f.air && f.alt) /* 羽の者の高さは、段の差ではない。真上まで寄って止まっていた */ && (r = HIGH.high(f, dt, ctx))) return finish(f, dt, ctx, ...r);
   if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else if (f.oi9 === 2) r = sagasu(f, dt, ctx, o.run); else { f.cd -= dt * (ctx.seme?.(f) ?? 1); r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && HIGH.busy(ctx, f) < MURE.limit(f, f.def?.site?.yose?.atk ?? ctx.nin?.(f.def?.site) ?? 2)) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= ikiV(f, dt, ctx, space(f, dt, ctx, o)); }
   finish(f, dt, ctx, ...r);
 }

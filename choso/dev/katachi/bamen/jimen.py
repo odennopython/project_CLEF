@@ -178,7 +178,7 @@ def haru(x0,z0,w,h,g,sib):
         for i in range(w):
             v=int((z0+j-Z0)*2); u=int((x0+i-X0)*2)
             if 0<v<nz-1 and 0<u<nx-1: a[j,i]=wm[v,u]*(tan9[max(0,v-3):v+4,max(0,u-3):u+4].max()>.5)
-    b=np.round(np.clip(a,0,1)*15).astype(np.uint8).ravel(); b=np.append(b,0) if len(b)&1 else b; return {'x':x0,'z':z0,'w':w,'h':h,'g':g,'dip':[.13,.07],'m':base64.b64encode((b[0::2]|b[1::2]<<4).tobytes()).decode()}
+    b=np.round(np.clip(a,0,1)*15).astype(np.uint8).ravel(); b=np.append(b,np.uint8(0)) if len(b)&1 else b; return {'x':x0,'z':z0,'w':w,'h':h,'g':g,'dip':[.13,.07],'m':base64.b64encode((b[0::2]|b[1::2]<<4).tobytes()).decode()}
 tan9=tan(G(hh,.9)); maru=lambda x,z,r:sm(r,r-4,np.hypot(X-x,Z-z)); HA={'shima_yagura':haru(-1130,2040,78,78,.155,maru(-1092,2078,38)),'shima_shiomachi':haru(-1246,2044,46,62,.25,maru(-1228,2074,31)),'shima_mika':haru(-1090,1990,62,64,.25,((X>-1089)&(Z<2053)&(np.hypot(X+1092,Z-2078)>36)).astype(float))}
 open(HERE+'/../../js/iwahada_oki.js','w').write('// 彫った岩肌を張る所（docs/81 §31）。katachi/bamen/jimen.py が書き出す。手で直さない\nexport const HADA_OKI = '+json.dumps(HA,separators=(',',':'))+';\n')
 # ---- 岩の根もとの吹きだまり：海から来る風の、風下に長く。風上は少しえぐれる

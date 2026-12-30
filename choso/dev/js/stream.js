@@ -61,7 +61,7 @@ export class Tiles {
         this.count[k]++; const e = this.kit[this.kinds[k]] ?? {}, r = (e.r ?? 1.5) * sc, off2 = (e.cl ?? 1) * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
         if (!b || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
       }
-      for (const b of T.B) { b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; b.z = (b.z0 + b.z1) / 2; b.R = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2 + b.r; b.see = see(this.kinds[b.k], b.sz); T.see = Math.max(T.see, b.see); T.y0 = Math.min(T.y0, b.y0 - b.r); T.y1 = Math.max(T.y1, b.y1 + b.r); }
+      T.B = T.B.map(q => { const b = { k: q.k, cell: q.cell, tide: q.tide, a: q.a, end: q.end, r: q.r, y0: q.y0, y1: q.y1, sz: q.sz, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2, z: (q.z0 + q.z1) / 2, R: Math.hypot(q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0) / 2 + q.r, see: see(this.kinds[q.k], q.sz) }; T.see = Math.max(T.see, b.see); T.y0 = Math.min(T.y0, b.y0 - b.r); T.y1 = Math.max(T.y1, b.y1 + b.r); return b; }); /* 11 万個ある。端の値は、真ん中と大きさを出したら要らない */
     }
   }
   // i 番目の置き物（行列から起こす。1個ずつの記録は持たない）
