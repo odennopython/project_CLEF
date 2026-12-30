@@ -7322,6 +7322,8 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 		const HAS_BUMPMAP = !! material.bumpMap && material.wireframe === false;
 		// drovvn: depth materials and unlit shader materials never read the facing or the normal defines. Do not make a program for each.
 		const MUKI9 = ( material.isMeshDepthMaterial === true && ! material.displacementMap ) || ( material.isShaderMaterial === true && material.lights !== true );
+		// drovvn: the same for the stock unlit material: no light, so no shadow or normal; and none of the haze where no color is written.
+		const HIKARI9 = material.isMeshBasicMaterial === true && ! material.envMap && Object.prototype.hasOwnProperty.call( material, 'onBeforeCompile' ) === false, SHITA9 = HIKARI9 === true && material.colorWrite === false && ! material.map && ! material.alphaMap;
 		const HAS_NORMALMAP = !! material.normalMap;
 		const HAS_DISPLACEMENTMAP = !! material.displacementMap;
 		const HAS_EMISSIVEMAP = !! material.emissiveMap;
@@ -7507,15 +7509,15 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 			//
 
 			vertexTangents: !! geometry.attributes.tangent && ( HAS_NORMALMAP || HAS_ANISOTROPY ),
-			vertexNormals: MUKI9 === false && !! geometry.attributes.normal,
+			vertexNormals: MUKI9 === false && HIKARI9 === false && !! geometry.attributes.normal,
 			vertexColors: material.vertexColors,
 			vertexAlphas: material.vertexColors === true && !! geometry.attributes.color && geometry.attributes.color.itemSize === 4,
 
 			pointsUvs: object.isPoints === true && !! geometry.attributes.uv && ( HAS_MAP || HAS_ALPHAMAP ),
 
-			fog: !! fog,
+			fog: SHITA9 === false && !! fog,
 			useFog: material.fog === true,
-			fogExp2: ( !! fog && fog.isFogExp2 ),
+			fogExp2: ( SHITA9 === false && !! fog && fog.isFogExp2 ),
 
 			flatShading: material.wireframe === false && (
 				material.flatShading === true ||
@@ -7561,7 +7563,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 			dithering: material.dithering,
 
-			shadowMapEnabled: renderer.shadowMap.enabled && shadows.length > 0,
+			shadowMapEnabled: HIKARI9 === false && renderer.shadowMap.enabled && shadows.length > 0,
 			shadowMapType: renderer.shadowMap.type,
 
 			toneMapping: toneMapping,
@@ -7832,9 +7834,24 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 	}
 
+	const nakami9 = new Map(); // drovvn: text of a program -> the program
+	const moji9 = t => { let a = 0x811c9dc5, b = 5381; for ( let i = 0, l = t.length; i < l; i ++ ) { const c = t.charCodeAt( i ); a = Math.imul( a ^ c, 16777619 ); b = Math.imul( b, 33 ) + c | 0; } return ( a >>> 0 ) + '.' + ( b >>> 0 ); };
+
 	function acquireProgram( parameters, cacheKey ) {
 
-		let program = programsMap.get( cacheKey );
+		let program = programsMap.get( cacheKey ), naka9 = null;
+
+		// drovvn: two materials can carry different names and still end up with the very same text. Compare what will be compiled before compiling it again.
+		if ( program === undefined && parameters.isRawShaderMaterial === false ) {
+
+			const v = parameters.vertexShader, f = parameters.fragmentShader, c = parameters.customProgramCacheKey;
+			parameters.customProgramCacheKey = '';
+			naka9 = ( parameters.defines === undefined ? '' : JSON.stringify( parameters.defines ) ) + '|' + v.length + ',' + f.length + ',' + moji9( v ) + ',' + moji9( f ) + '|' + getProgramCacheKey( parameters );
+			parameters.customProgramCacheKey = c;
+			program = nakami9.get( naka9 );
+			if ( program !== undefined ) { programsMap.set( cacheKey, program ); ( program.na9 ??= [] ).push( cacheKey ); }
+
+		}
 
 		if ( program !== undefined ) {
 
@@ -7847,6 +7864,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 			( renderer.mada9 ??= [] ).push( program ); // drovvn: see WebGLRenderer.susumu9
 
 			programsMap.set( cacheKey, program );
+			if ( naka9 !== null ) { nakami9.set( naka9, program ); program.naka9 = naka9; }
 
 		}
 
@@ -7865,6 +7883,8 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 			// Remove from map
 			programsMap.delete( program.cacheKey );
+			if ( program.na9 !== undefined ) for ( const k of program.na9 ) programsMap.delete( k ); // drovvn
+			if ( program.naka9 !== undefined ) nakami9.delete( program.naka9 );
 
 			// Free WebGL resources
 			program.destroy();
