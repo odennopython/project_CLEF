@@ -26,7 +26,7 @@ export class Kou {
   _uv(n) { const fy = this.f.y; if (abs(n[1]) > .97) return p => [p[0], p[2]]; const l = H(n[0], n[2]) || 1, tx = n[2] / l, tz = -n[0] / l; return p => [p[0] * tx + p[2] * tz, (p[1] + fy) / l]; }
   /** 箱。fc：出す面（+x -x +y -y +z -z の順の文字。省けば底の他ぜんぶ） */
   box(x, y, z, w, h, l, m, o = {}) { // x,z は真ん中、y は底。w,l は全幅
-    const X = x - w / 2, Y = x + w / 2, Z = z - l / 2, W = z + l / 2, T = y + h, f = o.f ?? 'xXyzZ', q = this.quad.bind(this), e = o.o ?? {}; if (o.bev && this.L < 1) return this.bev(x, y, z, w, h, l, m, o.bev, f);
+    const X = x - w / 2, Y = x + w / 2, Z = z - l / 2, W = z + l / 2, T = y + h, f = o.f ?? 'xXyzZ', q = this.quad.bind(this), e = o.o ?? {}; if (o.bev && this.L < 1) { if (o.c) this.kabe(x, z, w, l, y, T); return this.bev(x, y, z, w, h, l, m, o.bev, f); }
     if (f.includes('x')) q([Y, y, W], [Y, y, Z], [Y, T, Z], [Y, T, W], m, e); if (f.includes('X')) q([X, y, Z], [X, y, W], [X, T, W], [X, T, Z], m, e); if (f.includes('z')) q([X, y, W], [Y, y, W], [Y, T, W], [X, T, W], m, e); if (f.includes('Z')) q([Y, y, Z], [X, y, Z], [X, T, Z], [Y, T, Z], m, e); if (f.includes('y')) q([X, T, W], [Y, T, W], [Y, T, Z], [X, T, Z], o.top ?? m, e); if (f.includes('Y')) q([X, y, Z], [Y, y, Z], [Y, y, W], [X, y, W], m, e); if (o.c) this.kabe(x, z, w, l, y, T);
   }
   // 角を落とした箱（近くだけ）
