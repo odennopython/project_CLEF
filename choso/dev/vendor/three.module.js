@@ -17305,6 +17305,12 @@ class WebGLRenderer {
 
 				renderer.renderInstances( drawStart, drawCount, instanceCount );
 
+			} else if ( object.tane9 !== undefined && object.tane9.n > 0 ) { // drovvn: a few ranges of one buffer in one call (world.js _taba)
+
+				const t = object.tane9;
+				if ( extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
+				else for ( let i = 0; i < t.n; i ++ ) renderer.render( t.s[ i ] / t.b, t.c[ i ] );
+
 			} else {
 
 				renderer.render( drawStart, drawCount );
@@ -17925,6 +17931,9 @@ class WebGLRenderer {
 
 					if ( ! object.frustumCulled || object.intersectsFrustum( frustum ) ) {
 
+						// drovvn: an instanced mesh with nothing to show this frame (kage9: it only casts a shadow, which the shadow map draws from its own walk)
+						if ( object.isInstancedMesh === true && ( object.kage9 === true || object.count === 0 ) && object.children.length === 0 ) return;
+
 						const geometry = objects.update( object );
 						const material = object.material;
 
@@ -18393,6 +18402,44 @@ class WebGLRenderer {
 
 		}
 
+		// drovvn: one material drawn on a plain mesh, then an instanced one, then a skinned one, asks for its program again at every
+		// change of shape: about eight times a frame, each building the whole key. Remember the answer by shape while nothing else moved.
+		function katachi9( material, object ) {
+
+			const g = object.geometry, a = g.attributes, m = g.morphAttributes;
+			let k = ( object.isInstancedMesh === true ? 1 : 0 ) | ( object.isInstancedMesh === true && object.instanceColor !== null ? 2 : 0 ) | ( object.isInstancedMesh === true && object.morphTexture !== null ? 4 : 0 ) |
+				( object.isSkinnedMesh === true ? 8 : 0 ) | ( object.isPoints === true ? 16 : 0 ) | ( a.position !== undefined ? 32 : 0 ) | ( a.normal !== undefined ? 64 : 0 ) | ( a.tangent !== undefined ? 128 : 0 ) |
+				( a.uv !== undefined ? 256 : 0 ) | ( a.color !== undefined ? ( a.color.itemSize === 4 ? 512 : 1024 ) : 0 ) | ( m.position !== undefined ? 2048 : 0 ) | ( m.normal !== undefined ? 4096 : 0 ) | ( m.color !== undefined ? 8192 : 0 );
+
+			// the shadow map rewrites these on its shared material without a new version
+			k |= ( material.side << 14 ) | ( material.map ? 65536 : 0 ) | ( material.alphaMap ? 131072 : 0 ) | ( material.alphaTest > 0 ? 262144 : 0 ) | ( material.displacementMap ? 524288 : 0 ) | ( material.wireframe === true ? 1048576 : 0 );
+			const q = m.position || m.normal || m.color;
+			return q !== undefined ? k + q.length * 2097152 : k;
+
+		}
+
+		function omoide9( material, materialProperties, scene, object, envMap, colorSpace, toneMapping ) {
+
+			const e = materialProperties.kata9 === undefined ? undefined : materialProperties.kata9.get( katachi9( material, object ) );
+			if ( e === undefined || e.version !== material.version || e.lights !== materialProperties.lightsStateVersion || e.lights !== currentRenderState.state.lights.state.version ||
+				e.envMap !== envMap || materialProperties.envMap !== envMap || e.fog !== scene.fog || materialProperties.fog !== scene.fog || e.p.outputColorSpace !== colorSpace || e.p.toneMapping !== toneMapping ||
+				e.shadows !== shadowMap.enabled || e.uniforms !== materialProperties.uniforms || e.p.numClippingPlanes !== clipping.numPlanes || e.p.numClipIntersection !== clipping.numIntersection || e.grids !== countLightProbeGrids( currentRenderState.state.lightProbeGridArray ) ) return undefined;
+
+			updateCommonMaterialProperties( material, e.p );
+			materialProperties.currentProgram = e.program;
+			materialProperties.uniformsList = null;
+			return e.program;
+
+		}
+
+		function oboe9( material, scene, object, program ) {
+
+			const q = properties.get( material );
+			( q.kata9 ??= new Map() ).set( katachi9( material, object ), { program, version: material.version, lights: q.lightsStateVersion, envMap: q.envMap, fog: scene.fog, shadows: shadowMap.enabled, uniforms: q.uniforms, grids: q.numLightProbeGrids,
+				p: { outputColorSpace: q.outputColorSpace, batching: q.batching, batchingColor: q.batchingColor, instancing: q.instancing, instancingColor: q.instancingColor, instancingMorph: q.instancingMorph, skinning: q.skinning, morphTargets: q.morphTargets, morphNormals: q.morphNormals, morphColors: q.morphColors, morphTargetsCount: q.morphTargetsCount, numClippingPlanes: q.numClippingPlanes, numClipIntersection: q.numIntersection, vertexAlphas: q.vertexAlphas, vertexTangents: q.vertexTangents, toneMapping: q.toneMapping } } );
+
+		}
+
 		function setProgram( camera, scene, geometry, material, object ) {
 
 			if ( scene.isScene !== true ) scene = _emptyScene; // scene could be a Mesh, Line, Points, ...
@@ -18577,7 +18624,10 @@ class WebGLRenderer {
 
 			if ( needsProgramChange === true || needsProgramVariant === true ) {
 
-				program = ( needsProgramVariant === true ) ? getProgramVariant( material, scene, object, colorSpace, toneMapping ) : getProgram( material, scene, object );
+				const kioku9 = needsProgramVariant === false && program !== undefined && object.isBatchedMesh !== true && _nodesHandler === null; // drovvn
+				const mae9 = kioku9 === true ? omoide9( material, materialProperties, scene, object, envMap, colorSpace, toneMapping ) : undefined;
+				program = mae9 !== undefined ? mae9 : ( needsProgramVariant === true ) ? getProgramVariant( material, scene, object, colorSpace, toneMapping ) : getProgram( material, scene, object );
+				if ( mae9 === undefined && needsProgramVariant === false && object.isBatchedMesh !== true ) oboe9( material, scene, object, program );
 
 				// notify the node builder that the program has changed so uniforms and update nodes can
 				// be cached and triggered.

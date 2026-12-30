@@ -9,7 +9,7 @@ export function hajimeKumu() {
   const V3 = THREE.Vector3, S = Math.sin, C = Math.cos;
   tasu('hajime', { wa: 'yo', len: 53, mijikai: [39.4, 99], fuchi: 1.15,
     yami: [[0, 1], [2, 1], [4.8, 0], [13.0, 0], [13.5, 1], [13.8, 1], [14.8, 0], [37.2, 0], [38, 1], [39.4, 1], [41.6, 0]],
-    moji: [[7.2, 4.8, '海が退き、沈んだ国が現れた'], [31, 4.8, '溺れた者たちは、死にきれずにいる'], [43.4, 4, '名を知り、葬れ']],
+    moji: [[7.2, 4.8, '海が引いて、沈んでいた国が出た'], [31, 4.8, '溺れ死んだ者が、歩いている'], [43.4, 4, '名を知り、葬れ']],
     junbi(E) {
       const X = E.X, W = X.W, P = X.P, z = M.wake.ks[0].p; E.to0 = W.tideTo; W.tide = SHIO[0][1]; P.c = null; P.cn = ''; E.ne = z; P.buf.set(z); P.from.set(z); E.kane = W.bells?.find(b => b.id === 'shima_0'); E.shi = []; E.hori = null; E.tt9 = 0; X.A.dip?.(-10, 2, 3); X.yobu?.('resident'); /* 浜の者の体を、海が退く間に読んでおく */ },
     // 浜の者を寝かせる。体が間に合わなければ、その画は飛ばす（読み込み途中の物は映さない）
