@@ -12,7 +12,7 @@ export class Kagaku {
   // この升に、燃える草がどれだけ有るか 0〜1（草を植える式と同じ量から）
   fuel(x, z) {
     const W = this.c.W, F = W.flora; if (!F?.E) return 0; const y = W.raw(x, z); if (this.c.waterDepth({ x, y, z }) > -.05) return 0; const cd = W.t?.code?.(x, z) ?? 0; if (cd && cd !== 11) return 0;
-    const e = F.env(x, z); e.y = y - F.sea; if (e.s0 > .82 && !(e.k > .5) || e.D < .16 || e.y < .1) return 0; const H = 2560, p = W.path[cl(Math.round((z + H) / 2), 0, H) * 2561 + cl(Math.round((x + H) / 2), 0, H)] / 255; if (p > .45 || F._in(x, z) || Math.abs(W.ground(x, z, y + 1.5) - y) > .35) return 0; const d = F._dens(x, z, y, e); return d < .12 ? 0 : cl(.35 + d * .8) * (1 - .45 * cl((e.W - .6) / .4));
+    const e = F.env(x, z); e.y = y - F.sea; if (e.s0 > .82 && !(e.k > .5) || e.D < .16 || e.y < .1) return 0; const H = 2560, p = W.path.at(cl(Math.round((z + H) / 2), 0, H) * 2561 + cl(Math.round((x + H) / 2), 0, H)) / 255; if (p > .45 || F._in(x, z) || Math.abs(W.ground(x, z, y + 1.5) - y) > .35) return 0; const d = F._dens(x, z, y, e); return d < .12 ? 0 : cl(.35 + d * .8) * (1 - .45 * cl((e.W - .6) / .4));
   }
   // 火を点ける。燃える物が無ければ何も起きない
   hi(x, z, k = 1) {
