@@ -44,7 +44,7 @@ export class Eiga {
   /** 遊びの毎コマ：都へ渡る場面の番。一度だけ流れる物を、条件がそろった所で始める */
   mi() {
     if (this.on) return; const X = this.X, W = X.W, P = X.P, tk = W.tk; if (!tk || P.dead || P.inAir || P.gl || P.cl || X.ctx.boss) return; const mita = X.S.eiga ??= {};
-    if (P.pos.z < -2590) { if (!mita.tk_miyako && tk.on && X.T > (this.tk9 ??= X.T + .1)) this._ichido('tk_miyako'); return; } this.tk9 = undefined;
+    if (P.pos.z < -2590) { if (!mita.tk_miyako && tk.on && X.T > (this.tk9 ??= X.T + .1)) this._ichido('tk_miyako'); else if (tk.K?.hi4) { if (mita.tk_tomo) tk.K.hi4 = 0; else if (!X.foes.some(f => f.aggro && !f.dead && H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) < 30)) { tk.K.hi4 = 0; this._ichido('tk_tomo'); } } return; } this.tk9 = undefined;
     const h = tk.HK; if (h && !mita.tk_michi && h.s?.hi?.length >= 6 && h.dan && h.near) { if (X.foes.some(f => f.aggro && !f.dead && H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) < 30)) return; this._ichido('tk_michi'); }
   }
   // 端末に残す「見た」印：最初から遊び直しても、冒頭と終わりは短い形になる
