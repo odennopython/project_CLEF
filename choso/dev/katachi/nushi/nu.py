@@ -41,6 +41,13 @@ _B = {}
 def karada(lv=2):
     if lv not in _B: v, d = base.raw(lv); _B[lv] = (v, d['q'], np.load(base.C + f'bw{lv}.npy').astype(float), list(np.load(base.C + 'bwn.npy')), base.src())
     return _B[lv]
+def te_shirushi(n, ude, lv):
+    """te と同じ並びの点に、爪（az 〜100）と手首の縄の跡（U.x 〜1）の印を付ける。az 1 は、ただ水にふやけた所"""
+    P, I = te(n, [(0, 0, 0)] * 4, hiraki=0., oya=(0, 0, 0), ude=ude, lv=lv, tekubi=0.); A = karada(lv)[4]; w, m = A['hand' + n], A['middle0' + n]; Y = nz(m - w); X = A['index0' + n] - A['little0' + n]; X = nz(X - Y * (X @ Y)); Z = np.cross(X, Y) * (1 if n == 'L' else -1); F = np.stack([X, Y, Z], 0); loc = lambda p: (p - w) @ F.T
+    up = -np.sign(loc((A['thumb2' + n] + A['thumb3' + n]) / 2)[2]); az = np.ones(len(P)); N = vnorm(P, tri(I) if np.asarray(I).shape[1] == 4 else I); Ns = -1 if (N * (P - P.mean(0)) * [0, 0, 1]).sum() < 0 else 1
+    for f in ('index', 'middle', 'ring', 'little', 'thumb'):
+        a, b = [loc(A[f'{f}{j}{n}']) * [1, 1, up] for j in (2, 3)]; d = nz(b - a); k = (P - a) @ d / np.linalg.norm(b - a); r = P - a - d * ((P - a) @ d)[:, None]; so = V(0, 0, 1.) if f != 'thumb' else nz(V(.75, 0, .66)); so = nz(so - d * (so @ d)); q = (nz(r) * so).sum(1); az = np.maximum(az, 100 * ss(.38, .50, k) * ss(1.5, 1.2, k) * ss(.55, .75, q) * (np.linalg.norm(r, axis=1) < .016))
+    y = P[:, 1]; y9 = y + .004 * sin(np.arctan2(P[:, 0], P[:, 2]) * 2); return az, np.maximum(np.exp(-((y9 + .020) / .0060) ** 2), np.exp(-((y9 + .038) / .0060) ** 2))
 def te(n='L', mage=None, hiraki=0., oya=(0, 0, 0), ude=.6, lv=1, tekubi=0.):
     """手と前腕。原点は手首、指は +y、甲は +z、（左手なら）親指は +x の側。mage：指ごとの節の曲がり（掌の側へ）。ude：前腕をどこまで残すか 0〜1。長さは m"""
     v, q, W, names, A = karada(lv); s = 1 if n == 'L' else -1; w, m = A['hand' + n], A['middle0' + n]; Y = nz(m - w); X = A['index0' + n] - A['little0' + n]; X = nz(X - Y * (X @ Y)); Z = np.cross(X, Y); Z = Z * (1 if n == 'L' else -1); F = np.stack([X, Y, Z], 0)
