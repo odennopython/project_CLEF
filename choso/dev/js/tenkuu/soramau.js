@@ -10,7 +10,7 @@ export class Soramau {
   constructor(d) { this.d = d; this.c = d.c; this.t = null; this.L = []; }
   tick(dt) {
     const c = this.c, P = c.P, p = P.pos, x = p.x - O.x, z = p.z - O.z, s = c.S.tk ??= {}, r = H(x, z);
-    if (this.t === null) { if (this.nk) this.modosu(dt, p); if (s.sm9 || r > 130 || p.y < 915) return; if (!this.yo) { this.yo = 1; c.yomu9?.(['tk_soramori']); } if (r > 50 || P.dead || c.boss || c.arena || this.d.IN.t !== null || abs(p.y - 926) > 3) return;
+    if (this.t === null) { if (this.nk) this.modosu(dt, p); if (s.sm9 || r > 130 || p.y < 915) return; if (!this.yo) { this.yo = 1; c.yomu9?.(['tk_soramori']); } if (r > 50 || P.dead || c.boss || c.arena || this.d.IN.t !== null || this.d.IN.tsugi > 88 /* 鐘の祈りのすぐ後には重ねない */ || abs(p.y - 926) > 3) return;
       const m = c.foes.find(f => f.def?.koto === 'sora' && !f.dead && f.body?.root?.visible && !f.sdk9); if (!m) return; const l = H(m.pos.x - p.x, m.pos.z - p.z); if (l < 2 || l > 17 || l > 10 && c.foes.filter(f => f !== m && this.hito(f)).length < 3) return; /* 逃げる者が三人は見えている時に */ this.hajime(m, p); return; }
     const t0 = this.t, t = this.t += dt, q = this.q, m = this.m;
     if (!q || !c.foes.includes(q) || P.dead && t > TSU + 3) return this.sute();
