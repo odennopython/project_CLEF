@@ -1,5 +1,6 @@
 // 空に浮く大陸の置き場：拠点・鐘・宝・道の先の物（高さの式は chikei.js。ここは高さを ue へ尋ねて置くだけ）
 // 座標は都の中
+import { shitaOku } from './shita.js';
 import { O } from './kazu.js';
 import { ZAN } from './kami_zan.js';
 import { oboe, clamp, ss, vn, fb, hs, H, kita, ue, michi, miyako, IKE, NIWA, MICHI, HIRA } from './chikei.js';
@@ -47,6 +48,7 @@ function* okuG() {
   for (const [k, x, z, a, s] of ZANGAI) { const C = Math.cos(a), S9 = Math.sin(a), y = ue(x, z) ?? 40; for (const [X, Z, w, l, h] of ZAN[k].box) kabe(+(x + (X * C + Z * S9) * s).toFixed(2), +(z + (Z * C - X * S9) * s).toFixed(2), w * s, l * s, a, y - 1, y + h * s * .9); }
   for (const b of [...KANE2, ...KANE3]) put('kanemon', b.x - O.x, b.z - O.z, b.a, 1, 0, 0, 0, b.y - O.y);
   for (const q of [...KANE2, ...KANE3]) for (const s of [-1, 1]) c.push([+(q.x - O.x + Math.cos(q.a) * 1.15 * s).toFixed(2), +(q.z - O.z - Math.sin(q.a) * 1.15 * s).toFixed(2), .4, q.y - O.y - 1, q.y - O.y + 3, 0]);
+  shitaOku(o, c); // 都の下の陸の残骸（shita.js）
   return OKU = { o, c, p }; }
 // ==== 拠点。[番号, 名, 種, x, z, 半径, 敵[[種,dx,dz]…], 品[[番号,種,中身,名,dx,dz,箱]…]]。真ん中は近くの平らな所へ寄せる
 const m1 = 'tk_monban', i1 = 'tk_inori', y1 = 'tk_yumi', a1 = 'tk_mai', h1 = 'tk_hane', s1 = 'tk_ishi', k1 = 'tk_kyojin', b1 = 'tk_shishi', e = (i, v, x, z) => [i, 'echo', v, '名残', x, z, 0], st = (i, n, x, z, b = 0) => [i, 'weapon', ['stone', n], '', x, z, b], fk = (i, x, z) => [i, 'weapon', ['f', 1], '回復薬', x, z, 1], ch = (i, k, x, z) => [i, 'charm', [k, 1], '', x, z, 1];
