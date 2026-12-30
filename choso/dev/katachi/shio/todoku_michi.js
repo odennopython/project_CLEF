@@ -1,0 +1,4 @@
+// 灯の芯から、道のどこへ光が届くか（yaru.cjs の式）：A.T＝[[名,x,y,z]…]、A.M＝道の点。5m ごとに胸の高さを見る
+const g=__g,W=g.W,v=g.P.pos.clone(),b=v.clone(),o={};const L=[];for(let i=0;i<A.M.length-1;i++){const[p,q]=[A.M[i],A.M[i+1]],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/5);for(let k=0;k<n;k++)L.push([p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n]);}
+let pw=null;const R=L.map(([x,z])=>null);for(let i=0;i<L.length;i++){const[x,z]=L[i];if(!pw||Math.hypot(x-pw[0],z-pw[1])>60){pw=[x,z];g.mode='wait';g.P.pos.set(x,W.ground(x,z,999),z);await W.ready(x,z);}const y=W.ground(x,z,W.raw(x,z)+4)+1.15;R[i]=A.T.map(([,X,Y,Z])=>W.ray(b.set(x,y,z),v.set(X,Y,Z),.06)>.98?1:0);}
+A.T.forEach(([n],j)=>{let s='';R.forEach((r,i)=>{if(i%20===0)s+='\n'+L[i].map(q=>q.toFixed(0)).join(',').padEnd(10);s+=r[j]?'.':'#';});o[n]=s+'\n届く割合 '+(R.filter(r=>r[j]).length/R.length).toFixed(2);});g.mode='play';return Object.entries(o).map(([k,s])=>k+s).join('\n');
