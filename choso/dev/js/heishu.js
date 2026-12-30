@@ -1,7 +1,7 @@
 // 兵種（docs/72）：土地ごとに三つ。兵士の体に、その土地の被り物と背の荷、武具庫の本物の得物、得物に合う構えと手を持たせる
 //  仕事を持つ者（jobs.js。薪割り・見張り・墓掘り…）はそのまま。役目が「番」だけの者を、この兵に替える
 import { THREE } from './engine.js';
-import { pose, clip, ZERO, K as KEYS, NIG, TAI } from './char.js';
+import { pose, clip, ZERO, K as KEYS, NIG, TAI, HTAI } from './char.js';
 import { MF, STF, COMBOS, rest, stag, hurt, die, mark } from './moves_foes.js';
 import { haya } from './renshu.js';
 import { loadWeapon } from './arms.js';
@@ -119,7 +119,7 @@ export function install(E, ctx) {
     const [lo, hi, walk, run, side] = h.gap;
     FOES[k] = { ready: () => FOES[k].ok, load: () => E.load9(h.body ?? 'soldier').then(() => { FOES[k].ok = 1; }), heishu: 1,
       make(c, d) {
-        STF[k] = STF[st]; const f = spawn(c, d, { kind: k, mesh: h.body ?? 'soldier', sc: h.sc ?? 1, r: .36, h: 1.8, hp: h.hp, pz: h.pz, echo: h.echo ?? 46, step: .7, tough: h.of === 'elite', metal: h.tate, view: h.tama ? 24 : 15, clips: cl }); f.tr = h.of === 'elite' ? 3.8 : 5.2; f.hei = h; f.body.taikei(TAI[h.tai ?? 'naka']); /* 役目で体つきを分ける。骨の数と手の行き先は同じ */
+        STF[k] = STF[st]; const f = spawn(c, d, { kind: k, mesh: h.body ?? 'soldier', sc: h.sc ?? 1, r: .36, h: 1.8, hp: h.hp, pz: h.pz, echo: h.echo ?? 46, step: .7, tough: h.of === 'elite', metal: h.tate, view: h.tama ? 24 : 15, clips: cl }); f.tr = h.of === 'elite' ? 3.8 : 5.2; f.hei = h; f.body.taikei((h.body ? TAI : HTAI)[h.tai ?? 'naka']); /* 役目で体つきを分ける。骨の数と手の行き先は同じ */
         if (h.tint) for (const m of [f.body.mat].flat()) m?.color?.multiply(new THREE.Color(...h.tint.map(q => q * .50)) /* 見えるのは手と足だけ。石膏のように白く浮くのを抑える */); if (h.yo) kiseru(f.body, h.yo, { gai: h.gai?.map((q, i) => q / [.080, .036, .030][i]) });
         if (h.tate) { const M9 = f.shield = child(f.body, KARA9, E.MT.prop, 1.0); loadWeapon('hotate').then(L => { if (!f.body?.root) return; fd(f, L); const m = new THREE.Mesh(L.geo, L.mat); m.rotation.y = -PI / 2; m.scale.setScalar(1.08); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; M9.add(m); }).catch(e => console.warn('兵の盾', e.message)); f.guard = f.gmax = 64; }
         buki(f, h); if (!h.L) f.body.nigiru('L'); hiki(f.body, h.st); rig(f, c); if (h.tate) tateuke(f, c); return f;
