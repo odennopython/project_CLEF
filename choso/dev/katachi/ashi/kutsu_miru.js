@@ -1,0 +1,6 @@
+// 靴の道を見る（yaru.cjs の式）：A.L=[{n, go:[x,z], mu:[x,z] 見る先, p,t 別の目}]。遊びの目で撮る
+const g=__g,P=g.P,W=g.W,R=g.R,nap=t=>new Promise(r=>setTimeout(r,t)),o={絵:{},命令:{}};
+for(const v of A.L){const[x,z]=v.go,a=Math.atan2(v.mu[0]-x,v.mu[1]-z);KARA=1;g.mode='wait';P.pos.set(x,W.ground(x,z,v.y??30),z);await W.ready(x,z);P.pos.y=W.ground(x,z,v.y??30);P.inAir=0;P.fy=undefined;P.dead=0;P.c=null;g.cam.f=null;P.face=a;g.cam.yaw=a+(A.ura?Math.PI:0);g.mode='play';
+for(let i=0;i<(v.sec??5)*30;i++){P.hp=100;P.safe=9;P.pos.x=x;P.pos.z=z;P.face=a;g.cam.yaw=a+(A.ura?Math.PI:0);try{g.step(1/30);R.cam.updateMatrixWorld();}catch(e){o.誤=e.stack;break;}await nap(i<90?10:2);}
+g.mode='wait';const c=R.cam,put=()=>{if(v.p){c.position.set(v.p[0],W.raw(v.p[0],v.p[2])+v.p[1],v.p[2]);c.lookAt(v.t[0],W.raw(v.t[0],v.t[2])+v.t[1],v.t[2]);c.updateMatrixWorld(true);}};for(let k=0;k<50;k++){R.hold=-1;put();RF.call(R,P.pos,1/60);if(k%4===0)await nap(14);}KARA=0;for(let k=0;k<10;k++){R.hold=-1;if(k===2)R.eyeK=1;put();RF.call(R,P.pos,1/60);}
+const q=document.createElement('canvas');q.width=844;q.height=390;q.getContext('2d').drawImage(R.r.domElement,0,0,844,390);o.絵[v.n]=q.toDataURL('image/jpeg',.9);o.命令[v.n]=R.r.info.render.calls;}KARA=1;g.mode='play';const m=g.michikusa?.L?.find?.(b=>b.M)?.M;o.足=m?[m.geometry.attributes.position.count,m.geometry.index.count/3]:0;return o;

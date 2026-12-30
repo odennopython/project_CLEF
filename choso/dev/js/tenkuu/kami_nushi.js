@@ -14,7 +14,7 @@ export function nushi({ E, lord, ctxA }) {
   ireru(); const { FOES, gy, FACE } = E, once = (f, k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1), Q = v(), D = v();
   const yomu = (k, yo, W) => { let ok = 0; Object.assign(FOES[k], { mesh8: undefined, ready: () => ok, load: () => junbi(E, 'player', yo, W).then(() => { ok = 1; }) }); };
   const K = (k, L) => { COMBOS[k] = L.map(([w, near, far, c, p, ok]) => ({ w, near, far, c: c.split(' '), ...(p && { p }), ...(ok && { ok }) })); };
-  const ASI0 = { value: [...Array(6)].map(() => v()) }; /* 揺れる布を脚の太さで押し出す式を切る：素足に薄い衣では、膝の先で布が皿になる */
+  const ASI0 = { value: [...Array(7)].map(() => v()) }; /* 揺れる布を脚の太さで押し出す式を切る：素足に薄い衣では、膝の先で布が皿になる */
   /** 体も着る物も一枚の形（katachi/nushi/）。借りた体は見せない */
   const kakusu9 = (f, id) => { const B = f.body, k = () => { B.mesh.visible = false; }; B.yuU = ASI0; kiru(f, id, { gai: [1, 1, 1], after: k })?.then?.(k); };
   // ================= 天を閉ざすガルドラム =================

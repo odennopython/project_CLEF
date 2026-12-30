@@ -20,7 +20,7 @@ def ashi4(m, ka, mat=None):
             def g(p): X, y, Z = f(p); d = sm(hito9(X, y, Z, 0), cap([X, y, Z], (-.010, .026, .165), (-.012, .017, .222), .026, .009), .024) - .011; t = (Z * .92 - y * .50 + .10) / .034; k = ss(.015, .045, Z - y * .30 + .02); d = d - k * .0060 * (1 - t % 1) - .0050 * exp(-(X + .008) ** 2 / .00012) * k; d = d - .0045 * ss(.012, .008, y) - (1 - k) * .004 * ss(.075, .068, y); return mx(mx(d, .001 - y), y - .168 + .035 * clip(Z / .05, -1, 1) ** 2)
             m.sdf(g, lo, hi, .0068, mat or 1, W2, 1700, am3=2); a = np.linspace(-2.5, 2.5, 26); m.tube(L(sin(a) * .058, .150 + .012 * cos(a), cos(a) * .058 - .004), .0058, 2 if mat is None else 7, W2, k=5)
         elif ka == 'suashi':  # 巻き布の素足：指と踵は裸。布は甲と足首だけ
-            m.sdf(lambda p: (lambda X, y, Z: mx(mx(hito9(X, y, Z), .001 - y), y - .16))(*f(p)), lo, hi, .0056, 54, W, 1700, am3=1)
+            m.sdf(lambda p: (lambda X, y, Z: mx(mx(hito9(X, y, Z), .001 - y), y - .16))(*f(p)), lo, hi, .0056, 54, W, 1700, am3=0 if HEI else 1)
             def g(p): X, y, Z = f(p); v = Z * .80 + y * .55 + .30 * X; o = .0052 + .0042 * ab(sin(v * 118 + .8 * sin(X * 40))) ** .55; d = hito9(X, y, Z, 0) - o; return mx(mx(d, mx(Z - .128 - .10 * X - .005 * sin(X * 130), .001 - y)), mx(y - .185, .036 - y - Z * 3.) * .5)
             m.sdf(g, lo, hi, .0072, mat or 43, W2, 1100, am3=2); t = np.linspace(0, 1, 16)[:, None]; e = L([.052, .058, .068, .060], [.120, .100, .055, .022], [.010, -.010, -.035, -.055]); himo(m, e, .012, mat or 43, W, n=5)
         elif ka == 'ita':  # 板底：厚い木の底に二枚の歯。藁の緒を甲で交え、足は指の割れた布

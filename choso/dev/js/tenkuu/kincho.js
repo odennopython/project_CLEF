@@ -6,6 +6,8 @@ import { O } from './kazu.js';
 const { hypot: H, min, max, abs } = Math, KURA = new Map(); let YAMI = 0;
 /** 日を落とす強さ 0〜1。頼んだ者ごとに覚え、いちばん強い物を使う。R.fx には入れない（engine.js が fx の中を全部、最後の式の変数へ写す） */
 export function kurasa(R, dare, k) { if (k > .004) KURA.set(dare, k); else if (!KURA.delete(dare) && !KURA.size && !R.kumoK9) return; const m = KURA.size ? min(1, max(...KURA.values())) : 0; R.kumoK9 = m; const q = R.tkP; if (q) { KURA.x0 ??= q.x; q.x = KURA.x0 * (1 - .66 * m) * (1 - YAMI); } const h = R.chP; /* 地上の屋外の昼の写し方。日だけ落とすと、霞と空が明るいまま残って白く濁る */ if (h) { KURA.h0 ??= h.x; h.x = KURA.h0 * (1 - .62 * m) * (1 - YAMI); } }
+/** 日が雲に入る 0〜1：日・縁の光・空がまとめて鈍る。0 を渡すと戻る。毎コマ、同じ名で呼ぶ（docs/105 の 14「息を止める葦原」の口） */
+export function kageru(R, dare, k) { kurasa(R, dare, .72 * k); R.namari[dare] = k > .004 ? .45 * k : 0; }
 /** 灯がすべて落ちる 0〜1（宮殿の一度だけ）。画の全部が黒くなる。必ず 0 へ戻す事 */
 export function yami(R, v) { YAMI = min(.985, max(0, v)); kurasa(R, 'yami', v > 0 ? .01 : 0); if (!v) kurasa(R, 'yami', 0); const q = R.tkP; if (q && KURA.x0) q.x = KURA.x0 * (1 - .66 * (R.kumoK9 ?? 0)) * (1 - YAMI); }
 /** 王墓の暗がり：参道の口から奥へ、だんだん濃く */
