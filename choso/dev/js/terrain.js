@@ -226,7 +226,9 @@ ${GATF} ${ECO} uniform highp sampler2DArray rR; float hF1(vec2 p,float y){ vec2 
   }
   _danW(dn) { const w = this.dw = new Uint8Array(25600); for (let j = 0; j < 1280; j++) for (let i = 0; i < 1280; i++) if (dn[(j * 1281 + i) * 2] > 8 || dn[(j * 1281 + i) * 2 + 1] > 8) w[(j >> 3) * 160 + (i >> 3)] = 1; }   // 段のある 32m 四方は、近くで細かい目に割る
   // raw(x, z) > y と同じ答え。段と溝の足し引き（-1.85〜+0.7m に必ず収まる：dan.js の dsp）で答えが変わり得ない時は、段と溝を解かない。目線と隠れの判定が1コマに千回ほど聞く
-  over(x, z, y) { const D = this.dan; if (!D) return this.raw(x, z) > y; this.dan = null; const h = this.raw(x, z); this.dan = D; if (h + .7 <= y) return false; if (h - 1.85 > y) return true; return this.raw(x, z) > y; }
+  //  16m の升ごとの一番高い所を、初めて尋ねた時に覚える。それより上なら、面を解かずに済む（目線の大半は空中）。もし実際より低く覚えても、隠れていないと答えるだけで、見える物は消えない
+  _taka(k) { const T = this.tk9, x0 = (k % 320) * 16 - 2560, z0 = (k / 320 | 0) * 16 - 2560; let m = -999; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const y = this.raw(x0 + i * 2, z0 + j * 2); if (y > m) m = y; } return T[k] = m + 1; }
+  over(x, z, y) { if (x > -2560 && x < 2560 && z > -2560 && z < 2560) { const T = this.tk9 ??= new Float32Array(102400).fill(-1e9), k = (z + 2560 >> 4) * 320 + (x + 2560 >> 4), m = T[k]; if ((m === -1e9 ? this._taka(k) : m) <= y) return false; } const D = this.dan; if (!D) return this.raw(x, z) > y; this.dan = null; const h = this.raw(x, z); this.dan = D; if (h + .7 <= y) return false; if (h - 1.85 > y) return true; return this.raw(x, z) > y; }
   raw(x, z) { const y = Terrain.prototype.raw9.call(this, x, z); const h = this.zou ? kasane(this.zou, x, z, y) : y; return this.kib ? kasane2(this.kib, x, z, h) : h; } // 石像の面を重ねた高さ
   raw9(x, z) { const X0 = x, Z0 = z;
     x = (x + HALF) * .5; z = (z + HALF) * .5; x = x < 0 ? 0 : x > 2559.999 ? 2559.999 : x; z = z < 0 ? 0 : z > 2559.999 ? 2559.999 : z; const F = this.F, t = F.I[(z >> 4) * 160 + (x >> 4)];
