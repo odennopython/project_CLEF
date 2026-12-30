@@ -51,8 +51,8 @@ def steel3(p,bra=False):
     rc=mix(f3(.075,.115,.085),f3(.15,.25,.20),sm(-.5,1.2,p.gr)) if bra else (.6*smp('rust_coarse_01','d',.45,s,t)*f3(.80,.60,.50)+.4*smp('rusty_metal_05','d',.36,t,s)*f3(.80,.50,.36))*(.70+.30*sm(-1,1.4,p.gr))[:,None]
     col=mix(col,col*f3(.80,.62,.48),r2); rough=rough+.10*r2; col=mix(col,rc,r1*.88); rough=mix(rough,.84,r1); met=met*(1-.95*r1)
     gr=sm(.40,.90,p.cav+.10*p.fin)*(1-r1); col=mix(col,f3(.030,.025,.020),gr*.72); rough=mix(rough,.60,gr*.8); met=met*(1-.7*gr)
-    fw=np.array([x.startswith(('sab','toe','grv')) for x in p.name.astype(str)],np.float32)[p.part]; md=fw*sm(.55,1.15,sm(.20,.01,P[:,1])*.62+.22*p.fin+.26*p.gr+.8*p.cav); col=mix(col,f3(.070,.054,.038)*(1+.25*p.gr)[:,None],md*.85); rough=mix(rough,.90,md); met=met*(1-md*.95)
-    big=np.array([x.startswith(('breast','back','skull','visor','brow','cop','cuis','grv','vam','lam','pol','fau','tas','cuff','plack','rere')) for x in p.name.astype(str)],np.float32)[p.part]; h=(.00055*hm+.00016*hm2)*big*(1-.5*bra)-.00008*s1-.00022*s3+r1*.00014*p.gr+.00002*p.gr
+    fw=np.array([x.startswith(('sab','toe','grv')) for x in p.name.astype(str)],np.float32)[p.part]; md=fw*sm(.80,1.10,sm(.20,.01,P[:,1])*.62+.22*p.fin+.26*p.gr+.8*p.cav); col=col*(1-.42*fw*sm(.30,.06,P[:,1]))[:,None]; col=mix(col,f3(.034,.027,.020)*(1+.25*p.gr)[:,None],md*.90); rough=mix(rough,.90,md); met=met*(1-md*.95)
+    big=np.array([x.startswith(('breast','back','skull','visor','brow','cop','cuis','grv','vam','lam','pol','fau','tas','cuff','plack','rere')) for x in p.name.astype(str)],np.float32)[p.part]; h=(.00030*hm+.00012*hm2)*big*(1-.5*bra)-.00008*s1-.00022*s3+r1*.00014*p.gr+.00002*p.gr
     return col,np.clip(rough,.16,1),met,h,1-.30*p.cav
 def leather3(p,tint=None):
     """油の染みた黒茶の革。角だけ擦れて明るい"""
@@ -61,7 +61,7 @@ def wool3(p):
     """厚い毛織：写真の織り、重い裾の泥、上を向く面のわずかな日焼け。大きな斑を作らない"""
     common(p); c=p.cfg; P=p.p; s,t=p.s+p.r[:,0],p.t+p.r[:,1]; d=lum(smp('caban','d',.40,s,t)); d=np.clip(d/d.mean(),.4,1.8); h=norm1(smp('caban','h',.40,s,t)); q=norm1(smp('hessian_230','h',.22,s,t)); pz=nv(P,.30,2.2,13); up=np.clip(p.n[:,1],0,1)
     col0=c.get('wool3',f3(.070,.0205,.0175)); col=col0*(d**.55)[:,None]*(1+.09*h+.05*q)[:,None]*(1+.10*np.clip(pz,-1.6,1.6)+.05*np.clip(p.gr,-1.6,1.6))[:,None]; g_=lum(col)[:,None]
-    col=mix(col,g_*f3(2.05,1.25,1.02)*1.18,.42*sm(.25,1.,up+.10*p.fin)); e=sm(.30,.90,p.c2+.05*p.fin); col=mix(col,g_*f3(2.1,1.45,1.20)*1.35,e*.24) # 襞の山と縁は擦れて白茶ける
+    col=mix(col,g_*f3(2.05,1.25,1.02)*1.18,.42*sm(.25,1.,up+.10*p.fin)); e=sm(.30,.90,p.c2+.05*p.fin); col=mix(col,g_*f3(2.1,1.45,1.20)*1.20,e*.12) # 襞の山と縁は擦れて白茶ける
     cv=np.clip(sm(-.04,-.60,p.c2)*.7+sm(.55,.15,p.ao)*.6,0,1); col=col*(1-.58*cv)[:,None]
     y=P[:,1]; dirt=sm(.92,.40,y+.05*p.mid+.03*p.fin); col=mix(col,col*f3(.52,.55,.58),dirt*.75); mud=sm(.62,.38,y+.05*p.mid+.045*p.fin+.02*p.gr); col=mix(col,f3(.052,.042,.031)*(1+.2*p.gr)[:,None],mud*.72)
     return col,np.clip(.93+.03*h-.05*dirt,.6,1),0*d,.00009*h+.00010*q+.00002*p.gr,1-.25*cv
