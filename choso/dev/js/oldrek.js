@@ -16,6 +16,7 @@ import { ST as ST0, M as M0 } from './moves.js';
 import { keep } from './mure.js';
 import { stagger } from './kara.js';
 import { oto } from './nushi.js';
+import { kigae } from './tenkuu/kami_kata.js';
 import { kuzu, sodate, warete } from './mochimono.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI;
 export const ID = 'boss_oldrek', LAST = .22, REACH = 5.6, WALL = 14.4, OUT = 10, BACK = 7.2, NANA = [[0, -31], [11.3, -10.2], [-11.3, -3.3], [11.4, 3.7], [-11.2, 5.8], [11.3, 17.9], [-11.2, 26.2]]; // 返す道が効く間合い・波が返る壁まで・出る速さ・戻る速さ（m/秒）・返事の返る七つの所（場の真ん中から x, z。祭壇と、身廊の両脇で祭壇へ跪いたまま塩になった六人の所（design/regions/shima.json の saltman_b と同じ座標）。芽吹きの輪もここから）
@@ -139,11 +140,11 @@ export function install(E) {
   function put(f, ctx) { const w = f.body.weapon; if (!w || f.o8.put) return; f.o8.put = w; ctx.R.scene.attach(w); const q0 = w.quaternion.clone(), p0 = w.position.clone(), d = v(0, 1, 0).applyQuaternion(q0), flat = v(d.x, 0, d.z).normalize(), q1 = new THREE.Quaternion().setFromUnitVectors(d, flat).multiply(q0), t0 = ctx.T; f.o8.lie = T => { const k = cl((T - t0) / .55, 0, 1), e = k * k; w.quaternion.slerpQuaternions(q0, q1, e); w.position.lerpVectors(p0, v(p0.x, f.arena.y + .16, p0.z), e); if (k === 1) { f.o8.lie = null; snd(ctx, 'impact/metal_hammer', w.position, { dB: 0, r: .5 }); ctx.splash(w.position.clone(), 14, 1.2); } }; }
   function clear() { for (const w of waves) w.dispose(); waves = []; due = []; D = null; }
 
-  FOES[ID] = { state: 'candidate', mesh8: 'boss', // ready・load は foes.js が mesh8 から付ける
+  FOES[ID] = { state: 'candidate', // ready・load は foes.js が付ける（骨は boss、着る形は tk_shi）
     make(ctx, d) {
       Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '国沈めの司教オルドレク'; f.end = '国沈めの司教オルドレク'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
       f.onHit = h => { const o = f.o8; let r = h; if (f.cn === 'o_machi') { r = { ...h, dm: h.dm * 1.3 }; f.lur8 = ctx.T; if (f.bare && !o.cut) o.cut = ctx.T; } else if (f.cn === 'o_kiku' && f.bare) { o.heard = 0; f.lur8 = ctx.T; if (f.t < 2.4) { f.comb = ['b_slam']; f.play('o_inai'); } } return keep(f, r); };
-      const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; sodate(f, ctx); return f;
+      const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; kigae(f, 'tk_shi'); if (f.cape) { f.cape.m.visible = false; f.cape.m.material.visible = false; } /* 背の布は、彫った大外套が兼ねる */ sodate(f, ctx); return f;
     }, ai };
   return { update, clear, get waves() { return waves; }, use, get D() { return D; } };
 }
