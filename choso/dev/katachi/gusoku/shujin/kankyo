@@ -1,0 +1,2 @@
+# S：作業場（消えてよい所）。PS：project_soul の写し、KU：組み立て。S/hero に人体・写真・焼いた物が入る
+export S=${S:?作業場を入れる}; export PS=${PS:-$S/ps} KU=${KU:-$S/kumi} CHOSO_HERO=$S/hero K=$(dirname $(readlink -f ${BASH_SOURCE[0]})); export T=$(readlink -f $K/../../../../tools); mkdir -p $S/hero/log $S/hero/out

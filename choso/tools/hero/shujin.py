@@ -3,7 +3,7 @@
 import player as PL
 from player import *
 import armor, geo
-ST=dict(PL.ST,big=1.24,cuff=.0105,roll=.0036,lames=5,globe=.022,flare=.0072)
+ST=dict(PL.ST,big=1.24,cuff=.0055,cuffw=.85,roll=.0036,lames=5,globe=.022,flare=.0072)
 # 縁の丸め：軽い形でも三段で回す（二段だと、寄った時に縁が角ばって見える）
 geo.LOPROF[:]=[(.10,1.),(.86,.52),(.92,-.45)]
 def dens_up(ku,kv):
@@ -16,7 +16,7 @@ def dens_up(ku,kv):
         geo.LOPROF[:]=[(.25,.95),(1.,-.35)] if not name.startswith(('cop','visor','brow','breast','hood','skirt','skull','tas','cuff')) else [(.10,1.),(.86,.52),(.92,-.45)]
         return o(K,name,mat,P,r(nu,a),r(nv,b),w,**k)
     return f
-RATE=[('fg',1.5,1.),('mc',1.5,1.4),('kn',1.5,1.),('belt',1.,1.6),('hood',1,1),('skirt',1,1),('hinge',1,1),('visor',1,1),('brow',1,1),('skull',1,1),('breast',1.55,1.5),('back',1.4,1.3),('cop',1.45,1.2),('lam',1.5,1.),('rere',1.4,1.),('cout',1.6,1.3),('wing',1.9,1.3),('kw',1.8,1.2),('pol',1.5,1.2),('void',1,1),('ss',1,1),('vs',1,1),('cs',1,1),('gs',1,1),('ts',1,1),('pouch',1.5,1.6),('mskirt',1,1),('sole',1.2,1.),('shaft',1.3,1.2),('boot',1.5,1.3),('sab',1.4,1.),('toe',1.5,1.2),('fau',1.45,1.),('tas',1.45,1.3),('gor',1.4,1.)]
+RATE=[('fg',1.5,1.),('mc',1.5,1.4),('kn',1.5,1.),('belt',1.,1.6),('hood',1,1),('skirt',1,1),('hinge',1,1),('visor',1,1),('brow',1,1),('skull',1,1),('breast',1.55,1.5),('back',1.4,1.3),('cop',1.95,1.2),('lam',1.5,1.),('rere',1.4,1.),('cout',1.6,1.3),('wing',2.7,1.3),('kw',1.8,1.2),('pol',1.5,1.2),('void',1,1),('ss',1,1),('vs',1,1),('cs',1,1),('gs',1,1),('ts',1,1),('pouch',1.5,1.6),('mskirt',1,1),('sole',1.2,1.),('shaft',1.3,1.2),('boot',1.5,1.3),('sab',1.4,1.),('toe',1.5,1.2),('fau',1.45,1.),('tas',1.45,1.3),('gor',1.4,1.)]
 def cutsheet(K,name,mat,P,U,V_,w,holes,seg=14,wall=.0026,bev=.0011,disp=None,scale=(1.,1.),**k):
     """本物の穴を抜いた板。holes: (u,v) の閉じた輪の列（各 n×2、滑らかな式の点）。軽い形は輪の点を網に入れて抜き、高密度側は面を捨てて縁を落とす"""
     from scipy.spatial import Delaunay
@@ -97,6 +97,8 @@ def bellcop(K,T,n,st,big):
     band=lambda v,S,T_:(.0021*(g(v-.52,.022)+g(v-.60,.022))+.0016*g(v-.90,.018))
     aw=lambda P_:cop_w(P_,T,n,t0)
     d=plate(K,'cop'+n,T,lambda v:-92-16*v,lambda v:88+18*v,lambda u:t0+.012*(2*u-1)**2,lambda u:t1+.022*np.sin(np.pi*u),of,aw,15,11,roll=dict(v1=rr*1.35,u0=rr*.9,u1=rr*.9),t=.0030,disp=lambda u,v,S,T_,X:dents(seed,.0008,etch=[],seedn=7)(u,v,S,T_,X)+band(v,S,T_)*np.minimum(1,np.minimum(S,S.max()-S)/.02),rope=st.get('rope',0))
+    def Pin(u,v): f=((-92)*(1-u)+88*u)*D2; tt=t0+.012*(2*u-1)**2+.003; return T.P(tt,f,of(u,0*v,tt,f)*(1-v)+(-.022)*v-.0015)
+    e_=1e-2; h_=np.array(.5); nn=np.cross(Pin(h_+e_,h_)-Pin(h_-e_,h_),Pin(h_,h_+e_)-Pin(h_,h_-e_)); sheet(K,'copin'+n,'leather',Pin,12,3,aw,flip=bool(nn@T._i(T.T,np.array(t0*399.))>0),rims=(),dens=.5) # 肩当ての首側を革で塞ぐ
     rivets(d,[(x,.75) for x in np.linspace(.06,.94,11)],.0040,.0028,'brass')
 def cop_w(P,T,n,t0):
     """首の側は鎖骨に、外は腕に付く（腕を下ろした時に首側の縁が跳ね上がらない）"""
@@ -148,8 +150,13 @@ def narasu(G,v,e):
         L=np.concatenate([Y[j0:,k],Y[j0:,n-1-k][::-1]]); m=len(Y)-j0; w9=(1-k/8)
         for _ in range(40): M=L.copy(); M[1:-1]=.5*L[1:-1]+.25*(L[2:]+L[:-2]); L=L+(M-L)*w9
         Y[j0:,k]=L[:m]; Y[j0:,n-1-k]=L[m:][::-1]
-    c=(Y[-1]+Y[-1,::-1])*.5; Y[-1]=c; P_=Y.reshape(-1,3).copy(); E=Y[-1,n//2].copy() # 頂の合わせ目が後ろで終わる所：近くの点どうしで均し、摘まんだ角をほどく
-    import scipy.sparse as sp; nv9=len(Y); N9=nv9*n; mp=np.arange(N9); t9=(nv9-1)*n; mp[t9+np.arange(n//2,n)]=t9+n-1-np.arange(n//2,n); q=mp[quads(n,nv9)]; e=np.concatenate([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]); e=e[e[:,0]!=e[:,1]]; A=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(N9,N9)).tocsr(); A=((A+A.T)>0).astype(float); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A; w=ss(.115,.035,np.linalg.norm(P_-E,axis=1))[:,None]*.6
+    c=(Y[-1]+Y[-1,::-1])*.5; Y[-1]=c; # 首の後ろ：頭巾の袋が肩掛けに被さって折れ重なるのを、縦にだけほどいて一枚で流す（横の襞は残る）
+    j1,j2=int(np.searchsorted(v,.10)),int(np.searchsorted(v,.56)); u9=np.abs(np.linspace(0,1,n)-.5); wu=ss(.36,.24,u9)[None,:,None]; F=Y[j1:j2].copy()
+    for _ in range(900): F[1:-1]=.5*F[1:-1]+.25*(F[2:]+F[:-2])
+    wv=(ss(.10,.15,v)*ss(.56,.48,v))[j1:j2,None,None]; Y[j1:j2]=Y[j1:j2]+(F-Y[j1:j2])*wu*wv*.94
+    F=np.stack([gaussian_filter1d(Y[...,i],5.,axis=1,mode='nearest') for i in range(3)],-1); wb=(ss(.36,.26,u9)[None]*ss(.40,.52,v)[:,None]*ss(.97,.88,v)[:,None])[...,None]; Y=Y+(F-Y)*wb*.62 # 後ろの細い縦筋は、髪に見えるので浅く
+    P_=Y.reshape(-1,3).copy(); E=Y[-1,n//2].copy() # 頂の合わせ目が後ろで終わる所：近くの点どうしで均し、摘まんだ角をほどく
+    import scipy.sparse as sp; nv9=len(Y); N9=nv9*n; mp=np.arange(N9); t9=(nv9-1)*n; mp[t9+np.arange(n//2,n)]=t9+n-1-np.arange(n//2,n); q=mp[quads(n,nv9)]; e=np.concatenate([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]); e=e[e[:,0]!=e[:,1]]; A=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(N9,N9)).tocsr(); A=((A+A.T)>0).astype(float); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A; w=ss(.130,.042,np.linalg.norm(P_-E,axis=1))[:,None]*.6
     for _ in range(260): P_=P_+(A@P_-P_)*w
     P_=P_[mp]
     return P_.reshape(Y.shape)
@@ -169,15 +176,17 @@ def cloths(K,b,T):
     hf=lambda u:-.034*np.exp(-((u-.5)/.20)**2)+.010*np.sin(u*37)+.007*np.sin(u*91+1)-.024*np.exp(-((np.minimum(u,1-u))/.05)**2)
     G,sew,v,u=hood_grid2(b,hf); e=np.minimum(u,1-u); vv=v[:,None]
     hold=.9*ss(.52,.66,vv)*ss(.10,.0,e)[None]; hold=np.maximum(hold,(.30+.45*ss(.30,.10,e)[None])*ss(.88,.97,vv)); hold=np.minimum(hold,.9); hold=np.maximum(hold,.75*ss(.205,.235,vv)*ss(.290,.255,vv)) # 顔のまわりの縁と、肩に載る輪だけを支える
-    ext=1+.23*ss(.25,.30,vv)*ss(.52,.44,vv)+.10*ss(.24,.12,vv)+.20*ss(.42,.50,vv)*ss(1.,.80,vv)*ss(.0,.10,e)[None]; ext=np.broadcast_to(ext,G.shape[:2]).copy()
-    G=drape(G,co,np.broadcast_to(hold,G.shape[:2]).copy(),sew=sew,bend=BEND,gap=.0145,tag='sj9',steps=170,ext=ext); G=narasu(G,v,e)
+    ext=1+.20*ss(.25,.30,vv)*ss(.52,.44,vv)*(.12+.88*ss(.16,.30,np.abs(u-.5)))[None]+.10*ss(.24,.12,vv)+.20*ss(.42,.50,vv)*ss(1.,.80,vv)*ss(.0,.10,e)[None]; ext=np.broadcast_to(ext,G.shape[:2]).copy()
+    G=drape(G,co,np.broadcast_to(hold,G.shape[:2]).copy(),sew=sew,bend=BEND,gap=.0145,tag='sj10',steps=170,ext=ext); G=narasu(G,v,e); a9=np.arctan2(G[...,0],G[...,2]+.02); G=G+nz(G*V(1,0,1))*(.0075*(.5+.5*np.cos(a9*7+1.3*np.sin(a9*2)+.6))*ss(.26,.12,vv)*ss(.0,.05,vv)*ss(.0,.05,e)[None])[...,None]
+    sk=next(d for d in K.p if d['name']=='skull') # 兜の後ろは頭巾に隠れて見えない。峰が布を突き抜けないよう、内へ引く
+    for k_ in('lv','hv'): w9=sk[k_]-C0; r9=np.linalg.norm(w9,axis=1); sk[k_]=C0+w9*(1-(.016*ss(.035,-.025,w9[:,2])*ss(-.02,.04,w9[:,1]))/r9)[:,None]
     sheet(K,'hood','wool',None,69,53,hood_w,G=G,roll=dict(u0=.0042,u1=.0042,v0=.0036),rims=('v0','u0','u1'),t=.0052,lip=.026,disp=hemdisp(5),dens=1.15)
     K.last()['top9']=1 # 頂の合わせ目で、左右の向きを揃える
     G,u,v=skirt_grid(T['tor'],1.05,.775,.0095,.040,0,0,145,36,lambda u:.03*np.sin(u*17)+.05*np.abs(np.sin(u*np.pi*12)),waves=8,amp=.009,seed=1); G[:,-1]=G[:,0]
     sheet(K,'mskirt','mail',None,49,8,skirt_w2,G=G,closed=True,rims=('v1',),t=.0022,roll=dict(v1=.0016),dens=.75)
     co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))+[ball(J['shin'+n]+V(0,.012,.004),.104) for n in 'LR']
-    hem=lambda u:.09*np.exp(-((u-.5)/.22)**2)+.030*np.sin(u*9+1)+.018*np.sin(u*23)+.012*np.sin(u*57+2)-.09*np.exp(-(np.minimum(u,1-u)/.05)**2)
-    N=184; cut=((47,.50),(92,.17),(136,.55)); G,u,v=skirt_g2(T['tor'],1.012,.385,.0145,.205,8,18,N,92,hem,waves=12,amp=.036,seed=2); m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2])
+    hem=lambda u:.09*np.exp(-((u-.5)/.22)**2)+.045*np.sin(u*9+1)+.026*np.sin(u*23)+.016*np.sin(u*57+2)+.010*np.sin(u*131)-.09*np.exp(-(np.minimum(u,1-u)/.05)**2)
+    N=184; cut=((47,.50),(92,.17),(136,.55)); G,u,v=skirt_g2(T['tor'],1.012,.385,.0145,.165,8,18,N,92,hem,waves=12,amp=.038,seed=2); m=np.arange(G.shape[0]*G.shape[1]).reshape(G.shape[:2])
     for i,vt in cut: G[:,i+1]=G[:,i]
     sew=[(m[j,i],m[j,i+1]) for i,vt in cut for j in range(len(v)) if v[j]<vt]
     for i,vt in cut:
@@ -186,11 +195,11 @@ def cloths(K,b,T):
     pin=np.zeros(G.shape[:2]); pin[0]=1; pin[1]=.8
     S_=drape(G,co,pin,sew=sew,bend=BEND,gap=.0145,tag='sj8',steps=150,ext=np.broadcast_to(1+.05*ss(.02,.2,v)[:,None],G.shape[:2]).copy())
     ed=[0,48,93,137,N]
-    for k in range(4): g9=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/2.3)); sheet(K,f'skirt{k}','wool',None,n,30,(lambda P,l=k<2:skirt_side(P,l)),G=g9,roll=dict(u0=.0030,u1=.0030,v1=.0036),rims=('u0','u1','v1'),t=.0046,lip=.020,disp=skhem(9+k))
+    for k in range(4): g9=S_[:,ed[k]:ed[k+1]]; n=max(8,round((ed[k+1]-ed[k])/2.3)); sheet(K,f'skirt{k}','wool',None,n,30,(lambda P,l=k<2:skirt_side(P,l)),G=g9,roll=dict(u0=.0018,u1=.0018,v1=.0022),rims=('u0','u1','v1'),t=.0034,lip=.020,disp=skhem(9+k))
 def skhem(seed):
     h=hemdisp(seed,.019); return lambda u,v,S,T_,X:h(u,v,S,T_.max()-T_,X)
 BEND=float(os.environ.get('BEND','.6'))
-CFG=dict(PL.CFG,v3=1,pack=1,aomin=dict(fau=.50,cuff=.50,vamb=.35,breast=.30,gor=.20,cl=.35,pl=.35,cuis=.30),aolift=dict(PL.CFG['aolift'],cuff=.72,vamb=.70,cop=.70,lam=.66,rere=.64,cl=.62,cout=.66,cuis=.60,pol=.62,pl=.60,grv=.64,sab=.62,breast=.64,back=.60,plack=.66,fau=.64,tas=.68,gor=.50,skull=.45,brow=.55,visor=.55,shirt=.42,glove=.60,kw=.55,belt=.55))
+CFG=dict(PL.CFG,v3=1,pack=1,aomin=dict(hood=.34,shirt=.34,copin=.45,lam=.40,rere=.35,mskirt=.25,grv=.55,sab=.55,toe=.45,fau=.50,cuff=.50,vamb=.35,breast=.30,gor=.20,cl=.35,pl=.35,cuis=.30),aolift=dict(PL.CFG['aolift'],cuff=.72,vamb=.70,cop=.70,lam=.66,rere=.64,cl=.62,cout=.66,cuis=.60,pol=.62,pl=.60,grv=.64,sab=.62,breast=.64,back=.60,plack=.66,fau=.64,tas=.68,gor=.50,skull=.45,brow=.55,visor=.55,shirt=.42,glove=.60,kw=.55,belt=.55))
 PACK='geo'; SLIM=PL.SLIM; TEX=4096
 DENS=[('hose',.35),('shirt',.8),('back',.75),('sole',.6),('shaft',.45),('skull',.8),('gor0',.5),('void',.5),('grvB',.75),('mskirt',.8),('visor',1.05),('hood',1.15),('cop',1.3),('breast',1.1),('skirt',.92)]
 def feet(K,T):
@@ -208,8 +217,8 @@ def feet(K,T):
         d=next(d for d in K.p if d['name']=='boot'+n); m9=d['lv'][d['lq']]; k9=~((m9[...,1].min(1)>.066)&(m9[...,2].mean(1)-c[2]>-.012)&(m9[...,2].mean(1)-c[2]<.085)); d['nm']=int(k9[:d['nm']].sum()); d['lq'],d['luv']=d['lq'][k9],d['luv'][k9] # 甲の上の革は重ね板に隠れて見えない。曲げた時に突き抜けるので、面ごと取る
         d=next(d for d in K.p if d['name']=='shaft'+n); m9=d['lv'][d['lq']]; k9=~((T['leg'+n].at(m9.max(1)*0+m9.mean(1))[0]>.895)&(m9[...,2].mean(1)-c[2]>-.022)); d['nm']=int(k9[:d['nm']].sum()); d['lq'],d['luv']=d['lq'][k9],d['luv'][k9]
         t=T['leg'+n]
-        for i,(a,b,w,o) in enumerate(((.925,.985,{'shin'+n:.12,'foot'+n:.88},.0205),(.965,1.0,{'foot'+n:1.},.0180))):
-            plate(K,f'sab{n}a{i}',t,-92,92,lambda u,a=a:a+.004*np.sin(np.pi*u),lambda u,b=b:b+.014*np.sin(np.pi*u)**2,lambda u,v,t_,f,o=o:o+.0050*v+.0035*armor.g(f/D2,9),w,12,3,roll=dict(v1=rr*.6),rims=('v0','v1','u0','u1'),t=.0015,lip=.007,disp=dents(70+i,.0003,seedn=2,etch=[])); rivets(K.last(),[(.06,.5),(.94,.5)],.0030,.0019,'brass')
+        w={'shin'+n:.12,'foot'+n:.88} # 足首の板：上はすね当ての中へ、下は甲の板の上へ被さる
+        plate(K,f'sab{n}a',t,-98,98,lambda u:.905+.004*np.sin(np.pi*u),lambda u:1.+.020*np.sin(np.pi*u)**2,lambda u,v,t_,f:.0115+.0165*v**1.4+.0035*armor.g(f/D2,9),w,14,6,roll=dict(v1=rr*.7,u0=rr*.5,u1=rr*.5),rims=('v1','u0','u1'),t=.0018,lip=.008,disp=dents(70,.0003,seedn=2,etch=[.006])); rivets(K.last(),[(.06,.7),(.94,.7)],.0030,.0019,'brass')
 def make():
     s0=(armor.sheet,PL.sheet,geo.sheet); up=dens_up(1.35,1.2); armor.sheet=up; PL.sheet=up; globals()['sheet']=up; armor.strap.__globals__['sheet']=s0[2]
     bk=geo.buckle; fine=lambda K,name,*a,nl=9,**k:bk(K,name,*a,nl=int(nl*1.7),**k); armor.buckle=fine; PL.buckle=fine
@@ -218,7 +227,7 @@ def make():
     K,T=PL.build(b)
     for d in K.p:
         if d['name'].startswith('tas'):
-            for k_ in('lv','hv'): y=d[k_][:,1]; q=ss(y.max(),y.min(),y); d[k_]=d[k_]+nz(d[k_]*V(1,0,1)-V(0,0,.0))*(.016*q)[:,None]
+            for k_ in('lv','hv'): y=d[k_][:,1]; q=ss(y.max(),y.min(),y); d[k_]=d[k_]+nz(d[k_]*V(1,0,1)-V(0,0,.0))*(.022*q)[:,None]
     for n in 'LR': # 長靴の筒は、すね当ての中へ引っ込める（後ろで革が鉄を突き抜けていた）
         d=next(d for d in K.p if d['name']=='shaft'+n); t9=T['leg'+n]
         for k_ in('lv','hv'): v=d[k_]; i=cKDTree(t9.A).query(v)[1]; r=v-t9.A[i]; l=np.linalg.norm(r,axis=1,keepdims=True); q=ss(1.0,.996,t9.u[i])[:,None]*.0+1.; d[k_]=v-r/np.maximum(l,1e-6)*np.minimum(.0085*q,l*.5)
