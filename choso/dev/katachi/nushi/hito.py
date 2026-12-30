@@ -60,6 +60,9 @@ def make():
         P = d['P']; hw = d['W'][:, BN.index('head')] if np.ndim(d['W']) == 2 else np.full(len(P), d['W'][BN.index('head')]); k = np.maximum(ss(1.43, 1.56, P[:, 1]) * (np.hypot(P[:, 0], P[:, 2]) < .20), hw) * (P[:, 1] > 1.40); Q = P.copy()
         for a9 in range(4): c9, s9 = cos(0.24 / 4 * k), sin(0.24 / 4 * k); y, z = Q[:, 1] - pv[1], Q[:, 2] - pv[2]; Q[:, 1] = pv[1] + y * c9 - z * s9; Q[:, 2] = pv[2] + y * s9 + z * c9
         d['P'] = Q
+    from scipy.spatial import cKDTree as KD; ishi = KD(np.concatenate([d['P'] for d in K.L if d['mat'][0] == ISHI]))   # 石からの近さ：肌へ伸びるひび（質 54 の式が描く）
+    for d in K.L:
+        if d['mat'][0] == HADA and d['aw'][0] == 3: d['az'] = np.maximum(d['az'], 200 * clip(1 - ishi.query(d['P'])[0] / .075, 0, 1))
     return K
 if __name__ == '__main__':
     K = make(); K.yosan(108000, 90); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; d = K.out('tk_hito', dict(yu=1, hide=[]), rays=30, far=.16); m and miru(d, m, eval(os.environ.get('V9', '[((0,.95,0),.35,.02,3.4),((0,.95,0),3.4,.1,3.4),((0,1.68,.05),.15,-.02,.75)]')), W=560, HH=760)
