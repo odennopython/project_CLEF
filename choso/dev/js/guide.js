@@ -3,6 +3,7 @@
 import { THREE } from './engine.js';
 import { michishirube, hashira } from './michishirube.js';
 import { Meate } from './meate.js';
+import { noHe } from './tenkuu/no_michibiki.js';
 const V3 = THREE.Vector3;
 export const GOALS = [['shio_lighthouse', 'boss_salt', '海の骸', '夜灼きのハルヴァン'], ['ashi_miya', 'boss_ashi_orusu', '息止めの森', '聴罪の母オルセイン'], ['oto_naien', 'boss_oto_mizukagami', '溺れ都', '独りの双騎士'], ['kuro_tatara', 'boss_kuro_kagura', '火葬の浜', '火孕みのガグラード'], ['sake_tei', 'boss_sake_uro', '千尋の喉', '海呑みのウルゴーン'], ['shimo_fleet', 'boss_shimo_shigure', '座礁の嶺', '還らずの提督グラスヴェン']];
 export class Guide {
@@ -12,7 +13,7 @@ export class Guide {
   done(g) { return this.S.slain.includes(g.bid); }
   left() { return this.goals.filter(g => !this.done(g)); }
   // いちばん近い、まだ葬っていない主
-  next(p) { const m = p.y !== undefined && p.z > -2590 /* 導きの道は地上の図。空では引かない（空の地面は引くのが重く、一度に 60〜130ms 止まっていた） */ && michishirube(this, p); if (m) return m; return this.left().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? this.last ?? null; }
+  next(p) { if (p.y !== undefined && p.z <= -2590) { const n = noHe(this, p); if (n) return n; } /* 天空の野：次の鐘→野の主 */ const m = p.y !== undefined && p.z > -2590 /* 導きの道は地上の図。空では引かない（空の地面は引くのが重く、一度に 60〜130ms 止まっていた） */ && michishirube(this, p); if (m) return m; return this.left().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? this.last ?? null; }
   /** 六つとも葬った後の行き先（owari.js）：最後の鐘、次に始まりの船。光の筋を一本、そこへ立てる */
   setLast(q) { this.last = q; const i = this.goals.length * 4, a = this.pa.array; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } }
   /** 六人の主・最後の行き先・（船の後は）まだ灯っていない巨像の、目当ての光（meate.js、docs/95）。pa は [x, y, z, 見せるか]×n で、michishirube.js の hashira も書き込む */
@@ -50,7 +51,7 @@ export class Guide {
   // near：鐘が 14m 以内。still：立ち止まって4秒。戦いの間は出さない
   tick(p, dt, moving, calm, bell) {
     this.idle = moving ? 0 : this.idle + dt; const g = this.next(p), on = g && calm && (bell || this.idle > 4) ? 1 : 0; this.k += (on - this.k) * (1 - Math.exp(-dt * (on ? 1.4 : 3))); this.str.visible = this.k > .01; this.su.k.value = this.k; if (g && this.str.visible) { const o = this.su.o.value; if (this.k < .05) o.set(p.x, p.y, p.z); else o.lerp(p, Math.min(1, dt * 4)); this.su.d.value.set((g.via?.[0] ?? g.x) - p.x, 0, (g.via?.[1] ?? g.z) - p.z).normalize(); this._ashi(p, dt); }
-    if ((this.pt = (this.pt ?? 0) - dt) < 0) { this.pt = 1; this.goals.forEach((q, i) => { const v = this.done(q) ? 0 : 1; if (this.pa.array[i * 4 + 3] !== v) this.pa.array[i * 4 + 3] = v; }); hashira(this, p); const sora = p.z < -2590 ? 0 : 1, a = this.pa.array, n = this.goals.length; for (let i = 0; i <= n; i++) this.me.oku(i, a[i * 4], a[i * 4 + 1] - 6, a[i * 4 + 2], a[i * 4 + 3] * sora, 0); const hi = this.S.tk?.hi ?? []; this.zou.forEach((q, i) => { q.y ??= this.W.raw(q.x, q.zz); this.me.oku(n + 1 + i, q.x, q.y, q.zz, sora && this.S.owari >= 3 && !hi.includes(q.z) ? 1 : 0, 0); }); }
+    if ((this.pt = (this.pt ?? 0) - dt) < 0) { this.pt = 1; this.goals.forEach((q, i) => { const v = this.done(q) ? 0 : 1; if (this.pa.array[i * 4 + 3] !== v) this.pa.array[i * 4 + 3] = v; }); hashira(this, p); /* 天空の野に居る間は、野の主の光の筋を一本（出たら元へ） */ const s = g?.sora ? g : null; if (s || this.so9) { const i = this.goals.length * 4, a = this.pa.array, q = s ?? this.last; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } this.so9 = s ? 1 : 0; } const sora = p.z < -2590 ? 0 : 1, a = this.pa.array, n = this.goals.length; for (let i = 0; i <= n; i++) this.me.oku(i, a[i * 4], a[i * 4 + 1] - 6, a[i * 4 + 2], a[i * 4 + 3] * (s && i === n ? 1 : sora), 0); const hi = this.S.tk?.hi ?? []; this.zou.forEach((q, i) => { q.y ??= this.W.raw(q.x, q.zz); this.me.oku(n + 1 + i, q.x, q.y, q.zz, sora && this.S.owari >= 3 && !hi.includes(q.z) ? 1 : 0, 0); }); }
     this.me.tick(dt);
   }
 }
