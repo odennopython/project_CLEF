@@ -256,12 +256,13 @@ export const RYOTE = 1.2, OOMONO = new Set(['greatsword', 'colossal', 'greatcurv
 const tateId = () => S.tate && DATA.weapon[S.tate]?.class === 'shield' ? S.tate : '';
 /** いまの組み合わせ。te 盾で受ける・ryo 両手持ち・oo 両手の大物。id を渡すと、その武器を持った時 */
 export const kumi = (id = S.hand) => { const w = DATA.weapon[id], oo = !!w && OOMONO.has(w.class), t = tateId(); return { t, oo, te: t && !oo ? 1 : 0, ryo: w && !t && !oo ? 1 : 0 }; };
-let TM = null, taN = 0;
+let TM = null, taN = 0, OU = null; // OU：いま外した盾。持ち替えの動きの間だけ、腕から背へ回って消える
+
 /** 盾を左手の欄へ。'' で外す */
 export async function tateru(id, quiet) {
-  if (id && DATA.weapon[id]?.class !== 'shield') return; const my = ++taN; S.tate = id; if (id && !S.own.includes(id)) S.own.push(id); save(); if (TM) { TM.m.parent?.remove(TM.m); TM = null; }
+  if (id && DATA.weapon[id]?.class !== 'shield') return; const my = ++taN; S.tate = id; if (id && !S.own.includes(id)) S.own.push(id); save(); const te0 = P().tate; if (OU) { OU.m.parent?.remove(OU.m); OU = null; } if (TM) { if (!id && !quiet && te0) { OU = TM; OU.m.visible = false; OU.fa = { value: 1 }; OU.L.mat.U.uFade = OU.fa; } else TM.m.parent?.remove(TM.m); TM = null; }
   if (id) { const L = await loadWeapon(id), b = P().body; if (my !== taN) return; if (b.fade) L.mat.U.uFade = b.fade; L.mat.U.uNuki.value = 0; const m = new THREE.Mesh(L.geo, L.mat); const hh = L.hi && L.lo ? (L.hi[1] - L.lo[1]) / 2 : .5, sc9 = Math.min(.92, .47 / hh); /* 背の高い盾は、下端が膝より下へ行かない大きさに */ m.scale.setScalar(sc9); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (L.mat.depth) m.customDepthMaterial = L.mat.depth; b.b.foreL.add(m); const c = L.lo && L.hi ? [(L.lo[1] + L.hi[1]) / 2, (L.lo[2] + L.hi[2]) / 2] : [0, 0]; TM = { id, w: DATA.weapon[id], L, m, c, h: hh, s: sc9, g: 0, se: 0, N: v(1, 0, 0), first: 1 }; }
-  if (W1) soroeru(); if (!quiet) C.A.play?.('foley/leather', { self: 1, pri: 6 }); return TM;
+  if (W1) soroeru(); if (!quiet) { const p = P(); p.mo9 = p.ryo && te0 ? 'moryo' : p.tate && !te0 ? 'motate' : ''; C.A.play?.('foley/leather', { self: 1, pri: 6 }); } return TM;
 }
 // 組み合わせを、動き・受け・数へ通す
 const BMO = { dagger: .1, curved: .25, sword: .3, bow: .15, drawblade: .3, spear: .35, longsword: .4, harpoon: .4, axe: .5, hammer: .55, flail: .55, scythe: .6, halberd: .65, greatcurved: .7, oar: .7, greatspear: .75, greatsword: .85, greatbow: .6, greataxe: .95, anchor: 1.1, greathammer: 1.1, colossal: 1.15 }; // 立っている時に肩を引く重さ
@@ -269,7 +270,7 @@ function soroeru() { const k = kumi(), p = P(), w = W1.w; p.bmo9 = BMO[w.class] 
 const tq1 = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), tm = new THREE.Matrix4(), ta1 = v(), ta2 = v(), ta3 = v(), ta4 = v();
 // 盾の置き場：構える時は前腕の前へ面を前に、下ろしている時は前腕の外へ面を外に。登り・泳ぎ・帆・飲む時と、両手の大物の時は背に負う
 function tateOku(p, c, dt) {
-  const T = TM; if (!T) return; const b = p.body, W = b.w, se = !kumi().te || p.cl || p.gl || p.swim || (p.mo?.cl?.X?.stow ?? 0) > .3 || C.mount?.riding ? 1 : 0, mae = !se && (c?.uke || c?.tate9 || c === UGOKI.ukehit || c === UGOKI.haji || c?.guard) ? 1 : 0; const e = T.first ? 1 : 1 - Math.exp(-dt * 20); T.g += (mae - T.g) * e; T.se = se;
+  let T = TM, sm9 = p.cn === 'motate' && p.t < .24; if (OU) { if (p.cn === 'moryo' && p.t < .62) { T = OU; T.m.visible = true; sm9 = p.t > .30; T.fa.value = cl((.62 - p.t) / .14, 0, 1); } else if (!p.mo9) { OU.m.parent?.remove(OU.m); OU.L.mat.U.uFade = p.body.fade ?? OU.fa; OU.fa.value = 1; OU = null; } } if (!T) return; const b = p.body, W = b.w, se = sm9 || T !== OU && !kumi().te || p.cl || p.gl || p.swim || (p.mo?.cl?.X?.stow ?? 0) > .3 || C.mount?.riding ? 1 : 0, mae = !se && (c?.uke || c?.tate9 || c === UGOKI.ukehit || c === UGOKI.haji || c?.guard || /^(roll|landroll)$/.test(p.cn) && p.t > .15 && p.t < .30 /* 転がる間は、前腕ごと胸と脛の前に抱える */) ? 1 : 0; const e = T.first ? 1 : 1 - Math.exp(-dt * 20); T.g += (mae - T.g) * e; T.se = se;
   const par = se ? b.b.chest : b.b.foreL; if (T.m.parent !== par) { par.add(T.m); T.first = 1; }
   const cq = W.chest.q; if (se) { ta2.set(0, .02, -1).normalize(); ta1.set(.20, 1, 0).normalize(); ta3.crossVectors(ta2, ta1).normalize(); ta1.crossVectors(ta3, ta2); tm.makeBasis(ta2, ta1, ta3); T.m.quaternion.setFromRotationMatrix(tm); T.m.position.set(0, -.10 - T.c[0] * T.s, -.165); T.m.updateMatrixWorld(true); T.first = 0; return; }
   // 体の中の座標で組み立てる（b.w は体の中の座標）
