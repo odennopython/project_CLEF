@@ -29,7 +29,7 @@ let MI9 = null; export const mihon = B => { if (MI9) return null; const at = (g,
 /** 着せる。形は読み終えてあるので、次の一呼吸で着く。それまで体を見せない */
 export const kiru = (f, yo, o = {}) => { const B = f.body, m = B.mesh; m.visible = false; if (f.body.weapon) f.body.weapon.visible = false; return kiseru(B, yo, o).then(M => { kusumu(M?.material ?? B.yo?.material, yo); m.visible = true; if (f.body.weapon) f.body.weapon.visible = true; o.after?.(M); return M; }); };
 /** 彫り直した体（docs/98 §9）：借りた体は隠し、一枚の形を着せる。殻（mochimono.js）は、着せた形の上に積もる。揺れる布を脚で押し出す式は切る */
-const ASI0 = { value: [...Array(6)].map(() => v()) }; export const kigae = (f, yo) => { const B = f.body, k = () => { B.mesh.visible = false; }; B.yuU = ASI0; f.yo9 = kiru(f, yo, { gai: [1, 1, 1], after: k }); f.yo9.then(k); };
+const ASI0 = { value: [...Array(7)].map(() => v()) }; export const kigae = (f, yo) => { const B = f.body, k = () => { B.mesh.visible = false; }; B.yuU = ASI0; f.yo9 = kiru(f, yo, { gai: [1, 1, 1], after: k }); f.yo9.then(k); };
 const mb = new THREE.Matrix4(), X = v(), Y = v(), Z = v(), qi = new THREE.Quaternion();
 /** 体の子にした物を、世界の点 p へ、上 y・面 z の向きで置く */
 export function oku(m, body, p, y, z) { Z.copy(z).normalize(); Y.copy(y).addScaledVector(Z, -y.dot(Z)); if (Y.lengthSq() < 1e-5) Y.set(.01, 1, .02); Y.normalize(); X.crossVectors(Y, Z); m.quaternion.setFromRotationMatrix(mb.makeBasis(X, Y, Z)).premultiply(qi.copy(body.root.quaternion).invert()); m.position.copy(p); body.root.worldToLocal(m.position); }
