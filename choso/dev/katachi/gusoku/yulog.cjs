@@ -1,0 +1,3 @@
+// 転がりの間の、腰布の八筋の高さ（付け根から。上の節/下の節）を 1/20 秒ごとに書く。node yulog.cjs
+const { chromium } = require('playwright'); (async()=>{const b=await chromium.connectOverCDP('http://127.0.0.1:9333'),p=b.contexts()[0].pages()[0];
+console.log(await p.evaluate(()=>{const g=__g,P=g.P,o=[];KARA=1;P.pos.set(TAIRA[0],P.pos.y,TAIRA[1]);const st=(n,r)=>{for(let i=0;i<n;i++){P.safe=9;P.hp=100;P.stm=99;g.IN.my=r?-1:0;g.IN.run=r;g.foes.length=0;g.step(1/60)}};st(40,1);g.want('roll');for(let i=0;i<20;i++){st(3,i<1);const Y=P.body.yu,e=P.body.b.hips.matrixWorld.elements;o.push([i,'up',e[5].toFixed(2),'sk',(Y.sk??-1).toFixed(2),(Y.wk??-1).toFixed(2),...Y.L.slice(0,8).map(c=>c.N.map(n=>((n.p.y-c.a.y)).toFixed(2)).join('/'))].join(' '))}return o.join('\n')}));process.exit()})()
