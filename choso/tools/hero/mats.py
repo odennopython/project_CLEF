@@ -37,7 +37,40 @@ def leather2(p,tint=None):
     col=mix(col,f3(.255,.150,.078),edge*.72*sm(-1.2,.6,p.fin)); col=mix(col,f3(.205,.130,.076),cr*.55); rough=.34+.12*sm(-.6,1.2,p.mid+.4*p.fin)+.05*p.gr*.5-.08*edge+.30*cr; col=mix(col,f3(.012,.008,.006),p.cav*.72); rough=mix(rough,.75,p.cav*.6)
     wet=p.low*c.get('wet',.6); col=col*(1-.45*wet)[:,None]; rough=rough-.12*wet; mud=sm(.25,.75,p.low*sm(-1.,1.6,p.fin+.4*p.gr+.9*p.cav+.6*p.mid)); col=mix(col,f3(.070,.056,.041),mud*.85); rough=mix(rough,.93,mud); sl=sm(.35,.9,p.salt)*c.get('saltk',.35)*.9; col=mix(col,f3(.31,.295,.265),sl); rough=mix(rough,.92,sl)
     return col,np.clip(rough,.2,1),0*rough,.0011*hh*.5+.0010*h2*.5+.00005*p.gr-.0003*cr,1-.3*p.cav
+def norm1(x): return (x-x.mean())/(x.std()+1e-6)
+def steel3(p,bra=False):
+    """使い込んで手入れされた鉄：面は揃った灰色で、ゆるい曇りと槌の跡。錆は隅と鋲の際だけ。迷彩に見える斑を作らない"""
+    common(p); c=p.cfg; P=p.p; o=p.r[:,0]; s,t=p.s+o*3,p.t+p.r[:,1]*3; p.cav=np.clip(sm(-.05,-.60,p.c2)*.8+sm(.30,.06,p.ao)*.7,0,1)
+    a=lum(smp('metal_plate_02','d',.60,s,t)); a=np.clip(a/a.mean(),.5,1.6); ro=norm1(smp('metal_plate_02','r',.60,s,t)); hm=nv(P,.085,2.6,8); hm2=nv(P,.044,2.4,9); pz=nv(P,.42,2.2,13); f1=nv(P,.050,1.0,19); s1=np.clip(samp2(_scr(),.34,s,t)+.6*samp2(_scr(),.15,t,s,.37),0,1); s3=samp2(_scr(),1.1,s,t,.21)
+    edge=sm(.10,.40,p.c2+.03*p.fin); f0,ft,fp=(f3(.52,.35,.150),f3(.20,.125,.055),f3(.66,.47,.22)) if bra else (f3(.345,.336,.322),f3(.150,.142,.132),f3(.52,.505,.48))
+    tar=np.clip(.30*sm(-.9,1.6,pz+.35*p.mid)+.10*sm(-1,1.5,p.fin)+.55*p.cav+.22*p.str+(p.r[:,2]-.5)*.16,0,1)*(1-.8*edge)
+    col=mix(f0,ft,tar)*(.72+.28*a)[:,None]*(1+.05*np.clip(p.gr,-1.5,1.5))[:,None]; col=mix(col,fp,edge*.75); col=mix(col,fp,np.clip(s1*.30+s3*.45,0,1)*(1-.5*tar)*.7)
+    rough=.300+.050*np.clip(ro,-2,2)+.16*tar+.025*np.clip(p.fin,-1.5,1.5)-.07*edge+.06*s1-.04*s3; met=np.ones(len(P),np.float32)
+    # 錆：隅・鋲の際・下へ流れる細い筋。粒は数mm
+    k=(.35 if bra else 1)*c.get('rust3',1.); m=f1*.55+.45*p.gr+.55*p.mid+2.3*p.cav+.55*p.str+.8*p.low; r1=sm(1.75,2.35,m)*k; r2=sm(1.2,2.2,m)*.35*k
+    rc=mix(f3(.075,.115,.085),f3(.15,.25,.20),sm(-.5,1.2,p.gr)) if bra else (.6*smp('rust_coarse_01','d',.45,s,t)*f3(.80,.60,.50)+.4*smp('rusty_metal_05','d',.36,t,s)*f3(.80,.50,.36))*(.70+.30*sm(-1,1.4,p.gr))[:,None]
+    col=mix(col,col*f3(.80,.62,.48),r2); rough=rough+.10*r2; col=mix(col,rc,r1*.88); rough=mix(rough,.84,r1); met=met*(1-.95*r1)
+    gr=sm(.40,.90,p.cav+.10*p.fin)*(1-r1); col=mix(col,f3(.030,.025,.020),gr*.72); rough=mix(rough,.60,gr*.8); met=met*(1-.7*gr)
+    fw=np.array([x.startswith(('sab','toe','grv')) for x in p.name.astype(str)],np.float32)[p.part]; md=fw*sm(.55,1.15,sm(.20,.01,P[:,1])*.62+.22*p.fin+.26*p.gr+.8*p.cav); col=mix(col,f3(.070,.054,.038)*(1+.25*p.gr)[:,None],md*.85); rough=mix(rough,.90,md); met=met*(1-md*.95)
+    big=np.array([x.startswith(('breast','back','skull','visor','brow','cop','cuis','grv','vam','lam','pol','fau','tas','cuff','plack','rere')) for x in p.name.astype(str)],np.float32)[p.part]; h=(.00055*hm+.00016*hm2)*big*(1-.5*bra)-.00008*s1-.00022*s3+r1*.00014*p.gr+.00002*p.gr
+    return col,np.clip(rough,.16,1),met,h,1-.30*p.cav
+def leather3(p,tint=None):
+    """油の染みた黒茶の革。角だけ擦れて明るい"""
+    c,r,m,h,a=leather2(p,tint); g_=lum(c)[:,None]; c=mix(c,g_*f3(1.22,.98,.74),.35)*.50; e=sm(.12,.45,p.c2+.04*p.fin); return mix(c,f3(.150,.088,.048),e*.45),np.clip(r+.05,.32,1),m,h*1.15,a
+def wool3(p):
+    """厚い毛織：写真の織り、重い裾の泥、上を向く面のわずかな日焼け。大きな斑を作らない"""
+    common(p); c=p.cfg; P=p.p; s,t=p.s+p.r[:,0],p.t+p.r[:,1]; d=lum(smp('caban','d',.40,s,t)); d=np.clip(d/d.mean(),.4,1.8); h=norm1(smp('caban','h',.40,s,t)); q=norm1(smp('hessian_230','h',.22,s,t)); pz=nv(P,.30,2.2,13); up=np.clip(p.n[:,1],0,1)
+    col0=c.get('wool3',f3(.070,.0205,.0175)); col=col0*(d**.55)[:,None]*(1+.09*h+.05*q)[:,None]*(1+.10*np.clip(pz,-1.6,1.6)+.05*np.clip(p.gr,-1.6,1.6))[:,None]; g_=lum(col)[:,None]
+    col=mix(col,g_*f3(2.05,1.25,1.02)*1.18,.42*sm(.25,1.,up+.10*p.fin)); e=sm(.10,.55,p.c2+.05*p.fin); col=mix(col,g_*f3(2.1,1.45,1.20)*1.35,e*.24) # 襞の山と縁は擦れて白茶ける
+    cv=np.clip(sm(-.04,-.60,p.c2)*.7+sm(.55,.15,p.ao)*.6,0,1); col=col*(1-.58*cv)[:,None]
+    y=P[:,1]; dirt=sm(.92,.40,y+.05*p.mid+.03*p.fin); col=mix(col,col*f3(.52,.55,.58),dirt*.75); mud=sm(.62,.38,y+.05*p.mid+.045*p.fin+.02*p.gr); col=mix(col,f3(.052,.042,.031)*(1+.2*p.gr)[:,None],mud*.72)
+    return col,np.clip(.93+.03*h-.05*dirt,.6,1),0*d,.00022*h+.00012*q+.00008*p.gr,1-.25*cv
+def mail3(p):
+    c,r,m,h,a=mail(p); return np.clip(c*1.45,0,.6),np.clip(r-.03,.25,1),m,h*1.5,a
+def quilt3(p):
+    c,r,m,h,a=cloth(p,'rough_linen',.36,f3(.060,.052,.042),f3(.085,.075,.060),1.); return c,r,m,h,a
 def steel(p,bra=False):
+    if p.cfg.get('v3'): return steel3(p,bra)
     if p.cfg.get('v2'): return steel2(p,bra)
     common(p); c=p.cfg; o=p.r[:,0]; s,t=p.s+o*3,p.t+p.r[:,1]*3
     a=lum(smp('metal_plate_02','d',.75,s,t)); a/=.125; ro=smp('metal_plate_02','r',.75,s,t); b=lum(smp('rusty_metal_04','d',.62,t,s)); sc=samp2(_scr(),.30,s,t); sc2=samp2(_scr(),.13,t,s,.37)
@@ -59,6 +92,7 @@ def steel(p,bra=False):
     return col,rough,met,h,1-.35*p.cav
 def brass(p): return steel(p,True)
 def leather(p,tint=None,boot=False):
+    if p.cfg.get('v3'): return leather3(p,None if tint is None else tint*1.45)
     if p.cfg.get('v2'): return leather2(p,None if tint is None else tint*1.45)
     common(p); c=p.cfg; s,t=p.s+p.r[:,0]*2,p.t+p.r[:,1]*2; tint=f3(.070,.038,.021) if tint is None else tint
     d=smp('brown_leather','d',.34,s,t); d/=d.mean(0); e=smp('fabric_leather_02','d',.46,t,s,(.33,.1)); l=lum(e); l=l/l.mean(); hh=smp('brown_leather','h',.34,s,t)-.5; h2=smp('fabric_leather_02','h',.46,t,s,(.33,.1))-.5
@@ -167,3 +201,5 @@ def crust(p):
     if p.cfg.get('pack'): col=mix(col,f3(.022,.020,.017),inn*.92); wet=wet*(1-inn); up=np.where(inn>.5,0,up)
     return col,.90-.30*wet*(1-up),0*fine,.0022*r1+.10*np.clip(t1,-.02,.02)+.0007*r2+.05*np.clip(t2,-.008,.008)+.00016*fine-.0009*c1,(1-.4*p.cav-.25*c1)*(1-(.75 if p.cfg.get('pack') else 0.)*inn)
 MAT={n:globals()[n] for n in MATS}
+for n_ in('wool','mail','quilt'): # 主人公の新しい質感は cfg の v3 で切り替える
+    MAT[n_]=(lambda f,g:(lambda p:g(p) if p.cfg.get('v3') else f(p)))(globals()[n_],globals()[n_+'3'])
