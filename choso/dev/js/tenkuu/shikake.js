@@ -24,7 +24,7 @@ export class Shikake {
   suji(w = .5, col = [1.9, 1.25, .6]) { const g = this.gs ??= new THREE.PlaneGeometry(1, 1).translate(0, .5, 0), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, fog: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new V3(...col) }, a: { value: new V3() }, b: { value: new V3() }, w: { value: w }, t: this.R.time, k: { value: 1 } }, vertexShader: 'uniform vec3 a,b; uniform float w; varying vec2 v; void main(){ v=vec2(uv.x*2.-1.,uv.y); vec3 p=mix(a,b,uv.y), d=normalize(b-a), r=normalize(cross(d,cameraPosition-p)); gl_Position=projectionMatrix*viewMatrix*vec4(p+r*position.x*w*2.,1.); }', fragmentShader: 'uniform vec3 c; uniform float t,k; varying vec2 v; void main(){ float e=1.-abs(v.x); gl_FragColor=vec4(c*k*(e*e*.55+pow(e,8.)*1.1)*(.9+.1*sin(t*3.+v.y*20.)),1.); }' }), o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 8; o.go = (p, q, k = 1) => { m.uniforms.a.value.set(p[0] + O.x, p[1] + O.y, p[2] + O.z); m.uniforms.b.value.set(q[0] + O.x, q[1] + O.y, q[2] + O.z); m.uniforms.k.value = k; o.visible = k > .01; }; o.visible = false; this.R.scene.add(o); (this.sj ??= []).push(o); return o; }
   // ---- 置く
   oki() {
-    this.T = []; const d = Object.fromEntries(['tenbin', 'tenkyuu', 'kuzure'].map(k => [k, this.t.M.J.den.find(q => q.t === k)])); if (d.tenbin) this.tenbin(d.tenbin); if (d.tenkyuu) this.tenkyuu(d.tenkyuu); if (d.kuzure) this.kuzure(d.kuzure); this.kagami(); this.tobira(); this.michibiki(); this.hikari4(); this.atoTk(); this.kazeOku(); this.niwa(); this.tougi();
+    this.T = []; const d = Object.fromEntries(['tenbin', 'tenkyuu', 'kuzure'].map(k => [k, this.t.M.J.den.find(q => q.t === k)])); if (d.tenbin) this.tenbin(d.tenbin); if (d.tenkyuu) this.tenkyuu(d.tenkyuu); if (d.kuzure) this.kuzure(d.kuzure); this.kagami(); this.tobira(); this.michibiki(); this.hikari4(); this.atoTk(); this.madoBi(); this.kazeOku(); this.niwa(); this.tougi();
   }
   /** 大天秤：二つの皿。小鐘を鳴らすと、低い皿が昇り、高い皿が降りる（広場の上 27m まで） */
   tenbin(d) {
@@ -39,8 +39,10 @@ export class Shikake {
     this.T.push(dt => { for (const k in K) K[k] += clamp(this.nochi(k) - K[k], -dt * .3, dt * .3); const n = ss(K.no), h = ss(K.shoku);
       s.color.setRGB(1, .77 - .13 * n, .52 - .18 * n); s.intensity = 5 - .5 * n;                                    // 日縛りが倒れると、日が一段傾く
       if (u?.hr) u.hr.value = .32 * ss(K.kami) + (this.t.hr9 ?? 0);                                                                       // 見殺しの神が倒れると、雲が割れて、下の土地が見える
-      const p = this.c.P.pos, on = h > .01 && H(p.x - O.x + 359.5, p.z - O.z) < 420; su.forEach((m, i) => { m.visible = on; if (on) { const a = i * 2.1, x = -359.5 + S_(a) * 3.2, z = C_(a) * 3.2; m.go([x + 46 * h, 50 + 27 * h, z - 46 * h], [x, 50.1, z], h); } }); }); // 日喰みが倒れると、喰われていた日が、間に差し続ける
+      const p = this.c.P.pos, on = h > .01 && H(p.x - O.x + 359.5, p.z - O.z) < 420; su.forEach((m, i) => { m.visible = on; if (on) { const a = i * 2.1, x = -359.5 + S_(a) * 3.2, z = C_(a) * 3.2; m.go([x + 3.4 * h, 50 + 84 * h, z - 3.4 * h], [x, 50.1, z], h); /* 頂の口（床から 83.6m・半径 5.4m）を通る */ } }); }); // 日喰みが倒れると、喰われていた日が、間に差し続ける
   }
+  /** 大聖堂の高い窓から、床へ落ちる光の帯。床の色の光は ishi.js（同じ傾き） */
+  madoBi() { const L = Array.from({ length: 9 }, (_, i) => { const x = -263.75 + (i - 4) * 15.5, m = this.suji(3.1, [.34, .25, .14]); m.go([x, 100, -12.2], [x - 13.2, 50, 2.5], 1); m.visible = false; return [x, m]; }); this.T.push(() => { const p = this.c.P.pos, X = p.x - O.x, on = Math.abs(p.z - O.z) < 27 && X > -342 && X < -176 && p.y > O.y + 48 && p.y < O.y + 112; for (const [x, m] of L) m.visible = on && Math.abs(X - x) < 64; }); }
   /** 影の庭（野の主の間）：六本の石柱の影が、時計の針のように回る。床に落ちる影の画と niwaKage は、同じ数（柱・向き・長さ・幅）を見る。
    *  主が居ない間はゆっくり（一回り 240 秒）、戦いの間は速く（70 秒）。柱は二本まで折れ、当たりと影も消える。主が居なくなると立ち直る */
   niwa() {
