@@ -14,7 +14,7 @@
 **焼く道具（tools/bake_hero.py、tools/hero/）**
 - 形は `shujin.py`（板は `armor.py` と `geo.py` の `sheet`・`plate`・`ring`、布は `geo.drape`）、質感は `mats.py`（cfg の `v3`）、焼きと書き出しは `tex.py`。
 - 新しい機械では先に：pip で bpy・scipy・pillow。人体の束（`hero/SOURCES.md`、v1.4.1 の zip は download.blender.org から取れた）を `$CHOSO_HERO` に置き、`extract.py`→`heat.py`→`scans.py`。数分。
-- 回し方は `dev/katachi/gusoku/shujin/`（`S=作業場` を入れて使う。先に下の「番」の説明を読む）：
+- 回し方は `dev/katachi/gusoku/shujin/`（`S=作業場` を入れて使う。移した後に動かして確かめたのは `go.sh` だけ）：
   - `go.sh 名`：形だけ組んで Blender の画（30 秒〜1 分）。`HI=1` で細かい側、`V='[((x,y,z),向き,上,離れ),…]'` で見る所。
   - `TEX=4096 zenbu.sh`：焼き→資産→組み立て→番（4〜5 分）。`SKIPG=1 SKIPP=1` で質感だけ、`NOYAKI=1` で組み立てだけ。
   - `miru.sh 名`（全身と寄り。`ZEN=1` で走りと遊ぶ距離も）、`yori.sh 名`（0.7m の寄り）、`ugoki.sh 名`（技・転がり・膝つき・走り）。画は `$S/hero/名/`。`MOTO=1 yori.sh` で前の体。
