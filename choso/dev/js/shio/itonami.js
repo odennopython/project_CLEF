@@ -8,11 +8,11 @@ import { Ba, site } from '../michikusa4.js';
 import { HOLD } from '../moves_life.js';
 const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math;
 /** 仕事の者（jobs.js）に気づかせない */
-const shiranu = (c, f) => { f.yT9 = c.T + .4; f.aggro = 0; if (f.sus > .1) f.sus = .1; };
+export const shiranu = (c, f) => { f.yT9 = c.T + .4; f.aggro = 0; if (f.sus > .1) f.sus = .1; };
 /** 持ち場を移す：仕事の足（毎秒 1.3m）で歩いて行き、着いたら a を向く */
-const utsuru = (f, x, z, a) => { const J = f.J; if (!J) return; if (J.at && H(J.at[0] - x, J.at[1] - z) < .05 && abs(J.at[2] - a) < .01) return; J.at = [x, z, a]; J.home = [x, z, a]; f.home_ = 1; f.home.x = x; f.home.z = z; f.c = null; f.cn = ''; };
-const okoru = (c, L, p, cd = .4) => { for (const f of L) if (!f.dead) { f.yT9 = 0; f.sus = 1; f.seen = { x: p.x, y: p.y, z: p.z }; f.seenT = c.T; f.aggro = 1; f.cd = cd + Math.random() * 1.2; } };
-const hito = (x, z, a, koto, job, o = {}) => ({ k: 'resident', x, z, a, koto, job, ...o });
+export const utsuru = (f, x, z, a) => { const J = f.J; if (!J) return; if (J.at && H(J.at[0] - x, J.at[1] - z) < .05 && abs(J.at[2] - a) < .01) return; J.at = [x, z, a]; J.home = [x, z, a]; f.home_ = 1; f.home.x = x; f.home.z = z; f.c = null; f.cn = ''; };
+export const okoru = (c, L, p, cd = .4) => { for (const f of L) if (!f.dead) { f.yT9 = 0; f.sus = 1; f.seen = { x: p.x, y: p.y, z: p.z }; f.seenT = c.T; f.aggro = 1; f.cd = cd + Math.random() * 1.2; } };
+export const hito = (x, z, a, koto, job, o = {}) => ({ k: 'resident', x, z, a, koto, job, ...o });
 // ---- 真水の井
 const IDO = [-440, 1446], NARABI = 1.45, RETSU = 5, BAN = 5.2; // 井戸・並ぶ間・人数・一人が汲む秒
 const waku = k => [IDO[0] + .62 + .10 * S(k * 2.1), IDO[1] - 1.72 - NARABI * k, k ? 0 : -.33]; // k 番目の立ち位置（0＝汲む所）
@@ -51,7 +51,7 @@ export class Niguruma extends Ba {
   kesu() { for (const k in this.g ?? {}) this.g[k]?.removeFromParent?.(); this.g = {}; }
 }
 /** 毎コマ行き先が動く者（荷車の前と後ろ）。仕事の足で歩かせ、止めない */
-const iku = (f, x, z, a) => { const J = f.J; if (!J) return; if (J.K && !f.ik9) { f.ik9 = 1; f.c = null; f.cn = ''; } if (H(f.pos.x - x, f.pos.z - z) > .35) { J.at = J.home = [x + S(a) * .8, z + C(a) * .8, a]; f.home_ = 1; } f.home.x = x; f.home.z = z; };
+export const iku = (f, x, z, a) => { const J = f.J; if (!J) return; if (J.K && !f.ik9) { f.ik9 = 1; f.c = null; f.cn = ''; } if (H(f.pos.x - x, f.pos.z - z) > .35) { J.at = J.home = [x + S(a) * .8, z + C(a) * .8, a]; f.home_ = 1; } f.home.x = x; f.home.z = z; };
 // ---- 塩田を掻く列
 const EN = [-592.6, 1357.9], EK = 9; /* 南の半分には沈んだ艀が在る */
 export class Enden extends Ba {
