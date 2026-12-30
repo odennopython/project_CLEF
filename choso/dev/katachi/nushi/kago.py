@@ -78,4 +78,4 @@ def make():
             ax = nz(A1 - A0); c = A0 + (A1 - A0) * t; X = nz(np.cross(ax, V(.1, 0, 1))); Yy = np.cross(ax, X); h = np.arange(30) / 30 * 2 * PI; [K.add(tube(c + ax * z + (X * cos(h)[:, None] + Yy * sin(h)[:, None]) * r, r9, 7, closed=True, up=ax), TETSU, W) for z, r9 in ((-.030, .014), (0, .021), (.030, .014))]
     return K
 if __name__ == '__main__':
-    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; [d.update(wear=60) for d in K.L if d['wear'] is None and d['mat'][0] == TETSU]; K.yosan(106500); d = K.out('tk_kago', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.6),((0,1.05,0),3.6,.1,4.6),((0,1.50,.1),.35,.02,2.2)]')), W=560, HH=760)
+    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; [d.update(wear=60) for d in K.L if d['wear'] is None and d['mat'][0] == TETSU]; K.yosan(101000); d = K.out('tk_kago', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.6),((0,1.05,0),3.6,.1,4.6),((0,1.50,.1),.35,.02,2.2)]')), W=560, HH=760)
