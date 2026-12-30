@@ -33,7 +33,7 @@ export class Yorimichi {
   /** 制圧は、主人公が最後の一人を倒した時だけ。主人公でない者に倒された敵は、残りには数えないが、それだけでは片付いた事にしない */
   taoshita(f) { const s = f.site; if (f.hoka) { if (f.key) (this.hoka9 ??= new Set()).add(f.key); return; } if (!s || !OF.has(s.kind) || f.sasu || this.sumi(s)) return; const n = this.teki(s).length; if (n < 2 || this.nokori(s)) return; const S = this.S, k = this.c.h9(s.id); (S.yori ??= {})[k] = 1; (S.mi ??= {})[k] = 1; this.now = { s, p: f.pos.clone(), t: 1.5 }; }
   /** 天空の都の鐘に、初めて触れた時の褒美：まだ持っていない物を一つ、鐘のそばに置く */
-  kane(b) { const id = 'kane_' + this.c.h9(b.id), S = this.S; if (S.got.includes(id) || S.fell?.[id]) return; const s = this.c.W.sites.filter(s => /^tk_[sn]_/.test(s.id) && !s.boss).sort((a, c) => H(a.x - b.x, a.z - b.z) - H(c.x - b.x, c.z - b.z))[0]; if (!s) return; this.oku(s, this.mae(), this.erabu({ id: b.id, level: 5, region: 'tenkuu' }, 'kane'), id); }
+  kane(b) { const id = 'kane_' + this.c.h9(b.id), S = this.S; if (S.got.includes(id) || S.fell?.[id]) return; const s = this.c.W.sites.filter(s => /^tk_[sn]_/.test(s.id) && !s.boss).sort((a, c) => H(a.x - b.x, a.z - b.z) - H(c.x - b.x, c.z - b.z))[0]; if (!s) return; this.oku(s, b.p ?? this.mae(), this.erabu({ id: b.id, level: 5, region: 'tenkuu' }, 'kane'), id); }
   // 主の落とす物：石だけだった小さな主も、必ず新しい物を持つ
   nushi(f) { return this.erabu(f.site ?? { id: f.bid, level: 1, region: 'shima' }, 'nushi'); }
   tick(dt) {
