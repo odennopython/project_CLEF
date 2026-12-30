@@ -9,7 +9,7 @@ def make():
     # 頭：下地を彫り直してから、姿勢へ写す
     hd = g('head') + g('neck'); p = face.sculpt(b['v0'], q, dict(gaunt=.70, brow=.25, droop=.75, worry=1.5, bag=.75, neck=1.0, nose=-.20, age=.32, open=.0065, scale=dict(jaw=-.06, cheek=.03))); w = ss(.35, .9, g('head'))[:, None]; v = v * (1 - w) + (p @ M.T + t) * w; al = g('armL', 'foreL', 'handL'); ar = g('armR', 'foreR', 'handR')
     ude = lambda n: clip(((v - J['fore' + n]) @ nz(J['hand' + n] - J['fore' + n])) / .268, -1, 2)
-    def hada(mk, n, **k): qq, p, W = kiru(q, mk, v, G); K.gen((p, tri(qq)), n, HADA, W, **k)
+    def hada(mk, n, **k): qq, p, W = kiru(q, mk, v, G); K.gen((p, tri(qq)), n, HADA, W, aw=3, **k)
     hada((hd > .5) & (v[:, 2] > -.02) & (np.abs(v[:, 0]) < .082) & (v[:, 1] > 1.52), 11000); hada((hd > .25) & (v[:, 1] < 1.56) & (v[:, 1] > 1.40) & (np.abs(v[:, 0]) < .17), 2600); hada((g('chest', 'clavL', 'clavR') > .4) & (v[:, 1] > 1.18) & (v[:, 2] > 0) & (np.abs(v[:, 0]) < .13) & (v[:, 1] < 1.52), 1500)
     for n in 'LR': hada((g('fore' + n, 'hand' + n) > .6) & (ude(n) > .30), 6200); hada((g('thigh' + n, 'shin' + n, 'foot' + n, 'toe' + n) > .6) & (v[:, 1] < .66), 4600)
     # 目：白目と、暗い瞳
@@ -19,16 +19,16 @@ def make():
     for y in np.linspace(1.560, 1.468, 18): c = M @ V(-.026 - .010 * sin((1.56 - y) * 26) - .10 * max(0, 1.52 - y), y, .0) + t; h9 = tb.ray_cast((c + V(0, 0, .4)).tolist(), [0, 0, -1], .5)[0]; h9 is not None and L.append(V(*h9) + V(0, 0, .0002))
     K.add(tube(L, np.r_[np.linspace(.0008, .0011, len(L) - 2), .0019, .0008], 6, up=(1, 0, 0)), 22, bone(head=1), wear=0, ao=1., aw=2)
     # 左の目に残った、神の窓の破片：折れた鎧戸を、縄で頭に縛ってある。桟の隙から左の目
-    Rb = rotv(V(0, 1, 0), .40) @ rotv(V(1, 0, 0), -.10) @ rotv(V(0, 0, 1), -.13); cb = V(.047, 1.575, .117); bo = lambda Q: ((np.asarray(Q) @ Rb.T + cb) @ M.T + t)
+    Rb = rotv(V(0, 1, 0), .40) @ rotv(V(1, 0, 0), -.10) @ rotv(V(0, 0, 1), -.13); cb = V(.048, 1.575, .116); bo = lambda Q: ((np.asarray(Q) @ Rb.T + cb) @ M.T + t)
     def waku(Q): x, y, z = Q.T; ax = np.abs(x); d = np.maximum(np.minimum.reduce([np.abs(ax - .034), np.abs(y + .070), np.abs(y - .030)]) - .0072, np.maximum(ax - .0405, np.maximum(-y - .077, y - .078 - .55 * x + .012 * noise(Q * [1, 0, 0], 90., 5)))); return np.maximum(d, np.abs(z) - .0062) + .0006 * noise(Q * [3, .5, 1], 60., 6)
     P9, I9 = sdf(waku, (-.045, -.082, -.010), (.045, .110, .010), .0026, 2600); K.add((bo(P9), I9), 69, bone(head=1), wear=130)
     for j in range(13):
         y9 = -.060 + .0118 * j
         if abs(y9 - .030) < .008 or j in (5, 6) or y9 > .078: continue
         xe = .030 if y9 < .05 else .030 - rg.uniform(.004, .022); q9 = np.array([[a_, y9 + v_ * .0066, -v_ * .0050 + h_] for h_ in (0, .0020) for a_, v_ in ((-.030, -1), (xe, -1), (xe, 1), (-.030, 1))]); I9 = np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0]]); c9 = q9.mean(0); fl = np.einsum('ij,ij->i', np.cross(q9[I9[:, 1]] - q9[I9[:, 0]], q9[I9[:, 2]] - q9[I9[:, 0]]), q9[I9].mean(1) - c9); I9 = np.where(fl[:, None] > 0, I9, I9[:, ::-1]); K.add((bo(q9[I9].reshape(-1, 3)), np.arange(36).reshape(-1, 3)), 69, bone(head=1), wear=140)
-    for y9, tl in ((1.612, .03), (1.540, -.02)):   # 縛る縄
+    for y9, tl in ((1.628, -.010), (1.606, .016)):   # 縛る縄
         a9 = np.linspace(0, 2 * PI, 70)[:-1]; C9 = V(0, 0, .004); L9 = []
-        for x9 in a9: d9 = V(sin(x9), 0, cos(x9)); o9 = V(0, y9 + tl * sin(x9) - .012 * cos(x9), .0); r9 = 1 / np.hypot(sin(x9) / .0985, cos(x9) / .112); r9 = max(r9, .134 * np.exp(-((x9 - .42) / .42) ** 4)); L9.append(o9 + d9 * r9)
+        for x9 in a9: d9 = V(sin(x9), 0, cos(x9)); o9 = V(0, y9 + tl * sin(x9) - .012 * cos(x9), .030); r9 = 1 / np.hypot(sin(x9) / .0905, cos(x9) / (.122 if cos(x9) > 0 else .094)); r9 = max(r9, .120 * np.exp(-((x9 - .50) / .42) ** 4)); L9.append(o9 + d9 * r9)
         L9 = np.array(L9); u9 = nz(np.gradient(L9, axis=0)); n9_ = nz(L9 * [1, 0, 1]); b9 = np.cross(u9, n9_)
         for j in range(2): h9 = a9 * 34 + j * PI; K.add(tube((L9 + n9_ * (cos(h9) * .0022)[:, None] + b9 * (sin(h9) * .0022)[:, None]) @ M.T + t, .0026, 4, closed=True), 3, bone(head=1), az=60)
     # 髪：白く長い。背へ落ち、毛先は揺れの骨へ
