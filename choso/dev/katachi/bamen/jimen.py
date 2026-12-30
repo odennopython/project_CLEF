@@ -107,46 +107,88 @@ for a9,(P9,am) in enumerate(IWA):
     a=sm(0,3.5,tt)*sm(al[-1],al[-1]-3.5,tt)*(.55+.45*vn(tt*.5+a9*4,tt*0+a9)); hi=5.5; ex=np.exp(-np.maximum(sd,0)/hi); e=am*a*ex*(.62*sm(-.25,.35,sd)+.38*sm(1.0,1.45,sd+.7*(vn(X*.7+a9,Z*.7)-.5))); u9=e>e1; e1=np.where(u9,e,e1); r1=np.maximum(r1,a*sm(-.9,-.3,sd)*sm(2.3,1.0,sd+1.4*(vn(X*.5,Z*.5+a9*3)-.5)))
 led=np.maximum(e1,e2)*sm(.55,.30,S0)*sm(-.2,.3,H)*mi; iwa=np.maximum(r1,r2)*sm(.55,.30,S0)*mi
 h=h+led*W+iwa*(.42*iwakire(2.1,21)+.22*iwakire(1.1,40))*W*sm(0,.6,H)
+WX,WZ=.93,.37      # 風の向き。砂の筋・波の跡（terrain.js の namiato）・吹きだまりは、みなこの向きに従う
+kz=(X*WX+Z*WZ)/6.2+1.9*vn(X*.045+3,Z*.045)+.55*vn(X*.17,Z*.17+8); kt=kz-np.floor(kz); suji=np.where(kt<.80,np.clip(kt/.80,0,1)**1.5,1-np.clip((kt-.80)/.20,0,1)**.8)-.4     # 風上は緩く、風下は急に落ちる
+suji*=.30*sm(.30,.55,vn(X*.05+17,Z*.05))*(.55+.8*vn(-X*WZ*.16+Z*WX*.16+31,X*.03)); h=h+suji*hira*(C!=2)*W*sm(.45,1.0,H)*sm(1.2,4,dP)
 uneri=hira*((vn(X*.16+3,Z*.16)-.5)*.34+(vn(X*.42+8,Z*.36)-.5)*.17+(vn(X*1.0,Z*1.0+6)-.5)*.06); h=h+uneri*W*(1-.7*sm(9,2,dP))*sm(.1,.8,H)
 # ---- 5 踏まれて窪んだ道：底は平ら、脇に寄せた土、所々に轍
 r=1.35+.5*(vn(X*.13,Z*.13+8)-.5); k=sm(r+.75,r-.25,dP); fuka=.30+.16*vn(X*.09+5,Z*.09); lo=G(h,.9); h=h+((lo-fuka-h)*k*.9+.10*np.exp(-((dP-r-1.0)/.42)**2)*(.4+1.2*vn(X*.5,Z*.5+31)))*W*sm(.05,.6,H)
 h=h-.05*np.exp(-((np.abs(dP-.62))/.17)**2)*W*sm(.2,.8,H)
+# ---- 横へ分かれる細い踏み跡（沈んだ船へ、網の岸へ、舟小屋へ）
+FU=[[(-1142,2106),(-1136,2101),(-1130,2099),(-1123.5,2093)],[(-1146.5,2091),(-1153,2087),(-1161,2087),(-1167,2091)],[(-1150,2064),(-1143,2058),(-1137,2054),(-1131,2054)],[(-1142.5,2126),(-1131,2125),(-1119,2131)]]; df=np.minimum.reduce([kyori(q,.9) for q in FU]); kf=sm(.95,.45,df+.35*(vn(X*.7,Z*.7+4)-.5)); h=h-(.11*kf-.05*np.exp(-((df-1.15)/.3)**2))*W*sm(.1,.7,H)
 # ---- 6 根元に溜まった土：段の下の隅を埋める
 cl=nd.grey_closing(h,footprint=np.hypot(*np.mgrid[-3:4,-3:4])<=3.2); foot=np.clip(G(cl,.35)-h,0,.55)*(.35+.65*vn(X*.3+2,Z*.3+9))*(.2+.8*sm(.3,.6,S0)); h=h+foot*W*(1-k)
 d=(h-H); d[~FI]=0; d=np.where(W>.001,d,0)
 ds=kyori([(-1159.5,2001.5),(-1162,2005.5),(-1165.5,2012)],.2); d=d+.075*(.35+1.3*vn(X*1.1+6,Z*1.1))*sm(2.4,1.3,ds)     # 村の下の踏み石：土を寄せて半分埋める
 # ---- 種類：段の顔と、掘れた岩は岩肌、窪んだ道は踏み固め
 T=tan(H+d); K=np.full(H.shape,255,np.uint8); NU=np.clip(255*(.46*k*(.55+.9*vn(X*.21,Z*.21+77))*sm(.7,.4,T)+.30*sm(.12,.45,mizo)*sm(.7,.3,T))*W,0,200).astype(np.uint8); far=np.isin(C,(0,11))&(W>.35)
-K[far&(T>.95)&(S0>.35)]=7; K[far&(k>.62)&(np.abs(d)>.03)&(T<.5)&(K!=7)]=2
+K[far&(T>.95)&(S0>.35)]=7; K[far&((k>.62)&(np.abs(d)>.03)|(kf>.55))&(T<.5)&(K!=7)]=2
 kd=(ds<1.0+.5*(vn(X*.5,Z*.5+17)-.5))&(T<.95); K[kd&(C!=1)&(C!=3)]=2; NU=np.where(kd,np.maximum(NU,(70+70*vn(X*.6+8,Z*.6)).astype(np.uint8)),NU)   # 踏み石の間は、踏まれた土
-# ---- 岩の縁の、割れた岩（0.5m の目では角が出ないので、既にある岩の部品を縁に沿って並べる）。js/iwafuchi.js
-hh=H+d; gz9,gx9=np.gradient(G(led,.45),.5); gg=np.hypot(gx9,gz9); ST=[]
-def oku(cand,sp,fn,mx):
+# ---- 割れた岩（js/wareiwa.js の 8 種）を、斜面から生えるように置く。js/wareiwa_oki.js
+hh=H+d; gz9,gx9=np.gradient(G(led,.45),.5); gg=np.hypot(gx9,gz9); sz9,sx9=np.gradient(G(hh,1.1),.5); ST=[]
+TOP=[3.4,5,1.9,.7,.75,3.3,3.9,.32]; RR=[3.1,2.4,1.5,2.4,2.3,2.1,1.9,1.4]; SU=lambda j,i:int(C[j,i] in(5,8,11) and hh[j,i]<7)
+DIP=(.13,.07)   # 地層の傾き：この土地の岩は、みな同じ向きへ同じだけ傾く
+def tilt(a,f=1.): nx9,nz9=-DIP[0]*f,-DIP[1]*f; return float(np.arcsin(nz9*np.cos(a)+nx9*np.sin(a))),float(-np.arcsin(nx9*np.cos(a)-nz9*np.sin(a)))
+def at(x,z): return float(hh[int(np.clip((z-Z0)*2+.5,0,nz-1)),int(np.clip((x-X0)*2+.5,0,nx-1))])
+def oku(cand,fn,mx):
     o=np.argwhere(cand); o=o[rng.permutation(len(o))]; n=0
     for j,i in o:
-        x,z=xs[i],zs[j]
         if n>=mx: break
-        if any((x-a[1])**2+(z-a[3])**2<sp*sp for a in ST): continue
-        q=fn(j,i,x,z); R=.62*q[5]*(1.6 if q[0]=='shorerock_a' else 1); m=np.hypot(X[j-9:j+10,i-9:i+10]-q[1],Z[j-9:j+10,i-9:i+10]-q[3])<=max(R,.5); g=hh[j-9:j+10,i-9:i+10]
-        if g.shape!=(19,19): continue
-        q[2]=min(q[2],float(g[m].min())+.02)          # 底が、足もとのいちばん低い所より上に出ない（宙に浮く・台座が覗くのを防ぐ）
-        if q[2]+HT[q[0]]*q[5]<float(np.median(g[m]))+.06: continue
+        if not(9<j<nz-10 and 9<i<nx-10): continue
+        q=fn(j,i,xs[i],zs[j])
+        if q is None: continue
+        rq=RR[q[0]]*q[5]
+        if any((q[1]-a[1])**2+(q[3]-a[3])**2<(sp9*(rq+RR[a[0]]*a[5]))**2 for a in ST if not(q[0]==3 or a[0]==3)): continue
+        if W[max(0,int((q[3]-Z0)*2)),max(0,int((q[1]-X0)*2))]<.35 or dP[j,i]<1.7+.55*rq: continue
+        if q[0] in(2,4,7):      # 底が足もとのいちばん低い所より上に出ない
+            R9=RR[q[0]]*q[5]*.9; lo=min(at(q[1]+np.cos(b9)*R9,q[3]+np.sin(b9)*R9) for b9 in np.arange(0,6.28,.52)); q[2]=min(q[2],lo+{2:.45,4:1.9,7:.24}[q[0]]*q[5])
+            if q[2]+TOP[q[0]]*q[5]<at(q[1],q[3])+.03: continue
         ST.append(q); n+=1
     return n
-TAIRA=['greyrock_7','greyrock_1','greyrock_4','greyrock_7','greyrock_7','shorerock_a']; HT={'greyrock_7':.5,'greyrock_1':.5,'greyrock_4':.4,'greyrock_5':.4,'slab_a':.8,'shorerock_a':1.2,'boulder_d':.9,'boulder_e':1.0,'greyrock_3':.3,'greyrock_2':.8,'greyrock_6':.8}
+def gake(j,i,x,z):
+    g=np.hypot(sx9[j,i],sz9[j,i])+1e-6; ux,uz=sx9[j,i]/g,sz9[j,i]/g; ta=at(x+ux*2.6,z+uz*2.6)-at(x-ux*2.2,z-uz*2.2)
+    if ta<1.3: return None
+    k=int(rng.choice([1,6,0,5],p=[.34,.18,.36,.12])) if ta>3.6 else int(rng.choice([0,5,2,4,6],p=[.40,.16,.14,.14,.16])) if ta>2.3 else int(rng.choice([4,2,0],p=[.5,.25,.25])); s=float(np.clip(ta/TOP[k]*rng.uniform(.80,1.15),.45,1.35 if k!=2 else .9)); a=np.arctan2(-ux,-uz)+rng.normal(0,.20)
+    ue=at(x+ux*1.3*s,z+uz*1.3*s); sh=at(x-ux*1.0*s,z-uz*1.0*s); y=min(ue-TOP[k]*s*rng.uniform(.88,1.02)+.1,sh+.55*s); return [k,x-ux*.62*s,y,z-uz*.62*s,a,s,*tilt(a),0]
+def moto9(j,i,x,z):
+    g=np.hypot(sx9[j,i],sz9[j,i])+1e-6; return [3,x,at(x,z)-.10,z,np.arctan2(-sx9[j,i],-sz9[j,i])+rng.normal(0,.3),float(rng.uniform(.55,1.15)),float(np.clip(np.arctan(g)*.8,0,.5)),0.,SU(j,i)]
 def heri(j,i,x,z):
-    g=gg[j,i]+1e-6; ux,uz=gx9[j,i]/g,gz9[j,i]/g; n=TAIRA[int(rng.integers(6))]; s=float(rng.uniform(1.5,2.5))*(.42 if n=='shorerock_a' else 1); a=np.arctan2(ux,uz)+rng.normal(0,.16)+(np.pi if rng.random()<.5 else 0); ue=hh[min(nz-1,int(j+uz*2+.5)),min(nx-1,int(i+ux*2+.5))]; return [n,float(x+ux*.25),float(ue+rng.uniform(-.04,.14)-HT[n]*s*.93),float(z+uz*.25),float(a),s,float(-uz*.10+rng.normal(0,.05)),float(ux*.10+rng.normal(0,.05))]
-def koro(j,i,x,z):
-    n=['greyrock_3','greyrock_5','greyrock_1','boulder_e','greyrock_2','boulder_d'][int(rng.choice(6,p=[.3,.2,.2,.1,.12,.08]))]; s=float(rng.uniform(.55,1.25)); return [n,float(x),float(hh[j,i]-HT[n]*s*rng.uniform(.22,.5)),float(z),float(rng.uniform(0,6.28)),s,float(rng.normal(0,.14)),float(rng.normal(0,.14))]
-base=(W>.75)&(dP>2.3)&(hh>.15); a1=oku(base&(gg>.16)&(led>.08)&(dP<18),1.35,heri,120)+oku(base&(gg>.22)&(led>.12)&(dP<48),1.6,heri,90)
-moto=nd.maximum_filter((T>.95)&(S0>.35),11)&(T<.62)&base&(dP<62)     # 崖や段の足もとへ転がり落ちた石
-a2=oku(moto,1.7,koro,110); a3=oku(base&(iwa>.25)&(gg<.3)&(dP<45),1.9,koro,60)
-import collections; print('並べた岩',a1,a2,a3,dict(collections.Counter(q[0] for q in ST)))
-open(HERE+'/../../js/iwafuchi.js','w').write('// 始まりの道の岩の縁と、崖の足もとの石（docs/81 §30）。katachi/bamen/jimen.py が書き出す。手で直さない\nexport const IWAFUCHI = '+json.dumps([[q[0]]+[round(v,2) for v in q[1:]] for q in ST],separators=(',',':'))+';\n')
+    g=gg[j,i]+1e-6; ux,uz=gx9[j,i]/g,gz9[j,i]/g; k=4 if rng.random()<.24 else 7; s=float(rng.uniform(1.15,2.1) if k==7 else rng.uniform(.5,.85)); a=np.arctan2(-ux,-uz)+rng.normal(0,.14); ue=at(x+ux*.8,z+uz*.8); return [k,x+ux*.15,ue+float(rng.uniform(-.02,.10))-TOP[k]*s*.86,z+uz*.15,a,s,*tilt(a,.7),SU(j,i)]
+def koro(j,i,x,z): s=float(rng.uniform(.22,.62)); return [2,x,at(x,z)-s*rng.uniform(.25,.7),z,float(rng.uniform(0,6.28)),s,float(rng.normal(0,.2)),float(rng.normal(0,.2)),SU(j,i)]
+T9=tan(G(hh,.5)); oy=np.hypot(X+1092,Z-2078); ok=(W>.45)&(hh>.2)
+sp9=.55; a1=oku(ok&(T9>.85)&(S0>.45)&(oy<40),gake,120); a2=oku(ok&(T9>.8)&(S0>.42)&(np.hypot(X+1228,Z-2074)<34),gake,22)+oku(ok&(T9>.75)&(S0>.40)&(oy>40)&(dP<80),gake,46)
+fu=np.zeros(H.shape,bool)
+for q in ST:
+    f=2.0*q[5]; i=int((q[1]+np.sin(q[4])*f-X0)*2); j=int((q[3]+np.cos(q[4])*f-Z0)*2)
+    if 9<j<nz-10 and 9<i<nx-10 and rng.random()<.55: fu[j,i]=1
+sp9=.5; a3=oku(fu&(W>.3),moto9,60); sp9=.72; a4=oku(ok&(gg>.16)&(led>.08)&(dP<18),heri,80)+oku(ok&(gg>.22)&(led>.12)&(dP<48),heri,60); sp9=1.3; a5=oku(ok&(nd.maximum_filter((T9>.8)&(S0>.35),13))&(T9<.6)&(dP<62),koro,55)+oku(ok&(iwa>.25)&(gg<.3)&(dP<45),koro,30)
+print('割れた岩：丘',a1,'岸',a2,'破片の山',a3,'岩の縁',a4,'転がった石',a5)
+# ---- 流れ着いた物：満ち潮の線に沿う藻の帯と、所々の溜まり。ほかには撒かない
+HY=[]; me9=1.62+.35*(vn(X*.06,Z*.06+50)-.5); gh=np.hypot(np.gradient(hh,.5,axis=1),np.gradient(hh,.5,axis=0))+1e-3; sen=np.abs(hh-me9)/gh; tuzu=vn(X*.05+77,Z*.05); hama9=ok&(sen<.35)&(dP<62)&(dP>2.2)&(T9<.55)&np.isin(C,(0,5,8,11))&(hh<2.4)
+def nagi(cand,sp,mx,fn):
+    o=np.argwhere(cand); o=o[rng.permutation(len(o))]; n=0
+    for j,i in o:
+        if n>=mx: break
+        x,z=xs[i],zs[j]
+        if any((x-a[1])**2+(z-a[3])**2<sp*sp for a in HY) or any((x-a[1])**2+(z-a[3])**2<(RR[a[0]]*a[5]+.4)**2 for a in ST): continue
+        q=fn(j,i,x,z); HY.append(q); n+=1
+    return n
+def mo9(j,i,x,z): gx,gz=np.gradient(hh[j-1:j+2,i-1:i+2],.5)[1][1,1],np.gradient(hh[j-1:j+2,i-1:i+2],.5)[0][1,1]; return ['weed_line',x,at(x,z)-.02,z,float(np.arctan2(gx,gz)+rng.normal(0,.12)),float(rng.uniform(.75,1.15)),float(gx*.9),float(gz*.9)]
+b1=nagi(hama9&(tuzu>.52),2.5,60,mo9)
+tame=[]
+for j,i in np.argwhere(hama9&(tuzu>.50))[rng.permutation(int((hama9&(tuzu>.50)).sum()))]:
+    if len(tame)<9 and all((xs[i]-a)**2+(zs[j]-b)**2>13**2 for a,b in tame): tame.append((xs[i],zs[j]))
+for x0,z0 in tame:
+    for n9,R9,s9 in(('driftwood_a',.5,1.15),('weed_band',.9,.8),('driftwood_b',1.3,1.0),('rope_tangle',1.5,1.0),('shell_heap',1.9,.9)):
+        a=rng.uniform(0,6.28); x,z=x0+np.cos(a)*R9,z0+np.sin(a)*R9
+        if 2<(z-Z0)*2<nz-3 and 2<(x-X0)*2<nx-3 and rng.random()<.85: HY.append([n9,x,at(x,z)-.05,z,float(rng.uniform(0,6.28)),s9*rng.uniform(.85,1.15),0.,0.])
+NU=np.maximum(NU,(95*sm(1.3,.2,sen)*sm(.48,.60,tuzu)*(hh<2.6)*W).astype(np.uint8)); print('藻の線',b1,'溜まり',len(tame),'物',len(HY))
+open(HERE+'/../../js/wareiwa_oki.js','w').write('// 割れた岩の置き場（docs/81 §31）：[種, x, y, z, 向き, 大きさ, 傾き, 傾き, 砂か]。katachi/bamen/jimen.py が書き出す。手で直さない\nexport const WARE_OKI = '+json.dumps({'shima_hajimari':[[q[0]]+[round(float(v),2) for v in q[1:8]]+[int(q[8])] for q in ST]},separators=(',',':'))+';\n// 流れ着いた物：[部品, x, y, z, 向き, 大きさ, 傾き, 傾き]\nexport const HYOU_OKI = '+json.dumps([[q[0]]+[round(float(v),2) for v in q[1:]] for q in HY],separators=(',',':'))+';\n')
 # ---- 岩の根もとの吹きだまり：海から来る風の、風下に長く。風上は少しえぐれる
-mo=np.zeros_like(H); WX,WZ=.45,-.89
+mo=np.zeros_like(H)
 for n9,x,y,z,a,s9,*_ in ST:
-    R=.55*s9*(1.7 if n9=='shorerock_a' else 1); dx=X-x; dz=Z-z; al=dx*WX+dz*WZ; ac=np.abs(-dx*WZ+dz*WX); e=np.hypot(np.where(al>0,al/2.1,al),ac)/max(R,.45); top=y+HT[n9]*s9; g=np.exp(-np.clip(e-.75,0,9)**2/.32)*np.where(al>0,1,.55); mo=np.maximum(mo,np.clip((top-hh)*.62,0,.34)*g)
+    if n9 in(3,): continue
+    R=RR[n9]*.62*s9; dx=X-x; dz=Z-z; al=dx*WX+dz*WZ; ac=np.abs(-dx*WZ+dz*WX); e=np.hypot(np.where(al>0,al/2.1,al),ac)/max(R,.45); top=y+TOP[n9]*s9; g=np.exp(-np.clip(e-.75,0,9)**2/.32)*np.where(al>0,1,.55); mo=np.maximum(mo,np.clip((top-hh)*.62,0,.34)*g)
 d=d+mo*W*np.where(dP<1.9,0,1)
 u=np.round(d/640*65535).astype('<i2'); raw=json.dumps({'x':X0,'z':Z0,'w':nx,'h':nz,'moto':D['sha']}).encode().ljust(128)+np.diff(u,axis=1,prepend=0).astype('<i2').tobytes()+K.tobytes()+NU.tobytes(); co=zlib.compressobj(9,zlib.DEFLATED,-15); z=co.compress(raw)+co.flush(); open(HERE+'/jimen.bin','wb').write(z)
 print('jimen.bin',len(z)//1000,'KB　動いた升',int((u!=0).sum()),'最大',d.max().round(2),d.min().round(2),'岩',int((K==7).sum()),'道',int((K==2).sum()))
