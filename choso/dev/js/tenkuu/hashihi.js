@@ -11,7 +11,7 @@ export class Hashihi {
   _hi(n) { if (n === this.kn) return; const t = this.d.t, i = n > this.kn ? n - 1 : n, ue = n < this.kn; this.kn = n; if (t.hiF) t.M.tomosu(t.hiF); for (const z of [-7.1, 7.1]) this.c.A?.play?.('world/fire', { p: { x: TSUI[i] + O.x, y: 905, z: z + O.z }, dB: ue ? 0 : -3, r: ue ? 1.15 : .55, ref: 14, max: 160 }); if (!ue && n === TSUI.length) this.c.ctx?.vib?.(12); }
   tick(dt) {
     const c = this.c, P = c.P, p = P.pos, x = p.x - O.x, z = p.z - O.z, s = c.S.tk ??= {}, T = c.T;
-    this.kage += ((this.kn ? .25 + .75 * this.kn / TSUI.length : 0) - this.kage) * min(1, dt * 1.6); c.R.kg9 = this.kage > .004 ? this.kage : 0; { const q = c.R.tkP; if (q) { this.x0 ??= q.x; q.x = this.x0 * (1 - .66 * (c.R.kg9 ?? 0)); } } /* 目の慣れが戻す分は、写し方の明るさで落とす */ /* fx には入れない：engine.js が fx の中を全部、最後の式の変数へ写す */
+    this.kage += ((this.kn ? .25 + .75 * this.kn / TSUI.length : 0) - this.kage) * min(1, dt * 1.6); c.R.kumoK9 = this.kage > .004 ? this.kage : 0; { const q = c.R.tkP; if (q) { this.x0 ??= q.x; q.x = this.x0 * (1 - .66 * (c.R.kumoK9 ?? 0)); } } /* 目の慣れが戻す分は、写し方の明るさで落とす */ /* fx には入れない：engine.js が fx の中を全部、最後の式の変数へ写す */
     if (!this.L && (s.hs9 || x < 500 || x > 626 || abs(z) > 12 || P.dead || c.arena || c.boss)) { if (this.d9 === 5) this.modosu(dt); return; }
     if (!this.L) { const L = c.foes.filter(f => f.site?.id === 'tk_s_hashi1' && KEY.test(f.key ?? '') && !f.dead); if (L.length < 5) return; for (const f of L) if (!f.aggro) f.yT9 = T + .3; if (L.some(f => f.hp < f.max || f.aggro)) { s.hs9 = 1; return; }
       if (x > 612 || L.some(f => f.sdk9 || !f.body?.root?.visible) || c.foes.some(f => f.aggro && !f.dead && H(f.pos.x - p.x, f.pos.z - p.z) < 45)) return; const m = Math.min(...L.map(f => H(f.pos.x - p.x, f.pos.z - p.z))); if (m > 11) return;
@@ -36,5 +36,5 @@ export class Hashihi {
   modosu(dt) { this.k += dt; if (this.kn && this.k > .45) { this.k = 0; this._hi(this.kn - 1); } }
   /** 通してくれた五人 */
   nakama(T) { if (this.nk) for (const q of this.nk) if (q[0].hp >= q[1] && !q[0].dead) { q[0].yT9 = T + .4; if (q[0].aggro) q[0].aggro = 0; } else this.nk = this.nk.filter(a => a !== q); }
-  sute() { if (this.L) { for (const f of this.L) [f.path, f.pi] = f.mi9; this.L = null; } this.nk = null; this.d9 = 0; this.kage = 0; this.c.R.kg9 = 0; if (this.x0) this.c.R.tkP.x = this.x0; if (this.kn) { this.kn = 0; const t = this.d.t; if (t.hiF && t.on) t.M.tomosu(t.hiF); } }
+  sute() { if (this.L) { for (const f of this.L) [f.path, f.pi] = f.mi9; this.L = null; } this.nk = null; this.d9 = 0; this.kage = 0; this.c.R.kumoK9 = 0; if (this.x0) this.c.R.tkP.x = this.x0; if (this.kn) { this.kn = 0; const t = this.d.t; if (t.hiF && t.on) t.M.tomosu(t.hiF); } }
 }
