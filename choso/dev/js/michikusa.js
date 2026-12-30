@@ -2,6 +2,7 @@
 //  Kawauso  葦、鐘 kane_67 の西。獺が箱を抱えて道の先へ逃げる。離されると振り返って待つ。打てば箱を落とす。逃げ切っても、箱は巣穴の口につかえて残る
 //  Kettou   溺れ都。市の者が輪を作って見物する中で、騎士と一対一。見物を打つと、みな敵になる。輪を出れば騎士は元の所へ戻る
 import { hakoKata } from './tenkuu/hashiru.js';
+import { Akari, kumikae } from './shio/akari.js'; // 塩：灯が人を探す
 import { BA4 } from './michikusa4.js'; // 塩・灰・喉・雪
 const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math;
 const muku = (f, x, z, k) => { const a = atan2(x - f.pos.x, z - f.pos.z) - f.face; f.face += atan2(S(a), C(a)) * min(1, k); };
@@ -15,11 +16,11 @@ export class Michikusa {
   constructor(c) { this.c = c; this.m = {}; }
   get s() { return this.c.S.mk9 ??= {}; }
   /** 済んでいない場面の拠点だけを足す。済んだ物は、離れた時に外す */
-  oku() { const W = this.c.W; for (const k in BA4) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(BA4[k].site()); for (const k in OKI) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(OKI[k]()); }
+  oku() { const W = this.c.W; kumikae(W); for (const k in BA4) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(BA4[k].site()); for (const k in OKI) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(OKI[k]()); }
   hazusu(k) { const W = this.c.W, i = W.sites.findIndex(s => s.id === 'mk_' + k); if (i < 0) return; this.c.nemu9?.('mk_' + k); W.sites.splice(i, 1); }
   tick(dt) {
-    const p = this.c.P.pos; if (p.z < -2590) return; if (!this.ok) { this.ok = 1; this.oku(); }
-    for (const k in BA4) (this.B ??= {})[k] ??= new BA4[k](this); for (const k in this.B) this.B[k].tick(dt, p);
+    const p = this.c.P.pos; if (p.z < -2590) { this.AK?.sute(); return; } if (!this.ok) { this.ok = 1; this.oku(); }
+    for (const k in BA4) (this.B ??= {})[k] ??= new BA4[k](this); for (const k in this.B) this.B[k].tick(dt, p); (this.AK ??= new Akari(this)).tick(dt, p);
     if (H(p.x - MICHI[2][0], p.z - MICHI[2][1]) < 170) this.kawauso(dt, p); else if (this.K) this.owaru(); if (H(p.x - WA[0], p.z - WA[1]) < 120) this.kettou(dt, p);
   }
   foes(id) { return this.c.foes.filter(f => f.site?.id === id); }
