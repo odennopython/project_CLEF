@@ -70,8 +70,8 @@ def vambrace(K,T,n,st):
 def gauntlet(K,b,T,n,st):
     Kb=b['K']; J=K.J; w,hd,p,G=[Kb[k+n] for k in('wrist','hd','palm','grip')]; Z=V(0,0,1); seed=st['seed']+80+(n=='L'); rr=st['roll']; H1={'hand'+n:1.}; hh=T.at(K.J['hand'+n])[0][0]
     # 袖口：手首でくびれて肘側へ開く鐘形
-    cw={'fore'+n:.5,'hand'+n:.5}; o0=st['pad']*.72
-    d=ring(K,'cuff'+n,T,.985,.800,lambda u,v,t,f:.0070+(o0+.0035)*ss(0,.55,v)+.017*v**2.6+.003*g(f/D2+20,8),cw,17,6,roll=dict(v1=rr*1.1),disp=dents(seed,.0005,etch=[]),rims=('v0','v1'),rope=st.get('rope',0)); rivets(d,[(x,.90) for x in np.arange(12)/12],.0026,.0017,'brass')
+    cq=st.get('cuffw',.5); cw={'fore'+n:cq,'hand'+n:1-cq}; o0=st['pad']*.72
+    d=ring(K,'cuff'+n,T,.985,.800,lambda u,v,t,f:.0070+(o0+.0035)*ss(0,.55,v)+st.get('cuff',.017)*v**2.6+.003*g(f/D2+20,8),cw,17,6,roll=dict(v1=rr*1.1),disp=dents(seed,.0005,etch=[]),rims=('v0','v1'),rope=st.get('rope',0)); rivets(d,[(x,.90) for x in np.arange(12)/12],.0026,.0017,'brass')
     # 手袋（実際の手の形）
     v,q=b['v'],b['q']; W=b['W']; nm=b['names']; hi=[i for i,x in enumerate(nm) if x[-1]==n and (x[:-1]=='hand' or x[:-2] in FN+('thumb',))]; k=W[:,hi].sum(1)>.12; k&=((v-w)@hd>-.045); hv,hq,ix=sub(v,q,k); nr=normals(hv,hq); hv=smooth(hv+nr*.0011,hq,2); crease=lambda x:.0005*fbm(x,190,3,seed); hv=hv+nr*crease(hv)[:,None]
     G_=merge_w(W,nm)[ix]; j=[BONES.index('fore'+n),BONES.index('hand'+n)]; GG=np.zeros_like(G_); a=G_[:,j[0]]/(G_[:,j].sum(1)+1e-9); GG[:,j[0]],GG[:,j[1]]=a,1-a; organic(K,'glove'+n,'leather',hv,hq,st.get('hand_tris',1050),GG,dens=1.15)
