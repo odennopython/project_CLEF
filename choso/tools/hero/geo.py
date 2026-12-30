@@ -155,7 +155,7 @@ def sheet(K,name,mat,P,nu,nv,w,hu=None,hv=None,closed=False,roll=None,t=.0018,li
     d=K.add(name,mat,lv,lq,luv,hv_,hq,w,dens=dens)
     if mask is not None: # (関数(u,v,S,T)→真偽, 素材)
         uu,vv=np.meshgrid((ang(hu)[1:]+ang(hu)[:-1])/2,(ang(hv)[1:]+ang(hv)[:-1])/2); uu=1-uu if flip else uu; m=mask[0](uu,vv).ravel(); d['hm'][:len(m)][m]=M[mask[1]]
-    d['lods']=[_lod(strips,k,closed) for k in(1,2)]; d['uvv']=uvv; d['nm']=(nu-1)*(nv-1); d['P']=P0; d['sg']=-1 if flip else 1; return d
+    d['hsz']=(hu,hv); _u,_v=np.meshgrid(U,V); d['prm']=np.stack([_u.ravel(),_v.ravel()],1); d['lods']=[_lod(strips,k,closed) for k in(1,2)]; d['uvv']=uvv; d['nm']=(nu-1)*(nv-1); d['P']=P0; d['sg']=-1 if flip else 1; return d
 def _spl(g):
     from scipy.interpolate import RectBivariateSpline as RB
     nv,nu=g.shape; s=RB(np.linspace(0,1,nv),np.linspace(0,1,nu),g,kx=min(3,nv-1),ky=min(3,nu-1)); return lambda v,u:s.ev(v,u)
@@ -262,14 +262,14 @@ def solid_field(cols,lo,hi,h=.0036,close=2):
     v=[];q=[];o=0
     for a,b in cols: v.append(a); q.append(np.asarray(b)+o); o+=len(a)
     F=Field(np.array(lo)-.03,np.array(hi)+.03,h); return F,gaussian_filter(F.solid(np.concatenate(v),np.concatenate(q),close),.8)
-def drape(G,cols,pin,frames=70,closed=False,sew=None,mass=.35,tension=18,bend=1.2,shrink=None,gap=.004,self_=True,q=6,grav=1.,wind=None,damp=5.,tag='',steps=150,its=9,shear=.30,fin=None):
+def drape(G,cols,pin,frames=70,closed=False,sew=None,mass=.35,tension=18,bend=1.2,shrink=None,gap=.004,self_=True,q=6,grav=1.,wind=None,damp=5.,tag='',steps=150,its=9,shear=.30,fin=None,ext=None):
     """布の計算（位置ベースの拘束。塊の距離場で当たりを取るので突き抜けない）。
     G: (nv,nu,3) の型紙＝縫い上がりの寸法。pin: 0..1 で留める強さ。bend: 腰の強さ(0..4)。sew: 縫い合わせる点の組"""
-    nv,nu=G.shape[:2]; key=hashlib.md5(np.round(G,5).tobytes()+np.round(pin,3).tobytes()+str(('x5',closed,bend,gap,steps,its,shear,fin,grav,tag,len(sew or ()))).encode()+b''.join(np.round(c[0][::41],4).tobytes() for c in cols)).hexdigest()[:14]; f=C+f'sim_{key}.npy'
+    nv,nu=G.shape[:2]; key=hashlib.md5(np.round(G,5).tobytes()+np.round(pin,3).tobytes()+str(('x5',closed,bend,gap,steps,its,shear,fin,grav,tag,len(sew or ()))).encode()+(b'' if ext is None else np.round(ext,3).tobytes())+b''.join(np.round(c[0][::41],4).tobytes() for c in cols)).hexdigest()[:14]; f=C+f'sim_{key}.npy'
     if os.path.exists(f): return np.load(f)
     X0=G.reshape(-1,3).copy(); lo=X0.min(0)-[.06,.14,.06]; hi=X0.max(0)+[.06,.05,.06]; F,D=solid_field(cols,lo,hi); gr=np.stack(np.gradient(D,F.h),-1).astype(np.float32); ix=np.arange(nu*nv).reshape(nv,nu); P=[]
     def add(A,B,k,mx):
-        A,B=A.ravel(),B.ravel(); L=np.linalg.norm(X0[A]-X0[B],axis=1); ok=L>1e-6; P.append((A[ok],B[ok],L[ok],k,mx))
+        A,B=A.ravel(),B.ravel(); L=np.linalg.norm(X0[A]-X0[B],axis=1); L=L if ext is None else L*(ext.ravel()[A]+ext.ravel()[B])*.5; ok=L>1e-6; P.append((A[ok],B[ok],L[ok],k,mx))
     for o in(0,1):
         add(ix[:,o:-1:2],ix[:,o+1::2],1.,0) if 1 else 0; add(ix[o:-1:2],ix[o+1::2],1.,0)
         add(ix[o:-1:2,:-1],ix[o+1::2,1:],shear,0); add(ix[o:-1:2,1:],ix[o+1::2,:-1],shear,0)
