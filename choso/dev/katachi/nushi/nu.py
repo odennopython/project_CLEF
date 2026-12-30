@@ -10,7 +10,7 @@ DST = os.path.join(HERE, '../../shisan/assets/kami/')
 BN = base.BONES; YU = 21   # 揺れの骨：腰の筋 k の節 i は YU+k*2+i、左右の袖 37・38、背 39、胸の前 40
 def bone(**k):
     w = np.zeros(41)
-    for a, v in k.items(): w[int(a[2:]) if a.startswith('yu') else BN.index(a)] = v
+    for a, v in k.items(): w[YU + int(a[2:]) if a.startswith('yu') else BN.index(a)] = v
     return w
 def tri(q): q = np.asarray(q); return q if q.shape[1] == 3 else np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
 def vnorm(P, I):
