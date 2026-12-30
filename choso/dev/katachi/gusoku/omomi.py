@@ -3,7 +3,7 @@
 import sys, io, subprocess
 from yomi import *
 from scipy.spatial import cKDTree
-MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys('tsurigane torikago hikishio mumei haguruma9 kabutogani kamome warabocchi rousoku rofu moraiki'.split(), '8443b75867'); MOTO9.update(dict.fromkeys('kaerazu shimogitsune nanazao kamome kujira'.split(), '8a3e493dcd')); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
+MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys(SOROI, '9f0a5a0a12'); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
 # MOTO9：作り直した組は、kata.py が書いたままの形を commit して、その番号を入れる。GARA：腿と袖の仕立て（0 縫い目と当て布 1 刺し子 2 紐で締める 3 革の前当て）
 GARA = dict(sabi=3, moraiki=2, kujira=0, kamome=1, rofu=3, ami=0, hasu=2, tsurigane=1, rousoku=1, torikago=3, haguruma9=3, kabutogani=2, warabocchi=2, konoe=1, nanazao=0, todai=0, noubi=2, taruhi=3, enrai=2, hikishio=0, mumei=1, ryuurin=3, kaerazu=0)
 # 体の芯の三つの型（docs/99）：omo 広い肩と厚い脛・karu 締まった腰と細い脚・nuno 間。値は 肩の張り, 腰の締め, ふくらはぎ・前腕の張り, 肩当ての大きさ
@@ -140,6 +140,17 @@ def omomi(r, yu=True, am=None, momo9=None):
             v = ww.mean(0); b = int(v.argmax()); W[x] = 0
             if v[b] > .75 or kat and k != 'koshi': W[x, b] = 1
             else: W[x] = v / v.sum()   # 布に付いた鋲や輪：全部の点を同じ重みで
+    # 大袖の縁の筋・下がる氷柱・鋲は、必ずその袖と同じ骨に（別に動くと、縁だけが宙に残る）
+    if yu:
+        for s_ in 'LR':
+            sd = [j for j in cs if info[j][0] == 'sode' and (info[j][3][0] > 0) == (s_ == 'L')]
+            if not sd: continue
+            Ts = cKDTree(p[np.concatenate([X[j] for j in sd])]); A_, F_ = np.array(J0['arm' + s_]), np.array(J0['fore' + s_]); e_ = (F_ - A_) / np.linalg.norm(F_ - A_)
+            for j in cs:
+                k, kat, w, m, sz, nn = info[j]; x = X[j]
+                if k == 'sode' or not kat or w[B['arm' + s_]] < .45: continue
+                h_ = p[x] - A_; r_ = np.linalg.norm(h_ - (h_ @ e_)[:, None] * e_, axis=1); d_ = Ts.query(p[x])[0]
+                if np.median(r_) > .100 and d_.min() < .030 and hirogari(p[x], A_, F_) < 215: W[x] = 0; W[x, SODE[s_]] = 1
     # 鉄のすぐ上下の布・縄は、その鉄と一緒に動く（別々に動くと刺さる）。境は布の面に沿ってならす
     from scipy.sparse import coo_matrix
     kt = np.array([info[j][1] for j in cs]); kd = {j: info[j][0] for j in cs}; hard = np.isin(c, cs[kt]); soft = ~hard; fo = O[:, [B['footL'], B['footR'], B['toeL'], B['toeR'], B['head']]].sum(1) > .5
