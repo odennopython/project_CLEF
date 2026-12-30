@@ -5,7 +5,7 @@ import { MF, STF, COMBOS, rest, stag, hurt, die, mark } from '../moves_foes.js';
 const P = o => pose(ZERO, o), PI = Math.PI;
 export const ST = {
   tk_monban: P({ yaw: -.16, tw: -.04, ln: .05, hy: -.05, R: [-.44, -.12, .22], B: [-.05, 1, .05], L: [.34, -.14, .40], fL: [.18, 0, .16, 0], fR: [-.20, 0, -.16, .06], hh: .10 }),
-  tk_inori: P({ yaw: 0, tw: 0, ln: .06, hy: .02, R: [-.045, -.13, .27], B: [0, 1, .2], L: [.045, -.13, .27], fL: [.07, 0, .02, .5], fR: [-.07, 0, -.04, .5], hp: .20 }),
+  tk_inori: P({ yaw: 0, tw: 0, ln: .06, hy: .02, R: [-.44, -.16, .20], B: [-.20, 1, .10], L: [.045, -.10, .27], fL: [.07, 0, .02, .5], fR: [-.07, 0, -.04, .5], hp: .20 }),
   tk_mon: P({ yaw: -.12, tw: -.04, ln: .04, hy: -.04, R: [-.50, -.10, .20], B: [-.04, 1, .04], L: [.40, -.40, .16], fL: [.17, 0, .14, 0], fR: [-.19, 0, -.14, .05], hh: .06, hp: .10 }) };
 const M = {}, z = (S, n, ks, o) => { M[n] = clip(ST[S], [...ks, rest(ST[S], o.len)], o); };
 for (const [k, p, n] of [['tk_monban', 'mb', 3.2], ['tk_inori', 'in', 3.4], ['tk_mon', 'gn', 3.6]]) { M[p + '_hurt'] = hurt(ST[k], .6, -.5); M[p + '_stag'] = stag(ST[k], n); M[p + '_die'] = die(ST[k]); }
