@@ -3,7 +3,9 @@
 import sys, io, subprocess
 from yomi import *
 from scipy.spatial import cKDTree
-MOTO = 'cc88ea5b'; KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
+MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys('tsurigane torikago hikishio mumei haguruma9 kabutogani kamome warabocchi rousoku rofu moraiki'.split(), '8443b75867'); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
+# MOTO9：作り直した組は、kata.py が書いたままの形を commit して、その番号を入れる。GARA：腿と袖の仕立て（0 縫い目と当て布 1 刺し子 2 紐で締める 3 革の前当て）
+GARA = dict(sabi=3, moraiki=2, kujira=0, kamome=1, rofu=3, ami=0, hasu=2, tsurigane=1, rousoku=1, torikago=3, haguruma9=3, kabutogani=2, warabocchi=2, konoe=1, nanazao=0, todai=0, noubi=2, taruhi=3, enrai=2, hikishio=0, mumei=1, ryuurin=3, kaerazu=0)
 AN = np.arange(8) * np.pi / 4; YO0 = 21; YOSE = .85; SODE = {'L': 37, 'R': 38}; SE, MAE = 39, 40
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def suji(P):  # 布：まわりは隣り合う二筋、上下は 腰→上の節→下の節
@@ -14,10 +16,11 @@ def tume(W):  # 四本に絞って 255 へ
     o = np.argsort(-W, axis=1)[:, :4]; w = np.take_along_axis(W, o, 1); w = w / w.sum(1, keepdims=True); q = np.floor(w * 255 + .5).astype(int); q[:, 0] += 255 - q.sum(1); o = np.where(q > 0, o, 0); return o.astype(np.uint8), q.astype(np.uint8)
 def hirogari(P, a, b):  # 芯 a-b のまわりを、どれだけ囲んでいるか（度）
     a, b = np.array(a), np.array(b); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(d, u); h = P - a; an = np.sort(np.degrees(np.arctan2(h @ v, h @ u))); g = np.diff(np.r_[an, an[0] + 360]); return 360 - g.max()
-def nikuzuke(r):
+def nikuzuke(r, gara=0):
     """主人公の具足だけ：①腰のくびれを太らせる ②腿と二の腕の無地の筒を細かく割り、膝と股・肘に寄る襞と、膝上の膨らみを本当の形で起こす（質は 50 番）"""
     p = r['p'].copy(); g = lambda x, w: np.exp(-(x / w) ** 2); W = np.zeros((len(p), 21)); [np.add.at(W, (np.arange(len(p)), r['si'][:, k]), r['sw'][:, k] / 255.) for k in range(4)]
     tr = W[:, :3].sum(1) + W[:, [9, 17]].sum(1) * (p[:, 1] > .80); f = np.clip(tr, 0, 1) * np.where(p[:, 1] > 1.10, g(p[:, 1] - 1.10, .125), g(p[:, 1] - 1.10, .19)); p[:, 0] *= 1 + .085 * f; p[:, 2] = np.where(p[:, 2] > 0, p[:, 2] * (1 + .15 * f), p[:, 2] * (1 + .11 * f)); ka = np.isin(r['am'][:, 0], list(KATAI)); c = tsunagi(r['p'], r['i']); K = {k: r[k] for k in ('uv', 'nao', 'am', 'si', 'sw')}; I = r['i']; SAYA_ = np.unique(I[r['j']['parts']['saya'][0] // 3:sum(r['j']['parts']['saya']) // 3]) if 'saya' in r['j'].get('parts', {}) else []; tc = c[I[:, 0]]; nn = K['nao'][:, :3] / 127.   # tc：三角の塊の番号（割って足した三角は -1）
+    for j in np.unique(c): x = np.flatnonzero(c == j); f4 = np.isin(r['am'][x, 0], [4, 43]); K['am'][x[f4], 2] = (int(j) * 97 + 41) % 200 + 20   # 布は塊ごとに褪せを変える（一色に見せない）
     for j in np.unique(c):
         x = np.flatnonzero(c == j); 
         if len(x) < 150 or len(x) > 700 or ka[x].mean() > .1 or not np.isin(r['am'][x, 0], [4, 43, 44, 46]).mean() > .9: continue
@@ -37,7 +40,7 @@ def nikuzuke(r):
         y = lambda ph: np.abs(np.sin(ph)) ** 1.6 * 2 - 1; hi = 1. if asi else .72   # 尾根が細く、谷が広い襞
 # 膝当て・肘当ての帯（下の 2 割）では布を内へ引く。膝（肘）の裏に寄って前へ扇に開く皺＋裾を絞った袋の膨らみ。縦の筋は付けない（筋肉に見える）
         ur = np.pi if asi else 0.; fa = np.cos(an - ur); ph = tt * 8.5 + .85 * fa + .30 * np.sin(an * 2 + sd) + .18 * np.sin(an * 5 + sd * 2)
-        o = .0068 * hi * y(np.pi * ph) * (g(tt - .93, .24) * (.55 + .45 * fa) + .35 * g(tt - .10, .16)) + .0042 * hi * y(np.pi * (tt * 3.1 + an / np.pi * 1.0 + sd)) * g(tt - .48, .24) + .013 * hi * g(tt - .64, .14); hz = ss(.74, .84, tt); o = o * (1 - hz) + (np.minimum(o, 0) * .5 - .0075) * hz; en = np.clip(np.minimum(tt - tt.min(), tt.max() - tt) / .07, 0, 1); p[x] += v * (o * en)[:, None]; K['am'][x, 0] = 50; K['am'][x, 3] = 0 if asi else 1; K['uv'][x] = np.c_[an / 6.2832 + .5, tt].astype(np.float16); sm = np.zeros((len(p), 3)); fn = np.cross(p[T_[:, 1]] - p[T_[:, 0]], p[T_[:, 2]] - p[T_[:, 0]]); [np.add.at(sm, T_[:, k], fn) for k in range(3)]
+        o = .0068 * hi * y(np.pi * ph) * (g(tt - .93, .24) * (.55 + .45 * fa) + .35 * g(tt - .10, .16)) + .0042 * hi * y(np.pi * (tt * 3.1 + an / np.pi * 1.0 + sd)) * g(tt - .48, .24) + .013 * hi * g(tt - .64, .14); o = o + ((.0085 * np.abs(np.sin(np.pi * (tt - .06) / .20)) - .0060) * hi * (tt < .74) if gara == 2 else 0); hz = ss(.74, .84, tt); o = o * (1 - hz) + (np.minimum(o, 0) * .5 - .0075) * hz; en = np.clip(np.minimum(tt - tt.min(), tt.max() - tt) / .07, 0, 1); p[x] += v * (o * en)[:, None]; K['am'][x, 0] = 50; K['am'][x, 2] = gara * 60; K['am'][x, 3] = 0 if asi else 1; K['uv'][x] = np.c_[an / 6.2832 + .5, tt].astype(np.float16); sm = np.zeros((len(p), 3)); fn = np.cross(p[T_[:, 1]] - p[T_[:, 0]], p[T_[:, 2]] - p[T_[:, 0]]); [np.add.at(sm, T_[:, k], fn) for k in range(3)]
         ke = np.unique(np.round(p[x] / 1e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); S9 = np.zeros((ke.max() + 1, 3)); np.add.at(S9, ke, sm[x]); q = S9[ke]; q /= np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9); sg = np.sign((q * nn[x]).sum()); K['nao'][x, :3] = np.round(q * sg * 126).astype(np.int8); K['nao'][x, 3] = np.clip(K['nao'][x, 3] * .55 + 58 + 2200 * (o - .013 * hi * g(tt - .72, .15)), 25, 127).astype(np.int8); I = np.r_[I, T_]; tc = np.r_[tc, np.full(len(T_), -1)]
     # 胴着：胴の内側を、胸から腰まで切れ目なくつなぐ布の筒。段が開いても、中が空洞に見えない（三角 480）
     NA, YS = 24, np.linspace(1.40, .90, 11); pt = p[:len(tr)]; mt = (tr > .6) & (pt[:, 1] > .86) & (pt[:, 1] < 1.44); q = pt[mt]; aq = np.arctan2(q[:, 0], q[:, 2]); rq = np.hypot(q[:, 0], q[:, 2]); R = np.full((len(YS), NA), np.nan); an = np.arange(NA) / NA * 2 * np.pi
@@ -127,8 +130,8 @@ if __name__ == '__main__':
         d = YO
         if '--ima' not in sys.argv:
             d = T
-            for e in ('.json', '.bin'): open(T + na + e, 'wb').write(subprocess.run(['git', 'show', f'{MOTO}:choso/dev/shisan/assets/yoroi/{na}{e}'], cwd=H, capture_output=True, check=True).stdout)
-        r = yoroi(na, d); r = r if na.startswith('h_') else nikuzuke(r); r, info = omomi(r, not na.startswith('h_')); r['j'].pop('yu', 0)
+            for e in ('.json', '.bin'): open(T + na + e, 'wb').write(subprocess.run(['git', 'show', f'{MOTO9.get(na, MOTO)}:choso/dev/shisan/assets/yoroi/{na}{e}'], cwd=H, capture_output=True, check=True).stdout)
+        r = yoroi(na, d); r = r if na.startswith('h_') else nikuzuke(r, GARA.get(na, 0)); r, info = omomi(r, not na.startswith('h_')); r['j'].pop('yu', 0)
         if r['yu']: r['j']['yu'] = 1
         kaku(na, r); u = {}
         for k, kat, *_ in info.values(): u[k] = u.get(k, 0) + 1
