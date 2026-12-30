@@ -211,7 +211,7 @@ export class Flora {
   // 葬った輪が通ってから、どれだけ育ったか 0〜1。輪の縁からの深さで決める：10分（輪30m）の真ん中は「枯れと緑が半々」、3時間（60m）で花の野
   _g(x, z) { let g = 0; for (const b of this.W._bu(x, z)) { const d = b[2] - Math.hypot(x - b[0], z - b[1]); if (d > 0) g = Math.max(g, b[3] * (1 - Math.exp(-d / 32)) * (.86 + .50 * sm(28, 58, b[2]))); } return Math.min(1, g); }
   // ---- 区画を作る
-  _put(c, g, sp, x, y, z, h, w, ag, vig, lx, lz, yaw, rk, rg) { (c.L[g] ??= []).push([x, y, z, yaw, h, w, ag, rk, sp + rg, vig * 255, clamp(lx * .5 + .5, 0, 1) * 255, clamp(lz * .5 + .5, 0, 1) * 255]); }
+  _put(c, g, sp, x, y, z, h, w, ag, vig, lx, lz, yaw, rk, rg) { if (g === GI.fern && this.W.region(x, z) === 0) return; /* 塩の土地に羊歯は生えない */ (c.L[g] ??= []).push([x, y, z, yaw, h, w, ag, rk, sp + rg, vig * 255, clamp(lx * .5 + .5, 0, 1) * 255, clamp(lz * .5 + .5, 0, 1) * 255]); }
   _ok(x, z, e, sl, c) { if (fumu(x, z)) return null; const W = this.W, y = W.rawK(x, z), a = W.rawK(x + .4, z) - y, b = W.rawK(x, z + .4) - y; if (a * a + b * b > sl * sl * .16) return null; e.y = y - (y < -4.5 ? W.riftY : this.sea); return y; }
   _in(x, z) { const lx = x - this.W.origin.x, lz = z - this.W.origin.z; return Math.abs(lx) < 14.5 && Math.abs(lz + 104) < 36.5 || !!this.W.inside?.(x, z); } // 大聖堂の床と、屋内（W.inside）
   // 群れ：30m の大きな塊、8m の群れ、空き。窪みと水の筋に濃く、背では切れる。0＝空き 1＝濃い
