@@ -58,6 +58,10 @@ def bake(K,name,T,force=False,j=None,ao=None):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     lv,lq,lI,ex=joined(K,False); hv,hq,hI,_=joined(K,True); hm=np.concatenate([d['hm'] for d in K.p]); N=np.zeros(hv.shape,np.float32); cv=np.zeros((len(hv),2),np.float32); o=0
     for d in K.p: n=len(d['hv']); N[o:o+n],(cv[o:o+n,0],cv[o:o+n,1])=curv(d['hv'],d['hq']); o+=n
+    o=0
+    for d in K.p: # 縫い合わせた頂の行は、左右の向きを揃える
+        if d.get('top9'): a_,b_=d['hsz']; t_=o+(b_-1)*a_+np.arange(a_); N[t_]=nz(N[t_]+N[t_[::-1]])
+        o+=len(d['hv'])
     cv*=1000; vm=np.zeros(len(hv),np.int16); vm[hq.ravel()]=np.repeat(hm,4); nn=np.concatenate([weld_normals(d['lv'],d['lq']) for d in K.p]); tr,fi,cc=split(lv,lq); tuv=uv[fi[:,None],cc]
     if j is not None: tuv=tuv+np.array(JIT[j])/T
     lo=pv.tomesh('lo',lv+ex[lI],np.c_[tr,tr[:,2]]); hi=pv.tomesh('hi',hv+ex[hI],hq); assert len(lo.data.polygons)==len(tr); s=bpy.context.scene; s.render.engine='CYCLES'; s.render.threads_mode='FIXED'; s.render.threads=4; s.cycles.use_denoising=False; print(' 用意',round(time.time()-t0,1),flush=True)

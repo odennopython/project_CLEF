@@ -3,7 +3,7 @@
 import player as PL
 from player import *
 import armor, geo
-ST=dict(PL.ST,big=1.24,roll=.0036,lames=5,globe=.022,flare=.0072)
+ST=dict(PL.ST,big=1.24,cuff=.0105,roll=.0036,lames=5,globe=.022,flare=.0072)
 # 縁の丸め：軽い形でも三段で回す（二段だと、寄った時に縁が角ばって見える）
 geo.LOPROF[:]=[(.10,1.),(.86,.52),(.92,-.45)]
 def dens_up(ku,kv):
@@ -57,8 +57,8 @@ def helm(K,b,st):
     keel=lambda az,el,r:.0105*g(np.sin(az)*np.cos(el)*r,.0085)*ss(-.05,.5,np.sin(el))
     lowb=lambda az:-46+(56)*(1-ss(50,68,np.abs(az)))
     def P(u,v): az=(u*2-1)*180; el=lowb(az)*(1-v)+89.5*v; a,e=az*D2,el*D2; r=R(a,e)*(1+.05*ss(.2,-.8,e)); r=r+keel(a,e,r)+.012*ss(-20*D2,-50*D2,e)*ss(100,180,np.abs(az)); return sph(a,e,r)
-    U=np.r_[np.linspace(0,.30,11),np.linspace(.33,.67,17),np.linspace(.70,1,11)]
-    d=sheet(K,'skull','steel',P,39,15,hd,U=U,V=np.linspace(0,1,15)**.92,closed=True,roll=dict(v0=rr),rims=('v0',),disp=dents(st['seed']+300,.0007,seedn=9,etch=[]),dens=.55); rivets(d,[(x,.10) for x in np.r_[np.linspace(.03,.29,9),np.linspace(.71,.97,9)]],.0034,.0022,'brass')
+    U=np.r_[np.linspace(0,.28,7),np.linspace(.33,.67,17),np.linspace(.72,1,7)]
+    d=sheet(K,'skull','steel',P,len(U),12,hd,U=U,V=np.linspace(0,1,12)**.92,closed=True,roll=dict(v0=rr),rims=('v0',),disp=dents(st['seed']+300,.0007,seedn=9,etch=[]),dens=.55); rivets(d,[(x,.10) for x in np.r_[np.linspace(.03,.29,9),np.linspace(.71,.97,9)]],.0034,.0022,'brass')
     win=lambda az:ss(5,11,np.abs(az))*ss(64,50,np.abs(az)); sl=lambda az:-1.5+.075*np.abs(az)  # 目の隙間は外へ上がる
     # 面：真ん中が舳先のように立ち、頬は内へ抉れて、下端が外へ返る
     prow=lambda az:np.exp(-np.sqrt(az*az+9)/19)
@@ -95,20 +95,24 @@ def bellcop(K,T,n,st,big):
     def of(u,v,t,f):
         x=np.sin(np.pi*np.clip(v*.60+.22,0,1)); lipf=.026*big*np.clip((v-.62)/.38,0,1)**2.3; k=o0+(.024*big*x+lipf)*(1-.35*g(np.abs(f/D2)-92,26)*1.)+.0065+.007*(1-v)**2; return k+.0055*g(f/D2-8,5.5)*ss(.05,.5,v)
     band=lambda v,S,T_:(.0021*(g(v-.52,.022)+g(v-.60,.022))+.0016*g(v-.90,.018))
-    d=plate(K,'cop'+n,T,lambda v:-92-16*v,lambda v:88+18*v,lambda u:t0+.012*(2*u-1)**2,lambda u:t1+.022*np.sin(np.pi*u),of,arm,15,11,roll=dict(v1=rr*1.35,u0=rr*.9,u1=rr*.9),t=.0030,disp=lambda u,v,S,T_,X:dents(seed,.0008,etch=[],seedn=7)(u,v,S,T_,X)+band(v,S,T_)*np.minimum(1,np.minimum(S,S.max()-S)/.02),rope=st.get('rope',0))
+    aw=lambda P_:cop_w(P_,T,n,t0)
+    d=plate(K,'cop'+n,T,lambda v:-92-16*v,lambda v:88+18*v,lambda u:t0+.012*(2*u-1)**2,lambda u:t1+.022*np.sin(np.pi*u),of,aw,15,11,roll=dict(v1=rr*1.35,u0=rr*.9,u1=rr*.9),t=.0030,disp=lambda u,v,S,T_,X:dents(seed,.0008,etch=[],seedn=7)(u,v,S,T_,X)+band(v,S,T_)*np.minimum(1,np.minimum(S,S.max()-S)/.02),rope=st.get('rope',0))
     rivets(d,[(x,.75) for x in np.linspace(.06,.94,11)],.0040,.0028,'brass')
+def cop_w(P,T,n,t0):
+    """首の側は鎖骨に、外は腕に付く（腕を下ろした時に首側の縁が跳ね上がらない）"""
+    W=np.zeros((len(P),len(BONES)),np.float32); a=.42+.58*ss(t0+.015,t0+.085,T.at(P)[0]); W[:,BONES.index('arm'+n)]=a; W[:,BONES.index('clav'+n)]=1-a; return W
 def shoulders(K,T,st):
     o=armor.plate
     for n in 'LR':
         # 小札と筒は元の作り。肩山だけを鐘の笠に替える
-        big=1.34 if n=='L' else 1.10; n0=len(K.p); armor.spaulder(K,T['arm'+n],n,dict(st,big=1.10)); K.p=[d for d in K.p if not (d['name']=='cop'+n)]; bellcop(K,T['arm'+n],n,st,big)
+        big=1.60 if n=='L' else 1.02; n0=len(K.p); armor.spaulder(K,T['arm'+n],n,dict(st,big=1.10)); K.p=[d for d in K.p if not (d['name']=='cop'+n)]; bellcop(K,T['arm'+n],n,st,big)
 def hood_grid2(b,hemf,nu=160,nv=128,hem=1.355):
     """前へ張り出す頭巾と、肩へ広がる掛け布。v: 裾→頂、u: 左前→背→右前"""
     s=np.linspace(0,1,41)
     def half(y,hx,zf,zb,xf,yb=None,n=2.3,yf=None):
         th0=np.arcsin(np.clip(xf/hx,0,1)); th=th0+(np.pi-th0)*s; x=hx*np.abs(np.sin(th))**(2/n); c=np.cos(th); zc=(zf+zb)/2; hz=(zf-zb)/2; z=zc+hz*np.sign(c)*np.abs(c)**(2/n); yy=np.full_like(s,y) if yb is None else y+(yb-y)*ss(0,1,s); return np.stack([x,yy,z],1)
-    side=lambda c,y0,y1:np.c_[c[:,0],y0+(y1-y0)*np.clip(np.abs(c[:,0])/np.abs(c[:,0]).max(),0,1)**1.6,c[:,2]]
-    sh=.212; K=[(0,side(half(0,sh,.232,-.236,0),hem,hem+.112)),(.13,side(half(0,sh*.90,.200,-.206,0),hem+.060,hem+.134)),(.25,side(half(0,.158,.160,-.155,0),1.494,1.532)),(.36,half(1.553,.118,.136,-.126,0)),
+    side=lambda c,y0,y1:np.c_[c[:,0],y0+(y1-y0)*np.clip(np.abs(c[:,0])/np.abs(c[:,0]).max(),0,1)**2.4,c[:,2]]
+    sh=.238; K=[(0,side(half(0,sh,.226,-.236,0),hem,hem+.078)),(.13,side(half(0,sh*.90,.198,-.206,0),hem+.060,hem+.118)),(.25,side(half(0,.158,.160,-.155,0),1.494,1.532)),(.36,half(1.553,.118,.136,-.126,0)),
        (.46,half(1.60,.120,.160,-.134,.034)),(.56,half(1.655,.136,.186,-.150,.078)),(.70,half(1.735,.142,.194,-.166,.078,1.725)),(.84,half(1.800,.122,.184,-.166,.064,1.782)),(.94,half(1.842,.076,.170,-.146,.044,1.814))]
     cz=np.linspace(.152,-.155,41); cy=1.862-.55*np.clip(-(cz+.02),0,1)**1.35*2.2-.55*np.clip(cz-.08,0,1)**1.3; K.append((1.,np.stack([0*cz,cy,cz],1)))
     from scipy.interpolate import PchipInterpolator as PC
@@ -134,11 +138,21 @@ def hida_old(G,v):
     N=nz(np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0))); c=np.array([0,1.6,0]); N=N*(-1 if ((G-c)*N*np.array([1,.3,1])).sum()<0 else 1); N=np.stack([gaussian_filter(N[...,i],1.5,mode='nearest') for i in range(3)],-1); h=h.copy(); h[:,0]=h[:,-1]=(h[:,0]+h[:,-1])/2; k=min(4,1); return G+nz(N)*h[...,None]
 def narasu(G,v,e):
     """肩掛け（襞の輪より下）の、折れ重なった小さな裂けをほどく。大きな襞は残す"""
-    w=(ss(.30,.24,v)[:,None]*.9+.10)[...,None]; Y=G.copy()
+    w=np.maximum(ss(.30,.24,v)[:,None]*.9+.10,.55*ss(.62,.50,v)[:,None]*ss(.26,.14,e)[None])[...,None]; Y=G.copy()
     for _ in range(26):
         Z=Y.copy(); Z[1:-1]=.5*Y[1:-1]+.25*(Y[2:]+Y[:-2]); Z2=Z.copy(); Z2[:,1:-1]=.5*Z[:,1:-1]+.25*(Z[:,2:]+Z[:,:-2])
         m=ss(.46,.42,v)[:,None]; q=(Z2[:,1]+Z2[:,-2])*.5; Z2[:,0]=Z2[:,0]*(1-m)+q*m; Z2[:,-1]=Z2[:,-1]*(1-m)+q*m; Y=Y+(Z2-Y)*w
-    return Y
+    # 顔の縁：左前→頂→右前を一本の輪として均す（頂の合わせ目が角のように跳ねるのを取る）
+    j0=int(np.searchsorted(v,.50)); n=Y.shape[1]
+    for k in range(8):
+        L=np.concatenate([Y[j0:,k],Y[j0:,n-1-k][::-1]]); m=len(Y)-j0; w9=(1-k/8)
+        for _ in range(40): M=L.copy(); M[1:-1]=.5*L[1:-1]+.25*(L[2:]+L[:-2]); L=L+(M-L)*w9
+        Y[j0:,k]=L[:m]; Y[j0:,n-1-k]=L[m:][::-1]
+    c=(Y[-1]+Y[-1,::-1])*.5; Y[-1]=c; P_=Y.reshape(-1,3).copy(); E=Y[-1,n//2].copy() # 頂の合わせ目が後ろで終わる所：近くの点どうしで均し、摘まんだ角をほどく
+    import scipy.sparse as sp; nv9=len(Y); N9=nv9*n; mp=np.arange(N9); t9=(nv9-1)*n; mp[t9+np.arange(n//2,n)]=t9+n-1-np.arange(n//2,n); q=mp[quads(n,nv9)]; e=np.concatenate([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]); e=e[e[:,0]!=e[:,1]]; A=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(N9,N9)).tocsr(); A=((A+A.T)>0).astype(float); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A; w=ss(.115,.035,np.linalg.norm(P_-E,axis=1))[:,None]*.6
+    for _ in range(260): P_=P_+(A@P_-P_)*w
+    P_=P_[mp]
+    return P_.reshape(Y.shape)
 def skirt_g2(T,y0,y1,off0,flare,gap0,gap1,nu,nv,hem,waves=9,amp=.020,seed=0):
     u=np.linspace(0,1,nu); v=np.linspace(0,1,nv); G=np.zeros((nv,nu,3))
     for j,t in enumerate(v):
@@ -148,16 +162,17 @@ def hemdisp(seed,hw=.017):
     """重い裾：厚い折り返し、二列の縫い、布の弛み"""
     g=armor.g
     def d(u,v,S,T_,X):
-        e=np.minimum(np.minimum(S,S.max()-S),T_); h=.0012*fbm(X,42,3,seed); pk=1+.35*np.sin(S/.013*2*np.pi+3*noise(X,30,seed)); return h+.0024*ss(hw+.0022,hw-.0006,e)-.0016*g(e-hw,.0011)-.0007*g(e-hw+.0045,.0007)+.0007*pk*g(e-hw+.0045,.0030)
+        e=np.minimum(np.minimum(S,S.max()-S),T_); h=.0003*fbm(X,42,3,seed); pk=1+.35*np.sin(S/.013*2*np.pi+3*noise(X,30,seed)); return h+.0024*ss(hw+.0022,hw-.0006,e)-.0016*g(e-hw,.0011)-.0007*g(e-hw+.0045,.0007)+.0007*pk*g(e-hw+.0045,.0030)
     return d
 def cloths(K,b,T):
     J=K.J; co=cols(K,b,('breast','back','skull','visor','brow','gor','piv','hinge'),True,(1.2,1.9)); g_=armor.g
     hf=lambda u:-.034*np.exp(-((u-.5)/.20)**2)+.010*np.sin(u*37)+.007*np.sin(u*91+1)-.024*np.exp(-((np.minimum(u,1-u))/.05)**2)
     G,sew,v,u=hood_grid2(b,hf); e=np.minimum(u,1-u); vv=v[:,None]
     hold=.9*ss(.52,.66,vv)*ss(.10,.0,e)[None]; hold=np.maximum(hold,(.30+.45*ss(.30,.10,e)[None])*ss(.88,.97,vv)); hold=np.minimum(hold,.9); hold=np.maximum(hold,.75*ss(.205,.235,vv)*ss(.290,.255,vv)) # 顔のまわりの縁と、肩に載る輪だけを支える
-    ext=1+.23*ss(.25,.30,vv)*ss(.52,.44,vv)+.10*ss(.24,.12,vv)+.10*ss(.46,.56,vv)*ss(1.,.85,vv)*ss(.0,.10,e)[None]; ext=np.broadcast_to(ext,G.shape[:2]).copy()
-    G=drape(G,co,np.broadcast_to(hold,G.shape[:2]).copy(),sew=sew,bend=BEND,gap=.0145,tag='sj8',steps=170,ext=ext); G=narasu(G,v,e)
+    ext=1+.23*ss(.25,.30,vv)*ss(.52,.44,vv)+.10*ss(.24,.12,vv)+.20*ss(.42,.50,vv)*ss(1.,.80,vv)*ss(.0,.10,e)[None]; ext=np.broadcast_to(ext,G.shape[:2]).copy()
+    G=drape(G,co,np.broadcast_to(hold,G.shape[:2]).copy(),sew=sew,bend=BEND,gap=.0145,tag='sj9',steps=170,ext=ext); G=narasu(G,v,e)
     sheet(K,'hood','wool',None,69,53,hood_w,G=G,roll=dict(u0=.0042,u1=.0042,v0=.0036),rims=('v0','u0','u1'),t=.0052,lip=.026,disp=hemdisp(5),dens=1.15)
+    K.last()['top9']=1 # 頂の合わせ目で、左右の向きを揃える
     G,u,v=skirt_grid(T['tor'],1.05,.775,.0095,.040,0,0,145,36,lambda u:.03*np.sin(u*17)+.05*np.abs(np.sin(u*np.pi*12)),waves=8,amp=.009,seed=1); G[:,-1]=G[:,0]
     sheet(K,'mskirt','mail',None,49,8,skirt_w2,G=G,closed=True,rims=('v1',),t=.0022,roll=dict(v1=.0016),dens=.75)
     co=cols(K,b,('cuis','pol','pl','grv','fau3','kw','mskirt'),True,(.2,1.05))+[ball(J['shin'+n]+V(0,.012,.004),.104) for n in 'LR']
@@ -178,21 +193,40 @@ BEND=float(os.environ.get('BEND','.6'))
 CFG=dict(PL.CFG,v3=1,pack=1,aomin=dict(fau=.50,cuff=.50,vamb=.35,breast=.30,gor=.20,cl=.35,pl=.35,cuis=.30),aolift=dict(PL.CFG['aolift'],cuff=.72,vamb=.70,cop=.70,lam=.66,rere=.64,cl=.62,cout=.66,cuis=.60,pol=.62,pl=.60,grv=.64,sab=.62,breast=.64,back=.60,plack=.66,fau=.64,tas=.68,gor=.50,skull=.45,brow=.55,visor=.55,shirt=.42,glove=.60,kw=.55,belt=.55))
 PACK='geo'; SLIM=PL.SLIM; TEX=4096
 DENS=[('hose',.35),('shirt',.8),('back',.75),('sole',.6),('shaft',.45),('skull',.8),('gor0',.5),('void',.5),('grvB',.75),('mskirt',.8),('visor',1.05),('hood',1.15),('cop',1.3),('breast',1.1),('skirt',.92)]
+def feet(K,T):
+    """足：ひと回り大きく、底は薄く土踏まずを付け、足首に重ね板を二枚足す"""
+    rr=ST['roll']
+    for n,sx in(('L',1),('R',-1)):
+        c=K.J['foot'+n]
+        for d in K.p:
+            if d['name'].startswith(('sab'+n,'toe'+n,'boot'+n,'sole'+n)):
+                for k_ in('lv','hv'):
+                    v=d[k_].copy(); q=ss(.13,.06,v[:,1]); v[:,0]=c[0]+(v[:,0]-c[0])*(1+.07*q); v[:,2]=c[2]+(v[:,2]-c[2])*(1+.08*q)
+                    if d['name'].startswith('boot'): q=ss(.060,.085,v[:,1])[:,None]*ss(.075,.045,v[:,2]-c[2])[:,None]; r9=(v-c)*V(1,0,1); v=v-r9*(.20*q) # 足首の革は、重ね板の内へ
+                    if d['name'].startswith('sole'): z=v[:,2]-c[2]; ar=ss(-.045,-.01,z)*ss(.085,.035,z); lo=ss(.0085,.002,v[:,1]); v[:,1]+=.0065*ar*lo+.004*(1-ar)*lo*0; e=np.abs(v[:,0]-(c[0]+sx*.012)); v[:,0]-=np.sign(v[:,0]-(c[0]+sx*.012))*.0045*lo*(e>.02)
+                    d[k_]=v
+        d=next(d for d in K.p if d['name']=='boot'+n); m9=d['lv'][d['lq']]; k9=~((m9[...,1].min(1)>.066)&(m9[...,2].mean(1)-c[2]>-.012)&(m9[...,2].mean(1)-c[2]<.085)); d['nm']=int(k9[:d['nm']].sum()); d['lq'],d['luv']=d['lq'][k9],d['luv'][k9] # 甲の上の革は重ね板に隠れて見えない。曲げた時に突き抜けるので、面ごと取る
+        d=next(d for d in K.p if d['name']=='shaft'+n); m9=d['lv'][d['lq']]; k9=~((T['leg'+n].at(m9.max(1)*0+m9.mean(1))[0]>.895)&(m9[...,2].mean(1)-c[2]>-.022)); d['nm']=int(k9[:d['nm']].sum()); d['lq'],d['luv']=d['lq'][k9],d['luv'][k9]
+        t=T['leg'+n]
+        for i,(a,b,w,o) in enumerate(((.925,.985,{'shin'+n:.12,'foot'+n:.88},.0205),(.965,1.0,{'foot'+n:1.},.0180))):
+            plate(K,f'sab{n}a{i}',t,-92,92,lambda u,a=a:a+.004*np.sin(np.pi*u),lambda u,b=b:b+.014*np.sin(np.pi*u)**2,lambda u,v,t_,f,o=o:o+.0050*v+.0035*armor.g(f/D2,9),w,12,3,roll=dict(v1=rr*.6),rims=('v0','v1','u0','u1'),t=.0015,lip=.007,disp=dents(70+i,.0003,seedn=2,etch=[])); rivets(K.last(),[(.06,.5),(.94,.5)],.0030,.0019,'brass')
 def make():
     s0=(armor.sheet,PL.sheet,geo.sheet); up=dens_up(1.35,1.2); armor.sheet=up; PL.sheet=up; globals()['sheet']=up; armor.strap.__globals__['sheet']=s0[2]
+    bk=geo.buckle; fine=lambda K,name,*a,nl=9,**k:bk(K,name,*a,nl=int(nl*1.7),**k); armor.buckle=fine; PL.buckle=fine
     b=pose_body(grip=(.0225,.0225),lv=1,slim=SLIM); b['slim']=SLIM
-    PL.ST=dict(ST,hand_tris=1700); PL.helm=helm; sp=PL.spaulder; PL.spaulder=lambda K,T,n,st:None; base=PL.base_layer; PL.base_layer=lambda K,b,m,c:base(K,b,m,c,tris=(3600,1500))
+    PL.ST=dict(ST,hand_tris=1700); PL.helm=helm; sp=PL.spaulder; PL.spaulder=lambda K,T,n,st:None; base=PL.base_layer; PL.base_layer=lambda K,b,m,c:base(K,b,m,c,tris=(3400,900))
     K,T=PL.build(b)
     for d in K.p:
         if d['name'].startswith('tas'):
             for k_ in('lv','hv'): y=d[k_][:,1]; q=ss(y.max(),y.min(),y); d[k_]=d[k_]+nz(d[k_]*V(1,0,1)-V(0,0,.0))*(.016*q)[:,None]
     for n in 'LR': # 長靴の筒は、すね当ての中へ引っ込める（後ろで革が鉄を突き抜けていた）
         d=next(d for d in K.p if d['name']=='shaft'+n); t9=T['leg'+n]
-        for k_ in('lv','hv'): v=d[k_]; i=cKDTree(t9.A).query(v)[1]; r=v-t9.A[i]; l=np.linalg.norm(r,axis=1,keepdims=True); q=ss(.985,.950,t9.u[i])[:,None]; d[k_]=v-r/np.maximum(l,1e-6)*np.minimum(.0085*q,l*.5)
+        for k_ in('lv','hv'): v=d[k_]; i=cKDTree(t9.A).query(v)[1]; r=v-t9.A[i]; l=np.linalg.norm(r,axis=1,keepdims=True); q=ss(1.0,.996,t9.u[i])[:,None]*.0+1.; d[k_]=v-r/np.maximum(l,1e-6)*np.minimum(.0085*q,l*.5)
         for d in K.p: # すね当ての裾を足の甲へ被せる（足首の革が靴下のように見えていた）
             if d['name'] in('grvF'+n,'grvB'+n):
                 for k_ in('lv','hv'):
                     v=d[k_]; i=cKDTree(t9.A).query(v)[1]; q=ss(.86,.955,t9.u[i])[:,None]; r=v-t9.A[i]; d[k_]=v+t9.T[i]*(.030*q)+nz(r)*(.0055*q**2)
+    feet(K,T)
     shoulders(K,T,dict(ST)); cloths(K,b,T); PL.belts(K,b,T,ST); stoop(K,.17,.016,.006)
     for d in K.p: # 画素は見える所へ寄せる
         for a,k in DENS: d['dens']*=k if d['name'].startswith(a) else 1.
