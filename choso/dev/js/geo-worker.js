@@ -2,7 +2,7 @@
 // 段1＝誤差3.5cm、段2＝10cm、段3＝30cm（小さい部品は大きさに合わせてもっと細かく）。細い枝や蔓（thin）は、消えないように枚数の下限を決める
 import './net.js';
 import { MeshoptSimplifier as S } from '../vendor/meshopt_simplifier.js';
-import { boxes, STEP } from './rock.js';
+import { boxes, STEP } from './rock.js'; import { okosu } from './ookina_kata.js';
 const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）。ほどくのは閉じる裏方、溜めるのは閉じない裏方1本（engine.js の mkW が so を渡す）
 // tools/pack_kit.py の詰めた部品をほどく
 async function unpack({ id, url, m, ids, thin, small, rock, keep, got }) {
@@ -151,7 +151,9 @@ async function far({ id, hl, x, z }) {
 // 部品の取り寄せは、順番を待たずに始めておく（一つずつ取ると、通信の往復の分だけ列が延びる）
 const grab = async (url, pri, by) => { try { const r = by ? new Response(by) : await fetch(url, { pri }); /* by：画面側が一包みから渡した中身 */ if (!r.ok) throw Error(url); return { b: new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) }; } catch (err) { return { err }; } };
 // 急ぐ順に一つずつ。幕の向こうで待つ部品（pri 0）が先で、人や獣の粗い形（err）は後。前は届いた順で、獣の多い所から渡ると、その粗い形を全部作り終えるまで部品が待たされた
-const Q = []; let on = 0; const rank = d => d.feet ? -1 : d.hl ? 4 : d.err ? d.pri ?? 3 : d.url ? d.pri ?? 1 : 1, put = d => { Q.push(d); if (!on) { on = 1; go(); } };
+const Q = []; let on = 0; const rank = d => d.feet ? -1 : d.oo ? 5 : d.hl ? 4 : d.err ? d.pri ?? 3 : d.url ? d.pri ?? 1 : 1, put = d => { Q.push(d); if (!on) { on = 1; go(); } };
 onmessage = ({ data: d }) => { if (d.so) { SOLID.set(d.so.k, d.so); return; } if (d.url && !d.hl && !d.got) { d.got = grab(d.url, d.pri, d.by); d.got.then(() => put(d)); return; } put(d); };
 const go = async () => { while (Q.length) { let b = 0; for (let i = 1; i < Q.length; i++) if (rank(Q[i]) < rank(Q[b])) b = i; await run(Q.splice(b, 1)[0]); await new Promise(r => setTimeout(r)); /* 次を選ぶ前に、届いた頼みを受け取る */ } on = 0; };
-const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
+// 大きな鉄と骨の物を、式から起こす（ookina_kata.js）
+const okosi = ({ id, oo, hd }) => { const d = okosu(oo, hd); postMessage({ id, d }, [d.P, d.N, d.Zb, ...d.I, ...(d.own ? [d.own] : [])].map(a => a.buffer)); };
+const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.oo ? okosi(d) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };

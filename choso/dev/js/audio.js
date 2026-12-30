@@ -164,6 +164,8 @@ export class Audio {
   wetV() { return this.wet ?? .12; }
   // 部屋を先に用意しておく（畳み込みに音を渡す瞬間は一コマ分の重さがあるので、戸口でやらない）
   _cv(k) { const e = this.cv[k]; if (e) return e.p; const n = this.cv[k] = this.cvF?.pop() ?? { g: this.c.createGain(), v: this.c.createConvolver() }; n.on = 0; n.g.gain.value = 0; return n.p = impulse(this.c, k).then(b => { n.v.buffer = b; n.g.connect(n.v); n.v.connect(this.lpW); return n; }); }
+  /** 渡った先の外の響きを、幕の裏で用意する（game.js の下見）。畳み込みへ渡す瞬間が重い。中へ入る時の響きは、これまで通りその場で */
+  heya9(r) { if (!this.c || !r || r === this.region) return; const L = LAND[r]?.room; if (L) this._room(L === 'hall' || L === 'forge' ? 'shore' : L); }
   _room(k) { if (this.room === k || !this.c) return; if (globalThis.CHOSO_DAN > 0) { this.room = k; return; } /* 落ちた事のある端末では、響きを持たない */ this.room = k; this._cv(k).then(n => { if (this.room !== k) return; const t = this.c.currentTime; for (const [q, e] of Object.entries(this.cv)) { const on = e === n; if (on && !e.on) { this.rv.connect(e.g); e.on = 1; } e.g.gain.cancelScheduledValues(t); e.g.gain.setTargetAtTime(on ? 1 : 0, t, on ? .35 : .5); if (!on && e.on) { e.on = 0; setTimeout(() => { if (!e.on) { try { this.rv.disconnect(e.g); e.v.disconnect(); e.g.disconnect(); e.v.buffer = null; } catch { } if (this.cv[q] === e) { delete this.cv[q]; (this.cvF ??= []).push(e); } } /* 鳴り終えた部屋の響きは、その場で空にして使い回す。作り直すと、古い物が掃除されるまで重なり、WebKit（Safari）で 150MB 積もっていた */ }, 3500); } } this.wet = ROOM[k][4]; }); }
   // 大きな出来事の間、環境と音楽を下げる
   /** 曲だけを下げる：戦いの合図（戸の返事・滑車・床を突く音）を、必ず聞かせる */
