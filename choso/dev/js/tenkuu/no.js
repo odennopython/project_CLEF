@@ -3,7 +3,7 @@
 import { THREE } from '../engine.js';
 import { O } from './kazu.js';
 import { modosu9 } from '../gear.js';
-import { ue, kita, hinataNo } from './riku.js';
+import { ue, kita, hinataNo, michi } from './riku.js';
 import { okosu, mabiku, BA } from './no_bamen.js';
 import { BASHO, NAO } from './no_basho.js';
 import { NA } from './no_na.js';
@@ -23,6 +23,7 @@ export class No {
   constructor(t) { this.t = t; this.c = t.c; this.W = t.W; this.R = t.R; this.on = 0; this.uses = []; this.oc = new Ochi(this); }
   get s() { const S9 = this.c.S.tk ??= {}; return S9.no ??= {}; }
   ue(x, z) { return ue(x, z); }
+  michi9(x, z) { return michi(x, z); }
   // ---- 空へ入る時に一度：場面を起こし、拠点の一覧へ足す
   hairu() {
     if (this.on) return; this.on = 1; const L = [], U = [], ST = []; this.te = new Teki(this); const moto = (b, id, na, kind, r) => { const y0 = ue(b.x, b.z) ?? 0, X = b.x, Z = b.z, take = (x, z) => ue(X + x, Z + z) ?? y0; for (const o of b.L) L.push(o); b.U.forEach(([k, x, z, v], i) => { const [px, pz] = b.w(x, z); U.push({ k, x: px, z: pz, v: v ?? 0, a: b.a, id: id + '_u' + i, st: 'tk_n_' + id }); });

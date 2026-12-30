@@ -1,0 +1,2 @@
+// 焼いた導きの道を書く：node michi_kaku.mjs <michi_yaku.js の出力>
+import fs from 'node:fs'; import zlib from 'node:zlib'; let d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); if (typeof d === 'string') d = JSON.parse(d); const h = Buffer.alloc(8); [d.X0, d.Z0, d.NX, d.NZ].forEach((v, i) => h.writeInt16LE(v, i * 2)); const z = zlib.gzipSync(Buffer.concat([h, Buffer.from(d.b, 'base64')]), { level: 9 }); fs.writeFileSync(new URL('../../shisan/assets/tenkuu_no/michi.bin', import.meta.url), z); console.log('升', d.升, '道の有る升', d.道の有る升, (z.length / 1024).toFixed(0) + 'KB');

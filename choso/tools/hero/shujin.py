@@ -199,7 +199,7 @@ def cloths(K,b,T):
 def skhem(seed):
     h=hemdisp(seed,.019); return lambda u,v,S,T_,X:h(u,v,S,T_.max()-T_,X)
 BEND=float(os.environ.get('BEND','.6'))
-CFG=dict(PL.CFG,v3=1,pack=1,aomin=dict(hood=.34,shirt=.34,copin=.45,lam=.40,rere=.35,mskirt=.25,grv=.55,sab=.55,toe=.45,fau=.50,cuff=.50,vamb=.35,breast=.30,gor=.20,cl=.35,pl=.35,cuis=.30),aolift=dict(PL.CFG['aolift'],cuff=.72,vamb=.70,cop=.70,lam=.66,rere=.64,cl=.62,cout=.66,cuis=.60,pol=.62,pl=.60,grv=.64,sab=.62,breast=.64,back=.60,plack=.66,fau=.64,tas=.68,gor=.50,skull=.45,brow=.55,visor=.55,shirt=.42,glove=.60,kw=.55,belt=.55))
+CFG=dict(PL.CFG,v3=1,pack=1,aomin=dict(hood=.34,shirt=.34,copin=.45,lam=.40,rere=.35,mskirt=.42,grv=.55,sab=.55,toe=.45,fau=.50,cuff=.50,vamb=.35,breast=.30,gor=.20,cl=.35,pl=.35,cuis=.58,pol=.62,kw=.50,hose=.45),aolift=dict(PL.CFG['aolift'],cuff=.72,vamb=.70,cop=.70,lam=.66,rere=.64,cl=.62,cout=.66,cuis=.60,pol=.62,pl=.60,grv=.64,sab=.62,breast=.64,back=.60,plack=.66,fau=.64,tas=.68,gor=.50,skull=.45,brow=.55,visor=.55,shirt=.42,glove=.60,kw=.55,belt=.55))
 PACK='geo'; SLIM=PL.SLIM; TEX=4096
 DENS=[('hose',.35),('shirt',.8),('back',.75),('sole',.6),('shaft',.45),('skull',.8),('gor0',.5),('void',.5),('grvB',.75),('mskirt',.8),('visor',1.05),('hood',1.15),('cop',1.3),('breast',1.1),('skirt',.92)]
 def feet(K,T):
