@@ -61,7 +61,7 @@ export function hashito(k, s, sd, o9 = {}) {
 }
 /** 橋の塔をつなぐ迫持（幅 18 の間）と、その上の渡り */
 export function hashiguchi(k) { const L = k.L; for (const s of [-1, 1]) k.at(s * 2.6, 0, 0, s > 0 ? PI / 2 : -PI / 2, () => { k.kabeA(-9.2, 9.2, 19, 25.4, [{ x: 0, w: 16, y: 11, h: 12, k: 'r', n: 26, d: s > 0 ? 5.2 : .02, fr: 0 }], M.tsumi); k.kabeA(-9.2, -8, 11, 19, [], M.tsumi); k.kabeA(8, 9.2, 11, 19, [], M.tsumi); k.fuchi(0, 11, Kf(16, 12), .9, M.ishi, .001); noki(k, [[-9, 0], [9, 0]], 25.4, .9); k.ok('menlight', 0, 24.1, .35, 0, .95); if (L < 2) k.at(0, 26.3, .7, 0, () => tesuri(k, [[-9, 0], [9, 0]], 0, 'kou', { cl: 0 })); });
-  k.box(0, 25.3, 0, 5.2, 1, 18.4, M.ishi, { f: 'xXyY' }); k.yuka(0, 0, 5.2, 18.4, 26.3); for (const z of [-4.5, 0, 4.5]) k.ok(z ? 'zou_inori' : 'zou_tsurugi', 1.6, 26.3, z, PI / 2, z ? .9 : .7); }
+  k.box(0, 25.3, 0, 5.2, 1, 18.4, M.ishi, { f: 'xXyY' }); k.yuka(0, 0, 5.2, 18.4, 26.3); for (const z of [-4.5, 0, 4.5]) k.ok(z ? 'zou_inori' : 'zou_tsurugi', 1.6, 26.3, z, PI / 2, z ? .9 : .7, { ato: 0 }); }
 import { Kou } from './kou.mjs'; const Kf = (w, h) => Kou.arc(w, h, 'r', 26);
 /** 大聖堂の正面の塔。原点は塔の前の面の真ん中（z=0 が前）、s＝外の向き（x） */
 export function doutou(k, s, fukai) {
@@ -90,7 +90,7 @@ export function genkan(k, w, hc, n, d, o = {}) {
   if (L < 2) k.quad([-w / 2, Y, 0], [w / 2, Y, 0], [w / 2, Y, d - r * .95], [-w / 2, Y, d - r * .95], M.moza); k.kabe(0, (zf - u) / 2, w, zf + u, Y, Y + H + w * .1);
   // 破風：面に日輪、頂と両の肩に像
   const yt = Y + H + (ko ? .5 : 1.55), W9 = w + (ko ? 1.2 : 2.6), h = W9 * .22; kirizuma(k, 0, yt, zf - .5, W9, h, .7, { f: ko ? .28 : .5, kb: 0, hana: ko ? 1 : 1.8 }); k.ok('menlight', 0, yt + h * .40, zf + .28, 0, h * .24); for (const e of [-1, 1]) for (const [zz] of [[0]]) { const q = [[e * W9 / 2, yt, zf - .5], [e * W9 / 2, yt, -u - .2], [0, yt + h, -u - .2], [0, yt + h, zf - .5]]; k.quad(...(e > 0 ? q : [q[1], q[0], q[3], q[2]]), o.yane ?? M.kawara); } k.quad([W9 / 2, yt, -u - .2], [-W9 / 2, yt, -u - .2], [0, yt + h, -u - .2], [0, yt + h, -u - .2], M.tsumi);
-  if (!ko) for (const e of [-1, 1]) k.ok('zou_tsurugi', e * (w / 2 + .3), yt, zf - .2, 0, .8);
+  if (!ko) for (const e of [-1, 1]) k.ok('zou_tsurugi', e * (w / 2 + .3), yt, zf - .2, 0, .8, { ato: 0 });
 }
 /** 鐘守の塔：四段。下の三段は切り石と深い窓、一番上は抜けた鐘の階（屋根の下に大鐘 'ookane'） */
 export function kanetou(k) {
@@ -104,10 +104,25 @@ export function kanetou(k) {
 /** 水の堂：池の真ん中の、十二本柱の円い堂。床の高さ .7、半径 7 の内は空ける（敵が居る） */
 export function mizudou(k) {
   const L = k.L, R = 8.6, h = 11.5; k.lathe(0, 0, [[R + 2.6, 0], [R + 2.6, .35], [R + 1.8, .35], [R + 1.8, .7], [0, .7]], 48, M.ishi, { hard: 1 }); k.enban(R + 2.6, .35); k.enban(R + 1.8, .7); k.lathe(0, 0, [[5.4, .72], [5.0, .72]], 48, M.kin, { hard: 1 }); k.lathe(0, 0, [[3.4, .73], [0, .73]], 40, M.moza, { hard: 1 });
-  for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 2 * PI; k.ok('hashira', S(a) * R, .7, C(a) * R, a, h / 10, { c: [.65, h] }); if (i % 2) k.ok('zou_inori', S(a) * R, h + 4.6, C(a) * R, a, 1.05); }
+  for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 2 * PI; k.ok('hashira', S(a) * R, .7, C(a) * R, a, h / 10, { c: [.65, h] }); if (i % 2) k.ok('zou_inori', S(a) * R, h + 4.6, C(a) * R, a, 1.05, { ato: 0 }); }
   const y = h + .7; k.lathe(0, 0, [[R + .75, y], [R + .75, y + 1.9]], 48, M.hori); k.lathe(0, 0, [[R - .75, y + 1.9], [R - .75, y], [R + .75, y]], 48, M.ishi, { hard: 1 }); const O = k.ngon(0, 0, R + .75, 48); k.kuri(O, y + 1.7, Object.assign(scale(KURI.oo, .85), { big: 1 }), M.ishi); if (!L) for (let i = 0; i < 48; i++) { const a = (i + .5) / 48 * 2 * PI; k.ok('mochi', S(a) * (R + .75), y + 2.0, C(a) * (R + .75), a, 1.2); } k.lathe(0, 0, [[R + 2, y + 3.3], [6.4, y + 3.3]], 48, M.yuka2, { hard: 1 });
   k.lathe(0, 0, Array.from({ length: 9 }, (_, i) => [(R - .75) * C(i / 8 * PI / 2), y + 1.9 + 6 * S(i / 8 * PI / 2)]).reverse(), 40, M.moza); doumu(k, 0, y + 3.3, 0, 6.6, 4.6, 12, { rib: 12 }); }
 /** 花壇：石の縁と芝、角に壺、糸杉の列。x0〜x1・z0〜z1 は縁の外 */
 export function kadan(k, x0, x1, z0, z1, y, o = {}) { const w = x1 - x0, l = z1 - z0, X = (x0 + x1) / 2, Z = (z0 + z1) / 2; for (const [a, b, c, d] of [[X, z0 + .3, w, .6], [X, z1 - .3, w, .6], [x0 + .3, Z, .6, l], [x1 - .3, Z, .6, l]]) k.box(a, y, b, c, .42, d, M.ishi, { f: 'xXzZY', bev: k.L ? 0 : .08 }); k.quad([x0 + .6, y + .20, z1 - .6], [x1 - .6, y + .20, z1 - .6], [x1 - .6, y + .20, z0 + .6], [x0 + .6, y + .20, z0 + .6], M.shiba); k.yuka(X, Z, w, l, y + .22);
   for (const a of [x0 + .3, x1 - .3]) for (const b of [z0 + .3, z1 - .3]) { k.box(a, y, b, 1.3, .9, 1.3, M.ishi, { bev: k.L ? 0 : .06, c: 1 }); k.ok('tsubo', a, y + .9, b, a + b, .9, {}); }
   const q = o.q ?? 9, m = Math.floor((l - 6) / q); for (let i = 0; i <= m; i++) { const z = Z + (i - m / 2) * q; if (o.izumi && Math.abs(z - Z) < q * .8) continue; if (i % 3 === 1 && w > 8) k.ok('zou_mizu', X, y + .2, z, X > 0 ? -PI / 2 : PI / 2, .9, { c: [1, 5] }); else for (const e of w > 8 ? [-1, 1] : [0]) k.ok('itosugi', X + e * (w / 2 - 2.2), y + .1, z, i * 1.7 + e, .95 + (i * 7 % 5) * .06, { c: [.6, 6] }); } }
+
+/** 金の日輪：枠の原点が輪の真ん中、面は ±z。R 外の半径・b 帯の幅・t 厚み。長短の光芒が外へ出る */
+export function nichirin(k, R, b, t, n = 24) {
+  const L = k.L, m = L > 1 ? 24 : L ? 48 : 96, wa = (r0, r1, h) => { for (let i = 0; i < m; i++) { const a = i / m * 2 * PI, c = (i + 1) / m * 2 * PI, P = (r, q, z) => [S(q) * r, C(q) * r, z]; k.quad(P(r0, c, h), P(r0, a, h), P(r1, a, h), P(r1, c, h), M.kin); k.quad(P(r0, a, -h), P(r0, c, -h), P(r1, c, -h), P(r1, a, -h), M.kin); k.quad(P(r1, a, h), P(r1, a, -h), P(r1, c, -h), P(r1, c, h), M.kin); k.quad(P(r0, c, h), P(r0, c, -h), P(r0, a, -h), P(r0, a, h), M.kin); } };
+  wa(R - b, R, t / 2); if (L < 2) { wa(R - b * .62, R - b * .38, t * .78); wa(R - b * 1.9, R - b * 1.72, t * .3); }
+  for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, l = R * (i % 2 ? .16 : .30), w = R * .045, u = [S(a), C(a)], v = [C(a), -S(a)], P = (r, q, z) => [u[0] * r + v[0] * q, u[1] * r + v[1] * q, z], A = P(R + b * .1, -w, 0), B = P(R + b * .1, w, 0), T = P(R + l, 0, 0), F = P(R + l * .12, 0, t * .42), G = P(R + l * .12, 0, -t * .42); k.quad(B, A, F, F, M.kin); k.quad(A, T, F, F, M.kin); k.quad(T, B, F, F, M.kin); k.quad(A, B, G, G, M.kin); k.quad(T, A, G, G, M.kin); k.quad(B, T, G, G, M.kin); if (L < 2) { /* 帯をつなぐ桟 */ const p0 = P(R - b * 1.75, 0, 0), p1 = P(R - b * .9, 0, 0); if (i % 2 === 0) for (const e of [-1, 1]) { const q = w * .30, X = (r, d, z) => P(r, d, z); k.quad(...(e > 0 ? [X(R - b * 1.75, q, t * .2), X(R - b * 1.75, -q, t * .2), X(R - b * .9, -q, t * .2), X(R - b * .9, q, t * .2)] : [X(R - b * 1.75, -q, -t * .2), X(R - b * 1.75, q, -t * .2), X(R - b * .9, q, -t * .2), X(R - b * .9, -q, -t * .2)]), M.kin); } } }
+}
+/** 宮殿の塔：五段。段ごとに細り、三重に抉った細い窓が縦に続く。角の控え壁は、頂の近くまで上がる */
+export function outou(k, q, H) {
+  const st = [.30, .24, .19, .15, .12], L = k.L; let y = 0, w = q; for (const [j, e] of st.entries()) { const h = H * e, y1 = y + h, P = WA(w, w); k.kabe(0, 0, w, w, y - 1, y1);
+    men4(k, w, w, (i, l) => { if (!j) { k.kabeA(-l / 2, l / 2, 0, 8, [], M.tsumi, { c: 0, kiri: .9 }); fukamado(k, -l / 2, l / 2, 8, y1, [{ x: 0, w: w * .15, y: 11, h: h - 15, k: 'p', d: 2.4, n: 4 }]); } else fukamado(k, -l / 2, l / 2, y, y1, (j < 3 ? [-1, 1] : [0]).map(e => ({ x: e * w * .17, w: w * (j < 3 ? .11 : .22), y: y + 2.4, h: h - 6.2, k: 'p', d: 1.9 - j * .15, n: 3, s: .38, fill: j > 2 ? M.uchi : M.garasu, yoro: j > 2 }))); });
+    if (!j) { k.kuri(P, 0, scale(KURI.dodai, 2.2), M.ishi, 0); noki(k, P, 8, .8); } noki(k, P, y1, 1.2); k.poly(k.rect(0, 0, w + 1.6, w + 1.6), y1 + 1.1, M.yuka2); k.yuka(0, 0, w + 1.6, w + 1.6, y1 + 1.1);
+    if (j < 4) for (const a of [-1, 1]) for (const b of [-1, 1]) { k.at(a * w / 2, y, b * w / 2, 0, () => { const c = w * .17; k.box(0, 0, 0, c, h + 1.4, c, M.tsumi, { f: 'xXzZ' }); if (!L) for (const e of [-1, 1]) { hoso(k, e * c / 2, .5, b * c / 2, h - 1.5, .34); hoso(k, a * c / 2, .5, e * c / 2, h - 1.5, .34); } k.toge(0, h + 1.4, 0, c * .74, c * 2.4, 4, M.ishi, { a: PI / 4, rib: 0 }); }); }
+    y = y1 + 1.1; w *= .85; }
+  for (let i = 0; i < 4; i++) k.at(S(i * PI / 2) * w / 2, y, C(i * PI / 2) * w / 2, i * PI / 2, () => kirizuma(k, 0, 0, -.5, w * .7, w * .85, .8, { f: .26, kb: 1.4, hana: 1.2 })); k.toge(0, y, 0, w * .66, w * 3, 8, M.kin); k.ok('hana', 0, y + w * 3, 0, 0, 2.4); return y; }
