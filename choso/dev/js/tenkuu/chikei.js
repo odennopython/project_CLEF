@@ -105,7 +105,7 @@ const ue0 = (x, z) => osae(x, z, ue1(x, z)), ue1 = (x, z) => { if (x < HANI[0] |
 const ueO = (x, z) => oboe('u', kagi(x, z), () => ue0(x, z)); // 閉包は引数を掴むので、呼ぶだけで入れ物が生まれる。毎コマの道から分けておく
 export const ue = (x, z) => ATTA && !KIROKU ? ue0(x, z) : ueO(x, z);
 /** 下の面：縁で上とつながり、内へ行くほど深く、逆さの峰がぎざぎざに下がる（いちばん深い所で 700m ほど） */
-export function sita(x, z, m, t0) { const g = fb(x / 48 + 6, z / 48 + 2, 3), r1 = 1 - Math.abs(fb(x / 300 + 60, z / 300 + 21) * 2 - 1), r2 = 1 - Math.abs(fb(x / 120 + 11, z / 120 + 71, 3) * 2 - 1), k = clamp(m / 760, 0, 1), c = clamp(1 - H(x / 1500, (z + 800) / 950), 0, 1); return Math.min(t0, 40) - (1 - Math.exp(-m / 55)) * (70 + 60 * r2 * r2) - k ** .7 * (60 + 330 * r1 ** 3 + 150 * r2 ** 3) - c ** 1.3 * 250 - (g - .5) * Math.min(60, m); }
+export function sita(x, z, m, t0) { const g = fb(x / 48 + 6, z / 48 + 2, 3), r1 = 1 - Math.abs(fb(x / 300 + 60, z / 300 + 21) * 2 - 1), r2 = 1 - Math.abs(fb(x / 120 + 11, z / 120 + 71, 3) * 2 - 1), k = clamp(m / 760, 0, 1), c = clamp(1 - H(x / 1500, (z + 800) / 950), 0, 1); return Math.min(t0, 40) - (1 - Math.exp(-m / 55)) * (70 + 60 * r2 * r2) - k ** .7 * (60 + 330 * r1 ** 3 + 150 * r2 ** 3) - c ** 1.3 * 250 - (g - .5) * Math.min(60, m) - Math.min(17, m * .8) * (1 - Math.abs(fb(x / 34 + 31, z / 34 + 47, 2) * 2 - 1)) ** 2 /* 縁の下の岩の襞 */; }
 // ==== 永久の影：日は北東（x+・z−）の斜めちょうど、高さ 22度で止まっている。日へ向かう斜めの線を一度なぞるだけで、影の上の端の高さが全部決まる
 const TAN = .375 / .928, KDAN = D * Math.SQRT2 * TAN; let SK = null;
 /** 影の上の端の高さ（1/32m 刻みの 16 ビット。-1000m ＝影なし。4m の目）。野に居る間だけ持つ */
