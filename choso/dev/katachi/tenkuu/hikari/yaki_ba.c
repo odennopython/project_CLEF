@@ -28,7 +28,13 @@ static void sora(V d,f*o){f hl=sqrtf(d.x*d.x+d.z*d.z)+1e-5f,sl=sqrtf(SUN[0]*SUN[
  f a=1-expf(-y*5.2f),b=1-expf(-y*y*3.4f-y*.55f),g=powf(s,6)*.16f+powf(s,22)*.40f;for(int i=0;i<3;i++){f h=mix(h0[i],h1[i],k2)+h2[i]*s*s*s,m=mix(m0[i],m1[i],k2);o[i]=mix(mix(h,m,a),z0[i],b)+g0[i]*g;{ /* 雲：空の四割。日の側ほど明るく暖かい */static const f k0[3]={.52f,.53f,.58f},k1[3]={1.05f,.90f,.74f};f c=.42f*(1-expf(-y*9.f));o[i]=mix(o[i],mix(k0[i],k1[i],k2),c);}if(d.y<0){f w=d.y<-.25f?1:-d.y*4;o[i]=mix(o[i],u0[i]*(.55f+.45f*k2),w);}}}
 static int NR,NP,MODE;static f(*PT)[3];static f(*OUT)[14];static volatile int cur;
 /** 面から出る光（色ごと） */
-static void deru(int h,V p,V d,f*o){T*g=&t[h];f*a=AL[g->m&31];if(a[3]>0){for(int i=0;i<3;i++)o[i]=a[i]*a[3];return;}V N0=g->n;if(dt(N0,d)>0){N0.x=-N0.x;N0.y=-N0.y;N0.z=-N0.z;}V S={SUN[0],SUN[1],SUN[2]};f q=dt(N0,S),w,s=0;if(q>0){V c={p.x+N0.x*.04f,p.y+N0.y*.04f,p.z+N0.z*.04f};if(hit(c,S,900,1,&w)<0)s=q;}for(int i=0;i<3;i++)o[i]=a[i]*(1/3.14159265f)*(SC[i]*s+g->E[i]);}
+/** 色硝子（材 6）は塞がない：向こう側の光を、色を付けて弱く通す。三枚まで */
+/*  大聖堂の中では、内側に重なる焼き絵の硝子（22）も同じ。よその 22 は、灯の映る窓のまま */
+#define GARASU 6
+static int suke(int k){int m=t[k].m&31;f*e=cen+k*3L;return m==GARASU||(m==22&&e[0]<-190&&e[0]>-420&&fabsf(e[2])<60&&e[1]>50);}
+static void deru0(int h,V p,V d,f*o,int dep);
+static void deru(int h,V p,V d,f*o){deru0(h,p,d,o,0);}
+static void deru0(int h,V p,V d,f*o,int dep){T*g=&t[h];f*a=AL[g->m&31];if(suke(h)){static const f Ki[3]={.66f,.58f,.60f};V c={p.x+d.x*.03f,p.y+d.y*.03f,p.z+d.z*.03f};f w;int k=dep<3?hit(c,d,400,0,&w):0;if(dep>=3){o[0]=o[1]=o[2]=0;return;}if(k<0)sora(d,o);else{V q={c.x+d.x*w,c.y+d.y*w,c.z+d.z*w};deru0(k,q,d,o,dep+1);}int same=k>=0&&suke(k)&&w<.6f;/* 表と裏の二枚は、一枚と数える */for(int i=0;i<3;i++)o[i]=(same?o[i]:o[i]*Ki[i])+.01f;return;}if(a[3]>0){for(int i=0;i<3;i++)o[i]=a[i]*a[3];return;}V N0=g->n;if(dt(N0,d)>0){N0.x=-N0.x;N0.y=-N0.y;N0.z=-N0.z;}V S={SUN[0],SUN[1],SUN[2]};f q=dt(N0,S),w,s=0;if(q>0){V c={p.x+N0.x*.04f,p.y+N0.y*.04f,p.z+N0.z*.04f};int k=hit(c,S,900,1,&w);if(k<0)s=q;else if(suke(k)||hit(c,S,900,0,&w)>=0){/* 日も、色硝子なら弱く通る。塞ぐ物が一つでもあれば陰 */int m9=0,ok=1;f u=0;for(int e=0;e<6;e++){k=hit(c,S,900,0,&w);if(k<0)break;if(!suke(k)){ok=0;break;}if(!m9||w>.6f)m9++;c.x+=S.x*(w+.01f);c.y+=S.y*(w+.01f);c.z+=S.z*(w+.01f);u=w;}(void)u;if(ok)s=q*powf(.60f,m9);}}for(int i=0;i<3;i++)o[i]=a[i]*(1/3.14159265f)*(SC[i]*s+g->E[i]);}
 static void hou(int r,int R,f ro,V*d){/* 球の上へ均等に */f z=1-2*(r+.5f)/R,a=r*2.39996323f+ro,q=sqrtf(1-z*z);d->x=q*cosf(a);d->y=z;d->z=q*sinf(a);}
 #define TR 24
 static f(*NE)[3];
