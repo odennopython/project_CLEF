@@ -1,7 +1,7 @@
 // 葦の大きな建物（docs/106）：葦を巻いた大きな喇叭（主の場）と、崖の下の折れた古い耳。形は katachi/tenkuu/ashi.mjs。材は ookina.js の一つの式
 import { THREE } from './engine.js'; import { tetsuO } from './ookina.js'; import { SIKI } from './shio.js'; import { KoushiHikari } from './ashi/hikari.js';
 const { hypot: H, max } = Math, V3 = THREE.Vector3, t9 = { value: 0 };
-const MIERU = { mimi: 3600, ba: 420, furu: 1500, hi9: 260, mon: 260, wan: 220 }, DAN = { mimi: [90, 380], ba: [46, 150], furu: [60, 220], hi9: [70, 1e9], mon: [40, 120], wan: [30, 90] }, KAGE9 = { mimi: 200, ba: 60, furu: 110, hi9: 0, mon: 50, wan: 34 };
+const MIERU = { mimi: 3600, ba: 420, furu: 1500, hi9: 260, mon: 260 }, DAN = { mimi: [90, 380], ba: [46, 150], furu: [60, 220], hi9: [70, 1e9], mon: [40, 120] }, KAGE9 = { mimi: 200, ba: 60, furu: 110, hi9: 0, mon: 50 };
 export class Ashi {
   constructor(c) { this.c = c; this.ob = []; c.W.ashiMimi = this; this.KH = new KoushiHikari(c); }
   d(p) { return p.z < -2590 ? 1e9 : H(p.x + 2060, p.z - 811); }
