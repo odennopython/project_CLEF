@@ -29,3 +29,9 @@
 - 影の庭の口（世界の座標）：`W.tk.niwaKage(x,z)` → 0〜1（1＝影の中）。`W.tk.niwa`（都の外では null）＝ `{x,y,z,r, hashira:[{x,z,r,h,on}], th, kage(x,z), oru(番号 か [x,z])}`。`oru` は折れたら 1、二本折れた後は 0。
 - 主の置き方：`teki.js` の NUSHI へ `['boss_tk_no', 名, 900, -1320, 146.2, 45, [0,-14,0]]` を足す（体が入るまでは入れていない）。
 - 上の都：engine.js の影の図の広さ `vec2(1536.,1280.)` → `vec2(1536.,2176.)`（ateru.py）。`machi.bin・machi.json・kage.bin・kazu.js・machi.js・riku.js・sora.js` は一組で替える。
+
+## 塩の大きな建物（2026-12-30、docs/103）
+- 新しいファイル：`js/shio.js`、`shisan/assets/shio.bin`（1.2MB。形は `katachi/tenkuu/shio.mjs`）。入口は `tenkuu.js` の中（`this.SH = new Shio(c)` と `tick`）なので、`game.js` は変えない。
+- 当て布は一つ（ateru.py）：`ookina.js` の木目を横（x）へも通す。`vZb.z` が .12〜.18 の時だけなので、今までの物の見た目は変わらない。無くても動く（船の梁の木目の向きが違うだけ）。
+- 口：`W.shioTou.kaku(T)`＝回る灯の向き（ラジアン。一周 16 秒、光は二本）。`W.shioTou.tome`＝向きを止める（撮る時だけ）。
+- 足す光の式が一つ増えた（ShaderMaterial、絵の枠 0）。
