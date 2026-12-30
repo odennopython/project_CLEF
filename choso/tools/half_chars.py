@@ -1,5 +1,5 @@
 """体の絵の小さい写し。始める前・渡る時はこちらで出し、後で本物へ替える（char.js の loadChar(n, 1)・charFull、engine.js の texFull）。
-  主人公：chars/h/player_*.webp は半分（1024²。題名と手元で大きく映る）
+  主人公：chars/h/shujin_*.webp と player_*.webp は半分（1024²。題名と手元で大きく映る）
   ほかの体（敵・人・獣・馬具。_color・_orm・_normal のそろう物すべて）：chars/h/<名>_*.webp は長い辺 512
   敵の持ち物：assets/foeprops_*.webp → chars/h/foeprops_*.webp も 512
 縮め方は面の平均（GPU の縮小版と同じ計算）なので、離れて見る時は本物と同じ段の絵になる。元が 512 以下なら、そのまま写す（名は必ず揃う）
@@ -21,7 +21,7 @@ def main():
     for f in sorted(glob.glob(G + 'chars/*_color.webp')) + [G + 'foeprops_color.webp']:
         b = f[:-len('color.webp')]; d = O + 'chars/h/'; os.makedirs(d, exist_ok=True)
         for k, q in Q.items():
-            s = b + k + '.webp'; W, H = Image.open(s).size; m = max(W, H); t = m // 2 if os.path.basename(b) == 'player_' else min(512, m); o = d + os.path.basename(s); n += 1
+            s = b + k + '.webp'; W, H = Image.open(s).size; m = max(W, H); t = m // 2 if os.path.basename(b) in ('player_', 'shujin_') else min(512, m); o = d + os.path.basename(s); n += 1
             if os.path.exists(o) and os.path.getmtime(o) >= os.path.getmtime(s): continue
             L.append((s, o, W * t // m, H * t // m, q))
     with ProcessPoolExecutor(2) as e: S = list(e.map(one, L))

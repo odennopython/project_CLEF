@@ -51,7 +51,7 @@ export const GLO = HOSOI + `#include <lights_physical_fragment>
   { vec3 a=dFdx(normal),b=dFdy(normal); float r=max(roughnessFactor,.08),a2=r*r; material.roughness=min(1.,sqrt(sqrt(a2*a2+min(.5*(dot(a,a)+dot(b,b)),.16)))); }`;
 const got = {}; // 同じ体を二度読まない
 // half：始める前は半分の大きさの絵（chars/h/、tools/half_tex.py）で出し、題名の後に charFull で本物へ替える
-const kura = new Kura(n => assets[n] && { ...assets[n], T: [assets[n].c, assets[n].r, assets[n].nn] }, n => { delete assets[n]; delete got[n]; HAVE.delete(n); }, ['player', 'soldier', 'boss']);
+const kura = new Kura(n => assets[n] && { ...assets[n], T: [assets[n].c, assets[n].r, assets[n].nn] }, n => { delete assets[n]; delete got[n]; HAVE.delete(n); }, ['shujin', 'player', 'soldier', 'boss']);
 /** 読めている体の名（foes.js が見る）。尋ねられた種は、いま使う物とみなす */
 export const HAVE = new class extends Set { has(k) { const v = super.has(k); if (v && assets[k]) kura.tsukau(k); return v; } }();
 export const loadChar = (n, half) => (kura.tsukau(n), got[n]) ?? (got[n] = readChar(n, half).catch(e => { delete got[n]; throw e; }));
@@ -67,7 +67,7 @@ export const charFull = n => { const A = assets[n], T = A.j.tex ?? n; return ['c
 export const TAI = { naka: { kata: 1, mune: [1, 1], hara: [.97, .97], kosi: [1, 1], ude: .87, asi: .92, ul: 1, mata: 0, kubi: 1, kao: 1, te: 1 }, hoso: { kata: .86, mune: [.80, .80], hara: [.76, .78], kosi: [.84, .84], ude: .74, asi: .78, ul: 1.05, mata: .040, kubi: 1.22, kao: .97, te: .94 }, oo: { kata: 1.24, mune: [1.24, 1.26], hara: [1.24, 1.42], kosi: [1.18, 1.26], ude: 1.34, asi: 1.24, ul: 1.05, mata: -.045, kubi: .62, kao: 1.0, te: 1.16 } };
 export class Body {
   constructor(name, scene, R, scale = 1, tint = 1) {
-    this.name = name; const A = this.A9 = assets[name], J = this.J = Object.fromEntries(Object.entries(A.j.joints).map(([k, a]) => [k, new V3(...a)])); this.scale = scale; this.R = R;
+    this.name = name; this.me9 = name === 'player' && scale === 1 && !!assets.shujin; /* 主人公だけの体（shujin）。骨は player と同じ。具足を着る間は player に替わる（yoroi.js） */ const A = this.A9 = assets[this.me9 ? 'shujin' : name], J = this.J = Object.fromEntries(Object.entries(A.j.joints).map(([k, a]) => [k, new V3(...a)])); this.scale = scale; this.R = R;
     this.b = {}; const par = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' }; for (const s of 'LR') Object.assign(par, { ['clav' + s]: 'chest', ['arm' + s]: 'clav' + s, ['fore' + s]: 'arm' + s, ['hand' + s]: 'fore' + s, ['thigh' + s]: 'hips', ['shin' + s]: 'thigh' + s, ['foot' + s]: 'shin' + s, ['toe' + s]: 'foot' + s });
     const list = A.j.bones.map(n => { const o = new THREE.Bone(); o.name = n; this.b[n] = o; return o; }); this.root = new THREE.Group(); for (const n of A.j.bones) { const p = par[n]; this.b[n].position.copy(J[n]); if (p) { this.b[n].position.sub(J[p]); this.b[p].add(this.b[n]); } else this.root.add(this.b[n]); } this.par = par;
     const me9 = name === 'player' && scale === 1; const m = this.mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: A.c, roughnessMap: A.r, metalnessMap: A.r, aoMap: A.r, normalMap: A.nn, roughness: 1, metalness: 1, color: new THREE.Color(tint, tint, tint) }); { const c = s => { const h = J['hand' + s], d = h.clone().sub(J['fore' + s]).normalize(), n = v().crossVectors(d, Z).multiplyScalar(s === 'L' ? 1 : -1).normalize(); return h.clone().addScaledVector(d, NIG[s][0]).addScaledVector(n, NIG[s][1]); }; this.nig = { value: new THREE.Vector2(0, 0) }; this.niL = { value: c('L') }; this.niR = { value: c('R') }; this.ana = ANA[name] ?? 0; } this.uf = { value: 0 }; this.dis = { value: 0 }; this.fade = { value: 1 }; this.wet = { value: -1 }; this.sita = { value: new THREE.Vector4(0, 0, 0, 0) }; this.gai = { value: name === 'player' ? new THREE.Vector3(.16, .55, .80) : new THREE.Vector3(1, 1, 1) };
@@ -127,12 +127,16 @@ ${NIG_V} if(uSita.w>.5){ vec3 P9=position,c9=vec3(0.,1.700,.012),d9=P9-c9; float
   // 水に入った深さまで濡れ、上がると上から乾く（d：足もとからの水の深さ m）
   soak(d, dt) { const u = this.wet, k = d / this.scale; u.value = k > 0 && k > u.value ? k : Math.max(-1, u.value - dt * (u.value > 0 ? .014 : 1)); }
   wp(n, o) { return o.setFromMatrixPosition(this.b[n].matrixWorld); }
+  /** 体の形と絵だけを替える（骨・動き・材質はそのまま） */
+  kigae(n) { const A = assets[n], m = this.mat; if (!A || A === this.A9) return; this.A9 = A; this.mesh.geometry = A.g; m.map = A.c; m.roughnessMap = m.metalnessMap = m.aoMap = A.r; m.normalMap = A.nn; }
   dispose() { this.scene.remove(this.root); this.mat.dispose(); this.mesh?.skeleton?.dispose(); this.cape?.dispose(); this.trail?.dispose?.(); }
 }
 // マントが当たる体の芯：[始めの骨, 終わりの骨, 太さ, 太さ, 横への広がり]。骨の番号は Cape.pose の並び
 const CAPE_BODY = [[0, 1, .165, .205, 1.35], [1, 1, .215, .215, 1.25], [2, 3, .145, .095, 0], [4, 5, .145, .095, 0], [6, 6, .135, .135, 0], [7, 8, .115, .115, 0], [9, 10, .085, .075, 0]]; // 終わりは、背に納めた剣（納めている時だけ）
 // 主人公のマント：肩掛けの裾（足もとから約1.22m）の下から出る
 export const PCAPE = { ay: -.02, az: -.100, ax: .200, av: .075, w0: .47, w1: .88, len: .80, up: 45 /* 短い分、振った時に肩の上まで跳ねないように */, color: [.088, .039, .033], core: [[0, 1, .150, .175, 1.5], [1, 1, .185, .185, 1.3], ...CAPE_BODY.slice(2)] };
+// 主人公の外套は、敵が借りる物（PCAPE）より広く長く重い
+export const SCAPE = { ...PCAPE, w0: .54, w1: 1.12, len: .93, color: [.080, .034, .029] };
 // three の computeVertexNormals と同じ式を、配列のまま（布は毎コマなので）
 function muki(g) { const I = g.index?.array, P = g.attributes.position.array, at = g.attributes.normal, N = at?.array; if (!I || !(N instanceof Float32Array)) return g.computeVertexNormals(); N.fill(0); for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, x = P[c] - P[b], y = P[c + 1] - P[b + 1], z = P[c + 2] - P[b + 2], u = P[a] - P[b], v = P[a + 1] - P[b + 1], w = P[a + 2] - P[b + 2], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u; N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz; } for (let i = 0; i < N.length; i += 3) { const l = 1 / (Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1); N[i] *= l; N[i + 1] *= l; N[i + 2] *= l; } at.needsUpdate = true; }
 export class Cape {

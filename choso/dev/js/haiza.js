@@ -1,7 +1,7 @@
 // 残響の姿：倒れた自分が、膝をつき剣を支えにした形のまま、灰で立っている。胸にだけ冷たい光が残る
 //   体・剣・マントを、一つの動かない形へ一度だけ焼き込む（毎コマの骨の計算も布の計算も無い）。描くのは1回、影で1回
 import { THREE, G, SUN } from './engine.js';
-import { Body, Cape, PCAPE, evalClip, clip } from './char.js';
+import { Body, Cape, SCAPE, evalClip, clip } from './char.js';
 import { LIT } from './kemuri.js';
 const V3 = THREE.Vector3, rnd = (a = 0, b = 1) => a + Math.random() * (b - a), GRAIN = 5, EMBER = 6;
 
@@ -13,7 +13,7 @@ function* yaku(R, W, P, st, at, face) {
     yield; if (w0?.geometry) B.arm(w0.geometry, B.mat, w0.scale.x, P.body.wlen); for (const n of P.body?.hid ?? []) { B.part(n, false); yield; } const buf = Float32Array.from(st); evalClip(clip(st, [{ t: .1, hy: -.46, ln: .40, yaw: 0, tw: 0, hp: .52, two: .9, R: [-.03, .03, .40], B: [0, -1, .10], fL: [.14, 0, .28, 0], fR: [-.13, .03, -.36, 1.0] }], { hold: 1, len: 99 }), 9, st, buf); /* 頭を垂れ、逆さに突いた剣へ両手を置く */ B.apply(buf, at, face, gr); yield; B.apply(buf, at, face, gr); B.root.updateMatrixWorld(true); yield;
     const put = function* (g, f, k) { const p = g.attributes.position, n = p.count, I = g.index ? g.index.array : null, r = g.drawRange, i0 = r.start, i1 = Math.min(I ? I.length : n, r.count === Infinity ? 1e9 : i0 + r.count), pos = new Float32Array(n * 3), kk = new Float32Array(n * 2); for (let i = 0; i < n; i++) { f(i, a); a.sub(at); a.toArray(pos, i * 3); kk[i * 2] = k; kk[i * 2 + 1] = k === 2 ? g.attributes.uv.getY(i) : 0; if ((i & 127) === 127) yield; } C.push({ pos, kk, n, ix: I ? I.subarray(i0, i1) : Array.from({ length: i1 - i0 }, (_, i) => i + i0) }); yield; };
     const mw = B.mesh.matrixWorld; yield* put(B.mesh.geometry, (i, o) => B.mesh.getVertexPosition(i, o).applyMatrix4(mw), 0); if (B.weapon && B.weapon.visible) { const m = B.weapon.matrixWorld; yield* put(B.weapon.geometry, (i, o) => o.fromBufferAttribute(B.weapon.geometry.attributes.position, i).applyMatrix4(m), 1); }
-    cape = new Cape(B, kari, PCAPE); yield; for (let i = 0; i < 34; i++) { cape.step(1 / 24, i / 24, gr); yield; } yield* put(cape.g, (i, o) => o.fromBufferAttribute(cape.attr, i), 2);
+    cape = new Cape(B, kari, SCAPE); yield; for (let i = 0; i < 34; i++) { cape.step(1 / 24, i / 24, gr); yield; } yield* put(cape.g, (i, o) => o.fromBufferAttribute(cape.attr, i), 2);
     const N = C.reduce((s, c) => s + c.n, 0), L = C.reduce((s, c) => s + c.ix.length, 0), pos = new Float32Array(N * 3), kk = new Float32Array(N * 2), ix = new (N > 65535 ? Uint32Array : Uint16Array)(L); let v = 0, e = 0; for (const c of C) { pos.set(c.pos, v * 3); kk.set(c.kk, v * 2); for (let i = 0; i < c.ix.length; i++) { ix[e++] = c.ix[i] + v; if ((i & 8191) === 8191) yield; } v += c.n; }
     const nr = new Float32Array(N * 3); let R2 = 0; // 面の向き（computeVertexNormals と同じ式を、区切りながら）
     for (let t = 0; t < L; t += 3) { const A = ix[t] * 3, B = ix[t + 1] * 3, D = ix[t + 2] * 3, x = pos[D] - pos[B], y = pos[D + 1] - pos[B + 1], z = pos[D + 2] - pos[B + 2], u = pos[A] - pos[B], q = pos[A + 1] - pos[B + 1], w = pos[A + 2] - pos[B + 2], a = y * w - z * q, b = z * u - x * w, c = x * q - y * u; nr[A] += a; nr[A + 1] += b; nr[A + 2] += c; nr[B] += a; nr[B + 1] += b; nr[B + 2] += c; nr[D] += a; nr[D + 1] += b; nr[D + 2] += c; if (t % 6144 === 0) yield; }
