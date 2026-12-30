@@ -14,8 +14,8 @@ def ooi(T, p, n, c, P, N, cc=None, h0=.002, h1=.045, la=.012):  # 点 P の外�
 def osu(q, r, F, M):  # yure.js の YU_S：揺れる点を脚の外へ
     w = np.where((r['si'] >= 21) & (r['si'] <= 36), r['sw'], 0).sum(1) / 255. * (r['sw'][:, 0] < 252); A = np.array(M).reshape(-1, 16)[:, 12:15]; ix = {n: i for i, n in enumerate(F['na'])}
     for s in 'LR':
-        for a, b, ra, rb in (('thigh', 'shin', .120, .152), ('shin', 'foot', .148, .070)):
-            a, b = A[ix[a + s]], A[ix[b + s]]; d = b - a; t = (q - a) @ d / (d @ d); tc = np.clip(t, 0, 1); e = q - a - tc[:, None] * d; l = np.linalg.norm(e, axis=1); R = ra + (rb - ra) * tc; R1 = R + .06; tt = t + (.6 if ra > .13 else 0); k = np.clip((tt - .20) / .35, 0, 1); k = w * k * k * (3 - 2 * k); z = np.clip((l / R - .04) / .22, 0, 1); k = k * z * z * (3 - 2 * z); f = 1 + ((R + .06 * l / R1) / np.maximum(l, .004) - 1) * k; m = (l < R1) & (t < 1.12) & (w > .01); q = np.where(m[:, None], a + tc[:, None] * d + e * f[:, None], q)
+        for a, b, ra, rb in (('thigh', 'shin', .112, .122), ('shin', 'foot', .118, .070)):
+            a, b = A[ix[a + s]], A[ix[b + s]]; d = b - a; t = (q - a) @ d / (d @ d); tc = np.clip(t, 0, 1); e = q - a - tc[:, None] * d; l = np.linalg.norm(e, axis=1); R = ra + (rb - ra) * tc; R1 = R + .045; tt = t + (.6 if ra > .1125 else 0); k = np.clip((tt - .20) / .35, 0, 1); k = w * k * k * (3 - 2 * k); z = np.clip((l / R - .04) / .22, 0, 1); k = k * z * z * (3 - 2 * z); f = 1 + ((R + .045 * l / R1) / np.maximum(l, .004) - 1) * k; m = (l < R1) & (t < 1.12) & (w > .01); q = np.where(m[:, None], a + tc[:, None] * d + e * f[:, None], q)
     return q
 def men(p, i): return np.linalg.norm(np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]]), axis=1) / 2
 def hitotsu(a):
