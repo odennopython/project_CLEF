@@ -365,10 +365,21 @@ float awa(vec2 p,float ed,float px,float t){
   _warmGo() { const m = this.wm; if (!m) return; if (this._start(m.L, 32) && !m.L.some(k => this.pools[k].ok === 1) || performance.now() - m.t > 30000) { this.wm = null; return; } clearTimeout(this.wmT); this.wmT = setTimeout(() => { if (this.load) return; while (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } this._warmGo(); }, 60); }
   // 全体の本物が一つ届いた：手元の配列と GPU の絵を、1コマに一切れずつ入れ替える（update と _ready が進める）
   /** 空へ入った後：地上の図を GPU から外す。まだ全体の本物が届いていない間（box）は、外さない */
-  hanasu9() { if (this.box || this.job.length || this.pondF && !this.pfA) return; if (this.t.hanasu9()) this.wu.pF.value.dispose(); }
+  /** 空に居る間、読まれない地上の表を縮めておく（約 32MB → 8MB。docs/88 §26）。高さ H は、地上へ戻る途中の一コマでも読まれるので畳まない
+   *  一つずつ裏方へ写しを渡し、縮んだ物が届いてから元を手放す。途中で誤っても、元か縮んだ物のどちらかは必ず在る */
+  tatamu9() {
+    if (this.tj9 || typeof CompressionStream === 'undefined') return; const J = this.tj9 = { L: [], yame: 0 }, F = this.t.F, one = (o, k) => ({ a: o[k], oku: v => { o[k] = v; } });
+    J.p = (async () => { for (const q of [this.ecoA && { a: this.ecoA[0], oku: v => { const n = 1281 * 1281; this.ecoA = v.length ? [0, 1, 2, 3, 4, 5].map(i => v.subarray(i * n, i * n + n)) : null; }, eco: 1 }, one(this.tiles, 'mat'), one(this, 'path'), one(this, 'pfA'), one(F, 'M'), one(this, 'pondF'), one(this, 'A'), one(this, 'B')]) {
+      if (!q?.a?.byteLength || !q.eco && (q.a.byteOffset || q.a.byteLength !== q.a.buffer.byteLength)) continue; if (J.yame) return; const C = q.a.constructor, b0 = q.a.buffer, r = await geoJob({ ta: { b: b0 } }); if (r.err || !r.b?.byteLength || J.yame) return; J.L.push({ z: r.b, n: b0.byteLength, C, oku: q.oku }); q.oku(new C(0)); q.a = null; b0.transfer?.(0); } })().catch(e => console.warn('表を畳めない', e.message));
+  }
+  /** 畳んだ表を広げる。地上の仕事（ready・update）は、これが済むまで始めない */
+  hirogeru9() {
+    const J = this.tj9; if (!J) return Promise.resolve(); J.yame = 1; return J.h ??= (async () => { try { await J.p; while (J.L.length) { const q = J.L[0]; let b = (await geoJob({ ta: { b: q.z, hi: 1 } })).b; if (b?.byteLength !== q.n) b = await new Response(new Blob([q.z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); if (b.byteLength !== q.n) throw Error('地上の表を広げられない'); q.oku(new q.C(b)); J.L.shift(); } this.tj9 = null; } finally { J.h = null; } })();
+  }
+  hanasu9() { if (this.box || this.job.length || this.pondF && !this.pfA) return; if (this.t.hanasu9()) { this.wu.pF.value.dispose(); this.tatamu9(); } }
   /** 地上へ帰る幕の間：図を戻し終えたら解ける約束。戻し切れない時は投げる（呼んだ側が、もう一度ためす） */
   modosu9(at) {
-    if (!this.t.nai9) return Promise.resolve(); return this.md9 ??= (async () => { const t0 = performance.now(); try { this.t.modosu9(); const nokori = await chizuModosu(at, m => { if (m.all === 'S' && this.ponds.length) this._pondS(m.S); for (const f of this.t.whole(m)) f(); for (const q of [m.G, m.S, m.eco, m.ecoT, ...(m.L ?? []).map(q => q.d)]) (q?.buffer ?? q)?.transfer?.(0); }, p => { giPart(this.R.r, p); p.gp.buffer.transfer?.(0); }); this.t.nai9 = 0; for (const b of this.graves.values()) this._ring(b); this.lbu = undefined; this.md9ms = Math.round(performance.now() - t0); nokori().catch(e => console.warn('遠くの光', e.message)); } finally { this.md9 = null; } })();
+    if (!this.t.nai9) return Promise.resolve(); return this.md9 ??= (async () => { const t0 = performance.now(); try { await this.hirogeru9(); this.t.modosu9(); const nokori = await chizuModosu(at, m => { if (m.all === 'S' && this.ponds.length) this._pondS(m.S); for (const f of this.t.whole(m)) f(); for (const q of [m.G, m.S, m.eco, m.ecoT, ...(m.L ?? []).map(q => q.d)]) (q?.buffer ?? q)?.transfer?.(0); }, p => { giPart(this.R.r, p); p.gp.buffer.transfer?.(0); }); this.t.nai9 = 0; for (const b of this.graves.values()) this._ring(b); this.lbu = undefined; this.md9ms = Math.round(performance.now() - t0); nokori().catch(e => console.warn('遠くの光', e.message)); } finally { this.md9 = null; } })();
   }
   _whole(m) {
     if (m.all === 'H') this.job.push(() => { this.path.set(m.path); }); if (m.all === 'S' && this.ponds.length) this._pondS(m.S); this.job.push(...this.t.whole(m)); if (m.all === 'E') this.job.push(() => { const n = 1281 * 1281, a = new Uint8Array(m.eco); this.ecoA?.forEach((q, i) => q.set(a.subarray(i * n, (i + 1) * n))); for (const b of this.graves.values()) this._ring(b); });
