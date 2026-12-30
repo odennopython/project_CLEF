@@ -23,7 +23,7 @@ export class Uta {
   constructor(A) { this.A = A; this.m = new WeakMap(); this.naru = []; this.yasumi = 0; this.jitto = 9; }
   /** 静かな時か（仕事の音の順番を、予兆の次に上げてよいか） */
   get shizuka() { return this.A.c.currentTime > this.yasumi; }
-  put(f, n, dan, o = {}) { const p = f.pos, h = o.h ?? 1.5, v = this.A.play(n, { p: { x: p.x + Math.sin(f.face ?? 0) * .3, y: p.y + h, z: p.z + Math.cos(f.face ?? 0) * .3 }, pri: 7.5, late: .1, occ: 1, j: .008, ...DAN[dan], ...o }); if (v) this.naru.push([this.A.c.currentTime + 1, v, f]); return v; }
+  put(f, n, dan, o = {}) { if (/^(breath|uta)\//.test(n)) return; /* 口笛・息・歌は鳴らさない。道具の音だけ（オーナー 12/30） */ const p = f.pos, h = o.h ?? 1.5, v = this.A.play(n, { p: { x: p.x + Math.sin(f.face ?? 0) * .3, y: p.y + h, z: p.z + Math.cos(f.face ?? 0) * .3 }, pri: 7.5, late: .1, occ: 1, j: .008, ...DAN[dan], ...o }); if (v) this.naru.push([this.A.c.currentTime + 1, v, f]); return v; }
   tomeru(f) { this.naru = this.naru.filter(([t, v, g]) => { if (f && g !== f) return true; if (t > this.A.c.currentTime) v.kill(); return false; }); }
   // 節の次の一つ。一続きが終わるごとに、次の切れ端へ。続きの途中で切れてよい
   oto(q, r, len = 99) { const L = FUSHI[q.k % 3]; if (q.i >= Math.min(L.length, len)) return null; return r * 2 ** (L[q.i++] / 12); }

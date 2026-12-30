@@ -169,9 +169,9 @@ guard: { tool: '', stand: POSE.spear, place: (f, J) => J.at,
     },
     ai(f, dt, ctx) {
       const { P, T, near } = ctx, J = f.J, d = near(f, P);
-      if (f.aggro) {
+      if (f.aggro || f.lost0) {
         if (!f.lost0) { f.lost0 = 1; f.st = HOLD[f.grip_]; J && (J.step = null); } const see = d < 5 && Math.abs(P.pos.y - f.pos.y) < 3 || (ctx.hearHigh?.(f) ?? 0) > .15 || d < 20 && (!ctx.W.ray || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.5), P.pos.clone().setY(P.pos.y + 1.3), .1) > .97); if (see && !P.dead) f.seenT = T;
-        if (!f.c && (T - f.seenT > 5 || P.dead) || f.back) { leave(f); f.aggro = 0; f.back = 0; f.sus = 0; f.lost0 = 0; f.gaze = null; f.home_ = 1; } else { kuse(f, ctx); return brain(f, dt, ctx, f.spc8); }
+        if (!f.c && P.dead || f.back || !f.aggro) { /* 見失う・探す・諦めるは oikake.js（前は、20m 離れるか物陰に 5秒で忘れた） */ leave(f); f.oK9 = null; f.aggro = 0; f.back = 0; f.sus = 0; f.lost0 = 0; f.gaze = null; f.home_ = 1; } else { kuse(f, ctx); return brain(f, dt, ctx, f.spc8); }
       }
       if (!gate(f, ctx, J?.K.loud ? 130 : 64)) return; notice(f, dt, ctx); if (f.sus >= .5 || typeof f.cn === 'string' && f.cn.startsWith('lf_')) f.seen ??= { x: P.pos.x, y: P.pos.y, z: P.pos.z }; /* 見えない所から打たれた敵は、見た所が空のまま顔を上げる */ const h = f.grip_, up = f.cn === 'lf_up_' + h; let r = [0, 0];
       if (f.cn === 'lf_see_' + h) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 5, dt); if (f.t > .8) { f.aggro = 1; f.cd = .1; f.c = null; f.cn = ''; f.gaze = null; for (const o of ctx.foes) if (o !== f && o.J && !o.dead && !o.aggro && near(o, f) < (f.mu8?.type === 'kane' && !f.mu8.broke ? 0 : J?.K === JOB.watch ? 30 : f.def?.wake ?? f.def?.site?.yose?.wake ?? 9)) { o.sus = Math.max(o.sus, .7); o.seen ??= { ...f.seen }; o.seenT = T; } } }
