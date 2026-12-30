@@ -2,12 +2,16 @@
 import { O } from './kazu.js';
 import { NO, UE9, ue } from './riku.js';
 const PI = Math.PI, E = PI / 2, W_ = -PI / 2, N_ = PI, S_ = 0; // 向き：E 東 W_ 西 N_ 北 S_ 南
-// [番号, 名（初めて入った時に出る。無ければ ''）, 種, x, z, y, r, 敵[[種, dx, dz, 向き, dy]…], 品[[番号の終わり, 種, 中身, 名, dx, dz, dy, 箱]…]]
+// [番号, 名（初めて入った時に出る。無ければ ''）, 種, x, z, y, r, 敵[[種, dx, dz, 向き, dy, 役, 足す物]…], 品[[番号の終わり, 種, 中身, 名, dx, dz, dy, 箱]…]]
+/** 行列：人の並び K が、輪の道 P（拠点からの差）を、a m おきに一列で歩く（姿だけの時も、同じ時計で列のまま。docs/98 §3） */
+const RETSU = (K, P, a = 2.4) => K.map((k, i) => [k, P[0][0], P[0][1], Math.atan2(P[1][0] - P[0][0], P[1][1] - P[0][1]), undefined, undefined, { path: P, okure: +(i * a).toFixed(1) }]);
+/** 輪：真ん中 (x,z) を向いて、n 人が半径 r に座る。a0 から順に、間を空けて */
+const WA9 = (K, x, z, r, a0 = 0, n = K.length) => K.map((k, i) => { const a = a0 + i / n * 2 * PI; return [k, +(x + Math.sin(a) * r).toFixed(2), +(z + Math.cos(a) * r).toFixed(2), a + PI]; });
 const L = [
   ['dai', '光の台', 'legacy', 628, 0, 0, 26, [], []],
-  ['hashi1', '六燈の大橋', 'legacy', 560, 0, 0, 40, [['tk_shishi', -38, 0, E], ['tk_yumi', -46, 4, E, 25.2]], [['kusuri', 'weapon', ['f', 1], '回復薬', -46, -4, 0]]],
-  ['hashi2', '', 'camp', 464, 0, 2, 42, [['tk_monban', -10, -3, E], ['tk_inori', -24, 3, E], ['tk_hane', 14, 6, E], ['tk_hane', -31.4, -5.8, E]], [['ishi1', 'weapon', ['stone', 2], '', -50, 5, 0]]],
-  ['mon', '大門', 'legacy', 345, 0, 4, 30, [['tk_monban', 25, 6, E], ['tk_monban', 25, -6, E]], []],
+  ['hashi1', '六燈の大橋', 'legacy', 560, 0, 0, 40, [/* 灯を運ぶ列：橋の南側を行って戻る。北側をすれ違える */ ...RETSU(['tk_mai', 'tk_inori', 'tk_inori', 'tk_inori', 'tk_inori'], [[34, 4.6], [-30, 4.6], [-30, 1.4], [34, 1.4]]), /* 一つ目の張り出し：像に混じる者 */ ['tk_ishi', -55.2, 11, N_], ['tk_ishi', -55.2, -11, S_], ['tk_yumi', -46, 4, E, 25.2]], [['kusuri', 'weapon', ['f', 1], '回復薬', -46, -4, 0]]],
+  ['hashi2', '', 'camp', 464, 0, 2, 42, [/* 番獣を連れた見回り */ ...RETSU(['tk_monban', 'tk_shishi'], [[34, -4.5], [16, -4.5], [16, 4.5], [34, 4.5]], 3.4), /* 橋の灯を囲む祈り。背を向けている */ ...WA9(['tk_inori', 'tk_inori', 'tk_inori'], -14, 0, 3, .5), ['tk_mai', -14, 0, E], ['tk_hane', -4, 6, E]], [['ishi1', 'weapon', ['stone', 2], '', -50, 5, 0]]],
+  ['mon', '大門', 'legacy', 345, 0, 4, 30, [['tk_monban', 25, 6, E], ['tk_monban', 25, -6, E], /* 扉を出入りする列 */ ...RETSU(['tk_inori', 'tk_inori', 'tk_inori'], [[44, 1.4], [22, 1.4], [22, -1.4], [44, -1.4]], 2.2)], []],
   ['machi1', '下の町', 'legacy', 229, 0, 6, 70, [['tk_mai', -10, 5, E], ['tk_inori', -24, 0, E], ['tk_ishi', 6, 38, N_], ['tk_ishi', -12, -40, S_], ['tk_yumi', -24, 8, E, 17.5], ['tk_monban', 8, -72, S_], ['tk_yumi', 10, 95, W_]], [['nagazao', 'weapon', ['w', 'tk_nagazao'], '灯ともしの長竿', 20, -110, 0, 1], ['zan1', 'echo', 900, '名残', 24, 40, 0], ['ishi2', 'weapon', ['stone', 2], '', -30, 118, 0]]],
   ['ichi', '', 'camp', 157, 47, 12, 30, [['tk_mai', -8, 0, E], ['tk_inori', 0, -7, S_], ['tk_soramori_hau', -13, 26, N_]], [['rinto', 'weapon', ['w', 'tk_rinto'], '舞い手の輪刀', 0, 6, .02, 1]]],
   ['machi2', '', 'camp', 157, -30, 12, 60, [['tk_monban', -18, 28, E], ['tk_inori', -9, 30, E], ['tk_ishi', 10, -8, S_], ['tk_yumi', -26, -44, E]], [['nageyari', 'weapon', ['w', 'tk_nageyari'], '天落としの投槍', 24, -76, 0, 1], ['hp1', 'charm', ['hp', 1], '', -24, -56, 0]]],
@@ -59,7 +63,7 @@ UE9.forEach(([x, y, z, i]) => L.push(['uki' + i, i === 4 ? '風の果て' : '', 
 const NUSHI = [['boss_tk_mon', '天鎖しのガルドラム', 306, 0, 4, 18, [-12, 0, E]], ['boss_tk_shoku', '', -359.5, 0, 50.02, 20, [0, 0, E]], ['boss_tk_kami', '', -556, -104, 64, 26, [13, -13, -PI / 4]], ['boss_tk_no', '', 900, -1320, 146.2, 45, [0, -14, 0]]];
 export const DAI = [['tk_shishi', 'hound'], ['tk_monban', 'elite'], ['tk_yumi', 'spear'], ['tk_mai', 'axe'], ['tk_hane', 'axe'], ['tk_ishi', 'elite'], ['tk_inori', 'spear'], ['tk_kyojin', 'elite']]; // 神々の係の敵が無い組み立てで、代わりに立てる者
 export function sites(ima) {
-  const kae = new Map(DAI), q = k => ima && !ima(k) ? kae.get(k) ?? k : k, o = L.map(([id, name, kind, x, z, y, r, F, I]) => ({ id: 'tk_s_' + id, ...(name ? { name } : {}), kind, x: x + O.x, z: z + O.z, r, level: 5, region: 'tenkuu', doors: [], life: [], foes: F.map(([k, dx, dz, a, dy, role]) => ({ k: q(k), x: dx, z: dz, a, ...(role ? { role } : {}), ...(dy !== undefined ? { y: dy } : {}) })), items: I.map(([i, kind, v, n, dx, dz, dy, hako]) => ({ id: 'tk_i_' + i, kind, name: n, x: dx, z: dz, y: dy, ...(kind === 'echo' ? { value: v } : { gear: v }), ...(hako ? { hako: 1, a: Math.round(dx * 7 + dz * 3) % 6 } : {}) })) }));
+  const kae = new Map(DAI), q = k => ima && !ima(k) ? kae.get(k) ?? k : k, o = L.map(([id, name, kind, x, z, y, r, F, I]) => ({ id: 'tk_s_' + id, ...(name ? { name } : {}), kind, x: x + O.x, z: z + O.z, r, level: 5, region: 'tenkuu', doors: [], life: [], foes: F.map(([k, dx, dz, a, dy, role, o]) => ({ k: q(k), x: dx, z: dz, a, ...(role ? { role } : {}), ...o, ...(dy !== undefined ? { y: dy } : {}) })), items: I.map(([i, kind, v, n, dx, dz, dy, hako]) => ({ id: 'tk_i_' + i, kind, name: n, x: dx, z: dz, y: dy, ...(kind === 'echo' ? { value: v } : { gear: v }), ...(hako ? { hako: 1, a: Math.round(dx * 7 + dz * 3) % 6 } : {}) })) }));
   for (const [k, name, x, z, y, w, [dx, dz, a]] of NUSHI) { if (ima && !ima(k)) continue; o.push({ id: 'tk_s_' + k, kind: 'boss', x: x + O.x, z: z + O.z, r: w + 8, level: 5, region: 'tenkuu', doors: [], life: [], items: [], boss: { k, ...(name ? { name } : {}) }, arena: { x: 0, z: 0, w, l: w, y: y + O.y }, foes: [{ k, x: dx, z: dz, a, role: '主' }] }); } return o;
 }
 /** 石に彫られた文。見える物と、する事だけ（docs/43・69） */
