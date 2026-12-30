@@ -4,7 +4,7 @@
 import { THREE, matId, layerNeed } from './engine.js'; import { h3, n3 } from './mura_kata.js';
 const { sin: S, cos: C, PI, floor, min, max, abs, hypot: H } = Math, mix = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => min(b, max(a, x)), ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], tan = a => { const l = H(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], ad = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-class Katachi {
+export class Katachi {
   constructor(ara) { this.P = []; this.N = []; this.U = []; this.M = []; this.I = []; this.ara = ara; }
   v(p, n, u, v, m, ao = 1) { n = tan(n); this.P.push(...p); this.N.push(n[0] * 126, n[1] * 126, n[2] * 126, ao * 126); this.U.push(u, v); this.M.push(m); return this.M.length - 1; }
   /** 四角。向きは法線 n に合わせる */
