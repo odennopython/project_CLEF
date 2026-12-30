@@ -69,11 +69,12 @@ float cloudAt(vec2 p){ vec2 q=p*.0029+uAir.xy; float a=vn(q)*.66+vn(q*2.7+7.)*.3
 float cloudSun(vec3 w){ if(uTk.x>.5) return 1.-.42*cloudAt(w.xz*.55); return 1.-.75*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); }
 float slab(float y0,float dy,float L,float k){ float t=dy*k; return exp(-max(y0,-60.)*k)*(abs(t)<1e-5?L:(1.-exp(-clamp(L*t,-30.,30.)))/t); }
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float y=cameraPosition.y, a=fogDensity;
-  if(uTk.x>.5){ float s=max(dot(d,SUN),0.), b=(slab(y-uTk.w+300.,d.y,L,1./30.)*.0060+slab(y-uTk.w+300.,d.y,L,1./210.)*.00085)*smoothstep(10.,90.,L); float e=L*.00013; e*=e; if(uTcB.w>0.) b+=uTcN.z*max(0.,min(L,900.)-distance(cameraPosition.xz,uTcB.xz)-uTcB.w); vec3 T=exp(-(b*vec3(.86,1.,1.16)+vec3(e))); vec3 h=atmos(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); vec3 S=mix(vec3(.46,.40,.40),h,.72)+vec3(1.,.66,.34)*(pow(s,3.)*.16+pow(s,12.)*.30); return c*T+S*(1.-T); }
+  if(uTk.x>.5){ float s=max(dot(d,SUN),0.), b=(slab(y-uTk.w+300.,d.y,L,1./30.)*.0060+slab(y-uTk.w+300.,d.y,L,1./210.)*.00085)*smoothstep(10.,90.,L); float e=L*.00013; e*=e; if(uTcB.w>0.){ float n9=L-distance(cameraPosition.xz,uTcB.xz)-uTcB.w; if(uTcN.z<0.) b*=1.+uTcN.z*smoothstep(14.,2.,n9); /* 主までの霞を消す */ else b+=uTcN.z*max(0.,min(L,900.)-L+n9); } vec3 T=exp(-(b*vec3(.86,1.,1.16)+vec3(e))); vec3 h=atmos(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); vec3 S=mix(vec3(.46,.40,.40),h,.72)+vec3(1.,.66,.34)*(pow(s,3.)*.16+pow(s,12.)*.30); return c*T+S*(1.-T); }
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1; if(uTcS.w>.5){ M*=uTcK.w; R*=mix(1.,uTcK.w,.5); } { float k9=smoothstep(6.,70.,L); R*=mix(.35,1.,k9); M*=mix(.12,1.,k9); }  // 靄の帯。手前は澄み、奥だけ霞む
   float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00019; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
+  if(uTcB.w>0.&&uTcN.z>0.) M+=uTcN.z*clamp(L-distance(cameraPosition.xz,uTcB.xz)-uTcB.w,0.,120.); /* 主より奥だけ霞ませる */
   vec3 T=exp(-(R*vec3(.74,1.,1.36)+vec3(M+J+far)));
   // 散った光：日の側は暖かく、反対の側は空の青。遠いほど地平の色へ
   vec3 sky=mix(vec3(.268,.308,.352),vec3(.44,.395,.345),s*s), sunc=vec3(1.,.70,.42), hz=atmos(normalize(vec3(d.x,max(d.y,.015),d.z)));
@@ -172,6 +173,7 @@ vec3 giLight(vec3 w,vec3 n,vec3 r){ if(uTk.x>.5){ vec2 q=gTk.x>=0.?gTk:texture2D
   // 人と獣と武器：構えが読めるように、暗い所では空と床の返しを足し、開いた方（窓・空）からの縁の光で輪郭を出す
   vec3 up=normalize(sk.yzw+vec3(0.,.12,0.)), vd=normalize(cameraPosition-w); float rm=pow(1.-clamp(dot(n,vd),0.,1.),2.6)*(.35+.65*max(0.,dot(n,up))), q=dot(E,vec3(.3,.6,.1));
   E+=mix(vec3(.62,.70,.82),vec3(.70,.60,.48),clamp(.5-n.y*.6,0.,1.))*(.62+.38*n.y*n.y)*exp(-q*1.3)*.95; E+=SKYL*rm*(.9+2.4*sk.x);
+  if(uTcB.w>0.){ float n9=smoothstep(uTcB.w,uTcB.w*.8,distance(w,uTcB.xyz)), r9=pow(1.-clamp(dot(n,vd),0.,1.),5.), h9=clamp(dot(n,normalize(SUN+vec3(0.,.35,0.)))*.5+.55,0.,1.); E=mix(E,E*uTcN.x+vec3(1.25,1.02,.74)*(r9*h9*uTcN.y),n9); }
 #endif
   return E; }
 // 足もとの陰（8つの球。0〜2 主人公の足と腰、3〜7 近くの者）。日の無い所でも、体が地面に載って見える
