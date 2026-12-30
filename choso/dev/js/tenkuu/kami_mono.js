@@ -64,9 +64,9 @@ w9('tk_mikaduki', '日喰みの三日月', 'scythe', 43.5, 24.6, 20, 'killstack'
 // ほか
 w9('tk_misute', '見殺しの剣', 'greatsword', 45, 29.2, 46, 'echo', .35, '攻撃に遅れて二撃目が発生', 'kyo', 'hoshiyomi', '石像の手から外した剣。');
 w9('tk_nanashi', '名のない剣', 'sword', 36.5, 17.6, 16.5, 'heart', 1, '連続命中で威力上昇|最大 +36%', 'hito', 'kasanegane', '柄の布は、古い帯を裂いて巻いた。');
-w9('tk_kannuki', '天鎖しの閂', 'colossal', 61, 39.8, 84, 'guardhold', .6, '溜め中、正面からの被ダメージ|-60%', 'doro', 'tenchi', '大門の閂。運ぶのに六人要る。');
+w9('tk_kannuki', '天門のかんぬき', 'colossal', 61, 39.8, 84, 'guardhold', .6, '溜め中、正面からの被ダメージ|-60%', 'doro', 'tenchi', '大門の閂。運ぶのに六人要る。');
 w9('tk_rinto', '舞い手の輪刀', 'curved', 31.5, 14.6, 10.6, 'plus', 1, '連撃の段数増加', 'ki', 'kagura', '内側を握り、外の縁で切る。');
-w9('tk_syoku', '六つ灯の錫', 'hammer', 40, 19.8, 35, 'ember', 10, '攻撃で炎上の蓄積', 'shio', 'togeyoroi', '祈りの輪の灯を六つ、柄の先に付けた。');
+w9('tk_syoku', '六つ灯の錫杖', 'hammer', 40, 19.8, 35, 'ember', 10, '攻撃で炎上の蓄積', 'shio', 'togeyoroi', '祈りの輪の灯を六つ、柄の先に付けた。');
 w9('tk_kobushi', '落ちた神の手', 'greathammer', 60, 37.4, 95, 'quake', .5, '叩きつけで地揺れ', 'kyo', 'umiwari', '落ちた石像の手を、折れた柱に縛った。');
 // 盾
 w9('tk_tate_mon', '門の小扉', 'shield', 34.5, 19.2, 41, 'guardhold', .7, '溜め中、正面からの被ダメージ|-70%', 'tetsu', 'fukitobi', '大門の脇の、くぐり戸を外した。');
