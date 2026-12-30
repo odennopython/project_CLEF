@@ -58,6 +58,10 @@ def bake(K,name,T,force=False,j=None,ao=None):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     lv,lq,lI,ex=joined(K,False); hv,hq,hI,_=joined(K,True); hm=np.concatenate([d['hm'] for d in K.p]); N=np.zeros(hv.shape,np.float32); cv=np.zeros((len(hv),2),np.float32); o=0
     for d in K.p: n=len(d['hv']); N[o:o+n],(cv[o:o+n,0],cv[o:o+n,1])=curv(d['hv'],d['hq']); o+=n
+    o=0
+    for d in K.p: # 縫い合わせた頂の行は、左右の向きを揃える
+        if d.get('top9'): a_,b_=d['hsz']; t_=o+(b_-1)*a_+np.arange(a_); N[t_]=nz(N[t_]+N[t_[::-1]])
+        o+=len(d['hv'])
     cv*=1000; vm=np.zeros(len(hv),np.int16); vm[hq.ravel()]=np.repeat(hm,4); nn=np.concatenate([weld_normals(d['lv'],d['lq']) for d in K.p]); tr,fi,cc=split(lv,lq); tuv=uv[fi[:,None],cc]
     if j is not None: tuv=tuv+np.array(JIT[j])/T
     lo=pv.tomesh('lo',lv+ex[lI],np.c_[tr,tr[:,2]]); hi=pv.tomesh('hi',hv+ex[hI],hq); assert len(lo.data.polygons)==len(tr); s=bpy.context.scene; s.render.engine='CYCLES'; s.render.threads_mode='FIXED'; s.render.threads=4; s.cycles.use_denoising=False; print(' 用意',round(time.time()-t0,1),flush=True)
@@ -80,9 +84,17 @@ def bake(K,name,T,force=False,j=None,ao=None):
     hi=lo; print(' 遮蔽',round(time.time()-t0,1),flush=True); bpy.data.objects.remove(lo)
     idx,ba=raster(tuv,T); ins=idx>=0; ii=np.nonzero(ins); k=idx[ii]; u=ba[ii]; w3=np.stack([1-u[:,0]-u[:,1],u[:,0],u[:,1]],1); print(' 走査',round(time.time()-t0,1),flush=True)
     im=lambda a:np.einsum('ij,ijk->ik',w3,a.astype(np.float32)); lp=(lv+ex[lI])[tr]; P=np.stack([h[...,0],h[...,2],-h[...,1]],-1)[ii]; Q=im(lp[k]) if 0 else np.einsum('ij,ijk->ik',w3,lp[k]).astype(np.float32); hit=(np.abs(P).sum(1)>1e-6)&(np.linalg.norm(P-Q,axis=1)<.022)
-    D,I=cKDTree(hv+ex[hI]).query(np.where(hit[:,None],P,Q),k=3,workers=3); W=1/(D+2e-5); W/=W.sum(1,keepdims=True); W=W.astype(np.float32); at=lambda a:(a[I]*W[...,None]).sum(1); print(' 外れ %.2f%%'%(100*(~hit).mean()),round(time.time()-t0,1),flush=True)
+    D,I=cKDTree(hv+ex[hI]).query(np.where(hit[:,None],P,Q),k=3,workers=3); W=1/(D+2e-5); W/=W.sum(1,keepdims=True); W=W.astype(np.float32); I_ray,W_ray=I.copy(),W.copy(); at=lambda a:(a[I]*W[...,None]).sum(1); print(' 外れ %.2f%%'%(100*(~hit).mean()),round(time.time()-t0,1),flush=True)
+    # 同じ式の格子から作った部品は、光線でなく格子の番地で引く（布が重なる所で別の層を拾わない）
+    pr=np.concatenate([np.r_[d['prm'],np.full((len(d['lv'])-len(d['prm']),2),np.nan)] if 'prm' in d else np.full((len(d['lv']),2),np.nan) for d in K.p]); q2=np.einsum('ij,ijk->ik',w3,pr[tr[k]]); gm=np.isfinite(q2).all(1)
+    if gm.any():
+        hs=np.array([d.get('hsz',(2,2)) for d in K.p]); ho=np.r_[0,np.cumsum([len(d['hv']) for d in K.p])[:-1]]; pg=lI[tr[k[gm],0]]; nu_,nv_=hs[pg].T; x=np.clip(q2[gm,0],0,1)*(nu_-1); y=np.clip(q2[gm,1],0,1)*(nv_-1); i0=np.minimum(x.astype(int),nu_-2); j0=np.minimum(y.astype(int),nv_-2); fx,fy=x-i0,y-j0; a=ho[pg]+j0*nu_+i0
+        I=np.c_[I,I[:,:1]]; W=np.c_[W,0*W[:,:1]]; I[gm]=np.stack([a,a+1,a+nu_,a+nu_+1],1); W[gm]=np.stack([(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy],1); b_=np.argmax(W,1); I0=I[np.arange(len(I)),b_]; print(' 番地で引いた %.0f%%'%(100*gm.mean()),flush=True)
+        # 鋲・縫いの小物は光線の当たりを残す：格子より外に出た当たりだけ
+        ng=hs[lI[tr[k,0]]].prod(1)+ho[lI[tr[k,0]]]; ki=I_ray[:,0]>=ng; ki&=hit&gm; I[ki]=np.c_[I_ray[ki],I_ray[ki,:1]]; W[ki]=np.c_[W_ray[ki],0*W_ray[ki,:1]]; I0=np.where(ki,I_ray[:,0],I0)
+    else: I0=I[:,0]
     def put(x,dt=np.float16): r=np.zeros((T,T)+x.shape[1:],dt); r[ii]=x; return r
-    n_=nz(at(N)).astype(np.float32); R['pos']=put(at(hv.astype(np.float32)),np.float32); R['wn']=put(n_); R['cv']=put(at(cv)); R['mat']=put(vm[I[:,0]]); st=np.concatenate([d['luv'] for d in K.p])[fi[:,None],cc]; R['st']=put(np.c_[np.einsum('ij,ijk->ik',w3,st[k]),lI[tr[k,0]]].astype(np.float32),np.float32)
+    n_=nz(at(N)).astype(np.float32); R['pos']=put(at(hv.astype(np.float32)),np.float32); R['wn']=put(n_); R['cv']=put(at(cv)); R['mat']=put(vm[I0]); st=np.concatenate([d['luv'] for d in K.p])[fi[:,None],cc]; R['st']=put(np.c_[np.einsum('ij,ijk->ik',w3,st[k]),lI[tr[k,0]]].astype(np.float32),np.float32)
     # three.js と同じ接線の組で、狙った法線になる値を逆に解く
     q=lv[tr]; e1=(q[:,1]-q[:,0]).astype(np.float32); e2=(q[:,2]-q[:,0]).astype(np.float32); d1=(tuv[:,1]-tuv[:,0]).astype(np.float32); d2=(tuv[:,2]-tuv[:,0]).astype(np.float32); Nn=nz(np.einsum('ij,ijk->ik',w3,nn[tr[k]])).astype(np.float32); a=np.cross(e2[k],Nn); c=np.cross(Nn,e1[k]); Tn=a*d1[k,:1]+c*d2[k,:1]; Bn=a*d1[k,1:]+c*d2[k,1:]; sc=1/np.sqrt(np.maximum(np.maximum((Tn**2).sum(1),(Bn**2).sum(1)),1e-20))[:,None]; Tn*=sc; Bn*=sc
     det=np.einsum('ij,ij->i',Tn,np.cross(Bn,Nn)); det=np.where(np.abs(det)<1e-3,1e-3,det); x=np.einsum('ij,ij->i',n_,np.cross(Bn,Nn))/det; y=np.einsum('ij,ij->i',n_,np.cross(Nn,Tn))/det; z=np.einsum('ij,ij->i',n_,np.cross(Tn,Bn))/det; rim=np.concatenate([np.arange(len(d['lq']))>=d.get('nm',1<<30) for d in K.p])[fi[k]]; q_=np.where(rim,.30,1.) # 縁の細い帯は画素が足りないので、形の法線に任せる

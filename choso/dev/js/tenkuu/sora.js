@@ -1,5 +1,5 @@
 // 都の空：雲の海（波打つ面）と、日と空気の色。地上の空の式（engine.js）の都の側と色がつながる
-import { THREE, G, ATMOS, FOG } from '../engine.js';
+import { THREE, G, ATMOS, FOG, HIKARI } from '../engine.js';
 import { O, UMI } from './kazu.js';
 import { kishi, ue, IKE } from './riku.js';
 export class Sora {
@@ -38,5 +38,5 @@ export class Sora {
   utsuri() { if (this.env) return this.env; const R = this.R, pm = new THREE.PMREMGenerator(R.r), es = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {}, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; ${ATMOS} void main(){ vec3 n=normalize(d); float o=dot(normalize(n.xz+1e-5),normalize(SUN.xz))*.5+.5; vec3 c=atmos(vec3(n.x,max(n.y,.01),n.z)), g=mix(vec3(.34,.31,.32),vec3(.92,.66,.42),o); g=mix(g,vec3(.40,.34,.28),smoothstep(-.1,-.8,n.y)); gl_FragColor=vec4(mix(c,g,smoothstep(.02,-.10,n.y))*1.15,1.); }` }); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), m)); const v = globalThis.KARA; if (v !== undefined) globalThis.KARA = 0; this.env = pm.fromScene(es, .02, .1, 100).texture; if (v !== undefined) globalThis.KARA = v; pm.dispose(); return this.env; }
   tick(c) { this._nagare(c); this.umi.position.set(Math.round(c.position.x / 8) * 8, O.y + UMI, Math.round(c.position.z / 8) * 8); }
   /** 都の光へ／地上の光へ */
-  kae(on, kage) { const R = this.R, s = R.sun; if (on) { this.o ??= { c: s.color.clone(), i: s.intensity, sh: G.uShade.value, e: R.scene.environment }; s.color.setRGB(1, .77, .52); s.intensity = 5.0; G.uShade.value = kage; G.uTk.value.set(1, O.x - 768, O.z - 1472, O.y); this.umi.visible = this.kumo.visible = true; R.scene.environment = this.utsuri(); } else if (this.o) { s.color.copy(this.o.c); s.intensity = this.o.i; G.uShade.value = this.o.sh; R.scene.environment = this.o.e; G.uTk.value.set(0, 0, 0, 0); this.umi.visible = this.kumo.visible = false; } }
+  kae(on, kage) { const R = this.R, s = R.sun; R.fx.tk = on && HIKARI ? 1 : 0; if (on) { this.o ??= { c: s.color.clone(), i: s.intensity, sh: G.uShade.value, e: R.scene.environment }; s.color.setRGB(1, .77, .52); s.intensity = HIKARI ? 6.4 : 5.0; G.uShade.value = kage; G.uTk.value.set(1, O.x - 768, O.z - 1472, O.y); this.umi.visible = this.kumo.visible = true; R.scene.environment = this.utsuri(); } else if (this.o) { s.color.copy(this.o.c); s.intensity = this.o.i; G.uShade.value = this.o.sh; R.scene.environment = this.o.e; G.uTk.value.set(0, 0, 0, 0); this.umi.visible = this.kumo.visible = false; } }
 }

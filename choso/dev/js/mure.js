@@ -57,7 +57,7 @@ export function tick(dt, ctx) {
 /** 音がした。いちばん近い一人だけが確かめに来る。ほかは手を止める */
 export function call(ctx, p, r) {
   const D = f => Math.hypot(f.pos.x - p.x, f.pos.z - p.z), L = ctx.foes.filter(f => !f.dead && !f.aggro && !f.boss && !f.under && !f.hid && !f.sleep && !f.passive && !f.def?.who && !f.def?.perch && !f.still && !/sleep/.test(f.def?.job?.k ?? '') && (HUMAN.has(own(f))) && D(f) < r && Math.abs(f.pos.y - p.y) < 6).sort((a, b) => D(a) - D(b)); if (!L.length || L.some(f => f.inv8)) return null;
-  const f = L.find(f => !label(f)) ?? L[0]; f.inv8 = { p: p.clone(), t: 0, x: f.pos.x, z: f.pos.z, gone: 0 }; f.halt = 0; ctx.A.play?.('v_soldier/idle', { p: f.pos.clone().setY(f.pos.y + 1.6), dB: -4 }); for (const o of L) if (o !== f && o.sus !== undefined) { o.sus = Math.max(o.sus, .42); o.seenT = ctx.T; o.seen ??= { x: p.x, y: p.y, z: p.z }; } return f;
+  const f = L.find(f => !label(f)) ?? L[0]; f.inv8 = { p: p.clone(), t: 0, x: f.pos.x, z: f.pos.z, gone: 0 }; f.halt = 0;  for (const o of L) if (o !== f && o.sus !== undefined) { o.sus = Math.max(o.sus, .42); o.seenT = ctx.T; o.seen ??= { x: p.x, y: p.y, z: p.z }; } return f;
 }
 /** 音の所まで歩き、見回し、戻る。まだ気づいていない者の足（jobs.js と foes.js の「暮らし」から呼ぶ） */
 export function probe(f, dt, ctx) {
