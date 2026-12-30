@@ -264,7 +264,8 @@ export async function tateru(id, quiet) {
   if (W1) soroeru(); if (!quiet) C.A.play?.('foley/leather', { self: 1, pri: 6 }); return TM;
 }
 // 組み合わせを、動き・受け・数へ通す
-function soroeru() { const k = kumi(), p = P(), w = W1.w, ta = k.te ? DATA.weapon[k.t] : null; p.tate = ta ? ta.trait.k === 'guardhold' ? 2 : 1 : 0; p.ryo = k.ryo; cur = compile(w); for (const n in cur) { const c = cur[n]; if (!c || typeof c !== 'object' || !c.ks) continue; if (k.te) c.two = 0; else if (k.ryo && !STRC[w.class] && !IMM.includes(w.class) && !c.two) { c.two = 1; c.tw9 = .13; } } install(cur, w); C.M.tb = ta ? tateuchi(ta.dmg * .95, ta.poise * 1.25, Math.round(ta.stam * .8)) : null; kamaeSugata(k.te ? 'tate' : k.ryo || k.oo ? 'ryo' : 'kata'); }
+const BMO = { dagger: .1, curved: .25, sword: .3, bow: .15, drawblade: .3, spear: .35, longsword: .4, harpoon: .4, axe: .5, hammer: .55, flail: .55, scythe: .6, halberd: .65, greatcurved: .7, oar: .7, greatspear: .75, greatsword: .85, greatbow: .6, greataxe: .95, anchor: 1.1, greathammer: 1.1, colossal: 1.15 }; // 立っている時に肩を引く重さ
+function soroeru() { const k = kumi(), p = P(), w = W1.w; p.bmo9 = BMO[w.class] ?? .3; const ta = k.te ? DATA.weapon[k.t] : null; p.tate = ta ? ta.trait.k === 'guardhold' ? 2 : 1 : 0; p.ryo = k.ryo; cur = compile(w); for (const n in cur) { const c = cur[n]; if (!c || typeof c !== 'object' || !c.ks) continue; if (k.te) c.two = 0; else if (k.ryo && !STRC[w.class] && !IMM.includes(w.class) && !c.two) { c.two = 1; c.tw9 = .13; } } install(cur, w); C.M.tb = ta ? tateuchi(ta.dmg * .95, ta.poise * 1.25, Math.round(ta.stam * .8)) : null; kamaeSugata(k.te ? 'tate' : k.ryo || k.oo ? 'ryo' : 'kata'); }
 const tq1 = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), tm = new THREE.Matrix4(), ta1 = v(), ta2 = v(), ta3 = v(), ta4 = v();
 // 盾の置き場：構える時は前腕の前へ面を前に、下ろしている時は前腕の外へ面を外に。登り・泳ぎ・帆・飲む時と、両手の大物の時は背に負う
 function tateOku(p, c, dt) {
