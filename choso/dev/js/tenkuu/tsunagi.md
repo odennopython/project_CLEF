@@ -36,6 +36,7 @@
 
 ## 葦の大きな建物（docs/106）
 - 新しいファイル：`js/ashi_ookii.js`、`shisan/assets/ashi.bin`（形は `katachi/tenkuu/ashi.mjs`、道具箱は `dougu9.mjs`）。入口は `tenkuu.js` の中（`this.AS`）。`shio_kie.js` に、葦の窓壁十三枚を消す表を足した。
-- 当て布は四つ（ateru.py、全部 `ookina.js`）：葦の材（木の式の中の枝。`zb.w` が .4〜.6 の時だけ）・目のすぐ前で透ける・太束の溝・穂先の揺れ。**必ず要る**（無いと葦が黒い木に見える）。
+- 当て布は二つ（ateru.py）：`ookina.js` の葦の材（木の式の中の枝。`zb.w` が .4〜.6 の時だけ。**必ず要る**。無いと葦が黒い木に見える）と、`kib_oku.js` から石の手 `["te",-2146.9,1013.1,…]` を一行抜く事。
+- `ashi.bin` の見出しの `wanI` が、耳の椀 13 の場所（敵の部屋が鳴らす時に使う。`W.ashiMimi.J.wanI`）。
 - 口：`W.shioTou.kaku(T)`＝回る灯の向き（ラジアン。一周 16 秒、光は二本）。`W.shioTou.tome`＝向きを止める（撮る時だけ）。
 - 足す光の式が一つ増えた（ShaderMaterial、絵の枠 0）。
