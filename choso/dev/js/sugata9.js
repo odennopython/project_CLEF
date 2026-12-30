@@ -5,6 +5,7 @@
 //  敵の置き方の側（資料 d）で書ける事：path [[x, z]…]（拠点からの差。輪に歩く）、okure m（同じ path を行く先頭から遅れる道のり。隊列になる）、waza '名'（焼いた仕事の動きを、立っている間に時々する）、honmono 1（姿だけにしない）
 import { THREE } from './engine.js';
 import { BAYER } from './char.js';
+import { iro6 } from './yoroi.js';
 const DIR = 'assets/sugata/', H = Math.hypot, cl = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const CHIKA = 34, NEMU = 38, TATE = 48, HANASU = 64, MIERU = 160, MOST = 64;   // 起きる・眠る・本物を作り始める・本物を手放す・見える限り（m）、一種の数
 // 地上の者は、仕事を持つ（jobs.js が、書いてある仕事か役目の言葉から選ぶ）。眠る・座る・掘る者を姿にすると棒立ちに見えるので、立って見張る者と歩いて回る者だけを姿にする。資料に sugata: 1 と書けば、必ず姿にする
@@ -35,12 +36,12 @@ mat4x3 hone9(){ int f=int(iB.y), g=int(iB.z); vec4 a=vec4(0.),b=a,c=a; for(int i
 }
 // 地上の人は、同じ体に一人ずつ違う色を掛けている。無地で焼いた種（目録の iro）は、色を一人ずつ決め、本物が出来た時に同じ色を渡す：入れ替わる所で服の色が変わらない
 const FUKU = [[.72, .72, .76], [.80, .90, .76], [.76, .85, 1.0], [.97, .86, 1.01], [1.10, .96, .79], [1, 1, 1]];
-const some = (k, s, q) => { if (!q.j.iro) return SHIRO; const c = FUKU[Math.random() * FUKU.length | 0], t = /^(axe|spear|elite)$/.test(k) && TOCHI[s?.region] || SHIRO; return c.map((v, i) => v * t[i]); };
+const some = (k, s, q) => { if (!q.j.iro) return iro6(k, s?.region) ?? SHIRO; /* 装いを着た六種：塩の色で焼いてあるので、土地の色との比を掛ける */ const c = FUKU[Math.random() * FUKU.length | 0], t = /^(axe|spear|elite)$/.test(k) && TOCHI[s?.region] || SHIRO; return c.map((v, i) => v * t[i]); };
 export class Sugata {
   constructor(o) { this.o = o; this.L = new Set(); this.n = 0; this.ng = new Set(); mokuji(); }
   /** 種 k を姿だけにできるか。初めて尋ねた時に読み始める */
   aru(k) { if (!J || !J[k] || this.ng.has(k)) return null; const q = K.get(k); if (q) return q.o ? q : null; K.set(k, {}); yomu(k).then(e => { K.set(k, e); this.o.scene.add(e.o); }, e => { this.ng.add(k); K.delete(k); console.warn('姿だけ', e.message); }); return null; }
-  _tane(d) { return !SORA.test(d.k) && !d.sugata && shigoto(d) || d.honmono || d.who || d.named || d.kaname || d.tide || /^boss/.test(d.k) ? null : this.aru(d.k); }
+  _tane(d) { return !SORA.test(d.k) && !d.sugata && shigoto(d) || d.honmono || d.yosooi || d.who || d.named || d.kaname || d.tide || /^boss/.test(d.k) ? null : this.aru(d.k); }
   _hajime(k, q, x, y, z, face, sc) { const g = { k, q, x, y, z, yt: y, face, sc, t: Math.random(), cl: 'tatsu', pc: null, tr: 1, ko: 1, u: 0, de: 0, path: null, pi: 0, ir: .92 + Math.random() * .14, m: 'kara', iro: SHIRO, st: Math.random() * 9 }; this.L.add(g); return g; }
   _michi(g, d, s) { if (!d.path?.length) return; g.path = d.path.map(p => [s.x + p[0], s.z + p[1]]); if (d.path.length < 2) return; const P = g.path, n = P.length, Q = P.map((p, i) => H(P[(i + 1) % n][0] - p[0], P[(i + 1) % n][1] - p[1])), all = Q.reduce((a, b) => a + b, 0); if (d.okure === undefined || !(all > 1)) return; /* 隊列：同じ道・同じ時計から、遅れの分だけ手前に置く */ let r = ((((this.o.T() - (this.yasu ?? 0)) * 1.1 * Math.sqrt(g.sc) - d.okure) % all) + all) % all, i = 0; while (r > Q[i]) { r -= Q[i]; i = (i + 1) % n; } const a = P[i], b = P[(i + 1) % n], u = r / (Q[i] || 1); g.x = a[0] + (b[0] - a[0]) * u; g.z = a[1] + (b[1] - a[1]) * u; g.pi = (i + 1) % n; g.face = Math.atan2(b[0] - a[0], b[1] - a[1]); }
   sute(g) { this.L.delete(g); }
@@ -55,7 +56,7 @@ export class Sugata {
   _ok(f) { return !f.aggro && !f.dead && !f.c && !f.back && !f.boss && !f.chief && !f.under && !f.teki8 && !f.hop && (!f.air || K.get(f.def?.k)?.j?.uki) && f !== this.o.lock; }
   /** 敵を動かす前に尋ねる。真なら、この者は今コマ何もしなくてよい */
   nemuru(f, dt) {
-    const P = this.o.P.pos, g = f.sdk9, d = H(f.pos.x - P.x, f.pos.z - P.z); if (!g) { if (d < NEMU || !this._ok(f) || f.hp < f.max || !f.def || !f.body.fade) { f.sdt9 = 0; return false; } const q = this._tane(f.def); if (!q || !q.kumi || (f.sdt9 = (f.sdt9 ?? 0) + dt) < 1.2) return false; const n = f.sdk9 = this._hajime(f.def.k, q, f.pos.x, f.pos.y, f.pos.z, f.face, f.sc); n.f = f; n.de = 1; n.m = 'kawaru'; n.muki = 0; if (f.path) { n.path = f.path; n.pi = f.pi ?? 0; } n.waza = f.def.waza; if (q.j.iro) n.iro = f.body.mat.color.toArray(); /* 掛け色も引き継ぐ */ this._utsusu(f, n); return false; }
+    const P = this.o.P.pos, g = f.sdk9, d = H(f.pos.x - P.x, f.pos.z - P.z); if (!g) { if (d < NEMU || !this._ok(f) || f.hp < f.max || !f.def || !f.body.fade) { f.sdt9 = 0; return false; } const q = this._tane(f.def); if (!q || !q.kumi || (f.sdt9 = (f.sdt9 ?? 0) + dt) < 1.2) return false; const n = f.sdk9 = this._hajime(f.def.k, q, f.pos.x, f.pos.y, f.pos.z, f.face, f.sc); n.f = f; n.de = 1; n.m = 'kawaru'; n.muki = 0; if (f.path) { n.path = f.path; n.pi = f.pi ?? 0; } n.waza = f.def.waza; if (q.j.iro) n.iro = f.body.mat.color.toArray(); else n.iro = iro6(f.def.k, f.def.site?.region) ?? SHIRO; /* 掛け色も引き継ぐ */ this._utsusu(f, n); return false; }
     if (g.m === 'neru') {
       if (d < CHIKA || !this._ok(f) || f.hp !== g.hp) { const b = f.body, ok = b.yo || b.mesh.visible && !b.yoId; if (!ok && d > 12 && !f.aggro) return true; /* 具足がまだ着いていない間は、姿のまま待つ */ g.m = 'kawaru'; g.muki = 1; f.ph = g.cl === 'aruku' ? g.t % 1 : f.ph; f.bp = g.cl === 'tatsu' ? g.t % 1 * 6.283 : f.bp; f.w = g.cl === 'aruku' ? 1 : 0; if (f.w) f.vz = 1.1 * Math.sqrt(f.sc); f.root9 = 0; b.root.visible = true; if (g.cl === 'hiza') { f.play('hiza9_' + f.kind, .01); f.t = 1.5; } /* 膝をついたまま入れ替わる */ for (let i = 0; i < 3; i++) f.anim(.12); b.fade.value = 0; if (f.akari) f.akari.visible = true; if (f.cape) f.cape.m.visible = true; return false; }
       f.pos.set(g.x, g.y, g.z); f.face = g.face; if (g.path) f.pi = g.pi; if (d > HANASU && f.key && f.site && (this.n + (g.st * 7 | 0)) % 4 === 0 && !this.te) { this.te = 1; const s = f.site, i = +f.key.split('#').at(-1), L = this.o.live.get(s.id); if (L && s.foes[i]) { f.sdk9 = null; g.f = null; g.m = 'kara'; this.o.unmake(f); const e = { s, d: s.foes[i], i, L, x: s.x + s.foes[i].x, z: s.z + s.foes[i].z, q: d, sg: g }; g.e = e; g.mk = this.n; this.o.CR.wait.push(e); } } return true;
