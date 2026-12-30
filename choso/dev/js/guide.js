@@ -18,7 +18,7 @@ export class Guide {
   setLast(q) { this.last = q; const i = this.goals.length * 4, a = this.pa.array; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } }
   /** 六人の主・最後の行き先・（船の後は）まだ灯っていない巨像の、目当ての光（meate.js、docs/95）。pa は [x, y, z, 見せるか]×n で、michishirube.js の hashira も書き込む */
   _pillars(scene) {
-    const n = this.goals.length; this.pa = { array: new Float32Array([...this.goals.flatMap(q => [q.x, q.y, q.z, 1]), 0, 0, 0, 0]) }; this.me = new Meate(scene, this.t, n + 7, { taka: 620, haba: .036, futosa: 7, chikai: [70, 320, 0] });
+    const n = this.goals.length; this.pa = { array: new Float32Array([...this.goals.flatMap(q => [q.x, q.y, q.z, 1]), 0, 0, 0, 0]) }; this.me = new Meate(scene, this.t, n + 7, { taka: 620, haba: .044, futosa: 7, chikai: [60, 190, 0] });
     this.zou = this.W.sites.filter(s => /^kyozou_(shio|ashi|oto|kuro|sake|shimo)$/.test(s.id)).map(s => ({ z: s.id.slice(7), x: s.x, zz: s.z }));
   }
   _stream(scene) {
