@@ -1,11 +1,11 @@
-// 地上の主の強さ（docs/89 §11）：[体力の倍, 崩しの倍, 傷の倍]。それぞれの作り（lords.js・foes.js・oldrek.js・renshu.js・yotsume.js・saigo.js）が決めた数に、置く時に一度だけ掛ける。強さを直す時は、ここだけを触る
-//  測り方：着く頃の段（dougu/te/dankai.js）の体と武器で、dougu/te/tsuyosa.js の避ける機械が倒し切るまで。目安は 司教 60〜120秒・六人の主 120〜240秒・王 200〜330秒、傷/分 80〜170%
+// 地上の主の強さ（docs/89 §11）：[体力の倍, 崩しの倍, 傷の倍, 崩れている間に受ける傷の倍（書かなければ 1。重い武器ほど崩す回数が多いので、軽い武器との差を縮める時に下げる）]。それぞれの作り（lords.js・foes.js・oldrek.js・renshu.js・yotsume.js・saigo.js）が決めた数に、置く時に一度だけ掛ける。強さを直す時は、ここだけを触る
+//  測り方：着く頃の段（dougu/te/dankai.js）の体と武器で、dougu/te/tsuyosa.js の避ける機械が倒し切るまで。目安は 軽い武器と重い武器の平均で 司教 80秒・母と双騎士 115〜125秒・ほかの四人 125〜145秒・王 190〜210秒・櫓と四ツ銘 100〜150秒、傷/分 90〜130%（人は機械の 1.5〜2倍かかる見込み）
 //  傷は、瓶（始まり 4本〜12本、一口 45〜55%）で足りるかも見て決めた：秒 × 傷/分 が 1＋一口×本数 を超えないこと
 //  並びは、導きの道が指す順
 export const KAZU = {
-  boss_oldrek: [3.3, 2.4, .52],
-  boss_ashi_orusu: [2.2, 1.8, .75], boss_oto_mizukagami: [2.4, 1.8, .45], boss_sake_uro: [3.5, 2.5, 1.2], boss_kuro_kagura: [3.9, 2, 1.65], boss_salt: [6.6, 2, 1.95], boss_shimo_shigure: [4.4, 2.4, 1.1],
-  boss_saigo: [3.8, 1.8, .75],
-  boss_ro1: [2.8, 2.2, .85], boss_ro2: [1.9, 2.2, .9], boss_ro3: [3.0, 2.4, 1.05], boss_ro4: [2.7, 2.4, .95], boss_ro5: [3.1, 2.6, 1], boss_ro6: [2.3, 1.5, 1], boss_ro7: [4.0, 2.6, 1.1],
-  boss_ya1: [2.3, 1.9, .55], boss_ya2: [3.6, 2.4, .5], boss_ya3: [2.2, 1.7, .5], boss_ya4: [2.1, 1.8, .45] };
-export const kakeru = (f, k) => { const q = KAZU[k]; if (!q) return; f.max = f.hp = Math.round(f.max * q[0]); f.pz = f.poise = Math.round(f.pz * q[1]); f.dmg = (f.dmg ?? 1) * q[2]; };
+  boss_oldrek: [2.65, 4.4, .45, .55],
+  boss_ashi_orusu: [1.93, 1.8, .75], boss_oto_mizukagami: [2.05, 1.8, .5], boss_sake_uro: [3.3, 2.5, 1.2], boss_kuro_kagura: [3.7, 2, 1.4], boss_salt: [5.9, 2, 1.85], boss_shimo_shigure: [3.3, 2.4, 1.1],
+  boss_saigo: [3.2, 1.8, .72],
+  boss_ro1: [2.8, 2.2, .85], boss_ro2: [1.9, 2.2, 1.1], boss_ro3: [3.2, 2.4, 1.05], boss_ro4: [3.0, 2.4, .85], boss_ro5: [3.1, 2.6, 1], boss_ro6: [2.5, 1.5, 1.3], boss_ro7: [4.6, 2.6, 1.1],
+  boss_ya1: [1.8, 1.9, .48], boss_ya2: [3.6, 2.4, .4], boss_ya3: [2.2, 1.7, .36], boss_ya4: [2.1, 1.8, .38] };
+export const kakeru = (f, k) => { const q = KAZU[k]; if (!q) return; f.max = f.hp = Math.round(f.max * q[0]); f.pz = f.poise = Math.round(f.pz * q[1]); f.dmg = (f.dmg ?? 1) * q[2]; f.kuzuU = q[3] ?? 1; };
