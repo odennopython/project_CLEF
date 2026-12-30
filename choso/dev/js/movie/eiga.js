@@ -122,7 +122,7 @@ export class Eiga {
     while (this.hi < (D.hito?.length ?? 0) && D.hito[this.hi][0] <= t) P.play(D.hito[this.hi++][1]);
     if (f) { const hon = D.jitsu?.find(q => t >= q[0] && t < q[1]); if (hon) this._yaru(() => D.atama ? D.atama(this, dt) : this.atama(1, null, dt)); else { const m = D.muku?.find(q => t >= q[0] && t < q[1]); if (m) f.turn(m[3] === undefined ? this.aPima() : this.a0 + m[3], m[2], dt); const s = f.c ? f.mvs(dt) : 0; f.go(dt, S(f.face) * s, C(f.face) * s); f.anim(f.c || this.oki ? dt : 0); if (f.cape && !f.cape.jibun) f.cape.step(dt, T, () => f.arena?.y ?? f.pos.y); } }
     if (D.neru) this._yaru(D.neru); else P.anim(dt); if (P.cape?.m.material.visible !== false) P.cape.step(MAX(dt, .008), T, (x, z, y) => W.ground(x, z, y));
-    if (D.terasu && f?.body?.mat) { const m = f.body.mat; if (!this.iro0) this.iro0 = [m, m.color.clone()]; m.color.copy(this.iro0[1]).multiplyScalar(ori(D.terasu, t, 1)); } /* 逆光の寄りで、体の色を持ち上げる（灯りを足さずに、暗つぶれを避ける） */
+    if (D.terasu && f?.body?.mat) { const m = f.body.yo?.material ?? f.body.mat; if (this.iro0?.[0] !== m) { this.iro0?.[0].color.copy(this.iro0[1]); this.iro0 = [m, m.color.clone()]; } m.color.copy(this.iro0[1]).multiplyScalar(ori(D.terasu, t, 1)); } /* 逆光の寄りで、体の色を持ち上げる（灯りを足さずに、暗つぶれを避ける） */
     W.fogK = (this.kiri0 ?? 1) * ori(D.kiri, t, 1); if (D.nagare) this._yaru(() => D.nagare(this, t, dt)); this._cut();
   }
   aPima() { const { P } = this.X, f = this.f; return Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z); }

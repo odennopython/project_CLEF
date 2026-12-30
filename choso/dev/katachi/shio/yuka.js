@@ -1,0 +1,2 @@
+// 床の図（yaru.cjs の式）：A＝[x0,x1,z0,z1,刻み]。#＝物、~＝潮の低い時の水の下、数字＝床の高さ
+const W=__g.W,[x0,x1,z0,z1,s]=A,o=['x='+x0+'〜 '+s+'m 刻み'];await W.ready((x0+x1)/2,(z0+z1)/2);for(let z=z0;z<=z1;z+=s){let r=String(z).padEnd(6);for(let x=x0;x<=x1;x+=s){const c=W.grid.at(x,z)?.c??[],y=W.ground(x,z,W.raw(x,z)+3);r+=c.some(q=>{if(q.off||q.top<y+.6||q.bot>y+1.5)return 0;const X=x-q.x,Z=z-q.z;return q.r?Math.hypot(X,Z)<q.r+.4:Math.abs(X*q.c-Z*q.s)<q.w+.4&&Math.abs(X*q.s+Z*q.c)<q.l+.4;})?'#':W.waterLevel(x,z)>y+.15?'~':Math.max(0,Math.min(9,Math.round(y)));}o.push(r);}return o.join('\n');
