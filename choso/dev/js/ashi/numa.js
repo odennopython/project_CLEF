@@ -4,9 +4,10 @@
 //  落ちた人は引き上げ、離れた人は待ち、遠くへ行けば近い方の岸へ戻る：置き去りにしない
 import { THREE } from '../engine.js';
 import { Ba, site, hashire, muku } from '../michikusa4.js';
-import { shiranu, hito, iku, okoru } from '../shio/itonami.js';
+import { shiranu, hito, okoru } from '../shio/itonami.js';
 import { kata } from './michi.js';
 import { Te } from './te.js';
+import { aruku9 } from './junrei.js';
 import { fuseru } from '../shio/akari.js';
 const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math, X0 = -1905, Z0 = 905, SK = [-1891, 950], MIMI = [-2060, 811];
 const ORI = [[-1892, 941], [-1893, 932], [-1894.5, 926]]; // 野から舟まで
@@ -61,7 +62,7 @@ export class Numa extends Ba {
     this.junrei(dt, o);
   }
   /** 洲を歩く巡礼 */
-  junrei(dt, o) { if (!o || o.dead) return; const c = this.c; if (o.hp < o.max) return; shiranu(c, o); if (this.m.s.numa && !this.onk9 && this.st !== 'shii') { this.okie9 = 1; } if (this.okie9) { o.hid = 1; o.body.root.visible = false; if (o.cape) o.cape.m.visible = false; return; } this.onk9 = 1; const aru = this.st === 'iku' || this.st === 'shii' || this.osm9; { const q = this.g.bell_hand; if (q && !this.koro) { q.visible = true; q.scale.setScalar(2.8); q.position.set(o.pos.x + S(o.face) * .42, o.pos.y + 1.05 + .03 * S(c.T * 3), o.pos.z + C(o.face) * .42); q.rotation.set(0, o.face, .10 * S(c.T * 2.1)); } } if (this.st === 'shii' && this.t > 4 && !this.na) return; const t = aru ? SU[this.na ? 0 : 1] : SU[0]; if (!this.koro) iku(o, t[0], t[1], aru && !this.na ? PI : 0); }
+  junrei(dt, o) { if (!o || o.dead) return; const c = this.c; if (o.hp < o.max) return; shiranu(c, o); if (this.m.s.numa && !this.onk9 && this.st !== 'shii') { this.okie9 = 1; } if (this.okie9) { o.hid = 1; o.body.root.visible = false; if (o.cape) o.cape.m.visible = false; return; } this.onk9 = 1; const aru = this.st === 'iku' || this.st === 'shii' || this.osm9; { const q = this.g.bell_hand; if (q && !this.koro) { q.visible = true; q.scale.setScalar(2.8); q.position.set(o.pos.x + S(o.face) * .42, o.pos.y + 1.05 + .03 * S(c.T * 3), o.pos.z + C(o.face) * .42); q.rotation.set(0, o.face, .10 * S(c.T * 2.1)); } } if (this.st === 'shii' && this.t > 4 && !this.na) return; const t = aru ? SU[this.na ? 0 : 1] : SU[0]; if (this.koro) return; { const d = H(t[0] - o.pos.x, t[1] - o.pos.z), k = min(1, .84 * dt / (d || 1)); if (d > .3) aruku9(c, o, o.pos.x + (t[0] - o.pos.x) * k, o.pos.z + (t[1] - o.pos.z) * k, atan2(t[0] - o.pos.x, t[1] - o.pos.z), c.T); else if (!aru) aruku9(c, o, o.pos.x, o.pos.z, PI, 0); } }
   /** 竿を止めた間。こちらを向いて指を当てる → 2.3 秒から先を指す → 4.4 秒 → 鈴が落ちる → 手 */
   shii(dt, p, f, o, nori) {
     const c = this.c, W = c.W, P = c.P, t0 = this.t, t = this.t += dt; this.ut = max(0, this.ut - dt); this.v += -this.v * min(1, dt * 1.6); this.s += this.v * dt; const u = H(p.x - (this.px ?? p.x), p.z - (this.pz ?? p.z)) / max(dt, 1e-3); this.px = p.x; this.pz = p.z; const h = P.c?.hit && P.t > P.c.hit[0] - .05 && P.t < P.c.hit[1] + .1; if (t > .9 && !this.na && nori) { this.oto += (h ? 6 : P.hop ? 2.5 : u > 3.4 && u < 14 ? 2 : -.6) * dt; if (this.oto < 0) this.oto = 0; }
