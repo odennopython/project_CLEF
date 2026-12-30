@@ -19,7 +19,7 @@ export class Michikusa {
   oku() { const W = this.c.W; kumikae(W); for (const k in BA4) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(BA4[k].site()); for (const k in OKI) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(OKI[k]()); }
   hazusu(k) { const W = this.c.W, i = W.sites.findIndex(s => s.id === 'mk_' + k); if (i < 0) return; this.c.nemu9?.('mk_' + k); W.sites.splice(i, 1); }
   tick(dt) {
-    const p = this.c.P.pos; if (p.z < -2590) return; if (!this.ok) { this.ok = 1; this.oku(); }
+    const p = this.c.P.pos; if (p.z < -2590) { this.AK?.sute(); return; } if (!this.ok) { this.ok = 1; this.oku(); }
     for (const k in BA4) (this.B ??= {})[k] ??= new BA4[k](this); for (const k in this.B) this.B[k].tick(dt, p); (this.AK ??= new Akari(this)).tick(dt, p);
     if (H(p.x - MICHI[2][0], p.z - MICHI[2][1]) < 170) this.kawauso(dt, p); else if (this.K) this.owaru(); if (H(p.x - WA[0], p.z - WA[1]) < 120) this.kettou(dt, p);
   }

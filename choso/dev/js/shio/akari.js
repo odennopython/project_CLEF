@@ -27,6 +27,8 @@ export function kumikae(W) { const s = W.sites.find(s => s.id === 'shio_lighthou
 export class Akari {
   constructor(m) { this.m = m; this.c = m.c; this.a = 1.2; this.k = 0; this.d = 'mawaru'; this.t = 0; this.yami = 0; this.kr = 0; }
   iru(p) { return p.x > MINATO[0] && p.x < MINATO[1] && p.z > MINATO[2] && p.z < MINATO[3] && p.y < 34; }
+  /** 空へ渡った時：日を戻し、帯を消す（翳りを空へ持ち込まない） */
+  sute() { if (!this.kon && !(this.k > 0)) return; this.kr = this.k = 0; this.kon = 0; kurasa(this.c.R, 'todai', 0); if (this.o) this.o.visible = this.g.visible = false; G.uTo.value.w = 0; this.d = 'mawaru'; this.tatasu(); }
   /** 灯から見た向きと道のり */
   muki(q) { const x = q.x - TOU[0], z = q.z - TOU[2]; return [atan2(x, z), H(x, z)]; }
   /** 光の中に居て、遮る物が無いか */
@@ -62,7 +64,7 @@ export class Akari {
   /** 帯の形と、影を落とす柱 */
   utsusu(R, p, iru) {
     const c = this.c, u = G.uTo.value, k = this.k * this.ky, sh = this.sb, T = c.T, yu = .97 + .03 * S(T * 11) * S(T * 7.3); u.set(...TOU, iru ? 3.4 * k * yu : 0); G.uTd.value.set(S(this.a), C(this.a), HABA * sh, TODOKU); G.uTe.value.w = HABA_MAX * sh;
-    const L = 270, o = this.o, w = HABA * sh * 1.05; o.position.set(...TOU); o.rotation.set(.30, this.a, 0, 'YXZ'); o.scale.set(L * w, L * .11, L); const M = o.material.uniforms; M.c.value.set(1, .74, .42).multiplyScalar(1.0 * k * yu); M.t.value = T; const cam = R.cam.position, ca = abs(wrap(atan2(cam.x - TOU[0], cam.z - TOU[2]) - this.a)); this.g.position.set(...TOU); this.g.scale.setScalar(5 + 13 * nami(.16, .0, ca)); this.g.material.uniforms.c.value.set(1, .74, .42).multiplyScalar((3 + 4 * nami(.2, 0, ca)) * k);
+    const L = 270, o = this.o, w = HABA * sh * 1.05; o.position.set(...TOU); o.rotation.set(.30, this.a, 0, 'YXZ'); o.scale.set(L * w, L * .11, L); const M = o.material.uniforms; M.c.value.set(1, .74, .42).multiplyScalar(1.0 * k * yu); M.t.value = T; const cam = R.cam.position, ca = abs(wrap(atan2(cam.x - TOU[0], cam.z - TOU[2]) - this.a)); this.g.position.set(...TOU); this.g.scale.setScalar(4 + 9 * nami(.16, .0, ca)); this.g.material.uniforms.c.value.set(1, .74, .42).multiplyScalar((2 + .6 * nami(.2, 0, ca)) * k);
     if (!iru) return; const U = G.uTh.value; let n = 0; const put = (x, z, r, t) => { if (n < 12) U[n++].set(x, z, r, t); }, [ap, lp] = this.muki(p); put(p.x, p.z, .30, p.y + 1.72);
     if (abs(wrap(ap - this.a)) * lp < 34) { const F = []; for (const f of c.foes) if (!f.dead && f.body?.root?.visible) { const d = H(f.pos.x - p.x, f.pos.z - p.z); if (d < 26) F.push([d, f]); } F.sort((a, b) => a[0] - b[0]); for (const [, f] of F.slice(0, 5)) put(f.pos.x, f.pos.z, .30 * f.sc, f.pos.y + (f.fu9 && f.c ? 1.0 : 1.75) * f.sc);
       if (this.bt === undefined || T - this.bt > .5 || T < this.bt) { this.bt = T; this.B = this.hashira(p); } for (const q of this.B) put(...q); } for (; n < 12; n++) U[n].z = 0; }
