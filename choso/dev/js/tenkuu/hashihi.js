@@ -11,14 +11,14 @@ export class Hashihi {
   _hi(n) { if (n === this.kn) return; const t = this.d.t, i = n > this.kn ? n - 1 : n, ue = n < this.kn; this.kn = n; if (t.hiF) t.M.tomosu(t.hiF); for (const z of [-7.1, 7.1]) this.c.A?.play?.('world/fire', { p: { x: TSUI[i] + O.x, y: 905, z: z + O.z }, dB: ue ? 0 : -3, r: ue ? 1.15 : .55, ref: 14, max: 160 }); if (!ue && n === TSUI.length) this.c.ctx?.vib?.(12); }
   tick(dt) {
     const c = this.c, P = c.P, p = P.pos, x = p.x - O.x, z = p.z - O.z, s = c.S.tk ??= {}, T = c.T;
-    this.kage += ((this.kn ? .25 + .75 * this.kn / TSUI.length : 0) - this.kage) * min(1, dt * 1.6); c.R.kg9 = this.kage > .004 ? this.kage : 0; { const q = c.R.tkP; if (q) { this.x0 ??= q.x; q.x = this.x0 * (1 - .66 * (c.R.kg9 ?? 0)); } } /* 目の慣れが戻す分は、写し方の明るさで落とす */ /* fx には入れない：engine.js が fx の中を全部、最後の式の変数へ写す */
+    this.kage += ((this.kn ? .25 + .75 * this.kn / TSUI.length : 0) - this.kage) * min(1, dt * 1.6); c.R.kumoK9 = this.kage > .004 ? this.kage : 0; { const q = c.R.tkP; if (q) { this.x0 ??= q.x; q.x = this.x0 * (1 - .66 * (c.R.kumoK9 ?? 0)); } } /* 目の慣れが戻す分は、写し方の明るさで落とす */ /* fx には入れない：engine.js が fx の中を全部、最後の式の変数へ写す */
     if (!this.L && (s.hs9 || x < 500 || x > 626 || abs(z) > 12 || P.dead || c.arena || c.boss)) { if (this.d9 === 5) this.modosu(dt); return; }
     if (!this.L) { const L = c.foes.filter(f => f.site?.id === 'tk_s_hashi1' && KEY.test(f.key ?? '') && !f.dead); if (L.length < 5) return; for (const f of L) if (!f.aggro) f.yT9 = T + .3; if (L.some(f => f.hp < f.max || f.aggro)) { s.hs9 = 1; return; }
       if (x > 612 || L.some(f => f.sdk9 || !f.body?.root?.visible) || c.foes.some(f => f.aggro && !f.dead && H(f.pos.x - p.x, f.pos.z - p.z) < 45)) return; const m = Math.min(...L.map(f => H(f.pos.x - p.x, f.pos.z - p.z))); if (m > 11) return;
-      s.hs9 = 1; c.save?.(); this.L = L.sort((a, b) => H(a.pos.x - p.x, a.pos.z - p.z) - H(b.pos.x - p.x, b.pos.z - p.z)); this.d9 = 1; this.k = 0; this.jt = 0; this.go = 0; this.m9 = undefined; this.o = [p.x, p.z]; for (const f of L) { f.mi9 = [f.path, f.pi ?? 0, f.hp]; f.path = [[f.pos.x, f.pos.z]]; f.pi = 0; } }
+      s.hs9 = 1; c.save?.(); this.L = L.sort((a, b) => H(a.pos.x - p.x, a.pos.z - p.z) - H(b.pos.x - p.x, b.pos.z - p.z)); this.d9 = 1; this.k = 0; this.jt = 0; this.go = 0; this.m9 = undefined; this.o = [p.x, p.z]; for (const f of L) { f.gon9 = [f.path, f.pi ?? 0, f.hp]; f.path = [[f.pos.x, f.pos.z]]; f.pi = 0; } }
     const L = this.L; this.k += dt; if (this.d9 < 4) { for (const f of c.foes) if (!f.dead && !f.aggro && H(f.pos.x - p.x, f.pos.z - p.z) < 70) f.yT9 = T + .3; }
     if (L.some(f => !f.dead && !c.foes.includes(f))) return this.owari(0); // 鐘で休むなどして、敵が置き直された
-    const ikari = L.some(f => f.dead || f.hp < f.mi9[2]), ug = H(p.x - this.o[0], p.z - this.o[1]); this.o = [p.x, p.z];
+    const ikari = L.some(f => f.dead || f.hp < f.gon9[2]), ug = H(p.x - this.o[0], p.z - this.o[1]); this.o = [p.x, p.z];
     if (this.d9 < 4 && (ikari || P.dead)) return this.ikusa();
     if (this.d9 < 3) { for (const f of L) { const a = atan2(p.x - f.pos.x, p.z - f.pos.z); f.face += atan2(S(a - f.face), C(a - f.face)) * min(1, dt * 3.2); }
       if (this.d9 === 1) { this._hi(min(TSUI.length, this.k / KOKU | 0)); if (this.k > KOKU * TSUI.length + .5) { this.d9 = 2; this.k = 0; } return; }
@@ -29,12 +29,12 @@ export class Hashihi {
   }
   /** 両脇を抜ける：近い者から、左右へ交互に分かれて、背の向こう 12m まで歩く */
   tooru(p) { this.d9 = 3; this.k = 0; this.oi = 0; const L = this.L, mx = L.reduce((a, f) => a + f.pos.x, 0) / L.length, u = p.x > mx ? 1 : -1; L.forEach((f, i) => { const r = i % 2 ? 1 : -1, z = max(O.z - 6, min(O.z + 6, p.z + r * 1.9)), z2 = max(O.z - 5, min(O.z + 5, p.z + r * 1.5)); f.path = [[p.x - u * 2, z], [p.x + u * 1.2, z], [p.x + u * 12, z2]]; f.pi = 0; }); }
-  ikusa() { this.d9 = 4; this._hi(TSUI.length); for (const f of this.L) { [f.path, f.pi] = f.mi9; f.yT9 = 0; if (!f.dead) { f.aggro = 1; f.cd = max(f.cd ?? 0, .4 + Math.random() * .8); } } }
+  ikusa() { this.d9 = 4; this._hi(TSUI.length); for (const f of this.L) { [f.path, f.pi] = f.gon9; f.yT9 = 0; if (!f.dead) { f.aggro = 1; f.cd = max(f.cd ?? 0, .4 + Math.random() * .8); } } }
   /** 終わり：yurusu なら、五人は斬られるまで襲わない */
-  owari(yurusu) { for (const f of this.L) { [f.path, f.pi] = f.mi9; } this.nk = yurusu ? this.L.map(f => [f, f.hp]) : null; this.L = null; this.d9 = 5; this.k = 0; }
+  owari(yurusu) { for (const f of this.L) { [f.path, f.pi] = f.gon9; } this.nk = yurusu ? this.L.map(f => [f, f.hp]) : null; this.L = null; this.d9 = 5; this.k = 0; }
   /** 灯が手前から戻る */
   modosu(dt) { this.k += dt; if (this.kn && this.k > .45) { this.k = 0; this._hi(this.kn - 1); } }
   /** 通してくれた五人 */
   nakama(T) { if (this.nk) for (const q of this.nk) if (q[0].hp >= q[1] && !q[0].dead) { q[0].yT9 = T + .4; if (q[0].aggro) q[0].aggro = 0; } else this.nk = this.nk.filter(a => a !== q); }
-  sute() { if (this.L) { for (const f of this.L) [f.path, f.pi] = f.mi9; this.L = null; } this.nk = null; this.d9 = 0; this.kage = 0; this.c.R.kg9 = 0; if (this.x0) this.c.R.tkP.x = this.x0; if (this.kn) { this.kn = 0; const t = this.d.t; if (t.hiF && t.on) t.M.tomosu(t.hiF); } }
+  sute() { if (this.L) { for (const f of this.L) [f.path, f.pi] = f.gon9; this.L = null; } this.nk = null; this.d9 = 0; this.kage = 0; this.c.R.kumoK9 = 0; if (this.x0) this.c.R.tkP.x = this.x0; if (this.kn) { this.kn = 0; const t = this.d.t; if (t.hiF && t.on) t.M.tomosu(t.hiF); } }
 }
