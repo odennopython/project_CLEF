@@ -2,6 +2,7 @@
 //  それぞれの問い … 騎士「正面は通らない。いつ、どこから斬る？」 射手「射線と間をどう詰める？」 僧「立ち止まらずに近づけるか？」
 //                    潜り「足元の泡に気づくか？」 背負い「外で待つか、懐へ潜るか？」 灯守「光から隠れ、潮を抜けられるか？」
 import { tomaru } from './todoku.js';
+import { aru, kigae, junbi as yomu9 } from './tenkuu/kami_kata.js';
 import { nawa, ou, sagasu, ikiV, yurusu } from './oikake.js';
 import { inazuma } from './mei.js';
 import { THREE, loadTex, triMat } from './engine.js';
@@ -401,12 +402,12 @@ export const FOES = {
   boss_salt: {
     make(ctx, d) {
       const f = spawn(ctx, d, { kind: 'boss_salt', sc: 2.2, r: .42, h: 2.2, hp: 2100, pz: 150, echo: 4200, boss: 1, br: .9, tough: 1, step: 1.6, quake: .14, metal: 1, clips: { hurt: 'bs_hurt', stag: 'bs_stag', die: 'bs_die' } }); f.boss = true; f.name = '夜灼きのハルヴァン'; f.end = '灯は消え、塩だけが残る'; f.tr = 3.4; f.sleep = 1; f.comb = []; f.phase = 1; f.dmg = 1 + ((ctx.level?.(d.site) ?? 1) - 1) * .5;
-      strap(f, [G.mast, MT.prop], [], 2.52); f.trail = new ctx.Trail(ctx.R.scene, [1, .9, .7]); const c = f.core = new THREE.Mesh(new THREE.SphereGeometry(.062, 12, 10), MT.core.clone()); c.scale.y = 1.7; c.position.set(0, .295, 0); f.body.b.head.add(c); const gl = f.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(1.6, 1.0, .42), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(1.1); gl.position.copy(c.position); f.body.b.head.add(gl);
+      { const q9 = aru('horabashira'); f.body.arm(q9.geo, q9.mat, 1, 2.52); } kigae(f, 'tk_halv'); f.trail = new ctx.Trail(ctx.R.scene, [1, .9, .7]); const c = f.core = new THREE.Mesh(new THREE.SphereGeometry(.062, 12, 10), MT.core.clone()); c.scale.y = 1.7; c.position.set(0, .295, 0); f.body.b.head.add(c); const gl = f.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(1.6, 1.0, .42), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(1.1); gl.position.copy(c.position); f.body.b.head.add(gl);
       f.dispose = () => { f.beams?.forEach(b => { ctx.R.scene.remove(b); b.mat.dispose(); beams = beams.filter(x => x !== b); }); }; rig(f, ctx); return f;
     },
     ai(f, dt, ctx) {
       const { P, T, A, near, angTo, wrap, W, rnd } = ctx, ar = f.arena ??= ctx.arena ?? { x: f.home.x, z: f.home.z, w: 24, l: 24, y: f.home.y }, d = near(f, P); if (d > 170) { f.body.root.visible = false; return; } f.body.root.visible = true; if (f.pos.y < ar.y - .6) { const g = gy(f.pos.x, f.pos.z, ar.y + .6), q = g > ar.y - 2.6 ? Math.min(ar.y, g) : ar.y; if (f.pos.y < q - .6 || q === ar.y) f.pos.y = q; }
-      const lit = f.sleep ? .25 + .06 * Math.sin(T * 2) : f.open ? .3 : f.c?.beam ? 1.9 : f.phase === 2 ? 1.25 + .2 * Math.sin(T * 9) : 1; f.lt = (f.lt ?? .25) + (lit - (f.lt ?? .25)) * ctx.damp(5, dt); f.core.material.color.setRGB(9 * f.lt, 6 * f.lt, 2.6 * f.lt); f.glow.material.opacity = Math.min(1, f.lt * .7); f.glow.scale.setScalar(.8 + f.lt * .5);
+      const lit = f.sleep ? .25 + .06 * Math.sin(T * 2) : f.open ? .3 : f.c?.beam ? 1.9 : f.phase === 2 ? 1.25 + .2 * Math.sin(T * 9) : 1; f.lt = (f.lt ?? .25) + (lit - (f.lt ?? .25)) * ctx.damp(5, dt); f.core.material.color.setRGB(9 * f.lt, 6 * f.lt, 2.6 * f.lt); f.body.yo?.material.yU?.yG.value.setRGB(3.4, 1.9, .70).multiplyScalar(Math.min(1.5, .12 + .88 * f.lt)); /* 窓とレンズも、灯と一緒に息をする */ f.glow.material.opacity = Math.min(1, f.lt * .7); f.glow.scale.setScalar(.8 + f.lt * .5);
       if (f.sleep) { f.anim(dt, t => { t[1] = -.44; t[5] = .42; t[26] = .55; t[25] = 0; t[3] = t[4] = 0; t[7] = -.16; t[8] = -.02; t[9] = .46; t[10] = 0; t[11] = 1; t[12] = .06; t[19] = .28; t[23] = -.36; t[24] = 1.; }); if (!P.dead && near(f, P) < 30 && Math.abs(P.pos.x - ar.x) < ar.w - 1 && Math.abs(P.pos.z - ar.z) < ar.l - 1) { f.sleep = 0; ctx.startFight?.(f); f.play('bs_roar'); f.beamT = T - 10; f.tideT = T - 14; } return; }
       if (f.phase === 1 && f.hp < f.max * .55 && (!f.c || !f.c.hit && !f.c.open && !f.c.cast)) { f.phase = 2; f.comb = []; f.play('bs_roar'); f.beamT = -99; if (ar.pool) W.poolTo = ar.y + .26; }
       let r; if (f.c) r = run(f, dt, ctx); else { if (f.beams) f.beams.forEach(b => b.visible = false); f.cd -= dt * (ctx.seme?.(f) ?? 1); r = null; if (P.dead) r = [0, 0]; else { if (f.cd <= 0 && !f.fleeing && Math.abs(wrap(angTo(f, P) - f.face)) < .65) { const c = pick(f, COMBOS.boss_salt, ctx); if (c) { act(f, c); f.cd = (f.phase === 2 ? .45 : .8) + rnd(0, .7); r = [0, 0]; } } r ??= space(f, dt, ctx, { lo: 1.2, hi: 3.0, walk: 2.1, run: 4.2, dash: 2.5, side: .7 }); } }
@@ -417,10 +418,11 @@ export const FOES = {
 export const LIFE = life({ glow: () => glowTex(), loadChar, FOES, get G() { return G; }, get MT() { return MT; }, spawn, rig, strap, child, brain, gate, finish, bodyForces, gy, FACE, shatter, loadProps, HAVE });
 export const __shots = () => shots;
 export const __pillars = () => pillars; // 検査が、立っている石を見るため
-const LORDS = lords({ FOES, spawn, strap, rig, run, space, act, finish, FACE, gy, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, SHOOT, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } });
+const LORDS = lords({ load9: k => load(k), FOES, spawn, strap, rig, run, space, act, finish, FACE, gy, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, SHOOT, fx: (g, frag, uni, add) => new THREE.Mesh(G[g], fxMat(frag === 'col' ? COL : frag, uni, add)), get G() { return G; }, get MT() { return MT; } });
 const OLDREK = oldrek({ FOES, shatter, get MT() { return MT; } });
 export const __oldrek = OLDREK; const HITO_ = { FOES, shatter, finish, FACE, gy, strap, lamps, run, spawn, shot: addProjectile, glow: () => glowTex(), pillars: () => pillars, get MT() { return MT; }, get G() { return G; } }, HITO = [halvan(HITO_), roku(HITO_)]; // 葬る道のある主
 for (const k in FOES) if (FOES[k].mesh8) Object.assign(FOES[k], { ready: () => HAVE.has(FOES[k].mesh8) && HAVE.has('props'), load: () => load(FOES[k].mesh8) });
+{ let ok = 0; Object.assign(FOES.boss_salt, { state: 'candidate', ready: () => ok, load: () => yomu9({ load9: load }, 'boss_salt', ['tk_halv'], ['horabashira']).then(() => { ok = 1; }) }); let ok2 = 0; Object.assign(FOES.boss_oldrek, { ready: () => ok2, load: () => yomu9({ load9: load }, 'boss', ['tk_shi'], []).then(() => { ok2 = 1; }) }); }
 for (const k in FOES) if (!FOES[k].load) Object.assign(FOES[k], { ready: () => HAVE.has(k) && HAVE.has('props'), load: () => load(k), state: 'candidate' });
 let _str, _gt; const STR = () => _str ??= new THREE.BoxGeometry(1, 1, 1);
 function glowTex() { if (_gt) return _gt; const n = 64, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = (i % n + .5) / n * 2 - 1, y = ((i / n | 0) + .5) / n * 2 - 1, k = Math.max(0, 1 - Math.hypot(x, y)) ** 2.4 * 255; a.set([k, k, k, 255], i * 4); } _gt = new THREE.DataTexture(a, n, n); _gt.needsUpdate = true; _gt.magFilter = _gt.minFilter = THREE.LinearFilter; return _gt; }
