@@ -50,7 +50,7 @@ export class Kime {
   }
   koi(i, j) { const k = this.t.F.I[j * 160 + i]; return k > 0 && k <= this.n0; }
   _a(i, j) { // 一升に要る材
-    const { W, M } = this.K, H = this.t.H, P = new Float32Array(W * W), R = new Float32Array(W * W), k0 = 640 / 65535; for (let v = 0; v < W; v++) for (let u = 0; u < W; u++) { const x = Math.min(2560, Math.max(0, i * 16 - M + u)), z = Math.min(2560, Math.max(0, j * 16 - M + v)), k = z * 2561 + x; P[v * W + u] = H[k] * k0 - 64; R[v * W + u] = (this.path?.[k] ?? 0) / 255; }
+    const { W, M } = this.K, H = this.t.H, P = new Float32Array(W * W), R = new Float32Array(W * W), k0 = 640 / 65535; for (let v = 0; v < W; v++) for (let u = 0; u < W; u++) { const x = Math.min(2560, Math.max(0, i * 16 - M + u)), z = Math.min(2560, Math.max(0, j * 16 - M + v)), k = z * 2561 + x; P[v * W + u] = H[k] * k0 - 64; R[v * W + u] = (this.path?.at(k) ?? 0) / 255; }
     let D = null; const d = this.t.dan?.D; if (d) { D = new Uint8Array(13 * 13 * 2); let any = 0; for (let v = 0; v < 13; v++) for (let u = 0; u < 13; u++) { const x = Math.min(1280, Math.max(0, i * 8 - 2 + u)), z = Math.min(1280, Math.max(0, j * 8 - 2 + v)), k = (z * 1281 + x) * 2, o = (v * 13 + u) * 2; any |= D[o] = d[k]; any |= D[o + 1] = d[k + 1]; } if (!any) D = null; }
     const N = new Uint8Array(9); let a = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) if (i + u >= 0 && j + v >= 0 && i + u < 160 && j + v < 160 && this.koi(i + u, j + v)) { N[(v + 1) * 3 + u + 1] = 1; a = 1; } return [P, R, D, i * 32 - HALF, j * 32 - HALF, a ? N : null]; }
   _put(id, d) { const t = this.t; let s = this.L.get(id); if (!s) { s = this.free.pop(); if (!s) return; this.L.set(id, s); } t.sashikae(id, s, d); }
