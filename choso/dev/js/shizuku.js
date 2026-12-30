@@ -1,5 +1,5 @@
 // 空の雫（docs/65）：始まりから空に見えている、海の一滴。九本の鎖で吊られ、中で何かが丸まっている
-//  強い敵（大きな主・七挺櫓・歩き灯台・竜・名乗らず）を討つたびに、鎖が一本切れて、低くなる。どの九人でもよい。残りの数は、空の鎖を数えれば分かる（画面の数字にしない）
+//  強い敵（大きな主・七人漕ぎ・歩き灯台・竜・名乗らず）を討つたびに、鎖が一本切れて、低くなる。どの九人でもよい。残りの数は、空の鎖を数えれば分かる（画面の数字にしない）
 //  九本目が切れて、真下に立つと割れる。中に居た物が落ちて来る
 //  討つと、海の上を歩ける：地図の三分の一を占める海が、丸ごと道になる
 import { THREE, G } from './engine.js';
@@ -33,8 +33,8 @@ function ai(o, q, dt, T) {
   if (q.st !== 'ori') f.pos.y = q.st === 'moguru' ? y : f.pos.y + (y - f.pos.y) * min(1, dt * 7); { const X = f.pos.x - q.x, Z = f.pos.z - q.z, l = H(X, Z), m = 32; if (l > m) { f.pos.x = q.x + X / l * m; f.pos.z = q.z + Z / l * m; } } if (!q.in && q.st !== 'neru' && q.st !== 'ori') { q.st = 'neru'; f.hid = 0; q.t = 0; W.poolTo = -99; }
   const r = 1 - exp(-k * dt); for (const n in q.p) q.p[n] = n === 'wk' ? g[n] : q.p[n] + (g[n] - q.p[n]) * r; nagiPose(q.p, (n, x, y2, z) => b.b[n].rotation.set(x, y2, z, 'YXZ')); b.b.hips.position.y = b.J.hips.y + q.p.py; b.glow.value.set(...D.hc).multiplyScalar(.10 + .06 * S(T * 1.7)); b.hi.value.set(0, 5.5 * D.gr, 1.4 * D.gr, 3 * D.gr);
 }
-export const NAGI = { name: '孵らず', r: 'oto', sc: 2.0, hp: 17000, dmg: 2.3, lay: 'bone', gr: .20, tint: [.56, .66, .66], hc: [.30, 1.0, 1.1], lk: 'sp1', P0: NAGI0, pose: nagiPose, ai, echo: 120000, feet: ['haL', 'haR', 'tail2', 'tail5'], seg: [['head', 1.35], ['neck0', 1.0], ['chest', 1.55], ['sp1', 1.4], ['sp0', 1.3], ['hips', 1.4], ['tail1', 1.1], ['tail3', .9], ['tail5', .7], ['tail7', .5], ['faL', .6], ['faR', .6], ['haL', .8], ['haR', .8]], shi: { pit: 1.45, nk: .9, hd: -.2, py: -.6, aL: .5, aR: .5, oL: .8, oR: .8, jw: .5, rol: .22 },
-  houbi(o, q) { const { S: Sv, save, fuda, kaku, YM } = o.c; Sv.kimo.nagi = 1; Sv.umi = 1; o.c.W.poolTo = -99; fuda({ t: 'oo', ic: 'shell', name: '海の一滴', sub: '孵らずを討った', line: '海の上を、歩いて渡れる' }); kaku(q.f.pos, ['stone', 5, 2], 'oo_nagi'); save(); } };
+export const NAGI = { name: 'かえらぬ卵', r: 'oto', sc: 2.0, hp: 17000, dmg: 2.3, lay: 'bone', gr: .20, tint: [.56, .66, .66], hc: [.30, 1.0, 1.1], lk: 'sp1', P0: NAGI0, pose: nagiPose, ai, echo: 120000, feet: ['haL', 'haR', 'tail2', 'tail5'], seg: [['head', 1.35], ['neck0', 1.0], ['chest', 1.55], ['sp1', 1.4], ['sp0', 1.3], ['hips', 1.4], ['tail1', 1.1], ['tail3', .9], ['tail5', .7], ['tail7', .5], ['faL', .6], ['faR', .6], ['haL', .8], ['haR', .8]], shi: { pit: 1.45, nk: .9, hd: -.2, py: -.6, aL: .5, aR: .5, oL: .8, oR: .8, jw: .5, rol: .22 },
+  houbi(o, q) { const { S: Sv, save, fuda, kaku, YM } = o.c; Sv.kimo.nagi = 1; Sv.umi = 1; o.c.W.poolTo = -99; fuda({ t: 'oo', ic: 'shell', name: '海の一滴', sub: 'かえらぬ卵を討った', line: '海の上を、歩いて渡れる' }); kaku(q.f.pos, ['stone', 5, 2], 'oo_nagi'); save(); } };
 // ================= 空に吊られた姿 =================
 export class Shizuku {
   constructor(c, oo, goals) {

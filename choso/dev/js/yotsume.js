@@ -1,6 +1,6 @@
 // 四ツ銘（docs/67）：銘の入った刀を継いだ四人。四人とも、刀の読み方そのものが違う
 //   野火の玄斎　斬った跡が、一拍遅れて燃え上がる。斬り終わりに寄ると焼かれる
-//   垂氷の一葉　鞘に納めたまま歩く。間合いで先に刀を振ると、その振りの内に斬られる。抜かせてから斬る
+//   つららの一葉　鞘に納めたまま歩く。間合いで先に刀を振ると、その振りの内に斬られる。抜かせてから斬る
 //   遠雷の左近　光った所へ、遅れて来る。離れているほど遅い
 //   引潮の無明　目が見えない。走る音、振る音、転がる音へ来る。歩けば見失う
 import { tomaru } from './todoku.js';
@@ -12,7 +12,7 @@ import { haya } from './renshu.js';
 import { kiseru } from './yoroi.js';
 import { KATSU, KETSU, inazuma, ina9 } from './mei.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), S = Math.sin, C = Math.cos, H = Math.hypot, PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), P = o => pose(ZERO, o);
-export const YON = [['noubi', '野火の玄斎', 'hi', 1516, -812, 'kuro', 4], ['taruhi', '垂氷の一葉', 'shimo', -1220, -2252, 'shimo', 5], ['enrai', '遠雷の左近', 'rai', -788, -716, 'sake', 4], ['hikishio', '引潮の無明', 'shio', -1844, 916, 'ashi', 4]];
+export const YON = [['noubi', '野火の玄斎', 'hi', 1516, -812, 'kuro', 4], ['taruhi', 'つららの一葉', 'shimo', -1220, -2252, 'shimo', 5], ['enrai', '遠雷の左近', 'rai', -788, -716, 'sake', 4], ['hikishio', '引潮の無明', 'shio', -1844, 916, 'ashi', 4]];
 const ST = {
   ya1: P({ yaw: -.35, tw: -.20, ln: .10, hy: -.10, R: [-.16, .42, .16], B: [-.18, .72, -.66], two: 1, fL: [.15, 0, .30, 0], fR: [-.17, 0, -.24, .06] }), // 上段
   ya2: P({ yaw: .30, tw: .22, ln: .10, hy: -.07, R: [.10, -.36, .24], B: [.34, -.16, -.92], L: [.22, -.40, .16], fL: [.12, 0, .22, 0], fR: [-.13, 0, -.20, .08] }), // 納めたまま
