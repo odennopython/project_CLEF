@@ -3,7 +3,7 @@ import { M, KURI, scale, hs } from './kou.mjs'; import { yagura, hoso, kirizuma,
 const { PI, max, round, floor, abs } = Math;
 /** 深い軒：正面と両脇を回る。出 e（m）。帯・持ち送りの列・大きな刳形 */
 export function noki(k, P, y, e = 1.4, o = {}) {
-  k.kuri(P, y - 2.2, scale(KURI.obi, 1.5), M.ishi, 0); if (k.L < 2) k.obi(P, y - 1.35, .8, M.hori, .06); k.kuri(P, y - .25, Object.assign(scale(KURI.oo, e / 1.56), { big: 1 }), M.ishi, 0);
+  k.kuri(P, y - 2.2, scale(KURI.obi, 1.5), M.ishi, 0); if (k.L < 2) k.obi(P.length > 3 && P[0][0] === P.at(-1)[0] && P[0][1] === P.at(-1)[1] ? P.slice(0, -1) : P, y - 1.35, .8, M.hori, .06); k.kuri(P, y - .25, Object.assign(scale(KURI.oo, e / 1.56), { big: 1 }), M.ishi, 0);
   if (k.L) return; const s = e * 1.25; for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), n = max(1, round(l / 1.25)), an = Math.atan2(-dz, dx); if (l < 1.2) continue; for (let j = 0; j < n; j++) { const t = (j + .5) / n; k.ok('mochi', a[0] + dx * t, y + .12, a[1] + dz * t, an, s); } }
 }
 /** 切妻か丸い庇の付いた、背の高い窓。枠の z=0 が壁 */

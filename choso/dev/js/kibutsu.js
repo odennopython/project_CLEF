@@ -67,7 +67,7 @@ export class Kibutsu {
   }
   // 場面の火（docs/81）：芯の明るい炎・外の赤い炎・火の粉・煙。34m より遠くは芯だけ、70m より遠くは描かない（遠くの灯は本体の光の点が受け持つ）
   _hiba(dt, T, p, F) {
-    const L = this.hb ??= hiba().map(q => ({ q, me: [{}, {}, {}], n: 0 })); if ((this.hbt = (this.hbt ?? 0) - dt) < 0) { this.hbt = .4; this.hbn = L.filter(o => H(o.q[0] - p.x, o.q[2] - p.z) < 70); }
+    const L = this.hb ??= hiba().map(q => ({ q, me: [{}, {}, {}], n: 0 })); if (!this.hbn || (this.hbt = (this.hbt ?? 0) - dt) < 0) { this.hbt = .4; this.hbn = L.filter(o => H(o.q[0] - p.x, o.q[2] - p.z) < 70); }
     for (const o of this.hbn) { const [x, y, z, w, km, i] = o.q, d = H(x - p.x, z - p.z), f = .86 + .10 * sin(T * 9.1 + i) + .08 * sin(T * 15.7 + i * 2.3); F.hi(o.me[0], { x, y, z }, w * f, [5.2, 2.2, .62], .95, .10 * sin(T * 2.3 + i)); if (d > 34) continue;
       if (w > .13) { const a = T * .5 + i; F.hi(o.me[1], { x: x + w * .42 * cos(a), y: y - w * .10, z: z + w * .42 * sin(a) }, w * .72 * (1.9 - f), [3.6, 1.05, .20], .85, .16 * cos(a)); F.hi(o.me[2], { x: x - w * .46 * cos(a), y: y - w * .12, z: z - w * .46 * sin(a) }, w * .60 * f, [3.2, .85, .16], .80, -.16 * cos(a)); }
       if (Math.random() < dt * 5 * km) F.add({ x: x + rnd(-w, w) * .5, y: y + w, z: z + rnd(-w, w) * .5 }, { x: rnd(-.25, .25), y: rnd(.9, 2.1), z: rnd(-.25, .25) }, [5, 1.7, .35], .012, rnd(.7, 1.5), .3);
