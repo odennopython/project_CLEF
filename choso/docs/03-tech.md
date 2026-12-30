@@ -21,6 +21,7 @@ Opus 5.6 の発表前後に紹介された例も、この組み合わせに近�
 - 質感：土・草地・岩・石畳・樹皮・錆は [Poly Haven](https://polyhaven.com) の実写素材（CC0）を世界の色に揃えて使う。石積み・木・鉄・切石も実写（次の行）
 - **地上の石積み・木・鉄・切石（12/29）**：いずれも [Poly Haven](https://polyhaven.com)、CC0。石積みは sandstone_blocks_05（Rob Tuytel）・stone_wall（Dario Barresi、Charlotte Baglioni）・medieval_blocks_03（Rob Tuytel）・rock_wall_08（Amal Kumar）・castle_wall_slates（Rob Tuytel）。木は rough_wood（Rob Tuytel）。鉄は rust_coarse_01、切石は rock_boulder_dry（どちらも Dimitrios Savva、Rico Cilliers）。焼く道具は `dev/katachi/bamen/ishi_yaku.py`・`zai_yaku.py`
 - **天空の都の石（12/29、描いた絵をやめた）**：オーナー「都の壁、リアリティがなく、安い安いテクスチャのようです」。原因は、壁の欠けや染みが、計算で描いた絵だったこと。実写の石を撮った素材（いずれも Poly Haven、CC0）から焼き直した。焼く道具は `choso/dev/katachi/tenkuu/ishi/yaku.py`
+- **天空の都の金物（12/29、描いた絵をやめた）**：前の絵は、黄色い下地に丸い染みを描いた物だった。実写の金属に替えた。[Poly Haven](https://polyhaven.com)、CC0：[metal_plate_02](https://polyhaven.com/a/metal_plate_02)・[rusty_metal_sheet](https://polyhaven.com/a/rusty_metal_sheet)・[rusty_metal_04](https://polyhaven.com/a/rusty_metal_04)（どれも 1k の diff・rough・nor_gl）。古い青銅の板に、滑らかな所は金箔、荒れた所は緑青と煤が残る絵を焼く。剥げと錆の形は、実写の粗さと色から取る。焼き方は `choso/dev/katachi/tenkuu/ishi/kin.py`。絵の枚数は増えていない（`kin_c.webp` 541KB、`kin_n.webp` 415KB）
   - 切り石の壁 `tk_tsumi`：[large_sandstone_blocks_01](https://polyhaven.com/a/large_sandstone_blocks_01)
   - 荒石（剥がれた所）`tk_ara`：[yellow_stone_wall](https://polyhaven.com/a/yellow_stone_wall)
   - 柱・像・段・敷石の肌 `tk_ishi`：[sandstone_blocks_04](https://polyhaven.com/a/sandstone_blocks_04)（目地の段を均した）

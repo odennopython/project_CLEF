@@ -107,7 +107,7 @@ export function install(E) {
     const { P, T, A, W, near, angTo, wrap, inW } = ctx, o = f.o8, ar = f.arena, d = near(f, P), a = angTo(f, P); let vx = 0, vz = 0, c = f.c; const see = d <= 95; f.body.root.visible = f.cape.m.visible = see; if (!see) return;
     D = { f, ctx }; P.still8 = !P.c && Math.hypot(P.vx ?? 0, P.vz ?? 0) < .7 ? (P.still8 ?? 0) + dt : 0; use.x = f.pos.x; use.z = f.pos.z;
     if (f.sleep) inori(f, dt, ctx); if (f.sleep) { f.anim(dt, t => { t[1] = -.36; t[5] = .3; t[26] = .45; t[3] = t[4] = 0; t[7] = -.03; t[8] = -.12; t[9] = .4; t[10] = 0; t[11] = 1; t[12] = .1; }); f.cape.step(dt, T, () => ar.y); if (Math.abs(P.pos.x - ar.x) < ar.w - 2 && Math.abs(P.pos.z - ar.z) < ar.l - 2 && d < 42 && !P.dead) { ctx.startFight(f); if (ctx.S && !ctx.S.shikyo) { ctx.S.shikyo = 1; ctx.save?.(); o.hatsu = o.hajime = 1; o.hT = T; } for (const w of waves) w.home = null; f.play('b_roar'); later(T + .95, () => A.roar()); } return; }
-    if (f.wake) { f.wake = 0; if (f.cn === 'b_stag') f.t = 3.7; } if (f.open && !(c?.open && inW(f.t, c.open))) f.open = 0; f.hush = 0;
+    if (f.wake) { f.wake = 0; if (f.cn === 'b_stag') f.t = 3.7; } if (f.open && !(c?.open && f.t < c.open[1])) f.open = 0; /* 窓は .2秒から始まるので、始まりも見ると、崩れた次のコマで印が消え、致命の一撃が一度も入らなかった */ f.hush = 0;
     // 人が出る
     o.sk = !f.bare && f.hp <= f.max * .502 ? (o.sk ?? 0) + dt : 0; const soko = o.sk > 3.8 && P.cn !== 'crit'; // 半分で止まったら、3.8秒のうちに必ず（崩し続けられて終わらなくなるのを防ぐ）
     if ((!f.ph2 || !f.bare && f.cn !== 'o_ware') && f.hp < f.max * .55 && !f.air && !(c?.hit && f.t < c.hit[1]) && (soko || !c?.open)) { f.ph2 = 1; f.phase = 2; f.open = 0; f.comb = []; o.w = null; f.play('o_ware'); c = f.c; }
