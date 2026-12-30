@@ -84,7 +84,7 @@ export class Tiles {
     for (const [j, q] of d.col.entries()) { if (q.min && S < q.min) continue; if (q.m9 && this.michi?.(r.x, r.z)) continue; /* 道の上の物には、足さない（道をふさがない） */ const cx = (q.x ?? 0) * S, cz = (q.z ?? 0) * S, o = { x: r.x + cx * c + cz * s, z: r.z - cx * s + cz * c, top: r.y + (q.h ?? 9) * S, bot: r.y + (q.b ?? -3) * S, thin: q.thin, tide, own, n: name, nt: nt && !(d.col.length > 1 && U[j] * S >= 3.6) ? 1 : 0 }; let R; if (q.r) R = o.r = q.r * S; else { const a = q.a ?? 0, ca = Math.cos(a), sa = Math.sin(a); o.w = q.w * S; o.l = q.l * S; o.c = c * ca - s * sa; o.s = s * ca + c * sa; R = Math.hypot(o.w, o.l); o.R2 = (R + 2) ** 2; } this.grid.add('c', o, R, keys); }
     for (const q of d.plat ?? []) { const cx = (q.x ?? 0) * S, cz = (q.z ?? 0) * S, a = q.a ?? 0, ca = Math.cos(a), sa = Math.sin(a), o = { x: r.x + cx * c + cz * s, z: r.z - cx * s + cz * c, w: q.w * S, l: q.l * S, c: c * ca - s * sa, s: s * ca + c * sa, y0: r.y + q.y0 * S, y1: r.y + (q.y1 ?? q.y0) * S, tide, own, n: name, t: q.t }; if (m[5] < .9995 * S) { /* 傾けて置いた物は、足場の両端も傾ける */ const e = q.l * ca * m[9] + q.l * sa * m[1], f = (q.x ?? 0) * m[1] + (q.z ?? 0) * m[9]; o.y0 += f - e; o.y1 += f + e; } this.grid.add('p', o, Math.hypot(o.w, o.l), keys); }
   }
-  id(x, z) { const i = Math.floor((x + HALF) / TILE), j = Math.floor((z + HALF) / TILE); return i < 0 || j < 0 || i >= NT || j >= NT ? -1 : j * NT + i; }
+  id(x, z) { const i = Math.floor((x + HALF) / TILE), j = Math.floor((z + HALF) / TILE); return i >= 0 && j >= 0 && i < NT && j < NT ? j * NT + i : -1; /* 数でない場所（NaN）も外と答える */ }
   loaded(x, z) { const t = this.id(x, z); return t < 0 || !!this.live.get(t)?.ok; }
   // 近い順に起こし、離れたら畳む。1フレームの時間を超えたら次へ回す
   tick(x, z, vx = 0, vz = 0, ms = 1.2, R = 190) {
