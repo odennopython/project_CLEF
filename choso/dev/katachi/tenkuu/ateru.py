@@ -10,5 +10,7 @@ def nao(f, a, b, n=1):
     F[f] = s.replace(a, b)
 # ここまでの当て布は、すべて本体（claude/new-game の r65 の後）に入った。新しい直しだけを、この下へ足す
 E = 'js/engine.js'; G = 'js/game.js'
+O = 'js/ookina.js'
+nao(O, "gRo=.90; gMe=0.; if(vZb.w>.99){", "gRo=.90; gMe=0.; if(vZb.w>.4&&vZb.w<.6){ /* 葦：同じ縦の目で、枯れた藁の色。束の奥は暗く、所々が黒く朽ちる */ c8=mix(vec3(.088,.074,.050),vec3(.285,.245,.165),g*.6+n4*.4)*(.60+.7*b)*(1.-.55*wa); c8=mix(c8,c8*vec3(.42,.40,.38),smoothstep(.50,.72,n1*.6+n2*.4)*.6); } if(vZb.w>.99){") # 葦（ashi_ookii.js）
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')
