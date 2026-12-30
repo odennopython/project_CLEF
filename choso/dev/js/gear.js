@@ -1,7 +1,7 @@
 import { Hako, semai } from './hako.js';
 // 拾って、持つ：世界に置いた品を武具・護符・鍛え石・貝に結び、突き立って見える形、拾った時の札、装備の画面、強化を受け持つ。
 // 品の対応は assets/arsenal/pick.json の place（書き出すのは tools/arsenal/pack.py）。戦いの働きは arms.js
-import { mochimono, YURAI } from './yasumi.js'; import { GAITOU, MOTO, uGai } from './gaitou.js';
+import { mochimono, YURAI } from './yasumi.js'; import { zairyo, GAITOU, MOTO, uGai } from './gaitou.js';
 import { kiseru, nugu } from './yoroi.js';
 import { MEI, JUN, KETSU } from './mei.js';
 import * as THREE9 from 'three';
@@ -25,7 +25,7 @@ export function wear(L) { A.setCharms(L); world(); }
 S.yOwn ??= ['hyouchaku_g']; S.yo ??= 'hyouchaku_g'; uGai.value ??= new THREE9.Vector3(1, 1, 1);
 /** 外套を羽織る。色は、背の布・頭巾・翼に出る */
 export function haoru(id) { if (!GAITOU[id]) return; S.yo = id; wear(S.charms); iro(); A.keepS(); }
-export function iro() { const c = GAITOU[S.yo]?.c ?? MOTO, p = C?.P; uGai.value.set(c[0] / MOTO[0], c[1] / MOTO[1], c[2] / MOTO[2]); p?.cape?.m?.material?.color?.setRGB?.(...c); const y = GAITOU[S.yo]?.yo ?? null; if (p?.cape?.m) { p.cape.m.material.visible = !y; p.cape.first = true; } /* 具足は、背中を見せる */ if (p?.body && (p.body.yoId ?? null) !== y) y ? kiseru(p.body, y) : nugu(p.body); }
+export function iro() { const c = GAITOU[S.yo]?.c ?? MOTO, p = C?.P; uGai.value.set(c[0] / MOTO[0], c[1] / MOTO[1], c[2] / MOTO[2]); p?.cape?.m?.material?.color?.setRGB?.(...c); const y = GAITOU[S.yo]?.yo ?? null; if (p) { const z = zairyo(y); p.zai9 = z[0]; p.omo9 = z[1]; } if (p?.cape?.m) { p.cape.m.material.visible = !y; p.cape.first = true; } /* 具足は、背中を見せる */ if (p?.body && (p.body.yoId ?? null) !== y) y ? kiseru(p.body, y) : nugu(p.body); }
 export function forge(id) { if (!K.utsu(S, id)) return false; A.keepS(); return true; }
 // ---- 品と武具の対応 ----
 const h01 = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };

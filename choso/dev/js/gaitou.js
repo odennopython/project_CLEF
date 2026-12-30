@@ -44,3 +44,9 @@ export const GAITOU = {
   kaerazu_y: { yo: 'kaerazu', name: '孵らずの殻', c: [.300, .310, .320], fx: [{ k: 'def', v: .45 }, { k: 'stamregen', v: .20 }], text: '被ダメージ|-45%\nスタミナ回復速度|+20%' },
 };
 export const uGai = { value: new THREE.Vector3(1, 1, 1) }; // 色の比（元の布を1とする）。頭巾（char.js の体）と翼（glide.js）が読む
+
+// 防具の材（docs/94 §4）：足音と擦れる音の量 [板, 鎖, 革, 布] と、体の重さ 0〜1（沈み・遅れの見た目だけ。操作の応えは変えない）
+const ZAIRYO = { ita: [[1.15, .25, .55, .35], 1], kusari: [[.20, 1.2, .55, .45], .7], kawa: [[.08, .05, 1.35, .6], .35], nuno: [[0, 0, .35, 1.35], .05] };
+const NANI = { sabi: 'ita', kujira: 'ita', rofu: 'ita', tsurigane: 'ita', haguruma9: 'ita', kabutogani: 'ita', konoe: 'ita', nanazao: 'ita', todai: 'ita', noubi: 'ita', taruhi: 'ita', enrai: 'ita', hikishio: 'ita', mumei: 'ita', kaerazu: 'ita', ryuurin: 'kusari', ami: 'kusari', torikago: 'kusari', shimogitsune: 'kawa', kamome: 'kawa', moraiki: 'nuno', hasu: 'nuno', rousoku: 'nuno', warabocchi: 'nuno' };
+/** 着ている物の [音の量, 重さ]。外套だけの時は、もとの体（鎖を薄く着た旅の姿）のまま */
+export const zairyo = yo => ZAIRYO[NANI[yo]] ?? [null, .2];
