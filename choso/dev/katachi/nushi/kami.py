@@ -91,8 +91,8 @@ def make():
         if d['mat'][0] != FUNE or d['aw'][0] == 20: continue
         j9 = KF.query(d['P'])[1]; d['U'] = np.stack([gv[j9] * 6.5, gu[j9]], 1); d['aw'] = 10 + 10 * shizumu(gu[j9], gv[j9])
     # 舷にしがみつく手
-    for i, (s9, u9, k9) in enumerate(((1, .47, 1.55), (1, .72, 1.25), (-1, .38, 1.45), (-1, .60, 1.65), (-1, .82, 1.10))):
-        n = 'LR'[i % 2]; hp, hi = te(n, [(.95 + rg.uniform(-.15, .15), 1.0, .6) for _ in range(4)], hiraki=rg.uniform(.3, .7), oya=(.1, .5, .3), ude=.95, lv=1, tekubi=-.3); e9 = fn(u9, float(s9), 0.); so = nz(e9 * [1, 0, 0] + V(0, 0, .25)); Y = nz(so * .15 + V(0, .18, .95)); Z = nz(V(so[0] * -.35, .25, .95)); Z = nz(Z - Y * (Z @ Y)); sg = 1 if n == 'L' else -1; X = np.cross(Y, Z) * sg; q = (hp * k9) @ np.stack([X, Y, Z], 0) + e9 + V(-s9 * .080, 0, -.020) + Z * .045; K.add(karu(q, hi[:, ::sg], 1200), HADA9, B_, aw=0)
+    for i, (s9, u9, k9) in enumerate(((1, .50, 1.75), (-1, .37, 1.60), (-1, .66, 1.85))):   # 舷の外から縁を掴む手先だけ。腕の切り株が貼り物に見えたので、手首から先は舟の外の陰へ
+        n = 'LR'[i % 2]; hp, hi = te(n, [(.75 + rg.uniform(-.12, .12), 1.0, .6) for _ in range(4)], hiraki=rg.uniform(.3, .7), oya=(.1, .5, .3), ude=.16, lv=1, tekubi=-.3); e9 = fn(u9, float(s9), 0.); so = nz(e9 * [1, 0, 0] + V(0, 0, .25)); Y = nz(V(-s9 * .30, .30, .90)); Z = nz(V(s9 * .95, .10, .25)); Z = nz(Z - Y * (Z @ Y)); sg = 1 if n == 'L' else -1; X = np.cross(Y, Z) * sg; q = (hp * k9) @ np.stack([X, Y, Z], 0) + e9 + V(s9 * .040, -.03, -.150); d9 = clip(-hp[:, 1] * k9 + .010, 0, 1); q = q + d9[:, None] * V(-s9 * 1.05, 0, .25) + (q - (q[hp[:, 1] < .0].mean(0))) * (-.45 * ss(.0, .06, d9))[:, None]; K.add(karu(q, hi[:, ::sg], 1200), HADA9, B_, aw=0)
     for a9, b9 in ((fn(.52, .96, -.03), V(.20, 1.50, .05)), (fn(.50, -.96, -.03), V(-.20, 1.50, .05)), (fn(.30, .97, -.03), V(.33, 1.16, .20)), (fn(.28, -.97, -.03), V(-.33, 1.16, .20))): t = np.linspace(0, 1, 40)[:, None]; C = a9 * (1 - t) + b9 * t - V(0, .05, 0) * sin(PI * t); NW.append(C)
     # 投げなかった救いの縄：右の肩から床へ落ち、後ろへ引きずる重い束
     from scipy.interpolate import make_interp_spline as SP; r9 = np.random.default_rng(4)
