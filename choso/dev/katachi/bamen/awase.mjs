@@ -11,6 +11,6 @@ import fs from 'fs'; const O = process.argv[2], D = O + '/assets/arsenal/ba', rd
     put(W + 'inst.bin', A); put(W + 'inst2.bin', B); console.log('高さを合わせた置き物', m, '/', n, '　寝かせた・傾けた', mk); } } }
 
 // 灯りの炎を置き物の火の口へ（akari.json、akari.cjs が作る）。音の聖堂の庭の水は、崖の縁の内側に収める（docs/81 §20）
-{ const f = O + '/assets/world/index.json', I = rd2(f), t = new URL('./akari.json', import.meta.url); let n = 0; if (fs.existsSync(t)) for (const [i, a, b] of JSON.parse(fs.readFileSync(t))) { if (Math.abs((I.lights[i]?.[1] ?? 1e9) - a) > .01) throw Error('灯りの一覧が変わっている。akari.cjs を回し直す ' + i); I.lights[i][1] = b; n++; }
+{ const f = O + '/assets/world/index.json', I = rd2(f), t = new URL('./akari.json', import.meta.url); let n = 0; if (fs.existsSync(t)) for (const [i, a, b] of JSON.parse(fs.readFileSync(t))) { const y9 = I.lights[i]?.[1] ?? 1e9; if (Math.abs(y9 - b) < .01) { n++; continue; } /* 二度目の組み立て：もう合わせてある */ if (Math.abs(y9 - a) > .01) throw Error('灯りの一覧が変わっている。akari.cjs を回し直す ' + i); I.lights[i][1] = b; n++; }
   const m = I.sites.find(s => s.id === 'oto_boss_shita')?.mech?.find(d => d.id === 'oto_m_w_q9'); if (!m) throw Error('庭の水が見つからない'); m.w = 26; m.l = 16; fs.rmSync(f); fs.writeFileSync(f, JSON.stringify(I)); console.log('合わせた灯り', n); }
 function rd2(f) { return JSON.parse(fs.readFileSync(f)); }
