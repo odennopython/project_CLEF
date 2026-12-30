@@ -162,7 +162,7 @@ export class World {
   // ---- 地方と水
   ri(x, z) { return (clamp(Math.round((z + 2560) / 8), 0, 640) * 641 + clamp(Math.round((x + 2560) / 8), 0, 640)) * 4; }
   region(x, z) { if (Math.hypot(x - this.origin.x, z - this.origin.z - 20) < 262) return 6; const i = this.ri(x, z), a = this.A, b = this.B; let m = a.at(i), k = 0; for (let n = 1; n < 6; n++) { const w = n < 4 ? a.at(i + n) : b.at(i + n - 4); if (w > m) { m = w; k = n; } } return k; }
-  inRift(x, z) { return this.B[this.ri(x, z) + 2] > 127; }
+  inRift(x, z) { return this.B.at(this.ri(x, z) + 2) > 127; }
   // 堤の内側・棚田・堀・用水桶など、海とつながらない水面。y の無い池は乾いた土地
   poolAt(x, z) { for (const p of this.ponds) { if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue; let c = false; const P = p.poly; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; if (c) return p; } return null; }
   pondY(p) { return p.y === undefined ? -99 : Array.isArray(p.y) ? p.y[0] + (p.y[1] - p.y[0]) * this.kOf(this.tide) : p.y; }
