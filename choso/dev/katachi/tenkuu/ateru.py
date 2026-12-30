@@ -10,10 +10,5 @@ def nao(f, a, b, n=1):
     F[f] = s.replace(a, b)
 # ここまでの当て布は、すべて本体（claude/new-game の r65 の後）に入った。新しい直しだけを、この下へ足す
 E = 'js/engine.js'; G = 'js/game.js'
-O = 'js/ookina.js'
-nao(O, "vec3 m8=vZb.z>.05?(vZb.z>.12&&vZb.z<.18?p8.zyx:p8.xzy):p8;", "vec3 m8=vZb.z>.05?p8.xzy:p8; if(vZb.z>.05&&vZb.z<.18){ vec3 l8=vLp*2.+vec3(7.1,3.3,5.7); m8=vZb.z>.155?l8:vZb.z>.12?l8.zyx:l8.xzy; m8.xy*=2.4; }") # 塩の船と足場：木目を細かく。奥（z）向きの目を足す
-T = 'js/stream.js'
-nao(T, "const ki = MIYA && kie(", "const ki = kieS(T.x + x, T.z + z) || MIYA && kie(") # 塩の主の場：窓壁の三つを消す
-nao(T, "import { kie }", "import { kieS } from './shio_kie.js'; import { kie }")
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')
