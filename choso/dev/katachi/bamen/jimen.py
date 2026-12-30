@@ -26,7 +26,7 @@ for k,i,x,y,z,s,r,h,dy,a in D['O']:
     if NAT.match(k) : continue
     if k.startswith('hama_suna'): continue     # 浜の丘は、下の覆い（浜の口）でまとめて外す
     if dy>1.6 or y>999: continue               # ほかの物の上に載っている物
-    nuku(x,z,min(r,15)*(.8 if r>4 else 1)+.35,1.6 if r>1.2 else .9)
+    nuku(x,z,min(r,15)*(.8 if r>4 else 1)+.6,1.8 if r>1.2 else 1.5)
 for q in D['Q']:
     n,k,x,z,r,*y=q
     if k=='items': nuku(x,z,1.6,2)
@@ -43,7 +43,7 @@ W*=sm(0,.22,np.hypot((X+1140)/25,(Z-2178)/33)-1+.5*(vn(X*.09,Z*.09)-.5))
 mizu=sm(-.9,.0,H)                                        # 水の道の底は動かさない
 W=np.clip(W,0,1)
 # ---- 道（踏まれた筋）。元の道と、鐘から やぐらの丘の上まで（いちばん緩い筋を探す）
-P=[(-1147,2150),(-1144.5,2139),(-1141,2128),(-1141,2110),(-1141.5,2092),(-1147,2078),(-1150,2066),(-1153,2050),(-1155,2036),(-1159,2026),(-1164,2020)]
+P=[(-1147,2150),(-1144.5,2139),(-1141,2128),(-1141.5,2110),(-1144,2101),(-1146.5,2092),(-1148,2078),(-1150,2066),(-1153,2050),(-1155,2036),(-1159,2026),(-1164,2020)]
 def nurui(h,a,b,lim=.95):   # 坂の緩い方を選ぶ道すじ（ダイクストラ）
     import heapq; st=1; ia=lambda p:(int(round((p[1]-Z0)*2)),int(round((p[0]-X0)*2))); s,e=ia(a),ia(b); T=G(h,.6); d={s:0};fr={};q=[(0,s)]; N8=[(i,j,np.hypot(i,j)/2) for i in(-2,-1,0,1,2) for j in(-2,-1,0,1,2) if (i or j) and np.gcd(i,j)==1]
     while q:
@@ -53,12 +53,12 @@ def nurui(h,a,b,lim=.95):   # 坂の緩い方を選ぶ道すじ（ダイクス�
         for i,j,l in N8:
             m=(k[0]+i,k[1]+j)
             if not(2<m[0]<nz-3 and 2<m[1]<nx-3):continue
-            g=abs(T[m]-T[k])/l; w=c+l*(1+(g/.45)**3+ (40*(g-lim) if g>lim else 0))
+            g=abs(T[m]-T[k])/l; w=c+l*(1+(g/.45)**3+ (40*(g-lim) if g>lim else 0)+5*(1-W[m]))
             if w<d.get(m,1e9): d[m]=w;fr[m]=k;heapq.heappush(q,(w,m))
     o=[e]
     while o[-1]!=s:o.append(fr[o[-1]])
     return [(X0+j/2,Z0+i/2) for i,j in o[::-1]]
-oka=nurui(H,(-1143,2084),(-1095,2080)); oka=[oka[i] for i in range(0,len(oka),5)]+[oka[-1]]; yumi=nurui(H,(-1095,2080),(-1104.8,2071)); yumi=yumi[::4]+[yumi[-1]]
+oka=nurui(H,(-1147,2084),(-1095,2080)); oka=[oka[i] for i in range(0,len(oka),5)]+[oka[-1]]; yumi=nurui(H,(-1095,2080),(-1104.8,2071)); yumi=yumi[::4]+[yumi[-1]]
 def kyori(P,am=.7):
     P=np.array(P,float); dm=np.full(H.shape,1e9)
     wx=X+am*(vn(X*.21,Z*.21+40)-.5)*2; wz=Z+am*(vn(X*.21+70,Z*.21)-.5)*2
@@ -118,8 +118,7 @@ ds=kyori([(-1159.5,2001.5),(-1162,2005.5),(-1165.5,2012)],.2); d=d+.075*(.35+1.3
 # ---- 種類：段の顔と、掘れた岩は岩肌、窪んだ道は踏み固め
 T=tan(H+d); K=np.full(H.shape,255,np.uint8); NU=np.clip(255*(.46*k*(.55+.9*vn(X*.21,Z*.21+77))*sm(.7,.4,T)+.30*sm(.12,.45,mizo)*sm(.7,.3,T))*W,0,200).astype(np.uint8); far=np.isin(C,(0,11))&(W>.35)
 K[far&(T>.95)&(S0>.35)]=7; K[far&(k>.62)&(np.abs(d)>.03)&(T<.5)&(K!=7)]=2
-u=np.round(d/640*65535).astype('<i2'); raw=json.dumps({'x':X0,'z':Z0,'w':nx,'h':nz,'moto':D['sha']}).encode().ljust(128)+np.diff(u,axis=1,prepend=0).astype('<i2').tobytes()+K.tobytes()+NU.tobytes(); co=zlib.compressobj(9,zlib.DEFLATED,-15); z=co.compress(raw)+co.flush(); open(HERE+'/jimen.bin','wb').write(z)
-print('jimen.bin',len(z)//1000,'KB　動いた升',int((u!=0).sum()),'最大',d.max().round(2),d.min().round(2),'岩',int((K==7).sum()),'道',int((K==2).sum()))
+kd=(ds<1.0+.5*(vn(X*.5,Z*.5+17)-.5))&(T<.95); K[kd&(C!=1)&(C!=3)]=2; NU=np.where(kd,np.maximum(NU,(70+70*vn(X*.6+8,Z*.6)).astype(np.uint8)),NU)   # 踏み石の間は、踏まれた土
 # ---- 岩の縁の、割れた岩（0.5m の目では角が出ないので、既にある岩の部品を縁に沿って並べる）。js/iwafuchi.js
 hh=H+d; gz9,gx9=np.gradient(G(led,.45),.5); gg=np.hypot(gx9,gz9); ST=[]
 def oku(cand,sp,fn,mx):
@@ -139,11 +138,18 @@ def heri(j,i,x,z):
     g=gg[j,i]+1e-6; ux,uz=gx9[j,i]/g,gz9[j,i]/g; n=TAIRA[int(rng.integers(6))]; s=float(rng.uniform(1.5,2.5))*(.42 if n=='shorerock_a' else 1); a=np.arctan2(ux,uz)+rng.normal(0,.16)+(np.pi if rng.random()<.5 else 0); ue=hh[min(nz-1,int(j+uz*2+.5)),min(nx-1,int(i+ux*2+.5))]; return [n,float(x+ux*.25),float(ue+rng.uniform(-.04,.14)-HT[n]*s*.93),float(z+uz*.25),float(a),s,float(-uz*.10+rng.normal(0,.05)),float(ux*.10+rng.normal(0,.05))]
 def koro(j,i,x,z):
     n=['greyrock_3','greyrock_5','greyrock_1','boulder_e','greyrock_2','boulder_d'][int(rng.choice(6,p=[.3,.2,.2,.1,.12,.08]))]; s=float(rng.uniform(.55,1.25)); return [n,float(x),float(hh[j,i]-HT[n]*s*rng.uniform(.22,.5)),float(z),float(rng.uniform(0,6.28)),s,float(rng.normal(0,.14)),float(rng.normal(0,.14))]
-base=(W>.75)&(dP>2.3)&(hh>.15); a1=oku(base&(gg>.22)&(led>.12)&(dP<48),1.5,heri,170)
+base=(W>.75)&(dP>2.3)&(hh>.15); a1=oku(base&(gg>.16)&(led>.08)&(dP<18),1.35,heri,120)+oku(base&(gg>.22)&(led>.12)&(dP<48),1.6,heri,90)
 moto=nd.maximum_filter((T>.95)&(S0>.35),11)&(T<.62)&base&(dP<62)     # 崖や段の足もとへ転がり落ちた石
 a2=oku(moto,1.7,koro,110); a3=oku(base&(iwa>.25)&(gg<.3)&(dP<45),1.9,koro,60)
 import collections; print('並べた岩',a1,a2,a3,dict(collections.Counter(q[0] for q in ST)))
 open(HERE+'/../../js/iwafuchi.js','w').write('// 始まりの道の岩の縁と、崖の足もとの石（docs/81 §30）。katachi/bamen/jimen.py が書き出す。手で直さない\nexport const IWAFUCHI = '+json.dumps([[q[0]]+[round(v,2) for v in q[1:]] for q in ST],separators=(',',':'))+';\n')
+# ---- 岩の根もとの吹きだまり：海から来る風の、風下に長く。風上は少しえぐれる
+mo=np.zeros_like(H); WX,WZ=.45,-.89
+for n9,x,y,z,a,s9,*_ in ST:
+    R=.55*s9*(1.7 if n9=='shorerock_a' else 1); dx=X-x; dz=Z-z; al=dx*WX+dz*WZ; ac=np.abs(-dx*WZ+dz*WX); e=np.hypot(np.where(al>0,al/2.1,al),ac)/max(R,.45); top=y+HT[n9]*s9; g=np.exp(-np.clip(e-.75,0,9)**2/.32)*np.where(al>0,1,.55); mo=np.maximum(mo,np.clip((top-hh)*.62,0,.34)*g)
+d=d+mo*W*np.where(dP<1.9,0,1)
+u=np.round(d/640*65535).astype('<i2'); raw=json.dumps({'x':X0,'z':Z0,'w':nx,'h':nz,'moto':D['sha']}).encode().ljust(128)+np.diff(u,axis=1,prepend=0).astype('<i2').tobytes()+K.tobytes()+NU.tobytes(); co=zlib.compressobj(9,zlib.DEFLATED,-15); z=co.compress(raw)+co.flush(); open(HERE+'/jimen.bin','wb').write(z)
+print('jimen.bin',len(z)//1000,'KB　動いた升',int((u!=0).sum()),'最大',d.max().round(2),d.min().round(2),'岩',int((K==7).sum()),'道',int((K==2).sum()))
 # ---- 歩けるか：鐘から歩いて行ける升が、前より狭くなっていないか（1.35 を越える坂は立てない）
 def iku(h):
     g=nd.convolve1d(h,[1,0,-1],axis=1),nd.convolve1d(h,[1,0,-1],axis=0); m=np.hypot(*g); ok=~((m>1.35)&(nd.maximum_filter(h,3)-h>.4)&(h-nd.minimum_filter(h,3)>.4)); l,_=nd.label(ok); return l==l[int((2084-Z0)*2),int((-1143-X0)*2)],ok
@@ -151,7 +157,7 @@ a,oa=iku(H); b,ob=iku(H+d); print('歩いて行ける升 前',int(a.sum()),'後'
 for n,kk,x,zz,rr,*y in D['Q']:
     i,j=int((zz-Z0)*2),int((x-X0)*2)
     if (kk in('foes','items','bell','camp')) and a[i-2:i+3,j-2:j+3].any() and not b[i-2:i+3,j-2:j+3].any(): print('  届かない',n,x,zz)
-np.save('/tmp/jimen_d.npy',d) if len(sys.argv)>2 else 0
+if len(sys.argv)>2: np.save(sys.argv[2]+'.npy',d); print('やぐらへの道',json.dumps([[round(a,1),round(b,1)] for a,b in oka]))
 if len(sys.argv)>2:
     from PIL import Image
     def sh(h):
