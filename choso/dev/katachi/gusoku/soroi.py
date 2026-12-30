@@ -9,7 +9,7 @@ def futo_kutsu(m, n9, oo):  # 靴だけを太らせる（底は地面のまま�
         x = np.where(V[:, :1] > 0, JT['footL'][0], JT['footR'][0]) + .012 * np.sign(V[:, :1]); V[:, :1] = x + (V[:, :1] - x) * oo; z = JT['footL'][2] + .035; V[:, 2] = z + (V[:, 2] - z) * (1 + (oo - 1) * .7); V[:, 1] *= 1 + (oo - 1) * .55
 def tsuno9(m, L, r0, mat, W=None, n=14, k=9, wa=0, h=.010): # 角・棘：根元が太く、先へ細る。wa は輪の段
     L = np.asarray(L, float); t = np.linspace(0, 1, len(L)); u = np.linspace(0, 1, n); from scipy.interpolate import CubicSpline; q = CubicSpline(t, L)(u) if len(L) > 2 else np.stack([np.interp(u, t, L[:, i]) for i in range(3)], -1); r = r0 * (1 - u) ** .75 + .0008; r = r * (1 + wa * .10 * sin(u * n * 2.4)); m.tube(q, r, mat, HEAD if W is None else W, k=k)
-# ---- 首から下の大物（docs/99）：頭を隠しても誰か分かる輪郭を、肩・裾・足元に一つずつ
+# ---- 首から下の大物（docs/96 §10）：頭を隠しても誰か分かる輪郭を、肩・裾・足元に一つずつ
 @karada
 def senaka(m, mat=4, a=1.12, y1=.945, off=.045, naga=.60, sake=.25, trim=None, hida=.012, naka=0., flare=.13, sita=1):
     """背の外套：上は胸の骨、下は腰の揺れる布。naga：下の丈"""

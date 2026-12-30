@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 MOTO = 'cc88ea5b'; MOTO9 = dict.fromkeys(SOROI, '9f0a5a0a12'); KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
 # MOTO9：作り直した組は、kata.py が書いたままの形を commit して、その番号を入れる。GARA：腿と袖の仕立て（0 縫い目と当て布 1 刺し子 2 紐で締める 3 革の前当て）
 GARA = dict(sabi=3, moraiki=2, kujira=0, kamome=1, rofu=3, ami=0, hasu=2, tsurigane=1, rousoku=1, torikago=3, haguruma9=3, kabutogani=2, warabocchi=2, konoe=1, nanazao=0, todai=0, noubi=2, taruhi=3, enrai=2, hikishio=0, mumei=1, ryuurin=3, kaerazu=0)
-# 体の芯の三つの型（docs/99）：omo 広い肩と厚い脛・karu 締まった腰と細い脚・nuno 間。値は 肩の張り, 腰の締め, ふくらはぎ・前腕の張り, 肩当ての大きさ
+# 体の芯の三つの型（docs/96 §10）：omo 広い肩と厚い脛・karu 締まった腰と細い脚・nuno 間。値は 肩の張り, 腰の締め, ふくらはぎ・前腕の張り, 肩当ての大きさ
 SHIN9 = dict(omo=(.075, .020, .20, 1.10), karu=(.030, .085, .08, 1.0), nuno=(.045, .045, .13, 1.0)); KATA9 = {**dict.fromkeys('sabi konoe noubi rofu kabutogani haguruma9 todai ryuurin tsurigane nanazao'.split(), 'omo'), **dict.fromkeys('enrai mumei hikishio ami hasu kamome torikago kaerazu'.split(), 'karu')}
 AN = np.arange(8) * np.pi / 4; YO0 = 21; YOSE = .85; SODE = {'L': 37, 'R': 38}; SE, MAE = 39, 40
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
