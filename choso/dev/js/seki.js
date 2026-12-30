@@ -5,12 +5,14 @@
 //  ・一コマに一体まで
 // 使い方（game.js）： const CR = new Crowd({ live, place, get foes() { return foes; }, get P() { return P; }, get W() { return W; }, kind: d => 体の種類, unmake: f => 一体を片づける });
 //   拠点が起きる時 CR.add(s, L, すぐ作るか)／毎コマ CR.tick(T)／全部片づける時 CR.clear()
+import { TATE, MIERU } from './sugata9.js';
 export const LIVE = 48, OUT = 150, IN = 34, KEEP = 60, GAP = 18;
 export class Crowd {
   constructor(o) { this.o = o; this.wait = []; this.t = -9; this.i = 0; }
   clear() { this.wait.length = 0; this.t = -9; }
   dist(e) { const p = this.o.P.pos; return Math.hypot(e.x - p.x, e.z - p.z); }
-  range(e) { if (e.d.k.startsWith('boss')) return 170; if (e.roof === undefined) { const W = this.o.W; if (W.loaded?.(e.x, e.z) === false) return OUT; const y = e.d.y !== undefined && e.z < -2590 ? W.raw(e.s.x, e.s.z) + e.d.y : e.d.y ?? W.raw?.(e.x, e.z) ?? 0; e.roof = W.ground(e.x, e.z, 1e4) - W.ground(e.x, e.z, y + 1.2) > 1.9 ? 1 : 0; } return e.roof && e.d.kaname !== 'hata' && e.d.kaname !== 'akari' ? IN : OUT; } // 高い印（旗・灯）を持つ者は、遠くから見えるのが役目なので、屋根の下に置かれていても早く作る
+  range(e) { const r = this.range0(e); return r === OUT && this.o.SG?.matsu(e, this.dist(e)) ? TATE : r; } /* 姿だけで出せる者は、48m まで本物を作らない */
+  range0(e) { if (e.d.k.startsWith('boss')) return 170; if (e.roof === undefined) { const W = this.o.W; if (W.loaded?.(e.x, e.z) === false) return OUT; const y = e.d.y !== undefined && e.z < -2590 ? W.raw(e.s.x, e.s.z) + e.d.y : e.d.y ?? W.raw?.(e.x, e.z) ?? 0; e.roof = W.ground(e.x, e.z, 1e4) - W.ground(e.x, e.z, y + 1.2) > 1.9 ? 1 : 0; } return e.roof && e.d.kaname !== 'hata' && e.d.kaname !== 'akari' ? IN : OUT; } // 高い印（旗・灯）を持つ者は、遠くから見えるのが役目なので、屋根の下に置かれていても早く作る
   add(s, L, now) { (s.foes ?? []).forEach((d, i) => { const e = { s, d, i, L, x: s.x + d.x, z: s.z + d.z }; if (now && this.dist(e) < 30 && this.alive() < this.waku() && this.ready(e)) this.o.place(s, d, i, L); else this.wait.push(e); }); this.t = -9; }
   /** 一度に動かす数：重い端末（karu 2 以上）では 30。気づいている者・主・技の最中の者は、数を超えても残す */
   waku() { return (this.o.R?.karu ?? 0) > 1 ? 30 : LIVE; }
@@ -19,7 +21,8 @@ export class Crowd {
   tick(T) {
     const { live, foes } = this.o; if (T - this.t > .33 || T < this.t) { this.t = T; this.wait = this.wait.filter(e => live.get(e.s.id) === e.L); for (const e of this.wait) e.q = this.dist(e) - (e.d.k.startsWith('boss') ? 60 : 0); this.wait.sort((a, b) => a.q - b.q); }
     { const n = this.alive() - this.waku(); if (n > 0 && (this.he = (this.he ?? 0) + 1) % 4 === 0) { /* 途中で枠が狭まった時：遠くて、画に写っていない者から一人ずつ片づける。近づけばまた立つ */ const c = this.o.R.cam, e = c.matrixWorld.elements, p = c.position; let w = null, wd = KEEP; for (const f of foes) { if (!f.key || !f.site || f.dead || f.aggro || f.boss || f.chief || f.under || f.c?.hit) continue; const d = Math.hypot(f.pos.x - this.o.P.pos.x, f.pos.z - this.o.P.pos.z), ura = (f.pos.x - p.x) * e[8] + (f.pos.z - p.z) * e[10] > 2; if (d > wd && (ura || d > 110)) wd = d, w = f; } if (w) { const s = w.site, i = +w.key.split('#').at(-1), L = live.get(s.id); this.o.unmake(w); if (L) this.wait.push({ s, d: s.foes[i], i, L, x: s.x + s.foes[i].x, z: s.z + s.foes[i].z, q: wd }); } } }
+    { const S = this.o.SG; if (S) for (const e of this.wait) { const d = this.dist(e); if ((e.sg || d < MIERU) && this.range0(e) === OUT) S.matsu(e, d); } }
     if (!this.wait.length) return; const full = this.alive() >= this.waku(); let worst = null, wd = KEEP; if (full) { for (const f of foes) { if (!f.key || !f.site || f.dead || f.aggro || f.boss || f.chief || f.under || f.c?.hit) continue; const d = Math.hypot(f.pos.x - this.o.P.pos.x, f.pos.z - this.o.P.pos.z); if (d > wd) wd = d, worst = f; } if (!worst) return; }
-    for (let n = 0; n < this.wait.length && n < 24; n++) { const e = this.wait[n], d = this.dist(e); if (d > this.range(e)) continue; if (full && d > wd - GAP) return; if (!this.ready(e)) continue; this.wait.splice(n, 1); if (full) { const s = worst.site, i = +worst.key.split('#').at(-1), L = live.get(s.id); this.o.unmake(worst); if (L) this.wait.push({ s, d: s.foes[i], i, L, x: s.x + s.foes[i].x, z: s.z + s.foes[i].z, q: wd }); } this.o.place(e.s, e.d, e.i, e.L); return; }
+    for (let n = 0; n < this.wait.length && n < 24; n++) { const e = this.wait[n], d = this.dist(e); if (d > this.range(e)) continue; if (full && d > wd - GAP) return; if (!this.ready(e)) continue; this.wait.splice(n, 1); if (full) { const s = worst.site, i = +worst.key.split('#').at(-1), L = live.get(s.id); this.o.unmake(worst); if (L) this.wait.push({ s, d: s.foes[i], i, L, x: s.x + s.foes[i].x, z: s.z + s.foes[i].z, q: wd }); } this.o.place(e.s, e.d, e.i, e.L); if (e.sg) { const k = e.s.id + '#' + e.i, f = e.L.find(f => f.key === k); this.o.SG.tatsu(e, f); } return; }
   }
 }
