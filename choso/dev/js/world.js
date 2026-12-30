@@ -1,6 +1,6 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
 import { Mizuto, IRO } from './mizuto.js';
-import { THREE, HIKARI, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, ISHI, ishiKaeru, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
+import { kezuri, THREE, HIKARI, SMAP, shadowRT, heroHit, heroNear, ROCK, SHELL, dropCopy, dropFree, geoJob, G, ATMOS, FOG, TEX, triMat, uvMat, kitMat, matTable, loadLayers, layerNeed, baseReady, texFast, LAYERS, layerTouch, ISHI, ishiKaeru, layerFar, layerMiss, layerStat, texPump, texLater, texDrop, lineUp, lineNow, texSee, texEarly, texGo, netHold, SUN, ringK } from './engine.js';
 import { Terrain, HAT, GAT, setGI, giPart, groundTex } from './terrain.js';
 import { danMap } from './dan.js';
 import { Grid, Tiles, Field, chizuModosu } from './stream.js';
@@ -25,7 +25,7 @@ class Pool {
   // 形と質感がそろうまでは描かない（その間、遠くは合成形が受け持つ）。同時に何度呼んでもよい
   start(pri = 1) {
     if (this.ok) return this.p; const W = this.W, env = W.env, lz = env.lazy, k = env[this.kind] || lz?.has(this.kind) ? this.kind : FALL[this.kind]; if (!k) { this.ok = -1; return this.p = Promise.resolve(); } this.ok = 1; this.scans = []; this.key = k;
-    return this.p = (async () => { if (!env[k]) await lz.need(k, pri); const base = []; const e = this.e = env[k]; for (const m of e.mats ?? (e.kit ? [e.mat] : [])) { const d = W.idx.materials[m], c = d?.uvtex; if (c && !this.scans.includes(c)) this.scans.push(c); base.push(c ? d.detail : d?.tex ?? m); } await Promise.all([...this.scans, ...base.filter(b => b in LAYERS)].map(c => layerNeed(c, pri))); if (this.small) { this.ok = 2; (this.one ? W.ones : W.cells).ready(this.k); W.mids.ready(this.k); return; } this.mat = W.matOf(e, k); const G = e.lod ?? [e.g, e.g, e.g, e.g]; this.G = [G[0], G[1], G[1], G[2], G[3], G[2]]; await new Promise(ok => W.born.push([this, ok])); })().catch(e => { if (e.drop) { this.ok = 0; return; } console.warn('部品を後で読み直す', this.kind, e.message); setTimeout(() => this.ok = 0, 3000); });
+    return this.p = (async () => { if (!env[k]) await lz.need(k, pri); const base = []; const e = this.e = env[k]; for (const m of e.mats ?? (e.kit ? [e.mat] : [])) { const d = W.idx.materials[m], c = d?.uvtex; if (c && !this.scans.includes(c)) this.scans.push(c); base.push(c ? d.detail : d?.tex ?? m); } await Promise.all([...this.scans, ...base.filter(b => b in LAYERS)].map(c => layerNeed(c, pri))); if (this.small) { this.ok = 2; (this.one ? W.ones : W.cells).ready(this.k); W.mids.ready(this.k); return; } await kezuri(e, k); this.mat = W.matOf(e, k); const G = e.lod ?? [e.g, e.g, e.g, e.g]; this.G = [G[0], G[1], G[1], G[2], G[3], G[2]]; await new Promise(ok => W.born.push([this, ok])); })().catch(e => { if (e.drop) { this.ok = 0; return; } console.warn('部品を後で読み直す', this.kind, e.message); setTimeout(() => this.ok = 0, 3000); });
   }
   init() { for (let i = 0; i < 6; i++) { const m = this.mesh(i, Math.min(this.W.tiles.count[this.k] ?? 16, i < 2 ? 14 : 120)); if (m) m.visible = false; } this.ok = 2; this.t0 = this.W.load ? -1e9 : performance.now(); /* 幕が上がってから届いた物は、網点で 0.4 秒かけて現れる */ }
   mesh(i, n) {
