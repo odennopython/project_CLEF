@@ -42,7 +42,7 @@ export class Akari {
   terasu(p) { const [a, l] = this.muki(p); if (l > TODOKU || abs(wrap(a - this.a)) * l > min(1.2 + l * HABA, HABA_MAX)) return 0; const q = (this.v1 ??= p.clone()).set(...TOU), b = (this.v2 ??= p.clone()).copy(p); b.y += 1.15; return this.c.W.ray(b, q, .06) > .985 ? 1 : 0; }
   tick(dt, p) {
     const c = this.c, R = c.R, l0 = H(p.x - TOU[0], p.z - TOU[2]), owari = c.S.slain?.includes('boss_salt'), ok = !owari && !(c.A.fight > 0) && c.W.loaded?.(p.x, p.z) !== false, on = ok && l0 < 330 && p.z > 1800, iru = on && this.iru(p); if (this.tooi(dt, p, ok && !iru && uchi(p, NOHARA, 40))) return;
-    this.kr += ((iru ? .74 : 0) - this.kr) * min(1, dt * .9); if (iru || this.kon) { this.kon = iru || this.kr > .01; kurasa(R, 'todai', this.kon ? this.kr : 0); R.namari.todai = this.kon ? this.kr / .74 : 0; }
+    this.kr += ((iru ? .40 + .34 * nami(40, 56, H(p.x - 790, p.z - 2112)) /* 主の場の中は、暗くしすぎない */ : 0) - this.kr) * min(1, dt * .9); if (iru || this.kon) { this.kon = iru || this.kr > .01; kurasa(R, 'todai', this.kon ? this.kr : 0); R.namari.todai = this.kon ? this.kr / .74 : 0; }
     this.k += ((on ? 1 : 0) - this.k) * min(1, dt * 1.5); if (this.k < .01) { if (this.g?.visible) { this.g.visible = false; G.uTouP.value.w = G.uTouG.value.x = 0; this.tatasu(); } this.d = 'mawaru'; return; }
     if (!this.g) { this.g = shin(); R.scene.add(this.g); } this.g.visible = true;
     this.t += dt; const [ap, lp] = this.muki(p), v = this.pv(p, dt), T = c.T; let shibo = 1, kyo = 1;
