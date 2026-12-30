@@ -4,7 +4,8 @@
 //  打ち終えると、剣に体を預けて動けなくなる（1.7秒）。鐘の間に懐へ入って崩しても止まる
 //  体は、主人公と同じ体。同じ鐘を先に打った者
 import { THREE } from './engine.js';
-import { pose, clip, ZERO, PCAPE } from './char.js';
+import { pose, clip, ZERO } from './char.js';
+import { aru, kigae } from './tenkuu/kami_kata.js';
 import { MF, STF, COMBOS, rest, stag, die, mark } from './moves_foes.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), S = Math.sin, C = Math.cos, rnd = (a, b) => a + Math.random() * (b - a), P = o => pose(ZERO, o);
 const Z = STF.boss_saigo = P({ yaw: -.40, tw: -.18, ln: .12, hy: -.08, R: [-.30, -.30, .16], B: [-.35, -.42, .84], L: [.26, -.26, .28], fL: [.14, 0, .24, 0], fR: [-.18, 0, -.20, .10], hh: .30 }), z = (k, o) => clip(Z, k, o);
@@ -32,21 +33,18 @@ mark({ sg_nagi: 'h', sg_kaeshi: 'h', sg_otoshi: 'v', sg_tsuki: 't' });
 const kane = n => ['sg_kamae', ...Array(n).fill('sg_ne'), 'sg_hana' + n, 'sg_yasumi'];
 COMBOS.boss_saigo = [{ w: 3, near: 0, far: 3.6, c: ['sg_nagi', 'sg_kaeshi', 'sg_otoshi'] }, { w: 2, near: 0, far: 3.2, c: ['sg_nagi', 'sg_otoshi'], p: 1 }, { w: 3, near: 2.6, far: 8.5, c: ['sg_tsuki', 'sg_kaeshi'] }, { w: 3, near: 6, far: 26, c: ['sg_tobu'], p: 1 },
   { w: 3, near: 6, far: 26, c: ['sg_tobu', 'sg_nagi', 'sg_kaeshi'], p: 2 }, { w: 2.4, near: 0, far: 3.4, c: ['sg_kaeshi', 'sg_nagi', 'sg_kaeshi', 'sg_tsuki', 'sg_otoshi'], p: 2 }, { w: 1.6, near: 2, far: 22, c: kane(1) }, { w: 1.4, near: 2, far: 24, c: kane(2) }, { w: 1.6, near: 0, far: 16, c: kane(3) }, { w: 1.4, near: 0, far: 14, c: kane(4) }, { w: 2.4, near: 0, far: 30, c: kane(5), p: 2 }];
-// 冠：割れた鐘の縁を、そのまま頭に載せた輪
-const kanmuri = () => { const n = 40, p = [], ix = [], h = i => (i % 5 === 0 ? .088 : i % 5 === 2 || i % 5 === 3 ? .036 : .050) * (i > 24 && i < 31 ? .45 : 1); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, s = S(a), c = C(a); for (const [r, y] of [[.112, 0], [.120, h(i % n)], [.110, h(i % n)], [.102, 0]]) p.push(s * r, y, c * r * 1.14); if (i < n) for (let k = 0; k < 4; k++) { const q = i * 4 + k, w = i * 4 + (k + 1) % 4; ix.push(q, q + 4, w, w, q + 4, w + 4); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); const f = g.toNonIndexed(); f.computeVertexNormals(); f.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(f.attributes.position.count * 2), 2)); return f; };
 export function saigo({ E, lord, ctxA }) {
   const { shot, glow } = E;
-  lord('boss_saigo', { p: 'sg', v8: ['v_knight/alert', .60], mesh: 'player', name: '弔われぬ王ドラウン', say: '鐘の数で、次の手が決まる', end: '', tint: [.40, .43, .50], tr: 3.6, cd: [.55, .55], gap: { lo: 1.2, hi: 3.4, walk: 2.0, run: 4.6, side: .7 },
+  lord('boss_saigo', { p: 'sg', v8: ['v_knight/alert', .60], mesh: 'player', name: '弔われぬ王ドラウン', kata9: ['tk_ou', ['kaneuchi']], say: '鐘の数で、次の手が決まる', end: '', tint: [.40, .43, .50], tr: 3.6, cd: [.55, .55], gap: { lo: 1.2, hi: 3.4, walk: 2.0, run: 4.6, side: .7 },
     body: { sc: 2.05, r: .36, h: 1.95, hp: 1, pz: 210, echo: 1, step: 1.2 },
-    arm(f, ctx) { const W = ctx.W; f.body.arm(W?.env?.sword?.g ?? E.G.mast, W?.mats?.metal ?? E.MT.prop, 1.22, 1.62); },
+    arm(f) { const q = aru('kaneuchi'); f.body.arm(q.geo, q.mat, 1.22, 1.62); },
     make(f, ctx) {
       f.max = f.hp = 11000; f.echo = 60000; f.dmg = 3.0;
-      const h = f.body.b.head, m = f.kan = new THREE.Mesh(kanmuri(), new THREE.MeshStandardMaterial({ color: new THREE.Color(.20, .155, .085), metalness: .92, roughness: .42, side: 2 })); m.position.set(0, .150, .012); m.rotation.set(-.12, 0, .05); m.castShadow = true; h?.add(m);
-      f.me8 = [-1, 1].map(i => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: new THREE.Color(.9, 1.5, 2.4), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0 })); q.scale.setScalar(.055); q.position.set(i * .034, .052, .118); h?.add(q); return q; });
-      if (ctx.Cape && ctx.R?.scene) try { f.cape = new ctx.Cape(f.body, ctx.R.scene, { ...PCAPE, len: 1.12, w1: 1.16, color: [.012, .014, .018] }); } catch (e) { console.warn('王の背の布', e.message); }
+      const h = f.body.b.head; kigae(f, 'tk_ou'); /* 冠・外套・蝋燭は、着せる形（katachi/nushi/ou.py）の内 */
+      f.me8 = [-1, 1].map(i => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: new THREE.Color(.9, 1.5, 2.4), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0 })); q.scale.setScalar(.055); q.position.set(i * .033, .072, .104); h?.add(q); return q; });
       if (ctx.Trail) f.trail = new ctx.Trail(ctx.R.scene, [.72, .82, .95]);
     },
-    free(f) { f.kan?.geometry.dispose(); f.kan?.material.dispose(); f.me8?.forEach(q => q.material.dispose()); },
+    free(f) { f.me8?.forEach(q => q.material.dispose()); },
     wake(f, ctx) { ctx.A.bell?.(1.2); },
     half(f, ctx) { f.comb = []; f.play('sg_hoeru'); f.mizu8 = ctx.T + 1; },
     think(f, dt, ctx) {

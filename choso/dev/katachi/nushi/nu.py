@@ -72,6 +72,18 @@ def kao(o=None, lv=2, y0=1.43):
 def tatsu(lv=2, **k):
     """遊びの骨の姿勢に立った裸の体。{v, q, G（点×21 の重み）, T（下地→姿勢の写し）, J}"""
     b = base.pose_body(lv=lv, **k); G = base.merge_w(b['W'], b['names']); return dict(v=b['v'], q=b['q'], G=np.concatenate([G, np.zeros((len(G), 20))], 1), T=b['T'], J=b['J'], K=b['K'], v0=b['v0'])
+def utsusu(b, JG, fu):
+    """下地の体を、ほかの体の骨 JG（json の joints）へ移す。fu：骨ごとの太さ"""
+    J, v, G = {k: np.asarray(x) for k, x in base.rig().items()}, b['v'], b['G']; o = np.zeros_like(v); ko = dict(arm='fore', fore='hand', thigh='shin', shin='foot')
+    for i, nm in enumerate(BN):
+        w = G[:, i]; k = w > 1e-4
+        if not k.any(): continue
+        c, n = (nm[:-1], nm[-1]) if nm[-1] in 'LR' else (nm, ''); f = fu.get(c, 1.); l = v[k] - J[nm]
+        if c in ko or c == 'hand':
+            a, a2 = (J[ko[c] + n] - J[nm], JG[ko[c] + n] - JG[nm]) if c in ko else (J[nm] - J['fore' + n], JG[nm] - JG['fore' + n]); sc = np.linalg.norm(a2) / np.linalg.norm(a) if c in ko else f; a, a2 = nz(a), nz(a2); x = np.cross(a, a2); s = np.linalg.norm(x); R = rotv(x / s, np.arctan2(s, a @ a2)) if s > 1e-6 else np.eye(3); u = l @ a; p = np.outer(u * sc, a) + (l - np.outer(u, a)) * f; p = p @ R.T
+        else: p = l * (V(f, 1 if c != 'foot' else .9, f) if c in ('foot', 'toe') else V(f, 1, f))
+        o[k] += w[k, None] * (p + JG[nm])
+    return o
 def kiru(q, mk, *att):  # 点の真偽で面を残し、番号を詰める
     K = mk[q].all(1); u, inv = np.unique(q[K], return_inverse=True); return (inv.reshape(-1, q.shape[1]),) + tuple(a[u] for a in att)
 def wYu(P, y0=.97, soto=1.):  # 腰から垂れる布の重み：腰 → 上の節 → 下の節。角度で隣の筋と分け合う
@@ -82,10 +94,10 @@ class Kata:
     def __init__(s): s.L = []
     def add(s, PI_, mat, W, wear=None, az=0., aw=1., U=None, ao=1., kage=1, mamoru=0):
         """形を足す。W：骨の重み（関数・一つ・点ごと）。wear：擦れ（無ければ凸の所から自動）。ao：掛ける陰"""
-        P, I = PI_; P = np.asarray(P, float); I = np.asarray(I); w = W(P) if callable(W) else W; w = np.broadcast_to(w, (len(P), 41)).copy(); s.L.append(dict(mamoru=mamoru, kage=kage, P=P, I=I, mat=np.broadcast_to(mat, len(P)).astype(float), W=w, wear=wear, az=np.broadcast_to(az, len(P)).astype(float), aw=np.broadcast_to(aw, len(P)).astype(float), U=np.zeros((len(P), 2)) if U is None else np.asarray(U, float), ao=np.broadcast_to(ao, len(P)).astype(float))); return s
+        P, I = PI_; assert not np.iscomplexobj(P), '負の数の端数乗'; P = np.asarray(P, float); I = np.asarray(I); w = W(P) if callable(W) else W; w = np.broadcast_to(w, (len(P), 41)).copy(); s.L.append(dict(mamoru=mamoru, kage=kage, P=P, I=I, mat=np.broadcast_to(mat, len(P)).astype(float), W=w, wear=wear, az=np.broadcast_to(az, len(P)).astype(float), aw=np.broadcast_to(aw, len(P)).astype(float), U=np.zeros((len(P), 2)) if U is None else np.asarray(U, float), ao=np.broadcast_to(ao, len(P)).astype(float))); return s
     def gen(s, PI_, n, mat, W, **k):
         """細かく作った形を n 三角へ減らして足す。W が点ごとの重みなら、一番近い点から写す"""
-        P, I = PI_; p, i = karu(P, I, n)
+        P, I = PI_; assert not np.iscomplexobj(P), '負の数の端数乗'; p, i = karu(P, I, n)
         if not callable(W) and np.ndim(W) == 2:
             from scipy.spatial import cKDTree; W = np.asarray(W)[cKDTree(np.asarray(P)).query(p)[1]]
         return s.add((p, i), mat, W, **k)
@@ -137,10 +149,10 @@ def kusari(L, r, w, k=5, m=8):  # 鎖：線 L に沿って輪を並べる。r �
     return np.concatenate(Ps), np.concatenate(Is)
 class Itakin:
     """鉄の板を一枚ずつ足す。P(u,v)：u 横 0〜1、v 縦 0〜1（上から下）。縁に丸い折り返しと鋲"""
-    def __init__(s, K, tetsu, kin): s.K, s.te, s.ki = K, tetsu, kin
+    def __init__(s, K, tetsu, kin, uti=1.): s.K, s.te, s.ki, s.uti = K, tetsu, kin, uti
     def __call__(s, P, W, nu=26, nv=16, th=.012, n=None, closed=False, heri=.0065, byou=0, br=.0085, mat=None, kin=None, tataki=.0022, sd=0, hs=(1, 1, 1, 1)):
         U, Vv = np.meshgrid(np.arange(nu) / nu if closed else np.linspace(0, 1, nu), np.linspace(0, 1, nv)); G = P(U, Vv); c9 = G.reshape(-1, 3).mean(0); n9 = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); G = G[:, ::-1] if (n9 * (G - c9)).sum() < -1e-9 else G  # 膨らんだ側を表に
-        N = nz(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); G = G + N * ((noise(G, 34., sd) + .5 * noise(G, 75., sd + 1)) * tataki)[..., None]; p, i, _ = bane(G, th, closed); mat = s.te if mat is None else mat; kin = s.ki if kin is None else kin; s.K.gen((p, i), n or 10 ** 9, mat, W) if n else s.K.add((p, i), mat, W)
+        N = nz(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); G = G + N * ((noise(G, 34., sd) + .5 * noise(G, 75., sd + 1)) * tataki * s.uti)[..., None]; p, i, _ = bane(G, th, closed); mat = s.te if mat is None else mat; kin = s.ki if kin is None else kin; s.K.gen((p, i), n or 10 ** 9, mat, W) if n else s.K.add((p, i), mat, W)
         if heri:
             for on, l, e in zip(hs, (G[0], G[-1], G[:, 0], G[:, -1]), (0, 0, 1, 1)):
                 if on and not (closed and e): st = max(1, len(l) // 22); q = l if closed else np.concatenate([l[:-1:st], l[-1:]]); s.K.add(tube(q[::st] if closed else q, heri, 5, closed=closed), kin, W)
@@ -171,3 +183,11 @@ def miru(d, out, V9, W=420, HH=560, spp=20):
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .65, .85, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55; L = bpy.data.lights.new('s', 'SUN'); L.energy = 3.6; L.angle = .03; L.color = (1, .92, .8); lo = bpy.data.objects.new('s', L); lo.rotation_euler = (.75, .25, .7); sc.collection.objects.link(lo); cam = bpy.data.cameras.new('c'); cam.lens = 60; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.render.resolution_x = W; sc.render.resolution_y = HH; sc.cycles.max_bounces = 3; sc.view_settings.view_transform = 'AgX'; F = []
     for i, (t, a, e, D) in enumerate(V9): t = Vector((t[0], -t[2], t[1])); q = t + Vector((sin(a) * cos(e), -cos(a) * cos(e), sin(e))) * D; co.location = q; co.rotation_euler = (t - q).to_track_quat('-Z', 'Y').to_euler(); f = f'{out}_{i}.png'; sc.render.filepath = f; bpy.ops.render.render(write_still=True); F.append(f)
     from PIL import Image; I = [Image.open(f).convert('RGB') for f in F]; o = Image.new('RGB', (W * len(I), HH)); [o.paste(x, (i * W, 0)) for i, x in enumerate(I)]; o.save(out + '.jpg', quality=88); [os.remove(f) for f in F]
+def nunoban(K, P, th, mk, n, mat, W, soto=None, **k):
+    """格子 P（行,列,3）の布を厚みのある板にし、mk（残す所）で裂いて足す。soto：表を向ける向き（無ければ軸から外）"""
+    a, i, m = bane(P, th); o = P * [1, 0, 1] if soto is None else np.broadcast_to(np.asarray(soto, float), P.shape); f = (m * o).sum() > 0
+    if not f: a, i = bane(P[:, ::-1], th)[:2]
+    mk = np.tile((mk if f else mk[:, ::-1]).ravel(), 2); i = i[mk[i].all(1)]; u, iv = np.unique(i, return_inverse=True); K.gen((a[u], iv.reshape(-1, 3)), n, mat, W, **k)
+def suso(K, y0, y1, r0, sp, fk, n9, nt, mat, seed, W, a0=0., a1=2 * PI, ushiro=0., th=.010, ana=9., yk=.09, **k):
+    """腰から広がる裾。襞 n9 本、深さ fk、裾の裂け yk、ana を越える所は穴"""
+    from geo import noise as N_; w = a1 - a0 > 6.2; nu = int(360 * (a1 - a0) / (2 * PI)); U, kk = np.meshgrid(np.linspace(0, 1, nu + w), np.linspace(0, 1, 130)); A = a0 + (a1 - a0) * U; P0 = np.stack([sin(A), kk * 1.4, cos(A)], -1); r9 = lambda t, e: np.abs(sin(PI * t)) ** e; f1 = r9(A * n9 / (2 * PI) + (.45 * N_(P0, 1.6, seed) + .16 * N_(P0, 5., seed + 1)) * (.4 + 1.3 * kk), .55) - .45; r = r0 + sp * kk ** 1.25 + (.006 + fk * kk ** .8) * f1 + .010 * N_(P0, 6., seed + 2) * kk; bk = clip(-cos(A), 0, 1); P = np.stack([sin(A) * r * 1.05, y0 - (y0 - y1) * kk, cos(A) * r * .96 - .006 - ushiro * bk * kk ** 2], -1); P = P + .003 * N_(P, 16., seed + 3)[..., None]; lim = 1 - yk * .7 + yk * N_(P0 * [1, 0, 1], 4., seed + 4) + yk * .5 * N_(P0 * [1, 0, 1], 14., seed + 5); an = N_(P0, 2.6, seed + 6) + .4 * N_(P0, 7., seed + 7); nunoban(K, P, th, (kk <= lim) & ~((an > ana) & (kk > .3)), nt, mat, W, **k); return P
