@@ -3,6 +3,7 @@ import { basho, semai } from './hako.js';
 //  受ける・報告する・選ぶ、は無い。印も数も、遊び手が覚える事も増やさない
 import { DATA, S as AS } from './arms.js';
 import { GAITOU } from './gaitou.js';
+import { IWA_NOMI } from './iwamono.js';
 const H = Math.hypot, OF = new Set(['camp', 'dungeon', 'legacy', 'field', 'secret', 'boss']), CHI = new Set(['camp', 'dungeon', 'legacy', 'secret', 'boss', 'vista', 'kibutsu']), MIH = 620;
 export const h01 = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return ((h ^ h >>> 13) >>> 0) / 4294967296; };
 export class Yorimichi {
@@ -18,7 +19,7 @@ export class Yorimichi {
   // 近くに見えている別の品と、同じ物は選ばない（yaku：所 → 選んだ物）
   erabu(s, kind) { const Y = this.yaku ??= new Map(); Y.delete(s.id); const g = this.erabu9(s, kind, new Set(Y.values())); if (g[0] === 'w' || g[0] === 'y' || g[0] === 'c') { Y.set(s.id, g[1]); if (Y.size > 60) Y.delete(Y.keys().next().value); } return g; }
   erabu9(s, kind, yk) {
-    const u = h01(s.id + kind), lv = s.level ?? 1, own = new Set([...AS.own, ...AS.charmOwn, ...(AS.yOwn ?? [])]), fell = new Set(Object.values(this.S.fell ?? {}).map(q => q[1]?.[1])), nai = i => !own.has(i) && !fell.has(i) && !yk.has(i), r = s.region, by = (L, f) => L.map(x => [f(x) + h01(s.id + x.id) * 1.6, x]).sort((a, b) => a[0] - b[0])[0]?.[1];
+    const u = h01(s.id + kind), lv = s.level ?? 1, own = new Set([...AS.own, ...AS.charmOwn, ...(AS.yOwn ?? [])]), fell = new Set(Object.values(this.S.fell ?? {}).map(q => q[1]?.[1])), nai = i => !IWA_NOMI.has(i) && !own.has(i) && !fell.has(i) && !yk.has(i), r = s.region, by = (L, f) => L.map(x => [f(x) + h01(s.id + x.id) * 1.6, x]).sort((a, b) => a[0] - b[0])[0]?.[1];
     const w = by(Object.values(DATA.weapon).filter(w => w.yori && nai(w.id)), w => Math.abs((w.tier ?? 1) - lv) * 2 + (w.region === r ? 0 : 1.2)), y = by(Object.entries(GAITOU).filter(([i]) => i !== 'hyouchaku_g' && !GAITOU[i].yo && nai(i)).map(([id, g]) => ({ id, ...g })), g => g.r === r ? 0 : 2), ch = by(Object.values(DATA.charm).filter(c => nai(c.id)), c => c.region === r ? 0 : 1);
     const P = kind === 'nushi' || kind === 'dungeon' || kind === 'legacy' ? [['w', .52], ['y', .70], ['c', .82], ['f', 1]] : kind === 'kane' ? [['w', .40], ['y', .72], ['c', 1]] : kind === 'camp' || kind === 'boss' ? [['w', .22], ['y', .30], ['c', .42], ['f', .68], ['hp', .84], ['st', 1]] : kind === 'takami' ? [['w', .30], ['y', .44], ['c', .60], ['f', .72], ['hp', .80], ['st', .88], ['stone', 1]] : kind === 'kibutsu' ? [['w', .16], ['y', .24], ['c', .36], ['f', .50], ['hp', .57], ['st', .64], ['stone', 1]] : [['c', .10], ['w', .16], ['f', .42], ['hp', .62], ['st', .82], ['stone', 1]];
     let k = P.find(q => u < q[1])[0]; if (k === 'w' && !w) k = 'y'; if (k === 'y' && !y) k = 'c'; if (k === 'c' && !ch) k = w ? 'w' : 'f'; if (k === 'f' && (+this.S.flask || 0) >= 50) k = 'hp';
@@ -33,7 +34,7 @@ export class Yorimichi {
   /** 制圧は、主人公が最後の一人を倒した時だけ。主人公でない者に倒された敵は、残りには数えないが、それだけでは片付いた事にしない */
   taoshita(f) { const s = f.site; if (f.hoka) { if (f.key) (this.hoka9 ??= new Set()).add(f.key); return; } if (!s || !OF.has(s.kind) || f.sasu || this.sumi(s)) return; const n = this.teki(s).length; if (n < 2 || this.nokori(s)) return; const S = this.S, k = this.c.h9(s.id); (S.yori ??= {})[k] = 1; (S.mi ??= {})[k] = 1; this.now = { s, p: f.pos.clone(), t: 1.5 }; }
   /** 天空の都の鐘に、初めて触れた時の褒美：まだ持っていない物を一つ、鐘のそばに置く */
-  kane(b) { const id = 'kane_' + this.c.h9(b.id), S = this.S; if (S.got.includes(id) || S.fell?.[id]) return; const s = this.c.W.sites.filter(s => /^tk_[sn]_/.test(s.id) && !s.boss).sort((a, c) => H(a.x - b.x, a.z - b.z) - H(c.x - b.x, c.z - b.z))[0]; if (!s) return; this.oku(s, this.mae(), this.erabu({ id: b.id, level: 5, region: 'tenkuu' }, 'kane'), id); }
+  kane(b) { const id = 'kane_' + this.c.h9(b.id), S = this.S; if (S.got.includes(id) || S.fell?.[id]) return; const s = this.c.W.sites.filter(s => /^tk_[sn]_/.test(s.id) && !s.boss).sort((a, c) => H(a.x - b.x, a.z - b.z) - H(c.x - b.x, c.z - b.z))[0]; if (!s) return; this.oku(s, b.p ?? this.mae(), this.erabu({ id: b.id, level: 5, region: 'tenkuu' }, 'kane'), id); }
   // 主の落とす物：石だけだった小さな主も、必ず新しい物を持つ
   nushi(f) { return this.erabu(f.site ?? { id: f.bid, level: 1, region: 'shima' }, 'nushi'); }
   tick(dt) {

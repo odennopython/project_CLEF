@@ -42,7 +42,7 @@ export class Shikake {
       const p = this.c.P.pos, on = h > .01 && H(p.x - O.x + 359.5, p.z - O.z) < 420; su.forEach((m, i) => { m.visible = on; if (on) { const a = i * 2.1, x = -359.5 + S_(a) * 3.2, z = C_(a) * 3.2; m.go([x + 3.4 * h, 50 + 84 * h, z - 3.4 * h], [x, 50.1, z], h); /* 頂の口（床から 83.6m・半径 5.4m）を通る */ } }); }); // 日喰みが倒れると、喰われていた日が、間に差し続ける
   }
   /** 大聖堂の高い窓から、床へ落ちる光の帯。床の色の光は ishi.js（同じ傾き） */
-  madoBi() { const L = Array.from({ length: 9 }, (_, i) => { const x = -263.75 + (i - 4) * 15.5, m = this.suji(3.1, [.34, .25, .14]); m.go([x, 100, -12.2], [x - 13.2, 50, 2.5], 1); m.visible = false; return [x, m]; }); this.T.push(() => { const p = this.c.P.pos, X = p.x - O.x, on = Math.abs(p.z - O.z) < 27 && X > -342 && X < -176 && p.y > O.y + 48 && p.y < O.y + 112; for (const [x, m] of L) m.visible = on && Math.abs(X - x) < 64; }); }
+  madoBi() { const L = Array.from({ length: 9 }, (_, i) => { const x = -263.75 + (i - 4) * 15.5, m = this.suji(3.1, [.34, .25, .14]); m.go([x, 100, -12.2], [x - 13.2, 50, 2.5], 1); m.visible = false; return [x, m]; }); this.T.push(() => { const p = this.c.P.pos, X = p.x - O.x, on = Math.abs(p.z - O.z) < 27 && X > -342 && X < -176 && p.y > O.y + 48 && p.y < O.y + 112; const q = this.R.cam.position, D = [-13.2, -50, 14.7], n9 = 53.76 ** 2; for (const [x, m] of L) { m.visible = on && Math.abs(X - x) < 64; if (m.visible) { /* カメラが帯に近いと、画面いっぱいの白い膜になる：3m で消え、14m で全部 */ const a = q.x - O.x - x, b = q.y - O.y - 100, c = q.z - O.z + 12.2, t = Math.min(1, Math.max(0, (a * D[0] + b * D[1] + c * D[2]) / n9)), e = Math.min(1, Math.max(0, (H(a - D[0] * t, b - D[1] * t, c - D[2] * t) - 3) / 11)); m.material.uniforms.k.value = .72 * e * e * (3 - 2 * e); } } }); }
   /** 影の庭（野の主の間）：六本の石柱の影が、時計の針のように回る。床に落ちる影の画と niwaKage は、同じ数（柱・向き・長さ・幅）を見る。
    *  主が居ない間はゆっくり（一回り 240 秒）、戦いの間は速く（70 秒）。柱は二本まで折れ、当たりと影も消える。主が居なくなると立ち直る */
   niwa() {
@@ -103,7 +103,7 @@ export class Shikake {
    *  北の並木（大書庫・王墓）／南の庭（水の庭・鐘守の砦）／橋の先（それぞれ）。大路と大聖堂の前は、いつも点いている */
   michibiki() {
     const s = this.s, na = n => !s.tomo.includes(n); let k = '', t = 0;
-    const f = (x, y, z) => { if (z < -372 || x > 40) return 1; const m = s.tomo.length < 3; if (Math.abs(x) < 16 && z < -50) return m && (na('sho') || na('haka')); if (x < -120 && z < -120) return m && na('haka'); if (Math.abs(x) < 70 && z < -220) return m && na('haka'); if (Math.abs(x) < 16 && z > 20) return m && (na('niwa') || na('toride')); if (z > 120) return m && na('toride'); return 1; };
+    const f = this.t.hiF = (x, y, z) => { if (x > 380 && this.t.DK?.HS.kie(x, z)) return 0; /* 橋の出来事（hashihi.js） */ if (z < -372 || x > 40) return 1; const m = s.tomo.length < 3; if (Math.abs(x) < 16 && z < -50) return m && (na('sho') || na('haka')); if (x < -120 && z < -120) return m && na('haka'); if (Math.abs(x) < 70 && z < -220) return m && na('haka'); if (Math.abs(x) < 16 && z > 20) return m && (na('niwa') || na('toride')); if (z > 120) return m && na('toride'); return 1; };
     this.T.push(dt => { if ((t -= dt) > 0) return; t = .5; const q = s.tomo.join(); if (q !== k || !this.md) { if (this.t.M.tomosu(f)) { k = q; this.md = 1; } }
       if (this.c.S.bell === 'tk_hiro' && !s.michi && this.c.mode === 'play' && !s.tomo.length) { s.michi = 1; this.hozon(); this.c.tip?.('灯火を三つともせ', 6); } });
   }
