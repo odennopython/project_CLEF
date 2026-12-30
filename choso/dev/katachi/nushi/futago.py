@@ -6,7 +6,7 @@ KIN, KURO, KAGAMI, TETSU, HO, KONBU, KUSARI, FUJI, KAWA, NAWA = 52, 53, 62, 55, 
 CH, HP, SP, HD = bone(chest=1), bone(hips=1), bone(chest=.5, spine=.5), bone(head=1); ridge = lambda t, k=.6: np.abs(sin(PI * t)) ** k; rg = np.random.default_rng(41)
 def yoroi(K, J, W, T=None, ushi=1., te_=None, ashi=True, kan=1, sd=0, KAGAMI=KAGAMI, KIN=KIN):
     """具足一揃い。J：関節の点、W(名)：重み、T：胴と兜を動かす剛体の写し（相方は姿勢ごと傾く）"""
-    I9 = Itakin(K, KAGAMI, KIN); mz = V(1, 1, ushi); T = T or (lambda P: P)
+    I9 = Itakin(K, KAGAMI, KIN, .2 if ushi > 0 else 1.); mz = V(1, 1, ushi); T = T or (lambda P: P)
     def T2(f): return lambda U, V_: T(f(U, V_))
     def wan(A, C, ref, r, t0, t1, f0, f1, ov=(1, 1), hire=0., nm=7):
         ax = nz(C - A); L = np.linalg.norm(C - A); X = nz(np.asarray(ref, float) - ax * (np.asarray(ref, float) @ ax)); Y = np.cross(ax, X)

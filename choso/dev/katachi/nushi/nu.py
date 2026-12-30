@@ -149,10 +149,10 @@ def kusari(L, r, w, k=5, m=8):  # 鎖：線 L に沿って輪を並べる。r �
     return np.concatenate(Ps), np.concatenate(Is)
 class Itakin:
     """鉄の板を一枚ずつ足す。P(u,v)：u 横 0〜1、v 縦 0〜1（上から下）。縁に丸い折り返しと鋲"""
-    def __init__(s, K, tetsu, kin): s.K, s.te, s.ki = K, tetsu, kin
+    def __init__(s, K, tetsu, kin, uti=1.): s.K, s.te, s.ki, s.uti = K, tetsu, kin, uti
     def __call__(s, P, W, nu=26, nv=16, th=.012, n=None, closed=False, heri=.0065, byou=0, br=.0085, mat=None, kin=None, tataki=.0022, sd=0, hs=(1, 1, 1, 1)):
         U, Vv = np.meshgrid(np.arange(nu) / nu if closed else np.linspace(0, 1, nu), np.linspace(0, 1, nv)); G = P(U, Vv); c9 = G.reshape(-1, 3).mean(0); n9 = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); G = G[:, ::-1] if (n9 * (G - c9)).sum() < -1e-9 else G  # 膨らんだ側を表に
-        N = nz(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); G = G + N * ((noise(G, 34., sd) + .5 * noise(G, 75., sd + 1)) * tataki)[..., None]; p, i, _ = bane(G, th, closed); mat = s.te if mat is None else mat; kin = s.ki if kin is None else kin; s.K.gen((p, i), n or 10 ** 9, mat, W) if n else s.K.add((p, i), mat, W)
+        N = nz(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); G = G + N * ((noise(G, 34., sd) + .5 * noise(G, 75., sd + 1)) * tataki * s.uti)[..., None]; p, i, _ = bane(G, th, closed); mat = s.te if mat is None else mat; kin = s.ki if kin is None else kin; s.K.gen((p, i), n or 10 ** 9, mat, W) if n else s.K.add((p, i), mat, W)
         if heri:
             for on, l, e in zip(hs, (G[0], G[-1], G[:, 0], G[:, -1]), (0, 0, 1, 1)):
                 if on and not (closed and e): st = max(1, len(l) // 22); q = l if closed else np.concatenate([l[:-1:st], l[-1:]]); s.K.add(tube(q[::st] if closed else q, heri, 5, closed=closed), kin, W)
