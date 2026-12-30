@@ -3,9 +3,11 @@
 //  Kettou   溺れ都。市の者が輪を作って見物する中で、騎士と一対一。見物を打つと、みな敵になる。輪を出れば騎士は元の所へ戻る
 import { hakoKata } from './tenkuu/hashiru.js';
 import { Akari, kumikae } from './shio/akari.js'; // 塩：灯が人を探す
-import { IT, herasu } from './shio/itonami.js'; // 塩の営み
+import { IT, herasu, kako } from './shio/itonami.js'; // 塩の営み
+import { soko } from './nodo/soko.js';
+import { Kiri } from './nodo/kiri.js'; // 裂け目の底
 import { BA4 as BA40 } from './michikusa4.js'; // 塩・灰・喉・雪
-const BA4 = { ...BA40, ...IT };
+const BA4 = { ...BA40, ...IT, kiri: Kiri };
 const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math;
 const muku = (f, x, z, k) => { const a = atan2(x - f.pos.x, z - f.pos.z) - f.face; f.face += atan2(S(a), C(a)) * min(1, k); };
 const MICHI = [[-1921, 1013], [-1939, 1022], [-1959, 1033], [-1979, 1044], [-1997, 1053]], WA = [-412, 327, 6]; // 獺の道（鐘の側から）・見物の輪 [x, z, 半径]
@@ -18,10 +20,10 @@ export class Michikusa {
   constructor(c) { this.c = c; this.m = {}; }
   get s() { return this.c.S.mk9 ??= {}; }
   /** 済んでいない場面の拠点だけを足す。済んだ物は、離れた時に外す */
-  oku() { const W = this.c.W; kumikae(W); herasu(W); { /* 葦の野営地の口：道の右手の、攻撃と跳ぶ釦の陰にしゃがんでいた者を、道の先の左手へ（docs/95-meate §6） */ const s = W.sites.find(s => s.id === 'ashi_tanishi_no_utage'), d = s?.foes?.[0]; if (d?.k === 'reedknight' && !s.kk9) { s.kk9 = 1; d.x = -1877 - s.x; d.z = 1001 - s.z; d.a = 1.8; delete d.path; } } for (const k in BA4) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(BA4[k].site()); for (const k in OKI) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(OKI[k]()); }
+  oku() { const W = this.c.W; kumikae(W); herasu(W); kako(W); soko(W); { /* 葦の野営地の口：道の右手の、攻撃と跳ぶ釦の陰にしゃがんでいた者を、道の先の左手へ（docs/95-meate §6） */ const s = W.sites.find(s => s.id === 'ashi_tanishi_no_utage'), d = s?.foes?.[0]; if (d?.k === 'reedknight' && !s.kk9) { s.kk9 = 1; d.x = -1877 - s.x; d.z = 1001 - s.z; d.a = 1.8; delete d.path; } } for (const k in BA4) if ((!this.s[k] || BA4[k].nokoru) && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(BA4[k].site()); for (const k in OKI) if (!this.s[k] && !W.sites.some(s => s.id === 'mk_' + k)) W.sites.push(OKI[k]()); }
   hazusu(k) { const W = this.c.W, i = W.sites.findIndex(s => s.id === 'mk_' + k); if (i < 0) return; this.c.nemu9?.('mk_' + k); W.sites.splice(i, 1); }
   tick(dt) {
-    const p = this.c.P.pos; if (p.z < -2590) { this.AK?.sute(); return; } if (!this.ok) { this.ok = 1; this.oku(); }
+    const p = this.c.P.pos; if (p.z < -2590) { this.AK?.sute(); this.B?.shiomachi?.yameru(); this.B?.kiri?.kosa(0); return; } if (!this.ok) { this.ok = 1; this.oku(); }
     for (const k in BA4) (this.B ??= {})[k] ??= new BA4[k](this); for (const k in this.B) this.B[k].tick(dt, p); (this.AK ??= new Akari(this)).tick(dt, p);
     if (H(p.x - MICHI[2][0], p.z - MICHI[2][1]) < 170) this.kawauso(dt, p); else if (this.K) this.owaru(); if (H(p.x - WA[0], p.z - WA[1]) < 120) this.kettou(dt, p);
   }

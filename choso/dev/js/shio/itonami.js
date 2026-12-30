@@ -2,9 +2,10 @@
 //  Ido        真水の井。桶を提げた者が並ぶ。列の後ろに付けば、誰も構わない。番が来れば飲める。横から井戸へ寄ると、手も列も止まり、退くまでみながこちらを見ている
 //  Niguruma   車輪の外れた荷車。そばで得物を振らずに居ると、荷車が起き、二人は下敷きの荷を抜いて先へ行き、道の先で礼を置く
 //  Enden      塩田を横一列で掻く者。掻くたびに一歩ずつ下がり、端まで来ると向きを変える。列に触れるか打つまで、手を止めない
-//  Shiomachi  潮を待つ者。沖を向いて座る。潮が満ちると（鐘）、一斉に立って沖へ歩き、胸まで浸かって戻る。満ちない間は、時々一人が波打ち際まで見に行く
+//  Shiomachi  潮を待つ者。水へ向いて座る。満ちない間は、順に一人が波打ち際まで見に行く。初めて来た人が尾根で 7 秒共に待つと潮が来て、一斉に立って沖へ歩き、胸まで浸かる。戻る時、一人だけ戻らない。引いた後の岸に、その者の荷が残る
 import { THREE } from '../engine.js';
-import { Ba, site, muku } from '../michikusa4.js';
+import { Ba, site } from '../michikusa4.js';
+import { HOLD } from '../moves_life.js';
 const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math;
 /** 仕事の者（jobs.js）に気づかせない */
 const shiranu = (c, f) => { f.yT9 = c.T + .4; f.aggro = 0; if (f.sus > .1) f.sus = .1; };
@@ -59,7 +60,57 @@ export class Enden extends Ba {
   go(dt, p, L) { const c = this.c, M = L.filter(f => !f.dead); if (!M.length) { if (this.d9 && !this.m.s.enden) { this.hako(p, 'shio', 1); this.sumi(); } return; } if (this.d9 === 2) return; this.d9 = 1; if (M.some(f => f.hp < f.max || H(f.pos.x - p.x, f.pos.z - p.z) < 1.1 && abs(f.pos.y - p.y) < 1.5)) { this.d9 = 2; okoru(c, M, p); return; } for (const f of M) shiranu(c, f); }
   modoru() { this.d9 = 0; }
 }
+// ---- 潮を待つ者
+const MICHI9 = 2.75 /* 満ちた時の水の高さ（world.js の HIGH） */, SM = [412.6, 1500], SZ = [1488, 1491.6, 1495, 1498.4, 1508, 1511.6, 1515], IKU = 13; // 肩の上・座る z・一人が見に行く間（秒）
+const MIZU = { slow: .35, k: .6, flee: 9, drown: 9, secs: 99, fumu: 9 }; // 深い水から逃げる決まり（foes.js の WATER）を、待つ間だけ外す
+const TATU = { stand: HOLD.none, free: 0, *plan() { for (;;) yield { w: 4 }; } };
+export class Shiomachi extends Ba {
+  constructor(m) { super(m, 'shiomachi', ...SM, 80); this.t = 0; this.n = 0; }
+  static site() { return site('shiomachi', ...SM, 30, 1, 'shio', SZ.map((z, i) => hito(S(i * 1.9) * .7, z - SM[1], -PI / 2, 'mk_machi', { k: 'sit', at: [S(i * 1.9) * .7, z - SM[1], -PI / 2] }))); }
+  /** 岸：a＝立つか（座る仕事と、ただ立つ仕事を差し替える） */
+  yuku(f, x, z, tatu) { const J = f.J; if (!J) return; f.kz9 ??= J.K; f.mt9 ??= [J.at[0], J.at[1]]; const K = tatu ? TATU : f.kz9; if (J.K !== K) { J.K = K; J.stand = K.stand; J.at = null; } if (!J.at || H(J.at[0] - x, J.at[1] - z) > .05) { J.at = J.home = [x, z, -PI / 2]; f.home_ = 1; f.home.x = x; f.home.z = z; f.c = null; f.cn = ''; } }
+  /** いまの水ぎわ（くるぶしまで） */
+  kishi(z) { const W = this.c.W; for (let x = 411; x > 397; x -= .5) if (W.waterLevel(x, z) - W.raw(x, z) > .12) return x; return 397; }
+  /** 満ちた時に胸まで浸かる所。先に行って立ち、水が上がって来るのを待つ */
+  mune(z) { const W = this.c.W; for (let x = 410; x > 390; x -= .5) if (MICHI9 - W.raw(x, z) > 1.22) return x; return 398; }
+  go(dt, p, L) {
+    const c = this.c, k0 = this.kieta && this.kaeranu; if (c.P.dead) this.yameru(); if (k0 && !k0.dead) { /* 戻らなかった者：沖に隠したまま */ shiranu(c, k0); k0.hid = 1; k0.body.root.visible = false; if (k0.cape) k0.cape.m.visible = false; } const M = L.filter(f => !f.dead && f !== k0); if (!M.length || this.d9 === 9) return; if (M.some(f => f.hp < f.max)) { this.d9 = 9; this.yameru(); for (const f of M) f.water = null; okoru(c, M, p); return; } for (const f of M) { shiranu(c, f); f.water = MIZU; } const W = c.W, hi = W.tideTo > 1; if (!this.d9) { this.d9 = 1; this.hi = hi; } this.t += dt;
+    /* 潮は遊び手が動かす物ではない（game.js の ushio）。初めて尾根に来て、しばらく共に待った時、潮の方から来る。終われば引く */ if (!this.m.s.shiomachi && this.d9 === 1 && !hi && !c.P.dead && !c.P.inAir && p.y > 3.6 && H(p.x - SM[0], p.z - SM[1]) < 26) { if ((this.ma9 = (this.ma9 ?? 0) + dt) > 7) { this.ma9 = 0; this.yonda = 1; c.shio9?.(1); } } else this.ma9 = max(0, (this.ma9 ?? 0) - dt);
+    if (hi !== this.hi) { this.hi = hi; if (hi) { this.d9 = 2; this.t = 0; c.A.play?.('amb/tide_rise', { p: M[0].pos.clone(), dB: 0, ref: 20, max: 90 }); } }
+    if (this.d9 === 1) { /* 満ちない間：順に一人ずつ、波打ち際まで見に行って戻る */ const f = M[this.n % M.length]; if (this.t > IKU) { this.t = 0; this.n++; } M.forEach(q => { const m = q.mt9 ?? [q.J?.at?.[0] ?? q.pos.x, q.J?.at?.[1] ?? q.pos.z], mi = q === f && this.t > 2 && this.t < 9; if (mi) { if (this.t - dt <= 2 || q.kw9 === undefined) q.kw9 = this.kishi(m[1]); } this.yuku(q, mi ? q.kw9 : m[0], m[1], mi); }); return; }
+    if (this.d9 === 2) { /* 満ちて来る：一斉に立ち、沖へ歩く。胸まで浸かって立ち、一人を残して戻る */ M.forEach((q, i) => { if (this.t < .4 + (i * 7 % 5) * .22) return; const x = this.t < 30 || this.kaeranu === q ? (this.kaeranu === q ? 384 : this.mune(q.mt9?.[1] ?? q.pos.z)) : q.mt9[0]; this.yuku(q, x, q.mt9?.[1] ?? q.pos.z, this.t < 44 || this.kaeranu === q); });
+      if (this.t > 24 && !this.kaeranu && M.length > 2 && !this.m.s.shiomachi) this.kaeranu = M[M.length >> 1]; const k = this.kaeranu; if (k && !this.kieta) { const d = W.waterLevel(k.pos.x, k.pos.z) - k.pos.y; if (d > 1.9 || this.t > 46) { this.kieta = 1; const [x, z] = [402.5, k.mt9[1]]; this.hako({ x, y: W.ground(x, z, 9), z }, 'shio', 1); this.sumi(); } } if (k && this.kieta && c.lock === k) c.hodoku9?.();
+      if (this.t > 50 && this.yonda) { this.yonda = 0; c.shio9?.(0); this.hi = false; } if (this.t > 62) { this.d9 = 1; this.t = 0; } } }
+  /** 場面の途中で居なくなった（渡った・空へ昇った・倒れた）：潮を引かせる */
+  yameru() { if (this.yonda) { this.yonda = 0; this.c.shio9?.(0); this.hi = false; } }
+  modoru() { this.yameru(); if (!this.kieta) { this.d9 = 0; this.kaeranu = null; this.t = 0; } }
+}
 /** 近くに一人ずつ立っていた者を、上の三組へ数え替える（増やした分を、ここで引く） */
-const HIKU = { ume_shio_y16: [0], ume_shio_y25: [0], ume_shio_r378: [0, 1], ume_shio_260: [2, 3], kata_shio_1: [1, 2], iwa_shio_73: [0, 1] };
+const HIKU = { shio_pans: [2] /* 掻く列の真ん中に居た蟹 */, ume_shio_y16: [0], ume_shio_y25: [0], ume_shio_r378: [0, 1], ume_shio_260: [2, 3], kata_shio_1: [1, 2], iwa_shio_73: [0, 1] };
 export const herasu = W => { for (const id in HIKU) { const s = W.sites.find(s => s.id === id); for (const i of HIKU[id]) if (s?.foes?.[i]) s.foes[i].gone9 = 1; } };
-export const IT = { ido: Ido, niguruma: Niguruma, enden: Enden };
+// ---- 道の空き（走って 12 秒を超える所）に置く、仕事をしている二〜三人。気づけば、その道具で襲う普通の者。場所は katachi/shio/oki_ba.js で選んだ
+//  [名, x, z, 潮の引いた時だけか, [種, 真ん中からの x, z, 仕事, ほか]…]。向きを書かない者は、真ん中を向く
+const KAKO = [
+  ['mon', -890.6, 1523.9, 0, ['resident', 0, 1.1, 'dig', { prop: 'spade' }], ['axe', .9, -1.0, 'loot']],
+  ['ninau', -813.4, 1511.5, 0, ['spear', 0, 0, 'march', { michi: [[-11, 0], [15, .6]], id: 'shio_ninau' }], ['resident', 0, 0, 'march', { michi: [[-11, 0], [15, .6]], with: 'shio_ninau', back: 2.1, prop: 'futon' }], ['resident', 0, 0, 'march', { michi: [[-11, 0], [15, .6]], with: 'shio_ninau', back: 4.2, prop: 'futon' }]],
+  ['tsumu', -517.7, 1422.5, 0, ['resident', -1.1, 0, 'cairn'], ['resident', 1.0, .7, 'cairn']],
+  ['waru', -273.4, 1514.5, 1, ['axe', -1.0, .4, 'chop', { mat: 'wood' }], ['resident', 1.2, -.5, 'loot']],
+  ['tsutsumi', -139.6, 1528.6, 0, ['spear', .9, .5, 'watch', { a: 1.6 }], ['axe', -.9, -.4, 'sit']],
+  ['neru', -91.6, 1542.1, 0, ['axe', -1.3, .6, 'sleep'], ['axe', 1.2, .9, 'sleep'], ['spear', .1, -1.4, 'sit']],
+  ['hirou', 201.8, 1566.2, 1, ['resident', -.8, .5, 'loot'], ['axe', .9, -.6, 'loot']],
+  ['horu', 240.5, 1559.4, 1, ['resident', 0, 1.2, 'dig', { prop: 'spade' }], ['resident', .4, -1.2, 'dig', { prop: 'spade' }]],
+  ['wa', 328, 1524.2, 0, ['axe', -1.2, .7, 'sit'], ['resident', 1.2, .7, 'sit'], ['spear', 0, -1.4, 'sit']],
+  ['kuwa', 458, 1472, 1, ['resident', -1, .3, 'dig', { prop: 'spade' }], ['axe', 1.2, -.4, 'chop']],
+  ['michi', 499.8, 1434.9, 0, ['spear', .9, -.3, 'watch', { a: -1.9 }], ['resident', -1.0, .5, 'cairn']],
+  ['numa', 595.1, 1419.1, 1, ['resident', -1.0, .2, 'loot'], ['resident', 1.0, -.4, 'dig', { prop: 'spade' }]],
+  ['kishi', 648.4, 1465.9, 0, ['axe', -.9, .6, 'chop', { mat: 'wood' }], ['resident', 1.0, -.3, 'loot']],
+  ['fune', 599.8, 1628.9, 0, ['axe', -1.3, .4, 'chop', { mat: 'wood' }], ['axe', 1.2, .9, 'chop', { mat: 'wood' }], ['resident', .2, -1.5, 'loot']],
+  ['hiban', 649.2, 1762.5, 0, ['resident', 0, 0, 'march', { michi: [[-5, -11], [5, 11]], id: 'shio_hiban', prop: 'lantern' }], ['spear', 0, 0, 'march', { michi: [[-5, -11], [5, 11]], with: 'shio_hiban', back: 2.4 }]],
+  ['kagari', 668.8, 1799, 0, ['axe', -1.0, .4, 'sit'], ['spear', 1.1, -.3, 'watch', { a: .6 }]],
+  ['oka', 93.6, 1532.9, 0, ['spear', .9, .2, 'watch', { a: 1.6 }], ['resident', -1.0, -.4, 'cairn']],
+  ['semuke', 740.4, 1929.3, 1, ['resident', -.9, .2, 'sit', { a: -2.5 }], ['axe', .9, -.3, 'sit', { a: -2.5 }]] /* 籠の灯に背を向けて座る */ ];
+/** 組の表を拠点へ（ほかの土地も使う）：na＝印の頭、region・level＝土地と段 */
+export const kumiOku = (W, L, na, region, level) => { for (const [id, x, z, hiku, ...M] of L) if (!W.sites.some(s => s.id === 'mk_' + na + id)) W.sites.push(site(na + id, x, z, 16, level, region, M.map(([k, dx, dz, job, o = {}]) => { const { michi, id: nm, with: tsu, back, mat, prop, a = atan2(-dx, -dz) } = o; return { k, x: michi ? michi[0][0] : dx, z: michi ? michi[0][1] : dz, a, ...(hiku ? { tide: 'low' } : {}), ...(prop ? { prop } : {}), ...(job ? { job: michi ? { k: job, path: michi, ...(nm ? { id: nm } : {}), ...(tsu ? { with: tsu, back } : {}) } : { k: job, at: [dx, dz, a], ...(mat ? { mat } : {}) } } : {}) }; }))); };
+export const kako = W => kumiOku(W, KAKO, 'k_', 'shio', 1);
+for (const K of [Ido, Niguruma, Enden, Shiomachi]) K.nokoru = 1; // 営みは、品を渡した後も続く（一度きりの出来事ではない）
+export const IT = { ido: Ido, niguruma: Niguruma, enden: Enden, shiomachi: Shiomachi };
