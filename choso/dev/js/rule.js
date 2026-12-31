@@ -18,9 +18,9 @@ export function rules(dt, ctx) {
 // ---- 画面の外 ----
 const e0 = new V3(), q0 = new THREE.Quaternion(); // 体の三つの高さのどれかが画に入っていれば、見えている（間近の大きな主は、頭が画の上へ出る）
 export function inView(f, ctx) { const c = ctx.R?.cam; if (!c?.quaternion || !c.fov) return true; const ty = Math.tan(c.fov * Math.PI / 360) / (c.zoom || 1), H = f.h ?? 1.7 * (f.sc ?? 1); q0.copy(c.quaternion).invert(); for (const k of [.3, .6, .95]) { e0.set(f.pos.x, f.pos.y + H * k, f.pos.z).sub(c.position).applyQuaternion(q0); const z = -e0.z; if (z > .1 && Math.abs(e0.x) < z * ty * c.aspect * .90 && Math.abs(e0.y) < z * ty * .96) return true; } return false; }
-const REACH = c => c && (c.hit || c.shoot || c.cast || c.boom || c.touch || c.ring);
+export const REACH = c => c && (c.hit || c.shoot || c.cast || c.boom || c.touch || c.ring);
 function view(dt, ctx) {
-  const { foes, P, near } = ctx; for (const f of foes) { if (f.dead || !f.aggro) { f.off8 = 0; continue; } if (inView(f, ctx)) { f.off8 = 0; continue; } f.off8 = (f.off8 ?? 0) + dt; if (REACH(f.c)) continue; if (!(near(f, P) - (f.r ?? .4) - P.r < 1.6 && f.off8 > 2.5)) f.cd = Math.max(f.cd ?? 0, .12); }
+  const { foes, P, near } = ctx; for (const f of foes) { if (f.dead || !f.aggro) { f.off8 = 0; continue; } if (inView(f, ctx)) { f.off8 = 0; continue; } f.off8 = (f.off8 ?? 0) + dt; if (REACH(f.c)) continue; if (f.boss && f.off8 > 2.2) continue; /* 主は、画の外でも待ち続けない（画が自分では向かなくなったので、横へ離れた主が立ち尽くしていた）。始まる技は、縁の印と音で知らせる：game.js の kehai */ if (!(near(f, P) - (f.r ?? .4) - P.r < 1.6 && f.off8 > 2.5)) f.cd = Math.max(f.cd ?? 0, .12); }
 }
 /** 見えていない者が回り込む向き（横の速さ）。見えていれば undefined */
 export const intoView = (f, ctx) => f.off8 > .25 && ctx.cam && ctx.near(f, ctx.P) < 8 ? 2.1 * (Math.sign(ctx.wrap(ctx.angTo(ctx.P, f) - ctx.cam.yaw)) || 1) : undefined;
