@@ -5,7 +5,7 @@
 //  並びは、導きの道が指す順
 export const KAZU = {
   boss_oldrek: [2.87, 2.4, .5],
-  boss_ashi_orusu: [2.32, 1.8, 1.28], boss_oto_mizukagami: [1.85, 1.8, .5], boss_sake_uro: [2.64, 2.5, 1.02], boss_kuro_kagura: [3.7, 2, 1.75], boss_salt: [5.9, 2, 2.22], boss_shimo_shigure: [2.92, 2.4, .74],
+  boss_ashi_orusu: [2.32, 1.8, 1.05], boss_oto_mizukagami: [1.85, 1.8, .5], boss_sake_uro: [2.64, 2.5, 1.02], boss_kuro_kagura: [3.7, 2, 1.75], boss_salt: [5.9, 2, 2.22], boss_shimo_shigure: [2.92, 2.4, .74],
   boss_saigo: [2.88, 1.8, .76],
   boss_ro1: [2.8, 2.2, .85], boss_ro2: [1.9, 2.2, 1.15], boss_ro3: [3.2, 2.4, 1.2], boss_ro4: [3.0, 2.4, .85], boss_ro5: [3.1, 2.6, 1], boss_ro6: [2.5, 1.5, .95], boss_ro7: [4.6, 2.6, 1.25],
   boss_ya1: [1.8, 1.9, .48], boss_ya2: [3.6, 2.4, .4], boss_ya3: [2.2, 1.7, .36], boss_ya4: [2.1, 1.8, .38] };
