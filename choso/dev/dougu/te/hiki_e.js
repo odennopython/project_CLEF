@@ -6,4 +6,4 @@ async () => { const { g, P, W, dt, nap } = TE, out = []; delete g.S.hiki; await 
   // 目覚めの所から始めさせ、歩かせる
   P.pos.set(-1161, W.ground(-1161, 2199, 9), 2199); for (let i = 0; i < 90; i++) { P.hp = 99; g.step(dt); if (i % 20 === 0) await nap(5); } await toru(9.5, 0); await e('遠目'); for (let i = 0; i < 60 * 9; i++) { const th = f.face + Math.PI; P.pos.x = f.pos.x + Math.sin(th) * 7.3; P.pos.z = f.pos.z + Math.cos(th) * 7.3; P.pos.y = W.ground(P.pos.x, P.pos.z, f.pos.y + 2); P.hp = 99; g.step(dt); if (i % 30 === 0) await nap(5); }
   for (const [k, a, na] of [[5.4, 0, '真後ろ'], [5.4, .9, '斜め'], [5.4, 1.6, '横']]) { for (let i = 0; i < 24; i++) await toru(k, a); await e(na); }
-  for (const w of [1, 10, 24, 50]) { for (let i = 0; i < w; i++) await toru(4.4, .7); await e('離した後'); } return out.join('\n'); }
+  for (const w of [1, 40, 32, 50]) { for (let i = 0; i < w; i++) await toru(4.4, .7); await e('離した後'); } return out.join('\n'); }
