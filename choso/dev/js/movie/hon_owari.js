@@ -13,6 +13,7 @@ export function kumuOwari() {
   // ================ 最後の鐘：海が、世界の端まで引く ================
   const SHIO = [[0, -.55], [3.4, -.55], [6.0, -5], [9.0, -14], [11.4, -30]];
   tasu('ow_kane', { len: 19.4, mijikai: [7.4, 11.3], wa: yo0, fuchi: 1.15,
+    moji: [[6.6, 4.6, BUN(0, 1)[0]]], // 海が、全部引いて行く画の上に
     junbi(E) { E.kn = E.X.W.bells.find(b => b.id === 'shima_1'); },
     cut: [
       { t: 0, me: E => { const b = E.kn; return [[b.x + 5.6, b.y + 1.5, b.z - 4.2], [b.x + 5.0, b.y + 1.7, b.z - 4.6]]; }, mi: E => E.v.set(E.kn.x, E.kn.y + 2.0, E.kn.z + .6), fov: [50, 47], yure: .3, e: 'lin' },       // 打つ
@@ -30,7 +31,7 @@ export function kumuOwari() {
   const susumi = t => t < 6 ? 0 : .5 * min(3, t - 6) ** 2 * .5 + max(0, t - 9) * 1.5 + (t >= 21 ? 26 + (t - 21) * 1.6 : 0);
   tasu('ow_fune', { len: 38, mijikai: [21, 99], wa: yo0, fuchi: 1.15, yami: [[0, 1], [.3, 1], [1.8, 0], [26.6, 0], [29.4, 1]],
     junbi(E) {
-      const X = E.X, W = X.W, P = X.P, O = E.ow, L = O?.left?.() ?? [], n = O?.who?.().length ?? 0, T = BUN(L.length, n); E.nin = L.length; E.D.moji = [[6.8, 4.8, T[0]], [14.8, 5.0, T[1]], [22.4, 4.0, T[2]]];
+      const X = E.X, W = X.W, P = X.P, O = E.ow, L = O?.left?.() ?? [], n = O?.who?.().length ?? 0, T = BUN(L.length, n); E.nin = L.length; E.D.moji = [[14.8, 5.0, T[1]], [22.4, 4.0, T[2]]]; /* 一行目は、鐘を打つ場面（ow_kane）で出す */
       // 舟：軽い部品なので、押してから読んでも最初の画（海が来るまで）に間に合う。間に合わなければ、舟の写る画は黒のまま待つ
       E.fn = null; const k = 'boat_b', oku = e => { if (!E.on || E.fn || !e) return; const m = E.fn = new THREE.Mesh(e.g, W.matOf(e, k)); m.castShadow = m.receiveShadow = true; m.rotation.order = 'YXZ'; X.R.scene.add(m); }; const e0 = W.part?.(k); if (e0) oku(e0); else Promise.resolve(W.env.lazy?.has(k) ? W.env.lazy.need(k) : null).then(() => oku(W.env[k])).catch(e => console.warn('舟', e.message));
       // 見送る人：浜の道に立っている者を、入り江の砂丘の縁へ並べ直す。人数は、葬られずに残った数そのまま

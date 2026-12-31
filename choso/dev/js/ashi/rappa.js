@@ -6,12 +6,15 @@ import { Ba } from '../michikusa4.js';
 import { lure } from '../mech/base.js';
 import { Te } from './te.js';
 const { hypot: H, atan2, sin: S, cos: C, max } = Math, X0 = -1742, Z0 = 999;
+/** 人の目の審査が済むまで 0（docs/105 の決まり）。検査は globalThis.RAPPA9 = 1 */
+const DASU = globalThis.RAPPA9 ?? 0;
 const TODOKU = 2.3, TSUZUKI = 14, YOBU = 32, NIN = 3;
 export class Rappa extends Ba {
   constructor(m) { super(m, 'rappa', X0, Z0, 62); this.n9 = []; this.mae = -99; }
   static site() { return null; } /* 人は足さない。60m 内に、もう 16 人居る */
-  get L() { return this.c.foes.filter(f => !f.dead && !f.boss && !f.hid && !f.def?.koto && H(f.pos.x - X0, f.pos.z - Z0) < 62); }
+  get L() { if (!DASU) return []; const T = this.c.T; if (T < this.Lt && T > this.Lt - 1) return this.Lq; this.Lt = T + .5; return this.Lq = this.c.foes.filter(f => !f.dead && !f.boss && !f.hid && !f.def?.koto && H(f.pos.x - X0, f.pos.z - Z0) < 62); }
   go(dt, p, L) {
+    if (!DASU) return;
     const c = this.c, P = c.P, T = c.T, J = c.W.ashiMimi?.J?.rapI; this.d9 = 1; this.te?.tick(dt); this.iki(dt); if (!J || P.dead) return;
     const furu = q => q.c?.hit && q.t > q.c.hit[0] - .02 && q.t < q.c.hit[1] + .04; const F = [furu(P) ? p : null]; for (const f of L) if (!f.dead && !f.hid && furu(f)) F.push(f.pos); for (const q of F) { if (!q) continue; let b = -1, m = TODOKU; J.forEach((r, i) => { const d = H(r[0] - q.x, r[2] - q.z); if (d < m && T - (this.n9[i] ?? -99) > 2.6 && Math.abs(r[1] - q.y - 1) < 3) { m = d; b = i; } }); if (b >= 0) this.naru(b, J[b], L); }
   }
