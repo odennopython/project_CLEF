@@ -7,7 +7,7 @@ const { hypot: H, atan2, min, max, sin: S, cos: C, PI } = Math, X0 = -1147, Z0 =
 const HI = [[-1152.4, 2104.2, 2.9], [-1143.4, 2103.0, 3.4], [-1154.2, 2097.6, 3.0], [-1141.2, 2096.6, 3.6]], TO = 1; // 立つ所と向き（背を、来る人へ）・灯の者
 export class Higata extends Ba {
   constructor(m) { super(m, 'higata', X0, Z0, 60); this.k = 0; this.t = 0; }
-  static site() { return site('higata', X0, Z0, 30, 1, 'shima', HI.map(([x, z, a], i) => hito(x - X0, z - Z0, a, 'mk_kai', { k: 'keep', at: [x - X0, z - Z0, a] }, i === TO ? { prop: 'lantern' } : {}))); }
+  static site() { return site('higata', X0, Z0, 30, 1, 'shima', HI.map(([x, z, a], i) => hito(x - X0, z - Z0, a, 'mk_kai', { k: 'keep', at: [x - X0, z - Z0, a] }, { yosooi: 'kaihori' /* 背が岩に見える（docs/80） */, ...(i === TO ? { prop: 'lantern' } : {}) }))); }
   go(dt, p, L) {
     this.d9 = 1; const c = this.c, P = c.P, M = L.filter(f => !f.dead && !f.ika9); if (!M.length) return; for (const f of M) if (f.hp < f.max) { for (const q of M) { q.ika9 = 1; if (/^hg_/.test(q.cn ?? '')) { q.c = null; q.cn = ''; } } okoru(c, M, p); return; }
     const v = H(p.x - (this.px ?? p.x), p.z - (this.pz ?? p.z)) / max(dt, 1e-3); this.px = p.x; this.pz = p.z; this.vv = (this.vv ?? 0) + (min(v, 9) - (this.vv ?? 0)) * min(1, dt * 7); const l = min(H(p.x - X0, p.z - Z0 - 4) - 6, ...M.map(f => H(f.pos.x - p.x, f.pos.z - p.z))), h = P.c?.hit && P.t > P.c.hit[0] - .05 && P.t < P.c.hit[1] + .1, oto = P.dead || l > 21 ? 0 : h ? 2.5 : this.vv > 3.1 ? 1 : 0;
