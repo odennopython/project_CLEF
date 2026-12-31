@@ -24,7 +24,7 @@ void main(){ vec4 w,p;
  w=modelMatrix*vec4(position,1.); p=pM*vec4(md>.5?pp:position,1.);
 #endif
  vC=cV*w; vP=pV*p; gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: `varying vec4 vC,vP; uniform highp sampler2D dz; uniform vec4 P;
-void main(){ float sd=abs(P.x/(texelFetch(dz,ivec2(gl_FragCoord.xy),0).r-P.y)); if(vC.w>sd*1.01+.10||vP.w<.05) discard; gl_FragColor=vec4((vP.xy/vP.w-vC.xy/vC.w)*.5,0.,1.); }` }); }
+void main(){ float sd=abs(P.x/(texelFetch(dz,ivec2(gl_FragCoord.xy),0).r-P.y)); if(vC.w>sd*1.01+.10||vC.w<sd*.985-.06||vP.w<.05) discard; /* 手前過ぎる所＝毛や布の、切り抜かれて見えない所。書くと、後ろの景色が毛と一緒にずれて、縁がざらついた */ gl_FragColor=vec4((vP.xy/vP.w-vC.xy/vC.w)*.5,0.,1.); }` }); }
   /** 描く要があるか：画の外の物と、一コマの動きが .2 画素に満たない物（立っている人の息など）は描かない。跡の無い画素は、止まっている物として前のコマを引くので、違いは .2 画素まで */
   miru(o, k, ppm) {
     const B = o.isSkinnedMesh ? o.skeleton.bones : null, s = o.matrixWorld.elements, sc = Math.hypot(s[0], s[1], s[2]), gs = o.geometry.boundingSphere; let mv = 0; if (B) { const n = B.length, a = k.h9?.length === n * 3 ? k.h9 : (mv = 1e9, k.h9 = new Float32Array(n * 3)); for (let i = 0; i < n; i++) { const e = B[i].matrixWorld.elements, j = i * 3, x = e[12] - a[j], y = e[13] - a[j + 1], z = e[14] - a[j + 2]; mv = Math.max(mv, x * x + y * y + z * z); a[j] = e[12]; a[j + 1] = e[13]; a[j + 2] = e[14]; } mv = Math.sqrt(mv); SP.center.setFromMatrixPosition(B[0].matrixWorld); SP.radius = Math.max(2.4, (gs?.radius ?? 2) * 1.6) * Math.max(1, sc); }
