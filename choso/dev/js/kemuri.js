@@ -43,7 +43,7 @@ void main(){ float ty=floor(aV.w+.001), sd=aT.z; vec4 m=viewMatrix*vec4(aP.xyz,1
  gl_Position=projectionMatrix*m; if(ty<4.5){ vec4 z=projectionMatrix*vec4(m.xy,m.z+min(aP.w*.45,-m.z*.3),1.); gl_Position.z=z.z/z.w*gl_Position.w; } // 奥行きだけ手前へ寄せ、体や岩との切り口を見せない
  // 光は板の中心で一度だけ
  vec3 dL=vec3(0.); float bw=1e-4; for(int i=0;i<4;i++){ vec3 d=uLP[i].xyz-L; float k=max(0.,1.-dot(d,d)/(uLP[i].w*uLP[i].w))*dot(uLC[i],vec3(.4)); dL+=normalize(d+1e-3)*k; bw+=k; } dL=bw>.001?normalize(dL+vec3(0.,1e-3,0.)):vec3(0.,1.,0.);
- if(ty==6.||ty==1.){ vS=vU=vD=vA=vec3(0.); } else { vS=vec3(4.7,2.8,1.5)*sunVis(L,vec3(0.,1.,0.)); vU=giLight(L,vec3(0.,1.,0.),vec3(0.,1.,0.))*.318; vD=giLight(L,vec3(0.,-1.,0.),vec3(0.,1.,0.))*.318; vA=lampLight(L,dL); }
+ if(ty==6.||ty==1.){ vS=vU=vD=vA=vec3(0.); } else { vS=hiFx()*sunVis(L,vec3(0.,1.,0.)); vU=giLight(L,vec3(0.,1.,0.),vec3(0.,1.,0.))*.318; vD=giLight(L,vec3(0.,-1.,0.),vec3(0.,1.,0.))*.318; vA=lampLight(L,dL); }
  mat3 V=mat3(viewMatrix); vec3 a=V*SUN, b=V*dL; mat2 R=mat2(ax.x,-ax.y,ax.y,ax.x); a.xy=R*a.xy; b.xy=R*b.xy; if(ty<4.5){ a.x*=fl; b.x*=fl; } vL=vec4(a,0.); vM=vec4(b,0.);
  vec3 f0=applyFog(vec3(0.),L); vT=max(applyFog(vec3(1.),L)-f0,vec3(0.)); if(ty<5.5&&ty!=1.) vA*=1.; vC=aC; vC.a=al; vG.xyz=vec3(aG.x-aG.y*aP.x-aG.z*aP.z,aG.y,aG.z); vFogW=f0; vD=ty==6.||ty==1.?vec3(0.):vD; vFa=f0; }`.replace('flat varying vec2 vF;', 'flat varying vec2 vF; flat varying vec3 vFa;');
 const FS = `
@@ -60,7 +60,7 @@ void main(){ float ty=vK.x, a; vec3 c; float g=1.;
  if(ty<4.5){ vec2 u=q*.5+.5; float f=vF.y, f0=floor(f); float top=ty==3.?31.:63.; vec4 t0=cell(u,vF.x,min(f0,top)), t1=cell(u,vF.x,ty==1.?mod(f0+1.,64.):min(f0+1.,top)), t=mix(t0,t1,f-f0); if(ty==4.&&vK.w>-1.5&&min(vC.r,min(vC.g,vC.b))>.04){ vec2 d9=fwidth(u)*128.; float lo=clamp(log2(max(d9.x,d9.y)*5.),0.,2.4); t=mix(cellL(u,vF.x,min(f0,top),lo),cellL(u,vF.x,min(f0+1.,top),lo),f-f0); }
   if(t.r<.004) discard; bool mz=vK.w<-2.5; if(ty>1.5&&ty<3.5){ float e=ty==2.?-.696:-.993, n=.5+.28*sin(q.x*7.+vK.y*41.)+.22*sin(q.x*17.-vK.y*67.); t.r*=smoothstep(e+.05+n*.12,e+.24+n*.24,q.y); } /* 下の辺は、不揃いに薄れて地面へ溶ける */ if(ty==3.&&!mz) t.r=1.-pow(1.-t.r,2.6); /* 波の頂の冠は、白く泡立つ厚みを持たせる */
   if(mz){ // 水の飛沫：薄い膜は暗く透け、光を受けた筋と粒だけが明るい。日なたでも白く飛ばさない
-   float f1=four(t,vL.xyz), f2=four(t,vM.xyz), mm=max(t.a,max(t.g,t.b)), li=clamp((ty==3.?f:f-32.)/31.,0.,1.), sw=clamp(vS.x/4.7,0.,1.), sd=vK.y, h=smoothstep(.30+.16*sw,.76+.10*sw,f1*.6+t.a*.4)*smoothstep(0.,.25,t.r), ka=nz8(vec2(u.x*47.+sd*30.,u.y*47.-li*9.))*.55+nz8(vec2(u.x*101.+3.,u.y*101.+sd*50.))*.45, d2=t.r*smoothstep(.10+.42*li,.34+.50*li,ka*.8+t.r*.35), sp=smoothstep(.70,.92,mm)*smoothstep(.52,.68,ka)*smoothstep(0.,.2,d2);
+   float f1=four(t,vL.xyz), f2=four(t,vM.xyz), mm=max(t.a,max(t.g,t.b)), li=clamp((ty==3.?f:f-32.)/31.,0.,1.), sw=clamp(vS.x/3.4,0.,1.), sd=vK.y, h=smoothstep(.30+.16*sw,.76+.10*sw,f1*.6+t.a*.4)*smoothstep(0.,.25,t.r), ka=nz8(vec2(u.x*47.+sd*30.,u.y*47.-li*9.))*.55+nz8(vec2(u.x*101.+3.,u.y*101.+sd*50.))*.45, d2=t.r*smoothstep(.10+.42*li,.34+.50*li,ka*.8+t.r*.35), sp=smoothstep(.70,.92,mm)*smoothstep(.52,.68,ka)*smoothstep(0.,.2,d2);
    /* sw 日なたの強さ。日なたほど膜は薄く透け、明るいのは盛り上がりの筋と、細かいきらめきだけ。暗い広間では、前に合格した濃さのまま。時が経つと、細かい粒へほどける */
    vec3 ti=vec3(.60,.82,.86), lo=(vU*.24+vS*.030+vA*.05)*ti, hi=vU*(.34+.42*t.a)+vS*(.03+.115*f1)+vA*f2*.13, ko=vU*.70+vS*.17+vA*f2*.18;
    a=min(.88,(1.-exp(-2.*d2))*(.50-.26*sw+(.36+.02*sw)*h)+sp*.5)*min(1.,vC.a*1.1)*g; if(a<.004) discard; gl_FragColor=vec4((min(mix(mix(lo,hi,h),ko,sp),vec3(.62,.63,.65))*vT+vFa)*a,a); return; }
@@ -83,7 +83,7 @@ export class Particles {
   load() { return this.ld ??= fxSheets(['kemuri', 'honoo', 'tsuchi', 'shibuki']).then(t => { blank.dispose(); SHEET.value = t; SHEETOK.value = 1; this.ok = 1; this.sr ??= this.srM(); this.hm ??= this.hamonM(); /* 初めて水に入る一歩で組み立てが止めないよう、ここで一度だけ描く */ }, e => { console.warn('煙の絵を読めない', e.message ?? e); this.ld = null; this.rt = this.t + 8; }); }
   ground(x, y, z) { const W = this.W, g = W.ground?.(x, z, y + .3); return g > y - 2.5 ? g : -1e4; }
   /** 粉の色：立っている所の土から */
-  iro(p) { const W = this.W, c = TSUCHI_C[W.region?.(p.x, p.z) ?? 6] ?? TSUCHI_C[6], A = W.ecoA?.[1]; if (!A) return c; const i = cl(Math.round((p.x + 2560) / 4), 0, 1280), j = cl(Math.round((p.z + 2560) / 4), 0, 1280), k = cl(A[j * 1281 + i] / 255 * 1.2 - .25, 0, .45); return [0, 1, 2].map(n => c[n] + (SHIO_C[n] - c[n]) * k); }
+  iro(p) { const W = this.W, c0 = TSUCHI_C[W.region?.(p.x, p.z) ?? 6] ?? TSUCHI_C[6], u = cl(this.R.fx?.tcW ?? 0, 0, 1) * .85, l = c0[0] * .3 + c0[1] * .59 + c0[2] * .11, c = c0.map(v => v + (l - v) * u) /* 仕上げで地面から橙を引く割合（world.js の BASHO9）だけ、粉からも引く。粉は明るく、仕上げの式では炎と見分けられず残るため */, A = W.ecoA?.[1]; if (!A) return c; const i = cl(Math.round((p.x + 2560) / 4), 0, 1280), j = cl(Math.round((p.z + 2560) / 4), 0, 1280), k = cl(A[j * 1281 + i] / 255 * 1.2 - .25, 0, .45); return [0, 1, 2].map(n => c[n] + (SHIO_C[n] - c[n]) * k); }
   /** 一つ出す。ty 種類、w 半分の幅 m、L 寿命、o: g 重さ d 抵抗 gw 広がり em 自分の明るさ st 伸び（秒） wi 風に乗る割合 tu 乱れ fr 速さの緩み fps くり返し */
   put(ty, p, v, w, col, al, L, o = {}) {
     if (ty >= 5) { const z9 = this.cam9 ??= this.R?.cam?.position; if (z9) { const d = Math.hypot(z9.x - p.x, z9.y - p.y, z9.z - p.z); w *= d > 34 ? 1 : cl(d / 5, 1, 2.1); } }
@@ -204,7 +204,7 @@ ${LIT()}
       float kutsu(vec2 p){ /* 形・大きさ・暗さは、世界に元から在る足跡（terrain.js）と同じ：前 半径 9.8×5.2cm、踵 4.8×3.8cm、全長 29cm */ float a=length((p-vec2(.333,.087))/vec2(.653,.754)), b=length((p+vec2(.613,0.))/vec2(.320,.551)); return 1.-smoothstep(.72,1.05,min(a,b)+(vn(p*vec2(5.,3.)+k.z*40.)-.5)*.14); }
       void main(){ float ty=k.x, e=k.w, keep=1.; vec3 add=vec3(0.); vec2 s=q+k.z*50.;
         if(ty>3.5){ keep=1.-.46*e*kutsu(q)*(.75+.5*vn(s*4.)); }
-        else if(ty>2.5){ vec2 l=vS.xy*vec2(1.,2.17)*.13; float h=kutsu(q), a=h*(1.-kutsu(q+l)), b=h*(1.-kutsu(q-l)), r=(1.-h)*kutsu(q*.80); keep=1.-e*(.30*h+a*(.10+.30*vS.z)); add=e*(b*.055+r*.022)*(vec3(4.7,2.8,1.5)*vS.z*.5+vE); }
+        else if(ty>2.5){ vec2 l=vS.xy*vec2(1.,2.17)*.13; float h=kutsu(q), a=h*(1.-kutsu(q+l)), b=h*(1.-kutsu(q-l)), r=(1.-h)*kutsu(q*.80); keep=1.-e*(.30*h+a*(.10+.30*vS.z)); add=e*(b*.055+r*.022)*(hiFx()*vS.z*.5+vE); }
         else if(ty<.5){ float r=length(q), n=vn(s*2.3)*.6+vn(s*6.1)*.4, o=smoothstep(.98,.62,r+(n-.5)*.85), t2=smoothstep(.70,.76,vn(s*9.))*smoothstep(1.,.80,r); o=max(o,t2*.8); keep=1.-e*.50*o; add=e*o*vE*.030; }
         else { float r=length(q); vec2 d=q/max(r,.02); float n=vn(d*3.4+k.z*30.+r*.6)*.55+vn(s*5.)*.45, o=smoothstep(1.,.20,r+(n-.5)*.95), hi=max(0.,1.-k.y/3.)*smoothstep(.70,.86,vn(s*13.))*smoothstep(.8,.2,r); keep=1.-e*.88*o; add=e*(vE*.030*smoothstep(.2,.8,o)*vn(s*17.)+vec3(2.6,.62,.10)*hi); }
         if(keep>.996&&add.x<.002) discard; gl_FragColor=vec4(add,keep); }` });
@@ -220,7 +220,7 @@ ${LIT()}
   haiba() {
     const k = new THREE.ShaderMaterial({ name: 'haiba', defines: { STANDARD: 1, USE_FOG: 1 }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...G, fogDensity: { value: this.W.scene?.fog?.density ?? .0011 }, fogColor: { value: new THREE.Color() }, t: this.R.time }, vertexShader: `varying vec2 q; varying vec3 w; flat varying vec3 vL;
 ${LIT()}
-      void main(){ q=position.xz; w=(modelMatrix*vec4(position*.62,1.)).xyz; vec3 u=vec3(0.,1.,0.), o=modelMatrix[3].xyz+u*.1; vL=vec3(4.7,2.8,1.5)*sunVis(o,u)*.30+giLight(o,u,u)*.318+lampLight(o,u)*.3; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      void main(){ q=position.xz; w=(modelMatrix*vec4(position*.62,1.)).xyz; vec3 u=vec3(0.,1.,0.), o=modelMatrix[3].xyz+u*.1; vL=hiFx()*sunVis(o,u)*.30+giLight(o,u,u)*.318+lampLight(o,u)*.3; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `uniform float t; varying vec2 q; varying vec3 w; flat varying vec3 vL;
 ${LIT()}
       void main(){ vFogW=w; float r=length(q), a=atan(q.y,q.x), s=vn(vec2(a*5.+sin(r*5.)*.9,r*2.4+t*.10)+9.)*.55+vn(vec2(a*13.,r*5.+t*.22)+3.)*.45, n=vn(q*9.)*.6+vn(q*23.)*.4; float ash=smoothstep(.98,.18,r+(s-.5)*1.05); float ri=smoothstep(.16,.0,abs(r-.50-(n-.5)*.34)), salt=ri*smoothstep(.48,.66,vn(q*31.)*.6+n*.4)+smoothstep(.70,.78,vn(q*47.+5.))*smoothstep(.95,.5,r)*.7; float o=clamp(ash*.88+salt,0.,1.)*smoothstep(1.,.86,r); if(o<.01) discard; vec3 c=mix(vec3(.030,.027,.026)*(.7+.6*n),vec3(.74,.77,.77),clamp(salt,0.,1.))*vL; gl_FragColor=vec4(applyFog(c,w)*o,o); }` });
@@ -262,7 +262,7 @@ ${LIT()}
         // 泡は、頂の崩れた所と、後ろに引く網の目だけ。前の面は暗い水のまま、床が透ける
         vec2 p=vec2(q.x,v*1.5); p+=vec2(vn(p*2.3+t*.6),vn(p*2.3+9.-t*.5))*.45; float n1=vn(p*4.1+vec2(0.,-t*1.6)), n2=vn(p*11.+vec2(3.,-t*2.7)), n3=vn(p*27.+5.), br=smoothstep(.34,.66,vn(vec2(q.x*.75,t*.9))*.7+n1*.3);
         float ami=(1.-smoothstep(.02,.13,abs(n1-.5)))*.6+(1.-smoothstep(.02,.16,abs(n2-.5)))*.5, fo=smoothstep(mix(.070,.115,dm),.012,abs(v-.80-(n1-.5)*.07))*(.60+.40*br)*smoothstep(.15,.50,n2*.6+n3*.5), ta=ami*pow(smoothstep(.0,.86,v),1.8)*smoothstep(.93,.84,v)*(.35+.75*br)*smoothstep(.25,.62,n3*.55+n2*.45), su=0.; fo*=.85;
-        float aw=clamp(fo+ta+su,0.,1.); vec3 wh=vec3(.58,.62,.64)*(vec3(4.7,2.8,1.5)*vS*.085+e*.72)*(.62+.5*n3); c=mix(c,wh,aw); c+=vec3(9.,5.8,3.3)*pow(max(dot(r,SUN),0.),300.)*vS; float a=clamp(max(smoothstep(.45,.80,v)*smoothstep(.98,.84,v)*mix(mix(.10,.42,f)*(.4+.6*br),.62,dm*.8),aw*.85),0.,1.)*smoothstep(1.,.93,v)*smoothstep(0.,.06,v)*smoothstep(0.,.25,k); if(a<.004) discard; gl_FragColor=vec4(applyFog(c,w)*a,a); }` });
+        float aw=clamp(fo+ta+su,0.,1.); vec3 wh=vec3(.58,.62,.64)*(hiFx()*vS*.085+e*.72)*(.62+.5*n3); c=mix(c,wh,aw); c+=vec3(9.,5.8,3.3)*pow(max(dot(r,SUN),0.),300.)*vS; float a=clamp(max(smoothstep(.45,.80,v)*smoothstep(.98,.84,v)*mix(mix(.10,.42,f)*(.4+.6*br),.62,dm*.8),aw*.85),0.,1.)*smoothstep(1.,.93,v)*smoothstep(0.,.06,v)*smoothstep(0.,.25,k); if(a<.004) discard; gl_FragColor=vec4(applyFog(c,w)*a,a); }` });
     sugu(k); const o = new THREE.Mesh(g, k); o.frustumCulled = false; return o;
   }
   /** 当たった瞬間の光。体・床・煙を、灯の仕組みで本当に照らす。t 秒で消える */

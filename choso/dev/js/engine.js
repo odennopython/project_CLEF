@@ -70,6 +70,7 @@ THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG\n vFogW=mvPosition.xyz*mat3(viewM
 export const FOG = /* glsl */`
 float cloudAt(vec2 p){ vec2 q=p*.0029+uAir.xy; float a=vn(q)*.66+vn(q*2.7+7.)*.34; return smoothstep(uAir.z,uAir.z+.12,a); }
 // 雲の影：日の向きに沿って雲の高さ(420m)まで伸ばした所の雲を見る。1＝日なた
+uniform vec2 uChi; uniform vec3 uTcH; vec3 hiFx(){ return vec3(4.4,3.15,2.1)*uChi.x*uTcH; } /* 煙・しぶき・破片に当たる日。地面と同じ、その土地の日の色 */
 float cloudSun(vec3 w){ if(uTk.x>.5) return 1.-.42*cloudAt(w.xz*.55); return 1.-mix(.82,.75,smoothstep(.48,.54,uAir.z))*cloudAt(w.xz+SUN.xz/SUN.y*(420.-w.y)); /* 雲の厚い土地（塩）は、影も深い */ }
 float slab(float y0,float dy,float L,float k){ float t=dy*k; return exp(-max(y0,-60.)*k)*(abs(t)<1e-5?L:(1.-exp(-clamp(L*t,-30.,30.)))/t); }
 vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float y=cameraPosition.y, a=fogDensity;
@@ -123,7 +124,7 @@ vec4 giT(vec2 u,float l){ if(textureSize(uGI,0).z<7) return texture(uGI,vec3(u,l
 // ==== 照り返しの場（docs/94）。w の所の、向き n の面が受ける間接の光。k＝場の内か 0〜1。どの材も、ここを通る
 uniform highp sampler3D uBa; uniform float uBk, uBg, uBq; /* uBg：場の強さ */
 float baDan(float x){ vec4 a=clamp((vec4(504.3,404.3,270.2,196.3)-x)/vec4(4.4,4.4,4.4,12.7)+.5,0.,1.), b=clamp((vec4(130.3,68.5,-66.,-100.)-x)/vec4(12.7,17.,24.,24.)+.5,0.,1.); return dot(a,vec4(2.,2.,2.,6.))+dot(b,vec4(6.,8.,12.,12.)); }
-uniform vec4 uEb[36]; uniform vec2 uBv, uChi; uniform vec3 uTcH; vec3 gBr=vec3(0.), gBm=vec3(0.); float gBv=1.; float gBk=0.; /* 場から見た、映る向きの光と、場の内か */
+uniform vec4 uEb[36]; uniform vec2 uBv; vec3 gBr=vec3(0.), gBm=vec3(0.); float gBv=1.; float gBk=0.; /* 場から見た、映る向きの光と、場の内か */
 /* 一枚の立体の絵 372×144×45（並びは hikari/ba.mjs）。u：升の中の位置（端は半画素内へ）、p0〜p2：三枚の置き場 */
 vec3 baYomu(vec2 u,float j,vec3 p0,vec3 p1,vec3 p2,vec3 n,vec3 r,out vec3 R){ const vec3 S=1./vec3(372.,144.,45.); vec3 q=vec3(u,j+.5); vec4 a=textureLod(uBa,(q+p0)*S,0.), b=textureLod(uBa,(q+p1)*S,0.), c=textureLod(uBa,(q+p2)*S,0.); vec3 o=a.rgb*a.rgb*3., X=vec3(a.a,b.r,b.g)*4.-2., Y=vec3(b.b,b.a,c.r)*4.-2., Z=c.gba*4.-2.; gBm=o; R=o*.3183*max(vec3(.10),1.+1.5*(X*r.x+Y*r.y+Z*r.z)); return o*max(vec3(.16),1.+X*n.x+Y*n.y+Z*n.z); }
 vec3 baE(vec3 w,vec3 n,vec3 r,out float k){
