@@ -116,3 +116,7 @@ export function hashira(G, p) {
   const a = G.pa.array, s = shima(G.S, G.W, p), e = SHIMA.at(-1), g = G.goals[0]; if (!g) return; if (s) for (let i = 1; i < G.goals.length; i++) if (a[i * 4 + 3]) { a[i * 4 + 3] = 0; G.pa.needsUpdate = true; }
   const q = s ? [e[0], e[2], e[1]] : [g.x, g.y, g.z]; if (a[0] !== Math.fround(q[0])) { a[0] = q[0]; a[1] = q[1]; a[2] = q[2]; G.pa.needsUpdate = true; } if (s && !a[3]) { a[3] = 1; G.pa.needsUpdate = true; }
 }
+/** 地図に引く点線：光と同じ、歩ける道に沿った点 [[x, z], …]。無ければ null（地図はまっすぐ引く）。前は目的地まで一直線で、湖や崖を渡って見え、光と食い違った（docs/112 三・五・七人目） */
+export function chizuSuji(G, p, o) {
+  const { S, W } = G; if (!o || p.z <= -2590) return null; let P; if (shima(S, W, p)) { const [b] = near(p); P = SHIMA.slice(b + 1).map(q => [q[0], q[1]]); } else { if (!F) return null; const g = G.goals.find(q => q.bid && q.bid === o.bid) ?? (G.last && G.last.name === o.name ? G.last : null); if (!g) return null; const ue = p.y > 94 && W.region?.(p.x, p.z) === 6, w = ue ? walk(g, -1110, 1740) : walk(g, p.x, p.z, p.y); if (!w?.P.length) return null; P = ue ? [KITA, [-1110, 1740], ...w.P] : w.P.slice(1); P = [...P, [g.x, g.z]]; }
+  const A = [[p.x, p.z], ...P]; for (let n = 0; n < 3; n++) for (let i = 1, a = A[0]; i < A.length - 1; i++) { const q = A[i], r = A[i + 1], t = [(a[0] + 2 * q[0] + r[0]) / 4, (a[1] + 2 * q[1] + r[1]) / 4]; a = q; A[i] = t; } const D = [A[0]]; for (const q of A) if (Math.hypot(q[0] - D.at(-1)[0], q[1] - D.at(-1)[1]) > 14) D.push(q); D.push(A.at(-1)); return D; }
