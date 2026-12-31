@@ -1,0 +1,2 @@
+// 地形の「16m の升ごとの一番高い所」（terrain.js の _taka）を全部作る手間と、滑空の間の作り・読み戻しの回数。引数なし
+async () => { const { g, P, W, nap } = TE, t = W.t, TR = t.constructor.prototype; await TE.go(-1150, 2080); const T = t.tk9, k = [...Array(102400).keys()].filter(i => T[i] === -1e9); const L = []; for (let i = 0; i < k.length; i += 101) L.push(k[i]); const a = performance.now(); for (const i of L) t._taka(i); const ms = performance.now() - a; return `未 ${k.length}　一升 ${(ms / L.length * 1000).toFixed(1)}µs　全部で ${(ms / L.length * k.length / 1000).toFixed(1)}秒`; }

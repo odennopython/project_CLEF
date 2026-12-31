@@ -1,7 +1,7 @@
 // 草木：置かない。土地の量（eco.bin。tools/eco.py が焼く水・塩・土・人・日・風）と、種類ごとの住みかの条件が生やす（docs/28 §2・§3）
 //   塩は、いつも W.saltAt（焼いた塩から、葬った人ごとの輪を引いた値。式は engine.js に一つ）。塩が下がれば、同じ決まりがひとりでに芽→草→花へ変わる。別の絵は無い
 //   株は 8m（足もとの草）と 32m（背の高い物・遠くの株・物の根もとと上）の区画ごとに、場所だけで決まる種から作る。何度来ても同じ所に同じ株がある
-import { THREE, G, feetOf } from './engine.js';
+import { THREE, G, feetOf } from './engine.js'; import { tokeru } from './tokeru.js';
 import { HATD as HAT } from './terrain.js';
 import { TILE, HALF, NT } from './stream.js';
 G.uAir ??= { value: new THREE.Vector4(0, 0, .56, 0) };
@@ -216,7 +216,7 @@ export class Flora {
   // 描く種の並び（画と影）
   _narabi() { for (const [T, k] of [[this.te, 0], [this.tk, 1]]) { let n = 0; for (const D of this.D) if (D.n && (!k || D.cs)) { T.s[n] = D.a * 2; T.c[n] = D.c; T.i[n++] = D.n; } T.n = n; } this.o.visible = this.te.n > 0; this.o.castShadow = this.tk.n > 0; }
   async _load() {
-    const r = await fetch('assets/world/perch.bin', { pri: 0 }); if (!r.ok) throw Error('perch.bin ' + r.status); const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), hl = new Uint32Array(b.buffer, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + hl))), dv = new DataView(b.buffer), P = this.perch = {}; let o = 4 + hl;
+    const r = await fetch('assets/world/perch.bin', { pri: 0 }); if (!r.ok) throw Error('perch.bin ' + r.status); const b = await tokeru(r), hl = new Uint32Array(b.buffer, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + hl))), dv = new DataView(b.buffer), P = this.perch = {}; let o = 4 + hl;
     for (const [k, n] of h.perch) { const s = dv.getFloat32(o, true) / 32767; o += 4; const a = P[k] = new Float32Array(n * 7); for (let i = 0; i < n; i++, o += 10) { for (let k = 0; k < 3; k++) { a[i * 7 + k] = dv.getInt16(o + k * 2, true) * s; a[i * 7 + 4 + k] = dv.getInt8(o + 7 + k) / 127; } a[i * 7 + 3] = b[o + 6]; } }
     this.feet = this.W.cells?.feet ?? feetOf(); this.over = (h.over ?? []).map(q => { const X = q.p.map(v => v[0]), Z = q.p.map(v => v[1]); return { ...q, x0: Math.min(...X) - q.r * 1.5, x1: Math.max(...X) + q.r * 1.5, z0: Math.min(...Z) - q.r * 1.5, z1: Math.max(...Z) + q.r * 1.5 }; }); this.low = {}; for (const k in P) { const a = P[k], L = []; for (let j = 0; j < a.length; j += 7) if (a[j + 3] === 6) L.push(a[j], a[j + 1], a[j + 2]); if (L.length) this.low[k] = L; } this.fires = this.W.idx.sites.flatMap(s => (s.life ?? []).filter(f => f.k === 'fire').map(f => [s.x + f.x, s.z + f.z, .7 + 1.3 * (f.s ?? .5)])); const E = await this.W.eco; if (!E) throw Error('W.eco が無い'); this.E = E;   // [水, 塩, 土, 人, 日, 風] 各 1281²
   }

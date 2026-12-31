@@ -1,7 +1,7 @@
 // 奇物（docs/60）：遠くに見える「なんだあれ」。近づけば必ず何かが在る。決まりは一つだけで、説明も一覧も無い
 //  世界の決まり：この土地は、昔、海の底だった。水は引いたが、海の物はまだ居る。空を泳ぐ鯨の骨、骨の魚の群れ、空に浮いたままの船と、そこから下りる錨
 //  形は tools の kib.mjs・kib_ato.mjs が焼いた物（assets/kib.bin）。置き場は kib_oku.js。当たりは近くの分だけを格子に入れる
-import { iwaOku } from './iwamono.js';
+import { iwaOku } from './iwamono.js'; import { tokeru } from './tokeru.js';
 import { Iwahada, hadaZai } from './iwahada.js'; import { HADA_OKI } from './iwahada_oki.js'; import { THREE, triMat, layerOf, geoJob } from './engine.js';
 import { OKU2, MID, NAI } from './kib_oku.js'; import { TAKA } from './kib_taka.js'; /* 足もとの高さ：細かい地面で測った表（docs/81 §9） */
 import { hiba } from './kurashi.js'; import { Kusari } from './kusari_wa.js';
@@ -30,7 +30,7 @@ export class Kibutsu {
     this.g = HIKARI(48, 'float r=length(v); float a=pow(max(0.,1.-r),3.2); if(a<.003) discard; gl_FragColor=vec4(q.rgb*a,1.);'); this.b = HIKARI(4, 'float a=pow(max(0.,1.-abs(v.x)),2.6)*pow(max(0.,1.-v.y),1.5)*smoothstep(0.,.01,v.y+.004); if(a<.002) discard; gl_FragColor=vec4(q.rgb*a,1.);', 1, 1); R.scene.add(this.g, this.b);
     this.USE = { x: 0, z: 0, r: 3.6, s: '灯す', ok: () => !!this.kg && !this.hi(this.kg) && abs(c.P.pos.y - this.kg.y) < 3.5, f: () => this.tomosu(this.kg) }; }
   hi(q) { return !!this.c.S.kagari?.[q.i]; }
-  load() { return this.p ??= Promise.all([fetch('assets/kib.json').then(r => r.json()), fetch('assets/kib.bin').then(async r => { if (!r.ok) throw Error('kib ' + r.status); const b = await r.arrayBuffer(); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); })]).then(async ([J, b]) => { const G = {}; await irekae(J, G); /* 鉄の大きな物は、式で起こした形に入れ替える */ await this._mk(J, b, G); }); }
+  load() { return this.p ??= Promise.all([fetch('assets/kib.json').then(r => r.json()), fetch('assets/kib.bin').then(async r => { if (!r.ok) throw Error('kib ' + r.status); return (await tokeru(r)).buffer; })]).then(async ([J, b]) => { const G = {}; await irekae(J, G); /* 鉄の大きな物は、式で起こした形に入れ替える */ await this._mk(J, b, G); }); }
   async _mk(J, b, G9) { const nap = () => new Promise(o => setTimeout(o, 0)); /* 一度に並べると 40ms を越えるので、分ける。済むまで ok を立てない */
     const { W } = this.c, t = W.t, raw = (x, z) => t.raw(x, z); this.J = J; this.G = {}; const iw = await iwa();
     for (const k in J) { if (G9[k]) { this.G[k] = G9[k]; continue; } const q = J[k], P = new Float32Array(q.n * 3), n = new Int16Array(b, q.op, q.n * 3), e = q.q / 32767; for (let j = 0; j < P.length; j++) P[j] = n[j] * e; const pa = new THREE.BufferAttribute(P, 3), na = new THREE.BufferAttribute(new Int8Array(b, q.oa, q.n * 4), 4, true), mk = (o, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('nao', na); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, c), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, (q.top + max(q.bot, -20)) / 2, 0), H(q.R, (q.top - q.bot) / 2) + 1); return g; }; this.G[k] = [mk(q.oi, q.i), mk(q.o2, q.i2)].map(g => nuru(g, k === 'ukiishi' ? ISHI : HORI)); }
