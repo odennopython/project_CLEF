@@ -53,3 +53,4 @@
 ## 記憶を減らす直し（docs/88 §42）
 - 変えたのは持ち場の中だけ：`tenkuu.js`・`machi.js`・`ashi_ookii.js`・`shio.js`。本体への当て布は無い。`machi.js` は `engine.js` の `letGo` を読む。
 - `mae` が `W.job` の残りをその場で済ませ、`W.hanasu9()` を都を読む前に呼ぶ。`W.t.nai9` は、着いた時に一度 0 にして外し直す。
+- 新しいファイル `js/tokeru.js`（縮めた物を、ごみを残さずにほどく）。`ookii_yomi.js`・`machi.js`・`ba.js` が使う。ほかの所も `tokeru(r.body)` に替えられる（docs/88 §43 に一覧）。

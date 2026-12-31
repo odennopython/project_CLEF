@@ -1,8 +1,8 @@
 // 大きな建物（塩・葦）の形の出し入れ。遠くでは、遠くから見える物の一番粗い段だけを持ち、近づいたら全部を読み、離れたら手放す
 //  前は、大陸のほぼどこに居ても全部の段を手元に残していた（合わせて 23MB。docs/88 §32）。GPU へ渡した写しは捨てる
-import { THREE, dropFree, letGo } from './engine.js'; // letGo：使い終わった配列を、掃除を待たずにその場で返す。葦の沼へ着くたびに 45MB 積もっていた（docs/88 §41）
+import { THREE, dropFree, letGo } from './engine.js'; import { tokeru } from './tokeru.js'; // letGo：使い終わった配列を、掃除を待たずにその場で返す。葦の沼へ着くたびに 45MB 積もっていた（docs/88 §41）
 const V3 = THREE.Vector3;
-export async function yomu(url) { const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await new Response(new Blob([await r.arrayBuffer()] /* 始まりの一包み（net.js）から来る物は、流れ（body）を持たない */).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), n = new Uint32Array(b, 0, 1)[0]; return { b, J: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o0: 4 + n + (-(4 + n) & 3) }; }
+export async function yomu(url) { const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = (await tokeru(r)).buffer, n = new Uint32Array(b, 0, 1)[0]; return { b, J: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o0: 4 + n + (-(4 + n) & 3) }; }
 /** 一つの物の、段ごとの形。ara：一番粗い段だけを、使う点に詰めて。nokosu：番号の写しを手元に残す（後で書き換える物）。toku：詰め方を戻す式（葦。(b, 始まり, 数, 組, 桁, 型)） */
 export function katachi(b, o0, q, ara, nokosu, toku) {
   const yo = (o, n, m, T, by = T.BYTES_PER_ELEMENT) => toku ? toku(b, o0 + o, n, m, by, T) : new T(b, o0 + o, n * m), IT = q.s ? Uint16Array : Uint32Array, ix = ([o, m]) => yo(o, m / 3, 3, IT, toku ? 4 : undefined), s = yo(q.P, q.n, 3, Int16Array), N = yo(q.N, q.n, 4, Int8Array), Z = yo(q.Z, q.n, 4, Uint8Array); let L, id = null, n = q.n;
