@@ -10,7 +10,7 @@ export class Hikae {
   /** hima()：いま使ってよい時間（ms）。0 なら何もしない */
   constructor(r, hima) { this.r = r; this.gl = r.getContext(); this.hima = hima; this.TORU = /[?&]torushiki\b/.test(location.search); this.M = new Map(); this.L = []; this.i = 0; this.tobi = []; this.kazu = { zen: 0, sumi: 0, atari: 0, sono: 0, asobi: 0 }; this.LS = []; this.par = this.gl.getExtension('KHR_parallel_shader_compile'); r.hikae9 = this; this.ok = 0; this.t0 = performance.now(); }
   async yomu(url) {
-    try { const j = await (await fetch(url)).json(); if (j.shita !== this.shita()) { console.warn('式の控え：下敷きが違う。使わない'); return; } this.T = j.T; this.Z = j.Z; this.L = j.P; this.Q = new Map(j.P.flatMap(q => q[0].map(k => [k, q]))); this.n0 = j.n0 ?? 0; this.kazu.zen = j.P.length; this.ok = 1; this.mawaru(); } catch (e) { console.warn('式の控えなし', e.message); }
+    try { const j = await (await fetch(url)).json(); if (j.shita !== this.shita()) { console.warn('式の控え：下敷きが違う。使わない'); return; } this.T = j.T; this.Z = j.Z; this.L = j.P; this.Q = new Map(j.P.flatMap(q => q[0].map(k => [k, q]))); this.kazu.zen = j.P.length; this.ok = 1; this.mawaru(); } catch (e) { console.warn('式の控えなし', e.message); }
   }
   shita() { const D = this.r.dougu9, C = D.ShaderChunk; let s = ''; for (const k in C) s += D.moji9(C[k]); return D.moji9(s); }
   /** 三つの段：組み始める（八本まで並べる）→ 組み上がったら口の番号を尋ねる → 見えない板へ一度描く */
@@ -18,11 +18,11 @@ export class Hikae {
     clearTimeout(this.tm); if (this.owari || globalThis.SARI9 || this.gl.isContextLost()) return; const ms = this.hima(); if (ms > 0) { const t1 = performance.now() + (ms === 1 ? 3 : ms); try { this.susumeru(t1, ms === 1 ? 1 : 1e9); } catch (e) { console.warn('式の控え', e.message); this.L = []; this.tobi = []; } }
     if (this.i >= this.L.length && !this.tobi.length) { this.owari = 1; this.T = this.Q = null; this.L = []; this.kata(); this.kazu.ms = performance.now() - this.t0 | 0; this.mochi?.(); return; } this.tm = setTimeout(() => this.mawaru(), ms > 1 ? 4 : ms ? 34 : 120);
   }
-  /** hon：一度に進めてよい本数。題名に着くまでは、題名までに要る式（始めの n0 本）だけを組む（題名を遅らせない） */
+  /** hon：一度に進めてよい本数 */
   susumeru(t1, hon) {
     const now = () => performance.now(); let kaita = 0;
     for (let n = this.tobi.length; n-- > 0 && now() < t1 && hon > 0;) { const h = this.tobi.shift(); if (h.kieta) continue; if (!h.ready() || !h.susumu(t1)) { this.tobi.push(h); continue; } if (h.S.length && !h.tsukatta /* three が先に使い始めた物は触らない（口の番号を替えると、three の覚えと食い違う） */) { this.atatameru(h); kaita = 1; } h.S = null; this.kazu.sumi++; hon--; }
-    const made = globalThis.__g ? this.L.length : this.n0; while (this.i < made && this.tobi.length < (hon > 1 ? 8 : 2) && now() < t1) { const q = this.L[this.i++]; if (!this.M.has(q[0][0])) this.dasu(q); }
+    while (this.i < this.L.length && this.tobi.length < (hon > 1 ? 8 : 2) && now() < t1) { const q = this.L[this.i++]; if (!this.M.has(q[0][0])) this.dasu(q); }
     if (kaita) this.modosu();
   }
   dasu(q) { const h = this.kumu(q); for (const k of q[0]) this.M.set(k, h); /* 鍵が違っても文が同じなら、一つの式を分け合う */ this.tobi.push(h); return h; }
