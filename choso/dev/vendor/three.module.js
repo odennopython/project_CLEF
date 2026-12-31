@@ -203,6 +203,8 @@ function WebGLAttributes( gl ) {
 
 				const range = updateRanges[ i ];
 
+				if ( attribute.naka9 !== undefined ) { attribute.naka9( gl, buffer, range.start * array.BYTES_PER_ELEMENT, array, range.start, range.count ); continue; } // drovvn: through a small staging buffer (js/naka.js)
+
 				gl.bufferSubData( bufferType, range.start * array.BYTES_PER_ELEMENT,
 					array, range.start, range.count );
 
@@ -17403,7 +17405,6 @@ class WebGLRenderer {
 					if ( t.n > 1 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDrawInstances( t.s, t.c, t.i, t.n );
 					else for ( let i = 0; i < t.n; i ++ ) {
 
-						if ( t.ban === 1 && extensions.has( 'WEBGL_multi_draw' ) !== true ) properties.get( material ).currentProgram.getUniforms().setValue( _gl, '_gl_DrawID', i );
 						renderer.renderInstances( t.s[ i ] / t.b, t.c[ i ], t.i[ i ] );
 
 					}
