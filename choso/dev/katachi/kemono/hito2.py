@@ -55,34 +55,64 @@ def ukidama(s):
         o = A(x, y, s.Jn['spine'][2] - .175); c = o + A(x * .25, -d, -.085); q9 = s.g.sub(o, c, r=.09, h=.0048); p = q9.part('uki%d' % int(d * 100), 'uki', ['hips']); q9.add(p, lambda q: L(*[q[i] - c[i] for i in range(3)]) - r, *bb(c, r=r * 1.4)); t = q9.part('ut%d' % int(d * 100), ROPE, ['hips'])
         for m in ((1, 0, 0), (0, 0, 1), (.6, 1, .5)): rope(q9, t, ringpts(c, m, r + .002, 12), .0058, 110)
         rope(q9, t, bez(o, (o + c) / 2 + A(0, .03, -.03), c + A(0, r, 0), 6), .0070, 90)
-# ==== 背合わせの塩引き：二人で一枚の粗い袋布の裾と蓑をはき、首の間に塩の俵を担ぐ。前の者は口を、後ろの者は目を巻かれている
+# ==== 鎚打ち：肌に見えた太い股引を黒く厚い物へ替え、腰から腿の後ろを、焼け焦げた革と布の腰巻で覆う
+def hammerer():
+    return kae(people1.hammerer,
+        ("s.trousers('cloth_b', end=.55, amp=1.2)", "momohiki(s); koshimaki(s)"),
+        ("s.wraps(('AR',), 'leather', .42, .90, .010, 7)", "s.wraps(('AR',), 'leather', .42, .90, .010, 7); s.wraps(('GL', 'GR'), 'cloth_c', .58, .93)"),
+        ("ho = ss(.30, .36, t.noise(17, 2, 88)) * t.m('apron', 'bib')", "t.lay(t.m('trousL', 'trousR', 'trousT'), t.col * .42, .88); t.lay(t.m('koshimaki') * ss(-.02, .25, n1) * .6, (.026, .020, .016), .8); ho = ss(.30, .36, t.noise(17, 2, 88)) * t.m('apron', 'bib', 'koshimaki')"),
+        ("cloth_c=(.060, .052, .045)", "cloth_c=(.165, .150, .128)"),
+        ("25000, 1536", "24980, 2048"))()
+def koshimaki(s):
+    y0 = s.Jn['spine'][1] - .02; z0 = s.Jn['hips'][2]; y1 = .56; g = s.g.sub(A(0, y0, z0), A(0, y1, z0), r=.42, h=.0066); g.dens = 1.1; p = g.part('koshimaki', 'leather', ['hips', 'G0La', 'G0Ra'])
+    def f(q):
+        t = np.clip((y0 - q[1]) / (y0 - y1), 0, 1); zc = z0 + .012 + .03 * t; a = np.arctan2(q[0], q[2] - zc); rx_, rz_ = np.interp(t, [0, .25, 1], [.196, .232, .300]), np.interp(t, [0, .25, 1], [.176, .212, .280]); e = (L(q[0] / rx_, (q[2] - zc) / rz_) - 1) * np.minimum(rx_, rz_); fo = (np.sin(a * 6 + 2.2 * np.sin(a * 2 + 1)) * .7 + np.sin(a * 14 + 3 * np.sin(a * 3)) * .3) * (.004 + .020 * t) + .006 * noise(q, 9)
+        return np.maximum(np.abs(e - fo) - .0070, np.maximum(np.maximum(q[1] - y0, y1 + .10 * ss(1.9, 1.0, np.abs(a)) + .040 * noise([a * 3, a * 0, a * 0], 2.1) + .014 * np.sin(a * 27) - q[1]), .55 + .25 * t - np.abs(a))) * .8 # 前は開く（革の前掛けが垂れる）
+    g.add(p, f, A(-.40, .44, z0 - .40), A(.40, y0 + .01, z0 + .40))
+# ==== 背合わせの塩引き：二人で一枚の袋布の長い裾をはき、袖・脚絆・足袋で肌を覆う（藁の腰蓑と裸足は、審査で「部族の戯画」に見えたのでやめた）。首の間に塩の俵を担ぐ。前の者は口を、後ろの者は目を巻かれている
 def backpullers():
     return kae(human.backpullers,
         ("lo = g.part('loin', CLOTH, ['body']); loin(g, lo, F0, A(0, .95, 0), .86, 1.035); by = g.part('belt', ROPE, ['body'])\n    for i in range(3): rope(g, by, on(g.d.copy(), g, ringpts(A(0, 1.035 + .016 * i, 0), A(.03 * i, 1, 0), .22, 26, 1.1, wob=.003, seed=i), .006), .0085, 80)", "futari(g, FS, F0, legs)"),
-        ("lambda p, hu=hu, h0=h0:", "lambda p, hu=hu, h0=h0:"),
+        ("legs.append(nm)\n", "legs.append(nm); kyahan(lg, FF, q, nm)\n"),
+        ("arms.append(nm); G =", "arms.append(nm); sode(lg, FF, q, nm); G ="),
+        ("A(0, 1.02, sz * .245), (0, -1, sz * .10), .085, .40)", "A(0, 1.02, sz * .288), (0, -1, sz * .22), .115, .46)"),
+        ("(.150, .108, .084), (.085, .060, .062), 3, .2)", "(.200, .190, .176), (.090, .082, .092), 3, .3)"),
         ("    for m, (F, hf, Jn, pt) in enumerate(FS): # 肋と背骨が浮く", "    maki(g, FS)\n    for m, (F, hf, Jn, pt) in enumerate(FS): # 肋と背骨が浮く"),
         ("t.lay(t.m('stitch')", "nuno(t, sl, n1, n2); t.lay(t.m('stitch')"),
-        ("tris=30000, tex=2048", "tris=29980, tex=2048"))()
+        ("tris=30000, tex=2048", "tris=29300, tex=2048"))()
+def kyahan(lg, FF, q, nm):
+    b, c = A(*q['b']), A(*q['c']); u = nrm(c - b); Ln = np.linalg.norm(c - b); al = lambda z: sum((z[i] - b[i]) * u[i] for i in range(3)); hi = lg.lo + lg.h * (lg.n - 1); an = lambda z: np.arctan2(z[0] - b[0], z[2] - b[2])
+    shell(lg, lg.part('momo' + nm, 'kon', [nm + 'a', nm + 'b']), FF, lg.lo, hi, lambda z: .017 + .007 * np.sin(al(z) * 70 + 1.6 * np.sin(an(z) * 2) + 2 * noise(z, 5)) + .004 * noise(z, 15), .0062, lambda z: al(z) - Ln * .52, .003)
+    shell(lg, lg.part('kya' + nm, 'sack', [nm + 'b']), FF, lg.lo, hi, lambda z: .009 + .0042 * np.sin(al(z) / Ln * 62 + an(z)), .0052, lambda z: np.abs(al(z) - Ln * .73) - Ln * .24, .002)
+    shell(lg, lg.part('tabi' + nm, 'kon', [nm + 'c', nm + 'f']), FF, lg.lo, hi, lambda z: .007 + .002 * noise(z, 16), .0052, lambda z: Ln * .93 - al(z), .002)
+def sode(lg, FF, q, nm):
+    b, c = A(*q['b']), A(*q['c']); u = nrm(c - b); Ln = np.linalg.norm(c - b); al = lambda z: sum((z[i] - b[i]) * u[i] for i in range(3)); an = lambda z: np.arctan2(z[0] - b[0], z[1] - b[1])
+    shell(lg, lg.part('sode' + nm, 'kon', [nm + 'a', nm + 'b']), FF, lg.lo, lg.lo + lg.h * (lg.n - 1), lambda z: .014 + .012 * ss(-.05, Ln * .5, al(z)) + .006 * np.sin(al(z) * 78 + 1.5 * noise(z, 5) + an(z)) + .004 * noise(z, 15), .0060, lambda z: al(z) - Ln * .52 + .020 * np.sin(an(z) * 5 + 2), .003)
+    shell(lg, lg.part('kote' + nm, 'sack', [nm + 'b']), FF, lg.lo, lg.lo + lg.h * (lg.n - 1), lambda z: .007 + .003 * np.sin(al(z) / Ln * 60 + an(z)), .0046, lambda z: np.abs(al(z) - Ln * .74) - Ln * .18, .002)
 def futari(g, FS, F0, legs):
     hi = g.lo + g.h * (g.n - 1); B = ['body'] + [n + 'a' for n in legs]
     for m, (F, hf, Jn, pt) in enumerate(FS): # 袖の無い袋布の上着。脇は粗く切れている
         sz = 1 - 2 * m; x = '2' if m else ''; p = g.part('koro' + x, 'kon', ['body', 'chest' + x]); ny = Jn['neck'][1]
         shell(g, p, F, g.lo, hi, lambda q: .015 + .007 * np.sin(np.abs(q[0]) * 52 - q[1] * 26 + 1.2 * np.sin(q[1] * 9 + m) + 1.3 * noise(q, 3)) * ss(1.44, 1.34, q[1]) + .010 * ss(1.25, 1.08, q[1]) + .005 * noise(q, 12), .0074, lambda q: np.maximum(np.maximum(q[1] - ny + .004 + .55 * np.clip(q[2] * sz - .16 - .9 * np.abs(q[0]), 0, .1), .93 - q[1]), np.abs(q[0]) - .205 - .012 * np.sin(q[1] * 60)), .004)
-    # 四本の脚を一つに包む裾。奥は袋布、上に短い蓑
-    s = g.sub(A(0, 1.04, 0), A(0, .46, 0), r=.52, h=.0068); s.dens = 1.1; p = s.part('suso', 'sack', B); y0, y1 = 1.04, .47
+    # 四本の脚を一つに包む裾。継ぎの当たった袋布を二重に
+    s = g.sub(A(0, 1.04, 0), A(0, .34, 0), r=.52, h=.0070); s.dens = 1.1; p = s.part('suso', 'sack', B); y0, y1 = 1.04, .345
     def f(q):
-        t = np.clip((y0 - q[1]) / (y0 - y1), 0, 1); a = np.arctan2(q[0], q[2]); rx_, rz_ = np.interp(t, [0, .3, 1], [.185, .235, .300]), np.interp(t, [0, .3, 1], [.250, .315, .420]); e = (L(q[0] / rx_, q[2] / rz_) - 1) * np.minimum(rx_, rz_); fo = (np.sin(a * 9 + 2.2 * np.sin(a * 2 + 1) + t * 1.2) * .6 + np.sin(a * 17 + 3 * np.sin(a * 3)) * .35) * (.004 + .022 * t) + .008 * noise(q, 8)
+        t = np.clip((y0 - q[1]) / (y0 - y1), 0, 1); a = np.arctan2(q[0], q[2]); rx_, rz_ = np.interp(t, [0, .3, 1], [.180, .220, .290]), np.interp(t, [0, .3, 1], [.245, .295, .405]); e = (L(q[0] / rx_, q[2] / rz_) - 1) * np.minimum(rx_, rz_); fo = (np.sin(a * 9 + 2.2 * np.sin(a * 2 + 1) + t * 1.2) * .6 + np.sin(a * 17 + 3 * np.sin(a * 3)) * .35) * (.004 + .022 * t) + .008 * noise(q, 8)
         return np.maximum(np.abs(e - fo) - .0068, np.maximum(q[1] - y0, y1 + .055 * noise([a * 2.6, a * 0, a * 0], 2.3) + .020 * np.sin(a * 29 + 2 * np.sin(a * 5)) - q[1])) * .8
-    s.add(p, f, A(-.40, .40, -.52), A(.40, 1.05, .52)); mino(s, 'mino', 'straw', B, ((0, 1.022, 0), .212, .274), ((0, .700, 0), .300, .400), 46, 7, .030, uchi=False)
+    s.add(p, f, A(-.40, .26, -.54), A(.40, 1.05, .54)); u2 = s.part('uwa', 'sack2', B)
+    def f2(q): # 上の一枚：斜めに裂けた短い裾
+        t = np.clip((y0 - q[1]) / (y0 - y1), 0, 1); a = np.arctan2(q[0], q[2]); rx_, rz_ = np.interp(t, [0, .3, 1], [.194, .242, .318]), np.interp(t, [0, .3, 1], [.260, .318, .432]); e = (L(q[0] / rx_, q[2] / rz_) - 1) * np.minimum(rx_, rz_); fo = (np.sin(a * 8 + 2.6 * np.sin(a * 2 + 2) + t) * .6 + np.sin(a * 19 + 3 * np.sin(a * 3 + 1)) * .3) * (.004 + .020 * t) + .007 * noise(q, 9)
+        return np.maximum(np.abs(e - fo) - .0066, np.maximum(q[1] - y0 - .01, .70 + .13 * np.sin(a + .7) + .045 * noise([a * 3, a * 0, a * 0], 2.1) + .018 * np.sin(a * 31 + 2 * np.sin(a * 6)) - q[1])) * .8
+    s.add(u2, f2, A(-.42, .48, -.54), A(.42, 1.06, .54))
     by = g.part('belt', ROPE, ['body']); Fb = np.minimum(g.d, 9.) # 注連縄ほどの太さの縄で、二人を腰で縛る
     for i in range(2): rope(g, by, on(Fb, g, ringpts(A(0, 1.036 + .040 * i, 0), A(.05 * (1 - 2 * i), 1, 0), .24, 28, 1.15, wob=.004, seed=i), .026), .0215, 44)
     # 首の間の俵
     c = A(0, 1.548, 0); r, h2 = .112, .300; w = g.sub(c - A(h2 + .06, 0, 0), c + A(h2 + .06, 0, 0), r=.17, h=.0056); w.dens = .9; tw = w.part('tawara', 'straw', ['body']); an = lambda q: np.arctan2(q[1] - c[1], q[2] - c[2])
     w.add(tw, lambda q: np.maximum(L(q[1] - c[1], q[2] - c[2]) - r * (1 - .10 * (np.abs(q[0]) / h2) ** 3) - .0045 * np.sin(an(q) * 30 + 2 * np.sin(q[0] * 9)) + .012 * np.exp(-(((np.abs(q[0]) - .150) / .016) ** 2)) + .012 * np.exp(-((q[0] / .016) ** 2)), np.abs(q[0]) - h2 - .010 * np.sin(an(q) * 11)) * .8, w.lo, w.lo + w.h * (w.n - 1)); tr = w.part('tnawa', ROPE, ['body'])
     for x in (-.150, 0, .150): [rope(w, tr, ringpts(c + A(x + (j - .5) * .021, 0, 0), (1, 0, 0), r - .002, 20), .0105, 70) for j in range(2)]
-    R = np.random.default_rng(4)
-    for x in (1, -1): # 俵の両端の、束ね余りの藁
-        for i in range(15): a = i / 15 * 2 * pi; o = c + A(x * (h2 - .015), np.sin(a) * r * .74, np.cos(a) * r * .74); e = o + A(x * R.uniform(.045, .095), np.sin(a) * .030 - .012, np.cos(a) * .030); w.add(tw, lambda q: rcone(q, o, e, .019, .005, .5, (0, float(np.sin(a)), float(np.cos(a)))), *bb(o, e, r=.03), k=.005)
+    for x in (1, -1): # 端は編んだ蓋。縄を十字に掛ける
+        o = c + A(x * (h2 - .004), 0, 0); w.add(tw, lambda q: np.maximum(L(q[1] - o[1], q[2] - o[2]) - r * .97 - .003 * noise(q, 20), np.abs(q[0] - o[0]) - .013 - .003 * np.sin(L(q[1] - o[1], q[2] - o[2]) * 330)) * .8, *bb(o, r=r * 1.2), k=.004)
+        for a in (.6, .6 + pi / 2): d = A(0, np.sin(a), np.cos(a)) * r * .96; rope(w, tr, np.array([o - d + A(-x * .05, 0, 0), o - d * .8 + A(x * .018, 0, 0), o + A(x * .021, 0, 0), o + d * .8 + A(x * .018, 0, 0), o + d + A(-x * .05, 0, 0)]), .0085, 70)
 def maki(g, FS):
     for m, (F, hf, Jn, pt) in enumerate(FS):
         x = '2' if m else ''; h0 = hf((0, 1.6, 0)); u = [nrm(hf(q) - h0) for q in ((1, 1.6, 0), (0, 2.6, 0), (0, 1.6, 1))]; hl = lambda p: [sum((p[i] - h0[i]) * w[i] for i in range(3)) for w in u]; p = g.part('maki' + x, 'sack', ['head' + x, 'neck' + x])
@@ -90,7 +120,8 @@ def maki(g, FS):
         kn = hf((.030 if m == 0 else -.02, 1.555 if m == 0 else 1.63, -.095)); [g.add(p, lambda q: path(q, bez(kn, kn + (h0 - hf((0, 1.6, .06))) * .7 + A(xx, .0, 0), kn + (h0 - hf((0, 1.6, .05))) + A(xx * 2., -.13, 0), 6), np.linspace(.012, .022, 6), .004, .3, tuple(-u[2])), *bb(kn, r=.19), k=.004) for xx in (.022, -.020)]
 def nuno(t, sl, n1, n2):
     w = t.m('kon'); cloth(t, w, (.036, .046, .066), 5.5, .7, 9); t.lay(w * np.clip(sl - .15, 0, 1) * .55, (.42, .41, .39), .9)
-    w = t.m('sack'); cloth(t, w, (.215, .186, .135), 5., .6, 5); t.lay(w * ss(.0, .3, n1) * .45, (.060, .048, .034), .9); w = t.m('straw'); c, h, r = t.tex('thatch', 2.8, (.270, .212, .120), .6, 1.2); t.lay(w, c * (.45 + .55 * t.ao)[:, None], .88, 0, h * .0022); t.lay(w * ss(.05, .35, n1) * .5, (.070, .054, .034), .9); t.lay(t.m('sack', 'straw') * np.clip(sl - .25, 0, 1) * .75, (.50, .49, .46), .8)
+    w = t.m('sack2'); cloth(t, w, (.105, .088, .066), 5., .8, 15); t.lay(w * np.clip(sl - .2, 0, 1) * .6, (.44, .43, .40), .9)
+    w = t.m('sack'); cloth(t, w, (.175, .155, .120), 5., .6, 5); t.lay(w * ss(.0, .3, n1) * .45, (.060, .048, .034), .9); w = t.m('straw'); c, h, r = t.tex('thatch', 2.8, (.185, .155, .100), .5, 1.2); t.lay(w, c * (.45 + .55 * t.ao)[:, None], .88, 0, h * .0022); t.lay(w * ss(.05, .35, n1) * .5, (.070, .054, .034), .9); t.lay(t.m('sack', 'straw') * np.clip(sl - .25, 0, 1) * .75, (.50, .49, .46), .8)
 # ==== 弔い女：波板に見えた裾と引き裾を、不揃いの襞へ。袖は肘から落ちる袂。頭の布は胸まで重なり、髪が膝へ届く
 def mourner():
     return kae(people1.mourner,
