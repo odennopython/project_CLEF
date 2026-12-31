@@ -21,7 +21,7 @@ float four(vec4 t,vec3 l){ vec3 w=l*l; float m=max(t.a,max(t.g,t.b)); return w.x
 //   uBl[2] 主人公の腹、[3],[4] 近い者の足もと（engine.js の足もとの陰と同じ値）
 export const MIRU = `float miru(vec3 p,float s){ float k=1.; for(int i=2;i<5;i++){ vec3 h=uBl[i].xyz+vec3(0.,i==2?.35:.8,0.); if(h.y<-500.||i>2&&uBl[i].w<=0.) continue; vec3 d=h-cameraPosition; float L=length(d); if(L>40.||L<.3) continue; d/=L; vec3 e=p-cameraPosition; float t=clamp(dot(e,d),0.,L), q=length(e-d*t); float a=smoothstep(.45+s*.35,1.7+s*.8,q); if(i==2) a=min(a,mix(.25,1.,smoothstep(1.3,2.7,length(p-h)))); k=min(k,mix(.10,1.,a)); } return k; }\n`;
 // 重ね描きの上限。画面何枚ぶんか（板の四角で数える）を毎コマ足し、超えそうなら間引く。仕掛けの噴煙（mech/base.js）も同じ枠を分け合う
-export const OMOSA = { p: 0, now: 0, keep: { value: 1 } }; const HABA = 1.0, MEN = [0.5, 0.49, 0.33, 0.36, 0.68]; // 絵の種類ごとの、板のうち塗る面の割合
+export const OMOSA = { p: 0, now: 0, keep: { value: 1 } }; const HABA = 1.0, MEN = [0.5, 0.49, 0.18, 0.36, 0.68]; // 絵の種類ごとの、板のうち塗る面の割合
 export const TOKI = { t: 0 }; // 見た目の時計（FX.step が進める。止めの間は進まない）
 export const LIT = () => THREE.ShaderChunk.fog_pars_fragment.replace('varying vec3 vFogW;', 'vec3 vFogW;');
 const VS = () => `
@@ -33,7 +33,7 @@ void main(){ float ty=floor(aV.w+.001), sd=aT.z; vec4 m=viewMatrix*vec4(aP.xyz,1
  vec3 L=aP.xyz; q=p; vK=vec4(ty,sd,1.,aG.w);
  if(ty<4.5){ // 絵。土煙と冠は地面から立つ：板の下に地面の線がある
   L.y+=w*.45; vec3 X=vec3(1.,0.,0.), Y=vec3(0.,1.,0.);
-  if(ty==2.||ty==3.){ Y=normalize(mix(Y,U,.55)); m.xyz+=Y*w*(ty==2.?.50:.80); } else { float r=aT.y; if(ty==4.) r=atan(s.y*fl,s.x*fl); ax=vec2(cos(r),sin(r)); X=vec3(ax,0.); Y=vec3(-ax.y,ax.x,0.); if(ty==4.) m.xyz+=X*fl*w*.82; }
+  if(ty==2.||ty==3.){ Y=normalize(mix(Y,U,.55)); if(ty==2.){ Y*=min(.66,.70/max(w,.1))*(.75+.65*sd); X*=1.15; } /* 土煙は膝より低く、横へ長い */ m.xyz+=Y*w*(ty==2.?.62:.80); } else { float r=aT.y; if(ty==4.) r=atan(s.y*fl,s.x*fl); ax=vec2(cos(r),sin(r)); X=vec3(ax,0.); Y=vec3(-ax.y,ax.x,0.); if(ty==4.) m.xyz+=X*fl*w*.82; }
   m.xyz+=(X*p.x*fl+Y*p.y)*w; al*=smoothstep(.15,.9,-m.z-w*.25); if(w>.5) al*=ty==3.?mix(.50,1.,miru(L,.25)):mix(1.,miru(L,w),smoothstep(.5,.9,w)); /* 水の冠は一瞬なので、体の手前でも半分は残す（前は4m 以内を全部消し、打った飛沫が一度も見えなかった） */
   if(ty==0.){ vec3 h=uBl[2].xyz+vec3(0.,.30,0.)-cameraPosition, e=L-cameraPosition; float D=length(h); h/=D; float t=dot(e,h); vec3 o=e-h*t; float q=length(vec3(o.x,max(abs(o.y)-.85,0.),o.z)); if(t<D+.35&&h.y>-2.) al*=mix(aG.w<-1.5?0.:.35,1.,smoothstep(.30+w*.75,.80+w*1.3,q)); } // 主人公の体の手前には、薄い煙を掛けない（風の煙は、まったく出さない）
   vF=vec2(ty==4.?3.:ty,aT.x);
@@ -58,7 +58,10 @@ void main(){ float ty=vK.x, a; vec3 c; float g=1.;
   float ka=nz8(vec2(u.x*47.+sd*30.,u.y*47.-li*9.))*.55+nz8(vec2(u.x*101.+3.,u.y*101.+sd*50.))*.45, h=smoothstep(.30,.76,mm*.5+t.a*.5)*smoothstep(0.,.25,t.r), d2=t.r*smoothstep(.10+.42*li,.34+.50*li,ka*.8+t.r*.35), sp=smoothstep(.70,.92,mm)*smoothstep(.52,.68,ka)*smoothstep(0.,.2,d2);
   vec3 L9=vU+mix(vS,vec3(dot(vS,vec3(.3,.5,.2))),.65)*.15+vA*.25; a=min(.88,(1.-exp(-2.*d2))*(.52+.56*h)*mix(.42,1.,smoothstep(.10,.38,li))+sp*.3)*min(1.,vC.a*1.1)*g; if(a<.004) discard; c=mix(L9*.26*vec3(.60,.82,.86),L9*(.48+.50*t.a),h); gl_FragColor=vec4((c*vT+vFa)*a,a); return; }
  if(ty<4.5){ vec2 u=q*.5+.5; float f=vF.y, f0=floor(f); float top=ty==3.?31.:63.; vec4 t0=cell(u,vF.x,min(f0,top)), t1=cell(u,vF.x,ty==1.?mod(f0+1.,64.):min(f0+1.,top)), t=mix(t0,t1,f-f0); if(ty==4.&&vK.w>-1.5&&min(vC.r,min(vC.g,vC.b))>.04){ vec2 d9=fwidth(u)*128.; float lo=clamp(log2(max(d9.x,d9.y)*5.),0.,2.4); t=mix(cellL(u,vF.x,min(f0,top),lo),cellL(u,vF.x,min(f0+1.,top),lo),f-f0); }
-  if(t.r<.004) discard; bool mz=vK.w<-2.5; if(ty>1.5&&ty<3.5){ float e=ty==2.?-.696:-.993, n=.5+.28*sin(q.x*7.+vK.y*41.)+.22*sin(q.x*17.-vK.y*67.); t.r*=smoothstep(e+.05+n*.12,e+.24+n*.24,q.y); } /* 下の辺は、不揃いに薄れて地面へ溶ける */ if(ty==3.&&!mz) t.r=1.-pow(1.-t.r,2.6); /* 波の頂の冠は、白く泡立つ厚みを持たせる */
+  if(t.r<.004) discard; bool mz=vK.w<-2.5; if(ty==2.){ /* 地を這う薄い布：縁は溶け、向こうの地面が透ける。丸い塊に見せないよう、光は平らに当て、筋で千切る */
+   float li=f/63., sd=vK.y, z9=nz8(vec2(q.x*2.3+sd*31.,q.y*7.+sd*17.))*.62+nz8(vec2(q.x*6.1-sd*13.-li*1.5,q.y*17.+sd*5.))*.38, d=smoothstep(.02,.95,t.r)*smoothstep(1.,.25,abs(q.x)/.79)*smoothstep(-.70,-.52,q.y), u9=mix(-.50,.24,nz8(vec2(q.x*2.6+sd*57.-li*.5,sd*9.))*.65+nz8(vec2(q.x*7.3-sd*41.,sd*3.+li))*.35); /* 上の縁は不揃い */ d*=smoothstep(u9,u9-.30,q.y);
+   d*=smoothstep(.10+.34*li,.52+.34*li,z9*.75+t.r*.42); a=min(.56,(1.-exp(-2.1*d))*vC.a)*g; if(a<.004) discard; float l9=mix(.46,four(t,vL.xyz),.25), l8=mix(.40,four(t,vM.xyz),.35); c=vC.rgb*(vS*l9*.34+vA*l8*.42+mix(vD,vU,.62)*.86); gl_FragColor=vec4((c*vT+vFa)*a,a); return; }
+  if(ty>1.5&&ty<3.5){ float e=ty==2.?-.696:-.993, n=.5+.28*sin(q.x*7.+vK.y*41.)+.22*sin(q.x*17.-vK.y*67.); t.r*=smoothstep(e+.05+n*.12,e+.24+n*.24,q.y); } /* 下の辺は、不揃いに薄れて地面へ溶ける */ if(ty==3.&&!mz) t.r=1.-pow(1.-t.r,2.6); /* 波の頂の冠は、白く泡立つ厚みを持たせる */
   if(mz){ // 水の飛沫：薄い膜は暗く透け、光を受けた筋と粒だけが明るい。日なたでも白く飛ばさない
    float f1=four(t,vL.xyz), f2=four(t,vM.xyz), mm=max(t.a,max(t.g,t.b)), li=clamp((ty==3.?f:f-32.)/31.,0.,1.), sw=clamp(vS.x/3.4,0.,1.), sd=vK.y, h=smoothstep(.30+.16*sw,.76+.10*sw,f1*.6+t.a*.4)*smoothstep(0.,.25,t.r), ka=nz8(vec2(u.x*47.+sd*30.,u.y*47.-li*9.))*.55+nz8(vec2(u.x*101.+3.,u.y*101.+sd*50.))*.45, d2=t.r*smoothstep(.10+.42*li,.34+.50*li,ka*.8+t.r*.35), sp=smoothstep(.70,.92,mm)*smoothstep(.52,.68,ka)*smoothstep(0.,.2,d2);
    /* sw 日なたの強さ。日なたほど膜は薄く透け、明るいのは盛り上がりの筋と、細かいきらめきだけ。暗い広間では、前に合格した濃さのまま。時が経つと、細かい粒へほどける */
@@ -105,15 +108,19 @@ export class Particles {
   }
   burst(p, n, sp, col, sz, l, o = {}) { for (let i = 0; i < n; i++) { const v = new V3(rnd(-1, 1), rnd(-.6, 1), rnd(-1, 1)).normalize().multiplyScalar(sp * rnd(.3, 1)); if (o.d) v.addScaledVector(o.d, sp * .8); v.y += o.up ?? 0; this.add(o.r ? { x: p.x + rnd(-o.r, o.r), y: p.y, z: p.z + rnd(-o.r, o.r) } : p, v, col, sz * rnd(.5, 1.4), l * rnd(.5, 1.2), o.g ?? -9, o.dr ?? 1, o.gr ?? 0); } }
   plane(p) { const y = this.ground(p.x, p.y, p.z); if (y < -9e3) return { y0: -1e4 }; const e = .5, W = this.W, f = (x, z) => W.ground(x, z, p.y + .5), k = q => cl(Number.isFinite(q) ? q : 0, -.9, .9); return { y0: y, gx: k((f(p.x + e, p.z) - f(p.x - e, p.z)) / (2 * e)), gz: k((f(p.x, p.z + e) - f(p.x, p.z - e)) / (2 * e)) }; }
-  /** 土煙。n 量、s 大きさ。足もとの小さな物から、主が地面を打つ物まで */
-  dust(p, n = 16, s = 1, col = null) {
+  /** 地面の立ち方：0 舞う（塩・灰・雪。膝より低い、薄い布が這う） 1 湿る（葦・溺れ都・島の干潟。煙は出ず、泥の粒と水しぶき） 2 落ちる（乾いた砂と岩。粒がすぐ落ちる） */
+  tachi(p) { const W = this.W, r = W.region?.(p.x, p.z) ?? 6; return r === 0 || r === 3 || r === 5 ? 0 : r === 1 || r === 2 ? 1 : r === 6 && p.y < Math.max(W.tide ?? -9, W.waterLevel?.(p.x, p.z) ?? -99) + 1.1 ? 1 : 2; }
+  /** 地面を打った時に立つ物。n 量、s 大きさ、a 打った向き（世界の角。無ければ、近くで打っている者の向き。誰も打っていなければ四方へ低く） */
+  dust(p, n = 16, s = 1, col = null, a = this.muki?.(p) ?? null) {
     { const g = this.ground(p.x, p.y, p.z), l = this.W.waterLevel?.(p.x, p.z) ?? -99; if (this.wet?.(p) > .004) return this.splash(p, Math.max(3, n >> 1), s * .8); if (g > -9e3 && l > g + .04 && p.y < l + .6) return this.splash({ x: p.x, y: l - .01, z: p.z }, Math.max(3, n >> 1), s * .8); }
-    const c = col ?? this.iro(p), P = this.plane(p), k = Math.pow(n / 16, .4), w = 1.15 * s * k, y = P.y0 > -9e3 && p.y - P.y0 < .8 ? P.y0 : p.y, big = n >= 22 ? 1 : 0; if (P.y0 < -9e3) P.y0 = -1e4;
-    this.put(TSUCHI, { x: p.x, y, z: p.z }, { x: 0, y: 0, z: 0 }, Math.max(.22, w), c, cl(.95 * Math.sqrt(k), .5, 1), rnd(1.25, 1.55) * Math.pow(Math.max(.4, s), .35), { ...P, gw: w * .14, wi: .25, fr: .62, in: .03 }).e9 = rnd(0, .10);
-    const m = big ? 6 : n > 8 ? 2 : n > 3 ? 1 : 0; for (let i = 0; i < m; i++) { const a = rnd(0, 6.283), r = big ? .75 * w : .3 * w, u = big ? 2.6 * s : 1.1 * s; this.put(i & 1 ? SMOKE : TSUCHI, { x: p.x + Math.cos(a) * r, y: y + (i & 1 ? .16 * w : 0), z: p.z + Math.sin(a) * r }, { x: Math.cos(a) * u, y: i & 1 ? .5 * s : 0, z: Math.sin(a) * u }, w * rnd(.42, .7), c, rnd(.36, .55), rnd(1.4, 2.3), { ...P, y0: P.y0, gw: w * .30, d: 2.6, wi: .5, tu: .3, ro: i & 1 ? rnd(-.6, .6) : 0, rs: i & 1 ? rnd(-.3, .3) : 0, fr: .7 }); }
-    if (s >= .7 && n > 5) { const J = big ? 7 : 4, a0 = rnd(0, 6.283); for (let i = 0; i < J; i++) { const a = a0 + i * 6.283 / J + rnd(-.3, .3), v = rnd(1.5, 2.4) * Math.sqrt(s); this.put(SPRAY, { x: p.x, y: y + .04, z: p.z }, { x: Math.sin(a) * v, y: rnd(.5, 1.0) * Math.sqrt(s), z: Math.cos(a) * v }, .42 * w * rnd(.8, 1.15), c.map(x => x * .9), .95, rnd(.45, .62), { ...P, g: -4, d: 2.2, gw: .35 * w, fr: .66, in: .01, em: -1 }); } } // 四方へ、低く重い砂
-    if (n >= 24) this.yugami({ x: p.x, y: y + .3, z: p.z }, .4, 1.6 * w + 1, .010, .30);
-    const t = Math.min(14, n > 4 ? Math.round(n * .5) : 0), e = c.map(x => x * .62); for (let i = 0; i < t; i++) { const a = rnd(0, 6.283), u = rnd(.6, 2.6) * Math.sqrt(s); this.put(GRAIN, { x: p.x, y: y + .04, z: p.z }, { x: Math.cos(a) * u, y: rnd(1, 3.4) * Math.sqrt(s), z: Math.sin(a) * u }, rnd(.006, .020) * Math.sqrt(s), e, 1, rnd(.5, .9), { g: -9.8, d: .6, bo: 1, y0: P.y0 }); }
+    const m = this.tachi(p), P = this.plane(p), k = Math.pow(n / 16, .4), w = 1.15 * s * k, y = P.y0 > -9e3 && p.y - P.y0 < .8 ? P.y0 : p.y, big = n >= 22 ? 1 : 0, q = Math.sqrt(Math.max(.3, s)); if (P.y0 < -9e3) P.y0 = -1e4;
+    let c = col ?? this.iro(p); if (m === 1) { const l = (c[0] + c[1] + c[2]) / 3; c = c.map(v => (v * .4 + l * .6) * .11); } /* 濡れた泥は黒い粒で見せる。明るくすると白い玉に見える */
+    const a0 = rnd(0, 6.283), mk = (i, N) => a === null ? a0 + i * 6.283 / N + rnd(-.3, .3) : a + (N > 1 ? (i / (N - 1) - .5) * 1.5 : 0) + rnd(-.16, .16); /* 向きが在れば、前へ 90°足らずの扇だけ */
+    if (m === 0) for (let i = 0, N = big ? 5 : n > 8 ? 3 : n > 3 ? 2 : 1; i < N; i++) { /* 這う布 */ const b = mk(i, N), u = (big ? 3.4 : 2.1) * q * rnd(.7, 1.15), o = w * rnd(.10, .34); this.put(TSUCHI, { x: p.x + Math.sin(b) * o, y, z: p.z + Math.cos(b) * o }, { x: Math.sin(b) * u, y: 0, z: Math.cos(b) * u }, Math.max(.20, w * rnd(.50, .78)), c, cl(.95 * Math.sqrt(k), .55, 1), rnd(.85, 1.15), { ...P, y0: y - .02, gw: w * .62, d: 2.2, wi: .35, fr: .70, in: .04, us: 2 }).e9 = rnd(0, .12); }
+    if (n > 3) for (let i = 0, N = big ? 5 : m ? 3 : 2; i < N; i++) { /* 低く飛んで落ちる、重い砂と泥 */ const b = mk(i, N), v = rnd(1.7, 2.7) * q; this.put(SPRAY, { x: p.x, y: y + .03, z: p.z }, { x: Math.sin(b) * v, y: rnd(.45, .85) * q, z: Math.cos(b) * v }, (m === 1 ? Math.min(.80, .50 * w) : Math.min(.46, .30 * w)) * rnd(.8, 1.15), m === 1 ? [.76, .79, .80] : c.map(x => x * .9), .9, rnd(.40, .60), { ...P, g: -5.5, d: 2, gw: Math.min(.4, .28 * w), fr: .68, in: .01, em: m === 1 ? -3 : -1 } /* 湿った所は、水の絵（splash と同じ） */); }
+    if (m === 1 && n > 5) this.hane({ x: p.x, z: p.z }, y, Math.min(8, 3 + (n >> 2)), .8 + .4 * s, a === null ? 0 : Math.sin(a) * 1.3, a === null ? 0 : Math.cos(a) * 1.3);
+    if (n >= 24 && m === 0) this.yugami({ x: p.x, y: y + .3, z: p.z }, .4, 1.6 * w + 1, .010, .30);
+    const t = Math.min(m === 1 ? 15 : m ? 22 : 16, n > 4 ? Math.round(n * (m ? .8 : .45)) : 0), e = c.map(x => x * .62); for (let i = 0; i < t; i++) { const b = a === null ? rnd(0, 6.283) : a + (rnd(-.6, .6) + rnd(-.6, .6)), u = rnd(.6, 3.2) * q, d = m === 1 && i % 3 !== 2; /* 泥は塊で飛ぶ。照りを付けると白い玉に見える */ this.put(GRAIN, { x: p.x, y: y + .04, z: p.z }, { x: Math.sin(b) * u, y: rnd(.8, d ? 3.4 : 2.9) * q, z: Math.cos(b) * u }, (d ? rnd(.010, .026) : rnd(.006, .016)) * q, d ? c : e, 1, rnd(.45, .85), { g: -9.8, d: d ? .3 : .6, bo: 1, y0: P.y0, st: d ? .026 : .02 }); }
   }
   /** 足が蹴った砂。向き a（世界の角）へ、低く扇に飛び、重く落ちる。k 強さ .3〜1.5。漂う霞は少しだけ */
   keri(p, a, k = 1) {
@@ -303,7 +310,7 @@ ${LIT()}
     O.subarray(0, n).sort((a, b) => D[a] - D[b]);
     const [aP, aV, aC, aT, aG] = this.A.map(a => a.array);
     for (let k = 0; k < n; k++) { const q = L[O[k]], j = k * 4, u = 1 - q.l / q.L, pic = q.ty < GRAIN; let al = q.al, c = q.c, fr = q.st;
-      if (pic) { const t = q.ty === CROWN || q.ty === SPRAY ? 31 : 63; fr = q.fps ? (T * q.fps + q.s * 64) % 64 : Math.pow(u, q.fr) * t; if (q.ty === SPRAY) fr += 32; al *= (q.fps ? 1 : Math.min(1, u / q.in)) * (q.us ? (1 - u) ** 1.7 : Math.min(1, (1 - u) * 4)) * q.hi9; } else al *= Math.min(1, (1 - u) * (q.ty === EMBER ? 2.2 : 5));
+      if (pic) { const t = q.ty === CROWN || q.ty === SPRAY ? 31 : 63; fr = q.fps ? (T * q.fps + q.s * 64) % 64 : Math.pow(u, q.fr) * t; if (q.ty === SPRAY) fr += 32; al *= (q.fps ? 1 : Math.min(1, u / q.in)) * (q.us ? (1 - u) ** (q.us > 1 ? .9 : 1.7) : Math.min(1, (1 - u) * 4)) * q.hi9; } else al *= Math.min(1, (1 - u) * (q.ty === EMBER ? 2.2 : 5));
       let h = 1, h2 = 1; if (q.ty === EMBER) { const b = .75 + .25 * Math.sin(T * 31 + q.s * 90); h = (1 - u * .55) * b; h2 = h * (1 - u * .5); } // 冷えるほど赤く沈む
       aP[j] = q.x; aP[j + 1] = q.y; aP[j + 2] = q.z; aP[j + 3] = pic ? q.r * q.k8 : q.r; aV[j] = q.u; aV[j + 1] = q.v; aV[j + 2] = q.w; aV[j + 3] = q.ty; aC[j] = c[0] * h; aC[j + 1] = c[1] * h2; aC[j + 2] = c[2] * h2 * h2; aC[j + 3] = al; aT[j] = fr; aT[j + 1] = q.ro; aT[j + 2] = q.s; aT[j + 3] = 0; aG[j] = q.y0; aG[j + 1] = q.gx; aG[j + 2] = q.gz; aG[j + 3] = q.em; }
     if (n || this.g.instanceCount) for (const a of this.A) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(4, n * 4)); a.needsUpdate = true; } this.g.instanceCount = n; this.mesh.visible = n > 0; this.m.uniforms.uPx.value = R.rt?.height ?? 800;

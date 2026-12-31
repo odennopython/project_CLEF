@@ -4108,6 +4108,15 @@ function WebGLIndexedBufferRenderer( gl, extensions, info ) {
 
 	}
 
+	function renderMultiDrawInstances( starts, counts, instances, drawCount ) { // drovvn
+
+		extensions.get( 'WEBGL_multi_draw' ).multiDrawElementsInstancedWEBGL( mode, counts, 0, type, starts, 0, instances, 0, drawCount );
+
+		for ( let i = 0; i < drawCount; i ++ ) info.update( counts[ i ], mode, instances[ i ] );
+		info.render.calls -= drawCount - 1;
+
+	}
+
 	function renderMultiDraw( starts, counts, drawCount ) {
 
 		if ( drawCount === 0 ) return;
@@ -4133,6 +4142,7 @@ function WebGLIndexedBufferRenderer( gl, extensions, info ) {
 	this.setIndex = setIndex;
 	this.render = render;
 	this.renderInstances = renderInstances;
+	this.renderMultiDrawInstances = renderMultiDrawInstances;
 	this.renderMultiDraw = renderMultiDraw;
 
 }
@@ -17325,10 +17335,16 @@ class WebGLRenderer {
 
 				renderer.renderInstances( drawStart, drawCount, instanceCount );
 
-			} else if ( object.tane9 !== undefined && object.tane9.n > 0 ) { // drovvn: a few ranges of one buffer in one call (world.js _taba)
+			} else if ( object.tane9 !== undefined ) { // drovvn: a few ranges of one buffer in one call (world.js _taba, kukaku_oki.js). No range: nothing to draw
 
 				const t = object.tane9;
-				if ( extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
+				if ( t.i !== undefined ) { // instanced ranges (flora.js)
+
+					if ( t.n > 1 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDrawInstances( t.s, t.c, t.i, t.n );
+					else for ( let i = 0; i < t.n; i ++ ) renderer.renderInstances( t.s[ i ] / t.b, t.c[ i ], t.i[ i ] );
+
+				} else if ( t.n === 1 ) renderer.render( t.s[ 0 ] / t.b, t.c[ 0 ] );
+				else if ( t.n > 0 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
 				else for ( let i = 0; i < t.n; i ++ ) renderer.render( t.s[ i ] / t.b, t.c[ i ] );
 
 			} else {
@@ -17952,7 +17968,7 @@ class WebGLRenderer {
 					if ( ! object.frustumCulled || object.intersectsFrustum( frustum ) ) {
 
 						// drovvn: an instanced mesh with nothing to show this frame (kage9: it only casts a shadow, which the shadow map draws from its own walk)
-						if ( object.isInstancedMesh === true && ( object.kage9 === true || object.count === 0 ) && object.children.length === 0 ) return;
+						if ( ( object.kage9 === true || object.isInstancedMesh === true && object.count === 0 ) && object.children.length === 0 ) return;
 
 						const geometry = objects.update( object );
 						const material = object.material;
