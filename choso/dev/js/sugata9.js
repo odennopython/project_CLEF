@@ -51,7 +51,7 @@ export class Sugata {
     const W = this.o.W, y = e.d.y !== undefined ? Math.max(W.raw(e.s.x, e.s.z) + e.d.y, W.raw(e.x, e.z)) : W.ground(e.x, e.z, W.raw(e.x, e.z) + 1), u9 = q.j.uki ?? 0, g = e.sg = this._hajime(e.d.k, q, e.x, y + u9, e.z, e.d.a ?? (e.d.a = Math.random() * 6 - 3), q.j.sc * (e.d.sc ?? 1)); this._michi(g, e.d, e.s); g.waza = e.d.waza; g.iro = some(e.d.k, e.s, q); g.mk = this.n; g.e = e; if (H(g.x - e.x, g.z - e.z) > .5) g.yt = g.y = W.ground(g.x, g.z, y + 3) + u9; return true;
   }
   /** 本物が出来た：居場所と歩みを引き継ぎ、近づくまで隠しておく */
-  tatsu(e, f) { const g = e.sg; if (!g) return; e.sg = null; g.e = null; if (!f) return this.sute(g); f.pos.set(g.x, g.y, g.z); f.face = g.face; if (g.path && f.path) { f.path = g.path; f.pi = g.pi; } if (g.q.j.iro) f.body.mat.color.setRGB(...g.iro); g.sc = f.sc; g.f = f; f.sdk9 = g; this._neru(f, g); }
+  tatsu(e, f) { const g = e.sg; if (!g) return; e.sg = null; g.e = null; if (!f) return this.sute(g); f.body.fade ??= { value: 1 }; /* 濃さの口を持たない体（別の骨組みの者）：無いまま起こすと、毎コマ誤りで止まり、画が固まった。入れ替わりは溶けずに切り替わる */ f.pos.set(g.x, g.y, g.z); f.face = g.face; if (g.path && f.path) { f.path = g.path; f.pi = g.pi; } if (g.q.j.iro) f.body.mat.color.setRGB(...g.iro); g.sc = f.sc; g.f = f; f.sdk9 = g; this._neru(f, g); }
   _neru(f, g) { g.m = 'neru'; g.hp = f.hp; f.body.root.visible = false; if (f.body.fade) f.body.fade.value = 0; if (f.akari) f.akari.visible = false; if (f.cape) f.cape.m.visible = false; }
   _ok(f) { return !f.aggro && !f.dead && !f.c && !f.back && !f.boss && !f.chief && !f.under && !f.teki8 && !f.hop && (!f.air || K.get(f.def?.k)?.j?.uki) && f !== this.o.lock; }
   /** 敵を動かす前に尋ねる。真なら、この者は今コマ何もしなくてよい */
