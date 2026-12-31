@@ -141,6 +141,38 @@ function WebGLAttributes( gl ) {
 
 	}
 
+	// drovvn: see updateBuffer. An index buffer can only be copied from another index buffer, hence two of them
+	const nakaL9 = [ null, null ];
+
+	function naka9( bufferType, buffer, array, from, count ) {
+
+		const k = bufferType === gl.ELEMENT_ARRAY_BUFFER ? 1 : 0;
+
+		if ( nakaL9[ k ] === null ) {
+
+			nakaL9[ k ] = gl.createBuffer();
+
+			if ( k === 1 ) {
+
+				const vao = gl.getParameter( gl.VERTEX_ARRAY_BINDING );
+				gl.bindVertexArray( null );
+				gl.bindBuffer( gl.ELEMENT_ARRAY_BUFFER, nakaL9[ k ] );
+				gl.bindBuffer( gl.ELEMENT_ARRAY_BUFFER, null );
+				gl.bindVertexArray( vao );
+
+			}
+
+		}
+
+		gl.bindBuffer( gl.COPY_READ_BUFFER, nakaL9[ k ] );
+		gl.bufferData( gl.COPY_READ_BUFFER, array, gl.STREAM_DRAW, from, count );
+		gl.bindBuffer( gl.COPY_WRITE_BUFFER, buffer );
+		gl.copyBufferSubData( gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, from * array.BYTES_PER_ELEMENT, count * array.BYTES_PER_ELEMENT );
+		gl.bindBuffer( gl.COPY_READ_BUFFER, null );
+		gl.bindBuffer( gl.COPY_WRITE_BUFFER, null );
+
+	}
+
 	function updateBuffer( buffer, attribute, bufferType ) {
 
 		const array = attribute.array;
@@ -198,6 +230,33 @@ function WebGLAttributes( gl ) {
 
 			// Trim the array to only contain the merged ranges.
 			updateRanges.length = mergeIndex + 1;
+
+			// drovvn: on Metal (ANGLE) every bufferSubData into a buffer the GPU is still using allocates a whole new buffer and copies the
+			// rest over, once per call (docs/88 §43). So: one call per buffer. Ranges are joined when the gap costs less than another round;
+			// a part of a large buffer goes through a small staging buffer and is copied inside the GPU, which never reallocates.
+			const size9 = array.byteLength, last9 = updateRanges[ updateRanges.length - 1 ];
+
+			if ( updateRanges.length > 1 ) {
+
+				let sum = 0;
+				for ( const r of updateRanges ) sum += r.count;
+				const span = last9.start + last9.count - updateRanges[ 0 ].start;
+
+				if ( size9 <= 65536 || span <= sum * 1.5 ) {
+
+					updateRanges[ 0 ].count = span;
+					updateRanges.length = 1;
+
+				}
+
+			}
+
+			if ( size9 > 102400 && ( updateRanges.length > 1 || updateRanges[ 0 ].count * 2 < array.length ) ) {
+
+				for ( const r of updateRanges ) if ( r.count > 0 ) naka9( bufferType, buffer, array, r.start, r.count );
+				updateRanges.length = 0;
+
+			}
 
 			for ( let i = 0, l = updateRanges.length; i < l; i ++ ) {
 

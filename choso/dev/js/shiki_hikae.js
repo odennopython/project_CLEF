@@ -15,13 +15,14 @@ export class Hikae {
   shita() { const D = this.r.dougu9, C = D.ShaderChunk; let s = ''; for (const k in C) s += D.moji9(C[k]); return D.moji9(s); }
   /** 三つの段：組み始める（八本まで並べる）→ 組み上がったら口の番号を尋ねる → 見えない板へ一度描く */
   mawaru() {
-    clearTimeout(this.tm); if (this.owari || globalThis.SARI9 || this.gl.isContextLost()) return; const ms = this.hima(); if (ms > 0) { const t1 = performance.now() + ms; try { this.susumeru(t1); } catch (e) { console.warn('式の控え', e.message); this.L = []; this.tobi = []; } }
-    if (this.i >= this.L.length && !this.tobi.length) { this.owari = 1; this.T = this.Q = null; this.L = []; this.kata(); this.kazu.ms = performance.now() - this.t0 | 0; this.mochi?.(); return; } this.tm = setTimeout(() => this.mawaru(), ms > 0 ? 4 : 120);
+    clearTimeout(this.tm); if (this.owari || globalThis.SARI9 || this.gl.isContextLost()) return; const ms = this.hima(); if (ms > 0) { const t1 = performance.now() + (ms === 1 ? 3 : ms); try { this.susumeru(t1, ms === 1 ? 1 : 1e9); } catch (e) { console.warn('式の控え', e.message); this.L = []; this.tobi = []; } }
+    if (this.i >= this.L.length && !this.tobi.length) { this.owari = 1; this.T = this.Q = null; this.L = []; this.kata(); this.kazu.ms = performance.now() - this.t0 | 0; this.mochi?.(); return; } this.tm = setTimeout(() => this.mawaru(), ms > 1 ? 4 : ms ? 34 : 120);
   }
-  susumeru(t1) {
+  /** hon：一度に進めてよい本数 */
+  susumeru(t1, hon) {
     const now = () => performance.now(); let kaita = 0;
-    for (let n = this.tobi.length; n-- > 0 && now() < t1;) { const h = this.tobi.shift(); if (h.kieta) continue; if (!h.ready() || !h.susumu(t1)) { this.tobi.push(h); continue; } if (h.S.length && !h.tsukatta /* three が先に使い始めた物は触らない（口の番号を替えると、three の覚えと食い違う） */) { this.atatameru(h); kaita = 1; } h.S = null; this.kazu.sumi++; }
-    while (this.i < this.L.length && this.tobi.length < 8 && now() < t1) { const q = this.L[this.i++]; if (!this.M.has(q[0][0])) this.dasu(q); }
+    for (let n = this.tobi.length; n-- > 0 && now() < t1 && hon > 0;) { const h = this.tobi.shift(); if (h.kieta) continue; if (!h.ready() || !h.susumu(t1)) { this.tobi.push(h); continue; } if (h.S.length && !h.tsukatta /* three が先に使い始めた物は触らない（口の番号を替えると、three の覚えと食い違う） */) { this.atatameru(h); kaita = 1; } h.S = null; this.kazu.sumi++; hon--; }
+    while (this.i < this.L.length && this.tobi.length < (hon > 1 ? 8 : 2) && now() < t1) { const q = this.L[this.i++]; if (!this.M.has(q[0][0])) this.dasu(q); }
     if (kaita) this.modosu();
   }
   dasu(q) { const h = this.kumu(q); for (const k of q[0]) this.M.set(k, h); /* 鍵が違っても文が同じなら、一つの式を分け合う */ this.tobi.push(h); return h; }
