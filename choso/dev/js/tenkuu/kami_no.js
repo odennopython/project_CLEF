@@ -34,7 +34,7 @@ export function no9({ E, lord }) {
   const kg = (f, c, x, zz) => f.kage8 ?? (niwa(c) ? c.W.tk.niwaKage(x, zz) : f.hi8 ?? 0);
   const oreru = (f, c) => { const N = niwa(c); if (!N || N.hashira.filter(h => !h.on).length >= 2) return null; let b = null, bd = 17.5; for (const h of N.hashira) { const d = H(h.x - f.pos.x, h.z - f.pos.z); if (h.on && d < bd) { bd = d; b = h; } } return b; };
   COMBOS[ID] = [[3, 3.5, 13, 'no_tsuku', 1], [2.6, 3.5, 13, 'no_tsuku no_tsuku2', 2], [3, 5, 15, 'no_nagi'], [3, 0, 4.2, 'no_fumu'], [1.4, 0, 6, 'no_tsuku'], [3.4, 0, 40, 'no_yaku', 0, f => f.T9 > (f.ykT ?? 0)], [4, 0, 40, 'no_oru', 2, f => f.T9 > (f.orT ?? 0) && !!oreru(f, f.ctx9)]].map(([w, near, far, c, p, ok]) => ({ w, near, far, c: c.split(' '), ...(p && { p }), ...(ok && { ok }) }));
-  lord(ID, { yuka: 1, p: 'no', v8: ['v_giant/alert', .30], mesh: 'player', name: '日縛りのバルドゥーム', say: '攻撃有効：影の中だけ', end: '', tr: .85, cd: [.7, .8], gap: { lo: 3, hi: 9, walk: 2.6, run: 4.4, dash: 9, side: .15, bk: .2, face: .5 },
+  lord(ID, { yuka: 1, p: 'no', v8: ['v_giant/alert', .30], mesh: 'player', name: '日縛りのバルドゥーム', say: '攻撃有効：影の中だけ', tr: .85, cd: [.7, .8], gap: { lo: 3, hi: 9, walk: 2.6, run: 4.4, dash: 9, side: .15, bk: .2, face: .5 },
     body: { sc: SC * K, r: .16, h: 1.9, hp: 2600, pz: 1e9, echo: 52000, metal: 1, step: 9, quake: 0, br: 0 },
     arm(f) { E.strap(f, [E.G.none, E.MT.string], [], .2); },
     make(f, c) {

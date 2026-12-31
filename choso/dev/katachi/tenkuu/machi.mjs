@@ -8,7 +8,7 @@ import { BUN, sites } from '../../js/tenkuu/teki.js';
 import { ue } from '../../js/tenkuu/riku.js';
 import { ie as ie0, men, mawari, tesuri, yagura, doumu, hikae, tobihari, shita, rou, hiroma, hoso, kirizuma } from './tate.mjs';
 const { sin: S, cos: C, PI, abs, min, max, floor, ceil, round, hypot: H } = Math; const YB = -78; // 石組みの底（雲の下）
-export const KU = { dai: '光の台', hashi: '六燈の大橋', mon: '大門', machi: '下の町', hiro: '天秤の広場', niwa: '水の庭', sho: '大書庫', haka: '王墓', toride: '鐘守の砦', do: '大聖堂', hi: '日の座', shima: '離れ島' };
+export const KU = { dai: '光の台', hashi: '六燈の大橋', mon: '大門', machi: '下の町', hiro: '天秤の広場', niwa: '水の庭', sho: '写しの間', haka: '王墓', toride: '撞き手の砦', do: '大聖堂', hi: '日の座', shima: '離れ島' };
 const REC = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 /** 台地：上の床・下の石組み・縁の手すり。gap は辺（0 北 1 東 2 南 3 西）ごとの切れ目 */
 /** 継ぎ足し：住んだ人が後から付けた物。同じ型の家が並んで見えないように */
@@ -119,7 +119,7 @@ function tourou(k, R) {
   // 書架：回廊に放射に並べる
   for (const [j, y] of F.entries()) for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * 2 * PI; k.at(S(a) * 28.6, y, C(a) * 28.6, a, () => { k.box(0, 0, 0, 1.0, 4.4, 6, M.hon, { f: 'xX' }); k.box(0, 0, 0, 1.04, 4.4, 6.02, M.ki, { f: 'zZy' }); k.box(0, 4.4, 0, 1.4, .3, 6.4, M.ki, { bev: .05 }); k.kabe(0, 0, 1.1, 6.1, 0, 4.6); }); if (i % 4 === 1) k.at(S(a + PI / 16) * 24.6, y, C(a + PI / 16) * 24.6, a, () => { k.box(0, .74, 0, 2.6, .1, 1.3, M.ki, { bev: .03 }); for (const u of [-1, 1]) k.box(u, 0, 0, .14, .74, 1, M.ki); k.box(.3, .84, 0, .5, .09, .36, M.hon); k.box(-.4, .84, .1, .4, .16, .3, M.aka); k.kabe(0, 0, 2.6, 1.3, 0, .84); k.ok('shokudai', -1, 0, -1, 0, .9, { hi: 1 }); }); }
   k.lathe(0, 0, [[9.4, .02], [9.4, .4], [8.8, .5], [0, .5]], 48, M.ishi, { hard: 1 }); k.lathe(0, 0, [[8.6, .515], [0, .515]], 48, M.moza, { hard: 1 }); k.enban(9.2, .5); k.shi('tenkyuu', 0, 0, 0, 0, { F });
-  const Y = top + 1.6; k.poly(k.ngon(0, 0, R + 1.4, 48), Y, M.yuka2); k.enban(R + 1.4, Y, { n: 24 }); tesuri(k.at(0, 0, 0, 0, () => k), k.ngon(0, 0, R + 1, 32), Y, 'kou'); k.lathe(0, 0, [[0, Y - .05], [24, Y - .05]].reverse(), 40, M.moza, { hard: 1 }); doumu(k, 0, Y, 0, 22, 10, 41, { rib: 16, md: M.aoi, t: .95 }); to(k, 'kane', 0, .02, 14, 0, { id: 'tk_sho', na: '大書庫' }); }
+  const Y = top + 1.6; k.poly(k.ngon(0, 0, R + 1.4, 48), Y, M.yuka2); k.enban(R + 1.4, Y, { n: 24 }); tesuri(k.at(0, 0, 0, 0, () => k), k.ngon(0, 0, R + 1, 32), Y, 'kou'); k.lathe(0, 0, [[0, Y - .05], [24, Y - .05]].reverse(), 40, M.moza, { hard: 1 }); doumu(k, 0, Y, 0, 22, 10, 41, { rib: 16, md: M.aoi, t: .95 }); to(k, 'kane', 0, .02, 14, 0, { id: 'tk_sho', na: '写しの間' }); }
 // ==== 王墓（北西）
 function haka(k) {
   k.tag = 8; const Y = 40; daichi(k, -332, -128, -330, -132, Y, { gap: [[0, 94, 110], [1, 82, 102], [2, 125, 137]] }); // 書庫からの橋
@@ -138,7 +138,7 @@ function toride(k) {
   let sd = 500; const A = [[-150, 156, 0, 20, 15, 3, 2], [-178, 156, 0, 22, 15, 4, 3], [-150, 306, PI, 20, 16, 3, 1], [-178, 306, PI, 24, 16, 3, 3], [-210, 306, PI, 20, 16, 2, 2], [-318, 160, PI / 2, 22, 15, 4, 3], [-318, 190, PI / 2, 20, 15, 3, 1], [-212, 156, 0, 20, 15, 3, 1], [-140, 262, -PI / 2, 22, 14, 3, 0], [-318, 222, PI / 2, 24, 15, 3, 2]]; for (const q of A) ie(k, q[0], Y, q[1], q[2], q[3], q[4], q[5], q[6], sd++, { m: M.tsumi });
   k.at(-232, Y, 226, 0, () => { hiroma(k, 46, 26, 12, [[-12, 12].map(x => ({ x, w: 5, h: 8, k: 'r', fr: .5 })).concat([-4.5, 4.5].map(x => ({ x, w: 2, y: 3.4, h: 6, k: 'r', d: .6, fr: .35, fill: M.garasu }))), [{ x: 0, w: 5, h: 7.4, k: 'r', fr: .5 }], [{ x: 0, w: 5, h: 8 }, ...[-13.5, 13.5].map(x => ({ x, w: 2, y: 3.4, h: 6, k: 'r', d: .6, fr: .35, fill: M.garasu }))], [{ x: 0, w: 5, h: 8 }]], { kiri: .8 }); k.at(23, 0, 0, PI / 2, () => genkan(k, 17, 8.6, 4, 4.2, { kabe: 1, y: .3 })); k.kuri(k.rect(0, 0, 46, 26), 0, scale(KURI.dodai, 1.2), M.ishi); k.kuri(k.rect(0, 0, 46, 26), 11.4, Object.assign(scale(KURI.oo, .6), { big: 1 }), M.ishi); k.yane(0, 12.4, 0, 46, 26, 10, M.kawara, { e: .8 }); ura(k, 44, 24, 12.2, 9); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) hikae(k, -18 + i * 9, 0, s * 13, s > 0 ? 0 : PI, 1.6, 2.6, 10, { pin: 1.2 }); });
   for (const [x, z, a] of [[-176, 200, 0], [-196, 186, PI / 2], [-262, 198, 0], [-150, 282, PI], [-200, 282, 0], [-240, 264, 0]]) k.ok('buki', x, Y, z, a, 1, { c: [1.2, 1.4] }); for (const s of [-1, 1]) { k.ok('zou_shishi', -145, Y, 172 + s * 9, PI / 2, 1.1, { c: [1.8, 3] }); k.ok('zou_tsurugi', -259 + s * 8, Y, 142, PI, 1.1, { c: [1.5, 6] }); } for (let i = 0; i < 9; i++) k.ok('hata', -218 + (i - 4) * 9.6, Y + 9, 226 - 13.4, PI, .8); for (const [x, z] of [[-190, 226], [-190, 250], [-160, 240]]) k.ok('tou', x, Y, z, 0, 1.1, { c: [.35, 4], hi: 1 });
-  k.at(-288, Y, 290, 0, () => shourou(k)); /* 砦の門：庭からの段の上 */ k.at(-134, Y, 172, 0, () => { for (const s of [-1, 1]) k.at(0, 0, s * 13, 0, () => hashito(k, s, 500 + s, { yari: 1 })); hashiguchi(k); }); to(k, 'kane', -164, Y, 214, 2.12, { id: 'tk_toride', na: '鐘守の砦' });
+  k.at(-288, Y, 290, 0, () => shourou(k)); /* 砦の門：庭からの段の上 */ k.at(-134, Y, 172, 0, () => { for (const s of [-1, 1]) k.at(0, 0, s * 13, 0, () => hashito(k, s, 500 + s, { yari: 1 })); hashiguchi(k); }); to(k, 'kane', -164, Y, 214, 2.12, { id: 'tk_toride', na: '撞き手の砦' });
 }
 /** 大鐘楼：高さ 128。中の螺旋は 40m まで。そこから外を登る */
 function shourou(k) { kanetou(k); } /* monto.mjs */
