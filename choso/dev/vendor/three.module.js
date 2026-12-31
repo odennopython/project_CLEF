@@ -203,8 +203,6 @@ function WebGLAttributes( gl ) {
 
 				const range = updateRanges[ i ];
 
-				if ( attribute.naka9 !== undefined ) { attribute.naka9( gl, buffer, range.start * array.BYTES_PER_ELEMENT, array, range.start, range.count ); continue; } // drovvn: through a small staging buffer (js/naka.js)
-
 				gl.bufferSubData( bufferType, range.start * array.BYTES_PER_ELEMENT,
 					array, range.start, range.count );
 
@@ -231,8 +229,6 @@ function WebGLAttributes( gl ) {
 	function remove( attribute ) {
 
 		if ( attribute.isInterleavedBufferAttribute ) attribute = attribute.data;
-
-		if ( attribute.oki9 === 1 ) { buffers.delete( attribute ); return; } // drovvn: a range of a buffer that many geometries share (hito.js owns it)
 
 		const data = buffers.get( attribute );
 
@@ -16511,8 +16507,6 @@ class WebGLRenderer {
 			textures = new WebGLTextures( _gl, extensions, state, properties, capabilities, utils, info );
 			environments = new WebGLEnvironments( _this );
 			attributes = new WebGLAttributes( _gl );
-			_this.hako9 = a => attributes.get( a )?.buffer;
-			_this.hanasu9 = a => attributes.remove( a ); // drovvn: free the GL buffer of one attribute (hito.js)
 			bindingStates = new WebGLBindingStates( _gl, attributes );
 			geometries = new WebGLGeometries( _gl, attributes, info, bindingStates );
 			objects = new WebGLObjects( _gl, geometries, attributes, bindingStates, info );
@@ -17400,14 +17394,10 @@ class WebGLRenderer {
 			} else if ( object.tane9 !== undefined ) { // drovvn: a few ranges of one buffer in one call (world.js _taba, kukaku_oki.js). No range: nothing to draw
 
 				const t = object.tane9;
-				if ( t.i !== undefined ) { // instanced ranges (flora.js, hito.js, kinkei.js)
+				if ( t.i !== undefined ) { // instanced ranges (flora.js)
 
 					if ( t.n > 1 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDrawInstances( t.s, t.c, t.i, t.n );
-					else for ( let i = 0; i < t.n; i ++ ) {
-
-						renderer.renderInstances( t.s[ i ] / t.b, t.c[ i ], t.i[ i ] );
-
-					}
+					else for ( let i = 0; i < t.n; i ++ ) renderer.renderInstances( t.s[ i ] / t.b, t.c[ i ], t.i[ i ] );
 
 				} else if ( t.n === 1 ) renderer.render( t.s[ 0 ] / t.b, t.c[ 0 ] );
 				else if ( t.n > 0 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
