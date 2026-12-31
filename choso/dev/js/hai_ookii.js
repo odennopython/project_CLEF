@@ -2,7 +2,7 @@
 //  形は katachi/tenkuu/hai.mjs。材は ookina.js の一つの式（新しい式は無い）。動かないので、毎コマの仕事は見える・見えないと段だけ
 import { THREE } from './engine.js'; import { tetsuO } from './ookina.js'; import { yomu, katachi, Dashiire } from './ookii_yomi.js'; import { Obore, toku } from './obore_ookii.js';
 const { hypot: H, sin: S, cos: K, min } = Math, CX = 1856, CZ = -178, t9 = { value: 0 };
-const BUHIN = { kata: { c: [1856, -178], m: 2600, d: [300, 800], k: 420 }, nagare: { c: [1799, -40], m: 1300, d: [150, 420], k: 160 }, kakera: { c: [1820, -48], m: 900, d: [160, 420], k: 160 } }; /* 真ん中、見える遠さ、段の替わる遠さ、影 */
+const BUHIN = { kata: { c: [1856, -178], m: 2600, d: [300, 800], k: 420 }, nagare: { c: [1799, -40], m: 1300, d: [150, 420], k: 160 }, kakera: { c: [1820, -48], m: 900, d: [160, 420], k: 160 }, michi: { c: [1718, 190], m: 420, d: [110, 210], k: 150 } }; /* 真ん中、見える遠さ、段の替わる遠さ、影 */
 export class Hai {
   constructor(c) { this.c = c; this.ob = []; this.DI = new Dashiire(this, 'assets/hai.bin', 760, 980); }
   d(p) { return p.z < -2590 ? 1e9 : H(p.x - CX, p.z - CZ); }
