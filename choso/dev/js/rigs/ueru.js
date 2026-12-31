@@ -1,7 +1,7 @@
 // 獣の体に、羽・毛・なめらかな腕を植え足す（docs/83）。読み込んだ形へ一度だけ足すので、資産も描く回数も増えない。骨・絵・傷・消え際は体のまま
 //  焼いた形は 5mm の升から取り出してあるので、2.5mm の羽や細い腕の先は、穴だらけになったり千切れて浮いたりする。そこだけ隠して、骨の位置から作り直す
 import { V3, v, cl, lerp, ss } from './core.js';
-import { THREE } from '../engine.js';
+import { THREE, loadTex } from '../engine.js';
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 //  房と羽は、CC0 の写真から切り抜いた一枚の絵（assets/chars/ke.webp。作り方は katachi/kemono/ke_e.py）を貼った札。色は、根もとの体の絵から取る
 /** 種ごとの植え方。hane 翼と尾の羽（iro 根もとの色 saki 先の色）、ke 房（f:1 羽毛、無ければ毛。n 枚数 l 長さ w 幅の半分 a 立ち m 明るさ b 植える骨 t 絵の番号）、ude 腕を管に（この太さより細い所から先）、fuji 藤壺 */
@@ -19,7 +19,7 @@ const SPEC = {
   belljelly: { ude: { r: 9, sub: 5, k: 10, min: .0065, nami: .06 } }, sumi: { ude: { r: .001, sub: 4, k: 9, min: .0055 } }, potocto: { ude: { r: .001, sub: 4, k: 9, min: .0050 } }
 };
 const pix = async url => { const b = await fetch(url).then(r => r.blob()), m = await createImageBitmap(b, { resizeWidth: 256, resizeHeight: 256, resizeQuality: 'medium' }), c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(m, 0, 0); m.close?.(); const d = x.getImageData(0, 0, 256, 256).data; return (u, w, o) => { const i = (cl(w * 256 | 0, 0, 255) * 256 + cl(u * 256 | 0, 0, 255)) * 4; for (let k = 0; k < 3; k++) o[k] = (d[i + k] / 255) ** 2.2; return o; }; };
-const M9 = a => a.length - 1; let KE9; const fuda9 = async () => { const t = await new THREE.TextureLoader().loadAsync('assets/chars/ke.webp'); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; };
+const M9 = a => a.length - 1; let KE9; const fuda9 = async () => { return loadTex('assets/chars/ke.webp', 'ra', { keep: 1 }); /* 灰と抜きの二つだけの絵：5.6 → 1.4MB */ };
 /** A.g を植え足した形に差し替え、A.ke を立てる（描く側は core.js の skinMat） */
 export async function ueru(n, A, at) {
   let t9 = performance.now(), ta9 = t9, sum9 = 0, mx9 = 0; const yasumu = async () => { const d = performance.now() - ta9; if (d < 4) return; sum9 += d; mx9 = Math.max(mx9, d); await new Promise(r => setTimeout(r)); ta9 = performance.now(); }, /* 4ms ごとに手を離す（裏で読む時に、画を止めない） */ sp = SPEC[n.replace(/^c_/, '')]; if (!sp) return; const g = A.g, j = A.j, T = g.attributes, P = T.position.array, N0 = T.normal.array, U = T.uv.array, SI = T.skinIndex.array, SW = T.skinWeight.array, nv = T.position.count, bi = Object.fromEntries(j.bones.map((b, i) => [b, i])), J = k => v(...j.joints[k]), E = k => v(...j.tails[k]);
