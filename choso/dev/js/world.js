@@ -201,7 +201,7 @@ export class World {
   get riftY() { return this.basinY(this.basins[1], this.rift ?? this.kOf(this.tide)); }
   surface(x, z) { const r = this.region(x, z), i = clamp(Math.round((x + 2560) / 2), 0, 2560), j = clamp(Math.round((z + 2560) / 2), 0, 2560); return { path: this.path.at(j * 2561 + i) / 255, region: r === 6 ? 'shima' : REG[r] }; }
   areaName({ x, z }) { const A = this._an; if (A && Math.abs(A.x - x) + Math.abs(A.z - z) < 1) return A.n; const n = this._area(x, z); this._an = { x, z, n }; return n; }
-  _area(x, z) { let b = null, bd = 1; for (const s of this.sites) { const d = Math.hypot(x - s.x, z - s.z) / (s.r ?? 40); if (s.name && d < bd) { bd = d; b = s; } } if (b) return b.name; const r = this.region(x, z); return r === 6 ? '漂着の島' : this.idx.regions.find(q => q.id === REG[r])?.name; }
+  _area(x, z) { let b = null, bd = 1; for (const s of this.sites) { const d = Math.hypot(x - s.x, z - s.z) / (s.r ?? 40); if (s.name && d < bd) { bd = d; b = s; } } if (b) return b.name; const r = this.region(x, z); return r === 6 ? '弔鐘の島' : this.idx.regions.find(q => q.id === REG[r])?.name; }
 
   // ---- 静止物の影（±118m）。離れたときだけ描き直す
   _mid() {

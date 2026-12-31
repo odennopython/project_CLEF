@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const MOTO = [.080, .036, .030]; // 元の布の色
 export const GAITOU = {
-  hyouchaku_g: { name: '漂着の外套', c: MOTO, fx: [], text: '特性なし', r: 'shima' },
+  hyouchaku_g: { name: '枕もとの外套', c: MOTO, fx: [], text: '特性なし', r: 'shima' },
   hai_g: { name: '灰被りの外套', c: [.066, .063, .060], fx: [{ k: 'def', v: .10 }], text: '被ダメージ|-10%', r: 'shio' },
   mino_g: { name: '葦編みの蓑', c: [.098, .076, .034], fx: [{ k: 'def', v: .05 }, { k: 'stamregen', v: .18 }], text: 'スタミナ回復速度|+18%\n被ダメージ|-5%', r: 'ashi' },
   kon_g: { name: '近衛の紺衣', c: [.020, .030, .072], fx: [{ k: 'def', v: .14 }], text: '被ダメージ|-14%', r: 'oto' },
