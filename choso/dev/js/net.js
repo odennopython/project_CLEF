@@ -30,6 +30,6 @@
     try { for (let k = 0; ; k++) { const c = new AbortController(); let t; const arm = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 20000); };
       try { arm(); N.last = url.pathname.split('/').pop(); const r = await F(url.href, { ...o, signal: c.signal, ...(k ? { cache: 'reload' } : {}) }); if (r.status === 429 || r.status >= 500) throw Error('HTTP ' + r.status); if (!r.ok || !r.body) { clearTimeout(t); return r; }
         const rd = r.body.getReader(), P = []; let n = 0; for (; ;) { arm(); const { done, value } = await rd.read(); if (done) break; P.push(value); if (!au) n += value.length; if (n > 131072) { say(n, 0, 0); n = 0; } } clearTimeout(t); if (!au) say(n, 1, 0, url.pathname); const h = new Headers(r.headers); h.delete('content-encoding'); h.delete('content-length'); return new Response(new Blob(P, { type: h.get('content-type') ?? '' }), { status: r.status, headers: h });
-      } catch (e) { clearTimeout(t); if (k >= 5) throw Error(url.pathname.split('/').pop() + ' を読めない（' + (e.message ?? e) + '）'); say(0, 0, 1); await wait(700 * 1.8 ** k); } } } finally { N.run--; next(); }
+      } catch (e) { clearTimeout(t); if (k >= (performance.now() > 60000 ? 40 : 5)) /* 遊びの最中に切れた時は、5 分ほど待ち続ける（前は 15 秒で諦め、物が欠けたままになった） */ throw Error(url.pathname.split('/').pop() + ' を読めない（' + (e.message ?? e) + '）'); say(0, 0, 1); await wait(Math.min(8000, 700 * 1.8 ** k)); } } } finally { N.run--; next(); }
   };
 })();
