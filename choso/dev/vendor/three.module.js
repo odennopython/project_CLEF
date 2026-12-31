@@ -6295,8 +6295,8 @@ class HikaeProgram {
 		this.usedTimes = 1;
 		this.umare9 = performance.now();
 		this.program = ho.program;
-		this.vertexShader = ho.vs;
-		this.fragmentShader = ho.fs;
+		this.vertexShader = null; // the shaders let go of their source once linked (shiki_hikae.js)
+		this.fragmentShader = null;
 
 	}
 
@@ -7049,8 +7049,7 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 		// gl.detachShader( program, glVertexShader );
 		// gl.detachShader( program, glFragmentShader );
 
-		gl.deleteShader( glVertexShader );
-		gl.deleteShader( glFragmentShader );
+		hazusu9();
 
 		cachedUniforms = new WebGLUniforms( gl, program );
 		cachedAttributes = fetchAttributeLocations( gl, program );
@@ -7061,6 +7060,16 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	// is first drawn stopped the game for 80-130 ms. susumu9 does them in small steps before drawing; until it returns
 	// true the object is skipped (matazu). `until` is a performance.now() time; at least one step is always done.
 	let bun9 = null;
+
+	// drovvn: a linked program keeps its attached shaders, and a shader keeps its source text (60-150 KB, two bytes per character). Let both go
+	const hazusu9 = () => {
+
+		if ( globalThis.BUN9 ) { gl.deleteShader( glVertexShader ); gl.deleteShader( glFragmentShader ); return; } // tools that read the source of a program set BUN9 before the page loads
+
+		for ( const h of [ glVertexShader, glFragmentShader ] ) { gl.detachShader( program, h ); gl.deleteShader( h ); }
+		this.vertexShader = this.fragmentShader = null;
+
+	};
 
 	this.sunda9 = function () {
 
@@ -7096,8 +7105,7 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 		if ( cachedUniforms === undefined ) {
 
-			gl.deleteShader( glVertexShader );
-			gl.deleteShader( glFragmentShader );
+			hazusu9();
 			bun9.u.tojiru9( gl );
 			cachedUniforms = bun9.u;
 			cachedAttributes = bun9.a;
