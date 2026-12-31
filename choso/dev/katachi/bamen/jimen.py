@@ -176,7 +176,7 @@ tame=[]
 for j,i in np.argwhere(hama9&(tuzu>.50))[rng.permutation(int((hama9&(tuzu>.50)).sum()))]:
     if len(tame)<9 and all((xs[i]-a)**2+(zs[j]-b)**2>13**2 for a,b in tame): tame.append((xs[i],zs[j]))
 for x0,z0 in tame:
-    for n9,R9,s9 in(('driftwood_a',.5,1.15),('weed_band',.9,.8),('driftwood_b',1.3,1.0),('rope_tangle',1.5,1.0),('shell_heap',1.9,.9)):
+    for n9,R9,s9 in(('driftwood_a',.5,1.15),('weed_line',.9,.8),('driftwood_b',1.3,1.0),('rope_tangle',1.5,1.0),('shell_heap',1.9,.9)):
         a=rng.uniform(0,6.28); x,z=x0+np.cos(a)*R9,z0+np.sin(a)*R9
         if 2<(z-Z0)*2<nz-3 and 2<(x-X0)*2<nx-3 and rng.random()<.85: HY.append([n9,x,at(x,z)-.05,z,float(rng.uniform(0,6.28)),s9*rng.uniform(.85,1.15),0.,0.])
 NU=np.maximum(NU,(95*sm(1.3,.2,sen)*sm(.48,.60,tuzu)*(hh<2.6)*W).astype(np.uint8)); print('藻の線',b1,'溜まり',len(tame),'物',len(HY))
