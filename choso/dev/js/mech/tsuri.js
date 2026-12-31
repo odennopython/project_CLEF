@@ -4,7 +4,7 @@
 //  丸太　　　坂の上に積んである。くさびを打つと、坂の下まで転がって轢く
 //  置き場は、近づいて土地の形と当たりがそろってから決める。合う場所が無ければ、何も置かない
 import { THREE, C, W, X, clamp, sm, PI, dist, snd, note, col, st, wound, noise, knock, struck, Shape, catenary, mesh, piece, plume, rn, under, sear } from './base.js';
-import { seki9, soro } from '../hako.js';
+import { seki9, shitaku, soro } from '../hako.js';
 import { status } from '../arms.js';
 import { OKU } from './maruta_oku.js';
 const { sin: S, cos: K, hypot: H, abs, min, max } = Math, h01 = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
@@ -13,7 +13,7 @@ const mizu = (x, z) => (W.waterLevel?.(x, z) ?? -99) > W.raw(x, z) - .15, taira 
 // 場所が決まるまで待つ共通の外枠。sagasu が [x, z, a, …] を返したら tukuru を一度だけ呼ぶ
 const matsu = (M, sagasu, tukuru) => { let t = 0, n = 0; M.g.visible = false; (M.site.kr9 ??= {})[M.type] = M; M.update = dt => { if ((t -= dt) > 0) return; t = .5; if (n > 5 || !soro(W, M.site.x, M.site.z, (M.site.r ?? 14) + 12)) return; if (n++ < 1) return; const p = sagasu(); if (!p) { n = 9; M.nai9 = 1; return; } [M.x, M.z, M.a] = p; M.c = K(M.a); M.s = S(M.a); M.y = gy(M.x, M.z); M.g.position.set(M.x, M.y, M.z); M.g.rotation.y = M.a; M.g.visible = true; M.ok9 = 1; tukuru(p); }; };
 const wx = (M, x, z) => [M.x + x * M.c + z * M.s, M.z - x * M.s + z * M.c]; // 置いた物の中の位置を、世界の位置へ
-const hanareru = (M, x, z, r) => { seki9(W, M.site, 'yori'); return !M.site.sk8.T.some(q => H(q[0] - x, q[1] - z) < r) && !M.site.sk8.Z.some(q => H(q[0] - x, q[1] - z) < r) && !(M.site.kr9?.maruta?.michi9 ?? []).some(p => H(p[0] - x, p[1] - z) < r) && !W.bells?.some(b => H(b.x - x, b.z - z) < 14); }; // 席（箱・書き置き・狼煙）は、先に割り当ててから避ける
+const hanareru = (M, x, z, r) => { shitaku(M.site); seki9(W, M.site, 'yori'); return !M.site.pr9?.T.some(q => H(q[0] - x, q[1] - z) < r) && !Object.values(M.site.sk8 ?? {}).some(q => q && H(q[0] - x, q[1] - z) < r) && !(M.site.kr9?.maruta?.michi9 ?? []).some(p => H(p[0] - x, p[1] - z) < r) && !W.bells?.some(b => H(b.x - x, b.z - z) < 14); }; // 席（箱・書き置き・狼煙）は、先に割り当ててから避ける
 
 // 切れる綱の目印：赤い布を結ぶ（吊り荷・丸太で同じ。罠の鳴子には付けない）
 const nuno = (M, x, y, z, to) => { const g = new Shape(); for (const [e, l, q] of [[-.05, .34, .3], [.05, .26, -.4]]) { let a = null; for (let i = 0; i < 6; i++) { const u = i / 5, w = .045 + .03 * u, dx = e * (.4 + u * 1.5), dz = S(u * 4 + q * 3) * .035 + q * .06 * u, b = [g.v(x + dx - w, y - l * u, z + dz), g.v(x + dx + w, y - l * u - .02 * (i > 4 ? 1 : 0), z + dz + .01)]; if (a) { g.quad(a[0], b[0], b[1], a[1]); g.quad(a[1], b[1], b[0], a[0]); } a = b; } } g.tube([[x - .05, y, z], [x + .05, y + .01, z]], .035, 6); return mesh(M, g.done(), 'nunoaka', to ? { to } : {}); };

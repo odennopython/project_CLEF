@@ -1,5 +1,6 @@
 // 宝箱・海図の断片・鐘の旗（docs/71）。どれも形をここで組む（絵や形のファイルは持たない）
 import { HATA } from './hata_oki.js';
+import { SEKI } from './seki_oki.js';
 import { THREE, triMat } from './engine.js';
 const { PI, sin: S, cos: C, hypot: H, min, max, abs } = Math, V3 = THREE.Vector3, TAU = PI * 2;
 // ---- 面を積む
@@ -23,9 +24,14 @@ export function semai(W, x, y, z) { const N = [0, 1, 2, 3, 4, 5, 6, 7].map(k => 
 /** (x,z) から r 内のタイルが全部届いたか。真ん中のタイルだけで決めると、隣のタイルの壁や床が在るか無いかで、置く所が起動のたびに変わった */
 export const soro = (W, x, z, r) => { if (!W.loaded) return true; for (const [u, v] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (W.loaded(x + u * r, z + v * r) === false) return false; return true; };
 /** 拠点の席を、一度に決まった順で割り当てる：箱（oki0…）→ 寄り道の箱（yori）→ 狼煙（noro）→ 書き置き（kaki。soto は広く探す）→ その箱（saigo）。前は、書き置き・箱・狼煙が、先に来た者の所を避けて一つずつ選んだので、動いた順で変わった */
+export const shitaku = s => s.pr9 ??= { T: (s.items ?? []).filter(i => i.x !== undefined && !/^(yori_|kaki_|kane_)/.test(i.id ?? '')).map(i => [s.x + i.x, s.z + i.z]), n: (s.items ?? []).filter(i => i.oki && i.x === undefined).length };
+export function wariate(W, s, soto) {
+  const { T, n } = shitaku(s), Z = [], o = {}, toru = L => { const k = L.findIndex(q => !Z.some(z => H(z[0] - q[0], z[1] - q[1]) < 3.2)); if (k < 0) return null; Z.push(L[k]); return L.splice(k, 1)[0]; }, L = basho(W, s, T, 1);
+  for (let i = 0; i < n; i++) o['oki' + i] = toru(L); for (const k of ['yori', 'noro']) o[k] = toru(L); o.kaki = toru(soto ? basho(W, { ...s, r: min(24, (s.r ?? 12) * 1.5) }, T, 1) : L); o.saigo = toru(L); return o; }
+/** 席は、全部の部品が届いた後に決めて焼いてある（js/seki_oki.js）。表に無い拠点だけ、その場で決める。soto を渡せるのは書き置きだけ（同じ拠点の書き置きは一つ） */
 export function seki9(W, s, na, soto = 0) {
-  const w = s.sk8 ??= (() => { const T = (s.items ?? []).filter(i => i.x !== undefined && !/^(yori_|kaki_|kane_)/.test(i.id ?? '')).map(i => [s.x + i.x, s.z + i.z]), L = basho(W, s, T, 1), Z = [], o = {}, n = (s.items ?? []).filter(i => i.oki && i.x === undefined).length, toru = L => { const k = L.findIndex(q => !Z.some(z => H(z[0] - q[0], z[1] - q[1]) < 3.2)); if (k < 0) return null; Z.push(L[k]); return L.splice(k, 1)[0]; }; for (let i = 0; i < n; i++) o['oki' + i] = toru(L); for (const k of ['yori', 'noro']) o[k] = toru(L); return { T, L, Z, o, toru }; })();
-  if (!(na in w.o)) { if (na === 'kaki') { w.o.kaki = w.toru(soto ? basho(W, { ...s, r: min(24, (s.r ?? 12) * 1.5) }, w.T, 1) : w.L); w.o.saigo = w.toru(w.L); } else w.o[na] = null; } return w.o[na]; }
+  if (globalThis.YAKI9) { shitaku(s); YAKI9(s, na, soto, wariate); return null; }
+  const o = s.sk8 ??= SEKI[s.id] ? Object.fromEntries(Object.entries(SEKI[s.id]).map(([k, v]) => [k, v && [s.x + v[0] / 100, s.z + v[1] / 100, v[2] / 100, v[3] / 100]])) : wariate(W, s, soto); return o[na] ?? null; }
 /** 拠点の中で、箱を置ける平らな所：建物や水を避け、真ん中寄りを選ぶ。よける所 yo は置かない */
 export function basho(W, s, yo = [], zen = 0) {
   const r = Math.min(24, Math.max(6, s.r ?? 14)), p = new V3(), n = H(s.x, s.z) * 7.13 % TAU, L = []; for (const k of [.5, .38, .64, .26, .8]) for (let i = 0; i < 10; i++) { const a = n + i / 10 * TAU + k * 5, x = s.x + S(a) * r * k, z = s.z + C(a) * r * k, y = W.ground(x, z, W.raw(x, z) + 1.4); if (abs(y - W.raw(x, z)) > .5 || (W.waterLevel?.(x, z) ?? -99) > y - .25) continue; if (yo.some(q => H(q[0] - x, q[1] - z) < 3.2) || (s.life ?? []).some(q => H(s.x + (q.x ?? 0) - x, s.z + (q.z ?? 0) - z) < 2.6) || (s.foes ?? []).some(q => H(s.x + q.x - x, s.z + q.z - z) < (/^boss/.test(q.k) ? 5.5 : 1.3))) continue; const kb = W.grid?.at(x, z)?.c; if (kb?.some(c => H(c.x - x, c.z - z) < (c.r ?? min(c.w ?? 1, c.l ?? 1)) + 1.0)) continue; let d = 0; for (const [u, v] of [[.8, 0], [-.8, 0], [0, .8], [0, -.8], [0, 1.6]]) d = max(d, abs(W.ground(x + u, z + v, y + .8) - y)); if (d > .34) continue; p.set(x, y, z); let uz = 0; for (const [u, v] of [[.02, 0], [0, .02]]) { const q = p.clone(); W.move(q, u, v, .85); uz = max(uz, H(q.x - x - u, q.z - z - v)); } if (uz > .06) continue; { const a9 = new V3(x, y + .7, z); let sora = W.ray(a9, new V3(x, y + 7, z), .1); for (let q = 0; q < 8 && sora > .9; q++) sora = min(sora, W.ray(a9, new V3(x + S(q * PI / 4) * 2.3, y + .9, z + C(q * PI / 4) * 2.3), .15)); if (sora < .9) d += .5; } L.push([d + abs(k - .5) * .2, x, z, y, Math.atan2(s.x - x, s.z - z)]); if (L.length > 7) break; } L.sort((a, b) => a[0] - b[0]); if (zen) return L.map(q => q.slice(1)); return L[0]?.slice(1) ?? null; }
