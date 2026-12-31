@@ -2,7 +2,7 @@
 // 段1＝誤差3.5cm、段2＝10cm、段3＝30cm（小さい部品は大きさに合わせてもっと細かく）。細い枝や蔓（thin）は、消えないように枚数の下限を決める
 import './net.js'; import { migaku } from './hito_kata.js';
 import { MeshoptSimplifier as S } from '../vendor/meshopt_simplifier.js';
-import { boxes, STEP } from './rock.js'; import { okosu } from './ookina_kata.js'; import { kizamu, noki, MURA } from './mura_kata.js'; import { naosu } from './bamen_kata.js';
+import { boxes, STEP } from './rock.js'; import { okosu } from './ookina_kata.js'; import { kizamu, noki, MURA, YOSE } from './mura_kata.js'; import { naosu } from './bamen_kata.js';
 const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）。ほどくのは閉じる裏方、溜めるのは閉じない裏方1本（engine.js の mkW が so を渡す）
 // tools/pack_kit.py の詰めた部品をほどく
 async function unpack({ id, url, m, ids, ex, thin, small, rock, keep, got }) {
@@ -50,17 +50,17 @@ function fukuro(P, N, I, q) {
     const h = a + ',' + u + ',' + c; let i = T.get(h); if (i === undefined) { T.set(h, i = pu.length / 2); pu.push(a, u); nn.push(x, y, z); } ix[t * 3 + k] = i; }
   return { pu: Uint16Array.from(pu), nn: Int8Array.from(nn), ix };
 }
-async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre, body }) {
+async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre, body, hoso }) {
   if (U instanceof Float32Array) { const u = U; U = new Uint16Array(u.length); for (let i = 0; i < u.length; i++) U[i] = Math.min(65535, Math.max(0, Math.round(u[i] * 65535))); }
   if (big === false) return []; if (pre) { let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); return reg({ id, P, N, U, M, small, big, thin, R, out: pre }); } await S.ready; const I0 = I; if (body) I = uchi(P, N, I); const na = U ? 5 : 3, A = new Float32Array(P.length / 3 * na), out = []; for (let i = 0, n = P.length / 3; i < n; i++) { for (let c = 0; c < 3; c++) A[i * na + c] = N[i * 4 + c] / 127; if (U) { A[i * 5 + 3] = U[i * 2] / 8191.875; A[i * 5 + 4] = U[i * 2 + 1] / 8191.875; } } gs ??= [[0, I.length, !U]]; const J = gs.map(([o, c]) => Uint32Array.from(I.subarray(o, o + c)));
   let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); const E = err ?? (small ? [Math.min(.012, R * .008), Math.min(.04, R * .024), Math.min(.15, R * .07)] : (q => [Math.min(.035, R * .016) * q, Math.min(.1, R * .026) * q, Math.min(.3, R * .05) * q])(rock ? 2.2 : 1)), T = thin ? small ? [600, 200, 60] : [3000, 1100, 420] : [0, 0, 0]; let last = J;
-  if (I.length > 300) for (let k = 0; k < 3; k++) {
-    const e = E[k], u8 = body ? [.006, .012, .025][k] : U ? e * [20, 5, 1][k] : 0, w = U ? [e * .5, e * .5, e * .5, u8, u8] : [e * .5, e * .5, e * .5], R = [];
-    gs.forEach(([, c, wide], j) => { const u = last[j]; if (u.length < 36) { R.push(u); return; } const f = ['ErrorAbsolute']; if (!thin) f.push('Prune'); if (body ? k === 2 : wide || thin || k > 0) f.push('Permissive'); let [q] = S.simplifyWithAttributes(J[j], P, 3, A, na, w, null, Math.min(Math.round(T[k] * c / I.length) * 3, J[j].length), thin ? 1 : body && k === 2 ? BODY_FAR : e, f); if (q.length > u.length * .85) q = u; R.push(q); });
+  if (I.length > 300) for (let n9 = 0, m9 = hoso ? 4 : 3; n9 < m9; n9++) { /* hoso：主人公のような細かい体に、一番近い段を一つ足す。その段だけ err の頭の値で、残りは今までと同じ */
+    const k = hoso ? n9 - 1 : n9, e = E[n9], u8 = body ? k < 0 ? .002 : [.006, .012, .025][k] : U ? e * [20, 5, 1][k] : 0, w = U ? [e * .5, e * .5, e * .5, u8, u8] : [e * .5, e * .5, e * .5], R = [];
+    gs.forEach(([, c, wide], j) => { const u = last[j]; if (u.length < 36) { R.push(u); return; } const f = ['ErrorAbsolute']; if (!thin) f.push('Prune'); if (body ? k === 2 : wide || thin || k > 0) f.push('Permissive'); let [q] = S.simplifyWithAttributes(J[j], P, 3, A, na, w, null, Math.min(Math.round((T[k] ?? 0) * c / I.length) * 3, J[j].length), thin ? 1 : body && k === 2 ? BODY_FAR : e, f); if (q.length > u.length * .85) q = u; R.push(q); });
     if (R.reduce((a, q) => a + q.length, 0) < 36) R.splice(0, R.length, ...last); last = R; const o = new Uint16Array(R.reduce((a, q) => a + q.length, 0)); let v = 0; for (const q of R) { o.set(q, v); v += q.length; } out.push(o);
   }
   else out.push(I.slice(), I.slice(), I.slice());
-  if (body) { const kata = out.map(q => fukuro(P, N, I0, q)); return postMessage({ id, out, kata }, [...out.map(o => o.buffer), ...kata.flatMap(k => [k.pu.buffer, k.nn.buffer, k.ix.buffer])]); }
+  if (body) { const kata = out.map((q, i) => hoso && !i ? { pu: new Uint32Array(0), nn: new Int8Array(0), ix: new Uint32Array(0) } : fukuro(P, N, I0, q)); return postMessage({ id, out, kata }, [...out.map(o => o.buffer), ...kata.flatMap(k => [k.pu.buffer, k.nn.buffer, k.ix.buffer])]); }
   return reg({ id, P, N, U, M, small, big, thin, R, out });
 }
 // 粗い段を覚えて（小物は束に使う）返す
@@ -156,7 +156,7 @@ function cell({ id, mae, ck, cm, kinds, mats, lod: l, span, y0, min, foot, gr, s
   }
   if (sh || KS) { let v1 = 0, m9 = 0; if (KS) k = n0; for (let a = 0; a < (sh ? KB : KS).length; a++) { const I = use[a][2]; mark++; for (const i of I) if (stamp[i] !== mark) { stamp[i] = mark; map[i] = v1++; } if (sh) for (const i of KB[a].X) { stamp[i] = mark; map[i] = v1++; } if (sh) { for (const i of KB[a].k) J[k++] = map[i]; let q = nm + m9; for (const i of KB[a].m) J[q++] = map[i]; m9 += KB[a].m.length; } else for (const i of KS[a]) J[k++] = map[i]; } if (sh) k = nm + m9; } /* use は大きい順なので、影に落とす物は先頭に並んでいる */
   if (K9) { for (let i = 0; i < K9.P.length / 3; i++) { const q = v9 + i; P[q * 4] = Math.max(0, K9.P[i * 3]) * K; P[q * 4 + 1] = Math.max(0, K9.P[i * 3 + 1]) * K; P[q * 4 + 2] = Math.max(0, K9.P[i * 3 + 2]) * K; Q[q * 4 + 3] = 127; U[q * 2] = K9.C[i]; } N.set(K9.N, v9 * 4); L.set(K9.L, v9 * 4); for (let i = 0; i < K9.I.length; i++) J[i9 + i] = K9.I[i] + v9; }
-  postMessage({ id, P, N, Q, L, U, J, hi, big, sh: sh || KS ? n0 : 0, sm: nm, mv: ato ? -1 : mv, sig: ato ? 0 : sig }, [P.buffer, N.buffer, Q.buffer, L.buffer, U.buffer, J.buffer]);
+  postMessage({ id, P, N, Q, L, U, J, hi, tv: K9 ? v9 : nv, ti: K9 ? i9 : 0 /* 寄せた土の帯の始まり（点・番号） */, big, sh: sh || KS ? n0 : 0, sm: nm, mv: ato ? -1 : mv, sig: ato ? 0 : sig }, [P.buffer, N.buffer, Q.buffer, L.buffer, U.buffer, J.buffer]);
 }
 // 岩の当たり（rock.js）。parts：[種類, 行列]、h：0.5m の目の中心の地面の高さ
 function rock({ id, parts, mats, n, h }) { const L = []; for (let i = 0; i < parts.length; i++) { const e = SOLID.get(parts[i]); if (!e) throw Error('形がまだ ' + parts[i]); L.push({ ...e, m: mats.subarray(i * 16, i * 16 + 16) }); } const b = boxes(L, n, (i, j) => h[j * n + i]); postMessage({ id, b }, [b.buffer]); }
@@ -179,4 +179,4 @@ const kezuru = ({ id, kz: { P, N, M, I, k } }) => { const q = kizamu(P, N, null,
 const tatami = async ({ id, ta }) => { const b = await new Response(new Blob([ta.b]).stream().pipeThrough(new (ta.hi ? DecompressionStream : CompressionStream)('deflate-raw'))).arrayBuffer(); postMessage({ id, b }, [b]); };
 // 道標の像の近い形（hito_kata.js）
 const migaki = ({ id, mg: { P, N, I } }) => { const q = migaku(P, N, I); postMessage({ id, ...q }, [q.P, q.N, q.I].map(a => a.buffer)); };
-const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.ta ? tatami(d) : d.oo ? okosi(d) : d.kz ? kezuru(d) : d.mg ? migaki(d) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
+const run = async d => { try { if (d.kinds && !YOSE.S && !YOSE.x) try { await S.ready; YOSE.S = S; } catch { YOSE.x = 1; /* 寄せる道具が無ければ、寄せずに出す */ } await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.ta ? tatami(d) : d.oo ? okosi(d) : d.kz ? kezuru(d) : d.mg ? migaki(d) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
