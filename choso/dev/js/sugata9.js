@@ -6,6 +6,7 @@
 import { THREE, G } from './engine.js';
 import { BAYER } from './char.js'; import { shiraseru } from './katachi_mamori.js';
 import { iro6 } from './yoroi.js';
+import { ookisa } from './ookisa.js';
 const DIR = 'assets/sugata/', H = Math.hypot, cl = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const CHIKA = 34, NEMU = 38, TATE = 48, HANASU = 64, MIERU = 160, MOST = 64;   // 起きる・眠る・本物を作り始める・本物を手放す・見える限り（m）、一種の数
 // 地上の者は、仕事を持つ（jobs.js が、書いてある仕事か役目の言葉から選ぶ）。眠る・座る・掘る者を姿にすると棒立ちに見えるので、立って見張る者と歩いて回る者だけを姿にする。資料に sugata: 1 と書けば、必ず姿にする
@@ -48,7 +49,7 @@ export class Sugata {
   /** 待っている者（本物がまだ無い）を姿だけで出す。seki.js が毎コマ呼ぶ。真を返す者は、48m まで本物を作らない */
   matsu(e, d) {
     const q = this._tane(e.d); if (!q) return false; if (e.sg) { e.sg.mk = this.n; return true; } if (d > MIERU) return true; if (e.sgT > this.n) return !!e.sgO; e.sgT = this.n + 60 + (Math.random() * 30 | 0); e.sgO = this.o.ok(e.s, e.d, e.i); if (!e.sgO) return false; if (this.L.size > 160) return true;
-    const W = this.o.W, y = e.d.y !== undefined ? Math.max(W.raw(e.s.x, e.s.z) + e.d.y, W.raw(e.x, e.z)) : W.ground(e.x, e.z, W.raw(e.x, e.z) + 1), u9 = q.j.uki ?? 0, g = e.sg = this._hajime(e.d.k, q, e.x, y + u9, e.z, e.d.a ?? (e.d.a = Math.random() * 6 - 3), q.j.sc * (e.d.sc ?? 1)); this._michi(g, e.d, e.s); g.waza = e.d.waza; g.iro = some(e.d.k, e.s, q); g.mk = this.n; g.e = e; if (H(g.x - e.x, g.z - e.z) > .5) g.yt = g.y = W.ground(g.x, g.z, y + 3) + u9; return true;
+    const W = this.o.W, y = e.d.y !== undefined ? Math.max(W.raw(e.s.x, e.s.z) + e.d.y, W.raw(e.x, e.z)) : W.ground(e.x, e.z, W.raw(e.x, e.z) + 1), u9 = q.j.uki ?? 0, g = e.sg = this._hajime(e.d.k, q, e.x, y + u9, e.z, e.d.a ?? (e.d.a = Math.random() * 6 - 3), q.j.sc * (e.d.sc ?? 1) * ookisa(e.d)); this._michi(g, e.d, e.s); g.waza = e.d.waza; g.iro = some(e.d.k, e.s, q); g.mk = this.n; g.e = e; if (H(g.x - e.x, g.z - e.z) > .5) g.yt = g.y = W.ground(g.x, g.z, y + 3) + u9; return true;
   }
   /** 本物が出来た：居場所と歩みを引き継ぎ、近づくまで隠しておく */
   tatsu(e, f) { const g = e.sg; if (!g) return; e.sg = null; g.e = null; if (!f) return this.sute(g); f.body.fade ??= { value: 1 }; /* 別の骨組みの体（netter など）は濃さの口を持たない。無いと、次の見直しから毎コマ誤り、遊びの計算が止まったままになる */ f.pos.set(g.x, g.y, g.z); f.face = g.face; if (g.path && f.path) { f.path = g.path; f.pi = g.pi; } if (g.q.j.iro) f.body.mat.color.setRGB(...g.iro); g.sc = f.sc; g.f = f; f.sdk9 = g; this._neru(f, g); }
