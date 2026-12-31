@@ -137,7 +137,7 @@ export class World {
   normal(x, z, o) { const e = 1; return o.set(this.raw(x - e, z) - this.raw(x + e, z), 2 * e, this.raw(x, z - e) - this.raw(x, z + e)).normalize(); }
   _ashi(p, ax, az, y0) { const nx = p.x + ax, nz = p.z + az, d = Math.hypot(ax, az); if (Math.abs(nx) > 2545 || Math.abs(nz) > 2545) return false; if (d < 1e-6) return true;
     // 登れる傾きは、いつも 10cm 先との差で見る。前は一歩の長さで見て 2cm の余りを足していたので、こま数の多い機械ほど（一歩が短いほど）急な所を登れた（走りで 30こま 1.37、60こま 1.48、120こま 1.71）。今は 1.58＝60こまの小走りと同じ。長い一歩は 10cm ずつ
-    const T = this.t?.dan ? this.t : null, ux = ax / d, uz = az / d; for (let s = 0; s < d; s += .1) { const x0 = p.x + ux * s, z0 = p.z + uz * s, x1 = x0 + ux * .1, z1 = z0 + uz * .1, g0 = this.ground(x0, z0, y0), g = this.ground(x1, z1, y0), up = g - g0 - (this._p || !T ? 0 : T.lift(x1, z1) - T.lift(x0, z0)); if (up > .158 && g > y0 + (this.sora ? .02 : -.3) /* sora：主人公が跳んでいる間。段より高い所に居れば、越えられる */ && !(this._p && g - y0 < .5)) return false; } p.x = nx; p.z = nz; return true; }
+    const T = this.t?.dan ? this.t : null, ux = ax / d, uz = az / d; for (let s = 0; s < d; s += .1) { const x0 = p.x + ux * s, z0 = p.z + uz * s, x1 = x0 + ux * .1, z1 = z0 + uz * .1, g0 = this.ground(x0, z0, y0), g = this.ground(x1, z1, y0), up = g - g0 - (this._p || !T ? 0 : T.lift(x1, z1) - T.lift(x0, z0)); if (up > (this.yuru ? .9 : .158) /* yuru：割れ目にはまった主人公を、急な所からも出す（game.js の hamari） */ && g > y0 + (this.sora ? .02 : -.3) /* sora：主人公が跳んでいる間。段より高い所に居れば、越えられる */ && !(this._p && g - y0 < .5)) return false; } p.x = nx; p.z = nz; return true; }
   // 円柱の体を動かす。急な崖は登れない。床への段差は 0.5m まで上がれる
   move(p, dx, dz, r) {
     const y0 = p.y; if (!this._ashi(p, dx, dz, y0)) { this._ashi(p, dx, 0, y0); this._ashi(p, 0, dz, y0); }
