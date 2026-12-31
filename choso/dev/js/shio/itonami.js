@@ -8,7 +8,7 @@ import { Ba, site } from '../michikusa4.js';
 import { HOLD } from '../moves_life.js';
 const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math;
 /** 仕事の者（jobs.js）に気づかせない */
-export const shiranu = (c, f) => { f.yT9 = c.T + .4; f.aggro = 0; if (f.sus > .1) f.sus = .1; };
+export const shiranu = (c, f) => { f.hei9 = f.yT9 = c.T + .4; /* hei9：襲わない人の印。jobs.js の aisatsu が、近づいた人へ一度だけ顔を上げて頷かせる */ f.aggro = 0; if (f.sus > .1) f.sus = .1; };
 /** 持ち場を移す：仕事の足（毎秒 1.3m）で歩いて行き、着いたら a を向く */
 export const utsuru = (f, x, z, a) => { const J = f.J; if (!J) return; if (J.at && H(J.at[0] - x, J.at[1] - z) < .05 && abs(J.at[2] - a) < .01) return; J.at = [x, z, a]; J.home = [x, z, a]; f.home_ = 1; f.home.x = x; f.home.z = z; f.c = null; f.cn = ''; };
 export const okoru = (c, L, p, cd = .4) => { for (const f of L) if (!f.dead) { f.yT9 = 0; f.sus = 1; f.seen = { x: p.x, y: p.y, z: p.z }; f.seenT = c.T; f.aggro = 1; f.cd = cd + Math.random() * 1.2; } };
