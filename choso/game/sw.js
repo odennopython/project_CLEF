@@ -22,6 +22,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(0));
 self.addEventListener('fetch', e => {
   const q = e.request, u = q.url.split('#')[0]; if (q.method !== 'GET' || !u.startsWith(base) || q.headers.has('range') || u.includes('?nosw') || u.includes('?hatsu') || q.referrer.includes('?hatsu')) return; /* ?hatsu：初めての回の裏方（engine.js の FIRST）。ここで写すと、読み込みの最中に記憶が 200MB 近く増える */ let p = u.slice(base.length); if (p.includes('__')) return;
+  if (q.mode === 'navigate' && !/^(index\.html)?(\?|$)/.test(p)) return; /* 別の頁（hakaru/ など）は、そのまま通す。前は、どの頁を開いてもゲームの表紙を返していて、重さを測る頁が開けなかった */
   if (q.mode === 'navigate') { e.respondWith((async () => { await load(); e.waitUntil(tidy()); const h = list['index.html'], c = await caches.open(BOX), hit = h && await c.match(key('index.html', h)); if (hit) return hit; try { const r = await fetch(base + 'index.html', { cache: 'no-cache' }); if (h && r.status === 200) { const [b] = await keep('index.html', h, r); return new Response(b, { headers: { 'content-type': 'text/html; charset=utf-8' } }); } return r; } catch (x) { return new Response('通信できません', { status: 503 }); } })()); return; }
   p = p.split('?')[0]; if (p === 'files.json' || p === 'sw.js') return; e.respondWith(serve(e, p).catch(() => fetch(q)));
 });

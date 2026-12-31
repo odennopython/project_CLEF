@@ -19,7 +19,7 @@ export function deguchi(W, p) { const x = Math.max(-1750, Math.min(1750, p.x - O
 /** 落ちる。c は tenkuu.js の c、dame() は、地上を読めなかった時に元の所へ戻す手 */
 export async function kudaru(c, W, dame) {
   const P = c.P, p = P.pos, t0 = performance.now(), wait = ms => new Promise(r => setTimeout(r, ms)), moto = p.clone(); kumo(1); c.A.play?.('amb/gust', { self: 1, dB: 6, r: .8 }); await wait(600); c.mode = 'wait'; c.clearFoes(); c.tojiru(); P.cl = null; P.c = null; P.cn = ''; P.hop = 0; P.yv = 0; P.fy = undefined;
-  try { const [x, , z] = deguchi(W, moto); p.set(x, 400, z); await W.ready(x, z); const [x1, y1, z1] = deguchi(W, moto); p.set(x1, y1, z1); } catch (e) { console.error('地上へ出られない', e.message); p.copy(moto); await dame(); kumo(0); c.tip('通信が切れている', 5); return; }
+  try { const [x, , z] = deguchi(W, moto); p.set(x, 400, z); await W.ready(x, z); const [x1, y1, z1] = deguchi(W, moto); p.set(x1, y1, z1); } catch (e) { console.error('地上へ出られない', e.message); p.copy(moto); await dame(); kumo(0); c.tip('通信切断', 5); return; }
   c.A.play?.('amb/gust', { self: 1, dB: 4, r: .9 }); if (performance.now() - t0 < 2200) await wait(2200 - (performance.now() - t0)); // 早く読めても、雲の中は 2 秒ほど
   P.face = c.cam.yaw = 0; c.cam.pitch = -.1; c.cam.f = null; P.cape.first = true; P.inAir = 1; P.yv = -6; P.safe = 2; c.mode = 'play'; c.yobi(); c.ho(); const q = p.clone(); await c.shitami(3000); p.copy(q); P.yv = 0; P.fy = undefined; if (!P.gl) c.ho(); c.cam.f = null; c.save(); kumo(0);
 }
