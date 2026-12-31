@@ -146,6 +146,39 @@ def tent(*a, h=None, **k): return tent0(*a[:7], a[7] * 1.7, *a[8:], h=(h or .005
 molluscs.tent = tent  # 腕は細かい升で彫る（先まで吸盤と肌が続く。管の継ぎ足しは要らない）
 molluscs.wetmeat = softs.wetmeat = more.wetmeat = wetmeat2
 # ==== 墨吐き：立ち上がった大蛸。後ろへ垂れた外套（頭）が頭巾に見え、腕の間の膜が裾に見える。膜は腕へ続く
+def furukizu(g, b, P):
+    """古い蛸：何度も銛を打たれた袋。皮の角、折れた銛、食い込んだ綱（12/31。のっぺりした筒に見えたので、袋を後ろへ低く垂らし、輪郭を角と銛で割った）"""
+    R = np.random.default_rng(12); C = [P[2], P[3], P[3] + A(.12, .01, .0), P[3] + A(-.13, -.03, -.03), P[4]]; B_ = [.180, .175, .155, .150, .150]; g.bump(lambda q: .016 * np.abs(noise(q, 11)) * ss(1.02, 1.16, q[1]) + .010 * np.clip(noise(q, 26), 0, 1) * ss(1.02, 1.16, q[1]), g.lo, g.lo + g.h * (g.n - 1), [b])
+    for i in range(64): # 皮の角：背の側ほど長い
+        k = i % 5; a = R.uniform(-1.9, 1.9); d = nrm(A(np.sin(a), np.cos(a) * .8, R.uniform(-1.0, .30))); o = C[k] + d * (B_[k] * .90); ln = R.uniform(.045, .125) * (.6 + .5 * max(0, d[1])); g.add(b, lambda q: rcone(q, o, o + d * ln + A(0, .012, -.012), .021, .0035), *bb(o, r=.13), k=.016)
+    ir = g.part('mori', IRON, ['hoodb']); wd = g.part('moriE', 'wood', ['hoodb']); rp = g.part('morina', ROPE, ['hoodb'])
+    for (x, y, z), L_, w in (((.50, .80, -.42), .40, 1), ((-.62, .74, -.10), .33, 1), ((-.20, .86, -.66), .46, 1), ((.80, .52, .02), .19, 0)): # 折れた銛。柄は途中まで
+        d = nrm(A(x, y, z)); o = P[3] + A(0, -.02, .04) + d * .150; g.add(ir, lambda q: rcone(q, o - d * .02, o + d * .095, .010, .0135), *bb(o, r=.14)); m = o + d * .085; e = o + d * L_
+        if w: g.add(wd, lambda q: rcone(q, m, e, .0165, .0150) + .0015 * noise(q, 30), *bb(m, e, r=.03)); g.add(wd, lambda q: rcone(q, e - d * .01, e + d * .035 + A(.012, 0, .006), .0125, .002), *bb(e, r=.06), k=.004)
+        rope(g, rp, ringpts(m + d * .012, d, .0185, 8), .0062, 100)
+    kai = g.part('kai', 'wood', ['hoodb']) # 背に張り付いた藤壺の塊と、破れた網の切れ端
+    F8 = g.d.copy()
+    for i in range(26):
+        a = R.uniform(-1.3, 1.3); y = R.uniform(1.08, 1.40); o = on(F8, g, [A(np.sin(a) * .30, y, -.22 - np.cos(a) * .24)], .002)[0]; d = nrm(o - A(0, y - .04, -.16)); w_ = R.uniform(.016, .032); g.add(kai, lambda q: np.maximum(rcone(q, o - d * .006, o + d * w_ * 1.1, w_, w_ * .55), -rcone(q, o + d * w_ * .6, o + d * w_ * 2., w_ * .30, w_ * .42)), *bb(o, r=w_ * 2.6), k=.004)
+    for i in range(9): # 網の縄：斜めに交わる
+        sg = 1 if i % 2 else -1; T_ = np.linspace(-1.15, 1.15, 12); U = np.array([A(np.sin(t) * .34, 1.24 + sg * t * .13 + (i - 4) * .040, -.20 - np.cos(t) * .30) for t in T_]); rope(g, rp, on(F8, g, U, .008), .0060, 90)
+    for i in range(58): # 胴のまわり：藤壺と角を不規則に流して、筒の輪郭を割る（目のまわりは空ける）
+        a = R.uniform(-pi, pi); y = R.uniform(.86, 1.30); o = on(F8, g, [A(np.sin(a) * .34, y, np.cos(a) * .32)], .000)[0]; d = nrm(o - A(0, y, -.02))
+        if abs(y - 1.205) < .06 and o[2] > .02 and abs(abs(o[0]) - .138) < .075: continue
+        if i % 3: w_ = R.uniform(.014, .034); g.add(kai, lambda q: np.maximum(rcone(q, o - d * .006, o + d * w_ * 1.2, w_, w_ * .5), -rcone(q, o + d * w_ * .7, o + d * w_ * 2.2, w_ * .28, w_ * .42)), *bb(o, r=w_ * 2.8), k=.004)
+        else: ln = R.uniform(.05, .115); g.add(b, lambda q: rcone(q, o - d * .01, o + d * ln + A(0, -.03, 0), .030, .004), *bb(o, r=.16), k=.018)
+    for i in range(15): # 頭から腕の付け根へ垂れる、破れた網の綱。所々で体から離れてたるむ
+        a = -pi + 2 * pi * (i + R.uniform(-.3, .3)) / 15; y1 = R.uniform(.60, .92)
+        if abs(a) < .75 and i % 2: continue
+        U = [A(np.sin(a + .16 * np.sin(k * 1.3 + i)) * .36, y, np.cos(a + .16 * np.sin(k * 1.3 + i)) * .34 - (.14 if y > 1.2 else .02)) for k, y in enumerate(np.linspace(1.34, y1, 9))]; U = on(F8, g, U, .010); U += nrm(U * (1, 0, 1)) * (.030 * np.abs(np.sin(np.arange(9) * 1.1 + i)))[:, None]; rope(g, rp, U, R.uniform(.0065, .0110), 80)
+        if i % 3 == 0: m = U[5]; g.add(kai, lambda q: L(*[q[j] - m[j] for j in range(3)]) - .036 + .004 * noise(q, 30), *bb(m, r=.06), k=.004) # 絡んだ浮き玉
+    for i in range(24): # 額の丸み：前へ向いた角の列と藤壺
+        a = R.uniform(-1.35, 1.35); e_ = R.uniform(.25, 1.25); d = nrm(A(np.sin(a) * np.cos(e_), np.sin(e_), np.cos(a) * np.cos(e_))); o = on(F8, g, [A(.02, 1.33, -.09) + d * .24], .000)[0]
+        if o[1] < 1.27: continue
+        ln = R.uniform(.06, .13); g.add(b, lambda q: rcone(q, o - d * .012, o + d * ln + A(0, .02, -.02), .034, .004), *bb(o, r=.18), k=.022)
+    for i in range(6): sg = 1 if i % 2 else -1; T_ = np.linspace(-1.3, 1.3, 12); U = np.array([A(np.sin(t) * .32, 1.36 + sg * t * .07 + (i - 2.5) * .035, -.08 + np.cos(t) * .30) for t in T_]); rope(g, rp, on(F8, g, U, .010), .0072, 90)
+    for h_ in (.98, 1.12): V = on(F8, g, ringpts(A(0, h_, -.02), (.12, 1, .10), .34, 26, 1., wob=.030, seed=int(h_ * 100)), .012); rope(g, rp, V, .0075, 80)
+    F9 = g.d.copy(); Q = on(F9, g, ringpts(C[1] + A(0, -.01, .01), (.25, 1, .55), .22, 22, 1., wob=.012, seed=4), .000); rope(g, rp, Q, .0120, 60); Q2 = on(F9, g, ringpts(C[2], (.1, .45, 1), .22, 22, 1., wob=.010, seed=6), .000); rope(g, rp, Q2, .0110, 60) # 肉に食い込んだ綱
 def sumi():
     s = M_((-.70, .58, -.70), (.70, 1.90, .70), .0078); g = s.g; J, T, par = s.J, s.T, s.par; J['body'] = (0, .92, 0); T['body'] = (0, 1.3, 0); J['hoodb'] = (0, 1.26, -.02); T['hoodb'] = (0, 1.70, .05); par['hoodb'] = 'body'; J['sac'] = (0, 1.22, -.16); T['sac'] = (0, 1.05, -.30); par['sac'] = 'body'; b = g.part('mantle', MEAT, ['body', 'hoodb'])
     aa = [(i + .5) / 8 * 2 * pi for i in range(8)]; Z = lambda y: np.interp(y, [.5, .95, 1.25, 1.45], [.0, -.01, -.01, .02])
@@ -158,15 +191,15 @@ def sumi():
     def maku(q): r = L_2(q[0], q[2]); an = np.arctan2(q[0], q[2]); w = .5 + .5 * np.cos((an - aa[0]) * 8); R_ = .385 + .30 * w ** 1.6 + .018 * np.sin(an * 5 + 1); y0 = .785 - .10 * (r - .15) - .030 * (1 - w) * ss(.15, .4, r) + .010 * np.sin(r * 38 + an * 3); return np.maximum(np.maximum(np.abs(q[1] - y0) - (.013 + .030 * ss(.34, .16, r)), r - R_), .06 - r) * .75
     g.add(wb, maku, (-.69, .66, -.69), (.69, .87, .69), k=.07)
     ell_(g, b, (0, 1.10, .020), (.185, .130, .175), .07)
-    P = [A(0, 1.10, .00), A(.004, 1.27, -.03), A(.012, 1.45, -.09), A(.020, 1.59, -.18), A(.016, 1.57, -.30), A(.008, 1.42, -.38)]; g.add(b, lambda q: path(q, P, [.165, .158, .180, .188, .145, .055], .07, .92, (1, 0, 0)), *bb(*P, r=.27), k=.12)  # 頭の袋：目は腕のすぐ上、その上が袋（本物の並び）。後ろへ傾いて頭巾に見える
+    P = [A(0, 1.10, .00), A(.010, 1.26, -.03), A(.030, 1.36, -.12), A(.050, 1.39, -.24), A(-.03, 1.26, -.34)]; g.add(b, lambda q: path(q, P[:3], [.170, .172, .180], .07), *bb(*P[:3], r=.24), k=.10); [g.add(b, lambda q: ell(q, A(*c), A(*e)), A(*c) - A(*e) * 1.2, A(*c) + A(*e) * 1.2, k=.09) for c, e in (((.055, 1.385, -.20), (.250, .165, .200)), ((-.130, 1.300, -.26), (.150, .130, .150)), ((.150, 1.255, -.30), (.150, .140, .135)), ((-.020, 1.200, -.34), (.150, .120, .100)))]; furukizu(g, b, P)  # 頭の袋：目は腕のすぐ上、その上が袋（本物の並び）。後ろへ傾いて頭巾に見える
     g.bump(lambda q: .012 * noise([q[0] * 1.2, q[1] * .55, q[2] * 1.2], 9) + .0055 * np.abs(noise([q[0], q[1] * .5, q[2]], 24)) + .0032 * np.clip(noise(q, 44), 0, 1), g.lo, g.lo + g.h * (g.n - 1), [b])
-    fc = g.sub((0, 1.17, .10), r=.24, h=.0050); fc.dens = 2.; fm = fc.part('facem', MEAT, ['hoodb']); s.eyes = [(A(sd * .138, 1.205, .128), nrm(A(sd * .72, .16, .68)), .0320) for sd in (1, -1)]
-    for c, d, r in s.eyes: M = axes((0, 1, 0), -d); fc.add(fm, lambda q: ell(q, c - d * r * .7, (r * 1.75, r * 1.6, r * 1.75)), *bb(c, r=.08), k=.02); fc.add(fm, lambda q: rcone(q, c + A(0, r * 1.25, 0) - d * r * .6, c + A(0, r * 1.05, 0) + d * r * .5, r * .55, r * .30), *bb(c, r=.08), k=.012); fc.cut(lambda q: (lambda z: ell(z, (0, 0, r * 1.1), (r * 1.2, r * .66, r)))(loc(q, c, M)), *bb(c, r=.06)); fc.add(fc.part('eyeb', EYEB, ['hoodb']), lambda q: L(*[q[i] - (c + d * r * .1)[i] for i in range(3)]) - r * .92, *bb(c, r=.05))
+    fc = g.sub((0, 1.17, .10), r=.24, h=.0050); fc.dens = 2.; fm = fc.part('facem', MEAT, ['hoodb']); s.eyes = [(A(sd * .138, 1.205, .128), nrm(A(sd * .66, .14, .74)), .0430) for sd in (1, -1)]
+    for c, d, r in s.eyes: M = axes((0, 1, 0), -d); fc.add(fm, lambda q: ell(q, c - d * r * .7, (r * 1.75, r * 1.6, r * 1.75)), *bb(c, r=.08), k=.02); fc.add(fm, lambda q: rcone(q, c + A(0, r * 1.10, 0) - d * r * .5, c + A(0, r * 3.4, 0) + d * r * 1.0, r * .62, r * .10), *bb(c, r=.14), k=.014); fc.cut(lambda q: (lambda z: ell(z, (0, 0, r * 1.1), (r * 1.2, r * .66, r)))(loc(q, c, M)), *bb(c, r=.06)); fc.add(fc.part('eyeb', EYEB, ['hoodb']), lambda q: L(*[q[i] - (c + d * r * .1)[i] for i in range(3)]) - r * .92, *bb(c, r=.05))
     sf = g.part('siph', MEAT, ['hoodb', 'body']); Q = bez(A(.150, 1.05, .04), A(.235, 1.06, .09), A(.250, 1.00, .15), 7); g.add(sf, lambda q: path(q, Q, np.linspace(.036, .024, 7), .006), *bb(*Q, r=.06), k=.02); g.cut(lambda q: L(*[q[i] - (Q[-1] + A(.004, -.008, .008))[i] for i in range(3)]) - .017, *bb(Q[-1], r=.04))  # 水を吐く管は首の脇
-    sg = g.sub((0, 1.12, -.24), r=.22, h=.0062); sg.add(sg.part('sacp', MEAT, ['sac']), lambda q: ell(q, (0, 1.10, -.225), (.090, .120, .075)) - .010 * noise(q, 9) - .004 * noise(q, 28), (-.18, .90, -.42), (.18, 1.30, -.05))
+    sg = g.sub((0, 1.12, -.24), r=.22, h=.0062); sg.add(sg.part('sacp', MEAT, ['sac']), lambda q: ell(q, (0, 1.07, -.150), (.120, .070, .050)) - .010 * noise(q, 9) - .004 * noise(q, 28), (-.18, .90, -.42), (.18, 1.30, -.05))
     for i in range(8): a = aa[i]; d = A(np.sin(a), -.10, np.cos(a)); o = A(np.sin(a) * .150, .775, np.cos(a) * .135); TB, _, _ = tent(s, f'T{i}', 'body', o, d, 1.02 + .08 * np.sin(i * 1.7), .096, .006, 7, h=.0058, flat=.66); s.arms.append(TB)
-    def paint(t): wetmeat2(t, (.105, .072, .080), (.034, .027, .036), 13, (.25, .17, .155), .24); n1 = t.noise(3, 3, 31); c, h, r = t.tex('coral_gravel', 3.2, (.165, .125, .115), .6, 1.4); t.lay(t.m(MEAT) * ss(.05, .3, n1) * .55, c, .32); un = ss(-.1, -.6, t.up); t.lay(t.m('mantle') * un * .6, (.16, .115, .11), .25); t.lay(t.m('inksac'), np.array([.020, .017, .026]) * (.6 + .8 * h[:, None]), .10); eyep(t, s, (.62, .47, .16)); t.col *= (.5 + .5 * t.ao)[:, None]
-    return s.out(paint, 21500, 1024, dict(use=[0, 7, 1, 6], stance=.55), dict(head='hoodb'))
+    def paint(t): wetmeat2(t, (.070, .062, .070), (.026, .024, .031), 13, (.170, .140, .130), .42); n1 = t.noise(3, 3, 31); c, h, r = t.tex('coral_gravel', 3.2, (.120, .108, .100), .6, 1.4); t.lay(t.m(MEAT) * ss(.05, .3, n1) * .55, c, .55); un = ss(-.1, -.6, t.up); t.lay(t.m('mantle') * un * .6, (.11, .095, .092), .5); t.lay(t.m(MEAT) * ss(.88, 1.02, t.P[:, 1]) * .55, np.array([.060, .056, .058]) * (1 + .8 * n1[:, None]), .74); t.lay(t.m('inksac'), np.array([.020, .017, .026]) * (.6 + .8 * h[:, None]), .10); eyep(t, s, (1.0, .80, .30)); c, hh, r = t.tex('hessian_230', 9., (.17, .14, .095), .5); t.lay(t.m(ROPE), c, .85, 0, hh * .0012); c, hh, r = t.tex('wood', (12., 3., 12.), (.17, .135, .095)); t.lay(t.m('wood'), c, .7, 0, hh * .001); t.lay(t.m('kai'), np.array([.34, .32, .28]) * (.6 + .6 * n1[:, None]), .85, 0, 0); c, hh, r = t.tex('rusty_metal_04', 5, (.12, .085, .065), .7, 1.2); t.lay(t.m(IRON), c, .55, .7, hh * .0006); t.col *= (.5 + .5 * t.ao)[:, None]
+    return s.out(paint, 21480, 1024, dict(use=[0, 7, 1, 6], stance=.55), dict(head='hoodb'))
 def _heru(m, k, n): f = getattr(m, k); globals()[k] = _men(f, n, 1024)
 import soft, small, chain
 for k, n in (('rimeweaver', 17000), ('saltcrab', 16500), ('crabhelm', 17500), ('belljelly', 21500), ('potocto', 21500)): [_heru(m, k, n) for m in (arthro, softs, soft, molluscs, more, small, chain) if hasattr(m, k)]
