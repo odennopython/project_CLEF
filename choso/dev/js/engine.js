@@ -4,6 +4,9 @@ import './kioku.js'; import { Chou } from './chou.js'; import { Hikae } from './
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KageTame } from './kage_tame.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
+// 骨の向き：three は、向き（quaternion）を書くたびに、角度（rotation）へも直す（行列と asin と atan2）。骨の角度はほとんど誰も読まないので、読まれた時に直す。値は同じ
+const karuHone = b => { if (!b?.isBone || b.kh9) return; b.kh9 = 1; const r = b.rotation, q = b.quaternion; let furui = 0; q._onChange(() => { furui = 1; }); Object.defineProperty(b, 'rotation', { configurable: true, enumerable: true, get() { if (furui) { furui = 0; r.setFromQuaternion(q, undefined, false); } return r; } }); };
+{ const S = THREE.Skeleton.prototype, n = S.init; S.init = function () { this.bones.forEach(karuHone); return n.call(this); }; }
 // 骨の表（boneTexture）は、骨が動いた時だけ作って送る。前は、一コマに描く回数ぶん作り直していた
 { const S = THREE.Skeleton.prototype, M = THREE.SkinnedMesh.prototype, su = S.update, mu = M.updateMatrixWorld; M.updateMatrixWorld = function (f) { mu.call(this, f); if (this.skeleton) this.skeleton.d9 = 1; }; S.update = function () { if (this.d9 === 0) return; su.call(this); if (this.d9 === 1) this.d9 = 0; };
   // 体を包む球：three は全部の点（1〜3万）を骨で動かして求め、体が初めて画に入るたびに 20ms 以上止まる。三百点ほどを拾って求め、1.2 倍に膨らませる
