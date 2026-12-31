@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""te/kasanari.js の出力から、雑魚の技の重なりの表（docs/113）を作る。使い方：python3 dougu/kasanari.py 出力.txt
+"""te/kasanari.js の出力から、雑魚の技の重なりの表（docs/116）を作る。使い方：python3 dougu/kasanari.py 出力.txt
 重なり：骨組み（人の体か、その種だけの体か）が同じで、拍（振りかぶりから当たりまで）の差が .06 秒以内、当たり方・向きが同じ技。名が同じ物は、当然に重なる。割合＝その種の技のうち、ほかのどれか一種と重なる物の、一番大きい割合"""
 import json, sys
 t = open(sys.argv[1]).read(); J = [q for q in json.loads(t[:t.rindex(']') + 1]) if q.get('L')]; HITO = {'soldier', 'player'}
