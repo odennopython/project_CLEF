@@ -2,5 +2,5 @@
 # 当て布を当てて組み立てる：kumu.sh <出力>　（神々の係の枝が手元に在れば、その持ち場も重ねて当てる）
 set -e; H=$(dirname $(readlink -f "$0")); T=${TMPD:-/home/user/w}; rm -rf $T/moto; mkdir -p $T/moto/dev; cp -r $H/../../../tools $T/moto/tools; cp -r $H/../../{index.html,js,katachi,kumi.sh,shisan,vendor} $T/moto/dev/; python3 $H/ateru.py $T/moto/dev
 [ "$OB" != 0 ] || sed -i 's/globalThis.OBORE9 ?? 1/globalThis.OBORE9 ?? 0/' $T/moto/dev/js/shio_kie.js; [ "${TM:-$OB}" = 0 ] || sed -i 's/globalThis.TAMA9 ?? 0/globalThis.TAMA9 ?? 1/' $T/moto/dev/js/shizuku_tama.js # 手元では出す。本体と同じにするなら TM=0（大聖堂は出る・空の雫は出ない）。OB=0 で大聖堂も消す
-[ "$ND" != 1 ] || sed -i 's/globalThis.NODO9 ?? 0/globalThis.NODO9 ?? 1/' $T/moto/dev/js/shio_kie.js # ND=1 で喉の天秤を出す（docs/113）
+[ "$ND" != 0 ] || sed -i 's/globalThis.NODO9 ?? 1/globalThis.NODO9 ?? 0/' $T/moto/dev/js/shio_kie.js # ND=0 で喉の天秤を消す（docs/113）
 bash $T/moto/dev/kumi.sh /home/user/odennopython/project_soul $1 | tail -2
