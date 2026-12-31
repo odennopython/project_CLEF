@@ -1,6 +1,6 @@
 // 描画の土台：空・霧・光・質感・仕上げ
 import { habuku, koma } from './habuku.js';
-import './kioku.js'; import { Chou } from './chou.js'; import { Hikae } from './shiki_hikae.js';
+import './katachi_mamori.js'; import './kioku.js'; import { Chou } from './chou.js'; import { Hikae } from './shiki_hikae.js';
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KageTame } from './kage_tame.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
