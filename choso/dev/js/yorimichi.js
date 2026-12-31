@@ -46,5 +46,5 @@ export class Yorimichi {
     if (nu) this.c.save();
   }
   // 地図に載せる印：[拠点, 片付いたか]
-  chizu() { const M = this.S.mi ?? {}, L = []; for (const s of this.c.W.sites) if (CHI.has(s.kind) && M[this.c.h9(s.id)]) L.push([s, s.kind === 'vista' ? M[this.c.h9(s.id)] === 1 : this.sumi(s) || s.kt && this.S.got.includes(s.id + '_m') || s.boss && this.S.slain.includes(s.boss.k)]); return L; }
+  chizu() { const M = this.S.mi ?? {}, L = []; for (const s of this.c.W.sites) if (CHI.has(s.kind) && M[this.c.h9(s.id)]) L.push([s, s.kind === 'vista' ? M[this.c.h9(s.id)] === 1 : this.sumi(s) || s.kt && this.S.got.includes(s.id + '_m') || s.boss && this.S.slain.includes(s.boss.k) || s.kind === 'boss' && s.foes?.some(f => /^boss_/.test(f.k) && this.S.slain.includes(f.k)) /* 大聖堂の司教：倒しても、赤い冠のままだった */]); return L; }
 }

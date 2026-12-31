@@ -85,7 +85,10 @@ aizuFx(DISC, WALL, COL, BEAM); aizu(() => MT.prop && [new THREE.Mesh(G.arrow, su
 const hifuki = o => { if (o.kind !== 'fire') return 1; const X = C.FX, r = o.r, rn = (a, b) => a + Math.random() * (b - a); for (let i = 0; i < 9; i++) { const a = i * 2.4 + rn(-.3, .3), q = Math.sqrt(i / 9) * r * .78, w = r * rn(.50, .80) * (1.2 - q / r * .5); if (i < 4) X.put(0, { x: o.p.x + rn(-.3, .3) * r, y: o.p.y + r * .9, z: o.p.z + rn(-.3, .3) * r }, { x: 0, y: rn(1.4, 2.4), z: 0 }, r * rn(.40, .62), [.052, .044, .038], .42, rn(1.1, 1.7), { d: 1.3, gw: r * .9, ro: rn(0, 6), rs: rn(-.6, .6), wi: .5, tu: .6 }); X.put(1, { x: o.p.x + Math.sin(a) * q, y: o.p.y + w * .55, z: o.p.z + Math.cos(a) * q }, { x: Math.sin(a) * .5, y: rn(1.2, 3.0), z: Math.cos(a) * .5 }, w, [1.6, 1.35, 1.1], 1, rn(.42, .85), { fps: 30, d: 1.5, gw: w * .7 }); } X.burst(o.p, 22, 4.2, [5, 1.7, .45, .9], .02, .8, { g: -4 }); return 1; };
 // ---------- 飛ぶ物・噴き上がる物 ----------
 //  arrow{p,v,dm,ps}  rock{p,to,t}  zone{p,r,tell,dm,ps,kind}  spike{p,r,tell,dm,ps,stand}  front{p,dir,w,len,sp,tell,dm,ps,gaps}
+/** 崩れた・倒れた主か。自分が放った火の輪・波・杭・矢は、そこで消える（当たりも切る）。技の後に自分から休む隙では消さない（その技の一部なので） */
+export const kuzure9 = f => f.dead || !!f.c && (f.cn === f.clips?.stag || f.cn === 'b_stag' || f.cn === 'ur_down');
 export function addProjectile(o) {
+  o.nushi9 ??= C.ima9;
   const S = C.R.scene; o.t = 0; o.p = o.p.clone();
   if (o.k === 'arrow') { o.m = new THREE.Mesh(G.arrow, MT.prop); o.m.scale.setScalar(1.15); o.m.castShadow = true; }
   else if (o.k === 'stone') { o.m = new THREE.Mesh(G.rock, MT.prop); o.m.scale.setScalar(o.s ?? .4); o.m.castShadow = true; o.w = [C.rnd(-9, 9), C.rnd(-9, 9)]; }
@@ -104,6 +107,8 @@ const hitP = (o, big) => { if (o.grp?.n) return 0; const r = C.hurtMe(o.dm, o.ps
 const todoku = (a, x, y, z) => { const W = C.W, p = new V3(x, y, z); return !W.hasamu || W.hasamu(a, p) === 1 && W.hasamu(p, new V3(C.P.pos.x, y, C.P.pos.z)) === 1; };
 function stepShot(o, dt) {
   const P = C.P, t0 = o.t; o.t += dt;
+  if (o.nushi9 && o.keshi9 === undefined && (o.nushi9.boss || o.nushi9.dead) && kuzure9(o.nushi9)) { if (o.k === 'arrow' || o.k === 'stone') o.done = 1; else if (o.k === 'front' ? !o.done : (o.k === 'zone' || o.k === 'spike') && t0 < o.tell) o.keshi9 = .25; }
+  if (o.keshi9 !== undefined) { o.keshi9 -= dt; const U = o.m.material.uniforms; if (U?.a) U.a.value *= Math.max(0, 1 - dt * 12); return o.keshi9 > 0; }
   if (o.k === 'arrow') {
     if (o.stuck) return o.t < o.stuck; const a = o.p.clone(); o.v.y -= 5 * dt; o.p.addScaledVector(o.v, dt); const L = a.distanceTo(o.p); o.m.position.copy(o.p); o.m.quaternion.setFromUnitVectors(UP, v().copy(o.v).normalize());
     if (!o.done) { const N = Math.max(1, Math.ceil(L / .2)); for (let i = 0; i <= N; i++) { const x = a.x + (o.p.x - a.x) * i / N, y = a.y + (o.p.y - a.y) * i / N, z = a.z + (o.p.z - a.z) * i / N; if (y > P.pos.y + .1 && y < P.pos.y + P.h && Math.hypot(x - P.pos.x, z - P.pos.z) < P.r + .08 && todoku(a, x, y, z)) { o.done = 1; o.from = v().copy(P.pos).addScaledVector(o.v, -1); if (hitP(o, 0)) return false; break; } } }
@@ -135,7 +140,7 @@ const KORI9 = new THREE.Color(.50, .72, .95), SHIRO9 = new THREE.Color(1, 1, 1),
 function drawBlocks() { let n = 0; for (const o of shots) if (o.k === 'spike' && o.up > 0) { const N = o.stand ? 9 : 6; for (let i = 0; i < N && n < 240; i++) { const r = x => { const y = Math.sin(o.seed * 13.7 + i * 47.3 + x * 91.1) * 43758.5; return y - Math.floor(y); }, a = i * 2.4 + r(1), q = o.r * .62 * Math.sqrt(i / N), h = (o.stand ? 2.7 : 1.7) * (1 - .55 * i / N) * (.75 + r(2) * .5) * o.up, w = o.r * (o.stand ? .46 : .30) * (.7 + r(3) * .6); _e.set((r(4) - .5) * .5 + Math.cos(a) * q * .5, r(5) * 3, (r(6) - .5) * .5 - Math.sin(a) * q * .5); blocks.setColorAt(n, o.kind === 'kori' ? KORI9 : SHIRO9); blocks.setMatrixAt(n++, _m.compose(_p.set(o.p.x + Math.sin(a) * q, o.p.y - .15, o.p.z + Math.cos(a) * q), _q.setFromEuler(_e), _s.set(w, h, w))); } } blocks.count = n; if (n) { blocks.instanceMatrix.needsUpdate = true; blocks.instanceColor.needsUpdate = true; } }
 export function update(dt, ctx) {
   HIGH.stepRoutes(ctx); MURE.tick(dt, ctx); rules(dt, ctx);
-  C = ctx; ctx.shot9 ??= addProjectile; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LORDS.update(dt, ctx); OLDREK.update(dt, ctx); NUSHI.update(dt, ctx); for (const h of HITO) h.update?.(dt, ctx); LIFE.update(dt, ctx); const P = ctx.P;
+  C = ctx; ctx.shot9 ??= addProjectile; ctx.kuzure9 ??= kuzure9; if (!blocks) return; shots = shots.filter(o => stepShot(o, dt) || (drop(o), o.pil && (pillars = pillars.filter(p => p !== o.pil)), false)); drawBlocks(); stepBits(dt); LORDS.update(dt, ctx); OLDREK.update(dt, ctx); NUSHI.update(dt, ctx); for (const h of HITO) h.update?.(dt, ctx); LIFE.update(dt, ctx); const P = ctx.P;
   for (const p of pillars) { const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), m = p.r + P.r; if (d < m && d > .01) { P.pos.x += (P.pos.x - p.x) / d * (m - d); P.pos.z += (P.pos.z - p.z) / d * (m - d); } }
   if (P.mark > ctx.T && !P.dead) { if (Math.random() < dt * 22) { const a = ctx.rnd(0, 6.28); ctx.FX.add({ x: P.pos.x + Math.sin(a) * .5, y: P.pos.y + ctx.rnd(.1, 1.2), z: P.pos.z + Math.cos(a) * .5 }, { x: 0, y: 1.1, z: 0 }, [4, 2.6, 1, 1], .035, .9, .5); } } else P.mark = 0;
 }
@@ -249,7 +254,7 @@ function cast(f, kind, tell, ctx) {
   if (kind === 'judge') { A.bell?.(.9); P.mark = 0; for (let i = 0; i < 4; i++) at({ k: 'zone', kind: 'light', r: 1.9, tell, dm: 30 * f.dmg, ps: 62, lead: i % 2 ? .4 : 0 }, i * .62); }
   if (kind === 'tide') { const ar = f.arena ?? { x: f.pos.x, z: f.pos.z, w: 24, l: 24, y: f.pos.y }, n = f.hp < f.max * .3 ? 2 : 1; A.bell?.(1); ctx.shake(.6); f.tideT = T; for (let i = 0; i < n; i++) { const ax = Math.random() < .5, s = Math.random() < .5 ? 1 : -1, half = ax ? ar.l : ar.w, L = (ax ? ar.w : ar.l), dir = ax ? s * Math.PI / 2 : s > 0 ? 0 : Math.PI, p = v().set(ar.x - (ax ? s * L : 0), ar.y, ar.z - (ax ? 0 : s * L)), dx = P.pos.x - p.x, dz = P.pos.z - p.z, ac = dx * Math.cos(dir) - dz * Math.sin(dir), g1 = ctx.clamp(ac + (Math.random() < .5 ? 1 : -1) * ctx.rnd(3.5, 6.5), -half + 2.5, half - 2.5), g2 = ctx.clamp(g1 + (g1 > 0 ? -1 : 1) * half * .9, -half + 2, half - 2); at({ k: 'front', at: p, dir, w: half, len: L * 2, sp: 7.5, tell, dm: 30 * f.dmg, ps: 62, h: 2.2, flat: ar.y, gaps: [[g1, 2.3], [g2, 2.0]] }, i * 2.2); } }
 }
-function queue(f, ctx) { if (f.q?.length) f.q = f.q.filter(e => { if (ctx.T < e.t) return true; const o = e.o, P = ctx.P; o.p = o.at ?? P.pos.clone(); if (o.lead) { const s = Math.sin(P.face), c = Math.cos(P.face), w = P.vz * o.lead, u = P.vx * o.lead; o.p.x += s * w + c * u; o.p.z += c * w - s * u; } addProjectile(o); return false; }); }
+function queue(f, ctx) { if (f.q?.length && f.boss && kuzure9(f)) f.q.length = 0; /* 崩れたら、これから落ちる分も捨てる */ if (f.q?.length) f.q = f.q.filter(e => { if (ctx.T < e.t) return true; const o = e.o, P = ctx.P; o.p = o.at ?? P.pos.clone(); if (o.lead) { const s = Math.sin(P.face), c = Math.cos(P.face), w = P.vz * o.lead, u = P.vx * o.lead; o.p.x += s * w + c * u; o.p.z += c * w - s * u; } addProjectile(o); return false; }); }
 // 灯の筋。照らされたら印がつく（痛みは無い）。遮蔽・塩柱・転がりで避けられる
 const near2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** 縁の無い滲み。中ほどから外へ、なだらかに 0 へ（丸い板に見えない） */

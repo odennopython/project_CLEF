@@ -34,5 +34,7 @@ import fs from 'fs'; const O = process.argv[2], D = O + '/assets/arsenal/ba', rd
 function rd2(f) { return JSON.parse(fs.readFileSync(f)); }
 // 遠景の合成形から、消した船と、形を替えた屋根の古い姿を抜く（docs/111）
 (await import('./kesu_enkei.mjs')).kesu(O); (await import('./kaku_enkei.mjs')).kaku(O);
+// 物干しの竿と柳の枝の下に立つ葦人形を束に（首吊りに見えうる。docs/83）
+(await import('./tsurushi.mjs')).kaeru(O);
 // 塩の七隻墓：舳先の火の皿に灯す小さな火（haka_hi.json。形は kuchi.py の haka、置き場は js/kuchi_oki.js）
 { const f = O + '/assets/world/index.json', I = rd2(f), L = JSON.parse(fs.readFileSync(new URL('./haka_hi.json', import.meta.url))); let n = 0; for (const q of L) if (!I.lights.some(l => Math.hypot(l[0] - q[0], l[2] - q[2]) < .3)) { I.lights.push(q); n++; } if (n) { fs.rmSync(f); fs.writeFileSync(f, JSON.stringify(I)); } console.log('墓の火', L.length, '足した', n); }

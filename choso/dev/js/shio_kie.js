@@ -14,7 +14,11 @@ export const kieS = (x, z) => OBORE && x < -37 && x > -78 && z > 172 && z < 212 
 const FUNE = /^(ship_broken|wreck|hull_side)$/, FUNE_Y = [[-660, -1704], [-104, -1670], [48, -1624], [602, -1563], [1399, -1319], [1407, -1301], [584, -1303], [632, -1326], [920, -1481], [-527, -1503], [1192, -1989], [808, -1656]];
 /** 塩の七隻墓の桟橋：陸の船と並ぶと、津波の後の港に見えた。ここは人が弔った墓なので、港の物は置かない */
 const HASHI = [[1124, 1629], [1097, 1638], [1107, 1638], [1117, 1638], [1132, 1640], [1140.2, 1640], [1148.4, 1640]];
+/** 喉の天秤（nodo_ookii.js、docs/113）。1：出す。0 にすると前の姿に戻る（検査は globalThis.NODO9 = 0） */
+export const NODO = globalThis.NODO9 ?? 1;
+/** 天秤の塔に重なる珊瑚と岩：通り道の西口を塞ぐ一本と、壁の中に埋まる三つ。絵も当たりも出さない */
+const TOU = [[122.09, -748.14], [128.22, -769.48], [135.38, -720.67], [135.72, -779.84]];
 const IKARI = [[1131.0, 1654.0], [1110.0, 1671.0]]; /* 白い地面に立つ大きな錨：干上がった海に残された船の跡に見えた */
 /** 始まりの船のまわりに打ち上がって見えた丸太と籠 */
 const HAMA_K = { log_a: [[-1174.5, 2173.5], [-1165, 2185.5]], basket: [[-1176.4, 2196.4]], mura_ita_0: [[-1140.8, 2192.9]] /* 道の頭上に渡した飾りの板。上から見ると、船のそばに散った瓦礫に見えた */ };
-export const funeY = (k, x, z) => z > 2170 && z < 2200 && HAMA_K[k]?.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) ? true : k === 'giant_anchor' ? IKARI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : k === 'jetty' ? z > 1600 && z < 1660 && HASHI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : z < -1250 && FUNE.test(k) && FUNE_Y.some(q => Math.abs(q[0] - x) < 2 && Math.abs(q[1] - z) < 2);
+export const funeY = (k, x, z) => NODO && x > 120 && x < 137 && z > -782 && z < -718 && /^(coral|greyrock)/.test(k) && TOU.some(q => Math.abs(q[0] - x) < .4 && Math.abs(q[1] - z) < .4) ? true : z > 2170 && z < 2200 && HAMA_K[k]?.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) ? true : k === 'giant_anchor' ? IKARI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : k === 'jetty' ? z > 1600 && z < 1660 && HASHI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : z < -1250 && FUNE.test(k) && FUNE_Y.some(q => Math.abs(q[0] - x) < 2 && Math.abs(q[1] - z) < 2);
