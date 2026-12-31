@@ -1,6 +1,6 @@
 // 小物の束：半径2.6m 未満の部品は1つずつ描かず、32m の区画ごとに1つの形へまとめる。区画1つ＝命令1回。種類がいくつ増えても命令は増えない
 import { THREE, kitMat, geoJob, dropCopy, matId, feetOf, SHELL, setSmall, heroHit } from './engine.js';
-import { TooiOki } from './tooi_oki.js'; import { STEP } from './rock.js';
+import { KukakuOki } from './kukaku_oki.js'; import { STEP } from './rock.js';
 import { gcol } from './flora.js';
 const SM = [[.135, .109, .074], [.08, .055, .029], [.135, .109, .074], [.049, .043, .039], [.135, .109, .074], [.537, .546, .573], [.135, .109, .074]], g5 = (v, n) => Math.min(n, Math.round(Math.sqrt(Math.max(0, v) / 9) * n));
 // 寄せた土の色：その場の地面の色 ÷ 土の絵の平均。5・6・5 で 16bit に詰める（engine.js の kitMat が解く）
@@ -14,7 +14,7 @@ export class Cells {
     this._mat();
   }
   _mat() {
-    this.mat = kitMat({ cell: 1 }); this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
+    this.mat = this.W.cells?.mat ?? kitMat({ cell: 1 }); /* 三つの束で一つの材。一つの置き場から一度に描く（kukaku_oki.js） */ this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
   }
   _one() {
     const T = this.W.tiles, K = this.W.idx.kit, mx = []; for (const t of T.tiles) for (const b of t.B) mx[b.k] = Math.max(mx[b.k] ?? 0, b.sz); /* 拡大して束に入らない置き方が一つでもある種類は、束にしない（束の種類は一つずつ描く形を持たないので、混ざると描く所で落ちる） */ const big = T.kinds.map((k, i) => { const r = K[k]?.r ?? 99; return r >= 2.6 && !(mx[i] > 15.4) && T.count[i] <= 4 && r < 15 && !SHELL.test(k) && this.W.env.lazy?.has(k) && !this.W.env[k]; }), nm = new Set(T.kinds.filter((k, i) => big[i])); setSmall(k => (K[k]?.r ?? 9) < 2.6 || nm.has(k)); this.big = big; this.list = []; this.ver = 0; this.busy = 0; this.done = [];
@@ -34,23 +34,27 @@ export class Cells {
     Q.sort((a, b) => a[0] - b[0]); for (const [, c, l, h] of Q) { if (this.busy >= (now ? 24 : 3)) break; this.build(c, l, h); if (!now) break; /* 遊んでいる間は、一コマに一束だけ */ } return this.pend = Q.length + this.busy;
   }
   build(c, l, half) {
-    const W = this.W, T = W.tiles, kinds = []; let n = 0; c.dirty = 0; const B = c.B.filter(b => W.pools[b.k].ok === 2 && !W.hid(b.tide)); for (const b of B) n += b.end - b.a; const M = new Float32Array(n * 16); let o = 0; const O = l === 2 && this.one !== 1 ? (W.oki9 ??= new TooiOki(W)).masu(c, this.pp, PAD + 16) : null /* 遠い区画は、大きな置き場の升で作る（tooi_oki.js） */, ox = (O ? O.x : c.x - PAD - 16) - c.t.x, oz = (O ? O.z : c.z - PAD - 16) - c.t.z, y0 = O ? O.y : c.y0 - 2;
+    const W = this.W, T = W.tiles, kinds = []; let n = 0; c.dirty = 0; const B = c.B.filter(b => W.pools[b.k].ok === 2 && !W.hid(b.tide)); for (const b of B) n += b.end - b.a; const M = new Float32Array(n * 16); let o = 0; const ox = c.x - PAD - 16 - c.t.x, oz = c.z - PAD - 16 - c.t.z, y0 = c.y0 - 2;
     for (const b of B) for (let i = b.a; i < b.end; i++) { M.set(T.mat.subarray(i * 16, i * 16 + 16), o); M[o + 12] -= ox; M[o + 14] -= oz; o += 16; kinds.push(W.pools[b.k].key); }
     // 接地：区画の地面の高さと、物ごとの土の種類を添える
     let foot, gr; if (l < 2) { foot = []; /* 地面の色は動かないので、物ごとに一度だけ計る（区画を作り直すたびに計ると、そのコマが延びる） */ const SQ = c.sq ??= new Map(), tone = (i, x, z, q) => { let t = SQ.get(i); if (!t) SQ.set(i, t = { c16: soilC(W, x, z), c5: 0 }); if (q && !t.c5) t.c5 = [soilC(W, x + q, z), soilC(W, x - q, z), soilC(W, x, z + q), soilC(W, x, z - q), q]; return q ? t : { c16: t.c16, c5: 0 }; }; for (const b of c.S) if (!W.hid(b.tide)) for (let i = b.a; i < b.end; i++) { const m = T.mat.slice(i * 16, i * 16 + 16), x = m[12] + c.t.x, z = m[14] + c.t.z, cd = W.t.code(x, z); if (W.inside(x, z)) continue; const r9 = W.region(x, z), so0 = r9 === 6 && (cd === 0 || cd === 11) ? { ...this.soil[6], k: 2.1, w: 2.2 } /* 島の砂浜：置いた物は風の砂に埋まる。前は「置いただけ」に見えた */ : this.soil[r9], so = W.flora ? { ...so0, g: 0, ...tone(i, x, z, l < 1 ? (W.idx.kit[T.kinds[b.k]]?.r ?? 1) * Math.hypot(m[0], m[1], m[2]) * .9 + .2 : 0) } : so0; /* 草木の班の草が入ったら、根もとの草の束は出さない */ m[12] -= ox; m[14] -= oz; foot.push({ k: T.kinds[b.k], key: W.pools[b.k].key, m, mt: cd === 3 || cd === 10 ? { ...so, k: so.k * .4, g: so.g * .35 } : cd === 4 || cd === 5 || cd === 9 ? { ...so, g: 0 } : so }); } if (foot.length) { const n = 129, X = c.x - PAD - 16, Z = c.z - PAD - 16; if (!c.gh) { const h = c.gh = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = W.raw(X + i * .5, Z + j * .5); } /* 地面は動かないので、区画ごとに一度だけ読む（1.7万点。作り直すたびに読むと、そのコマが止まる） */ gr = { n, h: c.gh }; } }
-    c.job = 1; c.px = this.pp.x; c.pz = this.pp.z; c.py = this.py; this.busy++; const span = O ? W.oki9.span : Math.max(c.w + 96, c.y1 - y0 + 4); geoJob({ kinds, mats: M, lod: l, span, y0, min: this.one === 2 ? MID : l < 1 ? 0 : (l === 1 ? this.D[0] : this.D[1]) / 170, foot, gr, sh: this.one === 1 && l < 2 ? 1 : 0, pl: [this.pp.x - c.x + PAD + 16, this.py + 1, this.pp.z - c.z + PAD + 16], D: this.D, ki: this.ki ??= Object.keys(W.idx.materials).filter(m => W.idx.materials[m].uvtex === 'wood').map(matId) }, [M.buffer]).then(r => { this.busy--; this.done.push([c, l, half, r, span, y0, O]); });
+    c.job = 1; c.px = this.pp.x; c.pz = this.pp.z; c.py = this.py; this.busy++; const span = Math.max(c.w + 96, c.y1 - y0 + 4); geoJob({ kinds, mats: M, lod: l, span, y0, min: this.one === 2 ? MID : l < 1 ? 0 : (l === 1 ? this.D[0] : this.D[1]) / 170, foot, gr, sh: this.one === 1 && l < 2 ? 1 : 0, pl: [this.pp.x - c.x + PAD + 16, this.py + 1, this.pp.z - c.z + PAD + 16], D: this.D, ki: this.ki ??= Object.keys(W.idx.materials).filter(m => W.idx.materials[m].uvtex === 'wood').map(matId) }, [M.buffer]).then(r => { this.busy--; this.done.push([c, l, half, r, span, y0]); });
   }
-  put(c, l, half, r, span, y0, O) {
+  put(c, l, half, r, span, y0) {
     c.job = 0; if (r.err) { console.warn('小物の束', r.err); return; } const was = c.mesh; c.lod = l; c.half = half; c.mv = r.mv; c.mesh = null;
-    const o9 = O && r.J.length ? this.W.oki9.ireru(r, O, this.mat) : null, X0 = O ? O.x : c.x - PAD - 16, Z0 = O ? O.z : c.z - PAD - 16, sp9 = r.J?.length ? new THREE.Sphere(new THREE.Vector3((c.x + c.w / 2 - X0) / span, ((c.y0 + c.y1) / 2 - y0) / span, (c.z + c.w / 2 - Z0) / span), (c.w * .72 + (c.y1 - c.y0) / 2 + Math.min(c.r, 16)) / span) : null;
-    if (o9) { const m = c.mesh = o9; m.geometry.boundingSphere = sp9; m.tris = r.J.length / 3; m.seen = true; m.visible = false; m.castShadow = false; m.receiveShadow = true; m.fk = this.snap ? 1 : 0; this.W.scene.add(m); }
-    else if (r.J.length) { const g = new THREE.BufferGeometry(), at = (n, a, s) => { const q = new THREE.BufferAttribute(a, s, true); q.onUpload(dropCopy); g.setAttribute(n, q); }; at('position', r.P, 4); at('nao', r.N, 4); at('cq', r.Q, 4); at('lp', r.L, 4); at('uvs', r.U, 2); const ix = new THREE.BufferAttribute(r.J, 1); ix.onUpload(dropCopy); g.setIndex(ix); g.boundingSphere = sp9; const m = c.mesh = new THREE.Mesh(g, this.mat); m.tris = r.J.length / 3; m.seen = true; m.matrixAutoUpdate = false; m.matrix.makeScale(span, span, span).setPosition(X0, y0, Z0); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.visible = false; if (r.sh) { g.setDrawRange(0, r.sh); m.tris = r.sh / 3; m.onBeforeShadow = () => g.setDrawRange(r.sh, r.J.length - r.sh); m.onAfterShadow = () => g.setDrawRange(0, r.sh); } else if (r.big < r.J.length) { m.onBeforeShadow = () => g.setDrawRange(0, r.big); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } m.fk = was || this.snap ? (this.snap ? 1 : 0) : 0; m.onAfterRender = () => { if (m.cut) { m.cut = 0; g.setDrawRange(0, r.sh || Infinity); } }; m.onBeforeRender = () => { if (!m.seen) { m.cut = 1; g.setDrawRange(0, 0); return; } /* 背中側：影だけ */ }; this.W.scene.add(m); if (l < 2 || this.one === 1) { const q = m.twin = new THREE.Mesh(g, this.W.mid.mat); q.frustumCulled = false; q.matrixAutoUpdate = false; q.matrix.copy(m.matrix); q.matrixWorld.copy(m.matrix); q.matrixWorldAutoUpdate = false; this.mid.add(q); } }
+    if (r.J.length) {
+      const X0 = c.x - PAD - 16, Z0 = c.z - PAD - 16, K = this.W.oki9 ??= new KukakuOki(this.W, this.mat), id = K.bango(X0, y0, Z0, span), ni = r.J.length, n = r.sh || ni, mid = l < 2 || this.one === 1, ks = r.sh ? [r.sh, ni - r.sh] : [0, Math.min(ni, r.big ?? ni)] /* 影に落とす番号の範囲：家は粗い形、小物は大きい物だけ */; if (!K.mid.parent) this.W.mid.scene.add(K.mid);
+      if (id < 0) { console.warn('小物の区画の番号が足りない'); if (was) { this.old.push(was); was.fk = -1e-3; was.c = c; } return; }
+      const m = c.mesh = K.ireru(r, id, new THREE.Vector3(c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2), c.w * .72 + (c.y1 - c.y0) / 2 + Math.min(c.r, 16), n, ks, mid); m.tris = n / 3; m.seen = true; m.fk = this.snap ? 1 : 0;
+      if (m.dai9) { const g = m.geometry, at = (n, a, s) => { const q = new THREE.BufferAttribute(a, s, true); q.onUpload(dropCopy); g.setAttribute(n, q); return q; }; g.setAttribute('p4', at('position', r.P, 4)); at('nao', r.N, 4); at('cq', r.Q, 4); at('lp', r.L, 4); at('uvs', r.U, 2); const ix = new THREE.BufferAttribute(r.J, 1); ix.onUpload(dropCopy); g.setIndex(ix); g.setDrawRange(0, n); m.customDepthMaterial = K.dm; m.onBeforeShadow = () => g.setDrawRange(...ks); m.onAfterShadow = () => g.setDrawRange(0, n); m.onAfterRender = () => { if (m.cut) { m.cut = 0; g.setDrawRange(0, n); } }; m.onBeforeRender = () => { if (!m.seen) { m.cut = 1; g.setDrawRange(0, 0); } /* 背中側：影だけ */ }; if (mid) { const q = m.twin = K._oku(new THREE.Mesh(g, K.mm)); this.mid.add(q); } }
+      this.W.scene.add(m);
+    }
     if (was) { if (this.snap) this.kill(was); else { was.fk = -1e-3; was.c = c; this.old.push(was); } } if (!this.verT || performance.now() - this.verT > 900) { this.verT = performance.now(); this.ver++; } else this.late = 1;
   }
   // 溶かす途中の材質は、一つの形に一つ。同じ材質を続けて描くと three は値を送り直さないので、分け合うと、消える形と現れる形が同じ網点になり、家ごと透けて見える（2026-12-24 まで、そうなっていた）
   fadeOf(m) { const f = m.fm ??= this.fs.pop() ?? kitMat({ cell: 1, fade: 1 }); f.fd.value = m.fk; return f; }
   clear(m) { if (m.fm) { this.fs.push(m.fm); m.fm = null; } return true; }
-  kill(m) { this.clear(m); m.removeFromParent(); m.twin?.removeFromParent(); if (m.oki9) this.W.oki9.suteru(m); else m.geometry.dispose(); }
+  kill(m) { this.clear(m); m.removeFromParent(); m.twin?.removeFromParent(); this.W.oki9.suteru(m); }
   drop(c) { c.gh = null; c.sq = null; if (c.mesh) { this.kill(c.mesh); c.mesh = null; } c.lod = -1; }
   // 見通しの筒（engine.js の HERO）に触れる物がある束だけ、抜ける材質にする。全部を抜ける材質にすると、隠れた面を先に捨てる端末の働きが止まる
   hits(c, p) {
@@ -64,8 +68,8 @@ export class Cells {
       const e = Math.min(c.r, 16), sh = c.d < 27; s.min.set(c.x - e, c.y0, c.z - e); s.max.set(c.x + c.w + e, c.y1, c.z + c.w + e); let v = !(this.one && c.t.far?.k >= 1) && !(c.occ && !sh) && fr.intersectsBox(s); // 縦に長い区画が多いので、球でなく箱で見る
       if (v && this.one === 2) { const X = Math.max(p.x - c.x, c.x + c.w - p.x), Z = Math.max(p.z - c.z, c.z + c.w - p.z); v = Math.hypot(X, Z) > 200; } // 32m の束だけで足りる所では描かない
       if (this.one === 2) c.show = v && m.fk >= 1; else if (v && !this.one && c.d > 124 && (c.q ??= c.t.cells3?.find(q => c.x >= q.x && c.x < q.x + 128 && c.z >= q.z && c.z < q.z + 128) ?? 0) && c.q.mesh && c.q.show) v = false; // 大きい束が同じ物を描いている
-      m.seen = v; m.visible = v || sh && !(this.one && c.t.far?.k >= 1); m.castShadow = sh && !m.oki9; if (v) { n++; tr += m.tris; if (m.oki9 && m.fk >= 1 && m.material === this.mat && oki.kaku(m, c.d)) m.visible = false; } };
-    const oki = this.W.oki9; if (!this.one) oki?.hajime(); /* 描く順：束（one 0）→ 一つずつ → 中くらい（one 2） */
+      const ks = sh && !(this.one && c.t.far?.k >= 1); m.seen = v; if (v) { n++; tr += m.tris; } if (m.oki9) { m.oki9.kg = ks; m.visible = v && !(m.fk >= 1 && m.material === this.mat && oki.kaku(m, c.d)); } else { m.visible = v || ks; m.castShadow = sh; } };
+    const oki = this.W.oki9; if (!this.one) oki?.hajime(p); /* 描く順：束（one 0）→ 一つずつ → 中くらい（one 2） */
     for (const c of this.near) { const m = c.mesh; if (!m) continue; if (!this.warm) { this.warm = 1; m.fk = .99 - dt * 3; } if (m.fk < 1) m.fk = Math.min(1, m.fk + dt * 3); m.material = m.fk < 1 ? this.fadeOf(m) : this.clear(m) && this.hits(c, p) ? this.hero : this.mat; one(m, c); }
     this.old = this.old.filter(m => { m.fk -= dt * 3; if (m.fk <= -1) { this.kill(m); return false; } m.material = this.fadeOf(m); one(m, m.c); return true; }); if (this.one === 2) oki?.owari(); this.n = n; this.tris = tr;
   }
