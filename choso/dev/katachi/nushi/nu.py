@@ -7,9 +7,9 @@ import fast_simplification as FS
 from skimage.measure import marching_cubes
 from mathutils.bvhtree import BVHTree
 DST = os.path.join(HERE, '../../shisan/assets/kami/')
-BN = base.BONES; YU = 21   # 揺れの骨：腰の筋 k の節 i は YU+k*2+i、左右の袖 37・38、背 39、胸の前 40
+BN = base.BONES; YU, NB = 21, 48   # NB：重みの列の数（41〜47 は、その形だけの揺れの骨。json の yu9 に付け根と先を書く。docs/96 §13）。 揺れの骨：腰の筋 k の節 i は YU+k*2+i、左右の袖 37・38、背 39、胸の前 40
 def bone(**k):
-    w = np.zeros(41)
+    w = np.zeros(NB)
     for a, v in k.items(): w[YU + int(a[2:]) if a.startswith('yu') else BN.index(a)] = v
     return w
 def tri(q): q = np.asarray(q); return q if q.shape[1] == 3 else np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
@@ -94,14 +94,14 @@ def utsusu(b, JG, fu):
 def kiru(q, mk, *att):  # 点の真偽で面を残し、番号を詰める
     K = mk[q].all(1); u, inv = np.unique(q[K], return_inverse=True); return (inv.reshape(-1, q.shape[1]),) + tuple(a[u] for a in att)
 def wYu(P, y0=.97, soto=1.):  # 腰から垂れる布の重み：腰 → 上の節 → 下の節。角度で隣の筋と分け合う
-    a = np.arctan2(P[:, 0], P[:, 2]) / (PI / 4) % 8; k = np.floor(a).astype(int); f = (a - k)[:, None]; W = np.zeros((len(P), 41)); u = ss(y0 + .01, y0 - .13, P[:, 1:2]) * soto; m = ss(.80, .62, P[:, 1:2]); r = np.arange(len(P)); W[:, 0] = 1 - u[:, 0]
+    a = np.arctan2(P[:, 0], P[:, 2]) / (PI / 4) % 8; k = np.floor(a).astype(int); f = (a - k)[:, None]; W = np.zeros((len(P), NB)); u = ss(y0 + .01, y0 - .13, P[:, 1:2]) * soto; m = ss(.80, .62, P[:, 1:2]); r = np.arange(len(P)); W[:, 0] = 1 - u[:, 0]
     for kk, w in ((k % 8, 1 - f), ((k + 1) % 8, f)): W[r, YU + kk * 2] += (u * w * (1 - m))[:, 0]; W[r, YU + kk * 2 + 1] += (u * w * m)[:, 0]
     return W
 class Kata:
     def __init__(s): s.L = []
     def add(s, PI_, mat, W, wear=None, az=0., aw=1., U=None, ao=1., kage=1, mamoru=0):
         """形を足す。W：骨の重み（関数・一つ・点ごと）。wear：擦れ（無ければ凸の所から自動）。ao：掛ける陰"""
-        P, I = PI_; assert not np.iscomplexobj(P), '負の数の端数乗'; P = np.asarray(P, float); I = np.asarray(I); w = W(P) if callable(W) else W; w = np.broadcast_to(w, (len(P), 41)).copy(); s.L.append(dict(mamoru=mamoru, kage=kage, P=P, I=I, mat=np.broadcast_to(mat, len(P)).astype(float), W=w, wear=wear, az=np.broadcast_to(az, len(P)).astype(float), aw=np.broadcast_to(aw, len(P)).astype(float), U=np.zeros((len(P), 2)) if U is None else np.asarray(U, float), ao=np.broadcast_to(ao, len(P)).astype(float))); return s
+        P, I = PI_; assert not np.iscomplexobj(P), '負の数の端数乗'; P = np.asarray(P, float); I = np.asarray(I); w = np.asarray(W(P) if callable(W) else W); w = np.concatenate([w, np.zeros(w.shape[:-1] + (NB - w.shape[-1],))], -1); w = np.broadcast_to(w, (len(P), NB)).copy(); s.L.append(dict(mamoru=mamoru, kage=kage, P=P, I=I, mat=np.broadcast_to(mat, len(P)).astype(float), W=w, wear=wear, az=np.broadcast_to(az, len(P)).astype(float), aw=np.broadcast_to(aw, len(P)).astype(float), U=np.zeros((len(P), 2)) if U is None else np.asarray(U, float), ao=np.broadcast_to(ao, len(P)).astype(float))); return s
     def gen(s, PI_, n, mat, W, **k):
         """細かく作った形を n 三角へ減らして足す。W が点ごとの重みなら、一番近い点から写す"""
         P, I = PI_; assert not np.iscomplexobj(P), '負の数の端数乗'; p, i = karu(P, I, n)

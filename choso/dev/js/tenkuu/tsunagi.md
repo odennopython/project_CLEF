@@ -41,3 +41,15 @@
 - 葦の喇叭 13 の場所は、見出しの `rapI`（x, 地, z, 口径, 長さ, 1 なら倒れている）＝ `W.ashiMimi.J.rapI`。敵の部屋が鳴らす時に使う。前の `wanI` は無くした。
 - 口：`W.shioTou.kaku(T)`＝回る灯の向き（ラジアン。一周 16 秒、光は二本）。`W.shioTou.tome`＝向きを止める（撮る時だけ）。
 - 足す光の式が一つ増えた（ShaderMaterial、絵の枠 0）。
+
+## 溺れ都の大きな建物（docs/107。作りかけ・取り込み不可）
+- 新しいファイル：`js/obore_ookii.js`、`shisan/assets/obore.bin`（約 0.6MB。形は `katachi/tenkuu/obore.mjs`）。入口は `tenkuu.js` の中（`this.OB`）。`shio_kie.js` に、大聖堂と重なる五つを消す表を足した。
+- 当て布（ateru.py）：`ookina.js` の三か所（平らに積んだ石の目地。印 zb.w .9 の時だけ。無いと、石積みが渦になる）、`mejirushi.js` に一行（見えている間は主の青い柱を消す）。
+- 軽い式が二つ増えた（水・映り。絵の枠は各 1）。描く回数は、水と映りで手元では +3。
+
+## 空の雫の姿（docs/107。作りかけ・切り替え 0）
+- 新しいファイル：`js/shizuku_tama.js`（姿と式。TAMA＝globalThis.TAMA9 ?? 0）。`shizuku.js` は、TAMA が 1 の時だけ、姿・鎖の掛かる所と太さを替え、中の者の体を描かない。0 の間は前と同じ。
+
+## 記憶を減らす直し（docs/88 §42）
+- 変えたのは持ち場の中だけ：`tenkuu.js`・`machi.js`・`ashi_ookii.js`・`shio.js`。本体への当て布は無い。`machi.js` は `engine.js` の `letGo` を読む。
+- `mae` が `W.job` の残りをその場で済ませ、`W.hanasu9()` を都を読む前に呼ぶ。`W.t.nai9` は、着いた時に一度 0 にして外し直す。

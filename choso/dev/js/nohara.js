@@ -34,12 +34,12 @@ vec3 fP,fN; void ueru(){ fP=vec3(0.,-9999.,0.); fN=vec3(0.,1.,0.); vCo=vec4(0.);
   }
   // 一升（2m）の、色・濃さ・背丈・枯れ・塩に死んだ割合
   _masu(i, j) {
-    const { W, F, e, a, b, c3 } = this, k = (md(j) * N + md(i)) * 4, x = (i + .5) * C, z = (j + .5) * C; a[k + 3] = 0; if (abs(x) > HALF - 12 || abs(z) > HALF - 12) return; const y = W.rawK(x, z), r = W.region(x, z), cd = W.t.code(x, z), [h0, h9, d0, ko] = CHI[r] ?? CHI[6]; gcol(W, x, z, y, c3); a[k] = 255 * sqrt(cl(c3[0] / .6)); a[k + 1] = 255 * sqrt(cl(c3[1] / .6)); a[k + 2] = 255 * sqrt(cl(c3[2] / .6));
+    const { W, F, e, a, b, c3 } = this, k = (md(j) * N + md(i)) * 4, x = (i + .5) * C, z = (j + .5) * C; if (a[k + 3]) this.hz = (this.hz ?? 0) - 1; a[k + 3] = 0; if (abs(x) > HALF - 12 || abs(z) > HALF - 12) return; const y = W.rawK(x, z), r = W.region(x, z), cd = W.t.code(x, z), [h0, h9, d0, ko] = CHI[r] ?? CHI[6]; gcol(W, x, z, y, c3); a[k] = 255 * sqrt(cl(c3[0] / .6)); a[k + 1] = 255 * sqrt(cl(c3[1] / .6)); a[k + 2] = 255 * sqrt(cl(c3[2] / .6));
     if (F._in(x, z) || fumu(x, z)) return; F.env(x, z, e); e.y = y - (y < -4.5 ? W.riftY : F.sea); const gk = e.k, ft = F._foot(x, z); if (ft === 1) return;
     const sl = hypot(W.rawK(x + 1, z) - W.rawK(x - 1, z), W.rawK(x, z + 1) - W.rawK(x, z - 1)) * .5, pa = W.path.at(cl(round((z + HALF) / 2), 0, 2560) * 2561 + cl(round((x + HALF) / 2), 0, 2560)) / 255, dn = F._dens(x, z, y, e);
     let p = max(NICHE.turf(e), NICHE.long(e), .8 * NICHE.reed(e)) * (.10 + .90 * dn) * ko * min(1, (CK[cd] ?? 1) * (1 + 1.4 * gk)) * (1 - sm(.12, .46, pa)) * (1 - sm(.55, 1.0, sl)) * (1 - sm(.70, .93, e.s0) * (1 - gk)) * (1 + .5 * gk);
     const rf = min(F._roof(x, z), F._bare(x, z, gk)); if (rf < .12) p = 0; const Sd = sm(.26, .46, e.S), hh = min(rf * .8, (h0 + (h9 - h0) * (.25 + .75 * dn) * (.55 + .45 * sm(.2, .6, e.W))) * (1 - .45 * e.H) * (1 - .28 * e.F) * (1 - .12 * Sd));
-    a[k + 3] = 255 * cl(p); b[k] = 255 * cl(hh); b[k + 1] = 255 * cl(d0 + .34 * (.5 - e.W) + .35 * sm(.10, .34, e.S) - .75 * gk + .16 * (h1(i >> 2, j >> 2) - .5)); b[k + 2] = 255 * Sd * (1 - gk);
+    a[k + 3] = 255 * cl(p); if (a[k + 3]) this.hz = (this.hz ?? 0) + 1; b[k] = 255 * cl(hh); b[k + 1] = 255 * cl(d0 + .34 * (.5 - e.W) + .35 * sm(.10, .34, e.S) - .75 * gk + .16 * (h1(i >> 2, j >> 2) - .5)); b[k + 2] = 255 * Sd * (1 - gk);
   }
   tick(p, jump) {
     const X = floor(p.x / C), Z = floor(p.z / C), t0 = performance.now(), at = this.at; if (!this.F.E || p.z < -2590) return; if (abs(X - at[0]) > 1 || abs(Z - at[1]) > 1) { at[0] = X; at[1] = Z; const L = []; for (let j = Z - N / 2 + 1; j < Z + N / 2; j++) for (let i = X - N / 2 + 1; i < X + N / 2; i++) if (this.id[md(j) * N + md(i)] !== i * 8192 + j) L.push([i, j, (i - X) ** 2 + (j - Z) ** 2]); this.q = L.sort((a, b) => b[2] - a[2]); /* 近い升は末尾 */ }
@@ -47,5 +47,5 @@ vec3 fP,fN; void ueru(){ fP=vec3(0.,-9999.,0.); fN=vec3(0.,1.,0.); vCo=vec4(0.);
     if (!Q.length && !n && ((this.fr = (this.fr ?? 0) + 1) & 3) === 0) { const k = this.rr = (this.rr + 1) % (N * N), v = this.id[k]; if (v !== 1 << 30) { const i = round(v / 8192), j = v - i * 8192; this._masu(i, j); n++; } } /* 葬った後の緑や、後から読めた家の跡に、少しずつ合わせる */
     if (n) this.ki = 1; if (this.ki && ((this.kf = (this.kf ?? 0) + 1) % 4 === 0 || jump)) { this.ki = 0; this.ta.needsUpdate = this.tb.needsUpdate = true; }
   }
-  see(cam) { const o = this.o; o.visible = this.id[0] !== 1 << 30 && cam.position.z > -2590 && cam.position.y < 400; if (!o.visible) return; const e = cam.matrixWorld.elements, l = hypot(e[8], e[10]) || 1; this.u.nC.value.set(cam.position.x - e[8] / l * ZEN, cam.position.z - e[10] / l * ZEN); o.geometry.instanceCount = round(this.n * cl(this.F.dn ?? 1, .45, 1) * [1, .85, .7, .55][this.W.R.karu ?? 0]); }
+  see(cam) { const o = this.o; o.visible = this.hz > 0 /* 周りに一升も生えていなければ、描かない */ && this.id[0] !== 1 << 30 && cam.position.z > -2590 && cam.position.y < 400; if (!o.visible) return; const e = cam.matrixWorld.elements, l = hypot(e[8], e[10]) || 1; this.u.nC.value.set(cam.position.x - e[8] / l * ZEN, cam.position.z - e[10] / l * ZEN); o.geometry.instanceCount = round(this.n * cl(this.F.dn ?? 1, .45, 1) * [1, .85, .7, .55][this.W.R.karu ?? 0]); }
 }
