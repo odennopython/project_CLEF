@@ -1,6 +1,6 @@
 // 地図（docs/62）：手描きの古地図。絵は tools の ezu.py が、世界の高さ・道・町の形から焼いた物（assets/chizu）。奇物は、遊びの中の形をそのまま墨の絵にした物（sumi.py）
 //  字は少なく：地方の名、行った事のある鐘、目的地だけ。寄ると増える。重なる字は書かない
-import { OKU2, MID } from './kib_oku.js';
+import { OKU2, MID, NAI } from './kib_oku.js';
 import { OKU } from './kyozou.js';
 import { KITA9, KUNI, ezuJi, hikariSuji } from './tenkuu/ezu.js';
 const REG = { shio: '海の骸', ashi: '息止めの森', oto: '溺れ都', kuro: '火葬の浜', sake: '千尋の喉', shimo: '座礁の嶺' };
@@ -16,7 +16,7 @@ const IMG = new Map(); let nun = 0, koma = 0; /* koma：今の一枚で使った
 const hanasu = () => { for (const [k, v] of IMG) if (/\//.test(k)) { v.i?.close?.(); IMG.delete(k); } }; /* 閉じたら、寄った絵は全部放す（40枚で160MBを抱えたままだった） */
 export const junbi = () => { yomu('all', () => { }); yomu('sumi', () => { }); yomu('sora', () => { }); yomu('sora_kage', () => { }); yomu('sora_umi', () => { }); };
 const KIND = { te: 0, dokuro: 1, abara: 2, wa: 3, maki: 4, men: 5, sharin: 6, okan: 7, hebi: 8, ukishima: 9, me: 10, ken0: 11, ken1: 11, ken2: 11, kagari: 12, zou: 13, fune: 14, ikari: 15, tobira: 16 }, OOKI = { zou: 1.35, fune: 1.3, ikari: .95, tobira: .85, ukishima: 1.12, maki: 1.05, te: 1, men: 1, okan: 1, dokuro: 1, abara: 1.1, hebi: 1.1, wa: .95, sharin: .95, ken0: .95, ken1: .95, ken2: .95, me: .8, kagari: .62 }, YUU = { zou: 0, fune: 0, ukishima: 1, ikari: 2, tobira: 3, maki: 2, te: 2, men: 2, dokuro: 2, okan: 3, ken0: 3, ken1: 3, ken2: 3, abara: 3, wa: 4, sharin: 4, hebi: 4, me: 4, kagari: 6 };
-const E = [...Object.values(OKU).map(([x, z], i) => ({ k: 'zou', x, z, id: 'zou' + i })), ...OKU2.map(([k, x, z], i) => ({ k, x, z, id: 'kib_' + i })), ...MID.flatMap(([k, x, z], i) => k === 'kagari' ? [{ k, x, z, id: 'kid_' + i }] : [])].sort((a, b) => YUU[a.k] - YUU[b.k]);
+const E = [...Object.values(OKU).map(([x, z], i) => ({ k: 'zou', x, z, id: 'zou' + i })), ...OKU2.flatMap(([k, x, z], i) => NAI.has(i) ? [] : [{ k, x, z, id: 'kib_' + i }]), ...MID.flatMap(([k, x, z], i) => k === 'kagari' ? [{ k, x, z, id: 'kid_' + i }] : [])].sort((a, b) => YUU[a.k] - YUU[b.k]);
 // ---- 印（墨の線で描く）
 const shirushi = { // x：筆、n：大きさ
   camp: (x, n) => { x.moveTo(-n, n * .7); x.lineTo(0, -n * .8); x.lineTo(n, n * .7); x.closePath(); x.moveTo(-n * .28, n * .7); x.lineTo(0, 0); x.lineTo(n * .28, n * .7); }, // 天幕
