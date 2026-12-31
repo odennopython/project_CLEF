@@ -51,6 +51,6 @@ export class BuhinMatome {
   }
   /** 入／切（休みの画の測りと、戻り道） */
   kiru(v) { this.on = v && this.t ? 1 : 0; if (!this.on) for (const m of this.M ?? []) m.visible = false; this.ha = -1; }
-  // 休みの画の測り（game.js の kuraG）が使う口。都の部品（tenkuu/machi.js）と同じ名
+  // 休みの画の測り（omosa_wake.js）が使う口。都の部品（tenkuu/machi.js）と同じ名
   get mt() { return this.t && this.sumi; } get mtK() { return !this.on; } matomeKiru(v) { this.kiru(v ? 0 : 1); }
 }

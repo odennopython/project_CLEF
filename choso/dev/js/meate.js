@@ -1,6 +1,6 @@
 // 目当ての光（docs/92 の 6、docs/95）：行き先の真上に立つ、本物の光の柱。屋根の上から見え、近づくと足もとの物に譲って薄れる。まだの物は青白、済んだ物は金
 //  地上の六人の主の光（guide.js の _pillars）を、いずれこの形へ揃える。昼の明るい空でも見えるよう、加算でなく、後ろを少し隠して光らせる
-import { THREE } from './engine.js';
+import { THREE } from './engine.js'; import { tama, utsuru } from './habuku.js';
 export class Meate {
   /** n 本まで。time は R.time（{value}） */
   constructor(scene, time, n = 6, { taka = 300, haba = .056, futosa = 5, chikai = [12, 70, .30] } = {}) { /* haba 遠くでの太さ（遠さの倍）、chikai [ここより近いと, ここから薄れ始め, 残る強さ] */
@@ -13,7 +13,7 @@ export class Meate {
     // 根もとの照り：まわりの屋根と壁に掛かる、柔らかい光の輪。遠い形には明かりの枠（tomoshi）が効かないので、これで照らして見せる
     const g2 = new THREE.InstancedBufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g2.setIndex([0, 1, 2, 1, 3, 2]); g2.setAttribute('A', this.A); g2.setAttribute('B', this.B); g2.instanceCount = n;
     const m2 = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: 2, blending: THREE.AdditiveBlending, uniforms: { t: time, W: m.uniforms.W, N: m.uniforms.N }, vertexShader: 'attribute vec4 A; attribute vec2 B; uniform vec2 W; uniform vec3 N; varying vec4 q; void main(){ vec3 c=A.xyz+vec3(0.,3.,0.), e=cameraPosition-c; float D=length(e); q=vec4(position.xy,A.w*B.y*smoothstep(N.x*2.,N.y*1.8,D),B.x); vec4 v=viewMatrix*vec4(c+e/D*min(24.,D*.3),1.); v.xy+=position.xy*max(W.x*6.,D*W.y*1.35)*vec2(1.25,.80); gl_Position=q.z<.01?vec4(2.,2.,2.,1.):projectionMatrix*v; }', fragmentShader: 'uniform float t; varying vec4 q; void main(){ float r=dot(q.xy,q.xy); if(r>1.) discard; float a=(exp(-r*5.)*.34+exp(-r*26.)*.42)*(1.-r)*q.z*(.92+.08*sin(t*.8)); gl_FragColor=vec4(mix(vec3(.30,.62,1.05),vec3(1.10,.52,.10),q.w)*a,1.); }' });
-    const w = new THREE.Mesh(g2, m2); w.frustumCulled = false; w.renderOrder = 5; o.add(w); this.L = Array.from({ length: n }, () => ({ k: 0, k1: 0, kin: 0, kin1: 0, h: 0 }));
+    const w = new THREE.Mesh(g2, m2); w.frustumCulled = false; w.renderOrder = 5; o.add(w); { const h9 = c => this.L.some(q => { if (!(q.k > .01)) return false; const t = taka * Math.max(q.h, .02) * .5, x = q.x ?? 0, y = q.y ?? 0, z = q.z ?? 0, e = c.matrixWorld.elements, l = Math.hypot(x - e[12], z - e[14]); return utsuru(c, x, y + t, z, t + 20 + l * haba * 1.6); }); tama(o, h9); tama(w, h9); } /* 柱の根もとから先まで（太さは、遠さに比べて一定） */ this.L = Array.from({ length: n }, () => ({ k: 0, k1: 0, kin: 0, kin1: 0, h: 0 }));
   }
   /** i 番の光：所、見せる強さ k（0 で消える）、金か */
   oku(i, x, y, z, k, kin) { const q = this.L[i]; if (q.x !== x || q.y !== y || q.z !== z) { q.x = x; q.y = y; q.z = z; q.d = 1; } q.k1 = k; q.kin1 = kin; }
