@@ -7,6 +7,7 @@ export const MAZE = /* glsl */`
 float mzShita(float w,vec3 c){ return smoothstep(.2,.8,w*1.5-.25+(.30-dot(c,vec3(.33)))*2.2*(1.-abs(w*2.-1.))); }
 // 覆い（草・苔・雪）。w：混ぜたい割合、c：下の材の色、cc：覆いの色
 float mzOoi(float w,vec3 c,vec3 cc){ return smoothstep(.3,.7,w+dot(cc,vec3(.6))*.9-.2); }
-// 道の石。w：混ぜたい割合、h：石の明るさ÷その絵の平均（頭が高く、目地が低い）、me：二枚の継ぎ目（0〜1）、km：継ぎ目の効き、n：むら 0〜1
-float mzIshi(float w,float h,float me,float km,float n){ return smoothstep(.36,.60,w*1.02+(h-1.)*.24*(1.-w*.6)-me*km*(1.35-w)+(n-.5)*.22*(1.-w)); }
+// 道の石：石の高さから土の深さを引き、残った頭だけを出す（docs/81 §68）。w：混ぜたい割合、H：石の高さ 0〜1（絵を均した明るさ）、p：場所 xz（m）、px：一画素（焼く時は一目）の幅 m
+//  b：土のかぶり 0〜1、sv：石の頭が土の上へ出た高さ（負なら土の下）
+float mzIshi(float w,float H,vec2 p,float px,out float b,out float sv){ b=1.-smoothstep(.08,.80,w+(vn(p*1.1+7.)-.5)*.62+(vn(p*.42+3.)-.5)*.46); sv=H-mix(.13,1.10,b)-(vn(p*4.3+9.)-.5)*.46*(.3+b); return smoothstep(-.02-px*.6,.04+px*1.5,sv)*smoothstep(.004,.03,w); }
 `;

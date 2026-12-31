@@ -1,0 +1,3 @@
+// 画
+// 着いてすぐの地面に、黒い帯・破れが無いか：引数 出力先 x,z;x,z… 。着いた後の 1・10・40・120 コマ目を撮り、下半分の真っ黒と真っ白の割も数える
+async ([, bs = '1120,1670;-2060,811;600,-600;-1131,1983;790,2112']) => { const { g, P, W, dt, nap, nashi } = TE, R = g.R, out = [], gl = R.r.getContext(); nashi(); let n = 0; for (const b of bs.split(';')) { const [x, z] = b.split(',').map(Number); await TE.go(x, z); for (const yaw of [0, 1.57, 3.14, 4.71]) { let m = 0; for (const k of [1, 10, 40]) { for (; m < k; m++) { P.hp = 99; g.cam.yaw = yaw; g.step(dt); KARA = m < k - 1 ? 1 : 0; R.render(P.pos, dt); await nap(6); } if (yaw === 0 || k === 40) await utsusu(`${n}_${yaw}_${k}`); } } n++; } KARA = 1; return out.join('\n') || '撮った ' + n; }
