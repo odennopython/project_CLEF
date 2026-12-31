@@ -202,6 +202,42 @@ def sumi():
 def _heru(m, k, n): f = getattr(m, k); globals()[k] = _men(f, n, 1024)
 import soft, small, chain
 for k, n in (('rimeweaver', 17000), ('saltcrab', 16500), ('crabhelm', 17500), ('belljelly', 21500), ('potocto', 21500)): [_heru(m, k, n) for m in (arthro, softs, soft, molluscs, more, small, chain) if hasattr(m, k)]
+# ==== 大具足：丸まると背板の間が空いて中が空洞に見えた。各板の前縁を、一つ前の板の下へ .12 潜らせ、後ろの縁を厚くし、下の肉も広げる
+exec(_u(inspect.getsource(arthro.tickroller), [('def tickroller', 'def _tick_moto'),
+  # 脚の付け根の板：丸まった時に横の穴を塞ぐ
+  ('LY.append((q, pid))', '[q.add(pid, lambda p, s=s, w=w, z0=z0: ell(p, (s * w * .87, y0 - .135, z0 - .01), (.075, .165, .085)) + .008 * np.abs(np.sin(p[1] * 70)), q.lo, q.lo + q.h * (q.n - 1), k=.012) for s in (1, -1)]; LY.append((q, pid))'),
+  # 板の後ろの縁を寝かせ、丸まった時の段（笑う口に見えた）を詰める
+  ('.022 * u; rad', '.022 * u - .020 * ss(.55, 1.05, u); rad'),
+  # 腹：脚の爪を左右から組ませ、裏返った時の長い窪みを割る
+  ("tl = g.sub((0, y0 - .02, -.88)", "[g.add(g.part(f'claw{i}', TIP, [f'p{i}']), lambda p, P=bez(A(s * .30, .20, zs[i] + .02), A(s * .20, .015 + .02 * (i % 2), zs[i] + .05), A(-s * .05, .085, zs[i] - .06 * s + .03), 7): path(p, P, np.linspace(.034, .007, 7)), *bb(A(.32, .2, zs[i]), A(-.32, .02, zs[i]), r=.08), k=.004) for i in range(1, N - 1) for s in (1, -1)]; tl = g.sub((0, y0 - .02, -.88)"),
+  # 頭：丸い玉をやめ、低く幅のある兜に。中の稜、前へ突く角四本、横の段
+  ('ell(p, (0, y0 + .03, .78), (.24, .165, .17))', '(np.maximum(np.maximum(np.abs(p[0]) * .50 + np.abs(p[2] - .78) * .90 - .200, (p[1] - y0) * .86 + np.abs(p[0]) * .40 + (p[2] - .78) * .52 - .135), y0 - .10 - p[1]) + .006 * noise(p, 16) - .016 * (((p[2] - .02 * np.cos(p[0] * 14)) * 17) % 1.))'),
+  ("ey = hd.part('eye', EYE, ['head'])", "[hd.add(hp, lambda p, x=x, l=l, u=u: rcone(p, A(x, y0 + .045 + u, .80), A(x * 1.30, y0 + .055 + u * 1.7, .90 + l), .044, .005), *bb(A(x, y0 + .05, .80), A(x * 1.3, y0 + .1, .90 + l), r=.08), k=.014) for x, l, u in ((0, .17, .040), (.115, .11, .020), (-.115, .11, .020), (.24, .04, -.03), (-.24, .04, -.03))]; ey = hd.part('eye', EYE, ['head'])"),
+  # 目：楕円の輪をやめ、庇の下の細い切れ目に。顎の丸い玉は横の板に
+  ('(.088, .038, .034)', '(.080, .015, .036)'), ('(.104, .054, .034)', '(.112, .034, .036)'), ('(s * .055, y0 - .070, .885), (.040, .055, .045)', '(s * .040, y0 - .085, .860), (.110, .026, .060)'),
+  # 尾：丸い扇を、後ろへ突く棘に
+  ("L(q[0] / .078, (q[1] - .10) / .155) * .078 - .078", "(np.abs(q[0]) / .070 + np.clip(q[1], 0, 9) / .30 - 1) * .060"),
+  ("q.part('meat' + str(i), FLESH, [b])", "q.part('meat' + str(i), SHELL if i in (0, N - 1) else FLESH, [b])"), ('def f(p, z0=z0, w=w, hh=hh): ', 'def f(p, z0=z0, w0=w, h0=hh, e=(.72 if i else .053)): '), ('a = np.clip(x / w, 0, 1.2)', 'a = np.clip(x / w0, 0, 1.2)'), ('arch = y0', 'mg = ss(.08, -.16, u); w = w0 * (1 - .055 * mg); hh = h0 - .018 * mg; arch = y0'), ('low = y0 - .115', 'low = y0 - .115 + .10 * mg'), ('np.abs(rad) - .013', 'np.abs(rad) - .013 - .007 * np.exp(-((u - .97) / .10) ** 2)'), ('np.abs(u - .5 - .16 * a ** 3) * .19 - .105', 'np.maximum(u - 1.053 - .16 * a ** 3, -e - u + .16 * a ** 3) * .19'), ('z0 + .13) - q.lo', 'z0 + .27) - q.lo'), ('lambda p: ell(p, (0, y0 + .02, z0 - .01), (w * .82, hh * .72, .085))', "lambda p, z0=z0, w=w, hh=hh, e=(-.012 if i == 0 else .012 if i == N - 1 else 0.): ell(p, (0, y0 + (.0 if e else .02), z0 - .01 + e), (w * (.93 if e else .88), hh * (.92 if e else .84), .085 if e else .115)) + (-.020 * ((p[1] * 11.5 + .25 * (p[0] / w) ** 2) % 1.) if e else 0)"), ('* (1 + .7 * n2[:, None]), .30, 0', '* (.62 + .5 * n2[:, None]), .62, 0')]), vars(arthro))
+def tickroller(): d = arthro._tick_moto(); d.update(tris=25780, tex=1024); return d
+# ==== 吊り蛭：枝から一本の縄が垂れる形は首吊りの木に見えた。縄も結び目もやめ、枝分かれした柳に群がる、長さの違う平たい蛭の束に。真ん中の束（r0..r11）だけが伸びて落ちて来る
+def _hiru(g, p, P, r, k=.004, usu=1.75, fushi=150.):
+    """平たい蛭一匹：両端が細く、節があり、先が曲がる"""
+    sc = lambda v: A(v[0], v[1], v[2] * usu); Q = bez(sc(P[0]), sc(P[1]), sc(P[2]), 11) if len(P) == 3 else [sc(v) for v in P]; n = len(Q); t = np.linspace(0, 1, n); R = r * (.30 + .85 * np.sin(np.pi * np.clip(t * .92 + .06, 0, 1)) ** .7); R[-1] = r * .16
+    lo = np.min([np.asarray(v) for v in P], 0) - r * 2.4; hi = np.max([np.asarray(v) for v in P], 0) + r * 2.4
+    g.add(p, lambda q: (path([q[0], q[1], q[2] * usu], Q, R, .004) - .07 * r * np.sin((q[1] + q[0] * .4) * fushi)) * .62, lo, hi, k=k)
+exec(_u(inspect.getsource(softs.leechrope), [('def leechrope', 'def _hiru_moto'),
+  ("rope(g, p, Q, .0215, 42, strands=3)", "[_hiru(g, p, [A(.030 * np.sin(j * 2.1 + s0 * 1.9 + u * 2.2), y0 - u * ln, .026 * np.cos(j * 2.1 + s0 * 1.9 + u * 2.2)) for u in np.linspace(0, 1, 8)], .030 + .006 * ((s0 + j) % 2)) for j, (y0, ln) in enumerate(((.03, .95), (-.55, 1.0), (-1.20, .95), (-1.75, .92))) for s0 in range(3)]"),
+  ("for i in range(30): y = R.uniform(-Lr, 0)", "for i in range(0): y = R.uniform(-Lr, 0)"),
+  ("kn = g.part('knot', ROPE, ['r7']); [g.add(kn,", "kn = 0; [g.add(kn,"), ("k=.006) for i in range(3)]", "k=.006) for i in range(0)]"),
+  ("p = g.part('rope', ROPE, B[:m + 1])", "p = g.part('rope', MEAT, B[:m + 1])"),
+  # 先の口：赤い輪をやめ、開いた皿に歯
+  ("[.020, .032, .044, .050, .038, .040]", "[.020, .034, .040, .034, .022, .012]"), ("q[2] * 1.15", "q[2] * 1.7"), ("L(L(q[0], q[2]) - .036, q[1] - c[1]) - .013", "L(L(q[0], q[2]) - .010, q[1] - c[1]) - .006"), ("ell(q, c - A(0, .008, 0), (.026, .040, .026))", "ell(q, c - A(0, .008, 0), (.010, .030, .010))"), ("np.sin(a) * .031, .004, np.cos(a) * .031", "np.sin(a) * .012, .012, np.cos(a) * .012"), ("np.sin(a) * .012, -.006, np.cos(a) * .012), .0058", "np.sin(a) * .020, -.022, np.cos(a) * .020), .0046"),
+  ("lp = g.part('leech', MEAT, B[m:]);", "lp = g.part('leech', MEAT, B[m:]); [_hiru(g, g.part('mata%d' % j, MEAT, B[m:]), [A(.02 * np.cos(j * 2.1), -Lr + .06, .02 * np.sin(j * 2.1)), A(.062 * np.cos(j * 2.1 + .7), -Lr - La * .45 * f_, .062 * np.sin(j * 2.1 + .7)), A(.085 * np.cos(j * 2.1 + 1.5), -Lr - La * f_, .075 * np.sin(j * 2.1 + 1.5))], .026) for j, f_ in enumerate((.95, .72, .84))];"), ("(.26, .075, .065), .12)", "(.085, .040, .032), .30)"),
+  # 木：逆 L 字をやめ、太い幹から何本も垂れる枝。束は枝にも群がる
+  ("tr = g.sub((0, .1, 0), (1.35, -3.42, -.55), (-.35, .25, .1), r=.24, h=.0135)", "tr = g.sub((0, .1, 0), (1.45, -3.42, -.75), (-1.05, .50, .55), r=.24, h=.0135)"),
+  ("(2, (.28, .30, -.20)), (3, (.22, .42, .08)), (4, (-.02, .40, -.24)))]", "(2, (.28, .30, -.20)), (3, (.34, .72, .28)), (4, (-.02, .46, -.44)))]; [tr.add(tp, lambda q: path(q, bez(A(*a), A(*b), A(*c_), 8), np.linspace(r0, .006, 8), .012), *bb(A(*a), A(*b), A(*c_), r=.10), k=.03) for a, b, c_, r0 in (((.50, -.06, -.10), (-.10, .62, .40), (-.62, -.62, .42), .044), ((.10, .07, -.01), (-.60, .46, -.10), (-.92, -.95, -.16), .036), ((.86, -.50, -.24), (.40, .30, -.72), (-.05, -1.02, -.62), .042), ((.50, -.06, -.10), (.62, .52, .42), (.52, -.80, .48), .036), ((-.25, .20, .05), (-.52, .22, .12), (-.44, -.42, .04), .018))]; hp = g.sub((0, .05, 0), (.56, -1.75, .30), (-.62, -1.75, -.32), r=.10, h=.0085); mp = hp.part('mure', MEAT, ['body']); [_hiru(hp, mp, [A(x, y, z), A(x + dx * .3, y - ln * .62, z + dz), A(x + dx, y - ln, z - dz * .5)], r_) for x, y, z, dx, dz, ln, r_ in ((.10, .06, -.02, .10, .05, 1.36, .036), (-.10, .10, .02, -.12, -.06, 1.22, .040), (-.20, .16, .05, .09, .07, 1.46, .034), (.20, .02, -.05, -.07, .08, 1.02, .038), (.30, -.02, -.07, .10, -.07, 1.30, .035), (-.05, .08, .05, .14, .10, .84, .036), (.04, .07, -.06, -.13, -.11, 1.50, .034), (-.32, .20, .06, -.10, .04, 1.10, .034), (.42, -.06, -.09, .06, .05, .95, .034), (-.42, .22, .08, -.05, -.05, .80, .032))]; [_hiru(hp, mp, [A(x - .06, y + .05, z + .05), A(x + .02, y + .09, z), A(x + .09, y - .02, z - .05)], .036) for x, y, z in ((.05, .06, -.01), (.22, .01, -.05), (-.15, .13, .03))]"),
+]), _d := dict(globals(), **{k: v for k, v in vars(softs).items() if k[:2] != '__'}))
+def leechrope(): d = _d['_hiru_moto'](); d.update(tris=11950, tex=1024); return d
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     from PIL import Image; os.makedirs(out + '/h', exist_ok=True)
