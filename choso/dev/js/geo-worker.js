@@ -2,7 +2,7 @@
 // 段1＝誤差3.5cm、段2＝10cm、段3＝30cm（小さい部品は大きさに合わせてもっと細かく）。細い枝や蔓（thin）は、消えないように枚数の下限を決める
 import './net.js'; import { migaku } from './hito_kata.js';
 import { MeshoptSimplifier as S } from '../vendor/meshopt_simplifier.js';
-import { boxes, STEP } from './rock.js'; import { okosu } from './ookina_kata.js'; import { kizamu, noki, MURA } from './mura_kata.js'; import { naosu } from './bamen_kata.js';
+import { boxes, STEP } from './rock.js'; import { okosu } from './ookina_kata.js'; import { kizamu, noki, MURA, YOSE } from './mura_kata.js'; import { naosu } from './bamen_kata.js';
 const SOLID = new Map(); // 当たりを作る岩の形（粗さ1段目）。ほどくのは閉じる裏方、溜めるのは閉じない裏方1本（engine.js の mkW が so を渡す）
 // tools/pack_kit.py の詰めた部品をほどく
 async function unpack({ id, url, m, ids, ex, thin, small, rock, keep, got }) {
@@ -179,4 +179,4 @@ const kezuru = ({ id, kz: { P, N, M, I, k } }) => { const q = kizamu(P, N, null,
 const tatami = async ({ id, ta }) => { const b = await new Response(new Blob([ta.b]).stream().pipeThrough(new (ta.hi ? DecompressionStream : CompressionStream)('deflate-raw'))).arrayBuffer(); postMessage({ id, b }, [b]); };
 // 道標の像の近い形（hito_kata.js）
 const migaki = ({ id, mg: { P, N, I } }) => { const q = migaku(P, N, I); postMessage({ id, ...q }, [q.P, q.N, q.I].map(a => a.buffer)); };
-const run = async d => { try { await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.ta ? tatami(d) : d.oo ? okosi(d) : d.kz ? kezuru(d) : d.mg ? migaki(d) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
+const run = async d => { try { if (d.kinds && !YOSE.S && !YOSE.x) try { await S.ready; YOSE.S = S; } catch { YOSE.x = 1; /* 寄せる道具が無ければ、寄せずに出す */ } await (d.feet ? (FEET = d.feet, postMessage({ id: d.id })) : d.ta ? tatami(d) : d.oo ? okosi(d) : d.kz ? kezuru(d) : d.mg ? migaki(d) : d.kinds ? cell(d) : d.parts ? rock(d) : d.hl ? far(d) : d.url ? unpack(d) : lod(d)); } catch (e) { postMessage({ id: d.id, err: String(e?.message ?? e) }); } };
