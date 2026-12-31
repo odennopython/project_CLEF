@@ -28,7 +28,7 @@ const pop = H => { const r = H[0], n = H.pop(); if (H.length) { let i = 0; for (
 const back = n => { const L = []; for (let q = n; q; q = q.p) L.unshift([q.x, q.z, q.y]); return L; };
 /** kado：一コマに新しく確かめる升の数。覚えている升は、ほとんど掛からない */
 export function stepRoutes(ctx, kado = 88) {
-  if (!jobs.length) return; OBOE.n = 0; for (const j of jobs) j.fr = (j.fr ?? 0) + 1; let budget = 66; while (budget > 0 && OBOE.n < kado && jobs.length) { const j = jobs[0]; if (j.done) { jobs.shift(); continue; }
+  if (!jobs.length) return; OBOE.n = 0; for (const j of jobs) j.fr = (j.fr ?? 0) + 1; let budget = 66; const owari = performance.now() + 2; while (budget > 0 && OBOE.n < kado && jobs.length && (budget > 58 || performance.now() < owari /* 升の数だけで切ると、階段や箱の多い所で一コマ 7ms を越えた */)) { const j = jobs[0]; if (j.done) { jobs.shift(); continue; }
     const n = j.heap.length ? pop(j.heap) : null; if (!n || j.n > j.max) { j.done = 1; j.path = null; j.part = back(j.best); jobs.shift(); globalThis.MICHI9?.(j); continue; } if (n.off) continue;
     j.n++; budget--; if (Math.hypot(n.x - j.to.x, n.z - j.to.z) < j.tol && Math.abs(n.y - j.to.y) < 1.0) { j.done = 1; j.path = back(n); jobs.shift(); globalThis.MICHI9?.(j); continue; }
     if (j.h(n) < j.h(j.best)) j.best = n; const gx = Math.round(n.x / CELL), gz = Math.round(n.z / CELL);
