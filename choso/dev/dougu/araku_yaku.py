@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""骨のある体の粗い形（te/araku_yaku.js の出力 araku.jsonl…）を assets/araku/ にする。形式は js/crowd.js の yomuA。
-使い方：python3 dougu/araku_yaku.py 装いの名の一覧（,で並べた一行） 出力先/araku.jsonl …　（shisan/assets/araku/ を作り直す）"""
+"""骨のある体の粗い形（te/araku_yaku.js の出力）を assets/araku/ にする。普通は dougu/araku.sh が呼ぶ。形式は js/crowd.js の yomuA。
+使い方：python3 dougu/araku_yaku.py 組み立てた形 出力先/araku.jsonl …　（shisan/assets/araku/ を作り直し、焼いた元の指紋を dougu/araku_moto.json に残す）"""
 import base64, json, os, struct, sys, zlib
 import numpy as np
+from araku_mita import moto, MOTO
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shisan', 'assets', 'araku'); os.makedirs(D, exist_ok=True)
 for f in os.listdir(D): os.remove(os.path.join(D, f))
-K = {}; IDS = set(open(sys.argv[1]).read().strip().split(','))  # 装いの名（組み立てた assets/yoroi の .bin の名）
+K = {}; IDS = {f[:-4] for f in os.listdir(os.path.join(sys.argv[1], 'assets/yoroi')) if f.endswith('.bin')}  # 装いの名
 for p in sys.argv[2:]:
     for l in open(p):
         k, v = json.loads(l)
         if k in K and K[k]['dan'] != v['dan']: sys.exit(f"同じ鍵で形が違う {k}（{K[k]['na']}・{v['na']}）")  # 番号が同じで点の違う体。鍵に点も入れる事
         K.setdefault(k, v)
+        if v['na'] in IDS: K[k]['na'] = v['na']  # 装いの名で焼けた方を採る
 def wake(a):  # 16bit を、下の桁・上の桁に分けて並べる（縮みがよい）
     a = np.asarray(a, np.int64).astype(np.uint16); return (a & 255).astype(np.uint8).tobytes() + (a >> 8).astype(np.uint8).tobytes()
 def sa(a):  # 前の数との差を、0 1 -1 2 -2 … の番号に
@@ -32,3 +34,4 @@ for k, v in K.items():
     c = zlib.compressobj(9, zlib.DEFLATED, -15); z = c.compress(struct.pack('<I', len(v['dan'])) + h + b) + c.flush(); al += len(z); open(os.path.join(D, k + '.bin'), 'wb').write(z)
 na = {v['na']: k for k, v in K.items() if v['na'] in IDS}  # 装いの名から引く：装いと同時に取り寄せるため
 json.dump({'k': sorted(K), 'na': na}, open(os.path.join(D, 'mokuji.json'), 'w'), separators=(',', ':')); print(f'{len(K)} 個　{al / 1024:.0f}KB')
+json.dump(moto(sys.argv[1]), open(MOTO, 'w'), indent=0, sort_keys=True)
