@@ -1,5 +1,5 @@
 // 武具：網と質感の読み込み、装備、癖・技・術・護符の働き。設計は docs/15-arsenal.md、データは design/arsenal/*.json
-import { kaku, kuzure } from './hozon.js';
+import { kaku, kuzure, bugu } from './hozon.js';
 import { GAITOU } from './gaitou.js'; import { kamiW } from './tenkuu/kami_mono.js'; import { hodoku } from './tenkuu/kami_hodoku.js';
 import { ataru } from './mei.js'; import { UGOKI, kamaeSugata, tateuchi } from './uke.js';
 import { tatsu, toma } from './kamae.js';
@@ -99,7 +99,7 @@ let dat; export const loadData = () => dat ??= (async () => { if (!FULL) { const
 
 // ================= 装備と働き =================
 let C, own; const v = (x, y, z) => new V3(x, y, z), I = Object.fromEntries(K.map((k, i) => [k, i])), KEY = 'choso.arms.v1', cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI;
-export const S = Object.assign({ hand: 'hyouchaku', own: ['hyouchaku'], spells: ['mizuhari', 'hitotsugane'], spellOwn: ['mizuhari', 'hitotsugane'], charms: [], charmOwn: [], spirit: 'tomo', spiritOwn: ['tomo'], si: 0, skill: {}, wear: null, forge: {}, stone: 0 }, (() => { for (const q of [KEY, KEY + '.b']) try { const s = localStorage.getItem(q); if (s) { const o = JSON.parse(s); if (o && typeof o === 'object') return o; } } catch { } return {}; })());
+export const S = bugu(Object.assign({ hand: 'hyouchaku', own: ['hyouchaku'], spells: ['mizuhari', 'hitotsugane'], spellOwn: ['mizuhari', 'hitotsugane'], charms: [], charmOwn: [], spirit: 'tomo', spiritOwn: ['tomo'], si: 0, skill: {}, wear: null, forge: {}, stone: 0 }, (() => { for (const q of [KEY, KEY + '.b']) try { const s = localStorage.getItem(q); if (s) { const o = JSON.parse(s); if (o && typeof o === 'object') return o; } } catch { } return {}; })()));
 let bkT = 0; export const keepS = () => { try { if (Date.now() - bkT > 20000) { const p = localStorage.getItem(KEY); if (p && p.length > 20) localStorage.setItem(KEY + '.b', p); bkT = Date.now(); } } catch { } try { kaku(KEY, JSON.stringify(S)); } catch { } };
 export const FORGE = .11; const save = keepS; export const opt = { push: 1 };      // 0 にすると切れる（?push=0）。刃が相手を種ごとの向きと距離で押す（docs/22 核B の試し）
 let W1 = null, cur = null, buffs = [], mods = [], fx = [], timers = [], lastCn = '', chain = 0, lastHitT = -9, lastFoe = null, combo = 0, ammo = 3, thrown = null, M0 = null, inFx = 0, chord = { id: '', n: 0, t: -9 }, castN = 0, spirits = [], kills = 0;

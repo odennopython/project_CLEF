@@ -202,6 +202,23 @@ def sumi():
 def _heru(m, k, n): f = getattr(m, k); globals()[k] = _men(f, n, 1024)
 import soft, small, chain
 for k, n in (('rimeweaver', 17000), ('saltcrab', 16500), ('crabhelm', 17500), ('belljelly', 21500), ('potocto', 21500)): [_heru(m, k, n) for m in (arthro, softs, soft, molluscs, more, small, chain) if hasattr(m, k)]
+# ==== 大具足：丸まると背板の間が空いて中が空洞に見えた。各板の前縁を、一つ前の板の下へ .12 潜らせ、後ろの縁を厚くし、下の肉も広げる
+exec(_u(inspect.getsource(arthro.tickroller), [('def tickroller', 'def _tick_moto'),
+  # 脚の付け根の板：丸まった時に横の穴を塞ぐ
+  ('LY.append((q, pid))', '[q.add(pid, lambda p, s=s, w=w, z0=z0: ell(p, (s * w * .87, y0 - .135, z0 - .01), (.075, .165, .085)) + .008 * np.abs(np.sin(p[1] * 70)), q.lo, q.lo + q.h * (q.n - 1), k=.012) for s in (1, -1)]; LY.append((q, pid))'),
+  # 板の後ろの縁を寝かせ、丸まった時の段（笑う口に見えた）を詰める
+  ('.022 * u; rad', '.022 * u - .020 * ss(.55, 1.05, u); rad'),
+  # 腹：脚の爪を左右から組ませ、裏返った時の長い窪みを割る
+  ("tl = g.sub((0, y0 - .02, -.88)", "[g.add(g.part(f'claw{i}', TIP, [f'p{i}']), lambda p, P=bez(A(s * .30, .20, zs[i] + .02), A(s * .20, .015 + .02 * (i % 2), zs[i] + .05), A(-s * .05, .085, zs[i] - .06 * s + .03), 7): path(p, P, np.linspace(.034, .007, 7)), *bb(A(.32, .2, zs[i]), A(-.32, .02, zs[i]), r=.08), k=.004) for i in range(1, N - 1) for s in (1, -1)]; tl = g.sub((0, y0 - .02, -.88)"),
+  # 頭：丸い玉をやめ、低く幅のある兜に。中の稜、前へ突く角四本、横の段
+  ('ell(p, (0, y0 + .03, .78), (.24, .165, .17))', '(np.maximum(np.maximum(np.abs(p[0]) * .50 + np.abs(p[2] - .78) * .90 - .200, (p[1] - y0) * .86 + np.abs(p[0]) * .40 + (p[2] - .78) * .52 - .135), y0 - .10 - p[1]) + .006 * noise(p, 16) - .016 * (((p[2] - .02 * np.cos(p[0] * 14)) * 17) % 1.))'),
+  ("ey = hd.part('eye', EYE, ['head'])", "[hd.add(hp, lambda p, x=x, l=l, u=u: rcone(p, A(x, y0 + .045 + u, .80), A(x * 1.30, y0 + .055 + u * 1.7, .90 + l), .044, .005), *bb(A(x, y0 + .05, .80), A(x * 1.3, y0 + .1, .90 + l), r=.08), k=.014) for x, l, u in ((0, .17, .040), (.115, .11, .020), (-.115, .11, .020), (.24, .04, -.03), (-.24, .04, -.03))]; ey = hd.part('eye', EYE, ['head'])"),
+  # 目：楕円の輪をやめ、庇の下の細い切れ目に。顎の丸い玉は横の板に
+  ('(.088, .038, .034)', '(.080, .015, .036)'), ('(.104, .054, .034)', '(.112, .034, .036)'), ('(s * .055, y0 - .070, .885), (.040, .055, .045)', '(s * .040, y0 - .085, .860), (.110, .026, .060)'),
+  # 尾：丸い扇を、後ろへ突く棘に
+  ("L(q[0] / .078, (q[1] - .10) / .155) * .078 - .078", "(np.abs(q[0]) / .070 + np.clip(q[1], 0, 9) / .30 - 1) * .060"),
+  ("q.part('meat' + str(i), FLESH, [b])", "q.part('meat' + str(i), SHELL if i in (0, N - 1) else FLESH, [b])"), ('def f(p, z0=z0, w=w, hh=hh): ', 'def f(p, z0=z0, w0=w, h0=hh, e=(.72 if i else .053)): '), ('a = np.clip(x / w, 0, 1.2)', 'a = np.clip(x / w0, 0, 1.2)'), ('arch = y0', 'mg = ss(.08, -.16, u); w = w0 * (1 - .055 * mg); hh = h0 - .018 * mg; arch = y0'), ('low = y0 - .115', 'low = y0 - .115 + .10 * mg'), ('np.abs(rad) - .013', 'np.abs(rad) - .013 - .007 * np.exp(-((u - .97) / .10) ** 2)'), ('np.abs(u - .5 - .16 * a ** 3) * .19 - .105', 'np.maximum(u - 1.053 - .16 * a ** 3, -e - u + .16 * a ** 3) * .19'), ('z0 + .13) - q.lo', 'z0 + .27) - q.lo'), ('lambda p: ell(p, (0, y0 + .02, z0 - .01), (w * .82, hh * .72, .085))', "lambda p, z0=z0, w=w, hh=hh, e=(-.012 if i == 0 else .012 if i == N - 1 else 0.): ell(p, (0, y0 + (.0 if e else .02), z0 - .01 + e), (w * (.93 if e else .88), hh * (.92 if e else .84), .085 if e else .115)) + (-.020 * ((p[1] * 11.5 + .25 * (p[0] / w) ** 2) % 1.) if e else 0)"), ('* (1 + .7 * n2[:, None]), .30, 0', '* (.62 + .5 * n2[:, None]), .62, 0')]), vars(arthro))
+def tickroller(): d = arthro._tick_moto(); d.update(tris=25780, tex=1024); return d
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     from PIL import Image; os.makedirs(out + '/h', exist_ok=True)
