@@ -240,7 +240,7 @@ export const wakuSute = (g, own) => { g.setIndex(null); for (const k of Object.k
 /** 32bit の番号表（b の o から n 個）を、点が 65,536 未満なら、その場で 16bit に詰めて返す（置き場は増えず、GPU へ送る量が半分になる） */
 export const ban16 = (b, o, n, v) => { const I = new Uint32Array(b, o, n); if (v > 65535) return I; const J = new Uint16Array(b, o, n); for (let i = 0; i < n; i++) J[i] = I[i]; return J; };
 const r9 = (R, m) => R.r.compileAsync(new THREE.Mesh(R.quad.geometry, m), R.qc, R.qs).catch(() => { });
-const OKURE0 = /[?&]okure=0/.test(location.search); /* 溜めない守りを切って比べる口 */
+const OKURE0 = /[?&]okure=0/.test(globalThis.location?.search ?? ''); /* 溜めない守りを切って比べる口 */
 export class Renderer {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r; habuku(r);
