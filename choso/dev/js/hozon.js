@@ -11,6 +11,15 @@ export function kuzure(S, base, MONO) {
   for (const k of MONO) if (k in S && !mono(S[k])) delete S[k];
 }
 
+/** 武具の保存（choso.arms.v1）：読んだ直後に、全部の欄を型と範囲で見て、崩れた欄だけを初めへ戻す。品の名が表に在るかは、表が届いてから arms.js・gear.js が見る */
+const seisu = (v, a, b) => kazu(v) ? Math.min(b, Math.max(a, Math.floor(v))) : a, jiL = v => [...new Set(v.filter(i => typeof i === 'string' && i))];
+export function bugu(S) {
+  kuzure(S, { hand: 'hyouchaku', own: ['hyouchaku'], spells: [], spellOwn: [], charms: [], charmOwn: [], spirit: 'tomo', spiritOwn: ['tomo'], si: 0, skill: {}, forge: {}, stone: 0, sh: { st: 0, hp: 0 }, yOwn: ['hyouchaku_g'], yo: 'hyouchaku_g', tate: '' }, ['mei']);
+  for (const k of ['own', 'spells', 'spellOwn', 'charms', 'charmOwn', 'spiritOwn', 'yOwn']) S[k] = jiL(S[k]); for (const [k, v] of [['own', 'hyouchaku'], ['yOwn', 'hyouchaku_g'], ['spiritOwn', 'tomo']]) if (!S[k].includes(v)) S[k].unshift(v);
+  S.si = seisu(S.si, 0, 9); S.stone = seisu(S.stone, 0, 9999); S.sh = { st: seisu(S.sh.st, 0, 40), hp: seisu(S.sh.hp, 0, 40) }; if (Array.isArray(S.ishi)) S.ishi = [0, 1, 2].map(i => seisu(S.ishi[i], 0, 9999)); else delete S.ishi; /* 無ければ、古い stone を kitae.js の ishi() が移す */ for (const k in S.forge) if (!(S.forge[k] = seisu(S.forge[k], 0, 10))) delete S.forge[k]; for (const k in S.skill) if (typeof S.skill[k] !== 'string') delete S.skill[k];
+  if (!S.yOwn.includes(S.yo)) S.yo = S.yOwn[0]; if (S.last !== undefined && typeof S.last !== 'string') delete S.last; if (S.wear !== null && typeof S.wear !== 'string') S.wear = null; if ('moved' in S && S.moved !== 1) delete S.moved; if (S.mei) { const own = Array.isArray(S.mei.own) ? jiL(S.mei.own) : []; S.mei = { ...S.mei, own, on: own.includes(S.mei.on) ? S.mei.on : '' }; } return S;
+}
+
 /** 続きの覚え：落ちても失わないための小さな一枚（場所・命・瓶・名残・鐘で休むまでに倒した敵）。1.2 秒ごとに、変わっていれば書く。品や鐘が増えた分もここへ載せるので、大きな本体（遊び尽くして 64KB）を書くのは 10 秒ごとと、節目だけ */
 const TK = 'choso.tsugi'; let tk0 = '', tn = -1, tj = '[]', taoL = [];
 const taoJ = D => { if (D.size !== tn) { tn = D.size; tj = JSON.stringify([...D].filter(k => !k.startsWith('sora9_')).slice(-1500)); } return tj; };
