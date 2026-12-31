@@ -1,4 +1,4 @@
-// 溜めない守り（docs/88 §50）の確かめ：node okure.cjs <束ねない形>
+// 溜めない守り（docs/88 §60）の確かめ：node okure.cjs <束ねない形>
 //  描き終わりの目印を偽の物に替え、「すぐ済む・600ms 遅れる・いつまでも済まない」で、休んだ回数・描いた回数・遊びの時間を見る。後半は、休みの画の測りが設定の字に重ならないか
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'); const [root, shot] = process.argv.slice(2), MT = { js: 'text/javascript', html: 'text/html', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml', wasm: 'application/wasm' };
 (async () => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); await new Promise(o => s.listen(0, o));

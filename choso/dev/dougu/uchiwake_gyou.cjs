@@ -1,4 +1,4 @@
-// 計算の内訳の一行（docs/88 §52）が、休みの画の測りに出るか：node uchiwake_gyou.cjs <束ねない形>
+// 計算の内訳の一行（docs/88 §62）が、休みの画の測りに出るか：node uchiwake_gyou.cjs <束ねない形>
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'); const [root, shot] = process.argv.slice(2), MT = { js: 'text/javascript', html: 'text/html', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml', wasm: 'application/wasm' };
 (async () => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); await new Promise(o => s.listen(0, o));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true }); const ng = []; p.on('pageerror', e => { ng.push('誤り ' + e.message.slice(0, 200)); });

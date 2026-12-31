@@ -15,7 +15,7 @@ export class Cells {
     this._mat();
   }
   _mat() {
-    this.mat = this.W.cells?.mat ?? kitMat({ cell: 1, tsuchi: 0 }); this.matT = this.W.cells?.matT ?? kitMat({ cell: 1 }); /* 寄せた土を含む区画だけ matT（docs/88 §51） */ /* 三つの束で一つの材。一つの置き場から一度に描く（kukaku_oki.js） */ this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
+    this.mat = this.W.cells?.mat ?? kitMat({ cell: 1, tsuchi: 0 }); this.matT = this.W.cells?.matT ?? kitMat({ cell: 1 }); /* 寄せた土を含む区画だけ matT（docs/88 §61） */ /* 三つの束で一つの材。一つの置き場から一度に描く（kukaku_oki.js） */ this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
   }
   _one() {
     const T = this.W.tiles, K = this.W.idx.kit, mx = []; for (const t of T.tiles) for (const b of t.B) mx[b.k] = Math.max(mx[b.k] ?? 0, b.sz); /* 拡大して束に入らない置き方が一つでもある種類は、束にしない（束の種類は一つずつ描く形を持たないので、混ざると描く所で落ちる） */ const big = T.kinds.map((k, i) => { const r = K[k]?.r ?? 99; return r >= 2.6 && !(mx[i] > 15.4) && T.count[i] <= 4 && r < 15 && !SHELL.test(k) && this.W.env.lazy?.has(k) && !this.W.env[k]; }), nm = new Set(T.kinds.filter((k, i) => big[i])); setSmall(k => (K[k]?.r ?? 9) < 2.6 || nm.has(k)); this.big = big; this.list = []; this.ver = 0; this.busy = 0; this.done = [];
@@ -65,9 +65,9 @@ export class Cells {
   put(c, l, half, r, span, y0, q) {
     c.job = 0; c.sig = r.sig; const was = c.mesh; c.lod = l; c.half = half; c.mv = r.mv; c.mesh = null;
     if (r.J.length) {
-      const K = this.W.oki9, ni = r.J.length, n = r.sh || ni, mid = l < 2 || this.one === 1, ks = r.sh ? [r.sh, ni - r.sh] : [0, Math.min(ni, r.big ?? ni)] /* 影に落とす番号の範囲：家は粗い形、小物は大きい物だけ */; if (!K.mid.parent) this.W.mid.scene.add(K.mid);
-      const m = c.mesh = K.ireru(q, new THREE.Vector3(c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2), c.w * .72 + (c.y1 - c.y0) / 2 + Math.min(c.r, 16), n, ks, mid); m.tris = n / 3; m.seen = true; m.fk = this.snap ? 1 : 0;
-      if (m.dai9) { const g = m.geometry; m.customDepthMaterial = K.dm; m.onBeforeShadow = () => g.setDrawRange(...ks); m.onAfterShadow = () => g.setDrawRange(0, n); m.onAfterRender = () => { if (m.cut) { m.cut = 0; g.setDrawRange(0, n); } }; m.onBeforeRender = () => { if (!m.seen) { m.cut = 1; g.setDrawRange(0, 0); } /* 背中側：影だけ */ }; if (mid) { const q = m.twin = K._oku(new THREE.Mesh(g, K.mm)); this.mid.add(q); } }
+      const K = this.W.oki9, ni = r.J.length, n = r.sh || ni, mid = l < 2 || this.one === 1, ks = r.sh ? [r.sh, (r.sm || ni) - r.sh] : [0, Math.min(ni, r.big ?? ni)] /* 影に落とす番号の範囲：家は粗い形、小物は大きい物だけ */; if (!K.mid.parent) this.W.mid.scene.add(K.mid);
+      const m = c.mesh = K.ireru(q, new THREE.Vector3(c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2), c.w * .72 + (c.y1 - c.y0) / 2 + Math.min(c.r, 16), n, ks, mid && r.sm ? [r.sm, ni - r.sm] : mid); m.tris = n / 3; m.seen = true; m.fk = this.snap ? 1 : 0;
+      if (m.dai9) { const g = m.geometry; m.customDepthMaterial = K.dm; m.onBeforeShadow = () => g.setDrawRange(...ks); m.onAfterShadow = () => g.setDrawRange(0, n); m.onAfterRender = () => { if (m.cut) { m.cut = 0; g.setDrawRange(0, n); } }; m.onBeforeRender = () => { if (!m.seen) { m.cut = 1; g.setDrawRange(0, 0); } /* 背中側：影だけ */ }; if (mid) { const r9 = r.sm, q = m.twin = K._oku(new THREE.Mesh(g, K.mm)); if (r.sm) { q.onBeforeRender = () => g.setDrawRange(r9, ni - r9); q.onAfterRender = () => g.setDrawRange(0, n); } this.mid.add(q); } }
       this.W.scene.add(m);
     }
     if (was) { if (this.snap) this.kill(was); else { was.fk = -1e-3; was.c = c; this.old.push(was); } } if (!this.verT || performance.now() - this.verT > 900) { this.verT = performance.now(); this.ver++; } else this.late = 1;
