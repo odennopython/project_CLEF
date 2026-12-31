@@ -11,7 +11,7 @@ BUKI = {'錆びた直剣': '錆びた剣', '踊り子の曲刀': '幕間の反�
  '火輪のフレイル': '火輪の振り玉', '三連のフレイル': '三連の振り玉', '日輪の大弓': '日輪の強弓', '攻城の大弓': '攻城の強弓', '氷柱の大弓': '氷柱の強弓', '鯨尾の大斧': '鯨尾のまさかり', '火山割りの大斧': '火山割りのまさかり', '鐘楼の大斧': '鐘楼のまさかり',
  '葬列の大剣': '葬列の剣', '岩床の大剣': '岩床の剣', '砕氷の大剣': '砕氷の剣', '岩塩の大槌': '岩塩の槌', '砲口の大槌': '砲口の槌', '月の大鎌': '月の鎌', '肋骨の大鎌': '肋骨の鎌', '霜月の大鎌': '霜月の鎌'}
 SHU = {'sword': '一振り　剣', 'longsword': '一振り　長剣', 'greatsword': '一振り　両手剣', 'curved': '一振り　反り刀', 'greatcurved': '一振り　大反り', 'drawblade': '一振り　刀', 'spear': '一本　槍', 'greatspear': '一本　長槍', 'halberd': '一本　なぎ槍', 'oar': '一本　櫂', 'harpoon': '一本　銛',
- 'axe': '一挺　手斧', 'greataxe': '一挺　まさかり', 'hammer': '一挺　小槌', 'greathammer': '一挺　大木槌', 'scythe': '一挺　草刈り鎌', 'bow': '一張り　弓', 'greatbow': '一張り　強弓', 'colossal': '一荷　担ぎ物', 'anchor': '一荷　錨', 'flail': '一荷　振り玉', 'shield': '一枚　盾'}
+ 'axe': '一挺　手斧', 'greataxe': '一挺　まさかり', 'hammer': '一挺　小槌', 'greathammer': '一挺　大木槌', 'scythe': '一挺　草刈り鎌', 'bow': '一張り　弓', 'greatbow': '一張り　強弓（つよゆみ）', 'colossal': '一荷　担ぎ物', 'anchor': '一荷　錨', 'flail': '一荷　振り玉', 'shield': '一枚　盾'}
 def kaku(p, s, t):
     if s != t and not miru: p.write_text(t)
 for p in [*D.glob('js/**/*.js'), D / 'shisan/assets/tenkuu/machi.json', D / 'katachi/tenkuu/machi.mjs', *D.glob('dougu/te/*.js')]:
