@@ -90,7 +90,7 @@ export function install(E) {
     if (ans) { o.heard++; o.hT = ctx.T; if (o.heard >= 2) return lay(f, ctx); f.comb = []; f.play('o_kiku', .3); snd(ctx, 'breath/in_soft', f.body.wp('head', v()), { dB: 4, r: .66 }); return; }
     if (f.cn !== 'o_machi') return; if (f.phase === 1) { f.play('o_inai'); f.comb = []; f.cd = .3; } else { f.comb = ['b_slam']; f.play('o_inai'); } }
   function lay(f, ctx) { // 二度めの返事。錨を置く。七つの所から、遅れて鐘が返る
-    f.end = '沈鐘の司教、返事を聞く'; f.calm = 1; f.hush = 1; const T = ctx.T; for (let i = 0; i < 7; i++) { const q = v(f.arena.x + NANA[i][0], f.arena.y + .22, f.arena.z + NANA[i][1]); later(T + 1.5 + i * .55, () => { snd(ctx, 'impact/metal_hammer', q.clone().setY(q.y + 3), { dB: -7, r: .42 + .045 * i, ref: 14, max: 90, occ: 0 }); snd(ctx, 'breath/out_soft', q, { dB: -3, r: .7 + .06 * i, ref: 9, max: 70, occ: 0 }); waves.push(new Wave(ctx.R.scene, q, { f, sp: 3.4, w: .42, foam: .8, R: 11.5, back: 0, dm: 0, h: .34, nana: 1 })); }); } ctx.killFoe(f); }
+    f.calm = 1; f.hush = 1; const T = ctx.T; for (let i = 0; i < 7; i++) { const q = v(f.arena.x + NANA[i][0], f.arena.y + .22, f.arena.z + NANA[i][1]); later(T + 1.5 + i * .55, () => { snd(ctx, 'impact/metal_hammer', q.clone().setY(q.y + 3), { dB: -7, r: .42 + .045 * i, ref: 14, max: 90, occ: 0 }); snd(ctx, 'breath/out_soft', q, { dB: -3, r: .7 + .06 * i, ref: 9, max: 70, occ: 0 }); waves.push(new Wave(ctx.R.scene, q, { f, sp: 3.4, w: .42, foam: .8, R: 11.5, back: 0, dm: 0, h: .34, nana: 1 })); }); } ctx.killFoe(f); }
 
   const PH1 = { far: [['b_thrust']], mid: [['b_thrust'], ['b_thrust', 'b_sweep'], ['b_leap']], near: [['b_sweep', 'b_back'], ['b_slam'], ['b_sweep'], ['b_sweep', 'b_back', 'b_slam']] };
   const PH2 = { far: [['b_thrust', 'o_furi'], ['b_leap']], mid: [['b_thrust', 'o_furi', 'o_oroshi'], ['b_leap'], ['b_thrust']], near: [['o_furi', 'o_oroshi'], ['o_furi', 'o_oroshi', 'b_sweep'], ['b_slam'], ['b_sweep', 'b_back']] };
@@ -142,7 +142,7 @@ export function install(E) {
 
   FOES[ID] = { state: 'candidate', // ready・load は foes.js が付ける（骨は boss、着る形は tk_shi）
     make(ctx, d) {
-      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '国沈めの司教オルドレク'; f.end = '国沈めの司教オルドレク'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
+      Object.assign(M0, OM, PM); ctx.uses ??= []; const f = ctx.MK[ID](d); f.kind = ID; f.name = '国沈めの司教オルドレク'; f.who = d.who ?? { id: ID, see: '床を打つもの', who: '沈鐘の司教', name: '〔仮〕' }; f.o8 = { n: 0, n2: 0, acts: 0, heard: 0, tT: -99, w: null, cut: 0 }; f.orb = 1;
       f.onHit = h => { const o = f.o8; let r = h; if (f.cn === 'o_machi') { r = { ...h, dm: h.dm * 1.3 }; f.lur8 = ctx.T; if (f.bare && !o.cut) o.cut = ctx.T; } else if (f.cn === 'o_kiku' && f.bare) { o.heard = 0; f.lur8 = ctx.T; if (f.t < 2.4) { f.comb = ['b_slam']; f.play('o_inai'); } } return keep(f, r); };
       const pl = f.play; f.play = (c, b) => pl.call(f, f.laid && c === 'b_die' ? 'o_lay' : c, b); stagger(f, ctx); { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); ap(q, ...r); }; } const ds = f.dispose; f.dispose = () => { f.o8.put?.removeFromParent(); ds?.(); if (D?.f === f) clear(); }; kigae(f, 'tk_shi'); if (f.cape) { f.cape.m.visible = false; f.cape.m.material.visible = false; } /* 背の布は、彫った大外套が兼ねる */ sodate(f, ctx); return f;
     }, ai };

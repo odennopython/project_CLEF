@@ -56,7 +56,7 @@ export function install(E) {
   const shore = (ctx, ar) => { if (ar.kishi8 !== undefined) return ar.kishi8; let b = 0, hi = -1e9; for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; let s = 0; for (const r of [30, 60, 100, 150]) s += Math.min(30, ctx.W.raw(ar.x + S(a) * r, ar.z + C(a) * r) - ar.y); if (s > hi + 1e-6) { hi = s; b = a; } } return ar.kishi8 = b; };
 
   // ==== シグレ ====
-  hito(E, 'boss_shimo_shigure', { see: '灯を鳴らすもの', who: '帰らぬ船の船長', ware: 'sh_ware', lay: 'sh_lay', end: '灯が、岸の方を向いた', putS: 'impact/wood_hammer', putR: .6,
+  hito(E, 'boss_shimo_shigure', { see: '灯を鳴らすもの', who: '帰らぬ船の船長', ware: 'sh_ware', lay: 'sh_lay', putS: 'impact/wood_hammer', putR: .6,
     hit(f, r, ctx) { if (f.cn === 'sh_stuck') f.h8.cut = 1; if (f.cn === 'sh_aizu' && !f.hush && ctx.P.cn !== 'crit') { f.comb = []; f.h8.cut = 1; f.h8.oni = 2; f.play('sh_over'); return { ...r, dm: r.dm * .5 }; } }, // 三度振り終える前に斬ると、すぐ打ち返し、雪に消えて続けて二度来る
     think(f, dt, ctx) { const h = f.h8, L = f.lamps?.[0]; if (h.oni > 0 && !f.under && !ctx.P.dead) { if (f.open) h.oni = 0; else if (!f.c || h.oni === 1 && f.cn === 'sh_stuck' && f.t < .1) { h.oni--; f.comb = []; f.play('sh_fade'); } }
       if (f.cn === 'sh_stuck') { if (f.t < .06) h.cut = 0; if (f.t > 2.08 && ctx.P.cn !== 'crit' && (f.bare ? !h.cut : f.phase === 1 && !h.sign)) { h.sign = 1; f.open = 0; f.comb = []; f.play(f.bare ? 'sh_aizu' : 'sh_aizu1', .3); } }
@@ -64,12 +64,12 @@ export function install(E) {
     dead(f, dt, ctx) { const L = f.lamps?.[0]; if (!f.laid || !L) return; L.visible = true; L.children[0].position.y = .42; L.children[0].scale.setScalar(1.35); const F = FACE(f), k = MF.sh_lay.lamp; if (f.t < k) { f.body.wp('handL', L.position); L.position.y -= .45; } else if (!f.h8.lp) { f.h8.lp = 1; L.position.set(f.pos.x + F.x * 1.1, f.pos.y + .1, f.pos.z + F.z * 1.1); L.rotation.set(0, 0, 0); snd(ctx, 'work/keys', L.position, { dB: 2, r: .6 }); const s = shore(ctx, f.arena); for (let i = 0; i < 3; i++) later(ctx.T + 1.2 + i * .7, () => snd(ctx, 'work/keys', v(f.arena.x + S(s) * 22, f.arena.y + 3, f.arena.z + C(s) * 22), { dB: 1, r: .85, ref: 14, max: 90 })); } L.material.opacity = .8 + .15 * S(ctx.T * 7); } });
 
   // ==== 水鏡の二人 ====
-  hito(E, 'boss_oto_mizukagami', { hit(f, r, ctx) { if (f.h8.has === 3) { f.h8.has = 0; f.h8.t0 = ctx.T; f.comb = []; f.c = null; f.cn = ''; f.cd = .3; f.lur8 = ctx.T; return { ...r, dm: r.dm * 1.3 }; } }, see: '縁に立つもの', who: '水鏡を守る二人', ware: 'mi_ware', lay: 'mi_lay', end: '水が、二人ぶんの影を映している', putS: 'impact/metal_hammer', putR: 1.1, bare(f, ctx) { f.h8.t0 = ctx.T - 2; },
+  hito(E, 'boss_oto_mizukagami', { hit(f, r, ctx) { if (f.h8.has === 3) { f.h8.has = 0; f.h8.t0 = ctx.T; f.comb = []; f.c = null; f.cn = ''; f.cd = .3; f.lur8 = ctx.T; return { ...r, dm: r.dm * 1.3 }; } }, see: '縁に立つもの', who: '水鏡を守る二人', ware: 'mi_ware', lay: 'mi_lay', putS: 'impact/metal_hammer', putR: 1.1, bare(f, ctx) { f.h8.t0 = ctx.T - 2; },
     think(f, dt, ctx) { const h = f.h8, s = f.sh8, { P, T, near } = ctx; if (!s || s.dead) { h.has = 0; return; }
       if (!s.n8) { s.n8 = 1; const e = s.ext, a = e.ai; s.ext = { ...e, ai(q, d2, c) { h.has && !f.dead && f.sh8 === q ? pair(f, q, d2, c, 1) : a.call(e, q, d2, c); } }; const h1 = s.onHit; s.onHit = r => { h.has = 0; return h1(r); }; }
       if (f.open || f.cn === f.clips.stag) { h.has = 0; return; }
       if (!h.has) { h.t0 = Math.max(h.t0, h.s0 ??= T); if (!f.c && !s.c && !P.dead && near(f, P) < 9 && (f.bare ? T - h.t0 > 9 : f.phase === 1 && !h.sign)) { h.t0 = T; h.u0 = T; const a = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z); h.ax = a; h.has = f.bare ? 1 : 4; h.sign = 1; f.comb = []; s.comb = []; } else return; }
-      if (h.has) { pair(f, f, dt, ctx, 0); if (h.has === 3 && f.bare && s.pos) { const mx = (f.pos.x + s.pos.x) / 2, mz = (f.pos.z + s.pos.z) / 2, inn = !P.dead && !P.c && P.still8 > .1 && Math.hypot(P.pos.x - mx, P.pos.z - mz) < .95; if (!inn && h.tatsu > .15) { h.tatsu = 0; h.has = 2; h.hp0 = P.hp; h.in = -1; h.u0 = T; for (const q of [f, s]) { q.play('mi_hasami', .05); q.t = .80; } return 1; } /* 入ってから動くと、刃が外れて、二つとも来る */ h.tatsu = inn ? (h.tatsu ?? 0) + dt : 0; if (h.tatsu > 1.9) { lay(f, ctx, '水が、二人ぶんの影を映している'); return 1; } } return h.has ? 1 : 0; } },
+      if (h.has) { pair(f, f, dt, ctx, 0); if (h.has === 3 && f.bare && s.pos) { const mx = (f.pos.x + s.pos.x) / 2, mz = (f.pos.z + s.pos.z) / 2, inn = !P.dead && !P.c && P.still8 > .1 && Math.hypot(P.pos.x - mx, P.pos.z - mz) < .95; if (!inn && h.tatsu > .15) { h.tatsu = 0; h.has = 2; h.hp0 = P.hp; h.in = -1; h.u0 = T; for (const q of [f, s]) { q.play('mi_hasami', .05); q.t = .80; } return 1; } /* 入ってから動くと、刃が外れて、二つとも来る */ h.tatsu = inn ? (h.tatsu ?? 0) + dt : 0; if (h.tatsu > 1.9) { lay(f, ctx); return 1; } } return h.has ? 1 : 0; } },
     dead(f, dt, ctx) { const s = f.sh8; if (!s) return; if (f.laid) { if (s.cn !== 'mi_lay' && f.dt < 4) s.play('mi_lay', .4); if (f.dt > 4.8) { f.sh8 = null; s.dead = s.hid = s.under = 1; s.hp = 0; s.dt = 99; ctx.splash(s.pos, 50, 1.6); snd(ctx, 'water/plunge', s.pos, { dB: 0 }); s.body.root.visible = false; } else s.anim(dt); } else { f.sh8 = null; s.dead = s.hid = 1; s.hp = 0; s.dt = 99; s.body.root.visible = false; ctx.splash(s.pos, 40, 2); } } });
   // 二人で一つの動き：1 左右へ分かれる → 2 同時に振る → 3 噛み合う。4 前触れの礼
   function pair(f, q, dt, ctx, sh) { const { P, T, near, wrap } = ctx, h = f.h8, s = f.sh8, sg = sh ? -1 : 1, st = h.has;
@@ -82,8 +82,8 @@ export function install(E) {
     const k0 = q.mvs(dt); finish(q, dt, ctx, S(q.face) * k0, C(q.face) * k0); if (P.hp < h.hp0 - .5) h.in = -1; if (!sh && f.t > 1.27) { if (h.in > 0 && !P.dead && near(f, s) < 7) { h.has = 3; h.kl = h.tatsu = 0; f.play('mi_kami', .1); s.play('mi_kami', .1); } else h.has = 0, h.t0 = T; } }
 
   // ==== ヤソ ====
-  hito(E, 'boss_ashi_yaso', { see: '床を突くもの', who: '渡し守', ware: 'ya_ware', lay: 'ya_lay', end: '渡し賃は、返った', putS: 'impact/wood_hammer', putR: .5,
-    use: { s: '銭を渡す', r: 2.4, clip: 'n_kaesu', t: .5, ok: f => f.cn === 'ya_mimi' && f.t > .35 && f.t < 3.2 && !f.h8.cut, f: (f, ctx) => { if (f.cn === 'ya_mimi' && !f.h8.go) { f.comb = []; f.play('ya_sweep'); return; } /* 数の違う時に渡すと、払いのけられる */ if (f.cn === 'ya_mimi') { f.h8.oi = 1; oto(ctx, 'nushi/zeni', f.pos, { dB: 3 }, 'world/pickup', { dB: 0, r: .8 }); lay(f, ctx, '渡し賃は、返った'); } } },
+  hito(E, 'boss_ashi_yaso', { see: '床を突くもの', who: '渡し守', ware: 'ya_ware', lay: 'ya_lay', putS: 'impact/wood_hammer', putR: .5,
+    use: { s: '銭を渡す', r: 2.4, clip: 'n_kaesu', t: .5, ok: f => f.cn === 'ya_mimi' && f.t > .35 && f.t < 3.2 && !f.h8.cut, f: (f, ctx) => { if (f.cn === 'ya_mimi' && !f.h8.go) { f.comb = []; f.play('ya_sweep'); return; } /* 数の違う時に渡すと、払いのけられる */ if (f.cn === 'ya_mimi') { f.h8.oi = 1; oto(ctx, 'nushi/zeni', f.pos, { dB: 3 }, 'world/pickup', { dB: 0, r: .8 }); lay(f, ctx); } } },
     hit(f, r, ctx) { if (f.cn === 'ya_mimi') { f.lur8 = ctx.T; if (!f.h8.cut) f.h8.cut = ctx.T; return { ...r, dm: r.dm * 1.3 }; } },
     think(f, dt, ctx) { const h = f.h8, { P, T } = ctx, c = f.c; h.t0 = Math.max(h.t0, h.s0 ??= T);
       if (!c && !P.dead && ctx.near(f, P) < 14 && (f.bare ? T - h.t0 > 8.5 : f.phase === 1 && !h.sign && T - h.t0 > 9)) { h.t0 = T; const n = h.k = 1 + (Math.random() * 3 | 0); h.sd = Math.random() < .5 ? -1 : 1; h.eq = f.bare ? (h.miss ?? 0) >= 2 || (h.miss ?? 0) === 1 && Math.random() < .5 : 1; /* 人が出て最初の一度は、必ず食い違う（数の違いを先に見せる） */ let r = n; if (!h.eq) do r = 1 + (Math.random() * 3 | 0); while (r === n); h.re = f.bare ? r : 1; h.miss = h.eq ? 0 : (h.miss ?? 0) + 1; f.comb = []; f.play('ya_yobu' + n, .2); return; }
@@ -93,18 +93,18 @@ export function install(E) {
       if (f.cn === 'ya_mimi') { if (h.at) { const w = Math.atan2(h.at.x - f.pos.x, h.at.z - f.pos.z); f.turn(w - .9 * h.sd, 1.2, dt); } if (f.bare && !h.go && f.t > 2.4) { f.c = null; f.cn = ''; f.cd = .3; return; } if (h.cut && T > h.cut + .5) { h.cut = 0; f.comb = []; f.play('ya_sweep'); } } } });
 
   // ==== カグラ ====
-  hito(E, 'boss_kuro_kagura', { see: '火を抱くもの', who: '鐘の乳母', ware: 'kg_ware', lay: 'kg_lay', end: '鐘は、割れずに冷めた', bare(f) { f.h8.cut = f.cold ? 1 : 0; }, // 冷えている間に人が出た時は、一度炉へ戻して熱くなる。見送れるのは、その次に冷えた時から
+  hito(E, 'boss_kuro_kagura', { see: '火を抱くもの', who: '鐘の乳母', ware: 'kg_ware', lay: 'kg_lay', bare(f) { f.h8.cut = f.cold ? 1 : 0; }, // 冷えている間に人が出た時は、一度炉へ戻して熱くなる。見送れるのは、その次に冷えた時から
     hit(f, r, ctx) { if (f.bare && f.cold && f.cn !== 'kg_cold') { f.lur8 = ctx.T; if (f.h8.go && ctx.T > f.h8.gt + .7) f.h8.cut = 1; } /* 崩れた所へ振った刃が、歩き出してから届いた分は数えない */ },
     think(f, dt, ctx) { const h = f.h8, ar = f.arena, { P, T } = ctx; if (!f.cold) { h.cut = 0; h.go = 0; return; }
       if (f.phase === 1 && !h.sign && f.cn === 'kg_cold' && f.t > 3.7) { h.sign = 1; f.open = 0; f.play('kg_ubugi1', .4); return; }
       if (!f.bare || h.cut) { if (f.cn === 'kg_ubugi') { f.c = null; f.cn = ''; } return; }
-      if (f.cn === 'kg_ubugi') { const q = !P.dead && ctx.near(f, P) < 11 && P.still8 > .1 && !P.c; h.st = q ? (h.st ?? 0) + dt : Math.max(0, (h.st ?? 0) - dt * 2); if (h.st > 2.2 && f.t > 1.8) return lay(f, ctx, '鐘は、割れずに冷めた'); if (f.t > 9) { h.cut = 1; f.play('kg_heat', .4); } return; } // 炉の前で、耳を澄ます。誰も動かなければ、産声が聞こえる
+      if (f.cn === 'kg_ubugi') { const q = !P.dead && ctx.near(f, P) < 11 && P.still8 > .1 && !P.c; h.st = q ? (h.st ?? 0) + dt : Math.max(0, (h.st ?? 0) - dt * 2); if (h.st > 2.2 && f.t > 1.8) return lay(f, ctx); if (f.t > 9) { h.cut = 1; f.play('kg_heat', .4); } return; } // 炉の前で、耳を澄ます。誰も動かなければ、産声が聞こえる
       if (f.c) return; const x = ar.x - f.pos.x, z = ar.z - f.pos.z, l = Math.hypot(x, z); if (!h.go) { h.go = 1; h.gt = h.lt = T; h.ft = T + .8; h.st = 0; h.l0 = l; } if (l < h.l0 - .15) { h.l0 = l; h.lt = T; }
       if (l < 1.7 || T - h.lt > 1.2 || T - h.gt > 7) { /* 炉のまわりの鐘や物に当たって、それより近づけない時も、着いた事にする（近づけないまま立ち続け、葬れなくなっていた） */ f.play('kg_ubugi', .4); return; } f.turn(Math.atan2(x, z), 1.6, dt); if (T > h.ft && !P.dead) { h.ft = T + 1.35; shot({ k: 'zone', kind: 'fire', p: P.pos.clone().setY(P.pos.y + .5), r: 1.5, tell: 1.05, dm: 20 * f.dmg, ps: 46 }); snd(ctx, 'world/fire', v(ar.x, ar.y + .6, ar.z), { dB: 0, r: 1.1 }); } finish(f, dt, ctx, x / l * 1.25, z / l * 1.25); return 1; }, // 炉が、見送る者へ火の粉を跳ねる
     dead(f, dt, ctx) { if (f.laid && !f.h8.nk && f.dt > 1.5) { f.h8.nk = 1; const p_ = v(f.arena.x, f.arena.y + 1, f.arena.z); oto(ctx, 'nushi/kane', p_, { dB: 3, r: 1, ref: 16, max: 140, occ: 0 }, 'impact/metal_hammer', { dB: 4, r: .9 }); for (let i = 0; i < 70; i++) { const b = rnd(0, 6.283), r = 1.2 + 9 * Math.sqrt(Math.random()); later(ctx.T + r / 11, () => { const x = f.arena.x + S(b) * r, z = f.arena.z + C(b) * r, k = 1 - r / 13; ctx.FX.add(v(x, ctx.W.ground(x, z, f.arena.y + 1.5) + .03, z), { x: S(b) * .5 * k, y: rnd(.25, .8) * k, z: C(b) * .5 * k }, [.20, .19, .18, .42 * k], rnd(.02, .07), rnd(.7, 1.6), -.35); }); } } } }); // 鐘の音が通った所から、床の灰が薄く浮く（輪は描かない）
 
   // ==== ウロ ====
-  hito(E, 'boss_sake_uro', { see: '石を積むもの', who: '底荷の番', ware: 'ur_ware', lay: 'ur_lay', end: '船は、もう傾かない', putS: 'impact/wood_hammer', putR: .4, putY: .34,
+  hito(E, 'boss_sake_uro', { see: '石を積むもの', who: '底荷の番', ware: 'ur_ware', lay: 'ur_lay', putS: 'impact/wood_hammer', putR: .4, putY: .34,
     make(f) { const l0 = f.layer; f.layer = q => { l0?.(q); const t = f.tilt8 = (f.tilt8 ?? 0) + (((f.h8.L ?? 0) - (f.h8.R ?? 0)) * .26 * C(f.face) - (f.tilt8 ?? 0)) * .05; if (!/^ur_(tsuri|lay|down)/.test(f.cn)) q[IX.sd] -= t; }; }, // 残っている荷の側へ、体が傾く
     think(f, dt, ctx) { const h = f.h8; ctx.W.ten8 = f; if (!f.bare && h.L && h.R && !f.c) h.L = h.R = 0; h.s0 ??= ctx.T; if (f.phase === 1 && !h.sign && !f.c && ctx.T - h.s0 > 14) { h.sign = 1; f.comb = []; f.play('ur_tsuri1', .4); return; } /* 石へ突進しないまま時が経った時も、前触れは必ず一度見せる */
       if (f.cn === 'ur_down') { if (!f.fl.n8) { f.fl.n8 = 1; const F = FACE(f); let b = null, bd = 9; for (const w of h.near ?? []) { const d = Math.hypot(w.x - f.pos.x, w.z - f.pos.z); if (d < bd) bd = d, b = w; } if (b) { const s = b.x - (f.arena?.x ?? f.home.x), need = h.L && !h.R ? 'R' : h.R && !h.L ? 'L' : 0; h[need && Math.abs(s) < 1 ? need : s > 0 ? 'L' : 'R'] = 1; } /* 舞台の左右で決まる：石の在る側の荷が落ちる。真ん中の石は、足りない側に数える */ h.lv = f.bare && h.L && h.R ? 1 : 0; if (!f.bare && f.phase === 1 && !h.sign) h.lv = 2; }
@@ -113,8 +113,8 @@ export function install(E) {
     bare(f) { f.h8.L = f.h8.R = 0; } });
 
   // ==== オルス ====
-  hito(E, 'boss_ashi_orusu', { see: '鳴る方を叩くもの', who: '聴き女', ware: 'or_ware', lay: 'or_lay', end: '名を聴いて、水が静まる', bare(f, ctx) { f.h8.t0 = ctx.T; },
-    use: { s: '名前を呼ぶ', r: 3.0, clip: 'n_tsugeru', t: .9, ok: f => f.cn === 'or_yuka' && f.t > .6 && f.t < 4.6, f: (f, ctx) => { if (f.cn === 'or_yuka') { snd(ctx, 'breath/out_soft', ctx.P.pos, { dB: 2 }); lay(f, ctx, '名を聴いて、水が静まる'); } } },
+  hito(E, 'boss_ashi_orusu', { see: '鳴る方を叩くもの', who: '聴き女', ware: 'or_ware', lay: 'or_lay', bare(f, ctx) { f.h8.t0 = ctx.T; },
+    use: { s: '名前を呼ぶ', r: 3.0, clip: 'n_tsugeru', t: .9, ok: f => f.cn === 'or_yuka' && f.t > .6 && f.t < 4.6, f: (f, ctx) => { if (f.cn === 'or_yuka') { snd(ctx, 'breath/out_soft', ctx.P.pos, { dB: 2 }); lay(f, ctx); } } },
     think(f, dt, ctx) { const h = f.h8, { P, T, near } = ctx, d = near(f, P) - f.r, q = T - (f.snd?.t ?? T); if (f.phase === 1 && !h.sign && f.cn === 'or_call' && f.t > 2.5) { h.sign = 1; f.comb = []; f.play('or_yuka1', .4); return; }
       if (f.cn === 'or_yuka' && q < .1 && !h.act) { f.comb = []; f.c = null; f.cn = ''; f.cd = 0; return; } // 鳴れば、そこを叩く
       if (f.bare && !f.c && !P.dead && T - h.t0 > 9 && q > 2.2 && d < 3.0) { f.play('or_yuka', .4); f.qt = T; } } });
