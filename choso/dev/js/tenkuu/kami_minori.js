@@ -5,10 +5,11 @@ import { pose, clip, ZERO } from '../char.js';
 import { hinata } from './kami_sora.js';
 import { v, rnd, cl, motsu } from './kami_kata.js';
 import { THREE } from '../engine.js';
-import { mugi } from './no_ga.js';
+import { mugi } from './no_ga.js'; import { aizuFx } from '../aizu.js';
 import { O } from './kazu.js';
 // 刃の通り道：麦の穂の高さに、伏せて行く弧。溜めの間に端から伏せて行き、伏せ切った時に刃が光って走る。通った後は刈り跡として残る
 const MICHI = 'uniform float h; void main(){ vec2 q=p.xz; float r=length(q); if(r>1.||r<.34) discard; float b=atan(q.x,q.y), W=1.42; if(abs(b)>W) discard; float s=(b+W)/(2.*W), n=n2(vec2(b*16.,r*3.))*.10+n2(vec2(b*52.,r*7.))*.06; float on=smoothstep(k+.02,k-.05,s+n-.08), he=smoothstep(.13,.0,abs(s-h))*step(0.,h), e=smoothstep(.34,.42,r)*smoothstep(1.,.90,r+n*1.1-.09)*smoothstep(W,W-.16,abs(b)+n-.08); vec3 g=mix(vec3(.022,.013,.004),vec3(.115,.070,.022),.4+.3*sin(b*70.+r*9.)); gl_FragColor=vec4(mix(g,c,he),e*a*max(on*.90,max(he*.95,.26))); }';
+aizuFx(MICHI);
 const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, K = 'tk_minori', P = o => pose(ZERO, o);
 const ST = P({ yaw: -.30, tw: -.16, ln: .98, hy: -.36, R: [-.36, -.30, .22], B: [-.52, -.30, .80], L: [.10, -.34, .40], fL: [.20, 0, .26, 0], fR: [-.24, 0, -.26, .25], two: .8, hh: .30, hp: -.62 });
 const z = (n, ks, o) => { MF[n] = clip(ST, [...ks, rest(ST, o.len)], o); };

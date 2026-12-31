@@ -18,7 +18,7 @@ if (Q && !Q.kioku8) { Q.kioku8 = 1; const w = (k, f) => { const o = Q[k]; if (o)
 export const komaE = ms => { const h = hako(); if (ms > h.m && ms < 60000) h.m = ms; };
 /** 描く側の遅れ：いま済んでいないコマの数と、休んだ回数 */
 export const okureE = (y, k) => { const h = hako(); if (y > h.y) h.y = y; h.k += k; };
-export const saigo = () => { const s = performance.now() / 1000 | 0, L = HB.filter(h => h.s > s - 6), a = k => L.reduce((q, h) => q + h[k], 0); return `直前5秒：送り${(a('o') / 1048576).toFixed(1)}MB/${a('n')}回 作り直し${mb(a('t'))}MB 式${a('p')}本 最長${Math.round(Math.max(0, ...L.map(h => h.m)))}ms 遅れ${Math.max(0, ...L.map(h => h.y))}コマ 休み${a('k')}回`; };
+export const saigo = () => { const s = performance.now() / 1000 | 0, L = HB.filter(h => h.s > s - 6), a = k => L.reduce((q, h) => q + h[k], 0); return `直前5秒：送り${(a('o') / 1048576).toFixed(1)}MB/${a('n')}回 作り直し${mb(a('t'))}MB 式${a('p')}本 最長${Math.round(Math.max(0, ...L.map(h => h.m)))}ms 遅れ${Math.max(0, ...L.map(h => h.y))}コマ 休み${a('k')}回${globalThis.HIKAE9?.() ?? ''}`; };
 /** いまの量と、始めてからの山（MB） */
 export const ryou = () => [mb(S.ima), mb(S.yama)];
 const KT = []; let kiroku = null;

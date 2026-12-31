@@ -194,6 +194,51 @@ def togenami(g, sk, B, Z, HH, WW, y0):
     for i in range(70): z = R.choice([-.1, -.75, -1.6, -2.4, .35]) + R.normal(0, .16); a = R.uniform(-1.9, 1.9); o = on_(z, a, .99); d = nrm(o - A(0, y0, z)); w = R.uniform(.016, .034); g.add(k, lambda q: np.maximum(rcone(q, o - d * .006, o + d * w * 1.1, w, w * .5), -rcone(q, o + d * w * .6, o + d * w * 2, w * .28, w * .42)), *bb(o, r=w * 2.6), k=.004)
     kn = g.part('kuikomi', ROPE, B)
     for z, tl in ((.42, .05), (.37, -.04), (-.42, .10), (-1.72, .08), (-1.78, -.05), (-2.25, .12)): t = np.linspace(0, 2 * pi, 21); rope(g, kn, np.stack([np.sin(t) * (np.interp(z, Z, WW) + .006), y0 + np.cos(t) * (np.interp(z, Z, HH) + .006), z + tl * np.sin(t + z)], 1), .0125, 60)
+# ==== 灰掻き：怯んだ時に腰と腿が裸に見えた。焦げた上着、黒い股引、尻まで下がる焼け穴だらけの腰布。頭は顔の開いた頬かむりに灰除けの面
+def ashghoul():
+    return kae(people1.ashghoul,
+        ("s.trousers('cloth_b', end=.35, amp=1.3)", "s.shirt('cloth_d', off=.013, amp=1.2); s.sleeves(end=.15, wide=.03, mat='cloth_d', off=.012); momohiki(s); maki_nuno(s.g, 'koshi', 'cloth_d', ['hips', 'G0La', 'G0Ra'], s.Jn['hips'][1] + .10, .36, s.Jn['hips'][2] - .01, (.180, .185), (.290, .300), seed=4, ragged=.07)"),
+        ("s.cowl('cloth_c', drape=.06, face=(.052, .030))", "hoikamuri(s, 'cloth_c', False)"),
+        ("cloth_c=(.115, .105, .095)", "cloth_c=(.135, .125, .112), cloth_d=(.044, .037, .032)"), ("cloth_b=(.060, .056, .052)", "cloth_b=(.046, .042, .038)"),
+        ("24000, 1536", "%d, 2048" % ASH_TRI))()
+ASH_TRI = 23970
+# ==== 泥被り：等間隔の横の輪（包帯巻きに見えた）をやめ、上から下へ流れ落ちる泥に。膝まで垂れる泥の裾、腕から落ちる雫、空へ開いた穴だけの頭
+def nagare_doro(q, s=1.):
+    """縦に流れた泥の筋：高さの方向へ引き伸ばした雑音の稜。所々で溜まって膨らむ"""
+    w = [q[0] + .02 * noise(q, 5), q[1] * .16, q[2]]; a = 1 - np.abs(noise(w, 15)) * 2.2; b = 1 - np.abs(noise([c + 7.7 for c in w], 34)) * 2.2
+    return (.017 * np.clip(a, -.4, 1) + .007 * np.clip(b, -.4, 1) + .014 * noise(q, 6)) * s
+def doro_suso(g0, m, y0, y1, z0, up, dn, bones):
+    g = g0.sub(A(0, y0, z0), A(0, y1, z0), r=max(dn) + .10, h=.0072); p = g.part('suso', 'mudskin', bones)
+    def f(q):
+        t = np.clip((y0 - q[1]) / (y0 - y1), 0, 1.2); b = t ** .7; rx_, rz_ = up[0] + (dn[0] - up[0]) * b, up[1] + (dn[1] - up[1]) * b; a = np.arctan2(q[0] / rx_, (q[2] - z0) / rz_); e = (L(q[0] / rx_, (q[2] - z0) / rz_) - 1) * np.minimum(rx_, rz_)
+        k = np.abs(np.sin(a * 4.5 + 1.1 * np.sin(a * 2 + 1))) ** 1.6; k2 = np.abs(np.sin(a * 11 + 2 * np.sin(a * 3))) ** 2; mae = np.exp(-(a / .95) ** 4); k = k * (1 - mae) + mae * (.55 + .30 * np.abs(np.sin(a * 6.5 + .8))); yb = y1 + .13 * mae; fo = .034 * t * k + .012 * k2 + nagare_doro(q, .6) - .085 * ss(.24, .0, t)
+        return np.maximum(np.abs(e - fo) - .011 * (1.25 - .5 * t), np.maximum(q[1] - y0, yb + .34 * (1 - k) * (y0 - y1) + .07 * (1 - k2) - q[1])) * .72
+    g.add(p, f, A(-dn[0] - .09, y1 - .03, z0 - dn[1] - .09), A(dn[0] + .09, y0 + .02, z0 + dn[1] + .09))
+def shizuku(s, nm, i0, seed):
+    """前腕と肘から落ちかけた泥の雫"""
+    lg = s.AG[nm][0]; R = np.random.default_rng(seed); J = s.J; a, b, c = [A(*J[nm + k]) for k in 'abc']; pid = {k: lg.part('shi' + nm + k, 'mudskin', [nm + k]) for k in 'ab'}
+    for i in range(9):
+        t = (i + .5) / 9; k = 'a' if t < .4 else 'b'; o = a + (b - a) * (.35 + t * 1.6) if k == 'a' else b + (c - b) * ((t - .4) / .6 * .85); ln = R.uniform(.07, .17) * (1.2 if .3 < t < .65 else .9); o = o + A(R.normal(0, .012), -.02, R.normal(0, .012)); e = o - A(0, .04 + ln, 0)
+        lg.add(pid[k], lambda q: np.minimum(rcone(q, o, e, .034, .009), ell(q, e, (.013, .020, .013))), *bb(o, e, r=.06), k=.022)
+    # 肘から手首へ張る泥の幕：手を握った影にしない。裾は不揃いの雫
+    u = nrm(c - b); Ln = np.linalg.norm(c - b); sd = nrm(np.cross(u, (0, 1, 0)))
+    def f(q):
+        v = [q[i] - b[i] for i in range(3)]; w = v[0] * sd[0] + v[2] * sd[2]; hz = L(u[0], u[2]) + 1e-6; x = (v[0] * u[0] + v[2] * u[2]) / hz / (Ln * hz); y = b[1] + np.clip(x, 0, 1.15) * (c[1] - b[1]) - q[1]; dp = .19 + .055 * np.sin(x * 9 + seed) + .05 * np.abs(np.sin(x * 21 + seed)) + .03 * noise(q, 14)
+        return np.maximum(np.abs(w - .014 * np.sin(x * 14 + y * 6)) - (.026 - .075 * np.clip(y, 0, .22)), np.maximum(np.maximum(-.05 - x, x - 1.12) * Ln * hz, np.maximum(-y - .01, y - dp))) * .75
+    lg.add(pid['b'], f, np.maximum(np.minimum(b, c) - A(.10, .32, .10), lg.lo), np.minimum(np.maximum(b, c) + A(.10, .03, .10), lg.lo + lg.h * (lg.n - 1)), k=.02)
+def ashi_doro():
+    return kae(people1.ashi_doro,
+        ("g.bump(lambda q: lump(q) * .8 + .010 * np.maximum(0, np.sin(q[1] * 60 + 5 * noise(q, 3))) ** 3, lo, hi)", "doro_suso(g, m, Jn['hips'][1] + .13, .25, Jn['hips'][2] + .075, (.20, .235), (.31, .375), ['hips', 'G0La', 'G0Ra']); g.bump(lambda q: lump(q) * .5 + nagare_doro(q), lo, hi)"),
+        ("lg.bump(lambda q: .012 * noise(q, 7) + .007 * noise(q, 18) + .007 * np.maximum(0, np.sin(q[1] * 75 + i + 4 * noise(q, 4))) ** 3 +", "(shizuku(s, nm, i, 5 + i) if nm in s.arms else None); lg.bump(lambda q: .010 * noise(q, 7) + nagare_doro(q, .62) +"),
+        ("(.21, .20, .22)", "(.225, .205, .235)"),
+        # 頭：嘴に見えた口元を泥で埋め、胸へ沈んだ塊の上に、深い穴を一つ
+        ("ell(q, h0, (.128, .125, .130)) - .020 * noise(q, 8) - .010 * noise(q, 20), *bb(h0, r=.21), k=.04)", "ell(q, h0 + fw * .035, (.150, .150, .165)) - .022 * noise(q, 7) - nagare_doro(q, .7), *bb(h0, r=.30), k=.07); g.add(m, lambda q: rcone(q, c + A(0, .10, .02), h0, .20, .13) - .02 * noise(q, 6), *bb(c, h0, r=.30), k=.09)"),
+        ("ell(q, s.hf((0, 1.655, .075)), (.085, .045, .060))", "ell(q, s.hf((0, 1.665, .100)), (.110, .050, .075))"),
+        ("mo = fc + fw * .045; g.cut(lambda q: ell(q, mo, (.044, .058, .070))", "mo = fc + fw * .130; g.cut(lambda q: np.minimum(ell(q, mo, (.082, .104, .100)), rcone(q, mo, mo - fw * .13, .078, .045))"),
+        ("np.sin(a) * .050, 0, 0) + np.cos(a) * .060", "np.sin(a) * .090, 0, 0) + np.cos(a) * .108"), ("np.sin(a) * .040, -.02, 0) + np.cos(a) * .045", "np.sin(a) * (.050 + .018 * np.sin(a * 5)), -.03, 0) + np.cos(a) * (.040 + .020 * np.sin(a * 7))"), (".010, .006), *bb(mo, r=.13), k=.012)", ".017, .0045), *bb(mo, r=.20), k=.020)"),
+        ("ss(.05, .02, fc) * .9, (.05, .022, .020), .15)", "ss(.155, .115, fc) * .55, (.300, .255, .190), .85); t.lay(t.m('suso', 'shi*') * .72, (.030, .025, .019), .36); t.lay(w * ss(.100, .070, fc) * .97, (.006, .005, .005), .30)"),
+        ("c1 * (.7 + .8 * ss(-.3, .3, n1))[:, None], np.clip(.52 + .35 * n1, .2, .9)", "c1 * (.34 + .50 * ss(-.3, .3, n1))[:, None], np.clip(.40 + .30 * n1, .20, .75)"), ("* (1 - cr) * .6, (.27, .225, .165)", "* (1 - cr) * .22, (.20, .165, .12)"),
+        ("s.out(paint, 22000, 1536)", "s.out(paint, 21950, 2048)"))()
 # ==== 背合わせの塩引き：二人で一枚の袋布の長い裾をはき、袖・脚絆・足袋で肌を覆う（藁の腰蓑と裸足は、審査で「部族の戯画」に見えたのでやめた）。首の間に塩の俵を担ぐ。前の者は口を、後ろの者は目を巻かれている
 def backpullers():
     return kae(human.backpullers,
