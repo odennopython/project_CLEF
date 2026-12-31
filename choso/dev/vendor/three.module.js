@@ -4367,6 +4367,10 @@ function WebGLMorphtargets( gl, capabilities, textures ) {
 
 }
 
+// drovvn: bone textures are uploaded before the first draw of the frame. Uploading them between draws (as each skinned mesh comes up)
+// makes a tile based GPU end the pass, store the whole target and load it back. main: number of the main render, L: skeletons in use
+const honeR = { main: 0, tome: false, L: new Set() };
+
 function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 	let updateMap = new WeakMap();
@@ -4422,7 +4426,14 @@ function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 			if ( updateMap.get( skeleton ) !== frame ) {
 
-				skeleton.update();
+				// drovvn: bones already posed by this frame's main render are not posed (and re-uploaded) again for the motion pass
+				if ( honeR.tome === false || skeleton.main9 !== honeR.main ) {
+
+					skeleton.update();
+					skeleton.main9 = honeR.main;
+					if ( honeR.tome === false ) honeR.L.add( skeleton );
+
+				}
 
 				updateMap.set( skeleton, frame );
 
@@ -17743,6 +17754,8 @@ class WebGLRenderer {
 
 			}
 
+			honeR.tome = this.honeTome === true; if ( this.honeMae === true ) honeR.main ++; // drovvn
+
 			projectObject( scene, camera, 0, _this.sortObjects );
 
 			currentRenderList.finish();
@@ -17768,6 +17781,20 @@ class WebGLRenderer {
 			if ( _clippingEnabled === true ) clipping.beginShadows();
 
 			const shadowsArray = currentRenderState.state.shadowsArray;
+
+			if ( this.honeMae === true ) { // drovvn: see honeR
+
+				for ( const sk of honeR.L ) {
+
+					if ( sk.main9 < honeR.main - 1 || sk.boneTexture === undefined ) { honeR.L.delete( sk ); continue; }
+					if ( sk.main9 !== honeR.main ) { sk.update(); sk.main9 = honeR.main; sk.saki9 = ( sk.saki9 || 0 ) + 1; if ( sk.saki9 > 30 ) { sk.saki9 = 0; honeR.L.delete( sk ); } } // posed last frame, not in view now: most likely still casts a shadow
+					if ( sk.boneTexture !== null ) textures.setTexture2D( sk.boneTexture, 0 );
+
+				}
+
+				state.unbindTexture();
+
+			}
 
 			shadowMap.render( shadowsArray, scene, camera );
 
