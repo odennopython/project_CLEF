@@ -45,7 +45,7 @@ import { Audio, floorOf } from './audio.js';
 import { mark, kae, nagare, suberi, ochi, nkOsu, nkNokoru, nkModosu, tameru, nkTokoro, hajikare, hajikiNokoru, kaeshi, kiduki } from './ukemi.js'; import { tunagu } from './tunagi.js';
 import { tame } from './tame.js'; import { fureta, HOSO, OKISA } from './fureta.js'; import { eiga } from './movie/movie.js'; import { narabe11 } from './zangai.js';
 import { kakeru } from './nushi_kazu.js'; import { bin, binFuda, kaeri, YAIBA } from './kitae.js'; import { yasumi, shimau } from './yasumi.js'; import { Kyoku, KYOKU } from './kyoku.js';
-import { KAZU, tatsu, fuda, ban, kimeru, waku } from './kamae.js';
+import { KAZU, tatsu, fuda, ban, kimeru, waku, atara, mita, shirase } from './kamae.js';
 import { itae, yoru, kuzure, muki } from './ita.js';
 import { UGOKI, uke, ukeru, kamae, ato1 } from './uke.js'; Object.assign(M, UGOKI);
 import { Kizu, naka } from './kizu.js';
@@ -567,7 +567,7 @@ function tip(s, d = 2.2) { if (KO.re && T < KO.rt) KO.re(); KO.re = null; KO.n++
 const MATSU = []; const oshie = (k, t, d) => { if (S.osh?.[k] || MATSU.some(q => q[0] === k)) return; MATSU.push([k, t, d]); };
 // 迷っている：立ち止まって10秒（光の筋が見えている時）。または、40秒のうちに60m 歩いたのに、12m も離れていない
 const mayou = dt => { if (P.dead || P.c || tataku() || !moveDir()) return GD.k > .5 && GD.idle > 10; if ((KO.ma = (KO.ma ?? 0) + dt) < 2) return 0; KO.ma = 0; const L = KO.L ??= [], q = [P.pos.x, P.pos.z]; L.push(q); if (L.length > 20) L.shift(); if (L.length < 20) return 0; let n = 0; for (let i = 1; i < 20; i++) n += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return n > 60 && Math.hypot(q[0] - L[0][0], q[1] - L[0][1]) < 12; };
-const oshieTick = () => { if (MATSU[0]?.[0] === 'tsugu' && S.echo < cost()) MATSU.shift(); /* 落として足りなくなった：次に足りた時に言う */ if (!MATSU.length || hajime() < 42 || !aki(5) || boss || P.dead || P.cl || P.gl || P.inAir || tataku() || !calmNow()) return; const q = MATSU.shift(), [k, t, d] = q; (S.osh ??= {})[k] = 1; save(); tip(t, d); KO.rt = T + 4; KO.re = () => { delete S.osh[k]; if (k !== 'mayoi') MATSU.unshift(q); /* 迷っていなければ、言い直さない */ }; };
+const oshieTick = () => { if (!S.osh?.ryote && EXT.arms?.kumi?.().oo) oshie('ryote', '両手持ち専用の武器\n装備中は盾の使用不可', 4); if (MATSU[0]?.[0] === 'tsugu' && S.echo < cost()) MATSU.shift(); /* 落として足りなくなった：次に足りた時に言う */ if (!MATSU.length || hajime() < 42 || !aki(5) || boss || P.dead || P.cl || P.gl || P.inAir || tataku() || !calmNow()) return; const q = MATSU.shift(), [k, t, d] = q; (S.osh ??= {})[k] = 1; save(); tip(t, d); KO.rt = T + 4; KO.re = () => { delete S.osh[k]; if (k !== 'mayoi') MATSU.unshift(q); /* 迷っていなければ、言い直さない */ }; };
 const tataku = () => !!lock || document.body.classList.contains('fight');
 // 相手の頭について動く物（名・棒）の置いて良い所：命の棒・残響・釦・下の知らせの帯（下から 71〜168点）に入らない
 // 画面の大きさは、替わった時だけ読む。innerWidth を毎コマ読むと、そのたびに頁の組み直しを待つ
@@ -637,8 +637,8 @@ function menu() {
   const ato = (k, f) => { const a = f(); S.lv[k]++; const b = f(); S.lv[k]--; return [a, b]; }; /* 上げた後の値は、いまの式から出す */
   const row = (k, t, na, f) => { const [a, b] = ato(k, f); return { t, lv: S.lv[k], na, a, b, off: !ok, f: () => { S.echo -= c; S.lv[k]++; P.hp = maxHp(); P.stm = maxSt(); A.clang(.5); hud(); save(); menu(); } }; };
   const [tsugu, wataru, bugu, kama] = tsukau(); if (ok && !S.osh?.tsugi) { (S.osh ??= {}).tsugi = 1; const i = MATSU.findIndex(q => q[0] === 'tsugu'); if (i >= 0) MATSU.splice(i, 1); } const hatsu = wataru && !S.osh?.wataru; if (hatsu) (S.osh ??= {}).wataru = 1; /* 初めて「渡る」が出た時だけ、行き先を添える */
-  kane(m, { name: bell().name, echo: S.echo, cost: c, tatsu: stand, rows: [row('hp', '体力', '', () => Math.round(maxHp())), row('st', 'スタミナ', '', () => Math.round(maxSt())), row('at', '攻撃力', '', () => Math.round(dmgK() * 100))],
-    yuku: [EXT.gear && { ...go('装備', gearKey), s: '' }, { ...go('移動', travel), s: '', off: S.bells.length < 2 }, ...(kama ? fuda(S) : []).map(([t, i]) => ({ ...go(t, () => kamaeMenu(i)), s: '' })), mada(S, bell().id) && { ...go('修繕', watashiMenu), s: '' }, { ...go('設定', () => settings(menu)), s: '' }].filter(Boolean) }); /* 構えが二つになると五つ並ぶ */
+  kane(m, { shirase: shirase(S), name: bell().name, echo: S.echo, cost: c, tatsu: stand, rows: [row('hp', '体力', '', () => Math.round(maxHp())), row('st', 'スタミナ', '', () => Math.round(maxSt())), row('at', '攻撃力', '', () => Math.round(dmgK() * 100))],
+    yuku: [EXT.gear && { ...go('装備', gearKey), s: '' }, { ...go('移動', travel), s: '', off: S.bells.length < 2 }, ...(kama ? fuda(S) : []).map(([t, i], _, L) => ({ ...go(t, () => { mita(S); save(); kamaeMenu(i); }), s: '', atara: i >= L.length - atara(S) })), mada(S, bell().id) && { ...go('修繕', watashiMenu), s: '' }, { ...go('設定', () => settings(menu)), s: '' }].filter(Boolean) }); /* 構えが二つになると五つ並ぶ */
 }
 // 構えを選ぶ：言葉と決まりは kamae.js、板は mado.js
 function kamaeMenu(i) { erabu($('menu'), { ...ban(S, i), kime: id => { if (kimeru(S, i, id)) { A.clang?.(.35); save(); } kamaeMenu(i); }, back: menu }); }
