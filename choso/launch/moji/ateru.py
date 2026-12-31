@@ -14,9 +14,11 @@ def saki(f, b):  # 後の便で、さらに替えた文を辿る
         elif g == f and a == r[-1]: return None
     return r
 SHI = {x for q in (H / 'shi').glob('[0-9]*.py') for f, L in runpy.run_path(str(q)).get('OKIKAE', []) for x, _ in L}
+SB9 = any('SB' in runpy.run_path(str(q)) for q in (H / 'shi').glob('[0-9]*.py'))
 kaku = {}; bad = []; n = sumi = kesu = 0
 for p in sorted(H.glob('okikae_*.py')):
     for f, L in runpy.run_path(str(p))['L']:
+        if f == 'js/shiraberu.js' and SB9: sumi += len(L); continue   # 調べるは、詩（shi/09）が並びごと持つ
         P = D / f; s = kaku.get(P) or P.read_text()
         for a, b, *m in L:
             kazu = m[0] if m else 1
