@@ -1,7 +1,7 @@
 // 描画の土台：空・霧・光・質感・仕上げ
 import { Chou } from './chou.js';
 import * as THREE from 'three';
-import { Crowd } from './crowd.js';
+import { Crowd } from './crowd.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
 // 骨の表（boneTexture）は、骨が動いた時だけ作って送る。前は、一コマに描く回数ぶん作り直していた
 { const S = THREE.Skeleton.prototype, M = THREE.SkinnedMesh.prototype, su = S.update, mu = M.updateMatrixWorld; M.updateMatrixWorld = function (f) { mu.call(this, f); if (this.skeleton) this.skeleton.d9 = 1; }; S.update = function () { if (this.d9 === 0) return; su.call(this); if (this.d9 === 1) this.d9 = 0; };
@@ -646,9 +646,10 @@ const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 24000) return null; /* 難破船の骨（v_fune_hone）は細かく、9000 では外れて、手前に来ても透けなかった */ let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
 export function kitMat({ cell = 0, fade = 0, hero = fade } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, uTT: TTx }; if (!TTx.value) ttPut();
-  if (hero) u.uHero = G.uHero; m.world = 1; if (fade) m.fd = u.fd = { value: 1 };
+  if (hero) u.uHero = G.uHero; if (cell) u.uKu = uKu; m.world = 1; if (fade) m.fd = u.fd = { value: 1 };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 nao; attribute vec2 uvs; ${cell ? `attribute vec4 cq,lp; ${QR}` : 'attribute float mi;'} uniform highp sampler2D uTT; varying vec3 vOP,vON; varying vec2 vU; varying float vAO; varying mat3 vNM; varying vec4 m0,m1; varying vec4 m2; varying vec3 vSC;`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 nao; attribute vec2 uvs; ${cell ? `attribute vec4 cq,lp; ${KU_V} ${QR}` : 'attribute float mi;'} uniform highp sampler2D uTT; varying vec3 vOP,vON; varying vec2 vU; varying float vAO; varying mat3 vNM; varying vec4 m0,m1; varying vec4 m2; varying vec3 vSC;`)
+      .replace('#include <begin_vertex>', cell ? KU_P : '#include <begin_vertex>')
       .replace('#include <beginnormal_vertex>', cell ? 'vec4 Q=normalize(cq); vec3 objectNormal=qr(Q,normalize(nao.xyz));' : 'vec3 objectNormal=normalize(nao.xyz);')
       .replace('#include <fog_vertex>', cell ? `#include <fog_vertex>\n int id=int(lp.w*32767.+.5); m0=texelFetch(uTT,ivec2(id,0),0); m1=texelFetch(uTT,ivec2(id,1),0); m2=texelFetch(uTT,ivec2(id,2),0); if(m2.w<-1.5&&uvs.x>0.){ /* 寄せた土：その場の地面の色 */ float q=floor(uvs.x*65535.+.5), b=mod(q,32.); q=floor(q/32.); vec3 g=vec3(floor(q/64.)/31.,mod(q,64.)/63.,b/31.); m1.rgb=g*g*(m2.w<-2.5?1.:9.); } vSC=m1.rgb; vOP=lp.xyz*16.*m0.y; vU=uvs*8.; vON=normalize(nao.xyz); vAO=max(nao.w,0.); vNM=mat3(viewMatrix)*mat3(qr(Q,vec3(1.,0.,0.)),qr(Q,vec3(0.,1.,0.)),qr(Q,vec3(0.,0.,1.)));` : `#include <fog_vertex>\n mat4 iM=mat4(1.);\n#ifdef USE_INSTANCING\n iM=instanceMatrix;\n#endif\n int id=int(mi+.5); m0=texelFetch(uTT,ivec2(id,0),0); m1=texelFetch(uTT,ivec2(id,1),0); m2=texelFetch(uTT,ivec2(id,2),0); vSC=m1.rgb; float sc=length(iM[0].xyz); vOP=position*sc*m0.y; vU=uvs*(m1.w>2.5?8.*max(sc,1.):8.); vON=normalize(nao.xyz); vAO=max(nao.w,0.); vNM=mat3(modelViewMatrix)*mat3(iM)/sc;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${hero ? HERO : ''} uniform highp sampler2DArray tC,tN,tR; varying vec3 vOP,vON; varying vec2 vU; varying float vAO; varying mat3 vNM; varying vec4 m0,m1; varying vec4 m2; varying vec3 vSC; float gR,gSn; vec3 gNm; vec3 l3=vec3(.3,.6,.1);${fade ? ' uniform float fd;' : ''}`)
