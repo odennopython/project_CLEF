@@ -51,11 +51,13 @@ export class KukakuOki {
   /** 区画を片づける。置き場は残し、範囲と番号を返す。空になった置き場は捨てる */
   suteru(m) {
     this.live.delete(m); this.aki.push(m.id9); if (!m.oki9) { m.geometry.dispose(); return; } const { B, v, i, mid } = m.oki9; m.oki9 = null; B.C.delete(m); modosu(B.v, v); modosu(B.i, i); this._hazusu(m.geometry); if (mid) this._mid(B); if (B.v.length) return;
-    const gl = this.W.R.r.getContext(); this.L.splice(this.L.indexOf(B), 1); B.m.removeFromParent(); B.q.removeFromParent(); this._hazusu(B.m.geometry); for (const b of B.b) gl.deleteBuffer(b);
+    const gl = this.W.R.r.getContext(); this.L.splice(this.L.indexOf(B), 1); B.m.removeFromParent(); B.q.removeFromParent(); B.km?.removeFromParent(); this._hazusu(B.m.geometry); for (const b of B.b) gl.deleteBuffer(b);
   }
   _hazusu(g) { for (const k of Object.keys(g.attributes)) delete g.attributes[k]; g.index = null; g.dispose(); } /* 置き場ごと捨てられないように、外してから捨てる */
   /** 毎コマ：hajime → 描く区画ごとに kaku（近い順に並べる） → owari */
+  /** 影の溜め：置き場 B のうち、iru に入る区画だけを一つの命令で描く mesh（kage_tame.js） */
+  tame(B, iru, side) { const K = B.kk ??= retsu(); let n = 0; for (const c of B.C) { const o = c.oki9; if (o.mid && o.ks[1] && iru(c.c9.x, c.c9.y, c.c9.z, c.r9)) { K.s[n] = (o.i[0] + o.ks[0]) * 4; K.c[n++] = o.ks[1]; } } K.n = n; if (!n) return null; this.km ??= kuShiki(new THREE.MeshBasicMaterial({ colorWrite: false, side, fog: false }), 'kukakuM'); const m = B.km ??= this._oku(new THREE.Mesh(B.m.geometry, this.km)); m.tane9 = K; return m; }
   hajime(p) { this.kiten(p); for (const B of this.L) B.e.n = 0; }
   kaku(m, d) { const o = m.oki9, E = o.B.e; let k = E.n; if (k >= NS) return false; for (E.n++; k > 0 && E.d[k - 1] > d; k--) { E.d[k] = E.d[k - 1]; E.s[k] = E.s[k - 1]; E.c[k] = E.c[k - 1]; } E.d[k] = d; E.s[k] = o.i[0] * 4; E.c[k] = o.n; return true; }
-  owari() { for (const B of this.L) { let kg = false; for (const m of B.C) if (m.oki9.kg && m.oki9.ks[1]) { kg = true; break; } B.m.castShadow = kg; B.m.kage9 = !B.e.n; B.m.visible = B.e.n > 0 || kg; } }
+  owari() { const kt = this.W.kt9; for (const B of this.L) { let kg = false; if (!kt) /* 溜めている間は kage_tame.js が描く */ for (const m of B.C) if (m.oki9.kg && m.oki9.ks[1]) { kg = true; break; } B.m.castShadow = kg; B.m.kage9 = !B.e.n; B.m.visible = B.e.n > 0 || kg; } }
 }
