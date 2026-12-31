@@ -24,7 +24,7 @@ export function evalClip(c, t, from, out) { const k = c.ks; let i = 0; while (i 
 // ---------- 素材 ----------
 const assets = {}, wait = {}; let grain = null;
 /** 獣の肌の粒。どの獣も同じ一枚。空へ渡る幕の裏で先に送っておける（初めの獣が見えた一コマで 4MB を送らないように） */
-export const arabi = () => grain ??= new THREE.TextureLoader().loadAsync('assets/tex/rock_c.webp').then(t => { t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
+export const arabi = () => grain ??= loadTex('assets/tex/rock_c.webp', 'l', { keep: 1 }).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; /* 中身は送り直さない */ return t; }); // 肌の細かい目。圧縮して持つ（5.3 → 1.3MB）
 const kura = new Kura(n => assets[n] && { ...assets[n], T: [assets[n].c, assets[n].r, assets[n].nn] }, n => { delete assets[n]; delete wait[n]; });
 /** 尋ねられた種は、いま使う物とみなす */
 export const hasRig = n => !!assets[n] && (kura.tsukau(n), true);
