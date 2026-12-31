@@ -12,9 +12,10 @@ const ZEN = NAGA.at(-1), HAYASA = 1.12, AIDA = 34; // 道のり全部・歩く�
 /** 道のり s の所：[x, z, 向き] */
 const tokoro = s => { let i = 0; while (i < NAGA.length - 2 && NAGA[i + 1] < s) i++; const [a, b] = [MICHI[i], MICHI[i + 1]], k = (s - NAGA[i]) / (NAGA[i + 1] - NAGA[i]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, atan2(b[0] - a[0], b[1] - a[1])]; };
 const KU = [0, .34, .67, 1].map(k => k * ZEN), NIN = Math.ceil((KU[1] - KU[0]) / AIDA) + 1, AKA = { stand: LAMP, free: 0, *plan() { for (;;) yield { w: 5 }; } };
+const KITE = [{ yosooi: 'junrei' }, { yosooi: 'junrei_naga', sc: 1.10 }, { yosooi: 'junrei' }, { yosooi: 'junrei_oi', sc: .90 }]; // 裸足、口を布で縛る。三つの背格好（docs/80）
 const kumi = q => { const s0 = KU[q], s1 = KU[q + 1], [cx, cz] = tokoro((s0 + s1) / 2); return class Junrei extends Ba {
   constructor(m) { super(m, 'junrei' + q, cx, cz, 175); }
-  static site() { return site('junrei' + q, cx, cz, 40, 2, 'ashi', Array.from({ length: NIN }, (_, i) => { const [x, z, a] = tokoro(Math.min(s1 - 1, s0 + i * AIDA)); return hito(x - cx, z - cz, a, 'mk_junrei', { k: 'keep', at: [x - cx, z - cz, a] }, { prop: 'lantern' }); })); }
+  static site() { return site('junrei' + q, cx, cz, 40, 2, 'ashi', Array.from({ length: NIN }, (_, i) => { const [x, z, a] = tokoro(Math.min(s1 - 1, s0 + i * AIDA)); return hito(x - cx, z - cz, a, 'mk_junrei', { k: 'keep', at: [x - cx, z - cz, a] }, { prop: 'lantern', ...KITE[(i + q) % 4] }); })); }
   go(dt, p, L) {
     const c = this.c, W = c.W, M = L.filter(f => !f.dead); if (!M.length) return; this.d9 = 1; const T = c.T;
     for (const f of M) if (f.hp < f.max && !f.ika9) { /* 打たれた者と、15m 以内の者だけが怒る */ const E = M.filter(q => !q.ika9 && !q.kie9 && H(q.pos.x - f.pos.x, q.pos.z - f.pos.z) < 15); for (const q of E) q.ika9 = 1; okoru(c, E, p); }
