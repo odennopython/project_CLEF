@@ -3,29 +3,37 @@
 //  ・控え（assets/shiki.json）は、組んだ式の元の文そのもの。行の辞書と、行の番号の並び。dougu/shiki_hikae.cjs が、全部の鐘と全部の敵を巡って取る
 //  ・材が届いて three が式を求めた時は、文も作らずに、組んであった物を渡す（vendor/three.module.js の acquireProgram）。合わせる鍵は、文の元（材の文・印・設定）の指紋。three の下敷き（ShaderChunk）が控えと違う版なら、控えは一切使わない
 //  ・組むだけでは足りない見込み：Metal は、点の並び・混ぜ方・描く先の型ごとの最後の組み立てを、初めて描く時にする。控えはその組み合わせも持ち、4×4 の見えない板へ、潰れた三角を一度ずつ描いて済ませる
-//  ・遊びの最中は何もしない。題名・幕・休みの間だけ進む
+//  ・題名・幕・休みの間に進む。遊びの最中は、間隔が 20ms より短いコマの後に一本だけ（戦い・滑空・走りの間は組まない。game.js の YU9）
 const SAM = { 35678: 19, 36289: 20, 35682: 21, 36292: 22, 35679: 23, 35680: 24, 36298: 25, 36306: 26, 36303: 27, 36311: 28, 36299: 29, 36307: 30, 36293: 31 }; // 絵の口の型ごとに、別の番号を当てる（同じ番号に違う型が居ると、描く命令が捨てられる）。three が使わない後ろの方で
 const KATA = { '16.16.16.16.f': 34842, '16.16.0.0.f': 33327, '16.0.0.0.f': 33325, '11.11.10.0.f': 35898, '8.8.8.8.n': 32856, '10.10.10.2.n': 32857 }, OKU = { 16: 33189, 24: 33190, 32: 36012 };
+const TSUKERU = 0 /* 1 にすると、番地に何も付けなくても使う（出す版で替える。docs/88 §63） */, BAN = 1 /* 安全弁で切れた端末を、直した版でもう一度入れる時に増やす */;
+/** 使うか。?hikae=0 で切る、=1 で必ず入れる。安全弁：控えを入れた起動が二回続けて落ちたら、次からは切る（落ちずに開いた起動を挟めば、数え直す） */
+export const hikaeIru = () => {
+  const q = /[?&]hikae=([01])/.exec(location.search)?.[1]; if (q) { globalThis.HIKAE9 = () => q === '1' ? '' : '　控え切'; return q === '1'; } if (!TSUKERU) return false;
+  try { const L = localStorage, K = 'choso.hikae', ochi = !!L.getItem('choso.was'); let k = JSON.parse(L.getItem(K) ?? '{}'); if (k.ban !== BAN) k = { ban: BAN, n: 0 }; k.n = ochi ? k.on ? k.n + 1 : k.n : 0; if (k.n >= 2) k.kiru = 1; k.on = k.kiru ? 0 : 1; L.setItem(K, JSON.stringify(k)); if (k.kiru) globalThis.HIKAE9 = () => '　控え切（二度続けて落ちたため）'; return !!k.on; } catch { return true; }
+};
 export class Hikae {
   /** hima()：いま使ってよい時間（ms）。0 なら何もしない */
-  constructor(r, hima) { this.r = r; this.gl = r.getContext(); this.hima = hima; this.TORU = /[?&]torushiki\b/.test(location.search); this.M = new Map(); this.L = []; this.i = 0; this.tobi = []; this.kazu = { zen: 0, sumi: 0, atari: 0, sono: 0, asobi: 0 }; this.LS = []; this.par = this.gl.getExtension('KHR_parallel_shader_compile'); r.hikae9 = this; this.ok = 0; this.t0 = performance.now(); }
+  constructor(r, hima) { this.r = r; this.gl = r.getContext(); this.hima = hima; this.TORU = /[?&]torushiki\b/.test(location.search); this.M = new Map(); this.L = []; this.i = 0; this.tobi = []; this.kazu = { zen: 0, sumi: 0, atari: 0, sono: 0, asobi: 0 }; this.LS = []; this.par = this.gl.getExtension('KHR_parallel_shader_compile'); r.hikae9 = this; this.ok = 0; this.t0 = performance.now(); this.ug = -1e9; globalThis.HIKAE9 = () => `　控え${this.kazu.sumi}/${this.kazu.zen}${performance.now() - this.ug < 3000 ? '（組んでいた）' : ''}`; /* 落ちた記録に入る（kioku.js の saigo） */ }
+  /** まだ組む物が在るか */
+  get mada() { return !!this.ok && !this.owari && (this.i < this.L.length || this.tobi.length > 0); }
   async yomu(url) {
     try { const j = await (await fetch(url)).json(); if (j.shita !== this.shita()) { console.warn('式の控え：下敷きが違う。使わない'); return; } this.T = j.T; this.Z = j.Z; this.L = j.P; this.Q = new Map(j.P.flatMap(q => q[0].map(k => [k, q]))); this.kazu.zen = j.P.length; this.ok = 1; this.mawaru(); } catch (e) { console.warn('式の控えなし', e.message); }
   }
   shita() { const D = this.r.dougu9, C = D.ShaderChunk; let s = ''; for (const k in C) s += D.moji9(C[k]); return D.moji9(s); }
   /** 三つの段：組み始める（八本まで並べる）→ 組み上がったら口の番号を尋ねる → 見えない板へ一度描く */
   mawaru() {
-    clearTimeout(this.tm); if (this.owari || globalThis.SARI9 || this.gl.isContextLost()) return; const ms = this.hima(); if (ms > 0) { const t1 = performance.now() + (ms === 1 ? 3 : ms); try { this.susumeru(t1, ms === 1 ? 1 : 1e9); } catch (e) { console.warn('式の控え', e.message); this.L = []; this.tobi = []; } }
+    clearTimeout(this.tm); if (this.owari || globalThis.SARI9 || this.gl.isContextLost()) return; const ms = this.hima(); if (ms > 0) { const t1 = performance.now() + (ms === 1 ? 3 : ms); try { this.susumeru(t1, ms === 1 ? 1 : 1e9); if (ms === 1) globalThis.YU9 = 0; } catch (e) { console.warn('式の控え', e.message); this.L = []; this.tobi = []; } }
     if (this.i >= this.L.length && !this.tobi.length) { this.owari = 1; this.T = this.Q = null; this.L = []; this.kata(); this.kazu.ms = performance.now() - this.t0 | 0; this.mochi?.(); return; } this.tm = setTimeout(() => this.mawaru(), ms > 1 ? 4 : ms ? 34 : 120);
   }
   /** hon：一度に進めてよい本数 */
   susumeru(t1, hon) {
     const now = () => performance.now(); let kaita = 0;
-    for (let n = this.tobi.length; n-- > 0 && now() < t1 && hon > 0;) { const h = this.tobi.shift(); if (h.kieta) continue; if (!h.ready() || !h.susumu(t1)) { this.tobi.push(h); continue; } if (h.S.length && !h.tsukatta /* three が先に使い始めた物は触らない（口の番号を替えると、three の覚えと食い違う） */) { this.atatameru(h); kaita = 1; } h.S = null; this.kazu.sumi++; hon--; }
+    for (let n = this.tobi.length; n-- > 0 && now() < t1 && hon > 0;) { const h = this.tobi.shift(); if (h.kieta) continue; if (!h.ready() || !h.susumu(t1)) { this.tobi.push(h); continue; } if (h.S.length && !h.tsukatta /* three が先に使い始めた物は触らない（口の番号を替えると、three の覚えと食い違う） */) { this.atatameru(h); kaita = 1; } h.S = null; this.kazu.sumi++; this.ug = now(); hon--; }
     while (this.i < this.L.length && this.tobi.length < (hon > 1 ? 8 : 2) && now() < t1) { const q = this.L[this.i++]; if (!this.M.has(q[0][0])) this.dasu(q); }
     if (kaita) this.modosu();
   }
-  dasu(q) { const h = this.kumu(q); for (const k of q[0]) this.M.set(k, h); /* 鍵が違っても文が同じなら、一つの式を分け合う */ this.tobi.push(h); return h; }
+  dasu(q) { this.ug = performance.now(); const h = this.kumu(q); for (const k of q[0]) this.M.set(k, h); /* 鍵が違っても文が同じなら、一つの式を分け合う */ this.tobi.push(h); return h; }
   bun(a) { const T = this.T, o = []; for (let i = 0; i < a.length; i += 2) for (let k = a[i], e = k + a[i + 1]; k <= e; k++) o.push(T[k]); return o.join('\n'); }
   kumu([, v, f, a0, S]) { const g = this.gl, D = this.r.dougu9, par = this.par, kz = this.kazu, p = g.createProgram(), sh = (t, s) => { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); g.attachShader(p, h); return h; }, vs = sh(g.VERTEX_SHADER, this.bun(v)), fs = sh(g.FRAGMENT_SHADER, this.bun(f)), t0 = performance.now(); if (a0) g.bindAttribLocation(p, 0, a0); g.linkProgram(p); let r = 0, b = null;
     const h = { program: p, vs, fs, S, sumi: false, u: null, a: null, ready() { return r ||= par ? !!g.getProgramParameter(p, par.COMPLETION_STATUS_KHR) : performance.now() - t0 > 400; }, susumu(until) { if (h.sumi) return true; b ??= { u: new D.WebGLUniforms(g, p, true), n: g.getProgramParameter(p, g.ACTIVE_UNIFORMS), i: 0 }; while (b.i < b.n) { b.u.hitotsu9(g, p, b.i++); if (performance.now() > until) return false; } h.a = D.fetchAttributeLocations(g, p); for (const x of [h.vs, h.fs]) { g.detachShader(p, x); g.deleteShader(x); } h.vs = h.fs = null; /* 組んだ後は、元の文を手放す */ b.u.tojiru9(g); h.u = b.u; b = null; h.sumi = true; return true; }, tsukau: 0, suteru: () => { if (--h.tsukau > 0) return; g.deleteProgram(p); h.kieta = 1; for (const [q, x] of this.M) if (x === h) this.M.delete(q); } }; return h; }
