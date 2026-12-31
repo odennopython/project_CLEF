@@ -27,7 +27,7 @@ export class Trail {
 }
 export const kisekiMat = (scene, col) => new THREE.ShaderMaterial({ name: 'kiseki', defines: { STANDARD: 1, USE_FOG: 1 }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...G, fogDensity: { value: scene?.fog?.density ?? .0011 }, fogColor: { value: new THREE.Color() }, c: { value: new THREE.Color(...col) }, o: { value: 0 } }, vertexShader: `attribute vec3 al; varying vec3 a,w,l;
 ${LIT()}
-  void main(){ a=al; w=position; vec3 u=vec3(0.,1.,0.); l=vec3(4.7,2.8,1.5)*sunVis(w,u)*.20+giLight(w,u,u)*.318*1.05+lampLight(w,u)*.45; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+  void main(){ a=al; w=position; vec3 u=vec3(0.,1.,0.); l=hiFx()*sunVis(w,u)*.20+giLight(w,u,u)*.318*1.05+lampLight(w,u)*.45; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
   fragmentShader: `uniform vec3 c; uniform float o; varying vec3 a,w,l;
 ${LIT()}
   void main(){ float s=a.y, su=.62+.38*vn(vec2(s*31.,a.z*.8+3.))*1.6, e=pow(s,2.4-1.1*o)*(.34+.30*o)*su+smoothstep(.80-.10*o,.965,s)*smoothstep(1.,.972,s)*(.46+.26*o), A=min(.62+.20*o,e*a.x*smoothstep(1.,.985,s)); vec3 n=cross(dFdx(w),dFdy(w)); A*=mix(.30,1.,smoothstep(.04,.42,abs(dot(normalize(n+1e-9),normalize(cameraPosition-w))))); /* 真横から見て重なる所は薄く */ if(A<.004) discard; vFogW=w; /* 刃先ほど濃く、いちばん外に細い筋。中は、振りの向きに流れるむら */ vec3 q=l*vec3(.60,.62,.64)*c*(1.+.75*smoothstep(.86,.97,s)); gl_FragColor=vec4(applyFog(q,w)*A,A); }` });

@@ -225,7 +225,7 @@ ${LIT()}
 #endif
   vec3 f0=applyFog(vec3(0.),w); vF0=f0; vF1=max(applyFog(vec3(1.),w)-f0,vec3(0.)); vS=vU=vA=vec3(0.); vL=vM=vec3(0.,1.,0.);
 #if MODE==0||MODE==2
-  { vec3 dL=vec3(0.); float bw=1e-4; for(int i=0;i<4;i++){ vec3 d=uLP[i].xyz-w; float q=max(0.,1.-dot(d,d)/(uLP[i].w*uLP[i].w))*dot(uLC[i],vec3(.4)); dL+=normalize(d+1e-3)*q; bw+=q; } dL=bw>.001?normalize(dL+vec3(0.,1e-3,0.)):vec3(0.,1.,0.); vS=vec3(4.7,2.8,1.5)*sunVis(w,vec3(0.,1.,0.)); vU=giLight(w,vec3(0.,1.,0.),vec3(0.,1.,0.))*.318; vA=lampLight(w,dL); mat3 V=mat3(viewMatrix); vec3 q=V*SUN, b=V*dL; mat2 M2=mat2(ax.x,-ax.y,ax.y,ax.x); q.xy=M2*q.xy; b.xy=M2*b.xy; q.x*=fl; b.x*=fl; vL=q; vM=b; }
+  { vec3 dL=vec3(0.); float bw=1e-4; for(int i=0;i<4;i++){ vec3 d=uLP[i].xyz-w; float q=max(0.,1.-dot(d,d)/(uLP[i].w*uLP[i].w))*dot(uLC[i],vec3(.4)); dL+=normalize(d+1e-3)*q; bw+=q; } dL=bw>.001?normalize(dL+vec3(0.,1e-3,0.)):vec3(0.,1.,0.); vS=hiFx()*sunVis(w,vec3(0.,1.,0.)); vU=giLight(w,vec3(0.,1.,0.),vec3(0.,1.,0.))*.318; vA=lampLight(w,dL); mat3 V=mat3(viewMatrix); vec3 q=V*SUN, b=V*dL; mat2 M2=mat2(ax.x,-ax.y,ax.y,ax.x); q.xy=M2*q.xy; b.xy=M2*b.xy; q.x*=fl; b.x*=fl; vL=q; vM=b; }
 #endif
  }`;
 const PF = `

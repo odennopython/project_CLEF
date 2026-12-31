@@ -45,7 +45,7 @@ const KAGE = 'clamp(dot(directLight.color,vec3(1.))/max(1e-4,dot(directionalLigh
 export const LIT = `{ vec3 vd=normalize(vViewPosition); float g1=1.-clamp(dot(normal,vd),0.,1.), g2=g1*g1, g4=g2*g2, nl=dot(normal,directLight.direction), wr=clamp((nl+.35)/1.35,0.,1.), dl=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 fz=mix(vec3(dl),diffuseColor.rgb,.6)+.010; float ut=smoothstep(-.12,.10,dot(normal,vd)); /* 向こうを向いた細い縁（布の折り返し）は、毛羽で光らせない */
   reflectedLight.directSpecular*=(1.-.92*cl)*mix(.25,1.,cav); reflectedLight.indirectSpecular*=1.-.80*cl;
   reflectedLight.directDiffuse+=ut*cl*fz*directLight.color*wr*(g2*.12+g4*.50)*cav; reflectedLight.indirectDiffuse+=ut*cl*fz*irradiance*(g2*.26+g4*.85)*cav;
-  float bl=max(0.,-dot(directLight.direction,vd)); if(bl>.05&&g1>.4){ float rm=pow(g1,7.)*bl*${KAGE}; reflectedLight.directDiffuse+=vec3(4.7,2.8,1.5)*rm*(cl*fz*2.2+(1.-cl)*.035); } }`; // 逆光：輪郭の毛羽だけが細く光る。建物や崖の陰では光らない
+  float bl=max(0.,-dot(directLight.direction,vd)); if(bl>.05&&g1>.4){ float rm=pow(g1,7.)*bl*${KAGE}; reflectedLight.directDiffuse+=hiFx()*rm*(cl*fz*2.2+(1.-cl)*.035); } }`; // 逆光：輪郭の毛羽だけが細く光る。建物や崖の陰では光らない
 // 照りの止め：法線の暴れは、粗さそのものでなく照りの広さ（α²）に足す。粗さに足すと、磨いた鉄まで石に見える
 // 画素より細い縁（布や帯の折り返し）は、一画素の中で面が半回転する。向きを一点で拾うと、縁の光が点線になるので、見えている側の平均＝こちら向きへ寄せる
 const HOSOI = `{ float hs=length(dFdx(vNormal))+length(dFdy(vNormal)); normal=normalize(mix(normal,normalize(vViewPosition),.96*smoothstep(.34,.95,hs))); }\n`;

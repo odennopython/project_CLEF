@@ -1,0 +1,6 @@
+// 焚き火の中を歩く者を数える（yaru.cjs の式）：A.L=[[名,x,z]…]、A.sec。直す前（HIY0=1）と後を、同じ所で同じ秒だけ
+const g=__g,W=g.W,P=g.P,nap=t=>new Promise(r=>setTimeout(r,t)),o=[];KARA=1;
+const hi=()=>[...(W.tiles.hi9?.values()??[])];
+for(const[na,x,z]of A.L){g.mode='wait';P.pos.set(x,W.ground(x,z,W.raw(x,z)+2.5),z);await W.ready(x,z);P.pos.y=W.ground(x,z,W.raw(x,z)+2.5);P.inAir=0;P.fy=undefined;P.dead=0;P.c=null;g.mode='play';const st=async(s,f)=>{for(let i=0;i<s*30;i++){P.hp=100;P.safe=9;P.pos.x=x;P.pos.z=z;for(const q of g.foes)if(!q.boss){q.yT9=g.T+.6;q.aggro=0;}g.step(1/30);f?.();await nap(i<60?6:0);}};await st(4);
+const H=hi().filter(q=>Math.hypot(q[0]-x,q[1]-z)<70),r=[];for(const y of[1,0]){globalThis.HIY0=y;let n=0;const D=new Set(),Mn={};await st(A.sec??60,()=>{for(const f of g.foes){if(f.dead||f.hid||!f.body.root.visible)continue;{let m=99;for(const q of H)m=Math.min(m,Math.hypot(q[0]-f.pos.x,q[1]-f.pos.z));const k=f.key+'/'+(f.def?.k??f.kind)+(f.J?'':'*');Mn[k]=Math.min(Mn[k]??99,m);}if(H.some(q=>Math.hypot(q[0]-f.pos.x,q[1]-f.pos.z)<.62&&Math.abs(q[2]-f.pos.y)<1)){n++;D.add(f.key);}}});r.push(Object.entries(Mn).filter(e=>e[1]<3).map(e=>e[0]+' '+e[1].toFixed(2)).join('、')+(y?'前 ':'後 ')+(n/30).toFixed(1)+'秒 '+[...D].join(' '));}o.push(na+'｜火 '+H.length+'｜働く者 '+g.foes.filter(f=>f.J&&!f.dead).length+'｜'+r.join('｜'));}
+globalThis.HIY0=0;return o;
