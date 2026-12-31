@@ -316,12 +316,15 @@ export class Flora {
   _end(c) { if (!this.ch.has(c.k)) this.A = null; this.ch.set(c.k, c); }
   _one(q) { const c = this._new(q); for (const _ of this.chunk(c)); this._end(c); }
   async settle(p) { await this.go; this.job = null; this.dn = 1; this.sync = 1; for (const [k, c] of this.ch) if (Math.abs(this._sum(c) - c.s) > .012) this.ch.delete(k); this._list(p.isVector3 ? p : new THREE.Vector3(p.x, 0, p.z)); let t = performance.now(); while (this.q.length) { this._one(this.q.shift()); if (performance.now() - t > 14) { await new Promise(r => setTimeout(r)); t = performance.now(); } } }
-  _work(until) { while (performance.now() < until) { if (!this.job) { const q = this.q.shift(); if (!q) return; if (this.ch.has(q[1])) continue; this._go(this._new(q)); } if (this.job.next().done) { this._end(this.jc); this.job = null; } } }
+  _work(until) { while (performance.now() < until) { if (!this.job) { const q = this.q.shift(); if (!q) return; if (this.ch.has(q[1])) continue; this.jd = q[0]; this._go(this._new(q)); } if (this.job.next().done) { this._end(this.jc); this.job = null; } } }
+  hataraku(t0) { const n9 = this.q[0]?.[0] ?? 1e9; this._work(t0 + (n9 < 14 ? 2.4 : n9 < 46 ? 1.3 : .5)); }
+  ari() { return !!this.E && (!!this.job || this.q.length > 0); }
+  chikai() { return this.job ? this.jd ?? 40 : this.q[0]?.[0] ?? 1e9; }
   _go(c) { this.jc = c; this.job = this.chunk(c); }
   tick(p, dt, time) {
-    G.uAir.value.w = time; if (!this.E) return; const t0 = performance.now(); const to = Math.hypot(p.x - this.at.x, p.z - this.at.z); if (to > 3) this._list(p); const n9 = this.q[0]?.[0] ?? 1e9; if (to > 60) { while (this.q.length && this.q[0][0] < 70 && performance.now() - t0 < 420) this._work(performance.now() + 8); } /* 鐘で移った時は、幕の間に足もとを生やし切る。前は 30 秒ほど裸の地面が見えていた */ else this._work(t0 + (n9 < 14 ? 2.4 : n9 < 46 ? 1.3 : .5));
+    G.uAir.value.w = time; if (!this.E) return; const t0 = performance.now(); const to = Math.hypot(p.x - this.at.x, p.z - this.at.z); if (to > 3) this._list(p); const n9 = this.q[0]?.[0] ?? 1e9; if (to > 60) { while (this.q.length && this.q[0][0] < 70 && performance.now() - t0 < 420) this._work(performance.now() + 8); } /* 鐘で移った時は、幕の間に足もとを生やし切る。前は 30 秒ほど裸の地面が見えていた */ else if (!this.W.retsu9) this.hataraku(t0); /* 遊んでいる間は、世界の列（retsu9.js）が時間を割り当てる */
     // 芽吹いている所は、5秒ごとに育て直す（1コマに一つ）
-    if (!this.q.length && !this.job && this.ch.size) { if (!this.A || this.Av !== this.ch.size) { this.A = [...this.ch.values()]; this.Av = this.ch.size; } const A = this.A; for (let i = 0; i < 16; i++) { const c = A[this.ri = ((this.ri ?? 0) + 1) % A.length]; if (t0 - c.t > 4000 && Math.abs(this._sum(c) - c.s) > .012) { this._go(c); break; } } }
+    if (!this.q.length && !this.job && this.ch.size) { if (!this.A || this.Av !== this.ch.size) { this.A = [...this.ch.values()]; this.Av = this.ch.size; } const A = this.A; for (let i = 0; i < 16; i++) { const c = A[this.ri = ((this.ri ?? 0) + 1) % A.length]; if (t0 - c.t > 4000 && Math.abs(this._sum(c) - c.s) > .012) { this.jd = 60; this._go(c); break; } } }
     // 踏み跡：足もと一つと、通った所七つ。踏まれた草は約4秒で起き上がる
     (this.no ??= new Nohara(this)).tick(p, to > 60); const s = this.stp; s[0].set(p.x, p.y, p.z, 1); if (Math.hypot(p.x - (this.sx ?? 1e9), p.z - (this.sz ?? 0)) > .55) { this.sx = p.x; this.sz = p.z; const l = s[7]; for (let i = 7; i > 1; i--) s[i] = s[i - 1]; s[1] = l; l.set(p.x, p.y, p.z, 1); } for (let i = 1; i < 8; i++) s[i].w = Math.max(0, s[i].w - dt * .26); this.ms = this.ms * .95 + (performance.now() - t0) * .05;
   }

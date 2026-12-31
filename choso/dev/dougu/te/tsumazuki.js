@@ -1,0 +1,15 @@
+// わざと誤りを投げ、数でない値を入れて、画と遊びが止まらないか。一つずつ入れて、少し進めて、主人公・カメラ・敵の数が正しいか、棒で歩けるかを見る（「続ける」の行は、わざと出した物）
+async () => { const { g, P, W, nap, nashi } = TE, out = []; let ng = 0; const kz = x => x - x === 0, ok = (q, t) => { if (!q) ng++; out.push((q ? '○ ' : '× ') + t); }; const E0 = console.error; console.error = () => { }; try {
+  await TE.go(-227, 895); nashi(); await g.yomu9(['axe']); const mk = async () => { let f; for (let i = 0; i < 60 && !f; i++) { try { f = g.oku9('axe', P.pos.x + 4, P.pos.z + 2); } catch { } if (!f) await nap(100); } f.hp = f.mhp = 9e9; f.aggro = 1; return f; };
+  const susumu = async (n = 40) => { let na = 0; for (let i = 0; i < n; i++) { P.safe = 9; g.mode = 'play'; try { g.step(1 / 30); } catch { na++; } if (i % 10 === 0) await nap(2); } return na; };
+  const miru = async (na, iru, f) => { await iru(f); const n = await susumu(); const c = g.R.cam, a = P.pos.clone(); g.IN.my = 1; const n2 = await susumu(30); g.IN.my = 0; const l = Math.hypot(P.pos.x - a.x, P.pos.z - a.z), q = kz(P.pos.x + P.pos.y + P.pos.z + P.hp + P.stm + P.face) && kz(c.position.x + c.position.y + c.position.z + c.quaternion.x + c.fov) && c.position.distanceTo(P.pos) < 12 && g.foes.every(f => kz(f.pos.x + f.pos.y + f.pos.z)); ok(q && !n && !n2 && l > .5, `${na}：外へ投げた ${n + n2}　数 ${q ? '正しい' : '壊れたまま'}　歩けた ${l.toFixed(1)}m　カメラまで ${c.position.distanceTo(P.pos).toFixed(1)}m　敵 ${g.foes.length}`); };
+  let f = await mk(); await miru('何もしない', () => { });
+  await miru('主人公の所が NaN', () => { P.pos.x = NaN; }); await miru('主人公の命が NaN', () => { P.hp = NaN; }); await miru('主人公の向きが NaN', () => { P.face = NaN; }); await miru('主人公の速さが NaN', () => { P.sp = NaN; P.vx = NaN; });
+  await miru('カメラの向きが NaN', () => { g.cam.yaw = NaN; }); await miru('カメラの遠さが NaN', () => { g.cam.d = NaN; }); await miru('見回しの量が NaN', () => { g.IN.cx = NaN; }); await miru('カメラの追いが NaN', () => { if (g.cam.f) g.cam.f.x = NaN; });
+  await miru('敵の所が NaN', () => { f.pos.x = NaN; }); await miru('敵の命が NaN', () => { f.hp = NaN; });
+  { const a = f.anim; await miru('敵の動きが投げる（一度）', () => { let n = 0; f.anim = function (...q) { if (!n++) throw Error('わざと'); return a.apply(this, q); }; }); f.anim = a; }
+  { const u = f.body.uf; await miru('敵の体が投げ続ける', () => { Object.defineProperty(f.body, 'uf', { configurable: true, get() { throw Error('わざと'); } }); }); ok(!g.foes.includes(f), '投げ続けた敵だけが下がった'); Object.defineProperty(f.body, 'uf', { value: u, configurable: true }); }
+  { const a = P.anim; await miru('主人公の動きが投げる（五コマ）', () => { let n = 0; P.anim = function (...q) { if (n++ < 5) throw Error('わざと'); return a.apply(this, q); }; }); P.anim = a; }
+  { const u = W.update; await miru('世界が投げる（五コマ）', () => { let n = 0; W.update = function (...q) { if (n++ < 5) throw Error('わざと'); return u.apply(this, q); }; }); W.update = u; delete W.update; }
+  { f = await mk(); f.boss = 0; await miru('狙った敵の頭が無い', () => { const w = f.body.wp; f.body.wp = () => { throw Error('わざと'); }; setTimeout(() => { f.body.wp = w; }, 400); }); }
+  } finally { console.error = E0; } return out.join('\n') + `\n${ng ? '不合格 ' + ng : '合格'}`; }

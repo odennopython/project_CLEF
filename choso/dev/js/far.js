@@ -1,4 +1,5 @@
 // 大きさの物差し（docs/28 §4の5）：遠くの鳥の群れと、火のある所から立つ煙の柱。煙の下には、必ず本当に火がある。命令は二回だけ
+import { itadaki } from './itadaki.js';
 import { THREE, G, ATMOS, FOG } from './engine.js';
 const V3 = THREE.Vector3, h1 = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const HEAD = `uniform float t,fogDensity; uniform vec4 uLow,uAir;`;
@@ -21,7 +22,7 @@ export class Far {
   }
   // ---- 鳥：512m ごとに、いちばん高い所のまわりを回る群れ。近づき過ぎない高さで、滑空と羽ばたきを混ぜる ----
   _birds(scene, U) {
-    const A = [], S = [], W = this.W; for (let cz = -5; cz < 5; cz++) for (let cx = -5; cx < 5; cx++) { let b = [-99, 0, 0]; for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) { const x = cx * 512 + 20 + i * 47, z = cz * 512 + 20 + j * 47, y = W.raw(x, z); if (y > b[0]) b = [y, x, z]; } if (b[0] < 9) continue; const sd = cx * 13 + cz * 71, n = 6 + (h1(sd) * 9 | 0), r = 22 + 46 * h1(sd + 1), up = 9 + 26 * h1(sd + 2); for (let i = 0; i < n; i++) { A.push(b[1], b[0] + up, b[2], r); S.push(h1(sd + i * 7.3), h1(sd + i * 3.1 + 5), h1(sd), i / n); } }
+    const A = [], S = [], W = this.W; let T9 = W.itad9; W.itad9 = null; if (!T9) for (T9 of itadaki(W)); let n9 = 0; for (let cz = -5; cz < 5; cz++) for (let cx = -5; cx < 5; cx++) { const b = T9[n9++]; if (b[0] < 9) continue; const sd = cx * 13 + cz * 71, n = 6 + (h1(sd) * 9 | 0), r = 22 + 46 * h1(sd + 1), up = 9 + 26 * h1(sd + 2); for (let i = 0; i < n; i++) { A.push(b[1], b[0] + up, b[2], r); S.push(h1(sd + i * 7.3), h1(sd + i * 3.1 + 5), h1(sd), i / n); } }
     const g = new THREE.InstancedBufferGeometry(); // 翼は二つ折れ。胴は細い菱形
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .16, 0, 0, -.14, .42, 1, .04, .42, 1, .04, 0, 0, -.14, .95, 2, -.16, 0, 0, .16, -.42, 1, .04, 0, 0, -.14, -.42, 1, .04, -.95, 2, -.16, 0, 0, -.14, 0, 0, .34, .05, 0, 0, 0, 0, -.38, 0, 0, .34, 0, 0, -.38, -.05, 0, 0], 3)); g.setAttribute('A', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('S', new THREE.InstancedBufferAttribute(new Float32Array(S), 4)); g.instanceCount = this.birds = A.length / 4;
     const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: U,
