@@ -1,0 +1,2 @@
+// 全土地の敵の立つ所と、暮らしの場面の火を書き出す（yaru.cjs の式）。突き合わせは katachi/hi_awase.py
+const g=__g,W=g.W,o={f:[]};for(const s of W.sites)(s.foes??[]).forEach((d,i)=>{if(d.gone9)return;const j=d.job,P=(j?.path??d.path??[]).map(p=>[+(s.x+p[0]).toFixed(2),+(s.z+p[1]).toFixed(2)]);o.f.push([s.id+'#'+i,d.k,+(s.x+d.x).toFixed(2),+(s.z+d.z).toFixed(2),j?.k??'',d.pose??'',j?.at?[+(s.x+j.at[0]).toFixed(2),+(s.z+j.at[1]).toFixed(2)]:0,P]);});return o;

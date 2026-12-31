@@ -3,7 +3,7 @@
 import { wasureru, kataSeiri } from './crowd.js';
 import { tebanasu } from './tebanashi.js';
 import { HTAI } from './char.js';
-import { THREE } from './engine.js';
+import { THREE, G } from './engine.js';
 import { BAYER, detTex } from './char.js';
 import { yureru, yuU, YU_V, YU_S, HIZA_G } from './yure.js';
 import { hitSkin } from './kizu.js'; import { hodoku } from './tenkuu/kami_hodoku.js';
@@ -11,6 +11,7 @@ const C3 = a => new THREE.Vector3(...a), CF = a => { const m = Math.max(...a), k
 // 色：a 小札・鱗、p 板[r,g,b,金属]、b 緒と毛、c 金物、d 布革、g 光る割れ目
 const T = { a: [.11, .016, .012], p: [.10, .10, .105, 1], b: [.40, .34, .25], c: [.58, .42, .16], d: [.050, .038, .030], g: [0, 0, 0] };
 export const IRO = {
+  honuno: { p: [.098, .100, .106, 1], b: [.13, .105, .068], d: [.052, .041, .028] /* 白い襟は、赤と並ぶとサンタに見えた */, c: [.30, .24, .16], a: [.08, .036, .030] }, // 主人公のもとの姿：首当て・片肩の帆布・舫い綱
   sabi: { p: [.125, .064, .038, .5], a: [.05, .03, .02], b: [.20, .17, .12], c: [.20, .13, .07], d: [.030, .048, .046] }, // 初めの島の主が着けていた、潮で錆びた近衛の具足
   tsurigane: { c: [.185, .122, .056], b: [.34, .27, .17], d: [.044, .020, .050], p: [.2, .18, .1, 1] }, torikago: { p: [.17, .085, .040, .8], b: [.44, .35, .16], c: [.56, .41, .17], d: [.030, .046, .038] },
   rousoku: { c: [.44, .30, .11], b: [.44, .35, .20], d: [.053, .017, .016], g: [1.9, .34, .045] }, kabutogani: { p: [.120, .072, .026, .30], b: [.30, .24, .15], d: [.020, .030, .048], c: [.2, .15, .08] },
@@ -133,7 +134,7 @@ const COL = `int id=int(vA.x+.5); float f=fract(vU.y), row=floor(vU.y), wr=vA.y/
 const TSUMORU = { shio: [.40, .38, .34, .44], shima: [.36, .35, .32, .38], ashi: [.040, .043, .022, .55], oto: [.105, .092, .068, .55], kuro: [.135, .125, .118, .70], sake: [.115, .135, .125, .50], shimo: [.42, .47, .54, .58] }; // 積もり物の色と濃さ（IRO の t）
 const WARE = new Set(Object.keys(IRO)); // 地上の兵と具足。後から足される神々の着る物は、汚さない
 const mk = id => { const F9 = id === 'mumei' ? C3 : CF, c = { ...T, ...IRO[id] }, m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.yU = { yO: { value: 0 }, yH: { value: WARE.has(id) ? 1 : 0 }, yT: { value: new THREE.Vector4(...(TSUMORU[c.t] ?? [0, 0, 0, 0])) }, yA: { value: F9(c.a) }, yB: { value: F9(c.b) }, yC: { value: F9(c.c) }, yD: { value: F9(c.d) }, yG: { value: C3(c.g) }, yP: { value: new THREE.Vector4(...c.p) } }; return m; };
-const patch = (m, B) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, m.yU, { uFlash: B.uf, uDis: B.dis, uFade: B.fade, uDet: detTex, uT9: { value: 0 }, uAsi: yuU(B), uHz: HIZA_G });
+const patch = (m, B) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, m.yU, { uFlash: B.uf, uDis: B.dis, uFade: B.fade, uTb: G.uTa, uDet: detTex, uT9: { value: 0 }, uAsi: yuU(B), uHz: HIZA_G });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float yO;\n' + VS + '\n#ifdef USE_SKINNING\n' + YU_V + '\n#endif').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n' + YU_S + '\n#endif').replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(nao.xyz);').replace('#include <begin_vertex>', 'vec3 transformed=position; vRP=position+vec3(0.,yO,0.); vNo=nao.xyz; vU=aU; vA=am; vAo=max(nao.w,0.);');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FS).replace('#include <map_fragment>', COL).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(R9,.06,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=M9;')
     .replace('#include <normal_fragment_maps>', '{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); vec3 g=sign(de)*(dFdx(hh)*r1+dFdy(hh)*r2); float gl=length(g)/max(1e-9,abs(de)); normal=normalize(abs(de)*normal-g*min(1.,1.6/max(gl,.001))); vec3 dx=dFdx(normal),dy=dFdy(normal); roughnessFactor=sqrt(min(1.,roughnessFactor*roughnessFactor+min(.16,(dot(dx,dx)+dot(dy,dy))*.35))); }')
@@ -150,7 +151,7 @@ const kakusu = (B, q) => { const H = B.me9 && q.j.hs || q.j.hide, G = B.mesh.geo
 /** 体に着せる。id が無ければ脱ぐ。saya：鞘も見せる（四人だけ） */
 export async function kiseru(B, id, o = {}) { B.yoId = id; if (o.gai && B.gai) B.gai.value.set(...o.gai); if (!id || !IRO[id]) { nugu(B); return null; } let q; try { q = await load(IRO[id].mesh ?? id); } catch (e) { console.warn('防具', e.message); return null; } if (B.yoId !== id || !B.root) return null; nugu(B, 1); /* 主人公は新しい体（shujin）のまま着る。隠す三角は hs（kakure.py）。敵が借りる player の体は hide */ if (B.me9 && !q.j.hs) B.kigae('player');
   const m = mk(id); patch(m, B); let g = q.g; const s = q.j.parts?.saya; const M = new THREE.SkinnedMesh(g, m); if (s && !o.saya) { g = M.geometry = new THREE.BufferGeometry(); for (const k in q.g.attributes) g.setAttribute(k, q.g.attributes[k]); g.setIndex(q.g.index); g.boundingSphere = q.g.boundingSphere; g.setDrawRange(0, s[0]); M.userData.own = 1; }
-  M.castShadow = M.receiveShadow = true; M.frustumCulled = false; if (B.sita && B.name === 'player') { const q9 = { ...T, ...IRO[id] }, d = q9.s ?? q9.d; B.sita.value.set(Math.max(.026, d[0] * .85 + .008), Math.max(.025, d[1] * .85 + .008), Math.max(.025, d[2] * .85 + .008), 1); } else if (B.sita) B.sita.value.w = B.kasa9 ? .4 : .25; if (q.j.yu) yureru(B); B.root.add(M); M.bind(B.mesh.skeleton, B.mesh.bindMatrix); B.yo = M; kakusu(B, q); return M; }
+  M.castShadow = M.receiveShadow = true; M.frustumCulled = false; if (id === 'honuno') { if (B.sita) B.sita.value.w = 0; } else if (B.sita && B.name === 'player') { const q9 = { ...T, ...IRO[id] }, d = q9.s ?? q9.d; B.sita.value.set(Math.max(.026, d[0] * .85 + .008), Math.max(.025, d[1] * .85 + .008), Math.max(.025, d[2] * .85 + .008), 1); } else if (B.sita) B.sita.value.w = B.kasa9 ? .4 : .25; if (q.j.yu) yureru(B, q.j.yu9); B.root.add(M); M.bind(B.mesh.skeleton, B.mesh.bindMatrix); B.yo = M; kakusu(B, q); return M; }
 for (const [t, L] of Object.entries({ shio: 'shiokaki karamochi moriuchi', ashi: 'ashigakure mizusao', oto: 'hatamochi souken', kuro: 'roban haimaki yakigama', sake: 'kagite ishikatsugi kagefumi', shimo: 'hyouzuchi tsuraraya yukikaki' })) for (const k of L.split(' ')) IRO['h_' + k].t = t;
 /** 一番多く会う六種の装い（docs/80 §一番多く会う兵）。形は一つ、色は土地で変える：id は h_ono_shio のように土地の名が付く */
 const HEI6 = { axe: ['h_ono', 'naka'], spear: ['h_yari', 'naka'], archer: ['h_yumi', 'hoso'], elite: ['h_moyai', 'naka'], resident: ['h_sato', 'naka'], knight: ['h_hitsugi', 'naka'], /* 置き方の yosooi で選ぶ：裸足の巡礼、三つの背格好（置き方の sc も変える：naga 1.10・oi .90） */ junrei: ['h_junrei', 'naka'], junrei_naga: ['h_junrei', 'hoso'], junrei_oi: ['h_junrei', 'oi'], /* 浜に居る者：左腕が海の物に呑まれた（docs/80） */ hama: ['h_hama', 'hoso'], kaihori: ['h_kaihori', 'oi'], okuri: ['h_okuri', 'hoso'] };

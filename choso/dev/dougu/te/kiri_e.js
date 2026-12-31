@@ -1,0 +1,3 @@
+// 画
+// 場面が切れた直後の画：描画を止めずに、ある所を 6 コマ描き、カメラを真後ろへ飛ばして 1・3・8 コマ目を撮る。重ねの履歴が無い所の縁が、黒く残らないか。出力は kiri_番.png
+async () => { const { g, P, W, dt, nap } = TE; await TE.go(-1052, 1886); g.foes.length = 0; let n = 0; const k = i => { g.step(dt); g.R.render(P.pos, dt); }; for (let i = 0; i < 60 && (g.R.wq?.length || i < 20); i++) { g.R.render(P.pos, .016); await nap(8); } KARA = 0; const y0 = g.cam.yaw; for (let i = 0; i < 6; i++) { k(); await nap(5); } await nap(200); await utsusu('kiri_' + n++); g.cam.yaw = y0 + 2.6; g.cam.f = null; for (let i = 1; i <= 8; i++) { k(); await nap(5); if ([1, 3, 8].includes(i)) { await nap(150); await utsusu('kiri_' + n++); } } KARA = 1; return 'yaw ' + y0; }

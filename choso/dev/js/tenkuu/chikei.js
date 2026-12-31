@@ -33,7 +33,7 @@ let ATTA = 0; function* tokuG(s) { /* 全部で 100ms ほど。遊んでいる�
   yield; const R = 19, T = new Uint16Array(N); for (let j = 0; j < Hh; j++) { let c = 0; for (let i = 0; i < W; i++) { c = Q[j * W + i] ? c + 1 : 0; T[j * W + i] = c; } } for (let i = R; i < W - R; i++) { if (!(i & 63)) yield; let c = 0; for (let j = 0; j < Hh; j++) { c = T[j * W + i + R] > 2 * R ? c + 1 : 0; if (c > 2 * R) OKU2[(j - R) * W + i] |= 1; } } ATTA = 1; }
 function toku(s) { for (const _ of tokuG(s)); }
 let YP = null; /** 高さの図を読む。これが済むまで、ue は起動の時に要る所（chikei_oboe.js の表）だけに答える */
-export const yomu = () => YP ??= (async () => { if (ATTA) return; const r = await fetch('assets/tenkuu/no_taka.bin'); if (!r.ok) throw Error('野の高さ ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); if (ATTA) return; const G = tokuG(b); for (let t = performance.now(); !G.next().done;) if (performance.now() - t > 2.5) { await new Promise(r => setTimeout(r, 1)); t = performance.now(); } })().catch(e => { YP = null; throw e; });
+export const yomu = () => YP ??= (async () => { if (ATTA) return; const r = await fetch('assets/tenkuu/no_taka.bin'); if (!r.ok) throw Error('野の高さ ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); if (ATTA) return; const G = tokuG(b); for (let t = performance.now(); !G.next().done;) if (performance.now() - t > 2.5) { await new Promise(r => setTimeout(r, 8)); /* 1 だと、一コマの隙間へ何度も入り、始めの数秒のコマを遅らせた */ t = performance.now(); } })().catch(e => { YP = null; throw e; });
 export const yonda = () => ATTA;
 /** 裏方（chikei-worker.js）へ渡す図の写しと、受け取る口 */
 export const ageru = () => ({ Q: Q.slice(), O: OKU2.slice() }), morau = q => { Q.set(q.Q); OKU2.set(q.O); ATTA = 1; };

@@ -81,7 +81,7 @@ export class Eiga {
   // ---------- 画の外の物：縁・黒・字 ----------
   _dom() {
     if (!this.css) { this.css = document.createElement('style'); this.css.textContent = CSS; document.head.append(this.css); }
-    const e = this.e = document.createElement('div'); e.id = 'eiga'; e.innerHTML = '<i class="y"></i><i class="u"></i><i class="s"></i><p></p><b></b><small></small>'; [this.ey, this.eu, this.es, this.ep, this.eb, this.eo] = e.children; this.eo.textContent = 'もう一度触れると飛ばす'; document.body.append(e);
+    const e = this.e = document.createElement('div'); e.id = 'eiga'; e.innerHTML = '<i class="y"></i><i class="u"></i><i class="s"></i><p></p><b></b><small></small>'; [this.ey, this.eu, this.es, this.ep, this.eb, this.eo] = e.children; this.eo.textContent = 'もう一度触れるとスキップ'; document.body.append(e);
     const go = ev => { ev.preventDefault?.(); ev.stopPropagation?.(); if (!this.on) return; if (this.t0 || performance.now() - (this.o9 ?? -1e9) < 3200) { this.tobasu(); return; } this.o9 = performance.now(); this.eo.style.opacity = .85; clearTimeout(this.to); this.to = setTimeout(() => this.eo && (this.eo.style.opacity = 0), 3000); };
     this.o9 = undefined; e.addEventListener('pointerdown', go); for (const n of ['touchstart', 'touchmove', 'click']) e.addEventListener(n, v => { v.preventDefault(); v.stopPropagation(); }, { passive: false }); this.kd = v => { if (document.body.classList.contains('held')) return; /* 止めた時の画は、いつもどおり触れる */ if (!v.repeat && !/^(F\d+|Meta|Alt|Control|Shift)/.test(v.key)) go(v); else v.stopPropagation(); }; addEventListener('keydown', this.kd, true);
   }
