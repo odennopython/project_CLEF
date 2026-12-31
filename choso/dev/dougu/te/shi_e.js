@@ -1,0 +1,8 @@
+// 画
+// 詩と説明の見え方：武器の欄・お守りの欄（長い効果の文が折れないか）と、始まりの字幕三行。出力は shi_番.png
+async () => { const { g, P, W, dt, nap, nashi } = TE, S = g.arms9.S, out = []; nashi(); await TE.go(-227, 895); g.foes.length = 0; let n = 0; const key = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', bubbles: true })), utsu = async na => { KARA = 0; for (let i = 0; i < 2; i++) g.R.render(P.pos, .016); await nap(250); await utsusu('shi_' + n++); KARA = 1; out.push(na); };
+  S.own = [...new Set([...S.own, 'shisaiikari', 'hokiori', 'makiito'])]; S.charmOwn = ['sakanabone', 'kaigara_fue', 'suisou', 'iwatsubame']; key(); await nap(800);
+  const era = async i => { const b = [...document.querySelectorAll('#gear button, .gm button, button')].filter(e => e.offsetWidth && e.closest('.gm, #gear, .gd')); out.push(b.length + ' ' + b.slice(0, 14).map(e => e.innerText.replace(/\n/g, ' ')).join('｜').slice(0, 200)); const e = b.find(e => e.innerText.includes(i)); e?.click(); await nap(350); };
+  await utsu('武器'); await era('司教の錨'); await utsu('司教の錨'); await era('お守り'); await era('魚骨'); await utsu('魚骨'); await era('足枷'); await utsu('足枷');
+  const over = [...document.querySelectorAll('p,span,em,b')].filter(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline').map(e => e.innerText.slice(0, 30)); out.push('はみ出し ' + (over.join('／') || '無し')); key(); await nap(500);
+  g.EG.hajime(() => { }); for (const t of [9, 33, 45]) { for (let i = 0; i < 4000 && g.EG.on && g.EG.t < t; i++) { g.step(1 / 30); if (i % 60 === 0) await nap(1); } await nap(500); await utsu('字幕 ' + t); } g.EG._owari(); return out.join('\n'); }
