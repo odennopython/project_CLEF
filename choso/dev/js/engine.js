@@ -1,4 +1,5 @@
 // 描画の土台：空・霧・光・質感・仕上げ
+import { habuku, koma } from './habuku.js';
 import { Chou } from './chou.js';
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
@@ -226,7 +227,7 @@ export const ban16 = (b, o, n, v) => { const I = new Uint32Array(b, o, n); if (v
 const r9 = (R, m) => R.r.compileAsync(new THREE.Mesh(R.quad.geometry, m), R.qc, R.qs).catch(() => { });
 export class Renderer {
   constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r;
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r; habuku(r);
     { const gl = r.getContext(), pv = gl.getExtension('WEBGL_provoking_vertex'); try { pv?.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); } catch { } /* flat の値を三角の最初の点から取る。Metal はこの決まりなので、描くたびの番号表の作り直しが要らなくなる */ }
     { const gl = r.getContext(), b = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (s, d, sa, da) => s === gl.SRC_ALPHA && d === gl.ONE ? b(s, d, gl.ZERO, gl.ONE) : b(s, d, sa, da); } // 足し算の光は透明度を書かない（仕上げが透明度を陰の濃さとして読むため、光の周りに暗い四角が出ていた）
     canvas.addEventListener('webglcontextlost', e => { if (globalThis.SARI9) return; /* 頁を離れる時に、自分で放した */ e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', '画の置き場が消えた（' + (localStorage.getItem('choso.boot') ?? '') + '）'); localStorage.setItem('choso.fell5', +(localStorage.getItem('choso.fell5') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => globalThis.SARI9 || location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
@@ -414,7 +415,7 @@ export class Renderer {
   pass(m, out) { this.quad.material = m; this.r.setRenderTarget(out); this.r.render(this.qs, this.qc); }
   // 時間の超解像の式が組めない端末では、前の方式（MSAA）へ戻す。真っ黒なまま遊ばせない
   _chouOK() { const h = this.chou; if (!h || h.ok9) return; h.n9 = (h.n9 ?? 0) + 1; if (h.n9 < 4) return; const gl = this.r.getContext(), P = this.r.properties, t = m => { const q = P.get(m).currentProgram?.program; return !q || gl.getProgramParameter(q, gl.LINK_STATUS) !== false; }; if (t(h.m) && t(this.mSh) && t(this.mEnd)) { if (P.get(h.m).currentProgram) h.ok9 = 1; return; } console.error('時間の超解像を切った'); this.chou = null; this.msaa = 4; G.uLb.value = 1; G.uTa.value = -1; this.mSh.uniforms.k.value = .55; this.mSh.uniforms.vz.value = 0; this.setScale(this.scale, true); }
-  render(focus, dt) {
+  render(focus, dt) { koma();
     if (this.chou && !this.chou.ok9) this._chouOK();
     // 組んだ式は捨てない。three は、最後の材質が片付くと式も捨てる。敵が減って、また出るたびに、9万文字の式を数本ずつ組み直していた（2026-12-26。オーナーの「止まって落ちる」の、いちばん濃い元）
     { const L = this.r.info.programs; for (let i = L.length - 1; i >= 0 && !L[i].keep9; i--) { L[i].keep9 = 1; L[i].usedTimes++; } }
