@@ -4,7 +4,7 @@ import { uGai } from './gaitou.js';
 import { THREE } from './engine.js';
 import { KATA, katamuki } from './anim/glide.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), V3 = THREE.Vector3;
-export const G = { open: .25, cost0: 4, cost: 5.3, v: 8.2, fast: 10.6, slow: 5.4, sink: 1.55, turn: 1.55, min: 1.6 };
+export const G = { open: .25, cost0: 4, cost: 5.3, v: 8.2, fast: 10.6, slow: 5.4, sink: 1.55, turn: 2.0, min: 1.6 };
 export class Glide {
   constructor(W, scene) { this.W = W; this.on = null; this.mesh = sail(); this.mesh.visible = false; scene.add(this.mesh); }
   can(P) { if (!this.on && !P.dead && !P.inAir && !P.swim && !(P.slv > 0) && P.stm > G.cost0 + 3 && (this.W.updraft?.(P.pos) ?? 0) > 0) return 'up'; return !this.on && (P.inAir || P.slv > 0) && !P.dead && P.stm > G.cost0 + 3 && (P.slv > 0 || P.pos.y - this.W.ground(P.pos.x, P.pos.z, P.pos.y) > G.min); }
@@ -14,7 +14,7 @@ export class Glide {
   step(P, IN, d, dt, water) {
     const g = this.on, W = this.W, p = P.pos; g.t += dt; g.open = clamp(g.t / G.open, 0, 1);
     const fwd = d ? Math.cos(wrap(d.a - P.face)) * d.m : 0, sd = d ? clamp(wrap(d.a - P.face) / 1.1, -1, 1) * d.m : 0, up = W.updraft?.(p) ?? 0;
-    g.bank += (sd - g.bank) * damp(4.5, dt); g.pitch += ((d ? clamp(fwd, -1, 1) : 0) - g.pitch) * damp(4, dt); P.face = wrap(P.face + g.bank * G.turn * dt * g.open);
+    g.bank += (sd - g.bank) * damp(4.5, dt); g.pitch += ((d ? clamp(fwd, -1, 1) : 0) - g.pitch) * damp(4, dt); P.face = wrap(P.face + g.bank * G.turn * (1 + .5 * Math.max(0, -fwd)) /* 引いた時の向き直りは速い */ * dt * g.open);
     const vt = g.pitch > 0 ? G.v + (G.fast - G.v) * g.pitch : G.v + (G.v - G.slow) * g.pitch, sk = G.sink * (1 + Math.max(0, g.pitch) * .75 + Math.max(0, -g.pitch) * .35 + Math.abs(g.bank) * .45); g.v += (vt - g.v) * damp(1.6, dt); g.vy += ((up > 0 ? up : -sk) - g.vy) * damp(3.2 * g.open + .3, dt);
     P.stm -= g.ten ? 0 : G.cost * (up > 0 ? .25 : 1) * dt * (this.kaze ?? 1); /* ten：空の大陸から落ちて来た時（tenkuu/kudari.js）は、降りるまで息を使わない */ P.stW = .5; g.up = up > 0; const x0 = p.x, z0 = p.z, s = Math.sin(P.face), c = Math.cos(P.face); W.move(p, s * g.v * dt, c * g.v * dt, P.r); p.y += g.vy * dt; const gone = ((p.x - x0) * s + (p.z - z0) * c) / dt; P.sp = g.v; P.vx = 0; P.vz = g.v;
     const gy = W.ground(p.x, p.z, p.y); if (p.y <= gy + .12 && g.vy > 0 && g.t < .6) p.y = Math.max(p.y, gy + .02); else if (p.y <= gy + .12) { p.y = gy; this.close(P); P.fy = undefined; P.inAir = 0; P.sp = Math.min(5, g.v * .6); return 'land'; } if (water !== undefined && p.y < water + .3) { this.close(P); P.fy = undefined; return 'wet'; }

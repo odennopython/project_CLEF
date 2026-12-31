@@ -11,12 +11,14 @@ if (Q && !Q.kioku9) { Q.kioku9 = 1; const w = (k, f) => { const o = Q[k]; Q[k] =
   w('renderbufferStorage', (g, a) => oku(g.getParameter(36007), by(a[1], a[2], a[3]))); w('renderbufferStorageMultisample', (g, a) => oku(g.getParameter(36007), by(a[2], a[3], a[4]) * Math.max(1, a[1]))); w('deleteRenderbuffer', (g, a) => suteru(a[0])); }
 const mb = v => Math.round(v / 1048576);
 // 直前 5 秒に送った量・使用中の置き場を書き直した分（iPhone は一回ごとに置き場を丸ごと作り直す）・組んだ式・一番長いコマ。秒ごとの六つの箱に入れて回す
-const HB = Array.from({ length: 6 }, () => ({ s: -1, o: 0, t: 0, n: 0, p: 0, m: 0 })), hako = () => { const s = performance.now() / 1000 | 0, h = HB[s % 6]; if (h.s !== s) Object.assign(h, { s, o: 0, t: 0, n: 0, p: 0, m: 0 }); return h; };
+const HB = Array.from({ length: 6 }, () => ({ s: -1, o: 0, t: 0, n: 0, p: 0, m: 0, y: 0, k: 0 })), hako = () => { const s = performance.now() / 1000 | 0, h = HB[s % 6]; if (h.s !== s) Object.assign(h, { s, o: 0, t: 0, n: 0, p: 0, m: 0, y: 0, k: 0 }); return h; };
 if (Q && !Q.kioku8) { Q.kioku8 = 1; const w = (k, f) => { const o = Q[k]; if (o) Q[k] = function (...a) { try { f(this, a); } catch { } return o.apply(this, a); }; }, sz = d => d?.byteLength ?? 0;
   w('bufferSubData', (g, a) => { const h = hako(); h.o += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : sz(a[2]); h.t += OK.get(g.getParameter(BB[a[0]])) ?? 0; h.n++; }); w('bufferData', (g, a) => { const h = hako(); h.o += typeof a[1] === 'number' ? 0 : a[4] ? a[4] * a[1].BYTES_PER_ELEMENT : sz(a[1]); h.n++; }); for (const k of ['texSubImage2D', 'texSubImage3D', 'compressedTexSubImage2D', 'compressedTexSubImage3D']) w(k, (g, a) => { const h = hako(); h.o += sz(a.at(-1)) || sz(a.at(-2)); h.n++; }); w('linkProgram', () => { hako().p++; }); }
 /** 毎コマの間隔を渡す */
 export const komaE = ms => { const h = hako(); if (ms > h.m && ms < 60000) h.m = ms; };
-export const saigo = () => { const s = performance.now() / 1000 | 0, L = HB.filter(h => h.s > s - 6), a = k => L.reduce((q, h) => q + h[k], 0); return `直前5秒：送り${(a('o') / 1048576).toFixed(1)}MB/${a('n')}回 作り直し${mb(a('t'))}MB 式${a('p')}本 最長${Math.round(Math.max(0, ...L.map(h => h.m)))}ms`; };
+/** 描く側の遅れ：いま済んでいないコマの数と、休んだ回数 */
+export const okureE = (y, k) => { const h = hako(); if (y > h.y) h.y = y; h.k += k; };
+export const saigo = () => { const s = performance.now() / 1000 | 0, L = HB.filter(h => h.s > s - 6), a = k => L.reduce((q, h) => q + h[k], 0); return `直前5秒：送り${(a('o') / 1048576).toFixed(1)}MB/${a('n')}回 作り直し${mb(a('t'))}MB 式${a('p')}本 最長${Math.round(Math.max(0, ...L.map(h => h.m)))}ms 遅れ${Math.max(0, ...L.map(h => h.y))}コマ 休み${a('k')}回`; };
 /** いまの量と、始めてからの山（MB） */
 export const ryou = () => [mb(S.ima), mb(S.yama)];
 const KT = []; let kiroku = null;

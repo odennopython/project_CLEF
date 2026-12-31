@@ -171,7 +171,6 @@ def furukizu(g, b, P):
         a = -pi + 2 * pi * (i + R.uniform(-.3, .3)) / 15; y1 = R.uniform(.60, .92)
         if abs(a) < .75 and i % 2: continue
         U = [A(np.sin(a + .16 * np.sin(k * 1.3 + i)) * .36, y, np.cos(a + .16 * np.sin(k * 1.3 + i)) * .34 - (.14 if y > 1.2 else .02)) for k, y in enumerate(np.linspace(1.34, y1, 9))]; U = on(F8, g, U, .010); U += nrm(U * (1, 0, 1)) * (.030 * np.abs(np.sin(np.arange(9) * 1.1 + i)))[:, None]; rope(g, rp, U, R.uniform(.0065, .0110), 80)
-        if i % 3 == 0: m = U[5]; g.add(kai, lambda q: L(*[q[j] - m[j] for j in range(3)]) - .036 + .004 * noise(q, 30), *bb(m, r=.06), k=.004) # 絡んだ浮き玉
     for i in range(24): # 額の丸み：前へ向いた角の列と藤壺
         a = R.uniform(-1.35, 1.35); e_ = R.uniform(.25, 1.25); d = nrm(A(np.sin(a) * np.cos(e_), np.sin(e_), np.cos(a) * np.cos(e_))); o = on(F8, g, [A(.02, 1.33, -.09) + d * .24], .000)[0]
         if o[1] < 1.27: continue

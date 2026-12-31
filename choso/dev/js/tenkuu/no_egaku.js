@@ -1,6 +1,6 @@
 // 野の物を描く：近い所の物だけを、64m の升ごとに一枚へ束ねる（描く数を増やさない）。形は assets/tenkuu_no/（katachi/tenkuu_no/yaku.mjs が焼く）
 //  46m まで細かく・110m まで中ほど（64m の升）、365m まで粗く（128m の升）、その先は大きな物だけ（512m の升に一枚）。離れたら手放す
-import { THREE, dropFree } from '../engine.js';
+import { THREE, dropFree } from '../engine.js'; import { tokeru } from '../tokeru.js';
 import { O } from './kazu.js';
 import { noZai } from './no_zai.js';
 import { ku as koi } from './riku.js';
@@ -13,7 +13,7 @@ export class Egaku {
   oku(L) { for (const o of L) { const e = (M, s) => { const i = F(o.x / s), j = F(o.z / s), k = i * 4096 + j; let q = M.get(k); if (!q) M.set(k, q = { i, j, s, x: (i + .5) * s, z: (j + .5) * s, L: [], m: [null, null, null, null], b: [0, 0, 0, 0] }); q.L.push(o); return q; }; const a = e(this.c64, 64), b = e(this.c128, 128); (b.ko ??= new Set()).add(a); a.oya = b; e(this.c512, 512); } }
   load() { return this.p ??= (async () => { const g = async (n, k) => { const r = await fetch(D + n); if (!r.ok) throw Error('野の ' + n + ' ' + r.status); return r[k](); }; [this.J, this.B] = await Promise.all([g('no.json', 'json'), g('no.bin', 'blob')]); this.mat = noZai(); this.ok = 1; })().catch(e => { this.p = null; throw e; }); }
   /** 部品の形を一つ、ほどく */
-  kata(k, L) { const id = k + L; let q = this.kt.get(id); if (!q) { q = { p: null, d: null }; this.kt.set(id, q); const [n, m, s, o, z] = this.J[k].l[L]; q.p = new Response(this.B.slice(o, o + z).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(b => { q.d = { n, m, s, P: new Int16Array(b, 0, n * 4), N: new Int8Array(b, n * 8, n * 4), U: new Int16Array(b, n * 12, n * 2), C: new Uint8Array(b, n * 16, n * 4), I: new Uint16Array(b, n * 20, m) }; }); } q.t = this.now; return q; }
+  kata(k, L) { const id = k + L; let q = this.kt.get(id); if (!q) { q = { p: null, d: null }; this.kt.set(id, q); const [n, m, s, o, z] = this.J[k].l[L]; q.p = tokeru(this.B.slice(o, o + z)).then(({ buffer: b }) => { q.d = { n, m, s, P: new Int16Array(b, 0, n * 4), N: new Int8Array(b, n * 8, n * 4), U: new Int16Array(b, n * 12, n * 2), C: new Uint8Array(b, n * 16, n * 4), I: new Uint16Array(b, n * 20, m) }; }); } q.t = this.now; return q; }
   /** 物の足もと：高さは、いつも地面の式へ尋ねる */
   taka(o) { if (o.Y !== undefined) return o.Y; let y = o.y ?? this.ue(o.x, o.z) ?? -999; if (o.d) for (let i = 0; i < 8; i++) y = max(y, this.ue(o.x + S(i * .785) * o.d, o.z + C(i * .785) * o.d) ?? -999); /* 建物：下の地面のいちばん高い所に床を合わせる（壁は地面の下まで続く） */ if (o.n && y > -900) y -= this.suki(o, y); return o.Y = y + (o.dy ?? 0); }
   /** 区の岩肌の色（重みで混ぜる） */
