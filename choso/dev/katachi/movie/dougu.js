@@ -5,6 +5,7 @@ window.TOMERU = 1;
 window.EGAKU = async (dt = 1 / 60, n = 1) => { const g = __g; KARA = 0; for (let i = 0; i < n; i++) RF.call(g.R, g.P.pos, dt / n); KARA = 1; };
 window.SHOT = async (n, k = 1, w = 0, ui = 0) => { const cv = __g.R.r.domElement; KARA = 0; if (window.YOGORE) { window.YOGORE = 0; for (let i = 0; i < 3; i++) RF.call(__g.R, __g.P.pos, 1 / 60); } /* 描かずに進めた後は、古い陰りを洗ってから撮る */ RF.call(__g.R, __g.P.pos, 1 / 60); const s = document.createElement('canvas'), W = w || cv.width, H = Math.round(W * cv.height / cv.width); s.width = W; s.height = H; s.getContext('2d').drawImage(cv, 0, 0, W, H); OUT[n] = s.toDataURL('image/jpeg', .9); KARA = 1; };
 // 渡る：場所へ移して、土地が揃うまで待つ
+if (!window.OKU9) { window.OKU9 = 1; const f = __g.step; __g.step = (...a) => { const o = __g.W?.oki9; if (o) o.yo = 1e6; return f(...a); }; } // 形を送る量は、描く時に一コマ分ずつ戻る（kukaku_oki.js）。描かずに時だけ進めると、後から届いた形がいつまでも出ない（船の殻が無い画が撮れたのは、このため）
 window.SUSUMU = async (n, dt = 1 / 30, every = 0) => { for (let i = 0; i < n; i++) { __g.step(dt); if (i % 4 === 0) await nap(0); } };
 // その場の目：eye→look
 window.MIRU = (e, l, fov = 40) => { const c = __g.R.cam; c.position.set(...e); c.lookAt(...l); c.near = .1; c.fov = fov; c.updateProjectionMatrix(); c.updateMatrixWorld(); __g.R.hid = 0; };

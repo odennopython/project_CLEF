@@ -5,13 +5,20 @@ import { M } from '../moves.js';
 import { tasu } from './hon_nushi.js';
 import { ori } from './eiga.js';
 const SHIO = [[0, 14.9], [4.8, 14.3], [13.4, 7.2], [21, 1.95], [36, 1.95], [38.4, 1.5], [46, .95], [53, .45]], NAMI = [[-1145.6, 2193.6, 2.2], [-1142.6, 2195.2, -.9], [-1140.6, 2192.8, 1.1]]; // 潮の高さ、浜に倒れている三人（x, z, 向き）
+// 船が画に出せるか：外板・肋・船台の部品が届き、その区画の形も組み上がっているか。一度出れば、終わりまで見直さない
+const madaka = f => !f?.body || f.body.root.userData.mada;
+const FUNE = /^v_fune_(hada|hone|ato)$/, MATSU = 6; // 船を待つのは、合わせて 6 秒まで（海の画で 3 秒、目覚めの前で残り）
+function fune(E) {
+  if (E.fu9) return 1; const W = E.X.W, L = E.fuP ??= W.pools.filter(P => FUNE.test(P.kind)), o = E.p0, C = E.fuC ??= W.ones.list.filter(c => c.B.some(b => FUNE.test(W.pools[b.k].kind) && Math.hypot(b.x - o.x, b.z - o.z) < 30));
+  for (const P of L) if (!P.ok) P.start(0); return E.fu9 = L.every(P => P.ok === 2) && C.every(c => c.mesh && !c.dirty && !c.job) ? 1 : 0;
+}
 export function hajimeKumu() {
   const V3 = THREE.Vector3, S = Math.sin, C = Math.cos;
   tasu('hajime', { wa: 'yo', len: 53, mijikai: [39.4, 99], fuchi: 1.15,
     yami: [[0, 1], [2, 1], [4.8, 0], [13.0, 0], [13.5, 1], [13.8, 1], [14.8, 0], [37.2, 0], [38, 1], [39.4, 1], [41.6, 0]],
     moji: [[7.2, 4.8, '海が引いて、沈んだ国の鐘が出た'], [31, 4.8, '鐘が鳴って、死者は朝だと思った'], [43.4, 4, '名を呼んで、土に寝かせてやれ']],
     junbi(E) {
-      const X = E.X, W = X.W, P = X.P, z = M.wake.ks[0].p; E.to0 = W.tideTo; W.tide = SHIO[0][1]; P.c = null; P.cn = ''; E.ne = z; P.buf.set(z); P.from.set(z); E.kane = W.bells?.find(b => b.id === 'shima_0'); E.shi = []; E.hori = null; E.tt9 = 0; X.A.dip?.(-10, 2, 3); X.yobu?.('resident'); /* 浜の者の体を、海が退く間に読んでおく */ },
+      const X = E.X, W = X.W, P = X.P, z = M.wake.ks[0].p; E.to0 = W.tideTo; W.tide = SHIO[0][1]; P.c = null; P.cn = ''; E.ne = z; P.buf.set(z); P.from.set(z); E.kane = W.bells?.find(b => b.id === 'shima_0'); E.shi = []; E.hori = null; E.tt9 = 0; E.fu9 = E.mt9 = 0; E.fuP = E.fuC = null; fune(E); /* 船を先に頼む */ X.A.dip?.(-10, 2, 3); X.yobu?.('resident'); /* 浜の者の体を、海が退く間に読んでおく */ },
     // 浜の者を寝かせる。体が間に合わなければ、その画は飛ばす（読み込み途中の物は映さない）
     naraberu(E) { const X = E.X, W = X.W, P = X.P, z = E.ne;
       if (!E.shi.length) for (const [x, y, a] of NAMI) { const f = X.yobu?.('resident', x, y, a); if (!f) continue; f.hid = 1; f.sleep = 1; f.eg = 1; f.buf.set(z); f.from.set(z); f.vx = f.vz = 0; E.shi.push(f); }
@@ -30,11 +37,18 @@ export function hajimeKumu() {
       [27.5, E => E.utsu(1)], [33.6, E => E.utsu(.6)], [40.2, E => E.utsu(.3)], [46.6, E => E.utsu(.45)], [47.6, E => E.oto('breath/gasp', 'hito', { dB: 4 })], [42.6, E => E.oto('water/drip', E.p0, { dB: 2 })], [44.9, E => E.oto('world/creak', E.p0, { dB: 0, r: .8 })]],
     // 主人公は、起きる動きの一コマ目のまま寝ている
     neru(E) { const { P, W } = E.X; P.c = null; P.buf.set(E.ne); P.body.apply(P.buf, P.pos, P.face, (x, z, y) => W.ground(x, z, y)); },
+    // 船が間に合わなければ、画の終わりへ近づくほど時を遅くして待つ（目も潮も緩やかに止まり、霧と波は動き続ける）。待ち切れなければ、船の画を飛ばす
+    matsu(E, t, dt) {
+      const osoku = (a, b, max) => { if (t < a || t >= b || E.mt9 >= max) return 0; const k = Math.min(1, (b - t) / (b - a)), d = dt * (1 - k); E.t -= d; E.mt9 += d; return 1; }, kuro = max => { if (E.mt9 >= max) return 0; E.t -= dt; E.mt9 += dt; return 1; };
+      if (t < 13) osoku(10.4, 12.95, MATSU / 2); else if (E.i <= 1 && t >= 13.5 && t < 21) { E.D.naraberu(E); E.tobi(E.hori && !madaka(E.hori) ? 21 : 27.2); } /* 黒の間に、墓を掘る一人へ */
+      else if (t < 37.1) osoku(34.6, 37.1, MATSU); else if (t >= 38 && t < 41 && !kuro(MATSU)) E.tobasu(); /* 黒のまま待ち、来なければ遊びへ */
+    },
     nagare(E, t, dt) {
+      if (!fune(E)) { E.D.matsu(E, t, dt); if (!E.on) return; }
       const X = E.X, W = X.W, P = X.P; W.tide = W.tideTo = ori(SHIO, t); 
       E.utsu ??= v => { E.X.A.bell(v); if (E.kane) E.kane.sw = .16 + .3 * v; };
       if (t > 15 && t < 20.4 && !E.hori && t > (E.tt9 ?? 0)) { E.tt9 = t + .8; E.D.naraberu(E); } // 読み終えていれば、船の画の間に並べる。まだなら .8 秒おきに見る
-      const mada = f => !f?.body || f.body.root.userData.mada; if (E.i === 1 && t > 20.95 && (mada(E.hori) || !E.hori.body.root.visible)) E.tobi(27.2); if (E.i === 3 && t > 30.15 && (E.shi.length < 3 || E.shi.some(mada))) E.tobi(37.3);
+      const mada = madaka; if (E.i === 1 && t > 20.95 && (mada(E.hori) || !E.hori.body.root.visible)) E.tobi(27.2); if (E.i === 3 && t > 30.15 && (E.shi.length < 3 || E.shi.some(mada))) E.tobi(37.3);
       if (E.hori && !E.hori.aggro) E.hori.ext?.ai(E.hori, dt, X.ctx); // 掘る手は、止めない
       E.shi.forEach((f, i) => { const t0 = 31.0 + i * .75, k = [1, .8, .9][i]; if (t < t0) { f.buf.set(E.ne); f.from.set(E.ne); f.body.apply(f.buf, f.pos, f.face, (x, z, y) => W.ground(x, z, y)); } else { if (!f.ok9) { f.ok9 = 1; f.play(M.wake, 0); E.oto('water/emerge', f.pos, { dB: 2, r: .8 }); } f.anim(dt * k); } });
       if (E.c?.ato) { X.cam.intro = 6.2; X.cam.pitch = .34; }
