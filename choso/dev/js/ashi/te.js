@@ -36,7 +36,7 @@ const kageZai = () => { const c = document.createElement('canvas'); c.width = c.
 export class Te {
   constructor(c) { this.c = c; this.t = -1; }
   /** (x,z) へ、a の方角（腕の来る側）から降ろす。ataru＝着いた時に呼ぶ */
-  oroshi(x, z, a, o = {}) { const c = this.c, W = c.W; if (this.t >= 0) return false; G ??= kata(); ZAI ??= triMat('thatch', .5, { tint: [.44, .39, .27], bump: 1.5 }); KAGE ??= kageZai();
+  oroshi(x, z, a, o = {}) { const c = this.c, W = c.W; if (this.t >= 0) return false; G ??= kata(); if (!ZAI) { ZAI = triMat('thatch', .5, { tint: [.60, .53, .36], bump: 1.5 }); ZAI.emissive?.setRGB(.010, .0085, .005); /* 木や根の黒に紛れない、枯れた葦の明るさ */ } KAGE ??= kageZai();
     if (!this.g) { const g = this.g = new THREE.Group(); const u = new THREE.Mesh(G[0], ZAI), y = this.y = new THREE.Mesh(G[1], ZAI); y.position.set(0, 1.2, 1.5); for (const m of [u, y]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); } g.scale.setScalar(o.sc ?? 1.25); g.rotation.order = 'YXZ'; c.R.scene.add(g); this.k = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), KAGE.clone()); this.k.renderOrder = 3; c.R.scene.add(this.k); }
     this.x = x; this.z = z; this.o = o; const s = W.raw(x, z), l = W.waterLevel?.(x, z) ?? -99; this.mizu = l > s + .15; this.y0 = max(s, l - 1.1) - .15; this.t = 0; this.ta = 0; this.g.rotation.y = a + PI; this.g.visible = false; this.k.visible = true; this.k.position.set(x, max(s, l) + .07, z); c.A.play?.('amb/gust', { p: { x, y: this.y0 + 3, z }, dB: 4, ref: 14, max: 130, r: .55 }); return true; }
   get iru() { return this.t >= 0; }
