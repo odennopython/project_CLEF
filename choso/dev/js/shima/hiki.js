@@ -1,4 +1,4 @@
-// 始まりの島：目覚めて最初に見る者（docs/107）。船の腹の暗がりに、明るい口を背にした影が一つ。人の足首を後ろ手に持ち、背を向けたまま、骸を引いて涸れ沢を登って行く。
+// 始まりの島：目覚めて最初に見る者（docs/105 の「始まりの島」）。船の腹の暗がりに、明るい口を背にした影が一つ。人の足首を後ろ手に持ち、背を向けたまま、骸を引いて涸れ沢を登って行く。
 //  追えば、その背をずっと見て行ける。先に気づくのは、必ず遊ぶ人。5m まで寄るか打つと、手を離して振り向く。放っておけば、いつもの穴（shima_beach の墓掘り hama_hori の持ち場）に着いて、骸を下ろし、掘り始める
 import { THREE, triMat } from '../engine.js';
 import { Ba } from '../michikusa4.js';
@@ -15,7 +15,7 @@ export class Hiki extends Ba {
   static site() { return null; }
   static kumikae(W) { const d = W.sites.find(s => s.id === 'shima_beach')?.foes?.[0]; if (d && !d.koto) d.koto = 'mk_hiki'; }
   get L() { return this.c.foes.filter(f => f.def?.koto === 'mk_hiki'); }
-  oku(s, dt) { const W = this.c.W, m = this.g ??= (() => { const q = new THREE.Mesh(kata(), triMat('cloth', .5, { tint: [.62, .56, .46], bump: 1.2 })); q.castShadow = q.receiveShadow = true; this.c.R.scene.add(q); return q; })(); const [ax, az] = tokoro(s - .42), [bx, bz] = tokoro(s - 2.5), ya = W.ground(ax, az, 9), yb = W.ground(bx, bz, 9), l = H(ax - bx, az - bz) || 1; m.position.set((ax + bx) / 2, (ya + yb) / 2 + .06, (az + bz) / 2); m.rotation.set(-atan2(ya - yb, l) - .10 * (this.mochi ?? 0), atan2(ax - bx, az - bz), .05 * S(s * 3.1), 'YXZ'); m.visible = true; }
+  oku(s, dt) { const W = this.c.W, m = this.g ??= (() => { const q = new THREE.Mesh(kata(), triMat('cloth', .5, { tint: [1.35, 1.26, 1.08], bump: 1.2 })); q.castShadow = q.receiveShadow = true; this.c.R.scene.add(q); return q; })(); const [ax, az] = tokoro(s - .42), [bx, bz] = tokoro(s - 2.5), ya = W.ground(ax, az, 9), yb = W.ground(bx, bz, 9), l = H(ax - bx, az - bz) || 1; m.position.set((ax + bx) / 2, (ya + yb) / 2 + .06, (az + bz) / 2); m.rotation.set(-atan2(ya - yb, l) - .10 * (this.mochi ?? 0), atan2(ax - bx, az - bz), .05 * S(s * 3.1), 'YXZ'); m.visible = true; }
   go(dt, p, L) {
     const c = this.c, W = c.W, f = L.find(f => !f.dead), S9 = this.m.s; if (this.d9 === 9 || this.d9 === 4) return;
     if (!this.d9) { if (S9.hiki || !f || p.x > -1160 || c.P.dead) { if (S9.hiki || p.x > -1160) { this.d9 = 9; if (S9.hiki === 1) { this.mochi = 0; this.oku(ALL, 0); } } return; } this.d9 = 1; this.t = 0; this.s = 0; }
