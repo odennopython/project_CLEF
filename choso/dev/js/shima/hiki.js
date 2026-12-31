@@ -11,7 +11,7 @@ const ALL = NG.at(-1), tokoro = s => { if (s < 0) { const a = atan2(PL[1][0] - P
 /** 骸：本物の人体を寝かせ、裂けた服を着せて焼き出した物（katachi/nushi/mukuro.py）。+z が持たれる足首、-z が頭。服・肌・髪の三つの材 */
 async function kata() { const b = await fetch('assets/ba/mukuro.bin').then(r => { if (!r.ok) throw Error('骸 ' + r.status); return r.arrayBuffer(); }), [n, a, c, d] = new Uint32Array(b, 0, 4), q = new Int16Array(b, 16, n * 4), m = new Int8Array(b, 16 + n * 8, n * 4), P = new Float32Array(n * 3), N = new Float32Array(n * 4), g = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = q[i * 4 + k] / 12000; N[i * 4 + k] = m[i * 4 + k] / 127; } N[i * 4 + 3] = q[i * 4 + 3] / 32767; }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('nao', new THREE.BufferAttribute(N, 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, 16 + n * 12, (a + c + d) * 3), 1)); let o = 0; [a, c, d].forEach((k, i) => { g.addGroup(o * 3, k * 3, i); o += k; }); g.computeBoundingSphere(); return g; }
-const zai = () => [triMat('cloth', 1.1, { tint: [.78, .66, .50], bump: 1.4 }), triMat('cloth', 3, { tint: [1.02, .92, .84], bump: .25 }), triMat('bark', 1.6, { tint: [.20, .17, .15], bump: .6 })];
+const zai = () => [triMat('cloth', 1.5, { tint: [.80, .71, .58], bump: 1.8 }), triMat('cloth', 5, { tint: [.52, .42, .28], bump: 1.4 }), triMat('cloth', 4, { tint: [.60, .56, .52], bump: .3 })]; // 帆布・縄・足の裏の肌
 export class Hiki extends Ba {
   constructor(m) { super(m, 'hiki', -1143, 2185, 70); this.t = 0; this.s = 0; }
   static site() { return null; }
