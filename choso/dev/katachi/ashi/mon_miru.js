@@ -1,0 +1,7 @@
+// 葦の門で鈴を納める巡礼（yaru.cjs の式）：門の前に立ち、一人が着くまで待って、五コマ
+const g=__g,P=g.P,W=g.W,R=g.R,nap=t=>new Promise(r=>setTimeout(r,t)),o={絵:{},命令:{},経過:[]};
+const toru=async n=>{g.mode='wait';for(let k=0;k<20;k++){R.hold=-1;RF.call(R,P.pos,1/60);if(k%4===0)await nap(12);}KARA=0;for(let k=0;k<8;k++){R.hold=-1;if(k===2)R.eyeK=1;RF.call(R,P.pos,1/60);}const q=document.createElement('canvas');q.width=844;q.height=390;q.getContext('2d').drawImage(R.r.domElement,0,0,844,390);o.絵['mo'+n]=q.toDataURL('image/jpeg',.9);o.命令[n]=R.r.info.render.calls;KARA=1;g.mode='play';};
+KARA=1;const X=A.x??-2147.4,Z=A.z??801.2;g.mode='wait';P.pos.set(X,W.raw(X,Z)+.1,Z);await W.ready(X,Z);P.inAir=0;P.fy=undefined;P.dead=0;P.c=null;g.cam.f=null;g.mode='play';
+const st=async f=>{for(let i=0;i<2400;i++){P.hp=100;P.safe=9;P.pos.x=X;P.pos.z=Z;g.cam.yaw=A.yaw??2.15;for(const q of g.foes)if(q.def?.koto!=='mk_junrei'&&!q.boss){q.yT9=g.T+.6;q.aggro=0;}g.step(1/30);if(i>(A.n??90)&&f())return 1;A.n=1*(i>90?1:A.n??90);await nap(i<90?8:0);}return 0;};
+const s=()=>g.foes.find(f=>f.cn==='jr_sasa'&&!f.dead);o.着=await st(()=>s());const f=s();if(!f){o.巡=g.foes.filter(f=>f.def?.koto==='mk_junrei').map(f=>f.pos.x.toFixed(0)+','+f.pos.z.toFixed(0)+(f.kie9?'消':''));return o;}
+let k=0;for(const t of[1.5,4,8.5]){await st(()=>f.t>t);await toru(k++);}await st(()=>f.cn==='jr_aru');for(let i=0;i<90;i++)g.step(1/30);await toru(k++);o.経過.push(f.pos.x.toFixed(1)+','+f.pos.z.toFixed(1)+' y'+f.pos.y.toFixed(1));o.品=g.items?.length;return o;
