@@ -224,10 +224,10 @@ export const STC = {}, MC = {}, CC = {}, LANG = {};
   const L = LANG.tickroller = CL, s = STC.tickroller = L.pose(null, {});
   MC.tickroller = {
     // 転がり：丸まって一度後ろへ揺れ、真っ直ぐ来る
-    roll: L.clip(s, [{ t: .48, curl: 1, tuck: 1, hy: .02, e: 'io' }, { t: .86, roll: -.62, hz: -.10, e: 'out' }, { t: 1.00, roll: -.70, e: 'lin' }, { t: 1.16, roll: .6, hz: 0, e: 'q' }, { t: 1.86, roll: 11.0, e: 'lin' }, { t: 2.25, roll: 12.566, e: 'out' }, { t: 2.55 }, { t: 3.2, curl: 0, tuck: 0 }], { hit: [1.17, 1.52, 30, 56], mv: [1.0, 1.9, 7.6], track: .80, touch: .56, spin: 1, quake: .1 }),
+    roll: L.clip(s, [{ t: .24, curl: 1, tuck: 1, e: 'out' }, { t: .48, hy: .02, e: 'io' }, { t: .86, roll: -.62, hz: -.10, e: 'out' }, { t: 1.00, roll: -.70, e: 'lin' }, { t: 1.16, roll: .6, hz: 0, e: 'q' }, { t: 1.86, roll: 11.0, e: 'lin' }, { t: 2.25, roll: 12.566, e: 'out' }, { t: 2.55 }, { t: 2.79, curl: 0, tuck: 0, e: 'out' }, { t: 3.2 }], { hit: [1.17, 1.52, 30, 56], mv: [1.0, 1.9, 7.6], track: .80, touch: .56, spin: 1, quake: .1 }),
     // のし掛かり：前半身が立つ。腹へ一太刀
     rearup: L.clip(s, [{ t: .55, pit: -.85, hy: .26, hz: -.20, curl: -.12, e: 'out' }, { t: .90, pit: -.98, hy: .30, e: 'lin' }, { t: 1.03, pit: .06, hy: -.02, hz: .16, curl: .05, e: 'in' }, { t: 1.45, hy: -.05 }, { t: 2.2, st: 1 }], { hit: [.99, 1.10, 24, 44], mv: [.90, 1.04, .8], track: .74, touch: .62, soft: [.3, 1.0], boom: [1.03, .5, .8, 0, 0], quake: .25, voice: .2 }),
-    ball: L.clip(s, [{ t: .22, curl: 1, tuck: 1, e: 'out' }, { t: 1.6 }, { t: 2.2, st: 1 }], {}),
+    ball: L.clip(s, [{ t: .22, curl: 1, tuck: 1, e: 'out' }, { t: 1.6 }, { t: 1.84, curl: 0, tuck: 0, e: 'out' }, { t: 2.2, st: 1 }], {}),
     graze: L.clip(s, [{ t: .6, pit: .10, hy: -.04 }, { t: 1.2, pit: .04, yaw: .2 }, { t: 1.8, pit: .11, yaw: .25 }, { t: 2.4, pit: .03, yaw: -.15 }, { t: 3.2, st: 1 }], { idle: 1 }),
     hurt: L.clip(s, [{ t: .08, curl: .30, hz: -.08, e: 'out' }, { t: .55, st: 1 }], { mv: [0, .2, -.3] }),
     // 裏返って、脚が空を掻く
