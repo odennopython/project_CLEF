@@ -41,7 +41,7 @@ export class KageTame {
   /** 部品 P の、影用の形と材（影は、前からいちばん粗い番号で描いている） */
   katachi(P) {
     if (P.K9) return P.K9; const g = P.G[1], lo = P.G[3]; let k = g; if (lo.index !== g.index) { k = new THREE.BufferGeometry(); for (const a in g.attributes) k.setAttribute(a, g.attributes[a]); k.setIndex(lo.index); }
-    const A = Array.isArray(P.mat) ? P.mat : [P.mat], d = A.find(x => x.userData.depth)?.userData.depth, L = [...new Set(A.map(x => this.zai(x)))]; return P.K9 = { g: k, m: d ?? (L.length === 1 ? L[0] : L[0].side === THREE.DoubleSide ? L[0] : L.find(x => x.side === THREE.DoubleSide) ?? L[0]) };
+    const A = Array.isArray(P.mat) ? P.mat : [P.mat], d = A.find(x => x.userData.depth)?.userData.depth; if (!d && k !== g && P.e?.kb) k.setIndex(P.e.kb); const L = [...new Set(A.map(x => this.zai(x)))]; return P.K9 = { g: k, m: d ?? (L.length === 1 ? L[0] : L[0].side === THREE.DoubleSide ? L[0] : L.find(x => x.side === THREE.DoubleSide) ?? L[0]) };
   }
   /** 溜めた絵の [x0,x1)×[y0,y1)（目の番号）を描き直す */
   kaku(x0, x1, y0, y1, f) {

@@ -1,7 +1,7 @@
 """体の無い敵と主の代わり。書き出し：python3 stand.py → game/js/stand.js（本物の体が FOES に入れば、game.js は自動でそちらを使う）"""
 import json,glob,sys,os,collections
 H=os.path.dirname(os.path.abspath(__file__)); R=H+'/../../..'; sys.path.insert(0,H); from real_foes import kinds
-W=[1.7,1.7,1.65]; BK=[.38,.36,.36]; HOT=[1.7,.62,.34]; ICE=[1.15,1.35,1.55]; SALT=[1.7,1.65,1.5]; ASH=[1.25,1.2,1.15]; MOSS=[.75,1.0,.6]; GRN=[.8,1.15,.95]; RED=[1.35,.6,.5]; GLS=[.8,1.2,1.35]; BRZ=[1.2,.95,.55]
+W=[1.7,1.7,1.65]; BK=[.38,.36,.36]; HOT=[1.05,.85,.74]; ICE=[1.15,1.35,1.55]; SALT=[1.7,1.65,1.5]; ASH=[1.25,1.2,1.15]; MOSS=[.88,.97,.76]; GRN=[.8,1.15,.95]; RED=[1.02,.7,.62]; GLS=[.8,1.2,1.35]; BRZ=[1.2,.95,.55]
 # 無い敵：代わりの体, 大きさ, 色, hp倍, dmg倍
 N=dict(
  anemone=('tubeworm',.95,RED),ashi_sao=('spear',1.12),bearer=('backpullers',1.0),beggar=('mourner',.92,ASH),bellback=('ashi_tsubo',1.1,BRZ),bellowsman=('giant',.92,HOT,.8),bogboar=('ashi_kawauso',1.15,MOSS,1.4),bogmother=('giant',1.05,MOSS),
