@@ -3,7 +3,7 @@
 (() => {
   const g = __g, V = g.THREE.Vector3, B3 = g.THREE.Box3, H = Math.hypot, fin = Number.isFinite, L = [], KAZU = new Map(), M = new Map(); let T = 0, frm = 0, at0 = '';
   const NOZOKU = [ // 判定から除く：[種類, 名の形, 訳]
-    ['宙の敵', /tk_hane|sora|soramau|ryuu|kou?mori|chou|tori|kurage|hane|yurei|nz_|kami/, '飛ぶ・浮く種'],
+    ['宙の敵', /tk_hane|bat|gull|fly|sora|soramau|ryuu|kou?mori|chou|tori|kurage|hane|yurei|nz_|kami/, '飛ぶ・浮く種'],
     ['埋まり', /mogu|hebi|sandworm|yadokari|kai_/, '地に潜る種'],
     ['残る死体', /^boss_/, '主の体は場面（葬る）の側が片づける'],
   ];
