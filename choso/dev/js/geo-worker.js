@@ -156,7 +156,7 @@ function cell({ id, mae, ck, cm, kinds, mats, lod: l, span, y0, min, foot, gr, s
   }
   if (sh || KS) { let v1 = 0; if (KS) k = n0; for (let a = 0; a < (sh ? KB : KS).length; a++) { const I = use[a][2]; mark++; for (const i of I) if (stamp[i] !== mark) { stamp[i] = mark; map[i] = v1++; } if (sh) for (const i of KB[a].X) { stamp[i] = mark; map[i] = v1++; } for (const i of (sh ? KB : KS)[a]) J[k++] = map[i]; } } /* use は大きい順なので、影に落とす物は先頭に並んでいる */
   if (K9) { for (let i = 0; i < K9.P.length / 3; i++) { const q = v9 + i; P[q * 4] = Math.max(0, K9.P[i * 3]) * K; P[q * 4 + 1] = Math.max(0, K9.P[i * 3 + 1]) * K; P[q * 4 + 2] = Math.max(0, K9.P[i * 3 + 2]) * K; Q[q * 4 + 3] = 127; U[q * 2] = K9.C[i]; } N.set(K9.N, v9 * 4); L.set(K9.L, v9 * 4); for (let i = 0; i < K9.I.length; i++) J[i9 + i] = K9.I[i] + v9; }
-  postMessage({ id, P, N, Q, L, U, J, hi, big, sh: sh || KS ? n0 : 0, mv: ato ? -1 : mv, sig: ato ? 0 : sig }, [P.buffer, N.buffer, Q.buffer, L.buffer, U.buffer, J.buffer]);
+  postMessage({ id, P, N, Q, L, U, J, hi, tv: K9 ? v9 : nv, ti: K9 ? i9 : 0 /* 寄せた土の帯の始まり（点・番号） */, big, sh: sh || KS ? n0 : 0, mv: ato ? -1 : mv, sig: ato ? 0 : sig }, [P.buffer, N.buffer, Q.buffer, L.buffer, U.buffer, J.buffer]);
 }
 // 岩の当たり（rock.js）。parts：[種類, 行列]、h：0.5m の目の中心の地面の高さ
 function rock({ id, parts, mats, n, h }) { const L = []; for (let i = 0; i < parts.length; i++) { const e = SOLID.get(parts[i]); if (!e) throw Error('形がまだ ' + parts[i]); L.push({ ...e, m: mats.subarray(i * 16, i * 16 + 16) }); } const b = boxes(L, n, (i, j) => h[j * n + i]); postMessage({ id, b }, [b.buffer]); }
