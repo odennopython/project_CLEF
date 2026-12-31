@@ -21,10 +21,14 @@ export const ishiKa = (h, r) => r === 6 || h < NOKOSU[dan(r)];
 export const zankyo = (t, n = 1) => ZANKYO[t] * n;
 /** 保存の石。前の版の一種類の石（stone）は、全部を一段目に移す。袋より多くても減らさない */
 export const ishi = S => { if (!Array.isArray(S.ishi)) { S.ishi = [num(S.stone), 0, 0]; S.stone = 0; } else for (let i = 0; i < 3; i++) S.ishi[i] = num(S.ishi[i]); return S.ishi; };
-/** 石を袋へ。入り切らなかった数を返す */
-export function hirou(S, t, n) { const L = ishi(S), k = min(n, max(0, FUKURO[t] - L[t])); L[t] += k; return n - k; }
-export const utero = (S, id) => { const n = S.forge[id] ?? 0; return n < MAXF && ishi(S)[danOf(n)] >= hiyo(n); };
-export function utsu(S, id) { if (!utero(S, id)) return false; const n = S.forge[id] ?? 0; S.ishi[danOf(n)] -= hiyo(n); S.forge[id] = n + 1; return true; }
+/** 石を袋へ。入り切らなかった数を返す。zenbu：袋を越えても全部渡す（主の石） */
+export function hirou(S, t, n, zenbu) { const L = ishi(S), k = zenbu ? n : min(n, max(0, FUKURO[t] - L[t])); L[t] += k; return n - k; }
+/** 段 t の石が k 要る時に使う石 [砥石, 荒砥, 名砥]。足りない分は、上の段の石が代わりになる（途中で武器を替えた人が、始めの段で詰まらないように）。それでも足りなければ null */
+export function harau(S, t, k) { const L = ishi(S), u = [0, 0, 0]; for (let i = t; i < 3 && k > 0; i++) { u[i] = min(k, L[i]); k -= u[i]; } return k > 0 ? null : u; }
+/** 大きな主が渡す石 [段, 数]。どの主かでなく、六つの主の何人目かで決まる（0 は始まりの島の司教）。一人ごとに、次の一段ぶん：葦に着く頃 +1、王に着く頃 +7 */
+export const WATASU = [[0, 2], [0, 3], [0, 4], [1, 4], [1, 5], [1, 6], [2, 5]];
+export const utero = (S, id) => { const n = S.forge[id] ?? 0; return n < MAXF && !!harau(S, danOf(n), hiyo(n)); };
+export function utsu(S, id) { if (!utero(S, id)) return false; const n = S.forge[id] ?? 0; harau(S, danOf(n), hiyo(n)).forEach((v, i) => { S.ishi[i] -= v; }); S.forge[id] = n + 1; return true; }
 
 // ---------- 刃の段 ----------
 export const YAIBA = .07;                                  // 刃を一段継ぐごとの威力（docs/38 決め2。前は .11）
