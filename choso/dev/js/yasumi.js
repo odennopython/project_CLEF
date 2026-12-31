@@ -21,7 +21,7 @@ export function mochimono(q) {
   const { S, n, max, STONE, FUKURO, DANTO, DANNA, mei, KETU, kiroku, kagi } = q, L = [];
   L.push({ g: '道具', t: '回復薬', n: `${n}／${max.b}`, ic: 'cup', kou: [`体力回復|最大値の${Math.round(max.kuchi * 100)}%`], tuka: '盃のボタンで飲む。鐘で休むと全て戻る。', doko: max.ato ? `各地の回復薬の瓶。あと${max.ato}つで${max.michi ? '回復量が上がる' : '1本増える'}` : '最大まで集めた' });
   L.push({ g: '道具', t: '名残', n: S.echo.toLocaleString(), ic: 'zan', kou: ['鐘でのレベルアップに使う'], tuka: '倒れるとその場に落とす。拾う前にもう一度倒れると失う。', doko: '敵を倒す。光る品を拾う。' });
-  DANNA.forEach((d, i) => { if (STONE[i] > 0) L.push({ g: '道具', t: d, n: `${STONE[i]}／${FUKURO[i]}`, ic: 'stone', kou: [['武器を +1〜+3 に強化', '武器を +4〜+6 に強化', '武器を +7〜+10 に強化'][i]], tuka: '「武器」の画面で「強化」を選ぶ。', doko: DANTO[i] }); });
+  DANNA.forEach((d, i) => { if (STONE[i] > 0) L.push({ g: '道具', t: d, n: `${STONE[i]}／${FUKURO[i]}`, ic: 'stone', kou: [['武器を +1〜+3 に強化', '武器を +4〜+6 に強化', '武器を +7〜+10 に強化'][i], ...(i ? ['下の石が足りない時、代わりに使える'] : [])], tuka: '「武器」の画面で「強化」を選ぶ。', doko: DANTO[i] }); });
   for (const m of mei) L.push({ g: '銘', t: m.n, n: m.on ? '使用中' : '', ic: 'eye', kou: [m.t], tuka: '「武器」の画面で選ぶ。どの武器にも付く。', doko: m.d });
   for (const k of kagi) L.push({ g: '鍵', t: k, n: '', ic: 'key', kou: ['閉じた扉を一つ開ける'], tuka: '合う扉の前で「開ける」。' });
   for (const [t, a, b] of kiroku) L.push({ g: '記録', t, n: b ? `${a}／${b}` : String(a), ic: null, kou: [], kiroku: 1 });
