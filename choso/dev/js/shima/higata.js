@@ -7,7 +7,7 @@ const { hypot: H, atan2, min, max, sin: S, cos: C, PI } = Math, X0 = -1147, Z0 =
 const HI = [[-1152.4, 2104.2, 2.9], [-1143.4, 2103.0, 3.4], [-1153.6, 2098.0, 3.0]], TO = 1; // 立つ所と向き（背を、来る人へ）・灯の者
 export class Higata extends Ba {
   constructor(m) { super(m, 'higata', X0, Z0, 60); this.k = 0; this.t = 0; }
-  static site() { return site('higata', X0, Z0, 30, 1, 'shima', HI.map(([x, z, a], i) => hito(x - X0, z - Z0, a, 'mk_kai', { k: 'keep', at: [x - X0, z - Z0, a] }, i === TO ? { prop: 'lantern' } : {}))); }
+  static site() { return site('higata', X0, Z0, 30, 1, 'shima', HI.map(([x, z, a], i) => hito(x - X0, z - Z0, a, 'mk_kai', { k: 'keep', at: [x - X0, z - Z0, a] }, { yosooi: 'kaihori' /* 背が岩に見える（docs/80） */, ...(i === TO ? { prop: 'lantern' } : {}) }))); }
   /** 浜は描く命令がいっぱい（docs/97 §7）。三人足した分、筋から遠い三人を外す：寝ている槍・入口の番の斧・物陰の犬の片方。名のある者は外さない */
   static kumikae(W) { for (const [id, L] of [['shima_flat', [6, 7]], ['shima_kojima', [0]]]) { const s = W.sites.find(s => s.id === id); for (const i of L) if (s?.foes?.[i] && !s.foes[i].who) s.foes[i].gone9 = 1; } }
   go(dt, p, L) {
