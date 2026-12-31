@@ -6,7 +6,7 @@ import { oku } from './riku.js';
 import { kageZu, yomu } from './chikei.js';
 import { ZU } from './chikei_zu.js'; import { komono } from './komono.js'; import { Matome, KIRI, tsukaeru } from './matome.js';
 const D = 'assets/tenkuu/', V3 = THREE.Vector3, H = Math.hypot, nap = t => new Promise(r => setTimeout(r, t));
-const hodoku = b => tokeru(new Blob([b]).stream());
+const hodoku = b => tokeru(b);
 /** 詰めた形をほどく（yaku.mjs の enc の逆） */
 function toku(b, n, m) { let p = 0; const P = new Int16Array(n * 4), N = new Int8Array(n * 4), U = new Int16Array(n * 2), I = new Uint16Array(m), w16 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) { const z = b[p + i] | b[p + c + i] << 8; a = a + ((z >>> 1) ^ -(z & 1)) << 16 >> 16; put(i, a); } p += c * 2; }, w8 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) put(i, a = a + b[p + i] << 24 >> 24); p += c; }; for (let e = 0; e < 4; e++) w16(n, (i, a) => P[i * 4 + e] = a); for (let e = 0; e < 4; e++) w8(n, (i, a) => N[i * 4 + e] = a); for (let e = 0; e < 2; e++) w16(n, (i, a) => U[i * 2 + e] = a); w16(m, (i, a) => I[i] = a); letGo(b); /* ほどいた元は、掃除を待たずに返す */ return { P, N, U, I }; }
 const suteru = q => { for (const k in q) letGo(q[k]); };

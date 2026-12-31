@@ -2,7 +2,7 @@
 //  WEBGL_multi_draw が無い端末では、同じ範囲を続けて描く（vendor/three.module.js の tane9）。画は同じ
 //  区画ごとに違う置き方（ずらしと大きさ）は、点の 4 つ目の数（区画の番号）で小さな絵から引く。だから gl_DrawID も、区画ごとの uniform も要らない
 //  現れかけ・消えかけ・見通しの筒が触れる区画は材が違うので、同じ置き場の自分の範囲を一枚で描く
-import * as THREE from 'three';
+import * as THREE from 'three'; const letGo = a => { const b = a?.buffer; if (b?.transfer && b.byteLength === a.byteLength && b.byteLength > 4096) b.transfer(0); }; /* engine.js の letGo と同じ（engine.js がこのファイルを読むので、こちらに置く） */
 const NV = 180000, NI = 480000, NS = 1024 /* 一つの置き場の点と番号（一つ 7MB）、区画の番号の数 */, OKU = 1e6; /* 一コマに送る量 */
 const KATA = [['p4', 'P', 5123, 4, 2], ['nao', 'N', 5120, 4, 1], ['cq', 'Q', 5120, 4, 1], ['lp', 'L', 5122, 4, 2], ['uvs', 'U', 5123, 2, 2]];
 /** 点の式。p4.w が区画の番号、uKu がその置き方（x,y,z,大きさ） */
@@ -45,7 +45,7 @@ export class KukakuOki {
   }
   /** 送る。一コマに OKU バイトまで（前は出来た束を丸ごと送り、村で一コマ 15MB になっていた。docs/81 §60）。終わったら真 */
   susumu(q, all) {
-    const gl = this.W.R.r.getContext(); while (q.k < q.S.length) { if (!all && this.yo <= 0) return false; const [t, b, o, a] = q.S[q.k], e = a.BYTES_PER_ELEMENT, n = all ? a.length - q.o : Math.min(a.length - q.o, Math.max(4096, this.yo / e | 0) & ~3 || 4); gl.bindBuffer(t, b); gl.bufferSubData(t, o + q.o * e, a, q.o, n); if (t !== gl.ARRAY_BUFFER) gl.bindBuffer(t, null); this.yo -= n * e; q.o += n; if (q.o >= a.length) { q.k++; q.o = 0; } } q.S = null; return true;
+    const gl = this.W.R.r.getContext(); while (q.k < q.S.length) { if (!all && this.yo <= 0) return false; const [t, b, o, a] = q.S[q.k], e = a.BYTES_PER_ELEMENT, n = all ? a.length - q.o : Math.min(a.length - q.o, Math.max(4096, this.yo / e | 0) & ~3 || 4); gl.bindBuffer(t, b); gl.bufferSubData(t, o + q.o * e, a, q.o, n); if (t !== gl.ARRAY_BUFFER) gl.bindBuffer(t, null); this.yo -= n * e; q.o += n; if (q.o >= a.length) { q.k++; q.o = 0; letGo(a); /* 送り終えた写しは、掃除を待たずに返す（一度渡るたびに 14MB 積もっていた） */ } } q.S = null; letGo(q.r.J); q.r.J = { length: q.ni }; return true;
   }
   _hako9(nv, ni) {
     const gl = this.W.R.r.getContext(), H = { b: [], at: {}, nv, ni }; for (const [n, , t, k, w] of KATA) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, nv * k * w, gl.DYNAMIC_DRAW); H.b.push(b); H.at[n] = new THREE.GLBufferAttribute(b, t, k, w, nv, true); H.at[n].bytes = nv * k * w; } H.at.position = H.at.p4;
