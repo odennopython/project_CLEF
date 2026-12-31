@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """忘れ村の傷みを、地震の傷みから、時の傷みへ（docs/111）。焼いた部品をほどき、要る三角を抜き、手で直した跡を足して詰め直す。
 mura_naosu.py <project_soul の写し> → w/（CHOSO_KIT）。詰めるのは yaku.py。形の大枠・当たりは変えない
- v_hitsugi_yane：屋根の抜けた穴を、板で塞いで石で押さえる　v_kaji：斜めの割れを塗り直し、蔦を這わせ、窓を板で塞ぐ　v_hei_09：足もとに落ちた石を片づけ、低くなった所に蔦を掛ける　v_fune_ato：始まりの船の底を、水の中まで足す"""
+ v_hitsugi_yane：屋根の抜けた穴を、板で塞いで石で押さえる　v_kaji：斜めの割れを塗り直し、蔦を這わせ、窓を板で塞ぐ　v_hei_09：足もとに落ちた石を片づけ、低くなった所に蔦を掛ける"""
 import sys,os,json,zlib; from nuno import *; from bake_kit import Tr,Rx,Ry,Rz,Mesh
 S=os.path.abspath(sys.argv[1])+'/assets/world/'; KJ=json.load(open(S+'k.json'))
 def hodoku(n):
@@ -60,37 +60,6 @@ def hei():
     m=Mesh('greywood'); tsuta(m,[(6.9,-1.25,.16),(7.5,-1.55,.20),(8.1,-1.2,.20),(8.6,-.5,.18),(9.0,.4,.16)],260,.22,21); tsuta(m,[(8.2,-2.95,.24),(8.0,-2.2,.24),(7.9,-1.5,.20)],150,.20,22)
     def nuku(a,T): c=T.mean(1); return (a in('v_cut','rock'))&(c[:,0]>7.05)&(c[:,0]<8.75)&(c[:,1]<-.75) if a in('v_cut','rock') else np.zeros(len(T),bool)
     return 'v_hei_09',m,nuku,None
-def fune():
-    """始まりの難破船：船底が水面より 0.3m 高く、陸に載った船に見えた。船底を浅瀬の底まで足し、水に浸かった所へ貝と藻を付ける。船の位置・床・折れ口は変えない。
-    足す先は v_fune_ato（v_fune_hada は、点の番号で折り目を作っているので並べ替えられない）"""
-    q=rng(9); Q=hodoku('v_fune_hada')[0]; m=Mesh('tarwood'); zz=np.linspace(-13.2,11.6,34); H=[]
-    for z in zz:
-        b=Q[(abs(Q[:,2]-z)<.9)&(Q[:,1]>.45)&(Q[:,1]<.95)]; H.append((b[:,0].min(),b[:,0].max()))
-    H=A(H); H=np.stack([np.convolve(np.r_[H[0,i],H[:,i],H[-1,i]],[.25,.5,.25],'valid') for i in(0,1)],1)
-    def at(i,s,t):   # t 0 いまの船底の脇 … 1 竜骨。舷は、膨らみながら竜骨へ落ちる
-        x0=H[i,s]; xc=-.08; return A([xc+(x0-xc)*((1.03+.06*math.sin(min(1,t/.55)*pi*.5)) if t<.55 else 1.09*(1-((t-.55)/.45)**1.8)),.72-3.25*t,zz[i]])   # 水面（-0.55）の下まで真っすぐ落とし、その先で竜骨へすぼむ
-    T=np.linspace(0,1,8)
-    for s in(0,1):   # 板：一段ごとに下の板が少し内へ入る。長手に継ぎ目
-        for j in range(7):
-            V=[];F=[]
-            for i in range(len(zz)): a,b=at(i,s,T[j]),at(i,s,T[j+1]); o=(1 if s else -1)*.045; V+=[a+[0,0,0],b+[o,-.02,0]]
-            for i in range(len(zz)-1): f=((2*i,2*i+2,2*i+3),(2*i,2*i+3,2*i+1)); F+=[t if s else t[::-1] for t in f]
-            m.add(V,F,'tarwood')
-    m.beam((-.08,-2.55,-13.6),(-.08,-2.55,11.4),.30,.42,'tarwood'); m.beam((-.08,.1,-13.95),(-.08,-2.6,-13.5),.26,.40,'tarwood'); m.beam((-.03,.25,-14.75),(-.05,-2.4,-14.6),.16,.95,'tarwood')   # 船尾の柱と舵の、水の中の分
-   
-    def men(): i=q.integers(0,len(zz)-1); s=int(q.random()<.5); t=q.uniform(.06,.48); p=at(i,s,t); i2=min(len(zz)-1,i+1); d=at(i2,s,t)-p; p=p+d*q.random(); n=np.cross(d,at(i,s,min(1,t+.05))-at(i,s,t)); n=n/(np.linalg.norm(n)+1e-9) if np.linalg.norm(n)>1e-6 else A([1. if s else -1.,0,0]); n=n if n[0]*(1 if s else -1)>0 else -n; return p,n
-    for c in range(64):   # 貝：群れで付く
-        p0,n=men(); u=np.cross(n,[0,0,1]); u=u/(np.linalg.norm(u)+1e-9)
-        for l in range(9):
-            p=p0+u*q.normal(0,.13)+A([0,0,1])*q.normal(0,.20); r=q.uniform(.028,.062); V=[p+n*r*1.0]+[p+(u*math.cos(a)+A([0,0,1])*math.sin(a))*r-n*.02 for a in np.arange(6)/6*2*pi]; F=[(0,1+j,1+(j+1)%6) for j in range(6)]
-            if np.dot(np.cross(V[1]-V[0],V[2]-V[0]),n)<0: F=[f[::-1] for f in F]
-            m.add(V,F,'salt')
-    for c in range(150):   # 藻：水ぎわから垂れる
-        i=q.integers(0,len(zz)); s=int(q.random()<.5); p=at(i,s,q.uniform(0,.22))+A([0,0,q.uniform(-.3,.3)]); o=1 if s else -1; L=q.uniform(.45,1.15); w=q.uniform(.02,.05); V=[];F=[]
-        for l in range(4): y=l/3; V+=[p+A([o*(.05+.05*math.sin(y*4+c)),-L*y,-w*(1-y*.7)+.06*math.sin(y*5+c)]),p+A([o*(.05+.05*math.sin(y*4+c)),-L*y,w*(1-y*.7)+.06*math.sin(y*5+c)])]
-        for l in range(3): f=((2*l,2*l+1,2*l+3),(2*l,2*l+3,2*l+2)); F+=[*f,*[t[::-1] for t in f]]
-        m.add(V,F,'weed')
-    return 'v_fune_ato',m,None,None
 UVF=((4101.,16376.),(4108.,16368.))   # 漆喰の絵の座標：まわりの壁と同じ割り付け（元の形から測った）
 if __name__=='__main__':
-    for f in(kaji,yane,hei,fune): n,m,nk,sh=f(); awaseru(n,m,nk,sh)
+    for f in(kaji,yane,hei): n,m,nk,sh=f(); awaseru(n,m,nk,sh)

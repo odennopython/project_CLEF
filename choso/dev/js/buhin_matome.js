@@ -28,7 +28,7 @@ export class BuhinMatome {
     for (let j = 0; j < u * 36; j++) D[nv * 4 + j] = s + mp.get(I[Math.min(j, ni - 1)]); this._okuru(s, D); this.head = s + tot; this.E.set(k, { s, n: tot, c: (s + nv) * 4, u });
   }
   _okuru(s, D) {
-    const r = this.r, gl = r.getContext(); let x = r.properties.get(this.t).__webglTexture; if (!x) { r.initTexture(this.t); this.t.source.dataReady = false; x = r.properties.get(this.t).__webglTexture; } const S = r.state; S.activeTexture(gl.TEXTURE0); S.bindTexture(gl.TEXTURE_2D, x); for (const [k, v] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_ROW_LENGTH, 0], [gl.UNPACK_SKIP_PIXELS, 0], [gl.UNPACK_SKIP_ROWS, 0]]) S.pixelStorei ? S.pixelStorei(k, v) : gl.pixelStorei(k, v);
+    const r = this.r, gl = r.getContext(); let x = r.properties.get(this.t).__webglTexture; if (!x) { this.t.source.dataReady = false; /* 先に立てる：中身の無い絵を送ろうとして、GL の誤り（INVALID_VALUE）が起動のたびに一つ出ていた */ r.initTexture(this.t); x = r.properties.get(this.t).__webglTexture; } const S = r.state; S.activeTexture(gl.TEXTURE0); S.bindTexture(gl.TEXTURE_2D, x); for (const [k, v] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_ROW_LENGTH, 0], [gl.UNPACK_SKIP_PIXELS, 0], [gl.UNPACK_SKIP_ROWS, 0]]) S.pixelStorei ? S.pixelStorei(k, v) : gl.pixelStorei(k, v);
     for (let o = 0, n = D.length / 4; o < n;) { const c = (s + o) % W, y = (s + o) / W | 0, w = c ? Math.min(W - c, n - o) : Math.min(W, n - o), h = c || n - o < W ? 1 : (n - o) / W | 0; gl.texSubImage2D(gl.TEXTURE_2D, 0, c, y, w, h, gl.RGBA_INTEGER, gl.INT, D.subarray(o * 4, (o + w * h) * 4)); o += w * h; }
   }
   /** 毎コマ：hajime → 種類の段ごとに kaku（真なら、こちらで描く） → owari */

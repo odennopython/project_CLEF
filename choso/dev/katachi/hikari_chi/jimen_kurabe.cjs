@@ -1,4 +1,4 @@
-// 地面の焼き置きの確かめ（docs/94 §47）：node jimen_kurabe.cjs 組 出す所 場所,… 向き,… 目(後ろ,高さ,見る高さ)：地面だけを、前の式と焼き置きで描いて並べる。重さ（手元の比）と差
+// node ji.cjs 組 出す所 場所,… 向き,… 目(後ろ,高さ,見る高さ)：地面だけを、前の式と焼き置きで描いて並べる。重さ（手元の比）と差
 const { hajime, BA } = require('./jimen_lib.cjs'), fs = require('fs'), { execSync } = require('child_process'); (async () => { const [, , root, out, ks, as = '0,1.57', DH = '4.6,2.1,1.2'] = process.argv; fs.mkdirSync(out, { recursive: true }); const { p, owari } = await hajime(root, { q: process.env.Q ?? '' });
   for (const k of (ks === 'all' ? Object.keys(BA) : ks.split(','))) { console.log(k, JSON.stringify(await p.evaluate(async ba => { await iku9(ba); return window.YAITA; }, BA[k])));
     for (const a of as.split(',')) { const o = await p.evaluate(async ([a, DH]) => { const { R, P, THREE, W } = __g, r = R.r, j = R.jimen, t = j.t, fh = THREE.DataUtils.fromHalfFloat, px = new Uint8Array(4), gl = r.getContext(), w = R.rt.width, h = R.rt.height; me9(a, ...DH); globalThis.JIMEN9 = 1; R.view(R.cam, 0); KARA = 0; for (let i = 0; i < 9; i++) j.tick(R.cam, P.pos, 4e6); KARA = 1; if (!j.o.visible) return '出ない';
