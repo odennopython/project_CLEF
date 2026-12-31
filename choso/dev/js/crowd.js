@@ -25,7 +25,7 @@ function cutLod(g, o, now) {
 }
 // 体の入る球（画面の外の体を描かないため）。骨の位置から毎コマ作る。肉や角のはみ出しは、骨の広がりの 0.35 倍＋0.4m
 const wv = new V3(), box = new THREE.Box3(), im = new M4();
-function bodySphere(o, n) { const K = o.skeleton; if (K.cn !== n) { K.cn = n; box.makeEmpty(); for (const b of K.bones) { const e = b.matrixWorld.elements; box.expandByPoint(wv.set(e[12], e[13], e[14])); } const s = K.cs ??= new THREE.Sphere(); box.getCenter(s.center); s.radius = box.getSize(wv).length() * .85 + .4; } const s = o.boundingSphere ??= new THREE.Sphere(); s.copy(K.cs).applyMatrix4(im.copy(o.matrixWorld).invert()); o.frustumCulled = s.radius > 0 && s.radius < 1e4; }
+function bodySphere(o, n) { const K = o.skeleton; if (K.cn !== n && !(K.yk9 && K.cs)) { K.cn = n; box.makeEmpty(); for (const b of K.bones) { const e = b.matrixWorld.elements; box.expandByPoint(wv.set(e[12], e[13], e[14])); } const s = K.cs ??= new THREE.Sphere(); box.getCenter(s.center); s.radius = box.getSize(wv).length() * .85 + .4; } const s = o.boundingSphere ??= new THREE.Sphere(); s.copy(K.cs).applyMatrix4(im.copy(o.matrixWorld).invert()); o.frustumCulled = s.radius > 0 && s.radius < 1e4; }
 // 影だけ軽い形で落とす（輪の中で閉包を作ると、人の数だけ毎コマごみが出るので、別の関数にする）
 function kagemi(o) { let keep; o.onBeforeShadow = () => { const g = o.geometry, L = o.userData.lods, l = L?.length > 1 && !(o.userData.lv > 0) ? L[Math.min(L.length - 1, 2)] : null; /* 元の形の体は、軽い形で影を落とす。粗い形の体は、自分の形で落とす */ if (l && l !== g) { keep = g.index; g.index = l.kage ?? l.index; } }; o.onAfterShadow = () => { if (keep) { o.geometry.index = keep; keep = null; } }; }
 export class Crowd {
