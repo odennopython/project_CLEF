@@ -17,8 +17,8 @@ def build(b):
         a0=np.interp(x,[0,.35,.7,1],[180+s*62,180+s*22,180-s*34,180-s*74])*D2; pts=tt.P(ty(np.interp(x,[0,.35,.7,1],[1.17,1.29,1.42,1.47])),a0,.007+.003*(s>0)); strap(K,f'tasuki{s}',pts,nz(pts-np.stack([0*x,pts[:,1],0*x],1)),.030,ch,mat='linen',nv=17,t=.0030,stitch=False)
         a1=np.interp(x,[0,.5,1],[s*62,s*66,s*98])*D2; pts=tt.P(ty(np.interp(x,[0,.5,1],[1.47,1.32,1.19])),a1,.008); strap(K,f'tasuf{s}',pts,nz(pts-np.stack([0*x,pts[:,1],0*x],1)),.028,ch,mat='linen',nv=11,t=.0030,stitch=False)
     a=np.linspace(-180,180,33)*D2; pts=tt.P(ty(1.120),a,.007); strap(K,'obi',pts,nz(pts*V(1,0,1)),.095,{'spine':.6,'hips':.4},mat='wool',nv=25,t=.006,stitch=False)
-    # 髪は、兜下の頭当てで包む
-    zukin(K,b,seed=5)
+    # 髪は、革の頭当てで包む（白い布だと砂漠の巡礼に見えた）
+    zukin(K,b,mat='leather',seed=5)
     # 高い下駄：歯二枚と鼻緒
     for s,k in(('L',1),('R',-1)):
         j=J['foot'+s]; tz=J['toe'+s]; cx=(j[0]+tz[0])/2; zc=(j[2]+tz[2])/2+.025; ft={'foot'+s:1.}

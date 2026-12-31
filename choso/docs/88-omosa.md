@@ -1403,3 +1403,36 @@ r129 の実機（村、段 3）：間隔 83/113/173ms、計算 22/38（内 描�
 - 残りの約 75MB は、一つ 3MB 未満の物の集まり
 - 配列のほか：JS の訳と番地の表（code・array）64MB、JS の文 16MB（日本語の注で一字 2 バイト。束ねた版では違う）
 
+## 66. 一回の値段の測り（2026-12-31。休みの画に出る。r136 から）
+
+何もしない百の点を元に、一つの種類だけを足して流し、差を回数で割る（µs）：2.5KB の書き込み 100、行列 1000、絵の付け替え 200、形の付け替え 200、命令 50（点一つと行列一つ）、描く先の付け替え＋小さな写し 30。全部で 38 秒まで（遅い端末では、済んだ回だけで出す）。使うのは測り専用の小さな絵と置き場だけ。
+- **読み方**：一回の値段 × 一コマの回数（手元の数え、村：書き込み 59、行列 696、絵 441、形 300、命令 167、描く先 19）が、その種類の持ち分のおおよそ。命令の値段には点を描く分も入る。差が揺れ（「揺れ」の数 ÷ 回数）より小さい時は、読まない。
+- 「描く」の時間から、描く側の返事を待つ分（溜めない守りの目印）を外し、「別に待ち」に分けた。`?okure=0` で守りを切って比べられる。軽くする段の決め（adapt）にも、待ちを入れていたので外した。
+
+## 67. 落ちた時の止め方と、解析データの読み方（2026-12-31）
+
+**描く側の係の巻き添え**：WebKit は、描く側の係が 30 秒の間に 3 回落ちると、頁も全部終わらせる（`WebProcessPool.cpp` の gpuProcessExited：`resetGPUProcessCrashCountDelay { 30_s }`、`maximumGPUProcessRelaunchAttemptsBeforeKillingWebProcesses { 2 }`）。
+- 前は、置き場が消えた後も遊びの計算と読み込みを続け、置き場が戻った瞬間に開き直して、また重い読み込みを始めていた。**二度目三度目を招きうる作りだった。**
+- いま：消えた瞬間に、描く・組む・送る・遊びの計算を全部止める（`TOMARI9`）。開き直しは 4 秒後。30 秒の内の二度目からは、一度目から 32 秒が過ぎるまで待ち、「描画を立て直しています　あと N 秒」と出す。
+- 置き場の復活も頼まない（前は three が頼んでいて、復活した後に、読み込みの続きの送りがまた効いていた）。
+- 確かめ：`KIE=1 node dougu/modori.cjs <形>`。消えた後に効いた命令 0、開き直しまで 4.8 秒、30 秒の内の二度目（一度目から 12 秒後）は 20.3 秒待つ。
+- r134 の 6:42 の記録は、この道ではない見込み：一度目の消えで「画の置き場が消えた（」が残るはずで、三度とも書く前に頁が終わる事は考えにくい。
+
+**記録に足した物**：直前 30 秒の山（一コマに送った量、一秒の量と回数、組んだ式、一番長いコマ、描く側を待った一番長い時間）。
+
+**iPhone の解析データの読み方**（設定 → プライバシーとセキュリティ → 解析と改善 → 解析データ。欄の意味は Apple の文 [jetsam](https://developer.apple.com/documentation/xcode/identifying-high-memory-use-with-jetsam-event-reports)・[SIGKILL](https://developer.apple.com/documentation/xcode/sigkill)・[落ちた記録の欄](https://developer.apple.com/documentation/xcode/examining-the-fields-in-a-crash-report)）
+
+まず、落ちた時刻に合う物を探す。`JetsamEvent-日付` は記憶で終わらされた時、`com.apple.WebKit.WebContent-日付`（頁の係）と `com.apple.WebKit.GPU-日付`（描く側の係）は自分で落ちた時。
+
+| 見る所 | 出ていたら | 意味 |
+|---|---|---|
+| JetsamEvent の、`reason` を持つ一つ（終わらされた物にだけ付く）の `name` が WebContent、`reason` が `per-process-limit` | 頁の上限 | 頁が大きすぎた。`rpages`×`pageSize`（16384）が大きさ。私たちが減らせば直る |
+| 同じく WebContent で `vm-pageshortage` | 端末全体の不足 | 上限の前に、端末の空きが尽きた。前に出ていた物は `states` が `frontmost`。`largestProcess` と、各係の `rpages` を比べ、誰が大きかったかを見る |
+| `name` が WebKit.GPU | 描く側の係が記憶で終わらされた | こちらの記録では「画の置き場が消えた（」になるはず |
+| `highwater`・`vnode-limit`・`fc-thrashing`・`jettisoned` | 別の訳 | 順に、常駐の係の使い過ぎ・開いた物の数・読み込みの乱れ・そのほか |
+| JetsamEvent が無く、WebContent の落ちた記録が在る | 頁の係の誤り | `Exception Type` と `Termination Reason` を見る。`EXC_CRASH (SIGKILL)` で `0x8badf00d` は番犬（長く止まった）、`0xc00010ff` は熱 |
+| JetsamEvent が無く、WebKit.GPU の落ちた記録が 30 秒の内に三つ | 描く側の巻き添え | 上の決まりで、頁も終わらされた |
+| どれも無い | 決められない | WebKit が自分で頁を終わらせた時（2GB 越え、返事が無い時）に、どの記録が残るかは確かめていない |
+
+写真で足りる欄：JetsamEvent は、頭の `memoryStatus`・`largestProcess` と、`"reason"` の在る塊（前後 15 行）。WebContent・GPU は、始めの 40 行。
+
