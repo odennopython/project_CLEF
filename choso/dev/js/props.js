@@ -15,7 +15,7 @@ export class Cells {
     this._mat();
   }
   _mat() {
-    this.mat = this.W.cells?.mat ?? kitMat({ cell: 1 }); /* 三つの束で一つの材。一つの置き場から一度に描く（kukaku_oki.js） */ this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
+    this.mat = this.W.cells?.mat ?? kitMat({ cell: 1, tsuchi: 0 }); this.matT = this.W.cells?.matT ?? kitMat({ cell: 1 }); /* 寄せた土を含む区画だけ matT（docs/88 §51） */ /* 三つの束で一つの材。一つの置き場から一度に描く（kukaku_oki.js） */ this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
   }
   _one() {
     const T = this.W.tiles, K = this.W.idx.kit, mx = []; for (const t of T.tiles) for (const b of t.B) mx[b.k] = Math.max(mx[b.k] ?? 0, b.sz); /* 拡大して束に入らない置き方が一つでもある種類は、束にしない（束の種類は一つずつ描く形を持たないので、混ざると描く所で落ちる） */ const big = T.kinds.map((k, i) => { const r = K[k]?.r ?? 99; return r >= 2.6 && !(mx[i] > 15.4) && T.count[i] <= 4 && r < 15 && !SHELL.test(k) && this.W.env.lazy?.has(k) && !this.W.env[k]; }), nm = new Set(T.kinds.filter((k, i) => big[i])); setSmall(k => (K[k]?.r ?? 9) < 2.6 || nm.has(k)); this.big = big; this.list = []; this.ver = 0; this.busy = 0; this.done = [];
@@ -60,14 +60,14 @@ export class Cells {
   // 送り始める。中身が前と同じ・誤り・もう要らない時は、ここで終わる（null）
   hajimeru(c, l, half, r, span, y0) {
     if (r.err) { c.job = 0; console.warn('小物の束', r.err); return null; } if (r.same) { c.job = 0; c.mv = r.mv; return null; } if (!r.J.length) return { a: [c, l, half, r, span, y0] };
-    const K = this.W.oki9 ??= new KukakuOki(this.W, this.mat), id = K.bango(c.x - PAD - 16, y0, c.z - PAD - 16, span); if (id < 0) { c.job = 0; console.warn('小物の区画の番号が足りない'); return null; } return { a: [c, l, half, r, span, y0], id, q: K.hajimeru(r, id) };
+    const K = this.W.oki9 ??= new KukakuOki(this.W, this.mat, this.matT, new Set([0, 1, 2, 3, 4, 5, 6].map(r => matId('_soil' + r)))), id = K.bango(c.x - PAD - 16, y0, c.z - PAD - 16, span); if (id < 0) { c.job = 0; console.warn('小物の区画の番号が足りない'); return null; } return { a: [c, l, half, r, span, y0], id, q: K.hajimeru(r, id) };
   }
   put(c, l, half, r, span, y0, q) {
     c.job = 0; c.sig = r.sig; const was = c.mesh; c.lod = l; c.half = half; c.mv = r.mv; c.mesh = null;
     if (r.J.length) {
-      const K = this.W.oki9, ni = r.J.length, n = r.sh || ni, mid = l < 2 || this.one === 1, ks = r.sh ? [r.sh, ni - r.sh] : [0, Math.min(ni, r.big ?? ni)] /* 影に落とす番号の範囲：家は粗い形、小物は大きい物だけ */; if (!K.mid.parent) this.W.mid.scene.add(K.mid);
-      const m = c.mesh = K.ireru(q, new THREE.Vector3(c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2), c.w * .72 + (c.y1 - c.y0) / 2 + Math.min(c.r, 16), n, ks, mid); m.tris = n / 3; m.seen = true; m.fk = this.snap ? 1 : 0;
-      if (m.dai9) { const g = m.geometry; m.customDepthMaterial = K.dm; m.onBeforeShadow = () => g.setDrawRange(...ks); m.onAfterShadow = () => g.setDrawRange(0, n); m.onAfterRender = () => { if (m.cut) { m.cut = 0; g.setDrawRange(0, n); } }; m.onBeforeRender = () => { if (!m.seen) { m.cut = 1; g.setDrawRange(0, 0); } /* 背中側：影だけ */ }; if (mid) { const q = m.twin = K._oku(new THREE.Mesh(g, K.mm)); this.mid.add(q); } }
+      const K = this.W.oki9, ni = r.J.length, n = r.sh || ni, mid = l < 2 || this.one === 1, ks = r.sh ? [r.sh, (r.sm || ni) - r.sh] : [0, Math.min(ni, r.big ?? ni)] /* 影に落とす番号の範囲：家は粗い形、小物は大きい物だけ */; if (!K.mid.parent) this.W.mid.scene.add(K.mid);
+      const m = c.mesh = K.ireru(q, new THREE.Vector3(c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2), c.w * .72 + (c.y1 - c.y0) / 2 + Math.min(c.r, 16), n, ks, mid && r.sm ? [r.sm, ni - r.sm] : mid); m.tris = n / 3; m.seen = true; m.fk = this.snap ? 1 : 0;
+      if (m.dai9) { const g = m.geometry; m.customDepthMaterial = K.dm; m.onBeforeShadow = () => g.setDrawRange(...ks); m.onAfterShadow = () => g.setDrawRange(0, n); m.onAfterRender = () => { if (m.cut) { m.cut = 0; g.setDrawRange(0, n); } }; m.onBeforeRender = () => { if (!m.seen) { m.cut = 1; g.setDrawRange(0, 0); } /* 背中側：影だけ */ }; if (mid) { const r9 = r.sm, q = m.twin = K._oku(new THREE.Mesh(g, K.mm)); if (r.sm) { q.onBeforeRender = () => g.setDrawRange(r9, ni - r9); q.onAfterRender = () => g.setDrawRange(0, n); } this.mid.add(q); } }
       this.W.scene.add(m);
     }
     if (was) { if (this.snap) this.kill(was); else { was.fk = -1e-3; was.c = c; this.old.push(was); } } if (!this.verT || performance.now() - this.verT > 900) { this.verT = performance.now(); this.ver++; } else this.late = 1;
@@ -89,9 +89,9 @@ export class Cells {
       const e = Math.min(c.r, 16), sh = c.d < 27; s.min.set(c.x - e, c.y0, c.z - e); s.max.set(c.x + c.w + e, c.y1, c.z + c.w + e); let v = !(this.one && c.t.far?.k >= 1) && !(c.occ && !sh) && fr.intersectsBox(s); // 縦に長い区画が多いので、球でなく箱で見る
       if (v && this.one === 2) { const X = Math.max(p.x - c.x, c.x + c.w - p.x), Z = Math.max(p.z - c.z, c.z + c.w - p.z); v = Math.hypot(X, Z) > 200; } // 32m の束だけで足りる所では描かない
       if (this.one === 2) c.show = v && m.fk >= 1; else if (v && !this.one && c.d > 124 && (c.q ??= c.t.cells3?.find(q => c.x >= q.x && c.x < q.x + 128 && c.z >= q.z && c.z < q.z + 128) ?? 0) && c.q.mesh && c.q.show) v = false; // 大きい束が同じ物を描いている
-      const kt = this.W.kt9, ks = sh && !(this.one && c.t.far?.k >= 1); m.seen = v; if (kt && ks && !c.kh9 && m.oki9?.ks[1]) { c.kh9 = 1; kt.yogosu(m.c9.x, m.c9.y, m.c9.z, m.r9); } /* 影の溜めが描いた後に届いた束 */ if (v) { n++; tr += m.tris; } if (m.oki9) { m.oki9.kg = ks; m.visible = v && !(m.fk >= 1 && m.material === this.mat && oki.kaku(m, c.d)); } else { m.visible = v || ks; m.castShadow = sh; } };
+      const kt = this.W.kt9, ks = sh && !(this.one && c.t.far?.k >= 1); m.seen = v; if (kt && ks && !c.kh9 && m.oki9?.ks[1]) { c.kh9 = 1; kt.yogosu(m.c9.x, m.c9.y, m.c9.z, m.r9); } /* 影の溜めが描いた後に届いた束 */ if (v) { n++; tr += m.tris; } if (m.oki9) { m.oki9.kg = ks; m.visible = v && !(m.fk >= 1 && (m.material === this.mat || m.material === this.matT) && oki.kaku(m, c.d)); } else { m.visible = v || ks; m.castShadow = sh; } };
     const oki = this.W.oki9; if (!this.one) oki?.hajime(p); /* 描く順：束（one 0）→ 一つずつ → 中くらい（one 2） */
-    for (const c of this.near) { const m = c.mesh; if (!m) continue; if (c.oya ? !c.oya.deru : c.bu && c.deru) { m.seen = m.visible = false; if (m.oki9) m.oki9.kg = false; continue; } if (!this.warm) { this.warm = 1; m.fk = .99 - dt * 3; } if (m.fk < 1) m.fk = Math.min(1, m.fk + dt * 3); m.material = m.fk < 1 ? this.fadeOf(m) : this.clear(m) && this.hits(c, p) ? this.hero : this.mat; one(m, c); }
+    for (const c of this.near) { const m = c.mesh; if (!m) continue; if (c.oya ? !c.oya.deru : c.bu && c.deru) { m.seen = m.visible = false; if (m.oki9) m.oki9.kg = false; continue; } if (!this.warm) { this.warm = 1; m.fk = .99 - dt * 3; } if (m.fk < 1) m.fk = Math.min(1, m.fk + dt * 3); m.material = m.fk < 1 ? this.fadeOf(m) : this.clear(m) && this.hits(c, p) ? this.hero : m.tsu9 ? this.matT : this.mat; one(m, c); }
     this.old = this.old.filter(m => { m.fk -= dt * 3; if (m.fk <= -1) { this.kill(m); return false; } m.material = this.fadeOf(m); one(m, m.c); return true; }); if (this.one === 2) oki?.owari(); this.n = n; this.tris = tr;
   }
   // 移動や起動の前に、近くを全部作り終える

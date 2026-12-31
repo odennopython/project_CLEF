@@ -5,7 +5,7 @@
 //  火送り　　灯を一つずつ継いで走る。前の火が消える前に、次へ着く。最後の灯に品が在る。一度通せば、灯は消えない
 import { THREE, G } from './engine.js';
 import { Shape, mat } from './mech/base.js';
-import { basho } from './hako.js';
+import { seki9, soro } from './hako.js';
 import { HI } from './bouken_oku.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI, random } = Math, rnd = (a, b) => a + random() * (b - a), V3 = THREE.Vector3, wrap = a => Math.atan2(S(a), C(a)), ex = (k, dt) => 1 - Math.exp(-k * dt);
 export const HEI = { shio: ['hs_shiokaki', 'hs_karamochi', 'hs_moriuchi'], ashi: ['hs_ashigakure', 'hs_mizusao', 'hs_minomusha'], oto: ['hs_konoe', 'hs_souken', 'hs_hatamochi'], kuro: ['hs_roban', 'hs_haimaki', 'hs_yakigama'], sake: ['hs_kagite', 'hs_kagefumi', 'hs_ishikatsugi'], shimo: ['hs_yukikaki', 'hs_tsuraraya', 'hs_hyouzuchi'] }; HEI.shima = HEI.shio;
@@ -92,7 +92,7 @@ export class Bouken {
       if (d < 3 && P.c?.hit && P.t > P.c.hit[0] && o.hs !== P.c && H(P.body.tip.x - o.x, P.body.tip.z - o.z) < 1.7) { o.hs = P.c; if (!YM().sumi(o.s)) { this.oto('impact/wood_hammer', p); this.c.tip('敵の全滅で点火可能', 1.8); } else { this.oto('world/fire', o, { dB: 8 }); ctx.spark?.(new V3(o.x, o.y + 1, o.z), 20); Sv.noro[o.h] = [Math.round(o.x), Math.round(o.y * 10) / 10, Math.round(o.z)]; (this.nu9 ??= new Map()).set(o.h, T + 20); save(); this.sm = 0; this.c.tip('狼煙の点火', 2.6); if (!this.rt) this.rt = { o, t: 9, w: 0, L: [], u: 0, n: 0 }; } }
       else if (d < 9 && YM().sumi(o.s)) this.hajimete('no', '薪を打つと狼煙が点火\nそばで回復可能　敵の襲来あり'); }
     if ((this.sm -= dt) > 0) return; this.sm = .8;
-    for (const s of this.c.chika()) { const d = H(s.x - p.x, s.z - p.z); if (d > 110 || !toride(s) || this.g.has(s.id) || s.noroNai || s.z < -2590 /* 空には狼煙を置かない */ || W.loaded?.(s.x, s.z) === false) continue; const h = h9(s.id), k = Sv.noro[h]; let b = k ? [k[0], k[2], k[1]] : null; if (!b) { b = basho(W, s, (s.items ?? []).filter(i => i.x !== undefined).map(i => [s.x + i.x, s.z + i.z])); if (!b) { s.noroNai = 1; continue; } } this.g.set(s.id, { kind: 'noro', s, h, x: b[0], z: b[1], y: b[2], g: this._tate('noro', b[0], b[1], b[2], h % 6) }); }
+    for (const s of this.c.chika()) { const d = H(s.x - p.x, s.z - p.z); if (d > 110 || !toride(s) || this.g.has(s.id) || s.noroNai || s.z < -2590 /* 空には狼煙を置かない */ || !soro(W, s.x, s.z, 32)) continue; const h = h9(s.id), k = Sv.noro[h]; let b = k ? [k[0], k[2], k[1]] : null; if (!b) { b = seki9(W, s, 'noro'); if (!b) { s.noroNai = 1; continue; } } this.g.set(s.id, { kind: 'noro', s, h, x: b[0], z: b[1], y: b[2], g: this._tate('noro', b[0], b[1], b[2], h % 6) }); }
     const L = Object.values(Sv.noro).map(k => [H(k[0] - p.x, k[2] - p.z), k]).filter(q => q[0] < 1500).sort((a, b) => a[0] - b[0]).slice(0, KEMURI); L.forEach(([, k], i) => this.kA.setXYZW(i, k[0], k[1], k[2], (k[0] * .13 + k[2] * .07) % 1)); this.kA.needsUpdate = true; this.km.geometry.instanceCount = L.length; this.km.visible = L.length > 0;
   }
   // 取り返しに来る：二波。守り切れば火は残り、離れれば消される
