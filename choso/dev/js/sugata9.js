@@ -3,7 +3,7 @@
 //  三つの居方：'kara' 本物がまだ無い（48m より遠い。体も絵も読まない）／'neru' 本物は在るが隠れて止まっている（34〜48m）／'kawaru' 入れ替わりの途中（点で溶かす）
 //  使い方（game.js）：SG = new Sugata({ scene, live, CR, W, get foes, get P, get lock, ok(s, d, i), unmake, teki(f) })、毎コマ SG.tick(dt)、敵を動かす前に if (SG.nemuru(f, dt)) continue;
 //  敵の置き方の側（資料 d）で書ける事：path [[x, z]…]（拠点からの差。輪に歩く）、okure m（同じ path を行く先頭から遅れる道のり。隊列になる）、waza '名'（焼いた仕事の動きを、立っている間に時々する）、honmono 1（姿だけにしない）
-import { THREE } from './engine.js';
+import { THREE, G } from './engine.js';
 import { BAYER } from './char.js';
 import { iro6 } from './yoroi.js';
 const DIR = 'assets/sugata/', H = Math.hypot, cl = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -25,7 +25,7 @@ async function yomu(k) { // 並びは dev/sugata/yaku.js と同じ
 /** 姿の材：全部の種で式は一つ。色・粗さ・鉄は点が持つ */
 function shitsu(u) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, metalness: 1, envMapIntensity: .5 }); m.name = 'sugata'; m.customProgramCacheKey = () => 'sugata';
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uTb = G.uTa;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 sC,sM,sB,sW,iA,iB,iC,iD; uniform highp sampler2D kH; uniform vec2 kX; varying vec4 vSC,vSM; varying vec2 vSF;
 mat4x3 hone9(){ int f=int(iB.y), g=int(iB.z); vec4 a=vec4(0.),b=a,c=a; for(int i=0;i<4;i++){ float w=sW[i]; if(w<.002) continue; int x=int(sB[i]+.5)*3; a+=w*mix(texelFetch(kH,ivec2(x,f),0),texelFetch(kH,ivec2(x,g),0),iB.w); b+=w*mix(texelFetch(kH,ivec2(x+1,f),0),texelFetch(kH,ivec2(x+1,g),0),iB.w); c+=w*mix(texelFetch(kH,ivec2(x+2,f),0),texelFetch(kH,ivec2(x+2,g),0),iB.w); } return transpose(mat3x4(a,b,c)); }`)
