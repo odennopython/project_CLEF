@@ -19,3 +19,5 @@ export const kakuKuchi = f => { kiroku = f; };
 export const chokuzen = () => { const t = performance.now(); return KT.map(([a, s]) => `${s}${Math.round((t - a) / 1000)}秒前`).join('→'); };
 /** 落ちた記録を五つまで残す（新しい順） */
 const K = 'choso.ochi'; export const ochita = s => { try { const L = JSON.parse(localStorage.getItem(K) ?? '[]'), d = new Date(); L.unshift(`${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}に開き直した　${s}`); localStorage.setItem(K, JSON.stringify(L.slice(0, 5))); } catch { } }, ochiL = () => { try { return JSON.parse(localStorage.getItem(K) ?? '[]'); } catch { return []; } };
+/** 遊びの最中に頁を離れた（戻る操作・閉じた・ほかの頁へ）。落ちたのとは別に残す */
+export const hanareta = () => { try { const L = ochiL(), d = new Date(); L.unshift(`${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}に頁を離れた　直前 ${chokuzen()}`); localStorage.setItem(K, JSON.stringify(L.slice(0, 5))); } catch { } };
