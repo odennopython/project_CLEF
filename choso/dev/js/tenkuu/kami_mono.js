@@ -42,7 +42,7 @@ yo('tk_kageoi', { p: [.16, .145, .125, 0], c: TETSU, d: [.060, .054, .049], b: [
 yo('tk_y_shishi', { p: [.42, .385, .32, 1], c: KIN, d: [.130, .070, .030], b: [.5, .45, .36], s: [.070, .050, .034], g: [3.6, 2.0, .7] });
 yo('tk_y_kara', { p: [.47, .44, .385, 0], c: KIN, d: [.30, .285, .25], b: [.5, .45, .36], s: [.115, .095, .078], g: [3.4, 2.3, 1.1] });
 const y9 = (id, y, name, c, fx, text, yurai) => { GAITOU[id] = { yo: y, name, c, fx, text }; YURAI[id] = yurai; };
-y9('tk_mon_y', 'tk_y_mon', '大門の甲', [.050, .058, .085], [{ k: 'def', v: .38 }, { k: 'poise', v: 45 }], '被ダメージ|-38%\n強靭度|+45', "大門の番は　鐘ごとに替わる。\n日除けは　次の者へ手渡し。");
+y9('tk_mon_y', 'tk_y_mon', '大門の甲', [.050, .058, .085], [{ k: 'def', v: .38 }, { k: 'poise', v: 45 }], '被ダメージ|-38%\n踏ん張り|+45', "大門の番は　鐘ごとに替わる。\n日除けは　次の者へ手渡し。");
 y9('tk_tsubasa_y', 'tk_y_tsubasa', '羽衣の具足', [.075, .095, .120], [{ k: 'def', v: .30 }, { k: 'glide', v: -.40 }, { k: 'stamregen', v: .20 }], '被ダメージ|-30%\n滑空の消費スタミナ|-40%\nスタミナ回復速度|+20%', "飛べぬ者は　これを着て縁に立つ。\n先の者の背を見て　跳ぶこと。");
 y9('tk_shishi_y', 'tk_y_shishi', '番獣の具足', [.130, .070, .030], [{ k: 'def', v: .36 }, { k: 'break', v: .30 }], '被ダメージ|-36%\n体勢崩し|+30%', "橋の獣には　朝ごとに水を供える。\n兜になっても　供えている。");
 y9('tk_shoku_y', 'tk_y_shoku', '日喰みの黒衣', [.040, .026, .034], [{ k: 'def', v: .29 }, { k: 'chargefull', v: .30 }], '被ダメージ|-29%\n溜め攻撃の威力|+30%', "聖女さまの衣は　燭台の煤で染める。\n煤は　ひと月ぶんを溜めておく。");
@@ -52,12 +52,12 @@ y9('tk_kara_y', 'tk_y_kara', '割れた神の殻', [.30, .285, .25], [{ k: 'def'
 const PU = { bow: [.05, .19, .87, 4.4], greatbow: [.40, .88, 4.3, 35], crossbow: [.12, .30, 1.2, 7], harpoon: [.28, .47, 1.6, 13], greatspear: [1.0, 1.8, 6.2, 34], halberd: [.41, .93, 2.7, 17.8], spear: [.30, .55, 2.4, 8.7], scythe: [-.60, -1.0, -1.8, 13.1], greatsword: [.64, 1.48, 3.2, 24], sword: [.34, .87, 2.1, 11.3], colossal: [1.1, 2.2, 4.9, 36], curved: [.17, .47, 1.5, 6.3], hammer: [.30, .60, 1.6, 28.3], greathammer: [.52, 1.54, 4.3, 43.9], shield: [.82, 1.24, 3.3, 26.2], whip: [.20, .45, 1.3, 9], oar: [1.05, 2.48, 5.7, 20.9] };
 export const BUKI9 = {}; const w9 = (id, name, cls, dmg, stam, poise, k, v, text, kiku, skill, yurai, h) => { const p = PU[cls]; BUKI9[id] = { id, name, class: cls, tier: 5, dmg, stam, poise, trait: { k, v }, push: { light: p[0], finish: p[1], charge: p[2], hold: p[3] }, answers: [{ by: '癖', k, text }], skill, region: 'tenkuu', m: M9[id], kiku, at: KA + 'w/', ...h }; YURAI[id] = yurai; };
 // 遠くへ届く物
-w9('tk_nagayumi', '門楼の長弓', 'bow', 19.5, 15.4, 9.4, 'break', .6, '体勢崩し|+60%', 'hito', 'hitoha', "橋を渡る者には　まず鈴を鳴らす。\n弓は　そのあと。");
-w9('tk_ishiyumi', '神兵の弩', 'crossbow', 21, 14.6, 11, 'pierce', 1, '同時に当てた二体目以降への威力|+30%', 'tetsu', 'mitsuba', "夜番の弩は　足を掛けて引く。\n沓は　はいたままでよい。");
-w9('tk_nageyari', '天落としの投槍', 'harpoon', 37.5, 18.2, 17, 'far', .30, '離れた間合いでの威力|+30%', 'kemono', 'hoshiyomi', "投げた槍は　拾いに行けぬ。\n穂をひねってから　放す。");
-w9('tk_ooyumi', '門破りの大弓', 'greatbow', 40, 37.6, 68, 'shieldbr', 1, '防御崩しの強化', 'kyo', 'fukitobi', "環は　門の把手であった。\nいまは　縄で開ける。");
+w9('tk_nagayumi', '門楼の長弓', 'bow', 19.5, 15.4, 9.4, 'break', .6, '体勢崩し|+60%', 'hito', 'hitoha', "橋に人が来たら　鈴を鳴らす。\n弓は　そのあと。");
+w9('tk_ishiyumi', '神兵の石弓', 'crossbow', 21, 14.6, 11, 'pierce', 1, '同時に当てた二体目以降への威力|+30%', 'tetsu', 'mitsuba', "夜番の弩は　足を掛けて引く。\n沓は　はいたままでよい。");
+w9('tk_nageyari', '天落としの投槍', 'harpoon', 37.5, 18.2, 17, 'far', .30, '離れた間合いでの威力|+30%', 'kemono', 'hoshiyomi', "槍は　欄干から落とす。\n穂がひねってあるので　回って落ちる。");
+w9('tk_ooyumi', '門破りの強弓', 'greatbow', 40, 37.6, 68, 'shieldbr', 1, '防御崩しの強化', 'kyo', 'fukitobi', "環は　門の把手であった。\nいまは　縄で開ける。");
 // 長い得物
-w9('tk_haneyari', '白羽の大槍', 'greatspear', 57, 31.0, 50, 'run', .45, 'ダッシュ攻撃の威力|+45%', 'kara', 'umiwari', "翼の者より　羽を一枚たまわる。\n抜け替わりの　春に。");
+w9('tk_haneyari', '白羽の長槍', 'greatspear', 57, 31.0, 50, 'run', .45, 'ダッシュ攻撃の威力|+45%', 'kara', 'umiwari', "翼の者より　羽を一枚たまわる。\n抜け替わりの　春に。");
 w9('tk_kagihoko', '門番の鍵鉾', 'halberd', 47, 25.0, 32, 'metal', .35, '重装の敵への威力|+35%', 'tetsu', 'suzunagi', "鉾は　門の鍵である。\n突いたあとは　よく拭いて回す。");
 w9('tk_nagazao', '灯ともしの長竿', 'spear', 34.5, 17.2, 14, 'ext', .14, '連撃の段ごとに威力上昇|+7%', 'hai', 'hanabi', "かしこみ、かしこみ、東の灯。\nかしこみ、かしこみ、南の灯。\n西は油が足りませぬ。");
 w9('tk_mikaduki', '日喰みの三日月', 'scythe', 43.5, 24.6, 20, 'killstack', .09, '撃破ごとに威力上昇|最大 +72%', 'hito', 'uzushio', "長い柄は　聖女さまのもの。\n切ったあまりは　箒にした。");
@@ -65,8 +65,8 @@ w9('tk_mikaduki', '日喰みの三日月', 'scythe', 43.5, 24.6, 20, 'killstack'
 w9('tk_misute', '見殺しの剣', 'greatsword', 45, 29.2, 46, 'echo', .35, '攻撃に遅れて二撃目が発生|威力35%', 'kyo', 'hoshiyomi', "御像の手から　剣を外す。\n指を一本ずつ、湯で温めて。");
 w9('tk_nanashi', '名のない剣', 'sword', 36.5, 17.6, 16.5, 'heart', 1, '連続命中で威力上昇|最大 +36%', 'hito', 'kasanegane', "柄の布は　里の母の帯。\n残りは　まだ締めている。");
 w9('tk_kannuki', '天門のかんぬき', 'colossal', 61, 39.8, 84, 'guardhold', .6, '溜め中、正面からの被ダメージ|-60%', 'doro', 'tenchi', "閂は　六人で上げる。\n声を出すのは　一の者。");
-w9('tk_rinto', '舞い手の輪刀', 'curved', 31.5, 14.6, 10.6, 'plus', 1, '連撃の段数増加', 'ki', 'kagura', "輪は　内を握る。\n稽古のはじめは　布を巻く。");
-w9('tk_syoku', '六つ灯の錫杖', 'hammer', 40, 19.8, 35, 'ember', 10, '攻撃で敵が炎上', 'shio', 'togeyoroi', "六つの灯は　六つの地のため。\n風の日は　五つで許される。");
+w9('tk_rinto', '舞い手の輪刀', 'curved', 31.5, 14.6, 10.6, 'plus', 1, '連撃の段数増加', 'ki', 'kagura', "輪は　内を握る。\n稽古のはじめは　木の輪で。");
+w9('tk_syoku', '六つ灯の錫杖', 'hammer', 40, 19.8, 35, 'ember', 10, '攻撃で敵が炎上', 'shio', 'togeyoroi', "灯は　六つそろえて出す。\n風の日は　袖で囲う。");
 w9('tk_kobushi', '落ちた神の手', 'greathammer', 60, 37.4, 95, 'quake', .5, '叩きつけで地揺れ', 'kyo', 'umiwari', "雀、雀、ここへ来い。\n手のひらは　草の上じゃ。\n低うなったぞ。米もあるぞ。");
 // 盾
 w9('tk_tate_mon', '門の小扉', 'shield', 34.5, 19.2, 41, 'guardhold', .7, '溜め中、正面からの被ダメージ|-70%', 'tetsu', 'fukitobi', "大門は　神の通る所。\nわれらは　脇をくぐる。");
@@ -77,7 +77,7 @@ w9('tk_tate_shishi', '番獣の面', 'shield', 36, 18.6, 40, 'thorn', .3, '被�
 const chi = (id, name, cls, tier, region, ...r) => w9(id, name, cls, ...r, { tier, region, yori: 1 });
 chi('ch_hamami', '浜見の長弓', 'bow', 1, 'shio', 15, 15.2, 8.6, 'far', .25, '離れた間合いでの威力|+25%', 'kemono', 'hitoha', "見張りは　膝を突いて射る。\n右の膝だけ　継ぎが当ててある。");
 chi('ch_souzao', '渡しの双刃竿', 'oar', 2, 'ashi', 27, 20.4, 36, 'wet', .35, '水中での威力|+35%', 'ki', 'kagura', "棹の両端に　刃を縛りました。\n舟は　人に譲りました。");
-chi('ch_rendo', '三つ穴の連弩', 'crossbow', 3, 'oto', 18, 14.8, 6.6, 'multi', 3, '矢を三本同時に発射', 'hito', 'mitsuba', "よく見えないので、\n矢は箱から　出るようにしました。");
+chi('ch_rendo', '三つ穴の石弓', 'crossbow', 3, 'oto', 18, 14.8, 6.6, 'multi', 3, '矢を三本同時に発射', 'hito', 'mitsuba', "よく見えないので、\n矢は箱から　出るようにしました。");
 chi('ch_kusari', '炉番の鎖分銅', 'whip', 2, 'kuro', 22, 15.6, 13, 'break', .5, '体勢崩し|+50%', 'tetsu', 'kasanegane', "炉の蓋は　離れて引け。\n金床を割ったのは　おれじゃない。");
 chi('ch_toami', '投網の銛', 'harpoon', 3, 'sake', 32.5, 17.6, 16.5, 'root', .8, '連撃の最後と溜め攻撃で敵を拘束', 'kara', 'kujirabone', "柄の網は　手が滑らんように巻く。\n巻くのは　左からだ。");
 chi('ch_nagagama', '雪掘りの長鎌', 'scythe', 4, 'shimo', 41, 24.8, 19, 'spinx', 1, '連撃の最後に回転斬り', 'kemono', 'suzunagi', "雪の下に　青草あり。\n馬に与え、残りは汁に入れる。");
@@ -85,6 +85,6 @@ chi('ch_monohoshi', '物干しの長竿', 'spear', 1, 'shio', 24.5, 17.4, 11.5, 
 chi('ch_entotsu', '煙突掃除の長柄', 'halberd', 3, 'kuro', 41, 25.2, 29, 'ember', 12, '攻撃で敵が炎上', 'doro', 'uzushio', "煙突は　下から掃くな。\n一度やれば分かる。");
 chi('ch_tsurara', '氷柱の投げ槍', 'harpoon', 4, 'shimo', 33, 17.8, 15.5, 'frost', 12, '攻撃を重ねると敵が凍結', 'hai', 'hoshiyomi', "氷柱の持つ所に　藁を巻く。\n藁は　当番が替える。");
 /** 武器の一覧へ足す（arms.js の loadData が呼ぶ）。弩は、種そのものを足す */
-export function kamiW(D) { noW(BUKI9); for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; tsuriai(D); D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '弩', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; }
+export function kamiW(D) { noW(BUKI9); for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; tsuriai(D); D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '一張り　石弓', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '一荷　鎖', rule: '先端の命中で威力上昇', sound: { set: 'whip', pitch: .9 } }; }
 /** 装備の画面の絵の道 */
 export const e9 = (t, id) => t === 'w' ? (BUKI9[id] ? BUKI9[id].at.replace(/w\/$/, 'i/') : 'assets/arsenal/i/') + id + '.webp' : (id.startsWith('no_y_') ? 'assets/tenkuu_no/i/' : id.startsWith('tk_') ? KA + 'i/' : 'assets/yoroi/i/') + id + '.webp';

@@ -27,7 +27,7 @@ export class Owari {
   use(u) { const C = this.x.ctx; if (u && !C.uses?.includes(u)) C.uses = [...(C.uses ?? []), u]; }
   tick(dt) {
     const { S, x } = this, { W, P } = x; if (!W?.sites || (this.t -= dt) > 0) return; this.t = .3; const st = this.stage; if (st === 3 || !st && !ready(S)) { if (st === 3) this.goal(); return; }
-    if (!st && !S.slain.includes('boss_saigo')) { if (!this.o9 && x.calm() && x.T - (this.w0 ??= x.T) > 9) { this.o9 = 1; this.w0 = undefined; if (!S.saigo) { S.saigo = 1; x.save(); x.big('王の帰還', '大聖堂'); x.A.bell?.(1); } } this.goal(); return; }
+    if (!st && !S.slain.includes('boss_saigo')) { if (!this.o9 && x.calm() && x.T - (this.w0 ??= x.T) > 9) { this.o9 = 1; this.w0 = undefined; if (!S.saigo) { S.saigo = 1; x.save(); x.big('王が起きた', '大聖堂'); x.A.bell?.(1); } } this.goal(); return; }
     if (!st) { if (x.calm() && x.T - (this.w0 ??= x.T) > 9) { S.owari = 1; x.save(); x.big('最後の鐘', '大聖堂'); this.goal(); } return; } this.goal();
     if (st === 1) { const b = W.bells.find(b => b.id === KANE); if (b) this.use(this.u1 ??= { x: b.x, z: b.z, r: 3, s: '最後の鐘を鳴らす', ok: () => this.stage === 1 && Math.abs(P.pos.y - b.y) < 3, f: () => this.ring(b) }); return; }
     if (W.tideTo !== HIKU) { W.tideTo = HIKU; if (!this.now) W.tide = HIKU; } this.use(this.u2 ??= { x: FUNE[0], z: FUNE[1], r: 7, s: '船に乗る', ok: () => this.stage === 2, f: () => this.end() }); this.beach();
