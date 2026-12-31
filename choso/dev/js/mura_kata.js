@@ -11,7 +11,7 @@ const DAN = [.005, .189, .392, .599, .80, 1.005];
 const dore = n => /^timber/.test(n) ? 'ki' : /^(v_cut|stone)$/.test(n) ? 'ishi' : /^v_plaster/.test(n) ? 'nuri' : /^(masonry|blackstone)$/.test(n) ? 'seki' : /^(burlap|linen|dyed)$/.test(n) ? 'nuno' : null;
 const JUN = { hari: 0, ki: 0, nuno: 1, ishi: 2, seki: 2, nuri: 3, maru: 4 }; // 点の数の上限までに、先に刻む順
 const maru = (n, t, L) => n === 'rock' && t <= 72 && L[2] < .32 && L[0] > .05;
-export const MURA = /^(v_|iwa_waku|cityhouse_|citywall|reedhut|stilt_hut|smokehut|longhouse|watch_|roof_ruin|cliff_shrine|gantry|boardwalk|jetty|pier_broken|stairs|ledge_stairs|barricade|well|door_frame|butt_tower|viaduct_arch|pagoda_stub|yuki_goya|crane_frame|measure_pillar|stall_|toll_bar|tile_roof|column_fallen|ferry_post|seme_yagura|yake_ato|door_leaf$|plank_path|deck_slab|crates|cart$|bell_tree|beacon_mark|lantern_post)/;
+export const MURA = /^(v_|iwa_waku|cityhouse_|citywall|reedhut|stilt_hut|smokehut|longhouse|watch_|cliff_shrine|gantry|boardwalk|jetty|pier_broken|stairs|ledge_stairs|barricade|well|door_frame|butt_tower|viaduct_arch|pagoda_stub|yuki_goya|crane_frame|measure_pillar|stall_|toll_bar|tile_roof|column_fallen|ferry_post|seme_yagura|yake_ato|door_leaf$|plank_path|deck_slab|crates|cart$|bell_tree|beacon_mark|lantern_post)/;
 /** P 位置 N 法線と陰 U 絵の座標 M 材 I 三角。na(材の番号)→名。足した点は後ろに付くので、粗い段の添字はそのまま使える */
 let USU = .22; // 薄い面を引きすぎて裏返さない（崩れた家）。厚い柱と塔は掛けない
 export function kizamu(P, N, U, M, I, na, tane, ex, waku = 34000) {
@@ -32,11 +32,17 @@ export function kizamu(P, N, U, M, I, na, tane, ex, waku = 34000) {
     if (z === 'nuri' && t.length <= 24 && L[2] > .3) { /* 切石の間の、目地の面：石より奥へ引く。石が面の上に立ち、三角の切れ端が消える */ for (const i of t) { if (hiku.has(i)) continue; hiku.add(i); for (let e = 0; e < 3; e++) P[i * 3 + e] -= N[i * 4 + e] / 127 * .058; } for (const i of t) keep.push(i); continue; }
     if (z !== 'maru' && L[2] < .22 || z === 'nuno' && (L[2] < .5 || t.length < 300) || z !== 'nuri' && L[1] < .06 || z === 'ki' && L[2] > 7 || room < 600) { for (const i of t) keep.push(i); continue; }
     if (performance.now() - t9 > 900) { for (const i of t) keep.push(i); continue; } /* 遅い端末で、裏方を長く塞がない */
-    const Z = ZAI[z]; let q = hitotsu(P, N, U, t, pid, PP, Z, z, L, r0, 1); const kagiri = min(room, z === 'ki' ? 1100 : z === 'ishi' ? 240 : 1e9); for (let g = 1.4; q.n > kagiri && g < 5; g *= 1.5) q = hitotsu(P, N, U, t, pid, PP, Z, z, L, r0, g); if (q.n > room) { for (const i of t) keep.push(i); continue; }
-    const b = nv + xM.length; for (const v of q.P) xP.push(v); for (const v of q.N) xN.push(v); for (const v of q.U) xU.push(v); for (let i = 0; i < q.n; i++) xM.push(M[t[0]]); for (const i of q.I) out.push(b + i); room -= q.n;
+    const Z = ZAI[z]; let q = hitotsu(P, N, U, t, pid, PP, Z, z, L, r0, 1); const kagiri = min(room, z === 'ki' ? 1100 : z === 'ishi' ? 240 : 1e9); for (let g = 1.4; q.m > kagiri && g < 5; g *= 1.5) q = hitotsu(P, N, U, t, pid, PP, Z, z, L, r0, g); if (q.m > room) { for (const i of t) keep.push(i); continue; }
+    const b = nv + xM.length; for (const v of q.P) xP.push(v); for (const v of q.N) xN.push(v); for (const v of q.U) xU.push(v); for (let i = 0; i < q.n; i++) xM.push(M[t[0]]); for (const i of q.I) out.push(b + i); room -= q.m; /* 上限は寄せる前の数で見る。寄せた後で見ると、空いた分だけ細かく刻んで元へ戻る */
   }
   const cat = (A, X) => { const B = new A.constructor(A.length + X.length); B.set(A); B.set(X, A.length); return B; };
   return { P: cat(P, xP), N: cat(N, xN), U: nashi ? null : cat(U, xU), M: cat(M, xM), I: Uint16Array.from([...keep, ...out]) };
+}
+// 刻んだ後、形がほとんど変わらない所の三角を寄せる（docs/81 §66）。角の欠けと輪郭は残り、面の中の浅い凹凸だけが、点の法線に残る。許すずれは m
+export const YOSE = { S: null, g: { ki: .004, ishi: .004, nuri: .005, seki: .003, hari: .003, nuno: .004, maru: .005 } };
+function yose(tri, V, Q, z) {
+  const S = YOSE.S, g = YOSE.g[z]; if (!S || !g || tri.length < 90) return tri; const n = V.length, p = new Float32Array(n * 3), a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const q = Q[V[i][0]]; p[i * 3] = q[0]; p[i * 3 + 1] = q[1]; p[i * 3 + 2] = q[2]; a[i * 2] = V[i][1] / 1024; a[i * 2 + 1] = V[i][2] / 1024; }
+  try { return S.simplifyWithAttributes(Uint32Array.from(tri), p, 3, a, 2, [.02, .02], null, 0, g, z === 'seki' ? ['ErrorAbsolute', 'LockBorder'] : ['ErrorAbsolute'])[0]; } catch (e) { console.warn('寄せられない', z, e.message); return tri; }
 }
 function hitotsu(P, N, U, t, pid, PP, Z0, z, L, sd, ara) {
   const Z = ara > 1 ? { ...Z0, chika: Z0.chika * ara, to: Z0.to * ara } : Z0;
@@ -64,7 +70,8 @@ function hitotsu(P, N, U, t, pid, PP, Z0, z, L, sd, ara) {
     const kk = ss(.56, .86, n3(x * 7 + s, y * 7, q * 7)) * Z.kake * (.5 + n3(x * 23, y * 23, q * 23)), kd = Z.kado * (.5 + n3(x * 11, y * 11 + s, q * 11)), m = Z.men * (n3(x * 13 + s, y * 13, q * 13) + .6 * n3(x * 31, y * 31, q * 31) - .55), th = min(1, L[0] / .16) , o = (kd + kk) * w * th - m * th; return [x - n[0] * o, y - n[1] * o, q - n[2] * o]; });
   // 法線：折れ目 50 度より緩い所だけ滑らかに
   for (let i = 0; i < nq; i++) Q[i] = R[i]; const F = [], at = new Map(); for (let i = 0; i < tri.length; i += 3) { const a = [V[tri[i]][0], V[tri[i + 1]][0], V[tri[i + 2]][0]], n = men(...a); F.push(n); for (const p of a) (at.get(p) ?? at.set(p, []).get(p)).push(n); }
-  const o = { P: [], N: [], U: [], I: [], n: 0 }, id = new Map(); for (let i = 0; i < tri.length; i += 3) { const n = F[i / 3]; if (n[3] < 1e-8) continue; for (let e = 0; e < 3; e++) { const v = V[tri[i + e]], s = [0, 0, 0]; for (const m of at.get(v[0])) if (m[0] * n[0] + m[1] * n[1] + m[2] * n[2] > (z === 'nuri' ? .5 : .60)) { s[0] += m[0] * m[3]; s[1] += m[1] * m[3]; s[2] += m[2] * m[3]; } const l = H(...s) || 1, a = s.map(c => Math.round(c / l * 126)), k = tri[i + e] + ',' + (a[0] >> 3) + ',' + (a[1] >> 3) + ',' + (a[2] >> 3); let j = id.get(k); if (j === undefined) { id.set(k, j = o.n++); const p = Q[v[0]]; o.P.push(p[0], p[1], p[2]); o.N.push(a[0], a[1], a[2], Math.round(z === 'nuri' ? v[3] * mix(.45, 1, ss(.004, .05, D[v[0]])) : v[3])); /* 漆喰の割れ口は、縁だけ陰らせて厚みを見せる */ o.U.push(Math.round(v[1]), Math.round(v[2])); } o.I.push(j); } }
+  const m9 = V.length * 1.33 | 0 /* 寄せる前の点の数の見積もり */; tri = yose(tri, V, Q, z); /* 法線は、寄せる前の細かい形から取る */
+  const o = { P: [], N: [], U: [], I: [], n: 0, m: m9 }, id = new Map(); for (let i = 0; i < tri.length; i += 3) { const n = men(V[tri[i]][0], V[tri[i + 1]][0], V[tri[i + 2]][0]); if (n[3] < 1e-8) continue; for (let e = 0; e < 3; e++) { const v = V[tri[i + e]], s = [0, 0, 0]; for (const m of at.get(v[0])) if (m[0] * n[0] + m[1] * n[1] + m[2] * n[2] > (z === 'nuri' ? .5 : .60)) { s[0] += m[0] * m[3]; s[1] += m[1] * m[3]; s[2] += m[2] * m[3]; } let l = H(...s); if (l < 1e-9) { s[0] = n[0]; s[1] = n[1]; s[2] = n[2]; l = 1; } /* 寄せた面に近い向きの細かい面が無い角は、面の向き（無いと黒い三角になる） */ const a = s.map(c => Math.round(c / l * 126)), k = tri[i + e] + ',' + (a[0] >> 3) + ',' + (a[1] >> 3) + ',' + (a[2] >> 3); let j = id.get(k); if (j === undefined) { id.set(k, j = o.n++); const p = Q[v[0]]; o.P.push(p[0], p[1], p[2]); o.N.push(a[0], a[1], a[2], Math.round(z === 'nuri' ? v[3] * mix(.45, 1, ss(.004, .05, D[v[0]])) : v[3])); /* 漆喰の割れ口は、縁だけ陰らせて厚みを見せる */ o.U.push(Math.round(v[1]), Math.round(v[2])); } o.I.push(j); } }
   return o;
 }
 

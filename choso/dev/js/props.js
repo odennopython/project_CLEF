@@ -15,7 +15,7 @@ export class Cells {
     this._mat();
   }
   _mat() {
-    this.mat = this.W.cells?.mat ?? kitMat({ cell: 1, tsuchi: 0 }); this.matT = this.W.cells?.matT ?? kitMat({ cell: 1 }); /* 寄せた土を含む区画だけ matT（docs/88 §51） */ /* 三つの束で一つの材。一つの置き場から一度に描く（kukaku_oki.js） */ this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
+    this.mat = this.W.cells?.mat ?? kitMat({ cell: 1, tsuchi: 0 }); this.matT = this.W.cells?.matT ?? kitMat({ cell: 1 }); /* 寄せた土を含む区画だけ matT（docs/88 §61） */ /* 三つの束で一つの材。一つの置き場から一度に描く（kukaku_oki.js） */ this.fs = []; this.hero = kitMat({ cell: 1, hero: 1 }); this.old = []; this.mid = new THREE.Group(); this.mm = null; this.sp = new THREE.Box3(); this.near = new Set();
   }
   _one() {
     const T = this.W.tiles, K = this.W.idx.kit, mx = []; for (const t of T.tiles) for (const b of t.B) mx[b.k] = Math.max(mx[b.k] ?? 0, b.sz); /* 拡大して束に入らない置き方が一つでもある種類は、束にしない（束の種類は一つずつ描く形を持たないので、混ざると描く所で落ちる） */ const big = T.kinds.map((k, i) => { const r = K[k]?.r ?? 99; return r >= 2.6 && !(mx[i] > 15.4) && T.count[i] <= 4 && r < 15 && !SHELL.test(k) && this.W.env.lazy?.has(k) && !this.W.env[k]; }), nm = new Set(T.kinds.filter((k, i) => big[i])); setSmall(k => (K[k]?.r ?? 9) < 2.6 || nm.has(k)); this.big = big; this.list = []; this.ver = 0; this.busy = 0; this.done = [];
