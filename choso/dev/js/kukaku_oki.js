@@ -3,7 +3,7 @@
 //  区画ごとに違う置き方（ずらしと大きさ）は、点の 4 つ目の数（区画の番号）で小さな絵から引く。だから gl_DrawID も、区画ごとの uniform も要らない
 //  現れかけ・消えかけ・見通しの筒が触れる区画は材が違うので、同じ置き場の自分の範囲を一枚で描く
 import * as THREE from 'three';
-const NV = 180000, NI = 480000, NS = 1024; /* 一つの置き場の点と番号（一つ 7MB）、区画の番号の数 */
+const NV = 180000, NI = 480000, NS = 1024 /* 一つの置き場の点と番号（一つ 7MB）、区画の番号の数 */, OKU = 1e6; /* 一コマに送る量 */
 const KATA = [['p4', 'P', 5123, 4, 2], ['nao', 'N', 5120, 4, 1], ['cq', 'Q', 5120, 4, 1], ['lp', 'L', 5122, 4, 2], ['uvs', 'U', 5123, 2, 2]];
 /** 点の式。p4.w が区画の番号、uKu がその置き方（x,y,z,大きさ） */
 export const KU_V = 'attribute vec4 p4; uniform highp sampler2D uKu;', KU_P = 'vec4 ku9=texelFetch(uKu,ivec2(int(p4.w*65535.+.5),0),0); vec3 transformed=ku9.xyz+p4.xyz*ku9.w;';
@@ -15,7 +15,7 @@ const FR = new THREE.Frustum(), PM = new THREE.Matrix4(), SP = new THREE.Sphere(
 const retsu = () => ({ b: 4, s: new Int32Array(NS), c: new Int32Array(NS), d: new Float32Array(NS), n: 0 });
 export class KukakuOki {
   constructor(W, mat) {
-    this.W = W; this.mat = mat; this.L = []; this.live = new Set(); this.aki = Array.from({ length: NS }, (_, i) => NS - 1 - i); this.w8 = new Float64Array(NS * 4); this.A = new THREE.Vector3(); this.M4 = new THREE.Matrix4(); this.mv = 0;
+    this.W = W; this.mat = mat; this.L = []; this.live = new Set(); this.aki = Array.from({ length: NS }, (_, i) => NS - 1 - i); this.w8 = new Float64Array(NS * 4); this.A = new THREE.Vector3(); this.M4 = new THREE.Matrix4(); this.mv = 0; this.yo = OKU; this.ak9 = null;
     const t = this.t = new THREE.DataTexture(new Float32Array(NS * 4), NS, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; uKu.value = t; this.dm = kuShiki(new THREE.MeshDepthMaterial(), 'kukakuD'); this.mm = kuShiki(new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false }), 'kukakuM');
     this.mid = new THREE.Group(); this.mid.matrixAutoUpdate = false;
   }
@@ -37,27 +37,40 @@ export class KukakuOki {
   _kage(B, sc) { FR.setFromProjectionMatrix(PM.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse)); const K = B.k; let n = 0; for (const c of B.C) { const o = c.oki9; if (!o.kg || !o.ks[1]) continue; SP.center.copy(c.c9); SP.radius = c.r9; if (!FR.intersectsSphere(SP)) continue; K.s[n] = (o.i[0] + o.ks[0]) * 4; K.c[n++] = o.ks[1]; } K.n = n; }
   /** 番号を一つ。置き方は x,y,z と大きさ */
   bango(x, y, z, s) { const i = this.aki.pop(); if (i === undefined) return -1; this.w8.set([x, y, z, s], i * 4); this._kaku1(i); return i; }
-  /** 裏方で出来た形 r を置き場へ。区画一つ分の mesh を返す（大きすぎる区画は、自分の入れ物を持つ mesh）。c9・r9：世界での中心と半径。ks：影に落とす番号の範囲 */
-  ireru(r, id, c9, r9, n, ks, mid) {
-    const nv = r.P.length / 4, ni = r.J.length, P = r.P; for (let i = 3; i < P.length; i += 4) P[i] = id; let B = null, v, i; if (nv <= NV * .6 && ni <= NI * .6) { for (const q of this.L) { if (!(v = toru(q.v, nv, NV))) continue; if ((i = toru(q.i, ni, NI))) { B = q; break; } modosu(q.v, v); } if (!B) { B = this._atarashii(); v = toru(B.v, nv, NV); i = toru(B.i, ni, NI); } }
-    const g = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(c9.clone().sub(this.A), r9); const m = this._oku(new THREE.Mesh(g, this.mat)); m.receiveShadow = true; m.visible = false; m.c9 = c9; m.r9 = r9; m.id9 = id; this.live.add(m);
-    if (B) {
-      const gl = this.W.R.r.getContext(); KATA.forEach(([, k, , a, w], j) => { gl.bindBuffer(gl.ARRAY_BUFFER, B.b[j]); gl.bufferSubData(gl.ARRAY_BUFFER, v[0] * a * w, r[k]); }); const J = new Uint32Array(ni); for (let q = 0; q < ni; q++) J[q] = r.J[q] + v[0]; gl.bindBuffer(gl.COPY_WRITE_BUFFER, B.b[5]); gl.bufferSubData(gl.COPY_WRITE_BUFFER, i[0] * 4, J); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
-      for (const n in B.at) g.setAttribute(n, B.at[n]); g.setIndex(B.ix); g.setDrawRange(i[0], n); m.oki9 = { B, v, i, n, ks, kg: 0, mid }; B.C.add(m); if (mid) this._mid(B);
-    } else m.dai9 = 1;
+  /** 裏方で出来た形 r の置き場を決める（まだ送らない）。返り値を susumu へ渡し、送り終えたら ireru で mesh にする。大きすぎる区画は、自分の入れ物 b9 を持つ（一つだけ使い回す） */
+  hajimeru(r, id) {
+    const nv = r.P.length / 4, ni = r.J.length, P = r.P, gl = this.W.R.r.getContext(); for (let i = 3; i < P.length; i += 4) P[i] = id; let B = null, v, i, b9 = null; if (nv <= NV * .6 && ni <= NI * .6) { for (const q of this.L) { if (!(v = toru(q.v, nv, NV))) continue; if ((i = toru(q.i, ni, NI))) { B = q; break; } modosu(q.v, v); } if (!B) { B = this._atarashii(); v = toru(B.v, nv, NV); i = toru(B.i, ni, NI); } }
+    else { const a = this.ak9; if (a && a.nv >= nv && a.ni >= ni) { b9 = a; this.ak9 = null; } else b9 = this._hako9(Math.ceil(nv * 1.1), Math.ceil(ni * 1.1)); v = [0, nv]; i = [0, ni]; }
+    const J = new Uint32Array(ni), v0 = v[0]; for (let q = 0; q < ni; q++) J[q] = r.J[q] + v0; const H = B ?? b9; return { r, id, B, b9, v, i, ni, S: [...KATA.map(([, k, , a, w], j) => [gl.ARRAY_BUFFER, H.b[j], v0 * a * w, r[k]]), [gl.COPY_WRITE_BUFFER, H.b[5], i[0] * 4, J]], k: 0, o: 0 };
+  }
+  /** 送る。一コマに OKU バイトまで（前は出来た束を丸ごと送り、村で一コマ 15MB になっていた。docs/81 §60）。終わったら真 */
+  susumu(q, all) {
+    const gl = this.W.R.r.getContext(); while (q.k < q.S.length) { if (!all && this.yo <= 0) return false; const [t, b, o, a] = q.S[q.k], e = a.BYTES_PER_ELEMENT, n = all ? a.length - q.o : Math.min(a.length - q.o, Math.max(4096, this.yo / e | 0) & ~3 || 4); gl.bindBuffer(t, b); gl.bufferSubData(t, o + q.o * e, a, q.o, n); if (t !== gl.ARRAY_BUFFER) gl.bindBuffer(t, null); this.yo -= n * e; q.o += n; if (q.o >= a.length) { q.k++; q.o = 0; } } q.S = null; return true;
+  }
+  _hako9(nv, ni) {
+    const gl = this.W.R.r.getContext(), H = { b: [], at: {}, nv, ni }; for (const [n, , t, k, w] of KATA) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, nv * k * w, gl.DYNAMIC_DRAW); H.b.push(b); H.at[n] = new THREE.GLBufferAttribute(b, t, k, w, nv, true); H.at[n].bytes = nv * k * w; } H.at.position = H.at.p4;
+    const b = gl.createBuffer() /* 初めに番号の置き場として結ぶ（最初の結び方で種類が決まる） */; const va = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ni * 4, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.bindVertexArray(va); H.b.push(b); H.ix = new THREE.GLBufferAttribute(b, 5125, 1, 4, ni); H.ix.bytes = ni * 4; return H;
+  }
+  _sute9(H) { if (!H) return; const gl = this.W.R.r.getContext(); for (const b of H.b) gl.deleteBuffer(b); }
+  /** 送りかけをやめる */
+  yameru(q) { if (q.B) { modosu(q.B.v, q.v); modosu(q.B.i, q.i); } else this._sute9(q.b9); this.aki.push(q.id); }
+  /** 送り終えた q から、区画一つ分の mesh。c9・r9：世界での中心と半径。ks：影に落とす番号の範囲 */
+  ireru(q, c9, r9, n, ks, mid) {
+    const { B, b9, v, i, id } = q, g = new THREE.BufferGeometry(), H = B ?? b9; g.boundingSphere = new THREE.Sphere(c9.clone().sub(this.A), r9); const m = this._oku(new THREE.Mesh(g, this.mat)); m.receiveShadow = true; m.visible = false; m.c9 = c9; m.r9 = r9; m.id9 = id; this.live.add(m);
+    for (const n in H.at) g.setAttribute(n, H.at[n]); g.setIndex(H.ix); g.setDrawRange(i[0], n); if (B) { m.oki9 = { B, v, i, n, ks, kg: 0, mid }; B.C.add(m); if (mid) this._mid(B); } else { m.dai9 = 1; m.b9 = b9; }
     return m;
   }
   _mid(B) { let n = 0; for (const m of B.C) if (m.oki9.mid) { B.n.s[n] = m.oki9.i[0] * 4; B.n.c[n++] = m.oki9.n; } B.n.n = n; B.q.visible = n > 0; }
   /** 区画を片づける。置き場は残し、範囲と番号を返す。空になった置き場は捨てる */
   suteru(m) {
-    this.live.delete(m); this.aki.push(m.id9); if (!m.oki9) { m.geometry.dispose(); return; } const { B, v, i, mid } = m.oki9; m.oki9 = null; B.C.delete(m); modosu(B.v, v); modosu(B.i, i); this._hazusu(m.geometry); if (mid) this._mid(B); if (B.v.length) return;
+    this.live.delete(m); this.aki.push(m.id9); if (!m.oki9) { this._hazusu(m.geometry); const a = this.ak9; this.ak9 = m.b9; this.ak9.t = performance.now(); m.b9 = null; this._sute9(a); return; } const { B, v, i, mid } = m.oki9; m.oki9 = null; B.C.delete(m); modosu(B.v, v); modosu(B.i, i); this._hazusu(m.geometry); if (mid) this._mid(B); if (B.v.length) return;
     const gl = this.W.R.r.getContext(); this.L.splice(this.L.indexOf(B), 1); B.m.removeFromParent(); B.q.removeFromParent(); B.km?.removeFromParent(); this._hazusu(B.m.geometry); for (const b of B.b) gl.deleteBuffer(b);
   }
   _hazusu(g) { for (const k of Object.keys(g.attributes)) delete g.attributes[k]; g.index = null; g.dispose(); } /* 置き場ごと捨てられないように、外してから捨てる */
   /** 毎コマ：hajime → 描く区画ごとに kaku（近い順に並べる） → owari */
   /** 影の溜め：置き場 B のうち、iru に入る区画だけを一つの命令で描く mesh（kage_tame.js） */
   tame(B, iru, side) { const K = B.kk ??= retsu(); let n = 0; for (const c of B.C) { const o = c.oki9; if (o.mid && o.ks[1] && iru(c.c9.x, c.c9.y, c.c9.z, c.r9)) { K.s[n] = (o.i[0] + o.ks[0]) * 4; K.c[n++] = o.ks[1]; } } K.n = n; if (!n) return null; this.km ??= kuShiki(new THREE.MeshBasicMaterial({ colorWrite: false, side, fog: false }), 'kukakuM'); const m = B.km ??= this._oku(new THREE.Mesh(B.m.geometry, this.km)); m.tane9 = K; return m; }
-  hajime(p) { this.kiten(p); for (const B of this.L) B.e.n = 0; }
+  hajime(p) { this.yo = OKU; if (this.ak9 && performance.now() - this.ak9.t > 4000) { this._sute9(this.ak9); this.ak9 = null; } /* 空いた入れ物は 4 秒で捨てる */ this.kiten(p); for (const B of this.L) B.e.n = 0; }
   kaku(m, d) { const o = m.oki9, E = o.B.e; let k = E.n; if (k >= NS) return false; for (E.n++; k > 0 && E.d[k - 1] > d; k--) { E.d[k] = E.d[k - 1]; E.s[k] = E.s[k - 1]; E.c[k] = E.c[k - 1]; } E.d[k] = d; E.s[k] = o.i[0] * 4; E.c[k] = o.n; return true; }
   owari() { const kt = this.W.kt9; for (const B of this.L) { let kg = false; if (!kt) /* 溜めている間は kage_tame.js が描く */ for (const m of B.C) if (m.oki9.kg && m.oki9.ks[1]) { kg = true; break; } B.m.castShadow = kg; B.m.kage9 = !B.e.n; B.m.visible = B.e.n > 0 || kg; } }
 }
