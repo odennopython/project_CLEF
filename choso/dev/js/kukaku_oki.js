@@ -3,7 +3,7 @@
 //  区画ごとに違う置き方（ずらしと大きさ）は、点の 4 つ目の数（区画の番号）で小さな絵から引く。だから gl_DrawID も、区画ごとの uniform も要らない
 //  現れかけ・消えかけ・見通しの筒が触れる区画は材が違うので、同じ置き場の自分の範囲を一枚で描く
 import * as THREE from 'three';
-const NV = 180000, NI = 480000, NS = 1024; /* 一つの置き場の点と番号（一つ 7MB）、区画の番号の数 */
+const NV = 120000, NI = 320000, NS = 1024; /* 一つの置き場の点と番号（一つ 4.6MB）、区画の番号の数 */
 const KATA = [['p4', 'P', 5123, 4, 2], ['nao', 'N', 5120, 4, 1], ['cq', 'Q', 5120, 4, 1], ['lp', 'L', 5122, 4, 2], ['uvs', 'U', 5123, 2, 2]];
 /** 点の式。p4.w が区画の番号、uKu がその置き方（x,y,z,大きさ） */
 export const KU_V = 'attribute vec4 p4; uniform highp sampler2D uKu;', KU_P = 'vec4 ku9=texelFetch(uKu,ivec2(int(p4.w*65535.+.5),0),0); vec3 transformed=ku9.xyz+p4.xyz*ku9.w;';
@@ -39,7 +39,7 @@ export class KukakuOki {
   bango(x, y, z, s) { const i = this.aki.pop(); if (i === undefined) return -1; this.w8.set([x, y, z, s], i * 4); this._kaku1(i); return i; }
   /** 裏方で出来た形 r を置き場へ。区画一つ分の mesh を返す（大きすぎる区画は、自分の入れ物を持つ mesh）。c9・r9：世界での中心と半径。ks：影に落とす番号の範囲 */
   ireru(r, id, c9, r9, n, ks, mid) {
-    const nv = r.P.length / 4, ni = r.J.length, P = r.P; for (let i = 3; i < P.length; i += 4) P[i] = id; let B = null, v, i; if (nv <= NV * .6 && ni <= NI * .6) { for (const q of this.L) { if (!(v = toru(q.v, nv, NV))) continue; if ((i = toru(q.i, ni, NI))) { B = q; break; } modosu(q.v, v); } if (!B) { B = this._atarashii(); v = toru(B.v, nv, NV); i = toru(B.i, ni, NI); } }
+    const nv = r.P.length / 4, ni = r.J.length, P = r.P; for (let i = 3; i < P.length; i += 4) P[i] = id; let B = null, v, i; if (nv <= NV * .75 && ni <= NI * .75) { for (const q of this.L) { if (!(v = toru(q.v, nv, NV))) continue; if ((i = toru(q.i, ni, NI))) { B = q; break; } modosu(q.v, v); } if (!B) { B = this._atarashii(); v = toru(B.v, nv, NV); i = toru(B.i, ni, NI); } }
     const g = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(c9.clone().sub(this.A), r9); const m = this._oku(new THREE.Mesh(g, this.mat)); m.receiveShadow = true; m.visible = false; m.c9 = c9; m.r9 = r9; m.id9 = id; this.live.add(m);
     if (B) {
       const gl = this.W.R.r.getContext(); KATA.forEach(([, k, , a, w], j) => { gl.bindBuffer(gl.ARRAY_BUFFER, B.b[j]); gl.bufferSubData(gl.ARRAY_BUFFER, v[0] * a * w, r[k]); }); const J = new Uint32Array(ni); for (let q = 0; q < ni; q++) J[q] = r.J[q] + v[0]; gl.bindBuffer(gl.COPY_WRITE_BUFFER, B.b[5]); gl.bufferSubData(gl.COPY_WRITE_BUFFER, i[0] * 4, J); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);

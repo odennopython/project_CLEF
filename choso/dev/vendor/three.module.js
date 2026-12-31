@@ -230,6 +230,8 @@ function WebGLAttributes( gl ) {
 
 		if ( attribute.isInterleavedBufferAttribute ) attribute = attribute.data;
 
+		if ( attribute.oki9 === 1 ) { buffers.delete( attribute ); return; } // drovvn: a range of a buffer that many geometries share (hito.js owns it)
+
 		const data = buffers.get( attribute );
 
 		if ( data ) {
@@ -16451,6 +16453,7 @@ class WebGLRenderer {
 			textures = new WebGLTextures( _gl, extensions, state, properties, capabilities, utils, info );
 			environments = new WebGLEnvironments( _this );
 			attributes = new WebGLAttributes( _gl );
+			_this.hanasu9 = a => attributes.remove( a ); // drovvn: free the GL buffer of one attribute (hito.js)
 			bindingStates = new WebGLBindingStates( _gl, attributes );
 			geometries = new WebGLGeometries( _gl, attributes, info, bindingStates );
 			objects = new WebGLObjects( _gl, geometries, attributes, bindingStates, info );
