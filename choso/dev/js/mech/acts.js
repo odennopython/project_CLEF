@@ -150,8 +150,8 @@ export function act(M, d) {
 /** 棺の頭に立てた竿と、生成りの布。遠くからは布しか見えないので、叩く音と一緒に、綱でつながった布が跳ねる。蓋が開くと、もう跳ねず、垂れる */
 let NUNO = null; const nunoMat = () => { // 潮と塩で汚れた生成り。織り目・染み・裂けた端を一枚の絵に（横 u＝竿から先へ 3.3m、縦 v＝上から下へ 0.78m）
   if (NUNO) return NUNO; /* 絵は katachi/chiisai/nuno.mjs で焼いた物 */ const t = new THREE.TextureLoader().load('assets/ui/nuno.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  NUNO = Object.assign(new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, roughness: .95, metalness: 0, side: THREE.DoubleSide }), { world: 1 });
-  NUNO.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nreflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * (.03 + .36 * pow(max(0., -dot(normal, directionalLights[0].direction)), 1.6));\n#endif'); }; /* 日を透かす薄い布：裏から照らされた面が暗く沈まない */
+  NUNO = Object.assign(new THREE.MeshStandardMaterial({ map: t, color: 0x9c9284 /* 朝の空の前で白く浮き、描き損じの筆の跡に見えた（docs/81 §51） */, alphaTest: .45, roughness: .95, metalness: 0, side: THREE.DoubleSide }), { world: 1 });
+  NUNO.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nreflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * (.03 + .22 * pow(max(0., -dot(normal, directionalLights[0].direction)), 1.6));\n#endif'); }; /* 日を透かす薄い布：裏から照らされた面が暗く沈まない */
   return NUNO; };
 const shiraNuno = (M, h) => {
   // 竿：根もとは石で押さえる。遠くでは、画の上の太さが 1.6 画素を下らないように太らせる（布だけが宙に浮いて見えないため）

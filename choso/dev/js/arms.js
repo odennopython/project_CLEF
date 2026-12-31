@@ -42,7 +42,7 @@ const FRAG = `uniform highp sampler2DArray tD,tN; uniform float uAge,uT,uHeat,uF
  float nuki(){ vec3 e=-vViewPosition*mat3(viewMatrix), d=uHero.xyz-cameraPosition; float n=length(e), L=length(d), a=smoothstep(1.70,1.50,n); if(L<60.&&L>.5){ d/=L; float t=dot(e,d); a=max(a,smoothstep(.56,.44,length(e-d*t))*step(.01,t)*smoothstep(L-.45,L-.75,t)); } return a*uNuki; }`;
 function patch(m, U, defs = '') {
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U); s.uniforms.uTb = LAMP.uTa; /* 透けの網点（char.js） */
     s.vertexShader = defs + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(nao.xyz); vec3 fP=position; flexer(fP,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=fP; vON=objectNormal; vOP=position; vM=uvm; vK=vec4(max(nao.w,0.),am.y,am.w,am.z); vI=int(am.x*255.+.5); vNM=normalMatrix;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n { float fd9=min(uFade,1.-.875*nuki()); if(fd9<.995&&bayer(gl_FragCoord.xy)>=fd9) discard; }')
