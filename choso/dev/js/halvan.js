@@ -46,7 +46,7 @@ export function install(E) {
     const inL = up && !P.dead && d > NEAR && d < FAR && Math.abs(wrap(a - f.face)) < .075 + P.r / d && !shade(f, ctx, o, P.pos) && ctx.W.ray(o.clone(), P.pos.clone().setY(P.pos.y + 1.1), .05) > .95; h.on = up;
     if (f.bare) { h.lit = cl(h.lit + (inL ? dt : -dt * .7), 0, need); if (h.lit > .3 && f.cn === 'bh_umi') { f.play('bh_kage', .3); snd(ctx, 'breath/in_soft', o, { dB: 4, r: .7 }); } else if (h.lit <= .02 && f.cn === 'bh_kage') f.play('bh_umi', .4); }
     if (h.lit >= need && !h.seen) { stop(f); h.seen = 1; h.mv = 0; h.mvd = Math.random() < .5 ? -1 : 1; f.comb = []; f.play('bh_tashika', .3); snd(ctx, 'breath/out_soft', o, { dB: 4, r: .7 }); return; }
-    if (h.lit >= need) { light(f, ctx, s); f.end = '灯守、船の灯を見る'; stop(f); return lay(f, ctx), 1; }
+    if (h.lit >= need) { light(f, ctx, s); stop(f); return lay(f, ctx), 1; }
     if (h.cut && T > h.cut + .5) { stop(f); h.seen = 0; f.comb = []; f.play(d < 4.4 ? 'bs_sweep' : 'bs_leap'); return; }
     if (on > max && !(h.lit > .3 && on < max + need)) { stop(f); f.comb = f.bare ? [d < 5 ? 'bs_sweep' : 'bs_leap'] : []; f.play('bh_inai'); }
   }

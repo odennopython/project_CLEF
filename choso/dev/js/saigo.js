@@ -35,7 +35,7 @@ COMBOS.boss_saigo = [{ w: 3, near: 0, far: 3.6, c: ['sg_nagi', 'sg_kaeshi', 'sg_
   { w: 3, near: 6, far: 26, c: ['sg_tobu', 'sg_nagi', 'sg_kaeshi'], p: 2 }, { w: 2.4, near: 0, far: 3.4, c: ['sg_kaeshi', 'sg_nagi', 'sg_kaeshi', 'sg_tsuki', 'sg_otoshi'], p: 2 }, { w: 1.6, near: 2, far: 22, c: kane(1) }, { w: 1.4, near: 2, far: 24, c: kane(2) }, { w: 1.6, near: 0, far: 16, c: kane(3) }, { w: 1.4, near: 0, far: 14, c: kane(4) }, { w: 2.4, near: 0, far: 30, c: kane(5), p: 2 }];
 export function saigo({ E, lord, ctxA }) {
   const { shot, glow } = E;
-  lord('boss_saigo', { p: 'sg', v8: ['v_knight/alert', .60], mesh: 'player', name: '弔われぬ王ドラウン', kata9: ['tk_ou', ['kaneuchi']], say: '技の予告：鐘の数', end: '', tint: [.40, .43, .50], tr: 3.6, cd: [.55, .55], gap: { lo: 1.2, hi: 3.4, walk: 2.0, run: 4.6, side: .7 },
+  lord('boss_saigo', { p: 'sg', v8: ['v_knight/alert', .60], mesh: 'player', name: '弔われぬ王ドラウン', kata9: ['tk_ou', ['kaneuchi']], say: '技の予告：鐘の数', tint: [.40, .43, .50], tr: 3.6, cd: [.55, .55], gap: { lo: 1.2, hi: 3.4, walk: 2.0, run: 4.6, side: .7 },
     body: { sc: 2.05, r: .36, h: 1.95, hp: 1, pz: 210, echo: 1, step: 1.2 },
     arm(f) { const q = aru('kaneuchi'); f.body.arm(q.geo, q.mat, 1.22, 1.62); },
     make(f, ctx) {
