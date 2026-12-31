@@ -11,10 +11,10 @@ void hiku9(){ int c=int(hm+.5)+gl_VertexID; ivec4 q=hi9(c>>2); int e=c&3; ivec4 
 const hf = THREE.DataUtils.toHalfFloat;
 export class BuhinMatome {
   constructor(world) {
-    this.W = world; this.on = 1; const r = this.r = world.R.r; if (!tsukaeru(r)) { this.on = 0; return; }
+    this.W = world; this.on = 1; this.L = []; /* 使えない端末でも hajime は毎コマ呼ばれる。無いと、映す物を選ぶ仕事が丸ごと止まり、草も小物も消える */ const r = this.r = world.R.r; if (!tsukaeru(r)) { this.on = 0; return; }
     const t = this.t = new THREE.DataTexture(null, W, H, THREE.RGBAIntegerFormat, THREE.IntType); t.internalFormat = 'RGBA32I'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; this.E = new Map(); this.head = 0; this.koma = 0; this.ha = 0; this.seen = 0;
     const m = this.m = kitMat(), f0 = m.onBeforeCompile, u = { value: t }; m.onBeforeCompile = (s, q) => { f0.call(m, s, q); s.uniforms.uHi = u; s.vertexShader = HIKU + s.vertexShader.replace('attribute vec4 nao; attribute vec2 uvs;', '').replace('attribute float mi;', '').replace('void main() {', 'void main() { hiku9();'); }; m.customProgramCacheKey = () => 'kit000hiku';
-    this.M = KO.map(n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return this._mesh(g, 64); }); this.w = [0, 0, 0]; this.L = [];
+    this.M = KO.map(n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return this._mesh(g, 64); }); this.w = [0, 0, 0];
   }
   _mesh(g, cap) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('hm', a); const m = new THREE.InstancedMesh(g, this.m, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.name = 'buhin_matome'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.count = 0; this.W.scene.add(m); return m; }
   /** 部品が生まれた時：遠い二段を入れる */
