@@ -11,7 +11,7 @@ const DAN = [.005, .189, .392, .599, .80, 1.005];
 const dore = n => /^timber/.test(n) ? 'ki' : /^(v_cut|stone)$/.test(n) ? 'ishi' : /^v_plaster/.test(n) ? 'nuri' : /^(masonry|blackstone)$/.test(n) ? 'seki' : /^(burlap|linen|dyed)$/.test(n) ? 'nuno' : null;
 const JUN = { hari: 0, ki: 0, nuno: 1, ishi: 2, seki: 2, nuri: 3, maru: 4 }; // 点の数の上限までに、先に刻む順
 const maru = (n, t, L) => n === 'rock' && t <= 72 && L[2] < .32 && L[0] > .05;
-export const MURA = /^(v_|iwa_waku|cityhouse_|citywall|reedhut|stilt_hut|smokehut|longhouse|watch_|roof_ruin|cliff_shrine|gantry|boardwalk|jetty|pier_broken|stairs|ledge_stairs|barricade|well|door_frame|butt_tower|viaduct_arch|pagoda_stub|yuki_goya|crane_frame|measure_pillar|stall_|toll_bar|tile_roof|column_fallen|ferry_post|seme_yagura|yake_ato|door_leaf$|plank_path|deck_slab|crates|cart$|bell_tree|beacon_mark|lantern_post)/;
+export const MURA = /^(v_|iwa_waku|cityhouse_|citywall|reedhut|stilt_hut|smokehut|longhouse|watch_|cliff_shrine|gantry|boardwalk|jetty|pier_broken|stairs|ledge_stairs|barricade|well|door_frame|butt_tower|viaduct_arch|pagoda_stub|yuki_goya|crane_frame|measure_pillar|stall_|toll_bar|column_fallen|ferry_post|seme_yagura|yake_ato|door_leaf$|plank_path|deck_slab|crates|cart$|bell_tree|beacon_mark|lantern_post)/;
 /** P 位置 N 法線と陰 U 絵の座標 M 材 I 三角。na(材の番号)→名。足した点は後ろに付くので、粗い段の添字はそのまま使える */
 let USU = .22; // 薄い面を引きすぎて裏返さない（崩れた家）。厚い柱と塔は掛けない
 export function kizamu(P, N, U, M, I, na, tane, ex, waku = 34000) {
