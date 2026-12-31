@@ -4,7 +4,29 @@ from nu import *
 from geo import smooth, hemmed, cut_iso
 base.SEX[0] = 'f'; KIN, KURO, HADA, KAI, HO, TETSU, ROU, KONBU, NAWA, FUJI, WARA = 52, 53, 54, 28, 60, 55, 23, 42, 3, 34, 6
 HD, CH, HP, SP = bone(head=1), bone(chest=1), bone(hips=1), bone(chest=.5, spine=.5); ridge = lambda t, k=.6: np.abs(sin(PI * t)) ** k; rg = np.random.default_rng(17); J = base.rig()
-MIMI9 = 0   # 奉納の蝋の耳。審査で牡蠣・性的な連想が残ったので、直るまで一つも吊らない
+KANE9 = 0   # 籠に吊る、舌の無い鐘。材が決まるまで吊らない
+def tenohira(K, n, H, ax, kai=.95):   # 開いた、骨張った長い手。棒を握る手の流用だと、正面から親指と指の間の股だけが見えて、腿か尻に見えた（審査）。kai：甲を正面へ回す角
+    m = V(1, 1, 1) if n == 'L' else V(-1, 1, 1); lat = V(-.706, -.536, .462) * m; bk = V(-.310, -.352, -.883) * m; lat = nz(lat - ax * (lat @ ax)); bk = nz(bk - ax * (bk @ ax) - lat * (bk @ lat)); p = lat * cos(kai) + bk * sin(kai); e = lat * sin(kai) - bk * cos(kai)   # p 掌の向き、e 人差し指の側
+    cap = lambda P, a, b, ra, rb: (lambda r: r[0] - (ra + (rb - ra) * r[1]))(seg(P, a, b)); Y = []; at = lambda s_, x, z: V(x, s_, z)
+    for x, s0, l, sp, r in ((.098, .235, .36, .20, .030), (.036, .262, .41, .05, .031), (-.028, .255, .38, -.09, .030), (-.086, .225, .31, -.26, .026)):   # 四本：付け根、長さ、開き、太さ
+        q = [at(s0, x, 0.)]; b = .10
+        for k, f in enumerate((.46, .31, .23)): b += (.10, .30, .34)[k]; q.append(q[-1] + V(sin(sp) * cos(b), cos(sp) * cos(b), sin(b)) * l * f)
+        Y.append((q, r))
+    oya = [at(.060, .070, .020), at(.165, .165, .055), at(.275, .215, .085), at(.365, .225, .120)]
+    def te(P):
+        r = (P - H); Q = np.stack([r @ e, r @ ax, r @ p], 1); t = clip(Q[:, 1] / .25, 0, 1); w = .052 + .062 * t ** .8; pa = np.linalg.norm(np.stack([Q[:, 0] / w, (Q[:, 2] - .012 * cos(Q[:, 0] / w * 1.4)) / (.050 - .010 * t)], 1), axis=1); d = np.maximum((pa - 1) * .042, np.maximum(-.05 - Q[:, 1], Q[:, 1] - .272)); d = smin(d, cap(Q, at(-.06, 0, 0), at(.05, 0, 0), .056, .058), .03)
+        for q, r9 in Y: d = smin(d, cap(Q, at(.02, q[0][0] * .35, -.040), q[0] + V(0, 0, -.022), .010, .016), .012); d = smin(d, ell(Q, q[0] + V(0, -.004, -.010), V(r9 * 1.12, r9 * 1.25, r9 * 1.15)), .014)   # 甲の筋と、拳の節
+        d = smin(d, cap(Q, oya[0], oya[1], .044, .034), .030); d = smin(d, cap(Q, oya[1], oya[2], .031, .026), .006); d = smin(d, cap(Q, oya[2], oya[3], .027, .015), .005); d = smin(d, ell(Q, oya[2], V(.033, .034, .032)), .008)
+        for q, r9 in Y:
+            f = np.minimum(cap(Q, q[0], q[1], r9 * .94, r9 * .78), np.minimum(cap(Q, q[1], q[2], r9 * .80, r9 * .66), cap(Q, q[2], q[3], r9 * .70, r9 * .40)))
+            for k, z in ((1, 1.10), (2, .92)): f = smin(f, ell(Q, q[k], V(1, 1.1, 1.05) * r9 * z), .008)   # 指の節
+            d = smin(d, f, .010)
+        return d + .0022 * noise(P, 26., 161) + .0030 * noise(P, 9., 162)
+    c = H + ax * .29 + p * .07; P, I = sdf(te, c - .47, c + .47, .0088, 5200); r = P - H; Q = np.stack([r @ e, r @ ax, r @ p], 1); tip = np.min([np.linalg.norm(Q - q, axis=1) for q in [y[0][3] for y in Y] + [oya[3]]], 0); mid = np.min([seg(Q, q[1], q[3])[0] for q, _ in Y] + [seg(Q, oya[2], oya[3])[0]], 0)
+    az = 1 + 30 * ss(.06, .03, mid) + 64 * ss(.045, .030, tip) * (Q[:, 2] < np.interp(tip, [0, 1], [9, 9])); K.add((H + r * 1.04, I), HADA, bone(**{'hand' + n: 1}), wear=60, aw=0, az=az, U=np.stack([ss(.040, .010, np.abs(Q[:, 1] + .010)), 0 * az], 1), mamoru=1)
+    for q, r9 in Y + [(oya, .030)]:   # 割れて伸びた爪
+        d = nz(q[3] - q[2]); b9 = q[3] - d * .018 + V(0, 0, -r9 * .30); L = np.array([b9, b9 + d * .030, b9 + d * .058 + V(0, 0, .006), b9 + d * .082 + V(0, 0, .016)]); K.add(tube(H + (L[:, :1] * e + L[:, 1:2] * ax + L[:, 2:] * p) * 1.04, np.array([r9 * .46, r9 * .44, r9 * .30, .002]) * 1.04, 6), HADA, bone(**{'hand' + n: 1}), aw=0, az=100, mamoru=1)
+    K.L.append(K.L.pop(-6))   # 手の本体を最後に（帯を巻くのに使う）
 def make():
     MI9 = []; K = Kata(); b = tatsu(grip=(.030, .030)); v, q, G, T = b['v'].copy(), b['q'], b['G'], b['T']; g = lambda *n: G[:, [BN.index(x) for x in n]].sum(1); M, t = T['head']; hd = g('head', 'neck'); dy = -.0358; p0 = b['v0']
     # 手と前腕を大きく。指は長い
@@ -15,7 +37,11 @@ def make():
     hada((hd > .5) & (v[:, 2] > -.03) & (v[:, 1] > 1.53) & (np.abs(v[:, 0]) < .063), 7500); hada((hd > .2) & (v[:, 1] <= 1.55) & (v[:, 1] > 1.40), 1500)
     ude = lambda n: clip(((v - J['fore' + n]) @ nz(J['hand' + n] - J['fore' + n])) / .268, -1, 3)
     for n in 'LR':
-        hada((g('fore' + n, 'hand' + n) > .6) & (ude(n) > -.1), 9000); d9 = K.L[-1]; l = d9['P'] - J['hand' + n]; r9 = np.linalg.norm(l, axis=1); r9 = r9 / r9.max(); u9 = l @ nz(J['hand' + n] - J['fore' + n]); d9['az'] = 1 + 48 * ss(.45, .95, r9) + 45 * ss(.93, .97, r9); d9['U'] = np.stack([ss(.035, .008, np.abs(u9 + .020)), 0 * u9], 1)   # 溺れた手：指の先ほど黒く、手首に縄の跡
+        ax = nz(J['hand' + n] - J['fore' + n]); hada((g('fore' + n, 'hand' + n) > .6) & (ude(n) > -.1) & ((v - J['hand' + n]) @ ax < .035), 1500); tenohira(K, n, J['hand' + n], ax); d9 = K.L[-1]; u9 = (d9['P'] - J['hand' + n]) @ ax
+        bh = BVHTree.FromPolygons(d9['P'].tolist(), d9['I'].tolist()); from scipy.spatial import cKDTree; th = cKDTree(d9['P']); ax = nz(J['hand' + n] - J['fore' + n]); ex = nz(np.cross(ax, V(0, 0, 1))); ey = np.cross(ax, ex); far = u9.max()
+        for ph0, s0_, s1_, w9 in ((0., -.030, .20, .026), (2.1, -.01, .15, .017)):   # 甲に巻いた麻の帯。素の手は、正面で丸い塊（腿か尻）に見えた
+            t = np.linspace(0, 1, 150); ph = ph0 + t * 2 * PI * 5.4 * (1 if ph0 == 0 else -.6); sk = s0_ + (s1_ * far - s0_) * t + .022 * sin(ph + 1.); mid = np.array([(lambda k: d9['P'][k].mean(0) if k.any() else J['hand' + n])(np.abs(u9 - x) < .035) for x in np.linspace(-.03, far * .30, 24)]); C = np.stack([np.interp(sk, np.linspace(-.03, far * .30, 24), mid[:, c]) for c in range(3)], 1); D = ex * cos(ph)[:, None] + ey * sin(ph)[:, None]; H9 = [bh.ray_cast((c + d * .6).tolist(), (-d).tolist(), .62)[0] for c, d in zip(C, D)]; k = np.array([h is not None for h in H9]); Q = np.array([V(*h) for h in H9 if h is not None]) + D[k] * .007; Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
+            T9 = nz(np.gradient(Q, axis=0)); wd = nz(np.cross(T9, D[k])); w8 = w9 * (1 + .25 * noise(Q, 9., 141))[:, None]; G9 = np.stack([Q - wd * w8 - D[k] * .006, Q - wd * w8 * .5 + D[k] * .003, Q + wd * w8 * .5 + D[k] * .003, Q + wd * w8 - D[k] * .006], 1); p, i = grid(G9); fl = (np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]]) * np.repeat(D[k][:-1], 6, 0)[:len(i)]).sum() < 0; K.add((p, i[:, ::-1] if fl else i), 68, d9['W'][th.query(p)[1]], wear=20, kage=0, ao=1.1 + .25 * noise(p, 7., 143), mamoru=1)
     zf = v[(np.abs(v[:, 0]) < .006) & (np.abs(v[:, 1] - ye) < .008) & (hd > .5)][:, 2].max(); K.add(sdf(lambda P: ell(P, V(0, ym - .004, zf - .042), (.024, .013, .02)), V(-.04, ym - .03, .0), V(.04, ym + .03, .16), .005, 260), KURO, HD, ao=.3)
     # ================= 目を塞ぐ告解の格子：額から頬へ、顔の丸みに沿う枠と、斜めの桟
     tr = BVHTree.FromPolygons(v.tolist(), tri(q).tolist())
@@ -85,7 +111,6 @@ def make():
     # 首の鎖は一重。下がるのは、抜かれた鈴の舌が三つだけ（鳴らす物から、音を取り上げた）
     t9 = np.linspace(-1, 1, 41); c = np.array([mae(.150 * (x + .12 * sin(PI * x)), 1.500 - .30 * (1 - np.abs(x) ** 2.4), .016) for x in t9]); c[1:-1] = (c[:-2] + 2 * c[1:-1] + c[2:]) / 4; K.add(kusari(c, .0050, .027), KIN, SP)
     for jj, l9 in ((13, .105), (20, .150), (28, .090)): o = c[jj] + V(0, -.012, .014); K.add(tube(np.array([o, o - V(0, l9 * .5, -.004), o - V(0, l9 * .72, -.006), o - V(0, l9 * .86, -.007), o - V(0, l9, -.007), o - V(0, l9 * 1.10, -.007)]), np.array([.0060, .0075, .0130, .0215, .0190, .004]), 10), TETSU, SP, wear=140)
-    for i in range(5 if MIMI9 else 0): a = rg.uniform(-2.6, 2.6); y = rg.uniform(.25, .80); d = V(sin(a), 0, cos(a)); h = bt.ray_cast((V(0, y, 0) + d * .9).tolist(), (-d).tolist(), .9)[0]; h is not None and mimi(V(*h) + d * .010, d + V(0, .15, 0), rg.uniform(.8, 1.15), (lambda R: wYu(R, .98, .8)), rg.normal(0, .5))
     # ================= 耳の内側：縦横の粗い籠目、告解の小さな格子窓、奉納された蝋の耳。「耳」と読ませるのは、形でなく吊られた小さい物
     def men9(x, y, of):   # 耳の面を正面から見た (x, y) → 立体。x は彼女の左が +
         x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float)); a = np.arctan2(x, y); r = hypot(x, y); R = Rf(np.mod(a, 2 * PI)); return mimiP(a, clip((r - .085) / (R - .085), 0, 1), of), (r - .085) / (R - .085), a
@@ -109,16 +134,12 @@ def make():
         return q
     waku(MX, MY, .150, .205, 0., .030, .0175, 0, 0., .012)   # 顔の窓：格子を外した、四角い影。丸い穴にしない
     TS = []
-    def rou9(o, n, h, rot, kao):   # 奉納の蝋の耳：耳輪の巻き、対耳輪の二股、深い窪み、耳珠、耳たぶ。高さの場で起こす。h 高さ、kao ±1 左右
-        n = nz(n); X = nz(np.cross(V(0, 1, 0), n)); Yy = np.cross(n, X); c, s_ = cos(rot), sin(rot); X, Yy = X * c + Yy * s_, Yy * c - X * s_; E, A = np.meshgrid(np.linspace(0, 1, 24) ** .90, np.arange(48) / 48 * 2 * PI, indexing='ij'); g = lambda a0, w: np.exp(-(((np.mod(A - a0 + PI, 2 * PI) - PI) / w) ** 2)); r = (.80 + .20 * ss(-.7, .7, sin(A))) * (1 + .12 * g(.6, .7) - .16 * g(2.35, .45) + .10 * g(PI, .45) - .10 * g(4.6, .6)); x, y = sin(A) * r * E * .60, cos(A) * r * E
-        x = np.where(x < 0, x * .50, x * 1.12) * (.78 + .22 * ss(-1., .15, y)) + .10 * y; q = lambda x0, y0, a, b: np.exp(-((x - x0) / a) ** 2 - ((y - y0) / b) ** 2)   # 前はほぼ真っすぐ、後ろが張り、下は細い耳たぶ。卵形だと目玉に見えた
-        mimi_ = np.exp(-((E - .88) / .085) ** 2) * (1 - .92 * g(PI, .62)) * (1 - .75 * g(4.5, .45)); mizo = np.exp(-((E - .70) / .085) ** 2) * ss(-.55, -.05, y) * ss(-.12, .06, x); tai = np.exp(-((E - .50) / .085) ** 2) * ss(-.62, -.30, y) * ss(-.05, .10, x + .35 * np.maximum(y, 0)); eda = np.exp(-((y - .34 - .55 * x) / .060) ** 2) * ss(-.22, -.05, x) * ss(.42, .22, x) * ss(.9, .7, E); ana = ss(1.14, .82, np.hypot((x + .03) / .185, (y + .08) / .34)) * (1 - .55 * ss(.03, .0, np.abs(y - .02 - .3 * x))); shu = q(-.235, -.17, .060, .13)
-        z = (.17 + .27 * mimi_ - .13 * mizo + .21 * tai + .15 * eda - .15 * ana + .24 * shu + .06 * q(-.06, -.84, .2, .16)) * ss(1.0, .94, E); kage9 = clip(1 - .72 * mizo * (1 - tai) - .80 * ana * (1 - shu) * (1 - tai), .16, 1)   # 影も塗る：耳輪の下の三日月と、勾玉形の窪み
-        kake = rg.random(); r9 = 1 - (.30 * ss(.10, .30, x - .10 - .3 * np.abs(y - .25)) if kake < .28 else .22 * ss(-.62, -.80, y) if kake > .8 else 0.); x, y = x * r9, y * r9   # 欠けた耳、耳たぶの千切れた耳
-        P = o + ((x * kao)[..., None] * X + y[..., None] * Yy + z[..., None] * n) * h / 2; ura = o + ((x * kao)[..., None] * X + y[..., None] * Yy)[-1:] * h / 2 * .8 - n * h * .07; P = np.concatenate([P, ura, ura * 0 + o - n * h * .07]); p, i = grid(P, wrap=True); K.add((p, i[:, ::-1] if kao < 0 else i), ROU, CH, wear=60, aw=3, ao=2.4 * np.r_[kage9.ravel(), np.ones(96) * .4], mamoru=1)
+    def kane9(o, h, ro, kw):   # 奉納の蝋の鐘。舌が無く、鳴らない。首の鎖に下がる舌は、本物の鐘から抜いた物。h 高さ、ro 傾き、kw 欠け
+        a = np.arange(28) / 28 * 2 * PI; pr = ((.50, .02), (.49, .17), (.43, .25), (.30, .285), (.05, .32), (-.20, .37), (-.38, .44), (-.47, .52), (-.50, .50), (-.46, .455), (-.30, .36), (.10, .26)); q = np.stack([np.stack([sin(a) * r, 0 * a + y, cos(a) * r], 1) for y, r in pr]) * h; q *= 1 + .018 * noise(q / h, 5., 131)[..., None]; m = (q[..., 1] < -.28 * h) & (np.cos(a - kw) > .80)[None]; q[..., 1] += m * .13 * h * (np.cos(a - kw) - .80)[None] / .2; T = rotv(V(0, 0, 1), ro) @ rotv(V(1, 0, 0), .20); q = q @ T.T + o
+        K.add(grid(q, wrap=True, flip=True), ROU, CH, wear=60, ao=1.25 - .55 * ss(-.15, -.5, np.repeat([y for y, _ in pr], 28)) * (.6 + .4 * noise(q.reshape(-1, 3), 14., 151)), mamoru=1); K.add(grid(np.stack([o + (np.stack([sin(a) * r, 0 * a - .28, cos(a) * r], 1) * h) @ T.T for r in (.36, .01)]), wrap=True, flip=True), KURO, CH, ao=.3, kage=0, mamoru=1); K.add(tube(o + (np.stack([sin(np.linspace(-.3, 1.3, 9) * PI) * 0 + .075 * cos(np.linspace(-.25, 1.25, 9) * PI), .54 + .075 * sin(np.linspace(-.25, 1.25, 9) * PI), 0 * np.arange(9)], 1) * h) @ T.T, .030 * h, 6), ROU, CH, wear=60, ao=1.2, mamoru=1); return o + T @ V(0, .60 * h, 0)
     for cx, cy, w, h, ka in ((.330, .480, .062, .088, -.22), (-.270, .560, .054, .074, .16), (.480, .130, .050, .076, .10), (.045, .560, .056, .066, .05), (.270, -.210, .048, .066, -.30)): TS.append(waku(cx, cy, w, h, ka, .056, .0110, 3)(0, -h * 1.05, .02))
-    for cx, cy, l9, h9 in ((.150, .930, .12, .210), (.420, .820, .19, .350), (-.130, .760, .13, .260), (.200, .430, .09, .310), (.520, .420, .16, .190), (.345, .060, .10, .270), (.185, -.060, .09, .160), (-.300, .800, .09, .150)) if MIMI9 else ():   # 紐で籠目から真っすぐ下がる
-        o = men9(cx, cy, .048)[0]; e = o - V(0, l9 + h9 * .4, 0); z = max(men9(cx, cy - l9 - h9 * d, .050)[0][2] for d in (0., .4, .8)); e[2] = max(e[2], z + .012); ka9 = 1 if rg.random() < .6 else -1; t9 = e + V(.05 * h9 * ka9, h9 * .44, .008); K.add(tube(np.array([o - V(0, 0, .03), o, (o + t9) / 2 + V(.004, 0, .010), t9]), .0052, 5), NAWA, CH, az=60, mamoru=1); rou9(e, V(ka9 * rg.uniform(-.10, .42), .12, 1), h9, rg.normal(0, .20), ka9)
+    for cx, cy, l9, h9 in ((.130, .950, .16, .130), (.400, .860, .24, .185), (-.170, .800, .19, .150), (.190, .560, .17, .165), (.520, .470, .15, .115), (.350, .130, .13, .150), (-.330, .800, .13, .095), (.300, .900, .10, .085)) if KANE9 else ():   # 紐で籠目から真っすぐ下がる
+        o = men9(cx, cy, .048)[0]; e = o - V(0, l9 + h9 * .6, 0); z = max(men9(cx, cy - l9 - h9 * d, .040)[0][2] for d in (0., .6, 1.2)); e[2] = max(e[2], z + h9 * .50); t9 = kane9(e, h9, rg.normal(0, .14), rg.uniform(0, 6.28)); K.add(tube(np.array([o - V(0, 0, .03), o, (o + t9) / 2 + V(.004, 0, .010), t9]), .0056, 5), NAWA, CH, az=60, mamoru=1)
     for i in range(16):   # 縁の切れ目から、葦が下へほどける
         a0 = np.radians(rg.uniform(92, 116)); p = mimiP(np.array([a0]), np.array([rg.uniform(.66, .95)]), .02)[0]; l = rg.uniform(.22, .62); t = np.linspace(0, 1, 9); Q = p + np.stack([.05 * sin(t * 2.6) + rg.normal(0, .06) * t, -l * t ** 1.25 + .03 * sin(t * PI), .05 * sin(t * PI) + rg.normal(0, .04) * t], -1); K.add(tube(Q, np.interp(t, [0, .6, 1], [.013, .010, .0015]) * rg.uniform(.7, 1.3), 5), WARA, CH, wear=60, az=60, aw=2, mamoru=1); wU()
     # 手鐘：舌の無い鐘。帯から
