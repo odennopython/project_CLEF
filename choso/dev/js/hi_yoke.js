@@ -2,7 +2,8 @@
 //  見張りの歩きは、その場で決まる乱数の点なので、道の表を直しても残る。歩く向きを決める一か所（jobs.js の walk）で脇へ逸らす
 import { hiba } from './kurashi.js';
 const { hypot: H, floor, max } = Math, M = 12, HANKEI = 1.05; let G = null, n9 = -1;
-const masu = W => { const L = W.tiles?.hi9, n = L?.size ?? 0; if (G && n9 === n) return G; n9 = n; G = new Map(); const put = (x, z, y) => { const k = floor(x / M) * 4096 + floor(z / M); (G.get(k) ?? G.set(k, []).get(k)).push([x, z, y]); }; for (const [x, y, z, w] of hiba()) if (w > .4) put(x, z, y); if (L) for (const q of L.values()) put(...q); return G; };
+let KU = null; /* 暮らしの場面の火は動かない。前は、土地が一つ届くたびに全部の場面の置き場を計算し直し、手元で 7〜10ms 掛かっていた */
+const masu = W => { const L = W.tiles?.hi9, n = L?.size ?? 0; if (G && n9 === n) return G; n9 = n; G = new Map(); if (!KU?.length) KU = hiba().filter(q => q[3] > .4); const put = (x, z, y) => { const k = floor(x / M) * 4096 + floor(z / M); (G.get(k) ?? G.set(k, []).get(k)).push([x, z, y]); }; for (const [x, y, z] of KU) put(x, z, y); if (L) for (const q of L.values()) put(...q); return G; };
 /** (x,z) から r 内の、足もとの高さの火。高い所の松明は数えない */
 const NAI = []; export const hi = (W, x, z, y, r = 2.4) => { const g = masu(W), i = floor(x / M), j = floor(z / M); let o = NAI; for (let a = -1; a < 2; a++) { if (a && (a < 0 ? x - i * M > r : (i + 1) * M - x > r)) continue; for (let b = -1; b < 2; b++) { if (b && (b < 0 ? z - j * M > r : (j + 1) * M - z > r)) continue; const L = g.get((i + a) * 4096 + j + b); if (L) for (const q of L) if (H(q[0] - x, q[1] - z) < r && Math.abs((q[2] ?? y) - y) < 1.1) { if (o === NAI) o = []; o.push(q); } } } return o; };
 /** 行き先 p へ歩く者の、次に向く点。火が前を塞いでいれば、近い方の脇を指す */

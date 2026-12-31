@@ -1,6 +1,6 @@
 // 描画の土台：空・霧・光・質感・仕上げ
 import { habuku, koma } from './habuku.js'; import { tokeru } from './tokeru.js';
-import './katachi_mamori.js'; import { ryou, saigo, chokuzen, okureE } from './kioku.js'; import { Chou } from './chou.js'; import { Hikae, hikaeIru } from './shiki_hikae.js';
+import './katachi_mamori.js'; import { ryou, saigo, chokuzen, okureE, tomatta } from './kioku.js'; import { Chou } from './chou.js'; import { Hikae, hikaeIru } from './shiki_hikae.js';
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KageTame } from './kage_tame.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
@@ -240,16 +240,17 @@ export const wakuSute = (g, own) => { g.setIndex(null); for (const k of Object.k
 /** 32bit の番号表（b の o から n 個）を、点が 65,536 未満なら、その場で 16bit に詰めて返す（置き場は増えず、GPU へ送る量が半分になる） */
 export const ban16 = (b, o, n, v) => { const I = new Uint32Array(b, o, n); if (v > 65535) return I; const J = new Uint16Array(b, o, n); for (let i = 0; i < n; i++) J[i] = I[i]; return J; };
 const r9 = (R, m) => R.r.compileAsync(new THREE.Mesh(R.quad.geometry, m), R.qc, R.qs).catch(() => { });
+const OKURE0 = /[?&]okure=0/.test(location.search); /* 溜めない守りを切って比べる口 */
 export class Renderer {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r; habuku(r);
     { const gl = r.getContext(), pv = gl.getExtension('WEBGL_provoking_vertex'); try { pv?.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); } catch { } /* flat の値を三角の最初の点から取る。Metal はこの決まりなので、描くたびの番号表の作り直しが要らなくなる */ }
     { const gl = r.getContext(), b = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (s, d, sa, da) => s === gl.SRC_ALPHA && d === gl.ONE ? b(s, d, gl.ZERO, gl.ONE) : b(s, d, sa, da); } // 足し算の光は透明度を書かない（仕上げが透明度を陰の濃さとして読むため、光の周りに暗い四角が出ていた）
-    canvas.addEventListener('webglcontextlost', e => { if (globalThis.SARI9) return; /* 頁を離れる時に、自分で放した */ e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', `画の置き場が消えた（${localStorage.getItem('choso.boot') ?? ''}　その時 置き場${ryou().join('（山')}）MB　${chokuzen()}　${saigo()}　知らせ「${e.statusMessage || 'なし'}」）`); localStorage.setItem('choso.fell5', +(localStorage.getItem('choso.fell5') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => globalThis.SARI9 || location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
+    canvas.addEventListener('webglcontextlost', e => { if (globalThis.SARI9) return; /* 頁を離れる時に、自分で放した */ e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', `画の置き場が消えた（${localStorage.getItem('choso.boot') ?? ''}　その時 置き場${ryou().join('（山')}）MB　${chokuzen()}　${saigo()}　知らせ「${e.statusMessage || 'なし'}」）`); localStorage.setItem('choso.fell5', +(localStorage.getItem('choso.fell5') ?? 0) + 1); } else tomatta('裏の置き場', '裏に居る間に、画の置き場が消えた'); } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => globalThis.SARI9 || location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     { const test = /[?&]test\b/.test(location.search); this.hold = test ? 0 : -60; r.debug.checkShaderErrors = test; /* 式の控え。いつ進めてよいかは game.js が HIMA9 で決める */ if (!test && hikaeIru() /* 式の控え（docs/88 §63） */) { this.hikae = new Hikae(r, () => globalThis.HIMA9?.() ?? 0); this.hikae.yomu('assets/shiki.json'); } } // 遊ぶ時は、組み立ての結果を待って読まない（止まるため）。GLSL の誤りは tools/check_glsl.mjs と ?test で見つける
     this.scale = MIN ? .70 : (() => { try { const v = +localStorage.getItem('choso.ks'); return v >= .7 && v <= 1.2 ? v : 1; } catch { return 1; } })() /* 始まりは .85。60枚が1分続いた端末だけ、adapt が 1 へ上げる */; this.hk = 0; /* 都と野の光を切った段 0〜3（adapt） */ this.fx = { tk: 0 /* 空の都と野＝1（sora.js の kae） */, tcA: new THREE.Vector3(1.07, 1, .89), tcB: new THREE.Vector3(.98, 1, 1.03), tcD: .34, tcW: 0, tcT: new THREE.Vector3(1.05, 1.01, .94), /* 場所の色（world.js の BASHO9） */ ch: 0, hiru: 0 /* 地上の屋外の昼＝1。world.js の _hiru が決める */, hurt: 0, hd: new THREE.Vector2() /* 打たれた側（画の右・上が正。0,0 は向き無し） */, dead: 0, flash: 0 };
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0xffffff, .0011);
+    this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0xffffff, .00066 /* 遠くの霞。前は .0011（オーナー「霧が深すぎないか」、docs/92 §10） */);
     this.cam = new THREE.PerspectiveCamera(56, 1, .16, 9000);
     const sun = this.sun = new THREE.DirectionalLight(0xffdcb8, 4.4); sun.castShadow = true; sun.shadow.mapSize.set(SMAP, SMAP); sun.shadow.radius = 1.3; sun.shadow.bias = -.0004; sun.shadow.normalBias = .07; this.kt = new KageTame(this); sun.shadow.map = this.kt.L[0]; /* 影の描く先（kage_tame.js） */ /* three に任せると、使わない色4B＋奥行き4B で 34MB。1B＋2B で 13MB。奥行きは 190m を 16bit で 3mm 刻み */
     const c = sun.shadow.camera; c.near = 1; c.far = 190; this.shadowR = 26; c.left = c.bottom = -26; c.right = c.top = 26;
@@ -436,7 +437,7 @@ export class Renderer {
   // 時間の超解像の式が組めない端末では、前の方式（MSAA）へ戻す。真っ黒なまま遊ばせない
   _chouOK() { const h = this.chou; if (!h || h.ok9) return; h.n9 = (h.n9 ?? 0) + 1; if (h.n9 < 4) return; const gl = this.r.getContext(), P = this.r.properties, t = m => { const q = P.get(m).currentProgram?.program; return !q || gl.getProgramParameter(q, gl.LINK_STATUS) !== false; }; if (t(h.m) && t(this.mSh) && t(this.mEnd)) { if (P.get(h.m).currentProgram) h.ok9 = 1; return; } console.error('時間の超解像を切った'); this.chou = null; this.msaa = 4; G.uLb.value = 1; G.uTa.value = -1; this.mSh.uniforms.k.value = .55; this.mSh.uniforms.vz.value = 0; this.setScale(this.scale, true); }
   // 溜めない守り（docs/88 §50）：遅い時だけ描き終わりの目印を置き、二コマ前の分がまだ済んでいなければ、次の描きを休む。待たずに見るだけ。一秒を越えたら描く
-  meji9(ms) { const g = this.r.getContext(), Q = this.mj9 ??= []; if (ms > 45 && Q.length < 3) { const q = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (q) Q.push(q); } else if (ms <= 45 && Q.length) { for (const q of Q) g.deleteSync(q); Q.length = 0; } }
+  meji9(ms) { if (OKURE0) return; const g = this.r.getContext(), Q = this.mj9 ??= []; if (ms > 45 && Q.length < 3) { const q = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (q) Q.push(q); } else if (ms <= 45 && Q.length) { for (const q of Q) g.deleteSync(q); Q.length = 0; } }
   okure9(ms) { const g = this.r.getContext(), Q = this.mj9; if (!Q || Q.length < 2) return false; if (g.isContextLost()) { Q.length = 0; return false; } while (Q.length > 1 && g.getSyncParameter(Q[0], g.SYNC_STATUS) === g.SIGNALED) g.deleteSync(Q.shift()); if (Q.length < 2) return false; okureE(Q.length, 1); if (ms < 1000) return true; for (const q of Q) g.deleteSync(q); Q.length = 0; return false; }
   render(focus, dt) { koma();
     if (this.chou && !this.chou.ok9) this._chouOK();

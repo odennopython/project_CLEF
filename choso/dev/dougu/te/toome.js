@@ -1,0 +1,3 @@
+// 画
+// 遠見：高さを変えて四方を撮る（霞・遠景の替わり目を見る）。引数 出力先 x,z,高さ,向き;…
+async ([, bs]) => { const { g, P, W, dt, nap, nashi } = TE, R = g.R; nashi(); let n = 0; const out = []; for (const b of bs.split(';')) { const [x, z, h = 0, yaw = 0] = b.split(',').map(Number); await TE.go(x, z); KARA = 1; for (let i = 0; i < 80; i++) { P.hp = 99; if (h) { P.pos.y = W.ground(x, z, 999) + h; P.yv = 0; P.fy = undefined; } P.pos.x = x; P.pos.z = z; g.cam.yaw = yaw; g.step(dt); R.render(P.pos, dt); await nap(5); } KARA = 0; for (let i = 0; i < 14; i++) { R.render(P.pos, dt); await nap(15); } out.push(["dan", R.karu, R.hold, R.fuchi, R.rt?.width].join(" ")); await utsusu(String(n++)); KARA = 1; } return out.join("\n"); }

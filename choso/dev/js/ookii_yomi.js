@@ -26,6 +26,6 @@ export class Dashiire {
   async kae(z) {
     while (this.kw) await this.kw; if (!this.o.on || z === this.zen) return; return this.kw = (async () => { try { await this.kumu(await yomu(this.url), z); } catch (e) { console.error('大きな建物の出し入れ', this.url, e); this.ma = performance.now() + 9000; } finally { this.kw = null; } })();
   }
-  async kumu(Y, z) { const o = this.o, mae = o.ob; o.mada = 1; /* 送り終えるまで出さない */ let L; try { L = await o._kumu(Y, z); Y.b.transfer?.(0); /* 形は全部、写しを取ってある */ if (z && o.c.R?.r) await okuru(o.c.R, [...L, ...o.hoka9?.() ?? []]); } finally { o.mada = 0; } o.ob = L; this.zen = z; const S = new Set(L.flatMap(q => q.G)); for (const q of mae) { q.e.removeFromParent(); for (const g of q.G) if (!S.has(g)) g.dispose(); } }
+  async kumu(Y, z) { const o = this.o, mae = o.ob; o.mada = 1; /* 送り終えるまで出さない */ let L; try { L = await o._kumu(Y, z); Y.b.transfer?.(0); /* 形は全部、写しを取ってある */ if (z && o.c.R?.r?.getContext) await okuru(o.c.R, [...L, ...o.hoka9?.() ?? []]); } finally { o.mada = 0; } o.ob = L; this.zen = z; const S = new Set(L.flatMap(q => q.G)); for (const q of mae) { q.e.removeFromParent(); for (const g of q.G) if (!S.has(g)) g.dispose(); } }
   tick(d) { if (this.kw || d > 1e8 && this.zen === 0 || this.ma > performance.now()) return; const z = this.nozomi(d); if (z !== this.zen) this.kae(z); }
 }
