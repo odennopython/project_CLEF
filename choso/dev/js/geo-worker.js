@@ -40,17 +40,17 @@ function fukuro(P, N, I, q) {
     const h = a + ',' + u + ',' + c; let i = T.get(h); if (i === undefined) { T.set(h, i = pu.length / 2); pu.push(a, u); nn.push(x, y, z); } ix[t * 3 + k] = i; }
   return { pu: Uint16Array.from(pu), nn: Int8Array.from(nn), ix };
 }
-async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre, body }) {
+async function lod({ id, P, N, I, U, M, thin, small, big, rock, err, gs, pre, body, hoso }) {
   if (U instanceof Float32Array) { const u = U; U = new Uint16Array(u.length); for (let i = 0; i < u.length; i++) U[i] = Math.min(65535, Math.max(0, Math.round(u[i] * 65535))); }
   if (big === false) return []; if (pre) { let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); return reg({ id, P, N, U, M, small, big, thin, R, out: pre }); } await S.ready; const I0 = I; if (body) I = uchi(P, N, I); const na = U ? 5 : 3, A = new Float32Array(P.length / 3 * na), out = []; for (let i = 0, n = P.length / 3; i < n; i++) { for (let c = 0; c < 3; c++) A[i * na + c] = N[i * 4 + c] / 127; if (U) { A[i * 5 + 3] = U[i * 2] / 8191.875; A[i * 5 + 4] = U[i * 2 + 1] / 8191.875; } } gs ??= [[0, I.length, !U]]; const J = gs.map(([o, c]) => Uint32Array.from(I.subarray(o, o + c)));
   let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i], P[i + 1], P[i + 2])); const E = err ?? (small ? [Math.min(.012, R * .008), Math.min(.04, R * .024), Math.min(.15, R * .07)] : (q => [Math.min(.035, R * .016) * q, Math.min(.1, R * .026) * q, Math.min(.3, R * .05) * q])(rock ? 2.2 : 1)), T = thin ? small ? [600, 200, 60] : [3000, 1100, 420] : [0, 0, 0]; let last = J;
-  if (I.length > 300) for (let k = 0; k < 3; k++) {
-    const e = E[k], u8 = body ? [.006, .012, .025][k] : U ? e * [20, 5, 1][k] : 0, w = U ? [e * .5, e * .5, e * .5, u8, u8] : [e * .5, e * .5, e * .5], R = [];
-    gs.forEach(([, c, wide], j) => { const u = last[j]; if (u.length < 36) { R.push(u); return; } const f = ['ErrorAbsolute']; if (!thin) f.push('Prune'); if (body ? k === 2 : wide || thin || k > 0) f.push('Permissive'); let [q] = S.simplifyWithAttributes(J[j], P, 3, A, na, w, null, Math.min(Math.round(T[k] * c / I.length) * 3, J[j].length), thin ? 1 : body && k === 2 ? BODY_FAR : e, f); if (q.length > u.length * .85) q = u; R.push(q); });
+  if (I.length > 300) for (let n9 = 0, m9 = hoso ? 4 : 3; n9 < m9; n9++) { /* hoso：主人公のような細かい体に、一番近い段を一つ足す。その段だけ err の頭の値で、残りは今までと同じ */
+    const k = hoso ? n9 - 1 : n9, e = E[n9], u8 = body ? k < 0 ? .002 : [.006, .012, .025][k] : U ? e * [20, 5, 1][k] : 0, w = U ? [e * .5, e * .5, e * .5, u8, u8] : [e * .5, e * .5, e * .5], R = [];
+    gs.forEach(([, c, wide], j) => { const u = last[j]; if (u.length < 36) { R.push(u); return; } const f = ['ErrorAbsolute']; if (!thin) f.push('Prune'); if (body ? k === 2 : wide || thin || k > 0) f.push('Permissive'); let [q] = S.simplifyWithAttributes(J[j], P, 3, A, na, w, null, Math.min(Math.round((T[k] ?? 0) * c / I.length) * 3, J[j].length), thin ? 1 : body && k === 2 ? BODY_FAR : e, f); if (q.length > u.length * .85) q = u; R.push(q); });
     if (R.reduce((a, q) => a + q.length, 0) < 36) R.splice(0, R.length, ...last); last = R; const o = new Uint16Array(R.reduce((a, q) => a + q.length, 0)); let v = 0; for (const q of R) { o.set(q, v); v += q.length; } out.push(o);
   }
   else out.push(I.slice(), I.slice(), I.slice());
-  if (body) { const kata = out.map(q => fukuro(P, N, I0, q)); return postMessage({ id, out, kata }, [...out.map(o => o.buffer), ...kata.flatMap(k => [k.pu.buffer, k.nn.buffer, k.ix.buffer])]); }
+  if (body) { const kata = out.map((q, i) => hoso && !i ? { pu: new Uint32Array(0), nn: new Int8Array(0), ix: new Uint32Array(0) } : fukuro(P, N, I0, q)); return postMessage({ id, out, kata }, [...out.map(o => o.buffer), ...kata.flatMap(k => [k.pu.buffer, k.nn.buffer, k.ix.buffer])]); }
   return reg({ id, P, N, U, M, small, big, thin, R, out });
 }
 // 粗い段を覚えて（小物は束に使う）返す
