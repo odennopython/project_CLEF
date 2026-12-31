@@ -23,7 +23,7 @@ function* yaku(R, W, P, st, at, face) {
 }
 export const haiMat = (R, W) => new THREE.ShaderMaterial({ name: 'haiza', defines: { STANDARD: 1, USE_FOG: 1 }, side: THREE.DoubleSide, uniforms: { ...G, fogDensity: { value: W.scene?.fog?.density ?? .0011 }, fogColor: { value: new THREE.Color() }, t: R.time, nr: { value: 0 }, ch: { value: 0 }, mu: { value: new V3(0, .9, 0) }, fd: { value: new V3(0, 0, 1) }, kz: { value: new V3(.8, 0, .6) } }, vertexShader: `attribute vec2 aK; uniform float t,ch; uniform vec3 mu,kz; varying vec3 vP,vN,vL,w; varying vec2 k;
 ${LIT()}
-  void main(){ vP=position; k=aK; vN=normalize(mat3(modelMatrix)*normal); vec3 p=position; float n=vn(p.xy*6.+p.z*5.); p+=(kz*(.5+1.3*n)+vec3(0.,.7*n,0.))*ch*ch; w=(modelMatrix*vec4(p,1.)).xyz; vec3 N=vN; if(dot(N,cameraPosition-w)<0.) N=-N; vL=vec3(4.7,2.8,1.5)*sunVis(w,N)*max(0.,dot(N,SUN))*.32+giLight(w,N,N)*.318+lampLight(w,N)*.3; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+  void main(){ vP=position; k=aK; vN=normalize(mat3(modelMatrix)*normal); vec3 p=position; float n=vn(p.xy*6.+p.z*5.); p+=(kz*(.5+1.3*n)+vec3(0.,.7*n,0.))*ch*ch; w=(modelMatrix*vec4(p,1.)).xyz; vec3 N=vN; if(dot(N,cameraPosition-w)<0.) N=-N; vL=hiFx()*sunVis(w,N)*max(0.,dot(N,SUN))*.32+giLight(w,N,N)*.318+lampLight(w,N)*.3; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
   fragmentShader: `uniform float t,nr,ch; uniform vec3 mu,kz,fd; varying vec3 vP,vN,vL,w; varying vec2 k;
 ${LIT()}
   void main(){ vFogW=w; vec3 q=vP-kz*t*.045; float n=vn(q.xy*11.+q.z*8.)*.50+vn(q.zy*31.+q.x*19.)*.34+vn(q.xy*83.+q.z*47.)*.16, m=vn(vP.xz*37.+vP.y*19.)*.5+vn(vP.xy*97.+vP.z*41.)*.5, lw=dot(vP.xz-mu.xz,kz.xz);
