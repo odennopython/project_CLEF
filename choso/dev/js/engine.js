@@ -281,7 +281,7 @@ export class Renderer {
     const s = this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = 5; this.scene.add(s);
     const pm = new THREE.PMREMGenerator(this.r), es = new THREE.Scene(); const s2 = new THREE.Mesh(s.geometry, m.clone()); s2.material.vertexShader = `varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`; s2.material.uniforms.t = this.time;
     const gnd = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.055, .05, .044), fog: false })); gnd.position.y = -.4; es.add(s2, gnd);
-    this.scene.environment = pm.fromScene(es, .02, .1, 100).texture; this.scene.environmentIntensity = 1.05;
+    this.scene.environment = pm.fromScene(es, .02, .1, 100).texture; pm.dispose(); /* 下描きの板（3MB）を返す。写しは別の板なので、残る（docs/81 §59） */ this.scene.environmentIntensity = 1.05;
   }
   _post() {
     const mk = (f, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: false, uniforms: u, vertexShader: `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: `varying vec2 v; ${f}` });
@@ -533,6 +533,14 @@ export function texPump(budget = 700e3) { if (!PUMP.length) return; if (LS.see) 
   while (PUMP.length && budget > 0) { if (PUMP[0].N) { if (LS.booted && !LS.see && budget > 175e3) budget = 175e3; /* 敵の本物の絵は、地面の絵の半分ずつ */ budget = figOku(gl, r, PUMP[0], budget); continue; } const p = PUMP[0], { kind, L, w: W0 } = p.res[p.i], o = W0 === 512 ? 1 : 0, r9 = LS.comp && kind === 'r' ? 1 : 0; if (r9 && p.m + o === 0) { p.rows = 0; p.m = 1; } const w = 1024 >> p.m + o, d = L[p.m], h = p.rows ?? 0; r.state.bindTexture(gl.TEXTURE_2D_ARRAY, r.properties.get(LS.T[kind]).__webglTexture); let H = w; if (d.length > 400e3) H = w >> 2; const part = H === w ? d : d.subarray(d.length * h / w, d.length * (h + H) / w);
     LS.comp ? gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, p.m + o - r9, 0, h, p.l, w, H, 1, LS.I[kind], part) : gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, p.m + o, 0, h, p.l, w, H, 1, kind === 'c' ? gl.RGBA : kind === 'n' ? gl.RG : gl.RED, gl.UNSIGNED_BYTE, part); budget -= part.length; if (h + H < w) { p.rows = h + H; continue; } p.rows = 0; if (++p.m >= L.length) { p.m = 0; if (++p.i >= p.res.length) { PUMP.shift(); if (LS.booted) for (const q of p.res) q.L.forEach(letGo); p.ok(); } } } r.state.unbindTexture(); }
 // 幕の間（始める前・地図で渡る間）は、半分の大きさの写し（tex/h、tools/half_tex.py）で出し、幕が上がってから一枚ずつ本物に替える
+/** 小さな材の層の組（武具）：ASTC で持つ。生の 4 成分の四分の一（docs/81 §59）。使えない端末では null。返り値 { t, oku(層, 道) }。まだ届かない層は、中くらいの灰（生の時と同じ 128） */
+export function souAstc(S, n, srgb) {
+  if (!canComp(RR)) return null; const gl = RR.getContext(), e = gl.getExtension('WEBGL_compressed_texture_astc'), F = srgb ? e.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : e.COMPRESSED_RGBA_ASTC_4x4_KHR, M = []; for (let w = S; w >= 1; w >>= 1) M.push({ data: null, width: w, height: w });
+  const t = new THREE.CompressedArrayTexture(M, S, S, n, THREE.RGBA_ASTC_4x4_Format, THREE.UnsignedByteType); t.source.dataReady = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+  const kaku = f => { if (!RR.properties.get(t).__webglTexture) RR.initTexture(t); RR.state.activeTexture(gl.TEXTURE0); RR.state.bindTexture(gl.TEXTURE_2D_ARRAY, RR.properties.get(t).__webglTexture); f(); RR.state.unbindTexture(); }, oku = (l, m, d) => { const w = Math.max(1, S >> m); gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, m, 0, 0, l, w, w, 1, F, d); };
+  const HAI = [0xfc, 0xfd, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0xff, 0xff] /* 一色だけの升 */; kaku(() => { const d = new Uint8Array((S >> 2) ** 2 * 16); for (let i = 0; i < d.length; i++) d[i] = HAI[i & 15]; for (let l = 0; l < n; l++) M.forEach((q, m) => oku(l, m, d.subarray(0, ((q.width + 3) >> 2) ** 2 * 16))); });
+  return { t, oku: async (l, u) => { const [q] = await texJob([{ kind: 'c', src: [url(u)], lin: srgb ? 0 : 1, raw: 1 }], true, S, .9); kaku(() => q.L.forEach((d, m) => oku(l, m, d))); } };
+}
 /** 煙と炎の動く絵（1024²、4成分）を、EAC RG11 の2枚ずつの層にして渡す */
 export async function fxSheets(names) {
   const comp = canComp(RR), R = await Promise.all(names.map(n => { const src = [url(`assets/fx/${n}.webp`)]; return texJob([{ kind: 'n', src, a: 3, b: 0 }, { kind: 'n', src, a: 1, b: 2 }], comp, 0, 1); })), P = R.flat(), w = P[0].w, h = P[0].h, cat = i => { const l = P[0].L[i].length, d = new Uint8Array(l * P.length); P.forEach((p, k) => d.set(p.L[i], l * k)); return d; };
