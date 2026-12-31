@@ -6,7 +6,7 @@ const MIERU = { mimi: 3600, ba: 420, furu: 1500, hi9: 260, mon: 260, rap: 200 },
 const toku = (B, o, n, m, by, T) => { const A = new T(n * m), u = new Uint8Array(B, o, n * m * by); let w = 0; for (let c = 0; c < m; c++) { let a = 0; for (let i = 0; i < n; i++) { if (by === 1) a = (a + u[w + i]) & 255; else { let z = 0, e = 1; for (let b = 0; b < by; b++) { z += u[w + b * n + i] * e; e *= 256; } a += z % 2 ? -(z + 1) / 2 : z / 2; } A[i * m + c] = a; } w += n * by; } return A; };
 const NC = 200, CHIKAI = 5; /* 一つずつの形にする吊り物の数と、その遠さ */
 export class Ashi {
-  constructor(c) { this.c = c; this.ob = []; c.W.ashiMimi = this; this.KH = new KoushiHikari(c); this.DI = new Dashiire(this, 'assets/ashi.bin', 700, 950); }
+  constructor(c) { this.c = c; this.ob = []; c.W.ashiMimi = this; this.DAN9 = DAN; this.KH = new KoushiHikari(c); this.DI = new Dashiire(this, 'assets/ashi.bin', 700, 950); }
   d(p) { return p.z < -2590 ? 1e9 : H(p.x + 2060, p.z - 811); }
   async load() { const Y = await yomu('assets/ashi.bin'); this.J = Y.J; await this.DI.kumu(Y, this.DI.nozomi(this.d(this.c.P.pos)));
     this._hi(); this.col = Y.J.col; this.on = 1; }
