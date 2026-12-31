@@ -66,7 +66,7 @@ export class KukakuOki {
     for (const n in H.at) g.setAttribute(n, H.at[n]); g.setIndex(H.ix); g.setDrawRange(i[0], n); if (B) { m.oki9 = { B, v, i, n, ks, kg: 0, mid }; B.C.add(m); if (mid) this._mid(B); } else { m.dai9 = 1; m.b9 = b9; }
     return m;
   }
-  _mid(B) { let n = 0; for (const m of B.C) if (m.oki9.mid) { B.n.s[n] = m.oki9.i[0] * 4; B.n.c[n++] = m.oki9.n; } B.n.n = n; B.q.visible = n > 0; }
+  _mid(B) { let n = 0; for (const m of B.C) if (m.oki9.mid) { const o = m.oki9, k = o.mid; /* 家：刻む前の形の番号 [始まり, 長さ]。遠い影の一目は 16×11cm で、刻んだ角は写らない */ B.n.s[n] = (o.i[0] + (k.length ? k[0] : 0)) * 4; B.n.c[n++] = k.length ? k[1] : o.n; } B.n.n = n; B.q.visible = n > 0; }
   /** 区画を片づける。置き場は残し、範囲と番号を返す。空になった置き場は捨てる */
   suteru(m) {
     this.live.delete(m); this.aki.push(m.id9); if (!m.oki9) { this._hazusu(m.geometry); const a = this.ak9; this.ak9 = m.b9; this.ak9.t = performance.now(); m.b9 = null; this._sute9(a); return; } const { B, v, i, mid } = m.oki9; m.oki9 = null; B.C.delete(m); modosu(B.v, v); modosu(B.i, i); this._hazusu(m.geometry); if (mid) this._mid(B); if (B.v.length) return;

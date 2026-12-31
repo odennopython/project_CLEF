@@ -17439,7 +17439,7 @@ class WebGLRenderer {
 
 				}
 
-			} else if ( object.isInstancedMesh ) {
+			} else if ( object.isInstancedMesh && object.tane9 === undefined ) { // drovvn: tane9 on an InstancedMesh = ranges (iwahada.js)
 
 				renderer.renderInstances( drawStart, drawCount, object.count );
 
