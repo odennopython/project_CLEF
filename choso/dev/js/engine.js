@@ -503,7 +503,7 @@ export const texSee = () => { if (LS.line) { LS.trav = 1; see(); } };
 export const texGo = async () => { LS.go = 1; for (let i = 0; i < 300 && LS.half.size; i++) await nap(200); };
 export const texClose = () => { if (!TW.q.length && !TW.wait.size) { TW.pool.forEach(w => w.terminate()); TW.pool = []; } };
 const url = u => new URL(u, location.href).href;
-export const canComp = r => (r._cmp ??= { v: !!(r.extensions.has('WEBGL_compressed_texture_astc') && r.extensions.has('WEBGL_compressed_texture_etc')) }).v;
+export const canComp = r => !!r && (r._cmp ??= { v: !!(r.extensions.has('WEBGL_compressed_texture_astc') && r.extensions.has('WEBGL_compressed_texture_etc')) }).v; // r が無い：画の無い検査（node）
 // 土台の質感は最初に、走査した物の質感は必要になってから空きの層へ入れる。空きが無ければ、いちばん遠くで使う物から順に、土台の質感に平均の色を掛けた近い色へ落とす（形は消えない）
 const LS = { cap: [38, 32, 28, 24][DAN], used: new Map(), lay: new Map(), T: null, busy: new Map(), far: new Map(), miss: new Set(), later: [], half: new Set(), gr: new Set(), lb: 0 };
 // half：半分の写しで出している質感（いちばん細かい段には、写しを2倍に延ばした物が入っている。tex-worker.js の nobasu）。どの層のどの段にも必ず中身が在るので、本物が届いた質感から一枚ずつ、その場で細かくなる
