@@ -28,7 +28,7 @@ export const STAND = {
   founder: {k: "hammerer", sc: 1.08, dmg: 1, hp: 1, tint: [1.05, 0.85, 0.74]},
   glasswing: {k: "cinderfly", sc: 1.0, dmg: 1, hp: 1, tint: [0.8, 1.2, 1.35]},
   gulper: {k: "chainworm", sc: 1.05, dmg: 1, hp: 1, tint: [0.38, 0.36, 0.36]},
-  harpooner: {k: "netter", sc: 1.08, dmg: 1, hp: 1, tint: [1.15, 1.35, 1.55]},
+  harpooner: {k: "netter", sc: 1.08, dmg: 1, hp: 1, tint: [0.94, 0.99, 1.04]},
   hunter: {k: "archer", sc: 0.96, dmg: 1, hp: 1, tint: [0.88, 0.97, 0.76]},
   icewyrm: {k: "sandfin", sc: 1.25, dmg: 1, hp: 1.4, tint: [1.15, 1.35, 1.55]},
   inkpool: {k: "slug", sc: 1.05, dmg: 1, hp: 1, tint: [0.38, 0.36, 0.36]},

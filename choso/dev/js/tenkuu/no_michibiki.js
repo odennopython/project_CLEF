@@ -1,12 +1,12 @@
 // 野の導き：地上と同じ光（guide.js）を、次の鐘→野の主へ向ける。焼いた「歩ける道」（assets/tenkuu_no/michi.bin。katachi/tenkuu_no/michi_yaku.js）を辿る
-import { THREE } from '../engine.js';
+import { THREE } from '../engine.js'; import { tokeru } from '../tokeru.js';
 import { O } from './kazu.js';
 import { ue, miyako } from './riku.js';
 const H = Math.hypot, ST = 6, D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], NUSHI = 'boss_tk_no', AR = [900, -1320, 45];
 let F = null, on = 0, hirou = null; const yotta = new Set(), iya = new Map();
 /** 頭 8 バイト：X0,Z0,NX,NZ（int16）。面二つ：向き+1（0 道なし・9 着く所）、点のずれ */
 export const setNo = b => { const v = new DataView(b.buffer, b.byteOffset), [X0, Z0, NX, NZ] = [0, 2, 4, 6].map(i => v.getInt16(i, true)); F = { X0, Z0, NX, NZ, d: b.subarray(8, 8 + NX * NZ), z: b.subarray(8 + NX * NZ) }; };
-const load = async () => { try { const r = await fetch('assets/tenkuu_no/michi.bin', { pri: 2 }); if (!r.ok) throw Error('michi.bin ' + r.status); setNo(new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); } catch (e) { console.warn('野の導きが読めない', e.message); on = 0; } };
+const load = async () => { try { const r = await fetch('assets/tenkuu_no/michi.bin', { pri: 2 }); if (!r.ok) throw Error('michi.bin ' + r.status); setNo(await tokeru(r, 'gzip')); } catch (e) { console.warn('野の導きが読めない', e.message); on = 0; } };
 const muki = (i, j) => { const a = i - F.X0, b = j - F.Z0; return a < 0 || b < 0 || a >= F.NX || b >= F.NZ ? 0 : F.d[b * F.NX + a]; }, ten = (i, j) => { const v = F.z[(j - F.Z0) * F.NX + i - F.X0]; return [i * ST + (v >> 4) * .4 - 3, j * ST + (v & 15) * .4 - 3]; };
 /** いちばん近い、道の在る点から、n 升ぶん */
 const tadoru = (x, z, y, n) => { const I = Math.round(x / ST), J = Math.round(z / ST); let b = null, m = 1e9; for (let r = 0; r < 5 && (!b || r < 2); r++) for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) { if (Math.max(Math.abs(u), Math.abs(v)) !== r || !muki(I + u, J + v)) continue; const q = ten(I + u, J + v), e = H(q[0] - x, q[1] - z) + 3 * Math.max(0, Math.abs((ue(...q) ?? 1e3) - y) - 2); if (e < m) { m = e; b = [I + u, J + v]; } } if (!b) return null; const P = [ten(...b)]; let [i, j] = b; for (let k = 0; k < n; k++) { const e = muki(i, j); if (!e || e > 8) break; i += D8[e - 1][0]; j += D8[e - 1][1]; P.push(ten(i, j)); } return P; };
