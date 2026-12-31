@@ -165,7 +165,16 @@ export class World {
       for (let q = 0; q < nC; q++) { const c = C[q]; if (y > c.top || y < c.bot) continue; const X = x - c.x, Z = z - c.z; if (c.r ? X * X + Z * Z < (c.r + rad) ** 2 : Math.abs(X * c.c - Z * c.s) < c.w + rad && Math.abs(X * c.s + Z * c.c) < c.l + rad) { if (cam && c.n?.startsWith('v_fune')) this.rayDyn = 1; /* 難破船の外板は、内と外の板が重なっていて、向こうへ出ると板しか見えない */ return (i - 1) / n; } }
       for (let q = 0; q < nF; q++) { const p = F[q], X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (Math.abs(lx) > p.w || Math.abs(lz) > p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if ((y - h - rad) * (py - h - rad) < 0 || Math.abs(y - h) < rad) return (i - 1) / n; }
       for (let q = 0; q < nD; q++) { const c = D[q]; if (y > c.top || y < c.bot) continue; const X = x - c.x, Z = z - c.z; if (c.r ? X * X + Z * Z < (c.r + rad) ** 2 : Math.abs(X * c.c - Z * c.s) < c.w + rad && Math.abs(X * c.s + Z * c.c) < c.l + rad) { this.rayDyn = 1; return (i - 1) / n; } }
-      py = y; } return 1;
+      py = y; } return cam ? 1 : this.hasamu(a, b, Math.min(rad, .05));
+  }
+  /** 線 a→b を遮る、壁・柱・戸・床の所（0..1、無ければ 1）。刻まずに、箱と線の交わりを式で解く。ray は 25cm ごとに見るので、厚み 10cm の板壁を半分ほどの割合で抜け、家の中の敵に壁越しに見つかり、打たれた（docs/109） */
+  hasamu(a, b, rad = .02) {
+    const ax = a.x, ay = a.y, az = a.z, ex = b.x - ax, ey = b.y - ay, ez = b.z - az, n = Math.max(1, Math.ceil(Math.hypot(ex, ez) / 2)), G = this.grid.m; let best = 1, ck = -1;
+    const hako = c => { if (c.off || c.thin || this.hid(c.tide)) return; let t0 = 0, t1 = best; if (Math.abs(ey) < 1e-9) { if (ay > c.top || ay < c.bot) return; } else { let u = (c.bot - ay) / ey, w = (c.top - ay) / ey; if (u > w) [u, w] = [w, u]; if (u > t0) t0 = u; if (w < t1) t1 = w; if (t0 > t1) return; } const X = ax - c.x, Z = az - c.z;
+      if (c.r) { const R = c.r + rad, A = ex * ex + ez * ez, B = X * ex + Z * ez, C = X * X + Z * Z - R * R; if (A < 1e-12) { if (C < 0) best = t0; return; } const D = B * B - A * C; if (D <= 0) return; const s = Math.sqrt(D); t0 = Math.max(t0, (-B - s) / A); t1 = Math.min(t1, (-B + s) / A); if (t0 < t1) best = t0; return; }
+      for (let k = 0; k < 2; k++) { const o = k ? X * c.s + Z * c.c : X * c.c - Z * c.s, d = k ? ex * c.s + ez * c.c : ex * c.c - ez * c.s, W = (k ? c.l : c.w) + rad; if (Math.abs(d) < 1e-9) { if (Math.abs(o) > W) return; continue; } let u = (-W - o) / d, w = (W - o) / d; if (u > w) [u, w] = [w, u]; if (u > t0) t0 = u; if (w < t1) t1 = w; if (t0 >= t1) return; } best = t0; };
+    const yuka = p => { if (p.off || this.hid(p.tide)) return; const X = ax - p.x, Z = az - p.z, z0 = X * p.s + Z * p.c, dz = ex * p.s + ez * p.c, k = (p.y1 - p.y0) / (2 * p.l), m = (p.y0 + p.y1) / 2, h0 = ay - m - k * z0, dh = ey - k * dz; if (Math.abs(dh) < 1e-9) return; const u = -h0 / dh; if (u <= 0 || u >= best) return; if (Math.abs(X * p.c - Z * p.s + (ex * p.c - ez * p.s) * u) < p.w && Math.abs(z0 + dz * u) < p.l) best = u; };
+    for (let i = 0; i <= n; i++) { const x = ax + ex * i / n, z = az + ez * i / n, k = Math.floor((z + 4096) / 8) * 1024 + Math.floor((x + 4096) / 8); if (k === ck) continue; ck = k; const L = G.get(k); if (L) { for (let j = 0; j < L.c.length; j++) hako(L.c[j]); for (let j = 0; j < L.p.length; j++) yuka(L.p[j]); } } for (let j = 0, Y = this.dyn; j < Y.length; j++) hako(Y[j]); return best;
   }
   // ---- 地方と水
   ri(x, z) { return (clamp(Math.round((z + 2560) / 8), 0, 640) * 641 + clamp(Math.round((x + 2560) / 8), 0, 640)) * 4; }

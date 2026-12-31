@@ -100,16 +100,18 @@ const ground = p => (p.y = gy(p.x, p.z, p.y + 1.5), p);
 function lay(m, p) { m.position.copy(p); m.position.y += .07; const n = C.W.normal?.(p.x, p.z, v()); if (n && n.y > .5 && Math.abs((C.W.raw?.(p.x, p.z) ?? p.y) - p.y) < .3) m.quaternion.setFromUnitVectors(UP, n); }
 function drop(o) { C.R.scene.remove(o.m); if (o.m.material.isShaderMaterial) o.m.material.dispose(); o.own?.dispose(); if (o.col) { C.R.scene.remove(o.col); o.col.material.dispose(); } }
 const hitP = (o, big) => { if (o.grp?.n) return 0; const r = C.hurtMe(o.dm, o.ps, o.from ?? o.p, big); if (r && o.grp) o.grp.n = 1; if (r) HIGH.knock(C.P, o.ps); return r; };
+// 矢や石が、壁の向こうの体に当たらないか：この一コマの始まりから触れた所まで、そこから体の真ん中まで
+const todoku = (a, x, y, z) => { const W = C.W, p = new V3(x, y, z); return !W.hasamu || W.hasamu(a, p) === 1 && W.hasamu(p, new V3(C.P.pos.x, y, C.P.pos.z)) === 1; };
 function stepShot(o, dt) {
   const P = C.P, t0 = o.t; o.t += dt;
   if (o.k === 'arrow') {
     if (o.stuck) return o.t < o.stuck; const a = o.p.clone(); o.v.y -= 5 * dt; o.p.addScaledVector(o.v, dt); const L = a.distanceTo(o.p); o.m.position.copy(o.p); o.m.quaternion.setFromUnitVectors(UP, v().copy(o.v).normalize());
-    if (!o.done) { const N = Math.max(1, Math.ceil(L / .2)); for (let i = 0; i <= N; i++) { const x = a.x + (o.p.x - a.x) * i / N, y = a.y + (o.p.y - a.y) * i / N, z = a.z + (o.p.z - a.z) * i / N; if (y > P.pos.y + .1 && y < P.pos.y + P.h && Math.hypot(x - P.pos.x, z - P.pos.z) < P.r + .08) { o.done = 1; o.from = v().copy(P.pos).addScaledVector(o.v, -1); if (hitP(o, 0)) return false; break; } } }
+    if (!o.done) { const N = Math.max(1, Math.ceil(L / .2)); for (let i = 0; i <= N; i++) { const x = a.x + (o.p.x - a.x) * i / N, y = a.y + (o.p.y - a.y) * i / N, z = a.z + (o.p.z - a.z) * i / N; if (y > P.pos.y + .1 && y < P.pos.y + P.h && Math.hypot(x - P.pos.x, z - P.pos.z) < P.r + .08 && todoku(a, x, y, z)) { o.done = 1; o.from = v().copy(P.pos).addScaledVector(o.v, -1); if (hitP(o, 0)) return false; break; } } }
     if (o.p.y < gy(o.p.x, o.p.z, o.p.y + .4) + .02 || (C.W.ray && L > .01 && C.W.ray(a, o.p, .02) < .9)) { o.stuck = o.t + 5; o.p.addScaledVector(o.v, -.004); o.m.position.copy(o.p); C.spark?.(o.p, 4); } return o.t < 4;
   }
   if (o.k === 'stone') { // 投げた石。当たっても外れても、重さどおりに落ちて転がって残る
     if (o.rest) return o.t < o.rest; const a = o.p.clone(); o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt); const L = a.distanceTo(o.p), N = Math.max(1, Math.ceil(L / .12)), rr = .05 + .10 * (o.s ?? .4); o.m.rotation.x += o.w[0] * dt; o.m.rotation.z += o.w[1] * dt;
-    if (!o.done) for (let i = 0; i <= N; i++) { const x = a.x + (o.p.x - a.x) * i / N, y = a.y + (o.p.y - a.y) * i / N, z = a.z + (o.p.z - a.z) * i / N; if (y > P.pos.y + .05 && y < P.pos.y + P.h + rr && Math.hypot(x - P.pos.x, z - P.pos.z) < P.r + rr) { o.from = v().copy(P.pos).addScaledVector(o.v, -1); o.done = 1; if (hitP(o, 0)) { o.p.set(x, y, z); o.v.multiplyScalar(-.15); C.A.play?.('impact/wood_hammer', { p: o.p.clone(), dB: -6, r: 1.3 }); } break; } }
+    if (!o.done) for (let i = 0; i <= N; i++) { const x = a.x + (o.p.x - a.x) * i / N, y = a.y + (o.p.y - a.y) * i / N, z = a.z + (o.p.z - a.z) * i / N; if (y > P.pos.y + .05 && y < P.pos.y + P.h + rr && Math.hypot(x - P.pos.x, z - P.pos.z) < P.r + rr && todoku(a, x, y, z)) { o.from = v().copy(P.pos).addScaledVector(o.v, -1); o.done = 1; if (hitP(o, 0)) { o.p.set(x, y, z); o.v.multiplyScalar(-.15); C.A.play?.('impact/wood_hammer', { p: o.p.clone(), dB: -6, r: 1.3 }); } break; } }
     const g = gy(o.p.x, o.p.z, o.p.y + .3) + rr * .7; if (o.p.y < g) { o.p.y = g; if (o.v.y < -1.2) { C.dust(o.p, 4, .35); C.A.play?.('step/gravel', { p: o.p.clone(), dB: -3, r: .9 }); } o.done = 1; o.v.y *= -.30; o.v.x *= .5; o.v.z *= .5; if (Math.hypot(o.v.x, o.v.y, o.v.z) < .5) o.rest = o.t + 12; } else if (C.W.ray && L > .01 && C.W.ray(a, o.p, .02) < .9) { o.p.copy(a); o.v.multiplyScalar(-.25); o.done = 1; C.dust(o.p, 5, .3); C.A.play?.('step/gravel', { p: o.p.clone(), dB: 0, r: 1.1 }); }
     o.m.position.copy(o.p); return o.t < 9;
   }

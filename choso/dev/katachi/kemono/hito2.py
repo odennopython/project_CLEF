@@ -194,6 +194,14 @@ def togenami(g, sk, B, Z, HH, WW, y0):
     for i in range(70): z = R.choice([-.1, -.75, -1.6, -2.4, .35]) + R.normal(0, .16); a = R.uniform(-1.9, 1.9); o = on_(z, a, .99); d = nrm(o - A(0, y0, z)); w = R.uniform(.016, .034); g.add(k, lambda q: np.maximum(rcone(q, o - d * .006, o + d * w * 1.1, w, w * .5), -rcone(q, o + d * w * .6, o + d * w * 2, w * .28, w * .42)), *bb(o, r=w * 2.6), k=.004)
     kn = g.part('kuikomi', ROPE, B)
     for z, tl in ((.42, .05), (.37, -.04), (-.42, .10), (-1.72, .08), (-1.78, -.05), (-2.25, .12)): t = np.linspace(0, 2 * pi, 21); rope(g, kn, np.stack([np.sin(t) * (np.interp(z, Z, WW) + .006), y0 + np.cos(t) * (np.interp(z, Z, HH) + .006), z + tl * np.sin(t + z)], 1), .0125, 60)
+# ==== 灰掻き：怯んだ時に腰と腿が裸に見えた。焦げた上着、黒い股引、尻まで下がる焼け穴だらけの腰布。頭は顔の開いた頬かむりに灰除けの面
+def ashghoul():
+    return kae(people1.ashghoul,
+        ("s.trousers('cloth_b', end=.35, amp=1.3)", "s.shirt('cloth_d', off=.013, amp=1.2); s.sleeves(end=.15, wide=.03, mat='cloth_d', off=.012); momohiki(s); maki_nuno(s.g, 'koshi', 'cloth_d', ['hips', 'G0La', 'G0Ra'], s.Jn['hips'][1] + .10, .36, s.Jn['hips'][2] - .01, (.180, .185), (.290, .300), seed=4, ragged=.07)"),
+        ("s.cowl('cloth_c', drape=.06, face=(.052, .030))", "hoikamuri(s, 'cloth_c', False)"),
+        ("cloth_c=(.115, .105, .095)", "cloth_c=(.135, .125, .112), cloth_d=(.044, .037, .032)"), ("cloth_b=(.060, .056, .052)", "cloth_b=(.046, .042, .038)"),
+        ("24000, 1536", "%d, 2048" % ASH_TRI))()
+ASH_TRI = 23970
 # ==== 背合わせの塩引き：二人で一枚の袋布の長い裾をはき、袖・脚絆・足袋で肌を覆う（藁の腰蓑と裸足は、審査で「部族の戯画」に見えたのでやめた）。首の間に塩の俵を担ぐ。前の者は口を、後ろの者は目を巻かれている
 def backpullers():
     return kae(human.backpullers,
