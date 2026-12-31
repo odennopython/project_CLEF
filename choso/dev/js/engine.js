@@ -1,5 +1,5 @@
 // 描画の土台：空・霧・光・質感・仕上げ
-import { Chou } from './chou.js';
+import { Chou } from './chou.js'; import { Hikae } from './shiki_hikae.js';
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
@@ -231,7 +231,7 @@ export class Renderer {
     { const gl = r.getContext(), b = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (s, d, sa, da) => s === gl.SRC_ALPHA && d === gl.ONE ? b(s, d, gl.ZERO, gl.ONE) : b(s, d, sa, da); } // 足し算の光は透明度を書かない（仕上げが透明度を陰の濃さとして読むため、光の周りに暗い四角が出ていた）
     canvas.addEventListener('webglcontextlost', e => { if (globalThis.SARI9) return; /* 頁を離れる時に、自分で放した */ e.preventDefault(); try { if (!document.hidden) { localStorage.setItem('choso.was', '画の置き場が消えた（' + (localStorage.getItem('choso.boot') ?? '') + '）'); localStorage.setItem('choso.fell5', +(localStorage.getItem('choso.fell5') ?? 0) + 1); } } catch { } const go = () => location.reload(); document.hidden ? document.addEventListener('visibilitychange', () => document.hidden || setTimeout(go, 1500)) : setTimeout(go, 4000); /* 戻らない端末もある */ }); canvas.addEventListener('webglcontextrestored', () => globalThis.SARI9 || location.reload()); // 画面の文脈を失ったら、保存した所から読み直す
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
-    { const test = /[?&]test\b/.test(location.search); this.hold = test ? 0 : -60; r.debug.checkShaderErrors = test; } // 遊ぶ時は、組み立ての結果を待って読まない（止まるため）。GLSL の誤りは tools/check_glsl.mjs と ?test で見つける
+    { const test = /[?&]test\b/.test(location.search); this.hold = test ? 0 : -60; r.debug.checkShaderErrors = test; /* 式の控え。いつ進めてよいかは game.js が HIMA9 で決める */ if (!test && /[?&]hikae=1/.test(location.search) /* まだ切ってある（docs/88 §40） */) { this.hikae = new Hikae(r, () => globalThis.HIMA9?.() ?? 4); this.hikae.yomu('assets/shiki.json'); } } // 遊ぶ時は、組み立ての結果を待って読まない（止まるため）。GLSL の誤りは tools/check_glsl.mjs と ?test で見つける
     this.scale = MIN ? .70 : SAVE ? .85 : (() => { try { const v = +localStorage.getItem('choso.ks'); return v >= .7 && v <= 1.2 ? v : 1; } catch { return 1; } })() /* 始まりは .85。60枚が1分続いた端末だけ、adapt が 1 へ上げる */; this.hk = 0; /* 都と野の光を切った段 0〜3（adapt） */ this.fx = { tk: 0 /* 空の都と野＝1（sora.js の kae） */, tcA: new THREE.Vector3(1.07, 1, .89), tcB: new THREE.Vector3(.98, 1, 1.03), tcD: .34, tcW: 0, tcT: new THREE.Vector3(1.05, 1.01, .94), /* 場所の色（world.js の BASHO9） */ ch: 0, hiru: 0 /* 地上の屋外の昼＝1。world.js の _hiru が決める */, hurt: 0, hd: new THREE.Vector2() /* 打たれた側（画の右・上が正。0,0 は向き無し） */, dead: 0, flash: 0 };
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0xffffff, .0011);
     this.cam = new THREE.PerspectiveCamera(56, 1, .16, 9000);

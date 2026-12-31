@@ -6222,6 +6222,41 @@ function generateDefines( defines ) {
 
 }
 
+// drovvn: a program linked ahead of time by js/shiki_hikae.js, in the shape of WebGLProgram. ho: { program, vs, fs, u, a, ready(), susumu( until ) }
+class HikaeProgram {
+
+	constructor( renderer, cacheKey, parameters, bindingStates, ho ) {
+
+		this.ho9 = ho;
+		this.bs9 = bindingStates;
+		this.type = parameters.shaderType;
+		this.name = parameters.shaderName;
+		this.id = programIdCount ++;
+		this.cacheKey = cacheKey;
+		this.usedTimes = 1;
+		this.umare9 = performance.now();
+		this.program = ho.program;
+		this.vertexShader = ho.vs;
+		this.fragmentShader = ho.fs;
+
+	}
+
+	sunda9() { if ( this.ho9.sumi ) this.ho9.tsukatta = 1; return this.ho9.sumi; }
+	susumu9( until ) { this.ho9.tsukatta = 1; return this.ho9.susumu( until ); }
+	isReady() { return this.ho9.ready(); }
+	getUniforms() { this.ho9.tsukatta = 1; if ( this.ho9.sumi === false ) this.ho9.susumu( Infinity ); return this.ho9.u; }
+	getAttributes() { if ( this.ho9.sumi === false ) this.ho9.susumu( Infinity ); return this.ho9.a; }
+
+	destroy() {
+
+		this.bs9.releaseStatesOfProgram( this );
+		this.ho9.suteru();
+		this.program = undefined;
+
+	}
+
+}
+
 function fetchAttributeLocations( gl, program ) {
 
 	const attributes = {};
@@ -6843,6 +6878,8 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 	// log( '*VERTEX*', vertexGlsl );
 	// log( '*FRAGMENT*', fragmentGlsl );
+
+	if ( renderer.hikae9 !== undefined ) this.moto9 = [ vertexGlsl, fragmentGlsl, parameters.index0AttributeName !== undefined ? parameters.index0AttributeName : parameters.hasPositionAttribute === true ? 'position' : '' ]; // drovvn: js/shiki_hikae.js lets go of it
 
 	const glVertexShader = WebGLShader( gl, gl.VERTEX_SHADER, vertexGlsl );
 	const glFragmentShader = WebGLShader( gl, gl.FRAGMENT_SHADER, fragmentGlsl );
@@ -7856,6 +7893,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 	}
 
 	const nakami9 = new Map(); // drovvn: text of a program -> the program
+	renderer.dougu9 = { WebGLUniforms, fetchAttributeLocations, moji9: t => moji9( t ), ShaderChunk }; // drovvn: for js/shiki_hikae.js
 	const moji9 = t => { let a = 0x811c9dc5, b = 5381; for ( let i = 0, l = t.length; i < l; i ++ ) { const c = t.charCodeAt( i ); a = Math.imul( a ^ c, 16777619 ); b = Math.imul( b, 33 ) + c | 0; } return ( a >>> 0 ) + '.' + ( b >>> 0 ); };
 
 	function acquireProgram( parameters, cacheKey ) {
@@ -7867,8 +7905,11 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 			const v = parameters.vertexShader, f = parameters.fragmentShader, c = parameters.customProgramCacheKey;
 			parameters.customProgramCacheKey = '';
+			const iv = parameters.customVertexShaderID, fi = parameters.customFragmentShaderID; // running numbers, different at every start. The text itself is in the key already
+			if ( iv !== undefined ) parameters.customVertexShaderID = parameters.customFragmentShaderID = 0;
 			naka9 = ( parameters.defines === undefined ? '' : JSON.stringify( parameters.defines ) ) + '|' + v.length + ',' + f.length + ',' + moji9( v ) + ',' + moji9( f ) + '|' + getProgramCacheKey( parameters );
 			parameters.customProgramCacheKey = c;
+			if ( iv !== undefined ) { parameters.customVertexShaderID = iv; parameters.customFragmentShaderID = fi; }
 			program = nakami9.get( naka9 );
 			if ( program !== undefined ) { programsMap.set( cacheKey, program ); ( program.na9 ??= [] ).push( cacheKey ); }
 
@@ -7880,9 +7921,13 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 		} else {
 
-			program = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );
+			// drovvn: already linked behind the title or the curtain (js/shiki_hikae.js)? Then neither the text nor the link is needed now.
+			const k9 = naka9 === null ? null : moji9( naka9 ), ho9 = k9 === null || renderer.hikae9 === undefined ? null : renderer.hikae9.toru( k9 );
+			program = ho9 !== null ? new HikaeProgram( renderer, cacheKey, parameters, bindingStates, ho9 ) : new WebGLProgram( renderer, cacheKey, parameters, bindingStates );
+			program.k9 = k9;
 			programs.push( program );
-			( renderer.mada9 ??= [] ).push( program ); // drovvn: see WebGLRenderer.susumu9
+			if ( ho9 === null || program.sunda9() === false ) ( renderer.mada9 ??= [] ).push( program ); // drovvn: see WebGLRenderer.susumu9
+			if ( ho9 === null && renderer.hikae9 !== undefined ) renderer.hikae9.sonoba( program, renderer.asobi9 === true && renderer.isogu9 !== true );
 
 			programsMap.set( cacheKey, program );
 			if ( naka9 !== null ) { nakami9.set( naka9, program ); program.naka9 = naka9; }
