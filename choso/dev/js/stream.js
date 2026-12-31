@@ -1,7 +1,7 @@
 // 世界のデータの受け取りと、近くだけを「生きた」状態にする区画（256m）。
 // 実測で全域の置き物が約0.4MBしかないため、通信で流すのではなく最初に全部受け取り、当たり判定だけを近くで組み立てる
 import { orosu } from './orosu.js';
-import { THREE, compOK, FIRST } from './engine.js';
+import { THREE, compOK, FIRST, SEKI } from './engine.js';
 import { ATARI } from './atari.js';
 import { HAJIMARI_OKI } from './hajimari_oki.js'; import { kurashi } from './kurashi.js'; import { OJ, oji } from './oji.js';
 import { kieS } from './shio_kie.js'; import { kie } from './miyako/kie.js';
@@ -63,13 +63,13 @@ class Tane {
 export class Tiles {
   constructor(data, grid) {
     const { idx } = data, inst = data.inst = waku(data.inst, idx); this.idx = idx; this.grid = grid; idx.materials.shima_tetsu = { ...idx.materials.iron, tint: (idx.materials.iron?.tint ?? [1, 1, 1]).map((v, i) => v * [.42, .50, .62][i]) }; /* 浜の繋ぎ杭：赤い錆のままだと、消火栓に見えた */ idx.materials.shima_iwa = { ...idx.materials.rock, tint: [.52, .70, .88], soil: .15 }; /* 島の石段の脇の岩：赤い絵の色を、地面の岩と同じ冷えた灰褐へ（docs/81 §47） */ idx.materials.shio_hito = { tex: 'salt', scale: .55, bump: 2.6, tint: [.46, .43, .385], soil: 1 }; /* 塩になった人の像：塩の地面と同じ白だと、日なたで石膏の塊に見えた */ this.kit = idx.kit; this.live = new Map(); for (const n in HIRAKU) for (const c of idx.kit[n]?.col ?? []) c.b = 0; for (const n of ['timber_grey', 'timber_tar', 'timber', 'bronze']) if (idx.materials[n]) idx.materials['tobira_' + n] = { ...idx.materials[n], toki: 1 }; const off = this.off = new Uint32Array(inst, 0, NT * NT + 1).slice() /* 窓のままだと、読み込んだ塊が丸ごと残る */, n = this.n = off[NT * NT], dv = new DataView(inst, off.byteLength); this.kinds = idx.kinds; this.count = new Uint32Array(idx.kinds.length);
-    const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); const ST = idx.kinds.indexOf('stairs'); this.kd = new Uint16Array(n); this.fl = new Uint8Array(n); this.tiles = [];
+    const mat = this.mat = new Float32Array(n * 16), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); const ST = idx.kinds.indexOf('stairs'); const hitotsu = idx.kinds.map(k => SEKI.test(k));  this.kd = new Uint16Array(n); this.fl = new Uint8Array(n); this.tiles = [];
     for (let t = 0; t < NT * NT; t++) {
       const T = { t, x: (t % NT) * TILE - HALF, z: (t / NT | 0) * TILE - HALF, B: [], see: 0, y0: 1e9, y1: -1e9 }; this.tiles.push(T); let b = null;
       for (let i = off[t]; i < off[t + 1]; i++) {
         const o = i * 20, x = dv.getUint16(o, true) / 65535 * TILE, z = dv.getUint16(o + 2, true) / 65535 * TILE, y = dv.getUint16(o + 4, true) / 65535 * idx.yr + idx.yb + (data.lift ? data.lift(T.x + x, T.z + z, dv.getUint16(o + 16, true), dv.getUint16(o + 6, true) / 8192) : 0) - orosu(T.x + x, T.z + z, dv.getUint16(o + 16, true)), sc = dv.getUint16(o + 6, true) / 8192, k = dv.getUint16(o + 16, true), fl = dv.getUint8(o + 19); q.set(dv.getInt16(o + 8, true), dv.getInt16(o + 10, true), dv.getInt16(o + 12, true), dv.getInt16(o + 14, true)).normalize(); const ki = kieS(T.x + x, T.z + z) || MIYA && kie(T.x + x, T.z + z, k) || k === ST && OJ.some(q => Math.hypot(q[0] - T.x - x, q[1] - T.z - z) < 3); /* 大路の古い段（二つ継いだ物と替わる） */ if (ki) s.set(0, 0, 0); const hk = HIRAKU[idx.kinds[k]]; if (hk) q.set(0, Math.sin(hk / 2), 0, Math.cos(hk / 2)); m.compose(p.set(x, y, z), q, ki ? s : s.set(sc, sc, sc)); m.toArray(mat, i * 16); this.kd[i] = k; this.fl[i] = ki ? fl | 2 : fl;
         this.count[k]++; const e = this.kit[this.kinds[k]] ?? {}, r = (e.r ?? 1.5) * sc, off2 = (e.cl ?? 1) * sc, cell = (z >> 5) * 8 + (x >> 5), tide = fl & 12;
-        if (!b || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
+        if (!b || hitotsu[k] /* 刻んだ石組み：一番細かい形が重い（壁一枚 2.9 万三角）。32m 四方の塊で近さを測ると、60m 先の壁まで一番細かい形になった（葦で一コマ 67 万三角。docs/88 §46） */ || b.k !== k || b.cell !== cell || b.tide !== tide || b.end !== i) { b = { k, cell, tide, a: i, end: i, r: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; T.B.push(b); } b.end = i + 1; b.r = Math.max(b.r, r + off2); b.x0 = Math.min(b.x0, T.x + x); b.x1 = Math.max(b.x1, T.x + x); b.z0 = Math.min(b.z0, T.z + z); b.z1 = Math.max(b.z1, T.z + z); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.sz = Math.max(b.sz ?? 0, r);
       }
       T.B = T.B.map(q => { const b = new Tane(q, see(this.kinds[q.k], q.sz)); T.see = Math.max(T.see, b.see); T.y0 = Math.min(T.y0, b.y0 - b.r); T.y1 = Math.max(T.y1, b.y1 + b.r); return b; });
     }

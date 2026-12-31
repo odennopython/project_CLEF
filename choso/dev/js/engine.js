@@ -726,7 +726,7 @@ function lods(e, k) {
   return geoJob({ P: g.attributes.position.array, N: g.attributes.nao.array, I: g.index.array, thin: THIN.test(k), rock: ROCK.test(k), small: small ? k : null, U: small ? g.attributes.uvs?.array : null, M: small ? g.attributes.mi.array : null, pre: e.pre }).then(d => { e.lod = share(g, d.out); return e; });
 }
 // 石組み（塔・拱門・壁）の、いちばん近い段を刻み直す（mura_kata.js）。粗い段の添字は、後ろへ足した点を見ないので、そのまま使う
-const SEKI = /^(tower|arch|archb|wall|wallb|gate|pier|house|shrine)$/;
+export const SEKI = /^(tower|arch|archb|wall|wallb|gate|pier|house|shrine)$/;
 export async function kezuri(e, k) { if (e.kz || e.kit || !SEKI.test(k) || !e.lod || /[?&]nokz/.test(location.search)) return; e.kz = 1; const a = e.g.attributes, c = x => x.array.slice(), d = await geoJob({ kz: { k, P: c(a.position), N: c(a.nao), M: c(a.mi), I: c(e.g.index) } }); if (d.err || !d.P) return console.warn('石組みを刻めない', k, d.err); const g = new THREE.BufferGeometry(), at = (n, x, s, q) => g.setAttribute(n, new THREE.BufferAttribute(x, s, q)); at('position', d.P, 3); at('nao', d.N, 4, true); at('mi', d.M, 1); g.setIndex(new THREE.BufferAttribute(d.I, 1)); g.boundingBox = e.g.boundingBox; g.boundingSphere = e.g.boundingSphere; e.lod = share(g, e.lod.slice(1).map(q => q.index.array)); for (const x of [...Object.values(g.attributes), g.index]) x.onUpload(dropCopy); }
 const share = (g, out) => [g, ...(out?.length ? out : [0, 0, 0]).map(I => { if (!I) return g; const r = new THREE.BufferGeometry(); for (const n in g.attributes) r.setAttribute(n, g.attributes[n]); r.setIndex(new THREE.BufferAttribute(I, 1)); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r; })];
 // 詰めた部品：取得・展開・粗い形まで worker で済ませ、主スレッドは配列を受け取るだけ
