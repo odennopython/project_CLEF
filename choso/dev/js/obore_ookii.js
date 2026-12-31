@@ -4,7 +4,7 @@
 import { THREE } from './engine.js'; import { tetsuO } from './ookina.js'; import { yomu, katachi, Dashiire } from './ookii_yomi.js';
 const { hypot: H, max, min } = Math, t9 = { value: 0 }, X9 = -58, Z9 = 178, MIERU = { hon: 3600 }, DAN = { hon: [120, 520] }, KAGE9 = { hon: 260 }, MIZU9 = 170;
 /** 差分・桁ごとの詰め方を戻す（katachi/tenkuu/dougu9.mjs の sabun） */
-const toku = (B, o, n, m, by, T) => { const A = new T(n * m), u = new Uint8Array(B, o, n * m * by); let w = 0; for (let c = 0; c < m; c++) { let a = 0; for (let i = 0; i < n; i++) { if (by === 1) a = (a + u[w + i]) & 255; else { let z = 0, e = 1; for (let b = 0; b < by; b++) { z += u[w + b * n + i] * e; e *= 256; } a += z % 2 ? -(z + 1) / 2 : z / 2; } A[i * m + c] = a; } w += n * by; } return A; };
+export const toku = (B, o, n, m, by, T) => { const A = new T(n * m), u = new Uint8Array(B, o, n * m * by); let w = 0; for (let c = 0; c < m; c++) { let a = 0; for (let i = 0; i < n; i++) { if (by === 1) a = (a + u[w + i]) & 255; else { let z = 0, e = 1; for (let b = 0; b < by; b++) { z += u[w + b * n + i] * e; e *= 256; } a += z % 2 ? -(z + 1) / 2 : z / 2; } A[i * m + c] = a; } w += n * by; } return A; };
 // 水の色：縁から 2m で底が消え、奥ほど暗い。浅い角度でだけ、曇った空をわずかに返す。e は縁までの遠さ（m）
 const MIZU = `uniform sampler2D uZmap; uniform vec4 uZwaku; uniform float uZh,uZt; uniform vec4 uZp,uZb[4]; float fuchi9(vec2 q){ return texture2D(uZmap,(q-uZwaku.xy)*uZwaku.zw).r*8.; }
 float hs9(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float vn9(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(hs9(i),hs9(i+vec2(1.,0.)),f.x),mix(hs9(i+vec2(0.,1.)),hs9(i+1.),f.x),f.y); }
