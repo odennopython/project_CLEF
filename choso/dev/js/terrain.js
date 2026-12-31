@@ -4,7 +4,7 @@ import { OKIBA } from './ashi/okiba.js'; import { kasane } from './kyozou.js';
 import { kasane2 } from './kibutsu.js'; import { kasane3 } from './iwahada.js';
 import { uYk } from './yaki.js';
 import { Kime, GYO, MAI } from './kime.js';
-import { THREE, G, TEX, LAYERS, ECO } from './engine.js';
+import { THREE, G, TEX, LAYERS, ECO, letGo } from './engine.js';
 import { Lift, DAN } from './dan.js';
 export const TN = 2561, YB = -64, YR = 640; const HALF = 2560, LEAF = 64, Q = 16, R0 = 160, K = YR / 65535;
 // 細かい地面のある所は 0.5m、無い所は 2m の格子を読む。どちらも CPU の raw() と同じ三角形
@@ -224,7 +224,7 @@ ${GATF} ${ECO} uniform highp sampler2DArray rR; float hF1(vec2 p,float y){ vec2 
   /** 空に居る間、地上の大きな図を GPU から外す（計 約 80MB）。空で描く物は、どれも読まない（docs/88 §13） */
   hanasu9() { if (this.nai9 || !CHI.gi?.isCompressedArrayTexture) return false; this.nai9 = 1; if (this.kime) { for (const [id, s] of [...this.kime.L]) { this.kime.L.delete(id); this.kime.free.push(s); this.hazusu(id); } this.kime.furui(); this.kime.old = null; } for (const t of [this.gT.value, this.hT.value, this.gF.value, this.hF.value, this.hU.dT.value, CHI.sh, CHI.gi, G.uEco.value]) t.dispose(); return true; }
   /** 戻す：手元に残っている物（高さ・地面の種類）はここで、残りは裏方が作る順に m9 で */
-  modosu9() { const r = this.R.r, F = this.F; for (const t of [this.gT.value, this.hT.value, this.gF.value, CHI.sh, CHI.gi, G.uEco.value]) if (!r.properties.get(t).__webglTexture) r.initTexture(t); for (const f of strips(TN, 257, (y, h) => rows(r, this.hT.value, TN, y, h, 0, 'RED_INTEGER', 'UNSIGNED_SHORT', 2, this.H, 1))) f(); const n = F.w * F.h, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = F.M[i * 2]; a[i * 4 + 1] = F.M[i * 2 + 1]; } rows(r, this.gF.value, F.w, 0, F.h, 1, 'RGBA', 'UNSIGNED_BYTE', 4, a, 4); }
+  modosu9() { const r = this.R.r, F = this.F; for (const t of [this.gT.value, this.hT.value, this.gF.value, CHI.sh, CHI.gi, G.uEco.value]) if (!r.properties.get(t).__webglTexture) r.initTexture(t); for (const f of strips(TN, 257, (y, h) => rows(r, this.hT.value, TN, y, h, 0, 'RED_INTEGER', 'UNSIGNED_SHORT', 2, this.H, 1))) f(); const n = F.w * F.h, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = F.M[i * 2]; a[i * 4 + 1] = F.M[i * 2 + 1]; } rows(r, this.gF.value, F.w, 0, F.h, 1, 'RGBA', 'UNSIGNED_BYTE', 4, a, 4); letGo(a); }
   // 2m の三角の面そのもの
   ara(x, z) { x = Math.min(2559.999, Math.max(0, (x + HALF) * .5)); z = Math.min(2559.999, Math.max(0, (z + HALF) * .5)); const i = x | 0, j = z | 0, a = x - i, b = z - j, k = j * TN + i, h = this.H; return YB + K * (a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + TN] - h[k]) * b : h[k + TN + 1] + (h[k + TN] - h[k + TN + 1]) * (1 - a) + (h[k + 1] - h[k + TN + 1]) * (1 - b)); }
   lift(x, z) { if (this.kime) { const k = this.F.I[Math.min(159, Math.max(0, (z + HALF) >> 5)) * 160 + Math.min(159, Math.max(0, (x + HALF) >> 5))]; if (k > this.F.n) return this.raw9(x, z) - this.ara(x, z); } return this.dan ? this.dan.at(x, z) : 0; }   // 段と溝の分だけ
