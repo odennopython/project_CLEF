@@ -3,6 +3,8 @@
 import { THREE, triMat } from '../engine.js';
 import { Ba } from '../michikusa4.js';
 import { shiranu } from '../shio/itonami.js';
+/** 0 の間、この場面は出さない。r120 の骸は寄ると裸の人形に見えた（docs/105）。帆布で巻いた骸と縄の引き手が見直しを通ったら 1 に戻す。検査は globalThis.HIKI9 = 1 で出せる */
+const DASU = globalThis.HIKI9 ?? 0;
 const { hypot: H, atan2, min, max, sin: S, cos: C, PI } = Math, HAYASA = 1.3;
 const PL = [[-1154.6, 2195.1], [-1148, 2193.7], [-1142.6, 2193.0], [-1138.6, 2191.6], [-1134.4, 2187.4], [-1133.9, 2182], [-1136.6, 2177.8], [-1140.6, 2175.6], [-1142.4, 2175]], NG = [0]; PL.forEach((p, i) => { if (i) NG.push(NG[i - 1] + H(p[0] - PL[i - 1][0], p[1] - PL[i - 1][1])); });
 const ALL = NG.at(-1), tokoro = s => { if (s < 0) { const a = atan2(PL[1][0] - PL[0][0], PL[1][1] - PL[0][1]); return [PL[0][0] + S(a) * s, PL[0][1] + C(a) * s, a]; } let i = 0; while (i < NG.length - 2 && NG[i + 1] < s) i++; const [a, b] = [PL[i], PL[i + 1]], k = min(1, (s - NG[i]) / (NG[i + 1] - NG[i])); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, atan2(b[0] - a[0], b[1] - a[1])]; };
@@ -13,10 +15,11 @@ const zai = () => [triMat('cloth', 1.1, { tint: [.78, .66, .50], bump: 1.4 }), t
 export class Hiki extends Ba {
   constructor(m) { super(m, 'hiki', -1143, 2185, 70); this.t = 0; this.s = 0; }
   static site() { return null; }
-  static kumikae(W) { const d = W.sites.find(s => s.id === 'shima_beach')?.foes?.[0]; if (d && !d.koto) { d.koto = 'mk_hiki'; d.yosooi ??= 'hama'; /* 左腕の長過ぎる体（docs/80）*/ } for (const f of W.sites.find(s => s.id === 'shima_okuriba')?.foes ?? []) if (f.k === 'elite') f.yosooi ??= 'okuri'; /* 送りの頭：担ぎ棒だけが肩に残った男 */ }
+  static kumikae(W) { const d = W.sites.find(s => s.id === 'shima_beach')?.foes?.[0]; if (d && !d.koto) { if (DASU) d.koto = 'mk_hiki'; d.yosooi ??= 'hama'; /* 左腕の長過ぎる体（docs/80）*/ } for (const f of W.sites.find(s => s.id === 'shima_okuriba')?.foes ?? []) if (f.k === 'elite') f.yosooi ??= 'okuri'; /* 送りの頭：担ぎ棒だけが肩に残った男 */ }
   get L() { return this.c.foes.filter(f => f.def?.koto === 'mk_hiki'); }
   oku(s, dt) { const W = this.c.W, m = this.g ??= (() => { const q = new THREE.Mesh(new THREE.BufferGeometry(), zai()); q.castShadow = q.receiveShadow = true; kata().then(g => { if (this.g !== q) return g.dispose(); q.geometry.dispose(); q.geometry = g; this.c.R.scene.add(q); }, e => console.warn(e)); return q; })(); const [ax, az] = tokoro(s - .42), [bx, bz] = tokoro(s - 2.5), ya = W.ground(ax, az, 9), yb = W.ground(bx, bz, 9), l = H(ax - bx, az - bz) || 1; m.position.set((ax + bx) / 2, (ya + yb) / 2 + .06, (az + bz) / 2); m.rotation.set(-atan2(ya - yb, l) - .10 * (this.mochi ?? 0), atan2(ax - bx, az - bz), .05 * S(s * 3.1), 'YXZ'); m.visible = true; }
   go(dt, p, L) {
+    if (!DASU) return;
     const c = this.c, W = c.W, f = L.find(f => !f.dead), S9 = this.m.s; if (this.d9 === 9 || this.d9 === 4) return;
     if (!this.d9) { if (S9.hiki || !f || p.x > -1160 || c.P.dead) { if (S9.hiki || p.x > -1160) { this.d9 = 9; if (S9.hiki === 1) { this.mochi = 0; this.oku(ALL, 0); } } return; } this.d9 = 1; this.t = 0; this.s = 0; }
     const aru = f && !f.dead; if (!aru || f.hp < f.max || H(p.x - f.pos.x, p.z - f.pos.z) < (this.d9 === 1 ? 7 : 5)) { /* 手を離して振り向く */ this.d9 = 4; for (const [m, q] of this.iro ?? []) { m.color.copy(q); m.envMapIntensity = m.userData.env9; } this.mochi = 0; this.oku(this.s, 0); if (aru) { f.sus = f.hp < f.max ? 1.2 : .6; f.seen = { x: p.x, y: p.y, z: p.z }; f.seenT = c.T; f.yT9 = 0; if (/^hk_/.test(f.cn ?? '')) { f.c = null; f.cn = ''; } if (f.J && this.at0) { f.J.at = this.at0; f.J.home = this.at0; } c.A.play?.('foley/body_ground', { p: f.pos.clone(), dB: -4 }); } S9.hiki = 2; c.save?.(); return; }
