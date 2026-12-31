@@ -597,7 +597,7 @@ export function triMat(name, scale, o = {}) {
       .replace('#include <roughnessmap_fragment>', `vec2 nx=texture(tN,vec3(ux,lay)).rg,ny=texture(tN,vec3(uy,lay)).rg,nz=texture(tN,vec3(uz,lay)).rg; gR=texture(tR,vec3(bw.x>bw.y?(bw.x>bw.z?ux:uz):(bw.y>bw.z?uy:uz),lay)).r; float roughnessFactor=clamp(mix(gR*mix(1.,.55,wt),.9,gSn),.05,1.);`)
       .replace('#include <normal_fragment_maps>', `vec2 a=nx*2.-1.,b=ny*2.-1.,c=nz*2.-1.; vec3 dn=vec3(0.,a.y,-a.x*sign(oN.x))*bw.x+vec3(b.x,0.,-b.y)*bw.y+vec3(c.x*sign(oN.z),c.y,0.)*bw.z; normal=normalize(vNM*(oN+dn*bmp*(1.-gSn*.8)));`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=aoMulti(mix(vAO*mix(vAO,1.,.45),sqrt(vAO),gCk*.8),diffuseColor.rgb); reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(.72,1.,vAO);`);
-  }; m.customProgramCacheKey = () => 'tri' + (o.grain || ''); return m;
+  }; m.customProgramCacheKey = () => 'tri' + (o.grain || ''); m.tri9 = u; /* 一つずつ違う値（kinkei.js） */ return m;
 }
 // 自前の UV を持つ形（実物の走査）。色・法線xy・粗さ＋（覆い または 遮蔽）を同じ配列から読む。cut は葉や布の抜き、leaf は葉の透け
 export function uvMat(d) {
