@@ -45,7 +45,13 @@ export class KukakuOki {
   }
   /** 送る。一コマに OKU バイトまで（前は出来た束を丸ごと送り、村で一コマ 15MB になっていた。docs/81 §60）。終わったら真 */
   susumu(q, all) {
-    const gl = this.W.R.r.getContext(); while (q.k < q.S.length) { if (!all && this.yo <= 0) return false; const [t, b, o, a] = q.S[q.k], e = a.BYTES_PER_ELEMENT, n = all ? a.length - q.o : Math.min(a.length - q.o, Math.max(4096, this.yo / e | 0) & ~3 || 4); gl.bindBuffer(t, b); gl.bufferSubData(t, o + q.o * e, a, q.o, n); if (t !== gl.ARRAY_BUFFER) gl.bindBuffer(t, null); this.yo -= n * e; q.o += n; if (q.o >= a.length) { q.k++; q.o = 0; letGo(a); /* 送り終えた写しは、掃除を待たずに返す（一度渡るたびに 14MB 積もっていた） */ } } q.S = null; letGo(q.r.J); q.r.J = { length: q.ni }; return true;
+    const gl = this.W.R.r.getContext(); while (q.k < q.S.length) { if (!all && this.yo <= 0) return false; const [t, b, o, a] = q.S[q.k], e = a.BYTES_PER_ELEMENT, n = all ? a.length - q.o : Math.min(a.length - q.o, Math.max(4096, this.yo / e | 0) & ~3 || 4); this._utsusu(gl, t !== gl.ARRAY_BUFFER, b, o + q.o * e, a, q.o, n); this.yo -= n * e; q.o += n; if (q.o >= a.length) { q.k++; q.o = 0; letGo(a); /* 送り終えた写しは、掃除を待たずに返す（一度渡るたびに 14MB 積もっていた） */ } } q.S = null; letGo(q.r.J); q.r.J = { length: q.ni }; return true;
+  }
+  /** 大きな置き場の一部を書き直す：小さな中継ぎの置き場へ入れて、GPU の中で写す（copyBufferSubData）。じかに bufferSubData を呼ぶと、iPhone（ANGLE の Metal）では、使用中の置き場を一回ごとに丸ごと新しく作って残りを写す。
+   *  村で 14 秒走る間に、17MB を書くのに 776MB 分を作り直す計算だった（docs/88 §43）。番号の置き場は、番号の置き場どうしでしか写せないので、中継ぎも二つ */
+  _utsusu(gl, bango, b, at, a, from, n) {
+    const T = this.naka ??= [null, null]; let h = T[+bango]; if (!h) { h = T[+bango] = gl.createBuffer(); if (bango) { const va = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, h); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.bindVertexArray(va); } }
+    gl.bindBuffer(gl.COPY_READ_BUFFER, h); gl.bufferData(gl.COPY_READ_BUFFER, a, gl.STREAM_DRAW, from, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, at, n * a.BYTES_PER_ELEMENT); gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
   }
   _hako9(nv, ni) {
     const gl = this.W.R.r.getContext(), H = { b: [], at: {}, nv, ni }; for (const [n, , t, k, w] of KATA) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, nv * k * w, gl.DYNAMIC_DRAW); H.b.push(b); H.at[n] = new THREE.GLBufferAttribute(b, t, k, w, nv, true); H.at[n].bytes = nv * k * w; } H.at.position = H.at.p4;
