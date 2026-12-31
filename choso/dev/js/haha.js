@@ -84,7 +84,7 @@ export function install(E) {
     if (D.left.some(m => m.gone8 && T > m.gone8)) D.left = D.left.filter(m => { if (!(m.gone8 && T > m.gone8)) return true; m.removeFromParent(); return false; });
     if (f.dead && !D.after) { D.after = 1; const S = f.sling; if (!f.laid) for (const n of [3, 4]) crack(f, ctx, n); if (S) { D.end = S; D.fall = 0; } // 力で倒した後：静けさ。滑車が独りで一度鳴り、桶が深い所で水に着く
       D.due.push({ t: T + (f.laid ? 3.0 : 5.4), f: () => { ring(ctx, .9); if (f.laid && f.cn === 'hh_lay') f.play('hh_lay2', .5); } }, { t: T + (f.laid ? 4.3 : 7.1), f: () => plunge(ctx) }); }
-    if (D.end) { const S = D.end; D.fall += dt; S.a.visible = f.body.root.visible; if (D.fall < 6) { S.a.step(dt, null, null, 1.6, gy, D.y + .8); S.b.step(dt, null, D.pul, Math.max(1.0, 6 - D.fall * .2), gy, D.y + .8); } }
+    if (D.end) { const S = D.end; D.fall += dt; S.a.visible = f.body.root.visible; if (D.fall < 6) { S.a.step(dt, null, null, 1.6, gy, D.y + .8); S.b.step(dt, null, D.fall < .3 ? D.pul : null, Math.max(1.0, 6 - D.fall * .2), gy, D.y + .8) /* 綱は滑車を抜けて地に落ちる：倒れた体の上に縦の綱を残さない */; } }
   }
 
   // ---- 母の頭 ----

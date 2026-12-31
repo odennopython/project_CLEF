@@ -11,10 +11,10 @@ void hiku9(){ int c=int(hm+.5)+gl_VertexID; ivec4 q=hi9(c>>2); int e=c&3; ivec4 
 const hf = THREE.DataUtils.toHalfFloat;
 export class BuhinMatome {
   constructor(world) {
-    this.W = world; this.on = 1; const r = this.r = world.R.r; if (!tsukaeru(r)) { this.on = 0; return; }
+    this.W = world; this.on = 1; this.L = []; /* 使えない端末でも hajime は毎コマ呼ばれる。無いと、映す物を選ぶ仕事が丸ごと止まり、草も小物も消える */ const r = this.r = world.R.r; if (!tsukaeru(r)) { this.on = 0; return; }
     const t = this.t = new THREE.DataTexture(null, W, H, THREE.RGBAIntegerFormat, THREE.IntType); t.internalFormat = 'RGBA32I'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; this.E = new Map(); this.head = 0; this.koma = 0; this.ha = 0; this.seen = 0;
-    const m = this.m = kitMat(), f0 = m.onBeforeCompile, u = { value: t }; m.onBeforeCompile = (s, q) => { f0.call(m, s, q); s.uniforms.uHi = u; s.vertexShader = HIKU + s.vertexShader.replace('attribute vec4 nao; attribute vec2 uvs;', '').replace('attribute float mi;', '').replace('void main() {', 'void main() { hiku9();'); }; m.customProgramCacheKey = () => 'kit000hiku';
-    this.M = KO.map(n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return this._mesh(g, 64); }); this.w = [0, 0, 0]; this.L = [];
+    const m = this.m = kitMat({ tsuchi: 0 }) /* 土を含む部品は入れない（umare・kaku の kitM） */, f0 = m.onBeforeCompile, u = { value: t }; m.onBeforeCompile = (s, q) => { f0.call(m, s, q); s.uniforms.uHi = u; s.vertexShader = HIKU + s.vertexShader.replace('attribute vec4 nao; attribute vec2 uvs;', '').replace('attribute float mi;', '').replace('void main() {', 'void main() { hiku9();'); }; m.customProgramCacheKey = () => 'kit000nhiku';
+    this.M = KO.map(n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return this._mesh(g, 64); }); this.w = [0, 0, 0];
   }
   _mesh(g, cap) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('hm', a); const m = new THREE.InstancedMesh(g, this.m, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.name = 'buhin_matome'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.count = 0; this.W.scene.add(m); return m; }
   /** 部品が生まれた時：遠い二段を入れる */
@@ -28,8 +28,8 @@ export class BuhinMatome {
     for (let j = 0; j < u * 36; j++) D[nv * 4 + j] = s + mp.get(I[Math.min(j, ni - 1)]); this._okuru(s, D); this.head = s + tot; this.E.set(k, { s, n: tot, c: (s + nv) * 4, u });
   }
   _okuru(s, D) {
-    const r = this.r, gl = r.getContext(); let x = r.properties.get(this.t).__webglTexture; if (!x) { r.initTexture(this.t); this.t.source.dataReady = false; x = r.properties.get(this.t).__webglTexture; } const S = r.state; S.activeTexture(gl.TEXTURE0); S.bindTexture(gl.TEXTURE_2D, x); for (const [k, v] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_ROW_LENGTH, 0], [gl.UNPACK_SKIP_PIXELS, 0], [gl.UNPACK_SKIP_ROWS, 0]]) S.pixelStorei ? S.pixelStorei(k, v) : gl.pixelStorei(k, v);
-    for (let o = 0, n = D.length / 4; o < n;) { const c = (s + o) % W, y = (s + o) / W | 0, w = c ? Math.min(W - c, n - o) : Math.min(W, n - o), h = c || n - o < W ? 1 : (n - o) / W | 0; gl.texSubImage2D(gl.TEXTURE_2D, 0, c, y, w, h, gl.RGBA_INTEGER, gl.INT, D, o * 4); o += w * h; }
+    const r = this.r, gl = r.getContext(); let x = r.properties.get(this.t).__webglTexture; if (!x) { this.t.source.dataReady = false; /* 先に立てる：中身の無い絵を送ろうとして、GL の誤り（INVALID_VALUE）が起動のたびに一つ出ていた */ r.initTexture(this.t); x = r.properties.get(this.t).__webglTexture; } const S = r.state; S.activeTexture(gl.TEXTURE0); S.bindTexture(gl.TEXTURE_2D, x); for (const [k, v] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_ROW_LENGTH, 0], [gl.UNPACK_SKIP_PIXELS, 0], [gl.UNPACK_SKIP_ROWS, 0]]) S.pixelStorei ? S.pixelStorei(k, v) : gl.pixelStorei(k, v);
+    for (let o = 0, n = D.length / 4; o < n;) { const c = (s + o) % W, y = (s + o) / W | 0, w = c ? Math.min(W - c, n - o) : Math.min(W, n - o), h = c || n - o < W ? 1 : (n - o) / W | 0; gl.texSubImage2D(gl.TEXTURE_2D, 0, c, y, w, h, gl.RGBA_INTEGER, gl.INT, D.subarray(o * 4, (o + w * h) * 4)); o += w * h; }
   }
   /** 毎コマ：hajime → 種類の段ごとに kaku（真なら、こちらで描く） → owari */
   hajime() { this.koma++; this.L.length = 0; this.h9 = 0; this.ok = this.on && this._yoi(); }
@@ -51,6 +51,6 @@ export class BuhinMatome {
   }
   /** 入／切（休みの画の測りと、戻り道） */
   kiru(v) { this.on = v && this.t ? 1 : 0; if (!this.on) for (const m of this.M ?? []) m.visible = false; this.ha = -1; }
-  // 休みの画の測り（game.js の kuraG）が使う口。都の部品（tenkuu/machi.js）と同じ名
+  // 休みの画の測り（omosa_wake.js）が使う口。都の部品（tenkuu/machi.js）と同じ名
   get mt() { return this.t && this.sumi; } get mtK() { return !this.on; } matomeKiru(v) { this.kiru(v ? 0 : 1); }
 }

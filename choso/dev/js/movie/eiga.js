@@ -17,7 +17,7 @@ export const ori = (L, t, d = 0) => { if (!L?.length) return d; let a = L[0]; if
 const CSS = `#eiga{position:fixed;inset:0;z-index:50;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;opacity:1}
 #eiga>i{position:absolute;left:0;right:0;height:0;background:#000}#eiga .u{top:0}#eiga .s{bottom:0}#eiga .y{inset:0;height:auto;opacity:0}
 #eiga p,#eiga b,#eiga small{position:absolute;left:0;right:0;margin:0;text-align:center;color:#e9e2d2;opacity:0;font-weight:400;text-shadow:0 0 10px #000c,0 1px 3px #000}
-#eiga p{bottom:calc(var(--f) + 14px);font-size:clamp(15px,2.5vmax,21px);letter-spacing:.14em}
+#eiga p{bottom:calc(var(--f) + 9px);padding:14px 0;margin-bottom:-9px;color:#f7f1e3;text-shadow:0 0 2px #000,0 1px 2px #000,0 0 8px #000d,0 0 18px #000b;background:linear-gradient(90deg,#080b0d00 18%,#080b0d3d 38% 62%,#080b0d00 82%);-webkit-mask:linear-gradient(#0000,#000 32% 68%,#0000);mask:linear-gradient(#0000,#000 32% 68%,#0000);font-size:clamp(15px,2.5vmax,21px);letter-spacing:.14em}
 #eiga b{bottom:calc(var(--f) + 16px);font-size:clamp(21px,3.7vmax,33px);letter-spacing:.22em;text-indent:.22em}
 #eiga small{left:auto;right:calc(18px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;letter-spacing:.1em;transition:opacity .25s}
 body.held #eiga{display:none}
@@ -81,7 +81,7 @@ export class Eiga {
   // ---------- 画の外の物：縁・黒・字 ----------
   _dom() {
     if (!this.css) { this.css = document.createElement('style'); this.css.textContent = CSS; document.head.append(this.css); }
-    const e = this.e = document.createElement('div'); e.id = 'eiga'; e.innerHTML = '<i class="y"></i><i class="u"></i><i class="s"></i><p></p><b></b><small></small>'; [this.ey, this.eu, this.es, this.ep, this.eb, this.eo] = e.children; this.eo.textContent = 'もう一度触れると飛ばす'; document.body.append(e);
+    const e = this.e = document.createElement('div'); e.id = 'eiga'; e.innerHTML = '<i class="y"></i><i class="u"></i><i class="s"></i><p></p><b></b><small></small>'; [this.ey, this.eu, this.es, this.ep, this.eb, this.eo] = e.children; this.eo.textContent = 'もう一度触れるとスキップ'; document.body.append(e);
     const go = ev => { ev.preventDefault?.(); ev.stopPropagation?.(); if (!this.on) return; if (this.t0 || performance.now() - (this.o9 ?? -1e9) < 3200) { this.tobasu(); return; } this.o9 = performance.now(); this.eo.style.opacity = .85; clearTimeout(this.to); this.to = setTimeout(() => this.eo && (this.eo.style.opacity = 0), 3000); };
     this.o9 = undefined; e.addEventListener('pointerdown', go); for (const n of ['touchstart', 'touchmove', 'click']) e.addEventListener(n, v => { v.preventDefault(); v.stopPropagation(); }, { passive: false }); this.kd = v => { if (document.body.classList.contains('held')) return; /* 止めた時の画は、いつもどおり触れる */ if (!v.repeat && !/^(F\d+|Meta|Alt|Control|Shift)/.test(v.key)) go(v); else v.stopPropagation(); }; addEventListener('keydown', this.kd, true);
   }

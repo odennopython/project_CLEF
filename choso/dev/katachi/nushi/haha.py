@@ -4,7 +4,7 @@ from nu import *
 from geo import smooth, hemmed, cut_iso
 base.SEX[0] = 'f'; KIN, KURO, HADA, KAI, HO, TETSU, ROU, KONBU, NAWA, FUJI, WARA = 52, 53, 54, 28, 60, 55, 23, 42, 3, 34, 6
 HD, CH, HP, SP = bone(head=1), bone(chest=1), bone(hips=1), bone(chest=.5, spine=.5); ridge = lambda t, k=.6: np.abs(sin(PI * t)) ** k; rg = np.random.default_rng(17); J = base.rig()
-KANE9 = 1   # 籠に吊る、舌の無い鐘
+YU9 = []; KANE9 = 1   # 籠に吊る、舌の無い鐘
 def tenohira(K, n, H, ax, kai=.95):   # 開いた、骨張った長い手。棒を握る手の流用だと、正面から親指と指の間の股だけが見えて、腿か尻に見えた（審査）。kai：甲を正面へ回す角
     m = V(1, 1, 1) if n == 'L' else V(-1, 1, 1); lat = V(-.706, -.536, .462) * m; bk = V(-.310, -.352, -.883) * m; lat = nz(lat - ax * (lat @ ax)); bk = nz(bk - ax * (bk @ ax) - lat * (bk @ lat)); p = lat * cos(kai) + bk * sin(kai); e = lat * sin(kai) - bk * cos(kai)   # p 掌の向き、e 人差し指の側
     cap = lambda P, a, b, ra, rb: (lambda r: r[0] - (ra + (rb - ra) * r[1]))(seg(P, a, b)); Y = []; at = lambda s_, x, z: V(x, s_, z)
@@ -134,19 +134,20 @@ def make():
         return q
     waku(MX, MY, .150, .205, 0., .030, .0175, 0, 0., .012)   # 顔の窓：格子を外した、四角い影。丸い穴にしない
     TS = []
-    def kane9(o, h, ro, kw, sh, mae=.16):   # 舌を抜かれた青銅の鐘。首の鎖に下がる舌は、ここから抜いた物。h 高さ、ro 傾き、kw 傷の向き（0 が正面）。sh 0 無傷・1 口の縁が欠ける・2 縦に割れる・3 布と縄で縛る。mae 上を前へ倒す（負で、舌の無い暗い口が見える）
+    def kane9(o, h, ro, kw, sh, mae=.16, CK=CH):   # 舌を抜かれた青銅の鐘。首の鎖に下がる舌は、ここから抜いた物。h 高さ、ro 傾き、kw 傷の向き（0 が正面）。sh 0 無傷・1 口の縁が欠ける・2 縦に割れる・3 布と縄で縛る。mae 上を前へ倒す（負で、舌の無い暗い口が見える）
         N9 = 56 if sh == 2 else 36; a = np.arange(N9) / N9 * 2 * PI; pr = ((.50, .02), (.49, .15), (.44, .235), (.33, .27), (.28, .285), (.255, .272), (.05, .295), (-.18, .335), (-.24, .355), (-.27, .343), (-.40, .41), (-.50, .485), (-.525, .475), (-.50, .43), (-.38, .36), (-.10, .27), (.30, .22), (.40, .02)); T = rotv(V(0, 0, 1), ro) @ rotv(V(1, 0, 0), mae); q = np.stack([np.stack([sin(a) * r, 0 * a + y, cos(a) * r], 1) for y, r in pr]) * h; q *= 1 + .022 * noise(q / h + kw, 4., 131)[..., None]; da = np.abs(np.mod(a - kw + PI, 2 * PI) - PI)
         if sh == 1: q[..., 1] += (np.array([y < -.30 for y, _ in pr])[:, None] * clip(.52 - da, 0, 1)[None] * .55 + 0) * h
         p, i = grid(q @ T.T + o, wrap=True, flip=True)
         if sh == 2: yy = q[..., 1].ravel() / h; dd = np.tile(da, len(pr)) + .06 * noise(q.reshape(-1, 3) / h, 6., 133); i = i[~((dd < .17 * ss(.36, -.4, yy))[i].any(1))]
-        K.add((p, i), TETSU, CH, wear=None, aw=3, ao=2.6, mamoru=1); K.add(tube(o + (np.stack([.075 * cos(np.linspace(-.25, 1.25, 9) * PI), .54 + .075 * sin(np.linspace(-.25, 1.25, 9) * PI), 0 * np.arange(9)], 1) * h) @ T.T, .028 * h, 6), TETSU, CH, wear=130, aw=3, ao=2.6, mamoru=1)
+        K.add((p, i), TETSU, CK, wear=None, aw=3, ao=2.6, mamoru=1); K.add(tube(o + (np.stack([.075 * cos(np.linspace(-.25, 1.25, 9) * PI), .54 + .075 * sin(np.linspace(-.25, 1.25, 9) * PI), 0 * np.arange(9)], 1) * h) @ T.T, .028 * h, 6), TETSU, CK, wear=130, aw=3, ao=2.6, mamoru=1)
         if sh == 3:
-            for y, r, e in ((.02, .315, .3), (-.13, .345, -.2), (-.06, .335, .9)): c = np.stack([sin(a) * r, y + .05 * sin(a + e), cos(a) * r], 1) * h; K.add(tube(o + c @ T.T, .034 * h, 5, closed=True), NAWA, CH, az=60, mamoru=1)
-            U, k = np.meshgrid(np.arange(N9 + 1) / N9 * 2 * PI, np.linspace(0, 1, 9)); r = np.interp(k, [0, .3, 1], [.33, .40, .47]) + .035 * ridge(U * 7 / PI + 2 * k, .6); g = np.stack([sin(U) * r, -.10 - (.46 + .10 * noise(np.stack([sin(U) * 2, cos(U) * 2, 0 * U], -1), 1., 134)) * k, cos(U) * r], -1) * h; p, i = grid(g @ T.T + o); K.add((p, i), HO, CH, ao=.42, aw=2, mamoru=1)   # 口を布でくるみ、縄で縛る
+            for y, r, e in ((.02, .315, .3), (-.13, .345, -.2), (-.06, .335, .9)): c = np.stack([sin(a) * r, y + .05 * sin(a + e), cos(a) * r], 1) * h; K.add(tube(o + c @ T.T, .034 * h, 5, closed=True), NAWA, CK, az=60, mamoru=1)
+            U, k = np.meshgrid(np.arange(N9 + 1) / N9 * 2 * PI, np.linspace(0, 1, 9)); r = np.interp(k, [0, .3, 1], [.33, .40, .47]) + .035 * ridge(U * 7 / PI + 2 * k, .6); g = np.stack([sin(U) * r, -.10 - (.46 + .10 * noise(np.stack([sin(U) * 2, cos(U) * 2, 0 * U], -1), 1., 134)) * k, cos(U) * r], -1) * h; p, i = grid(g @ T.T + o); K.add((p, i), HO, CK, ao=.42, aw=2, mamoru=1)   # 口を布でくるみ、縄で縛る
         return o + T @ V(0, .60 * h, 0)
     for cx, cy, w, h, ka in ((.330, .480, .062, .088, -.22), (-.270, .560, .054, .074, .16), (.480, .130, .050, .076, .10), (.045, .560, .056, .066, .05), (.270, -.210, .048, .066, -.30)): TS.append(waku(cx, cy, w, h, ka, .056, .0110, 3)(0, -h * 1.05, .02))
-    for cx, cy, l9, h9, sh, kw, mae in ((.120, .960, .13, .150, 1, .5, .14), (.400, .880, .17, .255, 2, .25, .10), (-.170, .820, .15, .185, 3, 0., .16), (.215, .560, .13, .215, 0, 0., -.55), (.530, .480, .12, .120, 1, -.6, .16), (.350, .140, .10, .175, 3, .8, .14), (-.335, .800, .12, .095, 0, 0., .1)) if KANE9 else ():   # 紐で籠目から真っすぐ下がる
-        o = men9(cx, cy, .048)[0]; e = o - V(0, l9 + h9 * .6, 0); z = max(men9(cx, cy - l9 - h9 * d, .040)[0][2] for d in (0., .6, 1.2)); e[2] = max(e[2], z + h9 * .50); t9 = kane9(e, h9, rg.normal(0, .12), kw, sh, mae); K.add(tube(np.array([o - V(0, 0, .03), o, (o + t9) / 2 + V(.004, 0, .010), t9]), .0066, 5), NAWA, CH, az=60, mamoru=1)
+    for n9, (cx, cy, l9, h9, sh, kw, mae) in enumerate(((.120, .960, .13, .150, 1, .5, .14), (.400, .880, .17, .255, 2, .25, .10), (-.170, .820, .15, .185, 3, 0., .16), (.215, .560, .13, .215, 0, 0., -.55), (.530, .480, .12, .120, 1, -.6, .16), (.350, .140, .10, .175, 3, .8, .14), (-.335, .800, .12, .095, 0, 0., .1)) if KANE9 else ()):   # 紐で籠目から真っすぐ下がる
+        o = men9(cx, cy, .048)[0]; e = o - V(0, l9 + h9 * .6, 0); z = max(men9(cx, cy - l9 - h9 * d, .040)[0][2] for d in (0., .6, 1.2)); e[2] = max(e[2], z + h9 * .50); CK = bone(**{f'yu{20 + n9}': 1}); YU9.append([[round(float(x), 4) for x in q] for q in (o, e)]); t9 = kane9(e, h9, rg.normal(0, .12), kw, sh, mae, CK)   # 鐘と紐は、結び目 o を軸に振れる骨（41 + n9）に付く
+        K.add(tube(np.array([o - V(0, 0, .03), o, (o + t9) / 2 + V(.004, 0, .010), t9]), .0066, 5), NAWA, CK, az=60, mamoru=1)
     for i in range(16):   # 縁の切れ目から、葦が下へほどける
         a0 = np.radians(rg.uniform(92, 116)); p = mimiP(np.array([a0]), np.array([rg.uniform(.66, .95)]), .02)[0]; l = rg.uniform(.22, .62); t = np.linspace(0, 1, 9); Q = p + np.stack([.05 * sin(t * 2.6) + rg.normal(0, .06) * t, -l * t ** 1.25 + .03 * sin(t * PI), .05 * sin(t * PI) + rg.normal(0, .04) * t], -1); K.add(tube(Q, np.interp(t, [0, .6, 1], [.013, .010, .0015]) * rg.uniform(.7, 1.3), 5), WARA, CH, wear=60, az=60, aw=2, mamoru=1); wU()
     # 手鐘：舌の無い鐘。帯から
@@ -160,4 +161,4 @@ def make():
     for d in K.L: w = d['W'][:, ih:ih + 1]; d['P'] = d['P'] + w * ((d['P'] - c9) * .20 + V(0, .006, .070))   # 顔は一回り大きく、窓の影から日の当たる所へ出す
     return K
 if __name__ == '__main__':
-    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; K.yosan(106000); d = K.out('tk_haha', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.0,0),.4,.02,4.2),((0,1.0,0),3.6,.1,4.2),((0,1.60,.1),.35,.02,1.7)]')), W=560, HH=760)
+    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; K.yosan(106000); d = K.out('tk_haha', dict(yu=1, yu9=[dict(p='chest', P=q, o=[0, 0, 1], ks=52, cd=2.4) for q in YU9], hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.0,0),.4,.02,4.2),((0,1.0,0),3.6,.1,4.2),((0,1.60,.1),.35,.02,1.7)]')), W=560, HH=760)

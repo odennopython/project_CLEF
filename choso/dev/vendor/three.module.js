@@ -141,6 +141,38 @@ function WebGLAttributes( gl ) {
 
 	}
 
+	// drovvn: see updateBuffer. An index buffer can only be copied from another index buffer, hence two of them
+	const nakaL9 = [ null, null ];
+
+	function naka9( bufferType, buffer, array, from, count ) {
+
+		const k = bufferType === gl.ELEMENT_ARRAY_BUFFER ? 1 : 0;
+
+		if ( nakaL9[ k ] === null ) {
+
+			nakaL9[ k ] = gl.createBuffer();
+
+			if ( k === 1 ) {
+
+				const vao = gl.getParameter( gl.VERTEX_ARRAY_BINDING );
+				gl.bindVertexArray( null );
+				gl.bindBuffer( gl.ELEMENT_ARRAY_BUFFER, nakaL9[ k ] );
+				gl.bindBuffer( gl.ELEMENT_ARRAY_BUFFER, null );
+				gl.bindVertexArray( vao );
+
+			}
+
+		}
+
+		gl.bindBuffer( gl.COPY_READ_BUFFER, nakaL9[ k ] );
+		gl.bufferData( gl.COPY_READ_BUFFER, array, gl.STREAM_DRAW, from, count );
+		gl.bindBuffer( gl.COPY_WRITE_BUFFER, buffer );
+		gl.copyBufferSubData( gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, from * array.BYTES_PER_ELEMENT, count * array.BYTES_PER_ELEMENT );
+		gl.bindBuffer( gl.COPY_READ_BUFFER, null );
+		gl.bindBuffer( gl.COPY_WRITE_BUFFER, null );
+
+	}
+
 	function updateBuffer( buffer, attribute, bufferType ) {
 
 		const array = attribute.array;
@@ -198,6 +230,33 @@ function WebGLAttributes( gl ) {
 
 			// Trim the array to only contain the merged ranges.
 			updateRanges.length = mergeIndex + 1;
+
+			// drovvn: on Metal (ANGLE) every bufferSubData into a buffer the GPU is still using allocates a whole new buffer and copies the
+			// rest over, once per call (docs/88 §43). So: one call per buffer. Ranges are joined when the gap costs less than another round;
+			// a part of a large buffer goes through a small staging buffer and is copied inside the GPU, which never reallocates.
+			const size9 = array.byteLength, last9 = updateRanges[ updateRanges.length - 1 ];
+
+			if ( updateRanges.length > 1 ) {
+
+				let sum = 0;
+				for ( const r of updateRanges ) sum += r.count;
+				const span = last9.start + last9.count - updateRanges[ 0 ].start;
+
+				if ( size9 <= 65536 || span <= sum * 1.5 ) {
+
+					updateRanges[ 0 ].count = span;
+					updateRanges.length = 1;
+
+				}
+
+			}
+
+			if ( size9 > 102400 && ( updateRanges.length > 1 || updateRanges[ 0 ].count * 2 < array.length ) ) {
+
+				for ( const r of updateRanges ) if ( r.count > 0 ) naka9( bufferType, buffer, array, r.start, r.count );
+				updateRanges.length = 0;
+
+			}
 
 			for ( let i = 0, l = updateRanges.length; i < l; i ++ ) {
 
@@ -4108,6 +4167,15 @@ function WebGLIndexedBufferRenderer( gl, extensions, info ) {
 
 	}
 
+	function renderMultiDrawInstances( starts, counts, instances, drawCount ) { // drovvn
+
+		extensions.get( 'WEBGL_multi_draw' ).multiDrawElementsInstancedWEBGL( mode, counts, 0, type, starts, 0, instances, 0, drawCount );
+
+		for ( let i = 0; i < drawCount; i ++ ) info.update( counts[ i ], mode, instances[ i ] );
+		info.render.calls -= drawCount - 1;
+
+	}
+
 	function renderMultiDraw( starts, counts, drawCount ) {
 
 		if ( drawCount === 0 ) return;
@@ -4133,6 +4201,7 @@ function WebGLIndexedBufferRenderer( gl, extensions, info ) {
 	this.setIndex = setIndex;
 	this.render = render;
 	this.renderInstances = renderInstances;
+	this.renderMultiDrawInstances = renderMultiDrawInstances;
 	this.renderMultiDraw = renderMultiDraw;
 
 }
@@ -4367,6 +4436,10 @@ function WebGLMorphtargets( gl, capabilities, textures ) {
 
 }
 
+// drovvn: bone textures are uploaded before the first draw of the frame. Uploading them between draws (as each skinned mesh comes up)
+// makes a tile based GPU end the pass, store the whole target and load it back. main: number of the main render, L: skeletons in use
+const honeR = { main: 0, tome: false, L: new Set() };
+
 function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 	let updateMap = new WeakMap();
@@ -4422,7 +4495,14 @@ function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 			if ( updateMap.get( skeleton ) !== frame ) {
 
-				skeleton.update();
+				// drovvn: bones already posed by this frame's main render are not posed (and re-uploaded) again for the motion pass
+				if ( honeR.tome === false || skeleton.main9 !== honeR.main ) {
+
+					skeleton.update();
+					skeleton.main9 = honeR.main;
+					if ( honeR.tome === false ) honeR.L.add( skeleton );
+
+				}
 
 				updateMap.set( skeleton, frame );
 
@@ -6201,6 +6281,41 @@ function generateDefines( defines ) {
 
 }
 
+// drovvn: a program linked ahead of time by js/shiki_hikae.js, in the shape of WebGLProgram. ho: { program, vs, fs, u, a, ready(), susumu( until ) }
+class HikaeProgram {
+
+	constructor( renderer, cacheKey, parameters, bindingStates, ho ) {
+
+		this.ho9 = ho;
+		this.bs9 = bindingStates;
+		this.type = parameters.shaderType;
+		this.name = parameters.shaderName;
+		this.id = programIdCount ++;
+		this.cacheKey = cacheKey;
+		this.usedTimes = 1;
+		this.umare9 = performance.now();
+		this.program = ho.program;
+		this.vertexShader = null; // the shaders let go of their source once linked (shiki_hikae.js)
+		this.fragmentShader = null;
+
+	}
+
+	sunda9() { if ( this.ho9.sumi ) this.ho9.tsukatta = 1; return this.ho9.sumi; }
+	susumu9( until ) { this.ho9.tsukatta = 1; return this.ho9.susumu( until ); }
+	isReady() { return this.ho9.ready(); }
+	getUniforms() { this.ho9.tsukatta = 1; if ( this.ho9.sumi === false ) this.ho9.susumu( Infinity ); return this.ho9.u; }
+	getAttributes() { if ( this.ho9.sumi === false ) this.ho9.susumu( Infinity ); return this.ho9.a; }
+
+	destroy() {
+
+		this.bs9.releaseStatesOfProgram( this );
+		this.ho9.suteru();
+		this.program = undefined;
+
+	}
+
+}
+
 function fetchAttributeLocations( gl, program ) {
 
 	const attributes = {};
@@ -6823,6 +6938,8 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	// log( '*VERTEX*', vertexGlsl );
 	// log( '*FRAGMENT*', fragmentGlsl );
 
+	if ( renderer.hikae9 !== undefined ) this.moto9 = [ vertexGlsl, fragmentGlsl, parameters.index0AttributeName !== undefined ? parameters.index0AttributeName : parameters.hasPositionAttribute === true ? 'position' : '' ]; // drovvn: js/shiki_hikae.js lets go of it
+
 	const glVertexShader = WebGLShader( gl, gl.VERTEX_SHADER, vertexGlsl );
 	const glFragmentShader = WebGLShader( gl, gl.FRAGMENT_SHADER, fragmentGlsl );
 
@@ -6932,8 +7049,7 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 		// gl.detachShader( program, glVertexShader );
 		// gl.detachShader( program, glFragmentShader );
 
-		gl.deleteShader( glVertexShader );
-		gl.deleteShader( glFragmentShader );
+		hazusu9();
 
 		cachedUniforms = new WebGLUniforms( gl, program );
 		cachedAttributes = fetchAttributeLocations( gl, program );
@@ -6944,6 +7060,16 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	// is first drawn stopped the game for 80-130 ms. susumu9 does them in small steps before drawing; until it returns
 	// true the object is skipped (matazu). `until` is a performance.now() time; at least one step is always done.
 	let bun9 = null;
+
+	// drovvn: a linked program keeps its attached shaders, and a shader keeps its source text (60-150 KB, two bytes per character). Let both go
+	const hazusu9 = () => {
+
+		if ( globalThis.BUN9 ) { gl.deleteShader( glVertexShader ); gl.deleteShader( glFragmentShader ); return; } // tools that read the source of a program set BUN9 before the page loads
+
+		for ( const h of [ glVertexShader, glFragmentShader ] ) { gl.detachShader( program, h ); gl.deleteShader( h ); }
+		this.vertexShader = this.fragmentShader = null;
+
+	};
 
 	this.sunda9 = function () {
 
@@ -6979,8 +7105,7 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 		if ( cachedUniforms === undefined ) {
 
-			gl.deleteShader( glVertexShader );
-			gl.deleteShader( glFragmentShader );
+			hazusu9();
 			bun9.u.tojiru9( gl );
 			cachedUniforms = bun9.u;
 			cachedAttributes = bun9.a;
@@ -7835,6 +7960,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 	}
 
 	const nakami9 = new Map(); // drovvn: text of a program -> the program
+	renderer.dougu9 = { WebGLUniforms, fetchAttributeLocations, moji9: t => moji9( t ), ShaderChunk }; // drovvn: for js/shiki_hikae.js
 	const moji9 = t => { let a = 0x811c9dc5, b = 5381; for ( let i = 0, l = t.length; i < l; i ++ ) { const c = t.charCodeAt( i ); a = Math.imul( a ^ c, 16777619 ); b = Math.imul( b, 33 ) + c | 0; } return ( a >>> 0 ) + '.' + ( b >>> 0 ); };
 
 	function acquireProgram( parameters, cacheKey ) {
@@ -7846,8 +7972,11 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 			const v = parameters.vertexShader, f = parameters.fragmentShader, c = parameters.customProgramCacheKey;
 			parameters.customProgramCacheKey = '';
+			const iv = parameters.customVertexShaderID, fi = parameters.customFragmentShaderID; // running numbers, different at every start. The text itself is in the key already
+			if ( iv !== undefined ) parameters.customVertexShaderID = parameters.customFragmentShaderID = 0;
 			naka9 = ( parameters.defines === undefined ? '' : JSON.stringify( parameters.defines ) ) + '|' + v.length + ',' + f.length + ',' + moji9( v ) + ',' + moji9( f ) + '|' + getProgramCacheKey( parameters );
 			parameters.customProgramCacheKey = c;
+			if ( iv !== undefined ) { parameters.customVertexShaderID = iv; parameters.customFragmentShaderID = fi; }
 			program = nakami9.get( naka9 );
 			if ( program !== undefined ) { programsMap.set( cacheKey, program ); ( program.na9 ??= [] ).push( cacheKey ); }
 
@@ -7859,9 +7988,13 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 		} else {
 
-			program = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );
+			// drovvn: already linked behind the title or the curtain (js/shiki_hikae.js)? Then neither the text nor the link is needed now.
+			const k9 = naka9 === null ? null : moji9( naka9 ), ho9 = k9 === null || renderer.hikae9 === undefined ? null : renderer.hikae9.toru( k9 );
+			program = ho9 !== null ? new HikaeProgram( renderer, cacheKey, parameters, bindingStates, ho9 ) : new WebGLProgram( renderer, cacheKey, parameters, bindingStates );
+			program.k9 = k9;
 			programs.push( program );
-			( renderer.mada9 ??= [] ).push( program ); // drovvn: see WebGLRenderer.susumu9
+			if ( ho9 === null || program.sunda9() === false ) ( renderer.mada9 ??= [] ).push( program ); // drovvn: see WebGLRenderer.susumu9
+			if ( ho9 === null && renderer.hikae9 !== undefined ) renderer.hikae9.sonoba( program, renderer.asobi9 === true && renderer.isogu9 !== true );
 
 			programsMap.set( cacheKey, program );
 			if ( naka9 !== null ) { nakami9.set( naka9, program ); program.naka9 = naka9; }
@@ -17314,7 +17447,7 @@ class WebGLRenderer {
 
 				}
 
-			} else if ( object.isInstancedMesh ) {
+			} else if ( object.isInstancedMesh && object.tane9 === undefined ) { // drovvn: tane9 on an InstancedMesh = ranges (iwahada.js)
 
 				renderer.renderInstances( drawStart, drawCount, object.count );
 
@@ -17325,10 +17458,16 @@ class WebGLRenderer {
 
 				renderer.renderInstances( drawStart, drawCount, instanceCount );
 
-			} else if ( object.tane9 !== undefined && object.tane9.n > 0 ) { // drovvn: a few ranges of one buffer in one call (world.js _taba)
+			} else if ( object.tane9 !== undefined ) { // drovvn: a few ranges of one buffer in one call (world.js _taba, kukaku_oki.js). No range: nothing to draw
 
 				const t = object.tane9;
-				if ( extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
+				if ( t.i !== undefined ) { // instanced ranges (flora.js)
+
+					if ( t.n > 1 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDrawInstances( t.s, t.c, t.i, t.n );
+					else for ( let i = 0; i < t.n; i ++ ) renderer.renderInstances( t.s[ i ] / t.b, t.c[ i ], t.i[ i ] );
+
+				} else if ( t.n === 1 ) renderer.render( t.s[ 0 ] / t.b, t.c[ 0 ] );
+				else if ( t.n > 0 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
 				else for ( let i = 0; i < t.n; i ++ ) renderer.render( t.s[ i ] / t.b, t.c[ i ] );
 
 			} else {
@@ -17743,6 +17882,8 @@ class WebGLRenderer {
 
 			}
 
+			honeR.tome = this.honeTome === true; if ( this.honeMae === true ) honeR.main ++; // drovvn
+
 			projectObject( scene, camera, 0, _this.sortObjects );
 
 			currentRenderList.finish();
@@ -17768,6 +17909,20 @@ class WebGLRenderer {
 			if ( _clippingEnabled === true ) clipping.beginShadows();
 
 			const shadowsArray = currentRenderState.state.shadowsArray;
+
+			if ( this.honeMae === true ) { // drovvn: see honeR
+
+				for ( const sk of honeR.L ) {
+
+					if ( sk.main9 < honeR.main - 1 || sk.boneTexture === undefined ) { honeR.L.delete( sk ); continue; }
+					if ( sk.main9 !== honeR.main ) { sk.update(); sk.main9 = honeR.main; sk.saki9 = ( sk.saki9 || 0 ) + 1; if ( sk.saki9 > 30 ) { sk.saki9 = 0; honeR.L.delete( sk ); } } // posed last frame, not in view now: most likely still casts a shadow
+					if ( sk.boneTexture !== null ) textures.setTexture2D( sk.boneTexture, 0 );
+
+				}
+
+				state.unbindTexture();
+
+			}
 
 			shadowMap.render( shadowsArray, scene, camera );
 
@@ -17952,7 +18107,7 @@ class WebGLRenderer {
 					if ( ! object.frustumCulled || object.intersectsFrustum( frustum ) ) {
 
 						// drovvn: an instanced mesh with nothing to show this frame (kage9: it only casts a shadow, which the shadow map draws from its own walk)
-						if ( object.isInstancedMesh === true && ( object.kage9 === true || object.count === 0 ) && object.children.length === 0 ) return;
+						if ( ( object.kage9 === true || object.isInstancedMesh === true && object.count === 0 ) && object.children.length === 0 ) return;
 
 						const geometry = objects.update( object );
 						const material = object.material;
