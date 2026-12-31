@@ -1,0 +1,6 @@
+// 「姿だけ」の目録（sugata.json）と素材（.bin）の食い違いを見る（docs/88 §44）。点の数がずれると、骨でない所を骨として読み、画を塞ぐ巨大な板になる
+//   node sugata_ok.cjs [assets/sugata の場所]
+const fs = require('fs'), z = require('zlib'), path = require('path'), D = process.argv[2] ?? path.join(__dirname, '../shisan/assets/sugata'), J = JSON.parse(fs.readFileSync(path.join(D, 'sugata.json'))); let ng = 0;
+const hf = v => { const e = v >> 10 & 31, m = v & 1023; return e === 31 ? Infinity : e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -14 * m / 1024; };
+for (const k in J) { const j = J[k], f = path.join(D, k + '.bin'); if (!fs.existsSync(f)) { console.log('誤り', k, '素材が無い'); ng++; continue; } const b = z.inflateRawSync(fs.readFileSync(f)), o = j.v * 28, W = j.nb * 12 * j.nf, need = o + W * 2 + j.i * 2, E = []; if (b.length !== need) E.push(`長さ ${b.length}、目録どおりなら ${need}`); let mx = 0; for (let i = 0; i < W && o + i * 2 + 1 < b.length; i++) mx = Math.max(mx, hf(b.readUInt16LE(o + i * 2))); if (mx > 20) E.push('骨の値の最大 ' + mx); let hi = 0; for (let i = 0; i < j.i && need - j.i * 2 + i * 2 + 1 < b.length; i++) hi = Math.max(hi, b.readUInt16LE(need - j.i * 2 + i * 2)); if (hi >= j.v) E.push(`番号 ${hi} が、点の数 ${j.v} を越える`); if (E.length) { ng++; console.log('誤り', k, E.join(' ／ ')); } }
+console.log(ng ? `不合格 ${ng} 種` : `合格 ${Object.keys(J).length} 種`); process.exit(ng ? 1 : 0);
