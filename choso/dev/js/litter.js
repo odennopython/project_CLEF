@@ -92,7 +92,7 @@ class Kotae {
 }
 export class Litter {
   constructor(W, ko = 1) {
-    const KO = this.KO = ko && !/[?&]nokotae/.test(location.search) && !!W.R.r.extensions.has('EXT_color_buffer_float') ? {} : null; if (KO) for (let i = 0; i < 6; i++) KO['uK' + i] = { value: null };
+    const KO = this.KO = ko && !/[?&]nokotae/.test(location.search) && !!W.R.r.extensions?.has('EXT_color_buffer_float') ? {} : null; if (KO) for (let i = 0; i < 6; i++) KO['uK' + i] = { value: null };
     this.U = []; this.uH = { value: 800 }; this.W = W; const T = W.t; for (const kind in RULE) { const R = RK[kind] ?? R0, NK = NAKA[kind];
       const n = COUNT[kind], g = build(kind), s = new Float32Array(n * 4); let sd = 11 + kind.length * 97; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 4; i++) s[i] = rn(); g.setAttribute('seed', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n; if (KO) g.setAttribute('sn', new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
       const m = new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide /* 閉じた形の裏は、表に隠れて見えない。種類で変えると式が増える */ }), U = { ...T.hU, gT: T.gT, gF: T.gF, rR: T.rR, uO: T.o, pc: { value: new THREE.Vector3() }, uBaL: BA9, uWt: { value: new THREE.Vector2() }, uH: this.uH, tC: TEX.tC, ...(KO ?? {}), kd: { value: KD(kind) }, uR9: { value: R }, uSl: { value: new THREE.Vector2(...(SL[kind] ?? [.70, .84])) } }; this.U.push(U); m.world = 1;
