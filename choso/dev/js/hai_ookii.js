@@ -7,7 +7,7 @@ export class Hai {
   constructor(c) { this.c = c; this.ob = []; this.DI = new Dashiire(this, 'assets/hai.bin', 760, 980); }
   d(p) { return p.z < -2590 ? 1e9 : H(p.x - CX, p.z - CZ); }
   async load() { const Y = await yomu('assets/hai.bin'); this.J = Y.J; await this.DI.kumu(Y, this.DI.nozomi(this.d(this.c.P.pos))); this.on = 1; }
-  async _kumu({ b, J, o0 }, zen) { const { R } = this.c, m9 = this.m9 ??= tetsuO(['blacksand', .35, .9], t9, 0, [.165, .120, .086]), L = [];
+  async _kumu({ b, J, o0 }, zen) { const { R } = this.c, m9 = this.m9 ??= tetsuO(['blacksand', .35, .9], t9, 0, [.290, .215, .145]), L = [];
     for (const k in BUHIN) { const q = J[k], G = katachi(b, o0, q, !zen, 1, toku), e = new THREE.Mesh(G.at(-1), m9), m = q.m; if (zen) Obore.prototype._kage(G, e); e.name = 'hai_' + k; e.matrix.set(m[0], m[3], m[6], q.p[0], m[1], m[4], m[7], q.p[1], m[2], m[5], m[8], q.p[2], 0, 0, 0, 1); e.matrixAutoUpdate = false; e.matrixWorldNeedsUpdate = true; e.receiveShadow = true; e.visible = false; if (!this.kn9) { e.layers.mask = 0; const on = () => { e.layers.mask = 1; this.kn9 = 1; }; try { R.r.compileAsync(e, R.cam, R.scene).then(on, on); } catch { on(); } } R.scene.add(e); L.push({ k, e, G, n: -1, q: BUHIN[k] }); await new Promise(o => setTimeout(o, 0)); }
     return L; }
   _atari() { const G = this.c.W.grid, L = this.keys = [], own = 'hai9'; for (const [x, z, w, l, a, b, t, m] of this.J.col) { const R = H(w, l), o = { x, z, w, l, R2: (R + 2) ** 2, top: t - .2, bot: b, own, n: m ? 'v_fune_hai' : 'kibutsu', nt: 0, tide: 0, c: K(a), s: S(a) }; if (!l) { o.r = w; delete o.w; delete o.l; } G.add('c', o, R, L); } }
