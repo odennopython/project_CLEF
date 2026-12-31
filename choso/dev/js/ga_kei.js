@@ -22,7 +22,9 @@ function meireiDake(R) {
   if (e) T.push(kari(e, { multiDrawElementsWEBGL: w(([o, , , t, p, q, n]) => [o, San, 0, t, p, q, n]), multiDrawArraysWEBGL: w(([o, s, q, , , n]) => [o, s, q, San, 0, n]), multiDrawElementsInstancedWEBGL: w(([o, , , t, p, q, , , n]) => [o, San, 0, t, p, q, Ichi, 0, n]), multiDrawArraysInstancedWEBGL: w(([o, s, q, , , , , n]) => [o, s, q, San, 0, Ichi, 0, n]) }));
   return () => { for (const f of T) f(); };
 }
-const HAZUSU = [['全', null], ['影なし', []], ['草なし', ['草']], ['小物なし', ['草', '小物']], ['建物なし', ['草', '小物', '建物']], ['人なし', ['草', '小物', '建物', '人']], ['地なし', ['草', '小物', '建物', '人', '地']], ['空の場', 1], ['点だけ', tenDake], ['命令だけ', meireiDake]];
+/** 地面の焼き置き（jimen_yaki.js）を、前の式へ戻す（2）・急な面の重ねを外す（3）。「影なし」との差を見る */
+const jimen = n => () => { const m = globalThis.JIMEN9; globalThis.JIMEN9 = n; return () => { globalThis.JIMEN9 = m; }; };
+const HAZUSU = [['全', null], ['影なし', []], ['前の地面', jimen(2)], ['急な面なし', jimen(3)], ['草なし', ['草']], ['小物なし', ['草', '小物']], ['建物なし', ['草', '小物', '建物']], ['人なし', ['草', '小物', '建物', '人']], ['地なし', ['草', '小物', '建物', '人', '地']], ['空の場', 1], ['点だけ', tenDake], ['命令だけ', meireiDake]];
 /** W：地上の世界（水を見分ける）。ikiru：まだ止まっているか。dasu(文)：途中の文を出す。返り：終わりの文 */
 export async function gaKei(R, pos, { ikiru, dasu, W }) {
   const S0 = R.scale, U = [], M = [], L = [], raf = () => new Promise(o => requestAnimationFrame(o)), ok = () => ikiru() && !document.hidden && !R.r.getContext().isContextLost(), kaeru = async s => { suteru(R); for (let i = 0; i < 10; i++) await raf(); R.setScale(s, true); };
@@ -30,12 +32,12 @@ export async function gaKei(R, pos, { ikiru, dasu, W }) {
   // n コマ流し、始めの s コマを捨てる
   const nagasu = async (n, s) => { const D = [], J = []; let t0 = 0; for (let i = 0; i <= n + s; i++) { const t = await raf(); if (!ok()) return null; if (i > s) D.push(t - t0); t0 = t; const a = performance.now(); R.render(pos, 0); if (i >= s) J.push(performance.now() - a); } return [D, J]; };
   try {
-    dasu('計測中 0/14'); kaku(bun('（始めで落ちた）')); await kaeru(.5); if (!ok()) return bun(mada);
+    dasu('計測中 0/16'); kaku(bun('（始めで落ちた）')); await kaeru(.5); if (!ok()) return bun(mada);
     for (const [na, K] of HAZUSU) {
-      dasu(bun(`\n計測中 ${U.length + 1}/14 ${na}`)); kaku(bun(`（${na} の途中で落ちた）`)); let T = null; try { R.kageTome = K === null ? 0 : 1; const f = typeof K === 'function' ? K(R) : K && kesu(R.scene, K, W); modosu = () => { f?.(); R.kageTome = 0; modosu = null; }; T = await nagasu(22, 8); } finally { modosu?.(); }
-      if (!T) return bun(mada); const q = T[0].sort((a, b) => a - b).slice(0, -2), I = R.r.info.render; U.push(`${na}${(q.reduce((a, b) => a + b, 0) / q.length).toFixed(1)}`); /* 書き換えの刻みに丸まるので、真ん中でなく平均。引っかかり二つは外す */ if (U.length < 9) M.push(`${na}${I.calls}/${Math.round(I.triangles / 1e4)}`);
+      dasu(bun(`\n計測中 ${U.length + 1}/16 ${na}`)); kaku(bun(`（${na} の途中で落ちた）`)); let T = null; try { R.kageTome = K === null ? 0 : 1; const f = typeof K === 'function' ? K(R) : K && kesu(R.scene, K, W); modosu = () => { f?.(); R.kageTome = 0; modosu = null; }; T = await nagasu(22, 8); } finally { modosu?.(); }
+      if (!T) return bun(mada); const q = T[0].sort((a, b) => a - b).slice(0, -2), I = R.r.info.render; U.push(`${na}${(q.reduce((a, b) => a + b, 0) / q.length).toFixed(1)}`); /* 書き換えの刻みに丸まるので、真ん中でなく平均。引っかかり二つは外す */ if (U.length < 11) M.push(`${na}${I.calls}/${Math.round(I.triangles / 1e4)}`);
     }
-    for (const s of DAN) { dasu(bun(`\n計測中 ${U.length + L.length + 1}/14 細かさ ${s}`)); kaku(bun(`（${s} の途中で落ちた）`)); await kaeru(s); if (!ok()) return bun(mada); const T = await nagasu(60, 6); if (!T) return bun(mada); L.push(`${s}：${md(T[0]).toFixed(1)}/${md(T[1]).toFixed(1)}`); }
+    for (const s of DAN) { dasu(bun(`\n計測中 ${U.length + L.length + 1}/16 細かさ ${s}`)); kaku(bun(`（${s} の途中で落ちた）`)); await kaeru(s); if (!ok()) return bun(mada); const T = await nagasu(60, 6); if (!T) return bun(mada); L.push(`${s}：${md(T[0]).toFixed(1)}/${md(T[1]).toFixed(1)}`); }
     mada = ''; return bun('');
   } finally { modosu?.(); if (ok()) await kaeru(S0); else R.setScale(S0, true); if (ok()) R.render(pos, 0); kaku(bun(mada)); }
 }
