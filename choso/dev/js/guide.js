@@ -52,7 +52,7 @@ export class Guide {
   /** 目当ての柱が山に隠れたまま 15 秒動いたら、足もとの光を 6 秒だけ流す（谷の底や山道で、次の行き先が一つも見えない時間が 169 秒続く所があった。docs/95 §7）。空では使わない */
   _kakure(p, dt, moving, calm) {
     if (p.z < -2590) return 0; if (this.kn > 0) { if ((this.kn -= dt) <= 0) this.ks = 8; return this.kn > 0; }
-    if ((this.kt = (this.kt ?? 0) - dt) < 0) { this.kt = 1; const W = this.W; let mi = 0, n = 0; for (const q of this.me.L) { if (!(q.k1 > .5)) continue; n++; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 30) { mi = 1; break; } let ok = 1; for (let i = 1; i <= 18; i++) { const u = (i / 18) ** 1.6 * Math.min(1, 1500 / d), h = q.y + 240; if (W.raw(p.x + (q.x - p.x) * u, p.z + (q.z - p.z) * u) > p.y + 2 + (h - p.y - 2) * u) { ok = 0; break; } } if (ok) { mi = 1; break; } } this.ks = mi || !n ? 0 : (this.ks ?? 0) + (moving ? 1 : 0); if (this.ks >= 15 && calm) this.kn = 6; /* 数えるのは戦いの間も。出すのは落ち着いてから */ }
+    if ((this.kt = (this.kt ?? 0) - dt) < 0) { this.kt = 1; const W = this.W; let mi = 0, n = 0; for (const q of this.me.L) { if (!(q.k1 > .5)) continue; n++; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 30) { mi = 1; break; } let ok = 1; for (let i = 1; i <= 18; i++) { const u = (i / 18) ** 1.6 * Math.min(1, 1500 / d), h = Math.min(q.y + 240, p.y + 2 + d * .36) /* 画の上の縁（水平から約 20 度）まで。崖の真上の柱は、立っていても見上げないと画に入らない */; if (h < q.y) { ok = 0; break; } if (W.raw(p.x + (q.x - p.x) * u, p.z + (q.z - p.z) * u) > p.y + 2 + (h - p.y - 2) * u) { ok = 0; break; } } if (ok) { mi = 1; break; } } this.ks = mi || !n ? 0 : (this.ks ?? 0) + (moving ? 1 : 0); if (this.ks >= 15 && calm) this.kn = 6; /* 数えるのは戦いの間も。出すのは落ち着いてから */ }
     return 0;
   }
   // near：鐘が 14m 以内。still：立ち止まって4秒。戦いの間は出さない
