@@ -39,7 +39,7 @@ export function tenbin(M, g, w, l) {
   M.ten = { NI, B, get th() { return th; } };
   return dt => {
     const f = W.ten8 && !W.ten8.gone9 ? W.ten8 : null, end = !f && fin(), who = C.WHO?.st?.('boss_sake_uro') ?? 0; const D = Math.hypot(C.P.pos.x - M.x, C.P.pos.z - M.z), F = D > 95 ? 1 : 0; if (F !== far) { far = F; chikai.visible = !F; en.visible = !!F; for (const n of NI) n.G.visible = !F || n.d !== 2; } if (D > 240) return;
-    let L = 0, R = 0; if (f) { const h = f.h8 ?? {}, both = /^ur_(tsuri$|lay)/.test(f.cn) || f.laid; L = h.L || both ? 1 : 0; R = h.R || both ? 1 : 0; if (f.dead && !f.laid && L === R) { L = 1; R = 0; } } else if (end) { L = 1; R = who === 2 ? 1 : 0; }
+    let L = 0, R = 0; if (f) { const h = f.h8 ?? {}, both = !f.dead && /^ur_(tsuri$|lay)/.test(f.cn) || f.laid; /* 力で倒した後に立ち直る姿（hon_hana.js）は、傾いたまま */ L = h.L || both ? 1 : 0; R = h.R || both ? 1 : 0; if (f.dead && !f.laid && L === R) { L = 1; R = 0; } } else if (end) { L = 1; R = who === 2 ? 1 : 0; }
     const want = [L, R]; if (end && !M.t9) { M.t9 = 1; NI.forEach((n, i) => { if (want[i]) { n.d = 2; n.y = 0; } }); th = (L - R) * .125; }
     { const T = (L - R) * .125 + (f?.dead || end ? 0 : .010 * Math.sin(X.T * .7)), k = f?.laid ? 9 : 5; om += ((T - th) * k - om * 1.25) * dt; th += om * dt; } B.rotation.z = th;
     NI.forEach((n, i) => { const q = at(n); if (want[i] && n.d !== 1 && n.d !== 2) { n.d = 1; n.v = 0; n.y = q.y; n.x0 = q.x; om += n.s * .10; snd('world/creak', wpos(q), { dB: 6, r: .7, ref: 12, max: 90, pri: 7 }); snd('world/chain', wpos(q), { dB: 2, r: .6, ref: 12, max: 90 }); } if (!want[i] && n.d === 2) { n.d = 3; n.y = ROPE + 1.25; snd('world/chain', wpos(q), { dB: 2, r: .75, ref: 12, max: 90 }); }

@@ -42,25 +42,27 @@ export function kumuHana() {
     owari(E) { const { P, cam, W, S: G } = E.X, L = G.laid?.[E.g?.bid]; if (L) W.bury?.(E.g.bid, L[0], L[1], ...rin((Date.now() - L[2]) / 6e4 + (L[4] ?? 0), L[3])); if (o.yaw !== undefined) { P.face = cam.yaw = o.yaw; } cam.pitch = .06; cam.f = null; modosu(E); o.owari?.(E); E.g = E.L9 = null; } });
     // 力で倒した時の、対の画：同じ高い所から、変わらない土地。体が残り、風が止む。字は一行だけ（倒し方は言わない）。後で葬り直せば（horinaoshi.js）、上の場面が出る
     //  高い所からは、主が元の仕事の姿で立ち直っている（葬られなければ、また起き上がる）。型は今ある物（o.shigoto）を繰り返す。戻る時に、倒れた姿へ返す
-    if (o.ji) tasu('ma_' + k, { hana: 0, len: 6.8, fuchi: 1.1, wa: ba, moji: [[1.8, 4.1, o.ji]],
+    if (o.ji) tasu('ma_' + k, { hana: 0, len: 6.8, fuchi: 1.1, wa: ba, ...(o.siro ? { siro: o.siro } : {}), moji: [[1.8, 4.1, o.ji]],
       junbi(E) { const f = E.g; E.hk = f.pos.clone(); E.ga = f.face; E.log9 = undefined; E.ne9 = null; const a = f.arena ?? f.pos; E.ba = new V3(a.x, f.pos.y, a.z); const w = G.uAir.value; E.kazeT = [w.x, w.y, w.x, w.y]; E.X.A.dip?.(-14, 3.2, 1.2); },
       cut: [{ ...MEN[0], t: 0, yure: .1 }, { t: 1.5, wa: ba, yure: .02, e: 'io', miru: 0, ugokazu: 1, hajime: E => { kakusu(E); okiru(E); }, ...o.taka }, { t: 6.0, ato: [.3, -.2, -1.8], hajime: E => { neru9(E); modosu(E); for (const q of E.haco) q.visible = true; senaka(E); } }],
       nagare(E, t, dt) { const f = E.g; if (f?.body?.root.visible) { if (E.ne9 && !f.c && o.shigoto) f.play(o.shigoto, .3); f.anim(dt); if (f.cape && !f.cape.jibun) f.cape.step(dt, E.X.T, () => f.pos.y); f.body.dis.value = 0; } E.X.ato?.(dt); o.nagareM?.(E, t, dt); const w = G.uAir.value, K = E.kazeT, v = 1 - io((t - .6) / 1.1); K[2] += (w.x - K[0]) * v; K[3] += (w.y - K[1]) * v; w.x = K[0] = K[2]; w.y = K[1] = K[3]; /* 風が止む */ },
-      owari(E) { neru9(E); modosu(E); E.g = null; } }); };
+      owari(E) { neru9(E); modosu(E); o.owariM?.(E); E.g = null; } }); };
 
   // 高い所の目は、場の真ん中からの決まった所（葬る前と後を撮り比べて、いちばん変わりが見える向きを選んだ）
   // 塩の港：灯守ハルヴァン。灯台の崖から、塩が消える
-  hana('boss_salt', { shigoto: 'bh_umi', ji: '塩は白い。船の灯を、まだ数えている。', ha: '塩がとけた。船の灯は、もう数えなくていい。', taka: { me: [[104, 70, 4], [124, 88, 0]], mi: [[-10, 6, 0], [-24, 0, 0]], fov: [50, 54] } });
+  hana('boss_salt', { shigoto: 'bh_umi', ji: '塩は白い。船の灯を、まだ数えている。', ha: '塩がとけた。船の灯は、もう数えなくていい。', taka: { me: [[-90, 40, -120], [-104, 50, -138]], mi: [[0, 6, 0], [0, 8, 0]], fov: [50, 52] } });
   // 葦の入り江：聴き女オルセイン。沈んだ宮の床が、一つずつ緑になる
-  hana('boss_ashi_orusu', { shigoto: 'or_yuka', ji: '床は濡れている。次の名を、待っている。', ha: '床が乾いた。最後の名まで、聴き終えた。', taka: { me: [[84, 48, 6], [104, 66, 0]], mi: [[0, 0, 0], [-8, -4, 0]], fov: [50, 48] } });
+  hana('boss_ashi_orusu', { nagare: (E, t) => { const W = E.X.W; if (t < T2 || W.call || E.hi9) return; if (t < T3) W.tide = W.tideTo - 3.4 * io((t - T2) / 1.8); else { E.hi9 = 1; W.tide = W.tideTo; } } /* 床が乾く：高い所の画の間だけ、潮の値を下げる */, junbi: E => { E.hi9 = 0; }, owari: E => { const W = E.X.W; if (!W.call) W.tide = W.tideTo; }, shigoto: 'or_yuka', ji: '床は濡れている。次の名を、待っている。', ha: '床が乾いた。最後の名まで、聴き終えた。', taka: { me: [[84, 48, 6], [104, 66, 0]], mi: [[0, 0, 0], [-8, -4, 0]], fov: [50, 48] } });
   // 弔鐘の丘：水鏡の二人
-  hana('boss_oto_mizukagami', { shigoto: 'mi_wait', ji: '水が揺れている。一人で、立っている。', ha: '水が澄んだ。二人で、立っている。', taka: { me: [[-10, 54, 104], [-10, 74, 136]], mi: [[0, 0, 0], [0, 6, 0]], fov: [52, 56] } });
+  hana('boss_oto_mizukagami', { junbi: E => { const W = E.X.W; E.td9 = W.tideTo; W.tideTo = 3.2; } /* 庭の水は、画の間だけ残す（倒した後は潮が引く） */, owari: E => { E.X.W.tideTo = E.td9; }, shigoto: 'mi_wait', ji: '水が揺れている。一人で、立っている。', ha: '水が澄んだ。二人で、立っている。', taka: { me: [[16, 6, 18], [18.5, 7.2, 21]], mi: [[0, .6, 0], [0, 1, 0]], fov: [50, 52] } /* 浅い水は、低い目からしか水に見えない */ });
   // 火葬の浜：鐘の乳母ガグラード。灰の下から
   hana('boss_kuro_kagura', { shigoto: 'kg_ubugi1', ji: '灰は熱い。産着を、まだ温めている。', ha: '灰が冷えた。産着を、置いて行った。', taka: { me: [[66, 46, 8], [80, 62, 0]], mi: [[0, -4, 0], [6, -8, 0]], fov: [50, 50] } });
   // 裂け目：底荷の番ウルゴーン
-  hana('boss_sake_uro', { shigoto: 'ur_tsuri', ji: '船は傾いている。手を、広げたままでいる。', ha: '船が平らになった。手を、下ろした。', umi: 0, taka: { me: [[78, 44, 0], [98, 64, 0]], mi: [[0, 0, 0], [0, 0, 0]], fov: [52, 56] } });
+  //  主を倒すと、3.2秒で船が浮き上がる（ato.js の tomaru）。画の間に浮くと、主の体だけが底に残るので、終わるまで船を止めておく
+  const fune9 = E => E.X.W.sites.find(s => s.id === 'sake_tei')?.mech?.find(m => m.m === 'great_deck'), tome9 = E => { const d = fune9(E); if (d?.tomaru) { d.tomaru = 0; E.uk9 = 1; } }, hanasu9 = E => { const d = fune9(E); if (d && E.uk9) d.tomaru = 1; E.uk9 = 0; };
+  hana('boss_sake_uro', { nagare: tome9, nagareM: tome9, owari: hanasu9, owariM: hanasu9, shigoto: 'ur_tsuri', ji: '船は傾いている。手を、広げたままでいる。', ha: '船が平らになった。手を、下ろした。', umi: 0, taka: { me: [[-8, 34, -42], [-10, 40, -52]], mi: [[0, 2, 0], [0, 2, 0]], fov: [52, 54] } /* 帆桁の天秤を、正面から。横からは傾きが見えない */ });
   // 座礁の嶺：船長グラスヴェン。雪が解ける
-  hana('boss_shimo_shigure', { nagareM: (E, t) => { const c = E.X.R.cam.position, r9 = (a, b) => a + Math.random() * (b - a); if (t > 1.5 && t < 6) for (let i = 0; i < 5; i++) { const a = r9(0, 6.28), r = r9(1.5, 7); E.X.ctx.FX.add({ x: c.x + S(a) * r, y: c.y + r9(-.4, 2.4), z: c.z + C(a) * r }, { x: r9(-.4, .8), y: r9(-1.6, -.9), z: r9(-.5, .5) }, [.80, .85, .92, .8], r9(.014, .034), r9(.9, 1.5), .4, 0, 0, 0); } /* 降る雪。登場の画と同じ粒 */ }, shigoto: 'sh_aizu', ji: '雪が降っている。岸へ、灯を振っている。', ha: '雪がやんだ。岸に、灯がひとつ見えた。', taka: { me: [[-56, 36, 40], [-70, 50, 50]], mi: [[2, 0, 0], [0, 0, 0]], fov: [48, 48] } });
+  hana('boss_shimo_shigure', { nagareM: (E, t) => { const c = E.X.R.cam.position, r9 = (a, b) => a + Math.random() * (b - a); if (t > 1.5 && t < 6) for (let i = 0; i < 12; i++) { const a = r9(0, 6.28), r = r9(2.2, 7); E.X.ctx.FX.add({ x: c.x + S(a) * r, y: c.y + r9(-.4, 2.4), z: c.z + C(a) * r }, { x: r9(-.4, .8), y: r9(-1.6, -.9), z: r9(-.5, .5) }, [.80, .85, .92, .8], r9(.022, .040), r9(.9, 1.5), .4, 0, 0, 0); } /* 降る雪。登場の画と同じ粒 */ }, siro: [[1.45, 0], [1.5, .22], [5.95, .22], [6.0, 0]], shigoto: 'sh_aizu', ji: '雪が降っている。岸へ、灯を振っている。', ha: '雪がやんだ。岸に、灯がひとつ見えた。', taka: { me: [[-56, 36, 40], [-70, 50, 50]], mi: [[2, 0, 0], [0, 0, 0]], fov: [48, 48] } });
   // 大聖堂：司教オルドレク。戦いの場の返事の輪からも、同じ順に芽吹く（ato.js の TOKORO）
   hana('boss_oldrek', { shigoto: 'o_inai', ji: '返事はない。錨を、担ぎなおした。', ha: '返事があった。錨を、床に置いた。', taka: { me: [[92, 40, 0], [116, 58, 0]], mi: [[0, 4, 0], [0, 0, 0]], fov: [48, 52] } });
   // 大聖堂：弔われぬ王ドラウン。島の岸まで
