@@ -50,7 +50,7 @@ export function kumuHana() {
 
   // 高い所の目は、場の真ん中からの決まった所（葬る前と後を撮り比べて、いちばん変わりが見える向きを選んだ）
   // 塩の港：灯守ハルヴァン。灯台の崖から、塩が消える
-  hana('boss_salt', { shigoto: 'bh_umi', ji: '塩は白い。船の灯を、まだ数えている。', ha: '塩がとけた。船の灯は、もう数えなくていい。', taka: { me: [[-90, 40, -120], [-104, 50, -138]], mi: [[0, 6, 0], [0, 8, 0]], fov: [50, 52] } });
+  hana('boss_salt', { nagare: (E, t) => { E.X.W.shioTou?.tokasu(t < T2 || t >= T3 ? 0 : io((t - T2 - .3) / 2.7)); } /* 崖に垂れた塩が、上から溶けて落ちる */, owari: E => E.X.W.shioTou?.tokasu(0), shigoto: 'bh_umi', ji: '塩は白い。船の灯を、まだ数えている。', ha: '塩がとけた。船の灯は、もう数えなくていい。', taka: { me: [[-86, 39, -115], [-88, 43, -117]], mi: [[0, 6, 0], [0, 8, 0]], fov: [50, 53] } /* これより離れると、崖の先が遠い形へ替わって低くなる */ });
   // 葦の入り江：聴き女オルセイン。沈んだ宮の床が、一つずつ緑になる
   hana('boss_ashi_orusu', { nagare: (E, t) => { const W = E.X.W; if (t < T2 || W.call || E.hi9) return; if (t < T3) W.tide = W.tideTo - 3.4 * io((t - T2) / 1.8); else { E.hi9 = 1; W.tide = W.tideTo; } } /* 床が乾く：高い所の画の間だけ、潮の値を下げる */, junbi: E => { E.hi9 = 0; }, owari: E => { const W = E.X.W; if (!W.call) W.tide = W.tideTo; }, shigoto: 'or_yuka', ji: '床は濡れている。次の名を、待っている。', ha: '床が乾いた。最後の名まで、聴き終えた。', taka: { me: [[84, 48, 6], [104, 66, 0]], mi: [[0, 0, 0], [-8, -4, 0]], fov: [50, 48] } });
   // 弔鐘の丘：水鏡の二人
