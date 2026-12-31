@@ -21,7 +21,7 @@ Object.assign(MF, {
   sg_kamae: z([{ t: .44, yaw: -.10, tw: 0, ln: .04, hy: -.06, R: [-.06, .16, .38], B: [0, -1, .05], two: 1, L: [.06, .22, .36], hh: 0, e: 'out' }, { t: .60 }], { len: .76, hold: 0, chain: .58, track: .50, st: null }),
   sg_ne: z([{ t: .16, ln: 0, R: [-.06, .30, .36], B: [0, -1, .05], two: 1, L: [.06, .36, .34], e: 'out' }, { t: .28, ln: .16, hy: -.10, R: [-.06, .02, .40], B: [0, -1, .05], two: 1, L: [.06, .08, .38], e: 'in' }, { t: .42, ln: .08, R: [-.06, .16, .38] }], { len: .60, hold: 0, chain: .44, kane: .28, track: .40, st: null }),
   sg_hana1: hana({ cast: [.70, 'wave', .40], boom: [.70, 2.2, 1.6, 26, 55] }),
-  sg_hana2: hana({ cast: [.70, 'judge', 1.05] }),
+  sg_hana2: z([...HANA, ...[1.75, 2.37, 2.99].flatMap(t => [{ t: t - .16, ln: .36, hy: -.17 }, { t, ln: .47, hy: -.23, e: 'in' }]), { t: 3.62 }], { hold: 0, track: .50, voice: .3, st: null, cast: [.70, 'judge', 1.05], len: 3.80, chain: 3.66 }), // 柱は .62 秒おきに四本、最後は 3.61 秒。降り終わるまで構えを保ち、それから休む（前は 1.10 秒で休みに入り、斬りに行ける間じゅう柱が降っていた）
   sg_hana3: hana({ sg3: .70 }),
   sg_hana4: hana({ ring: [.70, 17, 7.5, 24] }),
   sg_hana5: hana({ cast: [.70, 'tide', 1.1] }),
