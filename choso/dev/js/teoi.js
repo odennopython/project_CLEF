@@ -39,7 +39,7 @@ export class Teoi {
   }
   tick(dt, T) {
     const { ctx, S: Sv, W, tip, live } = this.c, P = ctx.P, s = this.s; if (!this.st) { if (this.c.shizuka() && !P.gl && !P.cl && !P.swim && !P.inAir && !(W.inside?.(P.pos.x, P.pos.z) > 0) && (P.sp ?? 0) > 2) this.t -= dt; if (this.t > 0 || H(s.x - P.pos.x, s.z - P.pos.z) < 230) return; this.t = 5; for (let i = 0; i < 3; i++) { const L = this._michi(P.pos, (P.ma ?? P.face) + rnd(-.9, .9)); if (L) { this.hajime(L); break; } } return; }
-    this.u += dt; const [x0, z0] = this.L[0], d0 = H(x0 - P.pos.x, z0 - P.pos.z), d = H(s.x - P.pos.x, s.z - P.pos.z); if (!this.mi && d0 < 7) { this.mi = 1; (Sv.osh ??= {}).chi = (Sv.osh.chi ?? 0) + 1; if (Sv.osh.chi < 3) tip('血の跡が続いている', 3); }
+    this.u += dt; const [x0, z0] = this.L[0], d0 = H(x0 - P.pos.x, z0 - P.pos.z), d = H(s.x - P.pos.x, s.z - P.pos.z); if (!this.mi && d0 < 7) { this.mi = 1; (Sv.osh ??= {}).chi = (Sv.osh.chi ?? 0) + 1; if (Sv.osh.chi < 3) tip('続く血の跡', 3); }
     if (this.t0 === 'teoi') { const L = live?.get(s.id); if (L?.length) { const f = L[0]; if (!f.teo9) { f.teo9 = 1; f.hp = f.max * .62; } if (f.dead && !s.items.length && !this.deta) { this.deta = 1; s.x = f.pos.x; s.z = f.pos.z; s.items = [{ id: s.id + '_m', kind: 'weapon', gear: this.hou, name: '', x: 0, z: 0, y: 0 }]; this.c.yobi(); } } }
     const got = Sv.got.includes(s.id + '_m'); if (got && !this.g9) { this.g9 = 1; this.u = max(this.u, 1e3); } if (got && this.tori) this.tori.off = 1; if ((got || this.u > 260 && d0 > 60) && d > 130 || d > 420 && d0 > 300) this.owari();
   }
