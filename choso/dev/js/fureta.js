@@ -8,6 +8,6 @@ const ten = (b, o) => { const k = b.weapon?.uuid ?? '', c = b.ten9; if (c && c.k
 /** 敵 f の見える形が、主人公 P に触れて見えるか。形の点が取れない敵（板だけの虫など）は、今まで通り当てる */
 export function fureta(f, P) {
   const c = f.body?.root?.traverse ? ten(f.body, OKISA(f)) : null; if (!c || c.n < 60) return true; const y0 = P.pos.y + .15, y1 = P.pos.y + (P.h ?? 1.8) - .2, q = (KARADA + SUKI * OKISA(f)) ** 2;
-  for (const [m, A, st] of c.L) { if (!m.visible) continue; for (let i = 0; i < A.count; i += st) { if (m.isSkinnedMesh) m.getVertexPosition(i, v); else v.fromBufferAttribute(A, i); v.applyMatrix4(m.matrixWorld); const dx = v.x - P.pos.x, dz = v.z - P.pos.z, d = dx * dx + dz * dz; if (d < q && d + (v.y - Math.min(y1, Math.max(y0, v.y))) ** 2 < q) return true; } }
+  for (const [m, A0, s0] of c.L) { if (!m.visible) continue; const A = m.geometry?.attributes?.position, st = A === A0 ? s0 : Math.max(1, s0 * (A?.count ?? 0) / Math.max(1, A0.count) | 0); /* 遠い形へ替わると点の数が減る。覚えた数のまま読むと、無い点を読んで落ちる */ if (!A?.array?.length) continue; for (let i = 0; i < A.count; i += st) { if (m.isSkinnedMesh) m.getVertexPosition(i, v); else v.fromBufferAttribute(A, i); v.applyMatrix4(m.matrixWorld); const dx = v.x - P.pos.x, dz = v.z - P.pos.z, d = dx * dx + dz * dz; if (d < q && d + (v.y - Math.min(y1, Math.max(y0, v.y))) ** 2 < q) return true; } }
   return false;
 }
