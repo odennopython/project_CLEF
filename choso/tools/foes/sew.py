@@ -114,6 +114,14 @@ def beltrope(K,T,name,y,off,r,w,n=1,tilt=.012,mat='rope',nl=29,seed=0):
     a=np.linspace(-np.pi,np.pi,41)[:-1]
     for k in range(n): tube(K,f'{name}{k}',mat,T['tor'].P(ty(y+r*2.1*k+tilt*np.sin(a+seed+k*1.8)),a,off+.0015*(k%2)),r,w,nl=nl,nc=6,closed=True,hl=640,hc=14,disp=lambda s,f,u:r*.20*np.sin(s/(r*1.5)*2*np.pi+f*3))
 def tailrope(K,name,pts,r,w,mat='rope',nl=6): return tube(K,name,mat,np.array(pts,float),r,w,nl=nl,nc=5,hc=12,disp=lambda s,f,u:r*.20*np.sin(s/(r*1.5)*2*np.pi+f*3))
+def zukin(K,b,name='tenugui',mat='linen',seed=5,lo0=21.,naga=1.):
+    """兜の下の頭当て：前は額の上で開き、脇は頬の横を覆い、後ろは首を隠して垂れる。頭に巻いた布は、実在の人々の巻き布に見えたのでやめた"""
+    R=head_r(b,.0,3.); h0=b['J']['head']
+    def Pc(u,v):
+        a=(u*2-1)*np.pi; m=np.abs(a)/D2; w=ss(38,66,m); bk=ss(95,150,m); lo=lo0-(62+15*bk)*w; e_=lo+(89.4-lo)*v; e=e_*D2; r=R(a,np.maximum(e,-38*D2)); sage=ss(5,-50,e_)
+        r=np.maximum(r,.104*w)+.0085+sage*(.020+.046*bk)*naga+w*.0045*np.sin(a*9+2*np.sin(a*3+seed))*sage+.0026*np.sin(a*5+v*5)+.0018*np.sin(v*19+a*2)+.026*np.exp(-((e_-52)/20)**2)*np.clip(-np.cos(a),0,1)
+        return sph(a,e,r)
+    sheet(K,name,mat,Pc,27,11,{'head':1.},closed=True,rims=('v0',),roll=dict(v0=.0024),t=.0022,lip=.012,disp=lambda u,v,S,T_,X:.0014*fbm(X,48,3,seed)+.0022*np.sin(v*17+5*np.sin(u*7)),dens=.62)
 def strapbelt(K,T,y,off,w_=.032,hp=None,tilt=.012,buck=True,name='belt'):
     hp=hp or {'hips':1.}; a=np.linspace(-180,180,33)*D2; pts=T['tor'].P(ty(y+tilt*np.sin(a+.6)),a,off); strap(K,name,pts,nz(pts*V(1,0,1)),w_,hp,nv=23,t=.0034)
     if buck: n=nz(pts[17]*V(1,0,1)); buckle(K,name+'b',pts[17]+n*.003,n,pts[18]-pts[16],hp,(.042,.036),.0028)
