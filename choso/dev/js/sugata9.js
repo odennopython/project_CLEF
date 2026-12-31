@@ -4,7 +4,7 @@
 //  使い方（game.js）：SG = new Sugata({ scene, live, CR, W, get foes, get P, get lock, ok(s, d, i), unmake, teki(f) })、毎コマ SG.tick(dt)、敵を動かす前に if (SG.nemuru(f, dt)) continue;
 //  敵の置き方の側（資料 d）で書ける事：path [[x, z]…]（拠点からの差。輪に歩く）、okure m（同じ path を行く先頭から遅れる道のり。隊列になる）、waza '名'（焼いた仕事の動きを、立っている間に時々する）、honmono 1（姿だけにしない）
 import { THREE, G } from './engine.js';
-import { BAYER } from './char.js';
+import { BAYER } from './char.js'; import { shiraseru } from './katachi_mamori.js';
 import { iro6 } from './yoroi.js';
 const DIR = 'assets/sugata/', H = Math.hypot, cl = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const CHIKA = 34, NEMU = 38, TATE = 48, HANASU = 64, MIERU = 160, MOST = 64;   // 起きる・眠る・本物を作り始める・本物を手放す・見える限り（m）、一種の数
@@ -16,7 +16,7 @@ const SHIRO = [1, 1, 1], TOCHI = { shio: [1.10, 1.02, .90], ashi: [1.02, .92, .6
 let J = null, jp = null; const K = new Map();
 const mokuji = () => jp ??= fetch(DIR + 'sugata.json').then(r => r.ok ? r.json() : {}).then(j => J = j).catch(() => J = {});
 async function yomu(k) { // 並びは dev/sugata/yaku.js と同じ
-  const j = J[k], r = await fetch(DIR + k + '.bin'); if (!r.ok) throw Error('姿 ' + k); const b = await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), n = j.v; let o = 0; const at = (T, c) => { const a = new T(b, o, c); o += a.byteLength; return a; };
+  const j = J[k], r = await fetch(DIR + k + '.bin'); if (!r.ok) throw Error('姿 ' + k); const b = await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), n = j.v; if (b.byteLength !== n * 28 + j.nb * 24 * j.nf + j.i * 2) { shiraseru('姿 ' + k, `長さ ${b.byteLength}（目録と違う）`); throw Error('姿 ' + k + ' の目録と素材が違う'); } /* 点の数がずれると、骨でない所を骨として読み、画を塞ぐ板になる（docs/88 §44）。姿は出さず、本物の体で出す */ let o = 0; const at = (T, c) => { const a = new T(b, o, c); o += a.byteLength; return a; };
   const g = new THREE.InstancedBufferGeometry(), put = (na, T, nm) => g.setAttribute(na, new THREE.BufferAttribute(at(T, n * 4), 4, nm)); put('position', Int16Array, true); put('normal', Int8Array, true); put('sC', Uint8Array, true); put('sM', Uint8Array, true); put('sB', Uint8Array, false); put('sW', Uint8Array, true);
   const t = new THREE.DataTexture(at(Uint16Array, j.nb * 3 * 4 * j.nf), j.nb * 3, j.nf, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; g.setIndex(new THREE.BufferAttribute(at(Uint16Array, j.i), 1)); g.instanceCount = 0;
   for (const na of ['iA', 'iB', 'iC', 'iD']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(na, a); }
@@ -51,7 +51,7 @@ export class Sugata {
     const W = this.o.W, y = e.d.y !== undefined ? Math.max(W.raw(e.s.x, e.s.z) + e.d.y, W.raw(e.x, e.z)) : W.ground(e.x, e.z, W.raw(e.x, e.z) + 1), u9 = q.j.uki ?? 0, g = e.sg = this._hajime(e.d.k, q, e.x, y + u9, e.z, e.d.a ?? (e.d.a = Math.random() * 6 - 3), q.j.sc * (e.d.sc ?? 1)); this._michi(g, e.d, e.s); g.waza = e.d.waza; g.iro = some(e.d.k, e.s, q); g.mk = this.n; g.e = e; if (H(g.x - e.x, g.z - e.z) > .5) g.yt = g.y = W.ground(g.x, g.z, y + 3) + u9; return true;
   }
   /** 本物が出来た：居場所と歩みを引き継ぎ、近づくまで隠しておく */
-  tatsu(e, f) { const g = e.sg; if (!g) return; e.sg = null; g.e = null; if (!f) return this.sute(g); f.pos.set(g.x, g.y, g.z); f.face = g.face; if (g.path && f.path) { f.path = g.path; f.pi = g.pi; } if (g.q.j.iro) f.body.mat.color.setRGB(...g.iro); g.sc = f.sc; g.f = f; f.sdk9 = g; this._neru(f, g); }
+  tatsu(e, f) { const g = e.sg; if (!g) return; e.sg = null; g.e = null; if (!f) return this.sute(g); f.body.fade ??= { value: 1 }; /* 別の骨組みの体（netter など）は濃さの口を持たない。無いと、次の見直しから毎コマ誤り、遊びの計算が止まったままになる */ f.pos.set(g.x, g.y, g.z); f.face = g.face; if (g.path && f.path) { f.path = g.path; f.pi = g.pi; } if (g.q.j.iro) f.body.mat.color.setRGB(...g.iro); g.sc = f.sc; g.f = f; f.sdk9 = g; this._neru(f, g); }
   _neru(f, g) { g.m = 'neru'; g.hp = f.hp; f.body.root.visible = false; if (f.body.fade) f.body.fade.value = 0; if (f.akari) f.akari.visible = false; if (f.cape) f.cape.m.visible = false; }
   _ok(f) { return !f.aggro && !f.dead && !f.c && !f.back && !f.boss && !f.chief && !f.under && !f.teki8 && !f.hop && (!f.air || K.get(f.def?.k)?.j?.uki) && f !== this.o.lock; }
   /** 敵を動かす前に尋ねる。真なら、この者は今コマ何もしなくてよい */

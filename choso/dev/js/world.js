@@ -116,7 +116,7 @@ export class World {
   _start(L, max = 24, pri = 1) { let n = 0; for (const P of this.pools) if (P.ok === 1) n++; for (const k of L) { if (n >= max) return false; const P = this.pools[k]; if (!P.ok) { P.start(pri); if (P.ok === 1) n++; } } return true; }
   _supply(p, R = 560) { if (this.wm) return; /* 地図で選ばれた所を先に */ if (!this._sup || performance.now() - this._sup > 300) for (const _ of this._yobu(p, R)); this._umu(); }
   // 取り寄せる順を決めて頼む。途中で止められる（retsu9.js の列）
-  /* 小物の形（裏方の写し）に上限を付ける。越えたら、まわり（M）に 60 秒より長く居なかった種類を、古い順に忘れさせる。近づけば、初めての時と同じ道で読み直す（docs/88 §43） */
+  /* 小物の形（裏方の写し）に上限を付ける。越えたら、まわり（M）に 60 秒より長く居なかった種類を、古い順に忘れさせる。近づけば、初めての時と同じ道で読み直す（docs/88 §46） */
   _wasureru(M, MAX = 20) { const t = performance.now(), L = [], W = []; let n = 0; for (const P of this.pools) { if (!P.small || P.ok !== 2 || !P.e?.ryo) continue; if (M.has(P.k)) P.mi9 = t; n += P.e.ryo; if (!this.env[P.key] && t - (P.mi9 ??= t) > 60000) L.push(P); } if (n > MAX * 1048576) { L.sort((a, b) => a.mi9 - b.mi9); for (const P of L) { n -= P.e.ryo; W.push(P.key); P.ok = 0; P.e = P.p = null; if (n < MAX * .9 * 1048576) break; } if (W.length) this.env.lazy.wasureru(W); } this.ura9 = [n, W.length]; }
   *_yobu(p, R = 560) { { this._sup = performance.now(); const M = yield* this._rank9(p, R); yield; this._wasureru(M); const L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M); yield; layerFar(F, this._ground(p)); yield; this._ishi(p); yield; for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } yield; if (!this.wm) this._start(L); } }
   _umu() { if (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } }

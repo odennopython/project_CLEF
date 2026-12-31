@@ -43,7 +43,7 @@ const COUNT = { pebble: 3200, shell: 1100, kelp: 420, twig: 1500, chip: 1200, iw
 const MG = 2.2, HA = 128, TAME = .6; // 下見の余裕（m）、絵の一辺、これだけ動いたら見直す
 /** 生えるかの下見：株の大半は、地方・水際・斑の式で「ここには生えない」と決まる。前はそれも全部送り、点ごとに置き場所を計算した末に地面の下へ捨てていた（本描きの三角の 3 割）。
  *  株ごとに一画素で、生え得るかだけを描き、待たずに読み戻して、生え得ない株を送る並びから外す。画の式は同じなので、残した株の姿は変わらない。
- *  余裕 MG の内で動いた間は、前の答えを使える（輪の端で反対側へ回る株は、回った先も見ておく）。それより動いた時と、答えの無い間は、全部送る（docs/88 §44） */
+ *  余裕 MG の内で動いた間は、前の答えを使える（輪の端で反対側へ回る株は、回った先も見ておく）。それより動いた時と、答えの無い間は、全部送る（docs/88 §47） */
 class Ikiru {
   constructor(r, U, F, gl = r.getContext()) {
     this.r = r; this.U = U; this.F = F; let n = 0; for (const q of F) { q.o9 = n; n += q.n; } this.n = n; const S = new Float32Array(n * 4), K = new Float32Array(n * 2); for (const [k, q] of F.entries()) { S.set(q.src, q.o9 * 4); for (let i = 0; i < q.n; i++) { K[(q.o9 + i) * 2] = k; K[(q.o9 + i) * 2 + 1] = q.o9 + i; } }
