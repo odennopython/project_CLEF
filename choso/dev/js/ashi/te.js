@@ -33,6 +33,7 @@ function kata() {
 }
 let G = null, ZAI = null, KAGE = null, DORO = null;
 const kageZai = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.92)'); g.addColorStop(.55, 'rgba(0,0,0,.62)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, color: 0, polygonOffset: true, polygonOffsetFactor: -4 }); };
+const W9 = (c, x, z) => c.W.raw(x, z);
 export class Te {
   constructor(c) { this.c = c; this.t = -1; }
   /** (x,z) へ、a の方角（腕の来る側）から降ろす。ataru＝着いた時に呼ぶ */
@@ -43,6 +44,7 @@ export class Te {
   tick(dt) {
     if (this.t < 0) return; const t = this.t += dt, c = this.c, g = this.g, o = this.o, q = new THREE.Vector3(this.x, this.y0 + .3, this.z);
     const k = min(1, t / 1.1), kd = t > 4.6 ? max(0, 1 - (t - 4.6) / 1.2) : 1; this.k.scale.setScalar(5 + 7.5 * k); this.k.material.opacity = .85 * k * kd; if (this.mizu && t < 1.1 && (this.w = (this.w ?? 0) - dt) < 0) { this.w = .28; c.splash?.({ x: q.x + (Math.random() - .5) * 5, y: q.y + 1, z: q.z + (Math.random() - .5) * 5 }, 4, .5); }
+    /* 暗い地面では影が読めない（docs/105 の 14、初見の二人）。落ちる輪の縁で、土が吸い寄せられるように立つ。輪は手の届く広さから縮む */ if (!this.mizu && t < 1.05 && (this.w = (this.w ?? 0) - dt) < 0) { this.w = .11; const r = (o.r ?? 3) * (1.25 - .35 * k); for (let i = 0; i < 5; i++) { const e = i / 5 * 2 * PI + t * 5.3, x = q.x + S(e) * r, z = q.z + C(e) * r; c.dust?.(new THREE.Vector3(x, W9(c, x, z) + .1, z), 3, .55 + .5 * k); } }
     g.visible = t > .78; const f = min(1, max(0, (t - .78) / .34)), u = t < 4.4 ? 0 : (t - 4.4) / 2.3; let y = 34 * (1 - f * f) + (u > 0 ? 36 * u * u * (3 - 2 * u) : 0); /* 抜く前に、二度だけ引く */ if (t > 3.5 && t < 4.4) y += .22 * max(0, S((t - 3.5) / .9 * 4 * PI));
     g.position.set(this.x, this.y0 + y, this.z); g.rotation.x = .10 * (1 - f) + .16 * max(0, u); g.rotation.z = .02 * S(t * 2.3); const nigiri = t < 1.12 ? -.34 : min(.34, -.34 + (t - 1.12) * 1.7); this.y.rotation.x = nigiri + (t > 1.6 && t < 4.4 ? .05 * S(t * 7) : 0) - .3 * max(0, u);
     if (this.ato) { const q = min(1, (t - 1.12) / .16); if (t > 1.12 && t < 2) { this.ato.visible = true; this.ato.scale.y = max(.01, q); } }
