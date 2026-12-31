@@ -32,7 +32,7 @@ export function hito(E, k, o) {
   };
 }
 /** 葬る。剣でなくても、ここを通る */
-export function lay(f, ctx, end) { if (f.dead) return; if (end) f.end = end; f.calm = 1; f.hush = 1; ctx.killFoe(f); }
+export function lay(f, ctx) { if (f.dead) return; f.calm = 1; f.hush = 1; ctx.killFoe(f); }
 /** 持ち物が手を離れて、床に寝る */
 export function put(f, ctx, y, n = 'impact/metal_hammer', r = .6) { const w = f.body.weapon; if (!w || f.h8.put) return; f.h8.put = w; ctx.R.scene.attach(w); const q0 = w.quaternion.clone(), p0 = w.position.clone(), d = v(0, 1, 0).applyQuaternion(q0), flat = v(d.x, 0, d.z); if (flat.lengthSq() < 1e-4) flat.set(Math.cos(f.face), 0, -Math.sin(f.face)); flat.normalize(); const q1 = new THREE.Quaternion().setFromUnitVectors(d, flat).multiply(q0), t0 = ctx.T; f.h8.lie = T => { const k = cl((T - t0) / .55, 0, 1), e = k * k; w.quaternion.slerpQuaternions(q0, q1, e); w.position.lerpVectors(p0, v(p0.x, y, p0.z), e); if (k === 1) { f.h8.lie = null; snd(ctx, n, w.position, { dB: 0, r }); } }; }
 /** 剣で葬る瞬間：動きの look の間だけ。止めの一撃が始まったら、終わるまで動きを止めて待つ */

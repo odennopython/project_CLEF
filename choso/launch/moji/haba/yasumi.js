@@ -1,0 +1,4 @@
+const g=__g,q=i=>document.getElementById(i),out=[],R=(k,e,o)=>{for(const x of MIRU9(e,o))out.push([k,...x].join(' | '))};if(g.mode==='title'){g.S.inv=1;g.go()}await nap(2500);window.TOMERU=1;
+for(const z of [1,1.2,1.5]){document.documentElement.style.setProperty('--tz',z);document.body.classList.toggle('moji',z>1.3);g.yasu9();await nap(400);R('休み'+z,q('yasu'));await utsusu('yasu'+z);[...q('yasu').querySelectorAll('.hl button')].find(b=>b.textContent==='設定').click();await nap(300);
+for(const n of ['カメラ','操作','画質','音と文字']){[...q('menu').querySelectorAll('button')].find(b=>b.textContent===n)?.click();await nap(250);document.documentElement.style.setProperty('--tz',z);R('設定'+z+n,q('menu'));if(n!=='操作')await utsusu('set'+z+n)}
+[...q('menu').querySelectorAll('button')].find(b=>b.textContent==='戻る')?.click();await nap(200)}return out.join('\n');
