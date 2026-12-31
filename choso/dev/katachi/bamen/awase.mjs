@@ -30,6 +30,7 @@ import fs from 'fs'; const O = process.argv[2], D = O + '/assets/arsenal/ba', rd
 
 // 灯りの炎を置き物の火の口へ（akari.json、akari.cjs が作る）。音の聖堂の庭の水は、崖の縁の内側に収める（docs/81 §20）
 { const f = O + '/assets/world/index.json', I = rd2(f), t = new URL('./akari.json', import.meta.url); let n = 0; if (fs.existsSync(t)) for (const [i, a, b] of JSON.parse(fs.readFileSync(t))) { const y9 = I.lights[i]?.[1] ?? 1e9; if (Math.abs(y9 - b) < .01) { n++; continue; } /* 二度目の組み立て：もう合わせてある */ if (Math.abs(y9 - a) > .01) throw Error('灯りの一覧が変わっている。akari.cjs を回し直す ' + i); I.lights[i][1] = b; n++; }
+  { /* 渡しの者の雪の丘：海豹の息の穴の一つが、焚き火に重なっていた。四つとも、火・箱・祠・杭から離れる所へ（docs/111） */ const f = I.sites.find(s => s.id === 'ume_shimo_r366')?.foes.find(f => f.k === 'holeseal'); if (!f) throw Error('海豹の穴が見つからない'); f.x = 5.5; f.z = 1.5; f.a = 3.4; }
   const m = I.sites.find(s => s.id === 'oto_boss_shita')?.mech?.find(d => d.id === 'oto_m_w_q9'); if (!m) throw Error('庭の水が見つからない'); m.w = 26; m.l = 16; fs.rmSync(f); fs.writeFileSync(f, JSON.stringify(I)); console.log('合わせた灯り', n); }
 function rd2(f) { return JSON.parse(fs.readFileSync(f)); }
 // 遠景の合成形から、消した船と、形を替えた屋根の古い姿を抜く（docs/111）
