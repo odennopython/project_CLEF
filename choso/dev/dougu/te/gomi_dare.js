@@ -1,0 +1,5 @@
+// 多勢の戦いで、毎コマ作って捨てている物を関数ごとに名指しする（KB/コマ）。引数：種,種… 数 コマ数
+async ([ks = 'axe,knight,spear,archer,elite,hs_souken', n = 12, N = 900]) => { const { g, P, W, dt, nap, nashi } = TE, R = g.R; R.adapt = () => { }; nashi(); TE.tane(3); await TE.go(-227, 895); const KS = ks.split(','); await g.yomu9(KS); await nap(4000); const O = P.pos.clone(); let q = 7; const rn = () => (q = q * 16807 % 2147483647) / 2147483647; g.foes.length = 0; const oku = () => { const a = rn() * 6.28, f = g.oku9(KS[rn() * KS.length | 0], O.x + Math.sin(a) * 6, O.z + Math.cos(a) * 6); if (f) f.aggro = 1; };
+  for (let i = 0; i < 60 && g.foes.length < +n; i++) { oku(); if (i % 3 === 0) await nap(60); }
+  const koma = async k => { for (let i = 0; i < k; i++) { P.stm = 100; P.hp = 100; P.dead = 0; for (const f of g.foes) if (!f.dead) { f.hp = Math.max(f.hp, f.max * .5); f.aggro = 1; } if (P.pos.distanceTo(O) > 9) P.pos.copy(O); if (i % 40 === 0) g.want(i % 120 ? 'atk' : 'roll'); g.step(dt); R.render(P.pos, dt); if (i % 10 === 0) await nap(0); } };
+  await koma(400); await profGomi(1); await koma(+N); await profGomi(0, +N, `多勢 ${g.foes.length} 体`); return ''; }
