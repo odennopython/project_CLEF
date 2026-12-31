@@ -1,9 +1,8 @@
 // 大きさの物差し（docs/28 §4の5）：遠くの鳥の群れと、火のある所から立つ煙の柱。煙の下には、必ず本当に火がある。命令は二回だけ
+import { itadaki } from './itadaki.js';
 import { THREE, G, ATMOS, FOG } from './engine.js';
 const V3 = THREE.Vector3, h1 = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const HEAD = `uniform float t,fogDensity; uniform vec4 uLow,uAir;`;
-/** 512m ごとの、いちばん高い所。升ごとに止められる */
-export function* itadaki(W) { const L = []; for (let cz = -5; cz < 5; cz++) for (let cx = -5; cx < 5; cx++) { let y0 = -99, x0 = 0, z0 = 0; for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) { const x = cx * 512 + 20 + i * 47, z = cz * 512 + 20 + j * 47, y = W.raw(x, z); if (y > y0) { y0 = y; x0 = x; z0 = z; } } L.push([y0, x0, z0]); yield L; } }
 export class Far {
   constructor(W, scene, R) {
     this.W = W; const U = () => ({ t: R.time, fogDensity: { value: scene.fog.density }, uLow: G.uLow, uAir: G.uAir }); this._smoke(scene, U()); this._birds(scene, U());

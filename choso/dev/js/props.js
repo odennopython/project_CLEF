@@ -31,8 +31,8 @@ export class Cells {
   tick(p, t, now) { for (let n = 0; this.done.length && (n < 1 || now); n++) this.put(...this.done.shift()); if (!now && this.lt !== undefined && Math.abs(t - this.lt) < .15) return; const it = this._miru(p, t, now); this.it9 = null; for (;;) { const r = it.next(); if (r.done) return r.value; } }
   /** 遊んでいる間は、同じ仕事を途中で止めながら進める（retsu9.js の列） */
   retsu(A, na, W) {
-    A.ireru(na + 'の受け取り', { iru: () => this.done.length > 0, f: () => { this.put(...this.done.shift()); }, jun: () => this.done[0][0].d ?? 0, osoku: 6 });
-    A.ireru(na + 'の見直し', { iru: () => !!this.it9 || this.lt === undefined || Math.abs(W.uT - this.lt) >= .15, f: u => { this.it9 ??= this._miru(W.uP, W.uT, 0); if (susumu(this.it9, u)) this.it9 = null; }, jun: () => this.it9 ? this.jd9 : 20, osoku: 8 });
+    A.ireru(na + 'の受け取り', { iru: () => this.done.length > 0, f: () => { this.put(...this.done.shift()); }, jun: () => this.done[0][0].d ?? 0, osoku: () => (this.done[0][0].d ?? 0) < 60 ? 0 : 6 });
+    A.ireru(na + 'の見直し', { iru: () => !!this.it9 || this.lt === undefined || Math.abs(W.uT - this.lt) >= .15, f: u => { this.it9 ??= this._miru(W.uP, W.uT, 0); if (susumu(this.it9, u)) this.it9 = null; }, jun: () => this.it9 ? this.jd9 : 20, osoku: () => this.it9 && this.jd9 >= 60 ? 8 : 0 });
   }
   *_miru(p, t, now) {
     this.lt = t; this.jd9 = 20; const Q = [], T = this.W.tiles.tiles, half = this.W.kOf(this.W.tideTo) > .5 ? 1 : 0;

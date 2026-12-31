@@ -1,5 +1,5 @@
 // 世界：地形・草・水・置き物・当たり・潮。遊びの側（game.js）から見える窓口
-import { Retsu9, susumu, MADA, wakeru } from './retsu9.js'; import { itadaki } from './far.js';
+import { Retsu9, susumu, MADA, wakeru } from './retsu9.js'; import { itadaki } from './itadaki.js';
 import { BuhinMatome } from './buhin_matome.js'; import { yomeru } from './yomeru.js';
 import { chiTick } from './hikari_chi.js';
 import { Mizuto, IRO } from './mizuto.js';
