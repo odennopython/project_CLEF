@@ -3,7 +3,7 @@
 import { wasureru, kataSeiri } from './crowd.js';
 import { tebanasu } from './tebanashi.js';
 import { HTAI } from './char.js';
-import { THREE } from './engine.js';
+import { THREE, G } from './engine.js';
 import { BAYER, detTex } from './char.js';
 import { yureru, yuU, YU_V, YU_S, HIZA_G } from './yure.js';
 import { hitSkin } from './kizu.js'; import { hodoku } from './tenkuu/kami_hodoku.js';
@@ -134,7 +134,7 @@ const COL = `int id=int(vA.x+.5); float f=fract(vU.y), row=floor(vU.y), wr=vA.y/
 const TSUMORU = { shio: [.40, .38, .34, .44], shima: [.36, .35, .32, .38], ashi: [.040, .043, .022, .55], oto: [.105, .092, .068, .55], kuro: [.135, .125, .118, .70], sake: [.115, .135, .125, .50], shimo: [.42, .47, .54, .58] }; // 積もり物の色と濃さ（IRO の t）
 const WARE = new Set(Object.keys(IRO)); // 地上の兵と具足。後から足される神々の着る物は、汚さない
 const mk = id => { const F9 = id === 'mumei' ? C3 : CF, c = { ...T, ...IRO[id] }, m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.yU = { yO: { value: 0 }, yH: { value: WARE.has(id) ? 1 : 0 }, yT: { value: new THREE.Vector4(...(TSUMORU[c.t] ?? [0, 0, 0, 0])) }, yA: { value: F9(c.a) }, yB: { value: F9(c.b) }, yC: { value: F9(c.c) }, yD: { value: F9(c.d) }, yG: { value: C3(c.g) }, yP: { value: new THREE.Vector4(...c.p) } }; return m; };
-const patch = (m, B) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, m.yU, { uFlash: B.uf, uDis: B.dis, uFade: B.fade, uDet: detTex, uT9: { value: 0 }, uAsi: yuU(B), uHz: HIZA_G });
+const patch = (m, B) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, m.yU, { uFlash: B.uf, uDis: B.dis, uFade: B.fade, uTb: G.uTa, uDet: detTex, uT9: { value: 0 }, uAsi: yuU(B), uHz: HIZA_G });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float yO;\n' + VS + '\n#ifdef USE_SKINNING\n' + YU_V + '\n#endif').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n' + YU_S + '\n#endif').replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(nao.xyz);').replace('#include <begin_vertex>', 'vec3 transformed=position; vRP=position+vec3(0.,yO,0.); vNo=nao.xyz; vU=aU; vA=am; vAo=max(nao.w,0.);');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FS).replace('#include <map_fragment>', COL).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(R9,.06,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=M9;')
     .replace('#include <normal_fragment_maps>', '{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); vec3 g=sign(de)*(dFdx(hh)*r1+dFdy(hh)*r2); float gl=length(g)/max(1e-9,abs(de)); normal=normalize(abs(de)*normal-g*min(1.,1.6/max(gl,.001))); vec3 dx=dFdx(normal),dy=dFdy(normal); roughnessFactor=sqrt(min(1.,roughnessFactor*roughnessFactor+min(.16,(dot(dx,dx)+dot(dy,dy))*.35))); }')

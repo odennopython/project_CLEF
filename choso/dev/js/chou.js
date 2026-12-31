@@ -25,11 +25,16 @@ void main(){ vec4 w,p;
 #endif
  vC=cV*w; vP=pV*p; gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: `varying vec4 vC,vP; uniform highp sampler2D dz; uniform vec4 P;
 void main(){ float sd=abs(P.x/(texelFetch(dz,ivec2(gl_FragCoord.xy),0).r-P.y)); if(vC.w>sd*1.01+.10||vC.w<sd*.985-.06||vP.w<.05) discard; /* 手前過ぎる所＝毛や布の、切り抜かれて見えない所。書くと、後ろの景色が毛と一緒にずれて、縁がざらついた */ gl_FragColor=vec4((vP.xy/vP.w-vC.xy/vC.w)*.5,0.,1.); }` }); }
+  /** 式の見本（骨あり・骨なし。潰れた三角一枚）。初めのコマから描いて、幕の裏で組み終え、ずっと手放さない。前は、人が出てから組み始め、会わなくなると式ごと捨てていた */
+  mihon() {
+    if (this.mhok) return KARA9; const r = this.R.r; if (!this.mh) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4)); g.boundingSphere = KYU; const b = new THREE.Bone(), k = new THREE.Skeleton([b]), a = new THREE.SkinnedMesh(g, this.mat()), c = new THREE.Mesh(g, this.mat()), t = this.mt = new THREE.DataTexture(new Float32Array(64), 4, 4, THREE.RGBAFormat, THREE.FloatType); a.add(b); a.bind(k, new THREE.Matrix4()); a.boundingSphere = KYU; t.needsUpdate = true; a.material.uniforms.pB.value = t; this.mh = [a, c]; for (const q of this.mh) { q.frustumCulled = false; q.matrixAutoUpdate = false; } }
+    if (this.mh.every(q => { const p = r.properties.get(q.material).currentProgram; return p && (!p.isReady || p.isReady()); })) { this.mhok = 1; return KARA9; } return this.mh;
+  }
   /** 描く要があるか：画の外の物と、一コマの動きが .2 画素に満たない物（立っている人の息など）は描かない。跡の無い画素は、止まっている物として前のコマを引くので、違いは .2 画素まで */
   miru(o, k, ppm) {
     const B = o.isSkinnedMesh ? o.skeleton.bones : null, s = o.matrixWorld.elements, sc = Math.hypot(s[0], s[1], s[2]), gs = o.geometry.boundingSphere; let mv = 0; if (B) { const n = B.length, a = k.h9?.length === n * 3 ? k.h9 : (mv = 1e9, k.h9 = new Float32Array(n * 3)); for (let i = 0; i < n; i++) { const e = B[i].matrixWorld.elements, j = i * 3, x = e[12] - a[j], y = e[13] - a[j + 1], z = e[14] - a[j + 2]; mv = Math.max(mv, x * x + y * y + z * z); a[j] = e[12]; a[j + 1] = e[13]; a[j + 2] = e[14]; } mv = Math.sqrt(mv); SP.center.setFromMatrixPosition(B[0].matrixWorld); SP.radius = Math.max(2.4, (gs?.radius ?? 2) * 1.6) * Math.max(1, sc); }
     else { if (!gs) return true; SP.copy(gs).applyMatrix4(o.matrixWorld); const e = k.M.elements, r = gs.radius + gs.center.length(); let q = 0; for (let i = 0; i < 12; i++) if (i % 4 < 3) q = Math.max(q, Math.abs(s[i] - e[i])); mv = Math.hypot(s[12] - e[12], s[13] - e[13], s[14] - e[14]) + q * 2 * r; }
-    if (!FR.intersectsSphere(SP)) return false; return mv * ppm > .2 * Math.max(.5, SP.center.distanceTo(cp) - SP.radius);
+    if (!FR.intersectsSphere(SP)) return false; if (mv * ppm > .2 * Math.max(.5, SP.center.distanceTo(cp) - SP.radius)) k.ug = 24; return (k.ug = (k.ug ?? 0) - 1) > 0; /* 動き終えてから 24 コマは描く。描く・描かないを行き来すると、そのたびに重ねた画が捨てられて、縁がざらつく */
   }
   // 近くの体と、体の持ち物を拾う（0.25秒に一度）
   kata(n) { for (const [o, k] of this.K) if (k.n < n - 180) { this.K.delete(o); k.m.dispose(); if (k.pp) k.q.geometry.dispose(); const s = o.skeleton; if (s?.pv9 && (s.pn9 < n - 180 || k.n < -1e8)) { s.pv9.dispose(); s.pv9 = null; } } }
@@ -42,11 +47,12 @@ void main(){ float sd=abs(P.x/(texelFetch(dz,ivec2(gl_FragCoord.xy),0).r-P.y)); 
       const q = k.q, U = k.m.uniforms, mi = pa.version > 1 && !o.isSkinnedMesh || this.miru(o, k, ppm) /* 布は点が動くので、いつも描く */, on = ok && k.n === n - 1 && mi; q.matrixWorld.copy(o.matrixWorld); if (o.isSkinnedMesh) { q.boundingSphere = o.boundingSphere ?? KYU; /* 元の体の球を借りる。無いと three が、並べ替えのために全部の点を画面側の計算で骨に沿って動かす（敵が一体現れるたびに 1〜3万点） */ q.geometry = g; const K = o.skeleton; if (!K.pv9 || K.pv9.image.width !== K.boneTexture?.image.width) { if (!K.boneTexture) continue; const w = K.boneTexture.image.width; K.pv9 = new THREE.DataTexture(new Float32Array(w * w * 4), w, w, THREE.RGBAFormat, THREE.FloatType); K.pn9 = 0; } U.pB.value = K.pv9; k.on = on && K.pn9 === n - 1; if (k.on) S.children.push(q); A.push(K); }
       else { U.pM.value.copy(k.M); if (k.v !== undefined && k.v !== pa.version || k.pp) { if (!k.pp) { const G = new THREE.BufferGeometry(); G.setAttribute('position', pa); if (g.index) G.setIndex(g.index); G.setAttribute('pp', k.pp = new THREE.BufferAttribute(new Float32Array(pa.array), 3)); q.geometry = G; k.new = 1; } U.md.value = 1; } else q.geometry = g; if (on && !k.new) S.children.push(q); k.new = 0; k.v = pa.version; }
       k.n = n; }
+    S.children.push(...this.mihon());
     const U = this.U; U.cV.value = VP; U.pV.value = pVP; U.dz.value = rt.depthTexture; U.P.value = P; const r = R.r, ac = r.autoClear; r.getClearColor(CC); const ca = r.getClearAlpha(); r.setRenderTarget(this.T); r.setClearColor(0xffffff, 1); r.autoClear = false; const gl = r.getContext(); r.state.buffers.color.setMask(true); gl.clearBufferfv(gl.COLOR, 0, NAI); if (S.children.length) { const sm = r.shadowMap.enabled; r.shadowMap.enabled = false; const mz = r.matazu; r.matazu = true; /* 式が組み上がるまで待たない */ try { r.render(S, c); } finally { r.matazu = mz; r.shadowMap.enabled = sm; r.autoClear = ac; /* 途中で誤っても、影を切ったままにしない（切れたままだと、全部の材質がもう一組、組み直される） */ } } r.autoClear = ac; r.setClearColor(CC, ca);
     for (const o of this.L) { const k = this.K.get(o); if (!k || k.n !== n) continue; k.M.copy(o.matrixWorld); if (k.pp) { k.pp.array.set(o.geometry.attributes.position.array); k.pp.needsUpdate = true; } } for (const K of new Set(A)) { K.pv9.image.data.set(K.boneMatrices.subarray(0, K.pv9.image.data.length)); K.pv9.needsUpdate = true; K.pn9 = n; } S.children.length = 0;
   }
 }
-const FR = new THREE.Frustum(), SP = new THREE.Sphere(), KYU = new THREE.Sphere(new THREE.Vector3(), 3), CC = new THREE.Color(), NAI = new Float32Array([9, 9, 9, 9]);
+const KARA9 = [], FR = new THREE.Frustum(), SP = new THREE.Sphere(), KYU = new THREE.Sphere(new THREE.Vector3(), 3), CC = new THREE.Color(), NAI = new Float32Array([9, 9, 9, 9]);
 export class Chou {
   constructor(R) {
     this.R = R; this.i = 0; this.N = 32; this.J = [0, 0]; this.ok = 0; this.VP = new THREE.Matrix4(); this.pVP = new THREE.Matrix4(); this.ug = new Ugoki(R); this.P9 = new THREE.Vector4(); this.pp = new THREE.Vector3(1e9, 0, 0);
