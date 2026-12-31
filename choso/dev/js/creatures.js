@@ -34,7 +34,7 @@ function patchStrike(A) {
   const P = A.prototype; if (P.strike.parts) return; const old = P.strike; const T = v();
   P.strike = function (list, on) {
     const a = this.pa, e = this.pb, g = this.body.grip, t = this.body.tip, big = on && a ? list.filter(o => o.parts && !o.dead && !this.hitSet.has(o)) : null;
-    if (big?.length) for (const o of big) { const rr = this.c?.rad ?? .13; let h = null; for (let s = 1; s <= 4 && !h; s++) for (let i = 0; i <= 6 && !h; i++) { const u = i / 6, f = s / 4; T.set((a.x + (g.x - a.x) * f) * (1 - u) + (e.x + (t.x - e.x) * f) * u, (a.y + (g.y - a.y) * f) * (1 - u) + (e.y + (t.y - e.y) * f) * u, (a.z + (g.z - a.z) * f) * (1 - u) + (e.z + (t.z - e.z) * f) * u); for (const q of o.parts) if (!q.off && T.distanceToSquared(q.p) < (q.r + rr) ** 2) { h = T.clone(); o.hitPart = q; break; } } if (h) { this.hitSet.add(o); on(o, h); } }
+    if (big?.length) for (const o of big) { const rr = this.c?.rad ?? .13; let h = null; for (let s = 1; s <= 4 && !h; s++) for (let i = 0; i <= 6 && !h; i++) { const u = i / 6, f = s / 4; T.set((a.x + (g.x - a.x) * f) * (1 - u) + (e.x + (t.x - e.x) * f) * u, (a.y + (g.y - a.y) * f) * (1 - u) + (e.y + (t.y - e.y) * f) * u, (a.z + (g.z - a.z) * f) * (1 - u) + (e.z + (t.z - e.z) * f) * u); for (const q of o.parts) if (!q.off && T.distanceToSquared(q.p) < (q.r + rr) ** 2) { h = T.clone(); o.hitPart = q; break; } } if (h && (!this.tooru || this.tooru(o, h))) { this.hitSet.add(o); on(o, h); } }
     return old.call(this, big?.length ? list.filter(o => !o.parts) : list.filter(o => !o.parts), on);
   }; P.strike.parts = 1;
 }
