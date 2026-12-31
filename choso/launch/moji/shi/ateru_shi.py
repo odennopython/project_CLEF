@@ -19,10 +19,16 @@ for p in sorted(H.glob('[0-9]*.py')):
     for f, L in M.get('OKIKAE', []):
         q = out.get(f) or (D / f).read_text()
         for a, b in L:
-            hit = [c + a.replace('／', '\\n') + c for c in "'\"" if c + a.replace('／', '\\n') + c in q]; new = lit(b) if b else ''
-            if hit and b: q = q.replace(hit[0], new, 1); n += 1
+            hit = [c + a.replace('／', '\\n') + c for c in "'\"" if c + a.replace('／', '\\n') + c in q]; new = lit(b) if b or 'tenkuu' in f else ''
+            if hit and new: q = q.replace(hit[0], new, 1); n += 1
             elif hit: q = re.sub(re.escape(hit[0]) + r', ?|, ?' + re.escape(hit[0]), '', q, count=1); n += 1
-            elif b and new not in q: bad.append((p.name, f, '無い', a))
+            elif new and new not in q: bad.append((p.name, f, '無い', a))
+        out[f] = q
+    if 'SB' in M:  # 調べる：並びごと入れ替える（種類の数は変えない）
+        f = 'js/shiraberu.js'; q = out.get(f) or (D / f).read_text(); a = q.index('export const SB = ['); z = q.index('];', a) + 2; m0 = len(re.findall(r'^\[', q[a:z], re.M))
+        b = 'export const SB = [\n' + ''.join('[' + ', '.join("'" + t + "'" for t in L) + '],\n' for L in M['SB']) + '];'
+        if m0 != len(M['SB']): bad.append((p.name, f, f'種類の数が違う {m0}', ''))
+        elif q[a:z] != b: q = q[:a] + b + q[z:]; n += 1
         out[f] = q
 for q in bad: print('×', *q)
 if bad: sys.exit('何も書いていない')

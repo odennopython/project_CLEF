@@ -53,7 +53,7 @@ export const GLO = HOSOI + `#include <lights_physical_fragment>
   { vec3 a=dFdx(normal),b=dFdy(normal); float r=max(roughnessFactor,.08),a2=r*r; material.roughness=min(1.,sqrt(sqrt(a2*a2+min(.5*(dot(a,a)+dot(b,b)),.16)))); }`;
 const got = {}; // 同じ体を二度読まない
 // half：始める前は半分の大きさの絵（chars/h/、tools/half_tex.py）で出し、題名の後に charFull で本物へ替える
-const kura = new Kura(n => assets[n] && { ...assets[n], T: [assets[n].c, assets[n].r, assets[n].nn] }, n => { delete assets[n]; delete got[n]; HAVE.delete(n); }, ['shujin', 'player', 'soldier', 'boss']);
+const kura = new Kura(n => assets[n] && { ...assets[n], T: [assets[n].c, assets[n].r, assets[n].nn] }, n => { delete assets[n]; delete got[n]; HAVE.delete(n); }, ['player', 'soldier', 'boss']); /* 主人公の体は二組（shujin_k 具足を着ない時、shujin 着る時）。着ていない方は、旅二つで手放す */
 /** 読めている体の名（foes.js が見る）。尋ねられた種は、いま使う物とみなす */
 export const HAVE = new class extends Set { has(k) { const v = super.has(k); if (v && assets[k]) kura.tsukau(k); return v; } }();
 export const loadChar = (n, half) => (kura.tsukau(n), got[n]) ?? (got[n] = readChar(n, half).catch(e => { delete got[n]; throw e; }));
@@ -71,7 +71,7 @@ export const TAI = { naka: { kata: 1, mune: [1, 1], hara: [.97, .97], kosi: [1, 
 export const HTAI = { naka: { ...TAI.naka, mata: .080, kao: .89, kubi: 1.06 }, hoso: { ...TAI.hoso, mata: .098, kao: .87 }, oo: { ...TAI.oo, mata: .035, kao: .90, kubi: .74, asi: 1.16, hara: [1.16, 1.30] }, oi: { ...TAI.hoso, kata: .92, mune: [.90, 1.02], mata: .02, kubi: .80, kao: .95 } };
 export class Body {
   constructor(name, scene, R, scale = 1, tint = 1) {
-    this.name = name; this.me9 = name === 'player' && scale === 1 && !!assets.shujin; /* 主人公だけの体（shujin）。骨は player と同じ。具足を着る間は player に替わる（yoroi.js） */ const A = this.A9 = assets[this.me9 ? 'shujin' : name], J = this.J = Object.fromEntries(Object.entries(A.j.joints).map(([k, a]) => [k, new V3(...a)])); this.scale = scale; this.R = R;
+    this.name = name; this.me9 = name === 'player' && scale === 1 && !!(assets.shujin_k ?? assets.shujin); /* 主人公だけの体（shujin）。骨は player と同じ。具足を着る間は player に替わる（yoroi.js） */ const A = this.A9 = this.me9 ? assets.shujin_k ?? assets.shujin : assets[name], J = this.J = Object.fromEntries(Object.entries(A.j.joints).map(([k, a]) => [k, new V3(...a)])); this.scale = scale; this.R = R;
     this.b = {}; const par = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' }; for (const s of 'LR') Object.assign(par, { ['clav' + s]: 'chest', ['arm' + s]: 'clav' + s, ['fore' + s]: 'arm' + s, ['hand' + s]: 'fore' + s, ['thigh' + s]: 'hips', ['shin' + s]: 'thigh' + s, ['foot' + s]: 'shin' + s, ['toe' + s]: 'foot' + s });
     const list = A.j.bones.map(n => { const o = new THREE.Bone(); o.name = n; this.b[n] = o; return o; }); this.root = new THREE.Group(); for (const n of A.j.bones) { const p = par[n]; this.b[n].position.copy(J[n]); if (p) { this.b[n].position.sub(J[p]); this.b[p].add(this.b[n]); } else this.root.add(this.b[n]); } this.par = par;
     const me9 = name === 'player' && scale === 1; const m = this.mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: A.c, roughnessMap: A.r, metalnessMap: A.r, aoMap: A.r, normalMap: A.nn, roughness: 1, metalness: 1, color: new THREE.Color(tint, tint, tint) }); { const c = s => { const h = J['hand' + s], d = h.clone().sub(J['fore' + s]).normalize(), n = v().crossVectors(d, Z).multiplyScalar(s === 'L' ? 1 : -1).normalize(); return h.clone().addScaledVector(d, NIG[s][0]).addScaledVector(n, NIG[s][1]); }; this.nig = { value: new THREE.Vector2(0, 0) }; this.niL = { value: c('L') }; this.niR = { value: c('R') }; this.ana = ANA[name] ?? 0; } this.uf = { value: 0 }; this.dis = { value: 0 }; this.fade = { value: 1 }; this.wet = { value: -1 }; this.sita = { value: new THREE.Vector4(0, 0, 0, 0) }; this.gai = { value: name === 'player' ? new THREE.Vector3(.16, .55, .80) : new THREE.Vector3(1, 1, 1) };
@@ -132,7 +132,9 @@ ${NIG_V} if(uSita.w>.5){ vec3 P9=position,c9=vec3(0.,1.700,.012),d9=P9-c9; float
   soak(d, dt) { const u = this.wet, k = d / this.scale; u.value = k > 0 && k > u.value ? k : Math.max(-1, u.value - dt * (u.value > 0 ? .014 : 1)); }
   wp(n, o) { return o.setFromMatrixPosition(this.b[n].matrixWorld); }
   /** 体の形と絵だけを替える（骨・動き・材質はそのまま） */
-  kigae(n) { const A = assets[n], m = this.mat; if (!A || A === this.A9) return; this.A9 = A; this.mesh.geometry = A.g; m.map = A.c; m.roughnessMap = m.metalnessMap = m.aoMap = A.r; m.normalMap = A.nn; }
+  /** 主人公の体を替える。まだ読めていなければ、読んでから */
+  karada(n) { this.kd9 = n; const f = () => { if (this.kd9 === n && this.root) this.kigae(n); }; if (assets[n]) f(); else loadChar(n).then(f, e => console.warn('主人公の体', e.message)); }
+  kigae(n) { if (n === 'player') this.kd9 = n; const A = assets[n], m = this.mat; if (!A || A === this.A9) return; this.A9 = A; this.mesh.geometry = A.g; m.map = A.c; m.roughnessMap = m.metalnessMap = m.aoMap = A.r; m.normalMap = A.nn; }
   dispose() { this.scene.remove(this.root); this.mat.dispose(); this.mesh?.skeleton?.dispose(); this.cape?.dispose(); this.trail?.dispose?.(); }
 }
 // マントが当たる体の芯：[始めの骨, 終わりの骨, 太さ, 太さ, 横への広がり]。骨の番号は Cape.pose の並び
