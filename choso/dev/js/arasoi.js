@@ -27,7 +27,7 @@ export class Arasoi {
   }
   // 近づいて来た拠点のうち、決まった所へ、別の群れが攻め込んでいる
   mawari() {
-    const { c } = this, { P, W, live, foes } = c; if (foes.length > 44 || foes.some(f => f.te9 && !f.dead)) return;
+    const { c } = this, { P, W, live, foes } = c; if (W.region?.(P.pos.x, P.pos.z) === 6 && P.pos.z > -2590 && !c.S?.slain?.includes('boss_oldrek')) return; /* 始まりの島：最初の主を倒すまでは、一人ずつ会わせる */ if (foes.length > 44 || foes.some(f => f.te9 && !f.dead)) return;
     const S = W.sites9 ?? W.sites; for (let i = 0; i < S.length; i++) { const s = S[i], d = H(s.x - P.pos.x, s.z - P.pos.z); if (d > 74 || d < 26 || this.sumi.has(s.id)) continue; if (this._mawari1(s)) return; }
   }
   _mawari1(s) { // 拠点を一つ調べる（輪の中で閉包を作らない）

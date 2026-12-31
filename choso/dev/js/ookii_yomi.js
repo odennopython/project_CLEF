@@ -3,10 +3,10 @@
 import { THREE, dropFree } from './engine.js';
 const V3 = THREE.Vector3;
 export async function yomu(url) { const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), n = new Uint32Array(b, 0, 1)[0]; return { b, J: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o0: 4 + n + (-(4 + n) & 3) }; }
-/** 一つの物の、段ごとの形。ara：一番粗い段だけを、使う点に詰めて。nokosu：番号の写しを手元に残す（後で書き換える物） */
-export function katachi(b, o0, q, ara, nokosu) {
-  const ix = ([o, m]) => q.s ? new Uint16Array(b, o0 + o, m) : new Uint32Array(b, o0 + o, m), s = new Int16Array(b, o0 + q.P, q.n * 3), N = new Int8Array(b, o0 + q.N, q.n * 4), Z = new Uint8Array(b, o0 + q.Z, q.n * 4); let L, id = null, n = q.n;
-  if (ara) { const I = ix(q.I.at(-1)), mp = new Int32Array(q.n).fill(-1), O = new Uint32Array(I.length); id = []; for (let i = 0; i < I.length; i++) { let k = mp[I[i]]; if (k < 0) { k = mp[I[i]] = id.length; id.push(I[i]); } O[i] = k; } n = id.length; L = [n < 65536 ? new Uint16Array(O) : O]; } else L = q.I.map(e => ix(e).slice());
+/** 一つの物の、段ごとの形。ara：一番粗い段だけを、使う点に詰めて。nokosu：番号の写しを手元に残す（後で書き換える物）。toku：詰め方を戻す式（葦。(b, 始まり, 数, 組, 桁, 型)） */
+export function katachi(b, o0, q, ara, nokosu, toku) {
+  const yo = (o, n, m, T, by = T.BYTES_PER_ELEMENT) => toku ? toku(b, o0 + o, n, m, by, T) : new T(b, o0 + o, n * m), IT = q.s ? Uint16Array : Uint32Array, ix = ([o, m]) => yo(o, m / 3, 3, IT, toku ? 4 : undefined), s = yo(q.P, q.n, 3, Int16Array), N = yo(q.N, q.n, 4, Int8Array), Z = yo(q.Z, q.n, 4, Uint8Array); let L, id = null, n = q.n;
+  if (ara) { const I = ix(q.I.at(-1)), mp = new Int32Array(q.n).fill(-1), O = new Uint32Array(I.length); id = []; for (let i = 0; i < I.length; i++) { let k = mp[I[i]]; if (k < 0) { k = mp[I[i]] = id.length; id.push(I[i]); } O[i] = k; } n = id.length; L = [n < 65536 ? new Uint16Array(O) : O]; } else L = q.I.map(e => toku ? ix(e) : ix(e).slice());
   const P = new Float32Array(n * 3), n9 = new Int8Array(n * 4), z9 = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = id ? id[i] : i; for (let j = 0; j < 3; j++) P[i * 3 + j] = s[v * 3 + j] * q.e; for (let j = 0; j < 4; j++) { n9[i * 4 + j] = N[v * 4 + j]; z9[i * 4 + j] = Z[v * 4 + j]; } }
   const at = { position: new THREE.BufferAttribute(P, 3), nao: new THREE.BufferAttribute(n9, 4, true), zb: new THREE.BufferAttribute(z9, 4, true) }, c9 = new V3(...q.lo).add(new V3(...q.hi)).multiplyScalar(.5), sp = new THREE.Sphere(c9, c9.distanceTo(new V3(...q.hi))); for (const a in at) at[a].onUpload(dropFree);
   return L.map(I => { const g = new THREE.BufferGeometry(); for (const a in at) g.setAttribute(a, at[a]); g.setIndex(new THREE.BufferAttribute(I, 1)); if (!nokosu) g.index.onUpload(dropFree); g.boundingSphere = sp; return g; });
