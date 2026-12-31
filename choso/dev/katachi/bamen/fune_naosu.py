@@ -114,6 +114,11 @@ def hone():
                 for x0,y0,x1,y1 in JI[ch_]:
                     a,b=[p+n*d+r*(x-.5)*s+up*(y-.5)*s for x,y in((x0,y0),(x1,y1))]; t=b-a; t/=np.linalg.norm(t); w=np.cross(n,t)*.012; V=[a-w,a+w,b+w*.7,b-w*.7]; F=[(0,1,2),(0,2,3)]; F=F if np.cross(V[1]-V[0],V[2]-V[0])@n>0 else [f[::-1] for f in F]; m.add(V,F,'tarwood')
     return m
+ATARI=[]
+def hashira(L,r,ue=3.6):
+    """柱の当たり：斜めの柱は、高さ 0.9m ごとの短い円柱に刻む。ue は足もとから上へ、体が当たりうる高さ"""
+    L=[A(p,float) for p in L]; y0,y1=L[0][1],min(L[-1][1],L[0][1]+ue); Y=[p[1] for p in L]; n=max(1,int(round((y1-y0)/.9))) if np.hypot(*(L[-1]-L[0])[[0,2]])>.3 else 1
+    for i in range(n): a,b=y0+(y1-y0)*i/n,y0+(y1-y0)*(i+1)/n; c=(a+b)/2; ATARI.append(k.C(float(np.interp(c,Y,[p[0] for p in L])),float(np.interp(c,Y,[p[2] for p in L])),r,b+(.05 if i<n-1 else 0),a-(.4 if i==0 else 0)))
 def nawa(m,a,b,tare,r=.012,n=9,mat='burlap'):
     a,b=A(a,float),A(b,float); m.tube([a+(b-a)*t-A([0,tare*4*t*(1-t),0]) for t in np.linspace(0,1,n)],r,5,mat,cap=False)
 def suna(m,x,z,y,rx,rz,h,sd,mat='sand',n=14,K=3):
@@ -151,7 +156,7 @@ def dai():
             if g<0: f=A([-5.15,Y0+.2,z+.25]) if z<9 else A([-3.9,ji(-3.9,z)-.1,z+.2])
             else: x=p[0]+1.25; f=A([x,ji(x,z)-.2,z+.2])
             if g>0 and z>8: continue
-            m.tube([f,(f+p)/2+A([.02,.0,.02]),p],[.115,.105,.092],8,'greywood'); t=M.p(z+.3,u,g)-M.p(z-.3,u,g); t/=np.linalg.norm(t); m.beam(p-t*.42-M.n(z,u,g)*.02,p+t*.42-M.n(z,u,g)*.02,.24,.07,'timber')
+            m.tube([f,(f+p)/2+A([.02,.0,.02]),p],[.115,.105,.092],8,'greywood'); hashira([f,p],.13); t=M.p(z+.3,u,g)-M.p(z-.3,u,g); t/=np.linalg.norm(t); m.beam(p-t*.42-M.n(z,u,g)*.02,p+t*.42-M.n(z,u,g)*.02,.24,.07,'timber')
             if g<0 and z<9:
                 m.beam(f+A([-.22,.03,-.3]),f+A([-.22,.03,.3]),.12,.16,'greywood'); suna(m,f[0]+.05,f[2],Y0+.19,.55,.75,.24,i+3,S)
                 for c in range(7): kai(m,f[0]+q.normal(0,.3),Y0+.33+q.uniform(-.06,.03),f[2]+q.normal(0,.4),q.uniform(.035,.07),q)
@@ -170,7 +175,7 @@ def dai():
         t=M.p(z,1,-1)+A([-.10,.08,0]); a=M.p(z,US[8],-1)+M.n(z,US[8],-1)*.35; b=M.p(z,US[7],-1)+M.n(z,US[7],-1)*.35; o=M.n(z,u,-1); m.tube([t+A([.25,-.0,0]),t,M.p(z,.8,-1)+A([-.14,0,0]),a+o*.05,b+o*.05,b-A([0,.03,0]),b-o*.05,a-o*.05,a+A([0,.12,0])],.017,5,'burlap',cap=False)
     # 足場：船首寄りの、張りかけの段の前
     for z in(-11.2,-8.4,-5.6):
-        x=-4.05 if z>-10 else -3.55; m.tube([(x,Y0+.1,z),(x+.03,6.3,z+.02)],[.07,.055],6,'greywood'); w=M.p(z,M.uy(z,2.75),-1); m.beam((x-.25,2.62,z+.09),(w[0]-.08,2.62,z+.09),.09,.11,'greywood')
+        x=-4.05 if z>-10 else -3.55; m.tube([(x,Y0+.1,z),(x+.03,6.3,z+.02)],[.07,.055],6,'greywood'); hashira([(x,Y0+.1,z),(x+.03,6.3,z+.02)],.10); w=M.p(z,M.uy(z,2.75),-1); m.beam((x-.25,2.62,z+.09),(w[0]-.08,2.62,z+.09),.09,.11,'greywood')
         for s in range(5): m.tube([(x+math.cos(a)*(.085),2.62+.02*s-.05+.02*a/6.28,z+math.sin(a)*.085+.01) for a in np.linspace(0,6.28,7)],.012,4,'burlap',cap=False)
     for c in(0,1): m.beam((-3.72+c*.33+.30,2.71,-11.7),(-3.95+c*.33,2.71,-5.1),.29,.05,'greywood' if c else 'timber')
     # 滑り台：二本の木道と枕木が、海の方へ下って、砂に消える
@@ -187,7 +192,7 @@ def dai():
     for i in range(6): z=-14.9-i*.42; m.tube([(CX-1.0,yy(z)+.0,z),(CX+1.0,yy(z)+.0,z+q.uniform(-.03,.03))],.13,9,'timber' if i%3==0 else 'greywood')
     # 二又：船尾の柱を起こすために立てた、材を吊る二本の足。吊ったまま止まっている（下は出口なので、材は頭の上 4m より高い所）
     zf=12.0; T=A([CX,13.6,zf+.5])
-    for g,x in((-1,-4.35),(1,6.0)): y=ji(x,zf-.6); m.tube([A([x,y-.4,zf-.6]),(A([x,y,zf-.6])+T)/2+A([0,.0,.06]),T+A([-g*.32,.55,-.05*g])],[.185,.165,.125],9,'greywood')
+    for g,x in((-1,-4.35),(1,6.0)): y=ji(x,zf-.6); m.tube([A([x,y-.4,zf-.6]),(A([x,y,zf-.6])+T)/2+A([0,.0,.06]),T+A([-g*.32,.55,-.05*g])],[.185,.165,.125],9,'greywood'); hashira([(x,y-.2,zf-.6),T],.21,5)
     for l in range(6): m.tube([T+A([math.cos(a)*.24,.06*l-.18+.05*a/6.28,math.sin(a)*.20]) for a in np.linspace(0,6.28,10)],.032,5,'burlap',cap=False)
     nawa(m,T+A([0,.1,-.1]),(CX,6.86,-12.2+4.9),.5,.024,12)   # 船の方へ引いて立てておく綱
     H=[A([CX+.02,10.9,zf+.62]),A([CX+.02,9.4,zf+.56]),A([CX+.02,7.7,zf+.66]),A([CX+.02,6.55,zf+1.02])]; sukuu(m,H,.30,[.34,.38,.44,.34],[A([1.,0,0])]*4,[A([0,0,1.])]*4,'timber')   # 吊った船尾の柱
@@ -199,7 +204,7 @@ def dai():
     for l in range(4): m.tube([ko+A([math.cos(a)*.215,.05*l+.05*a/6.28,math.sin(a)*.215]) for a in np.linspace(0,6.28,9)],.024,5,'burlap',cap=False)
     # 北の足場：張りかけの段の前に、二本の立木と渡り板
     for z in(-1.2,2.6,6.4):
-        w=M.p(z,M.uy(z,4.9),1); x=w[0]+1.15; y=ji(x,z); m.tube([(x,y-.3,z),(x,7.9,z)],[.085,.06],7,'greywood'); m.beam((w[0]+.07,4.75,z+.1),(x+.25,4.75,z+.1),.09,.12,'greywood')
+        w=M.p(z,M.uy(z,4.9),1); x=w[0]+1.15; y=ji(x,z); m.tube([(x,y-.3,z),(x,7.9,z)],[.085,.06],7,'greywood'); hashira([(x,y-.3,z),(x,7.9,z)],.12); m.beam((w[0]+.07,4.75,z+.1),(x+.25,4.75,z+.1),.09,.12,'greywood')
         for l in range(4): m.tube([(x+math.cos(a)*.10,4.70+.022*l,z+math.sin(a)*.10+.02) for a in np.linspace(0,6.28,7)],.013,4,'burlap',cap=False)
     for c_ in(0,1): x=M.p(2.6,M.uy(2.6,4.9),1)[0]+.40+c_*.36; m.beam((x-.05,4.84,-1.9),(x-.05,4.84,7.1),.32,.05,'timber' if c_ else 'greywood')
     # 船首を止める綱：二筋の太い縄が、船首から船台の杭へ
@@ -244,8 +249,45 @@ def dasu(n,m,moto=None,ang=38,aod=1.2):
     I=[];gg=[];o=0
     for a in G: t=np.concatenate(G[a]).ravel(); I.append(t); gg.append([a,o,len(t)]); o+=len(t)
     np.savez(os.environ['CHOSO_KIT']+f'/{n}.npz',P=P.astype('<f4'),N=N.astype(np.int8),I=np.concatenate(I).astype('<u4'),U=U.astype('<u2'),g=json.dumps(gg)); print(n,len(P),'点',o//3,'三角',{a:c//3 for a,_,c in gg})
+def tooi():
+    """440m より遠くで見える、粗い船（1000 三角以下）。遠くの一塊は光を頂点の色に焼いてあるので、色もここで決める。kaku_enkei.mjs が hlod.bin へ書き足す"""
+    V=[];C=[];I=[]; HI=A([.656,.375,-.656]); HI=HI/np.linalg.norm(HI); c_,s_=math.cos(1.67),math.sin(1.67); W=lambda p: A([-1165.5+p[0]*c_+p[2]*s_,p[1],2196.5-p[0]*s_+p[2]*c_])
+    def men(q,ura=True):
+        q=[W(p) for p in q]; n=np.cross(q[1]-q[0],q[2]-q[0]); n=n/(np.linalg.norm(n)+1e-9)
+        for f in((1,-1) if ura else (1,)):
+            o=len(V); l=TO/math.pi*(math.pi*A([.50,.58,.68])*(.62+.30*float(n[1])*f)+A([4.7,2.81,1.50])*max(0,float(n@HI)*f))
+            for p in(q if f>0 else q[::-1]): V.append(p); C.append(l)
+            for j in range(1,len(q)-1): I.extend([o,o+j,o+j+1])
+    def bo(a,b,w):   # 三角の断面の棒
+        a,b=A(a,float),A(b,float); d=(b-a)/np.linalg.norm(b-a); x=np.cross(d,[0,1,0] if abs(d[1])<.9 else [1,0,0]); x/=np.linalg.norm(x); y=np.cross(d,x); R=[(x*math.cos(t)+y*math.sin(t))*w for t in(0,2.094,4.189)]
+        for i in range(3): e,f=R[i],R[(i+1)%3]; men([a+e,b+e,b+f,a+f],False)
+    zz=[-14,-12,-9,-5.5,-2,1.5,5,8.5,12.5]; ue=[1,1,.96,.88,.80,.72,.64,.56,.50]; U4=np.linspace(0,1,5)
+    for i in range(8):
+        for j in range(4): men([M.p(zz[i],ue[i]*U4[j],1),M.p(zz[i+1],ue[i+1]*U4[j],1),M.p(zz[i+1],ue[i+1]*U4[j+1],1),M.p(zz[i],ue[i]*U4[j+1],1)])
+        u=[.52,.50,.42,.36,.28,.26,.25,.25,.25]
+        for j in range(2): men([M.p(zz[i],u[i]*j/2,-1),M.p(zz[i],u[i]*(j+1)/2,-1),M.p(zz[i+1],u[i+1]*(j+1)/2,-1),M.p(zz[i+1],u[i+1]*j/2,-1)])
+        for g,L in((-1,(.60,.82,.985)),(1,(.985,))):
+            for b in L: men([M.p(zz[i],b-.016,g),M.p(zz[i],b+.016,g),M.p(zz[i+1],b+.016,g),M.p(zz[i+1],b-.016,g)])
+    for z in ROKU[1::2]:   # 肋は一本おきに、太さを倍に
+        for g in(-1,1):
+            u0=float(np.interp(z,zz,u if g<0 else ue)); 
+            if u0>.95: continue
+            L=np.linspace(u0,1,3 if g<0 else 2)
+            for a,b in zip(L[:-1],L[1:]): men([M.p(z-.17,a,g),M.p(z-.17,b,g),M.p(z+.17,b,g),M.p(z+.17,a,g)])
+    for a,b in((-.5,4),(4,9.2)): bo((CX,a,-14.4+dz(-14.2,a)),(CX,b,-14.4+dz(-14.2,b)),.30)
+    for z in(-9.8,-5.6,-1.4,2.8,7): bo((CX-3.3,5.62,z),(CX+3.3,5.62,z),.14)
+    T=(CX,14.1,12.5)
+    for x in(-4.35,6.0): bo((x,ji(x,11.4)-.3,11.4),T,.22)
+    bo((CX,6.55,12.8),(CX,11,12.6),.22); men([(CX-.03,13.6,12.4),(CX+.03,13.6,12.4),(CX+.03,6.9,-7.3),(CX-.03,6.9,-7.3)])
+    for z in(-10.5,-6.3,-2.1,2.1,6.3): bo((-5.15,0,z),M.p(z,.62,-1),.12)
+    men([(-5.4,-.1,-13.8),(-5.4,-.1,9),(-1.6,-.1,9),(-1.6,-.1,-13.8)]); men([(-5.4,-.1,-13.8),(-5.4,-1.2,-13.8),(-5.4,-1.2,9),(-5.4,-.1,9)])
+    for x in(CX-1.25,CX+1.25): men([(x-.25,0,-13.4),(x+.25,0,-13.4),(x+.25,-.55,-31),(x-.25,-.55,-31)])
+    n=len(I)//3; assert n<=1000,n; json.dump(dict(v=np.round(A(V),2).tolist(),c=np.clip(np.sqrt(np.clip(A(C),0,3)/3)*255,0,252).round().astype(int).tolist(),i=I),open(os.path.dirname(os.path.abspath(__file__))+'/fune_tooi.json','w'),separators=(',',':')); print('遠い姿',len(V),'点',n,'三角')
+TO=A([.27,.25,.22])   # 遠い姿の木の色。光は bake_gi.py の太陽と空の値。近い姿の画と並べて合わせた
 if __name__=='__main__':
+    tooi()
     dasu('v_fune_hada',hada()); dasu('v_fune_hone',hone(),aod=1.6)
     m=dai(); m2=nakami(); 
     for v,f,i,u in zip(m2.V,m2.F,m2.I,m2.U): m.n+=0; mt=m2.mats[i[0]]; m.mats+= [] if mt in m.mats else [mt]; m.V.append(v); m.F.append(f-f.min()+m.n); m.U.append(u); m.I.append(np.full(len(f),m.mats.index(mt))); m.n+=len(v)
     dasu('v_fune_ato',m,okosu(nokosu=nokoru))
+    KJ=json.load(open(os.path.abspath(sys.argv[1])+'/assets/world/index.json'))['kit']; e={**KJ['v_fune_ato'],'col':ATARI}; json.dump({'v_fune_ato':e},open(os.environ['CHOSO_KIT']+'/x.json','w'),ensure_ascii=False); print('柱の当たり',len(ATARI))
