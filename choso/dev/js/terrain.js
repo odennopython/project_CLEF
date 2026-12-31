@@ -1,4 +1,5 @@
 // 地形：全域2mの高さを常に持ち、四分木（CDLOD）で細かさを変えて命令1回で描く
+import { wakeru } from './retsu9.js';
 import { OKIBA } from './ashi/okiba.js'; import { kasane } from './kyozou.js';
 import { kasane2 } from './kibutsu.js'; import { kasane3 } from './iwahada.js';
 import { uYk } from './yaki.js';
@@ -229,14 +230,15 @@ ${GATF} ${ECO} uniform highp sampler2DArray rR; float hF1(vec2 p,float y){ vec2 
   lift(x, z) { if (this.kime) { const k = this.F.I[Math.min(159, Math.max(0, (z + HALF) >> 5)) * 160 + Math.min(159, Math.max(0, (x + HALF) >> 5))]; if (k > this.F.n) return this.raw9(x, z) - this.ara(x, z); } return this.dan ? this.dan.at(x, z) : 0; }   // 段と溝の分だけ
   // 題名の後に届く全体の本物を、1コマに一切れずつ入れる仕事の列にして返す（tools/split_world.py・stream-worker.js の whole）
   whole(m) {
-    const r = this.R.r; if (m.all === 'H') return [() => { this.H.set(m.H); this.Q.forEach((q, i) => { const s = m.Q[i]; for (let k = 0; k < q.mn.length; k++) { q.mn[k] = s.mn[k] * K + YB; q.mx[k] = s.mx[k] * K + YB; } }); this.kime?.furui(); if (this.dan && m.W) { this.dan.D.set(m.W); this.dan.m.clear(); this._danW(this.dan.D); const t = this.hU.dT.value; r.initTexture(t); rows(r, t, 1281, 0, 1281, 0, 'RG', 'UNSIGNED_BYTE', 1, this.dan.D, 2); } }, ...strips(TN, 257, (y, h) => rows(r, this.hT.value, TN, y, h, 0, 'RED_INTEGER', 'UNSIGNED_SHORT', 2, this.H, 1))];
+    const r = this.R.r; if (m.all === 'H') return [() => { this.H.set(m.H); this.Q.forEach((q, i) => { const s = m.Q[i]; for (let k = 0; k < q.mn.length; k++) { q.mn[k] = s.mn[k] * K + YB; q.mx[k] = s.mx[k] * K + YB; } }); this.kime?.furui(); if (this.dan && m.W) { this.dan.D.set(m.W); this.dan.m.clear(); } }, ...(this.dan && m.W ? [wakeru(() => this._danK(this.dan.D)), () => { const t = this.hU.dT.value; r.initTexture(t); rows(r, t, 1281, 0, 1281, 0, 'RG', 'UNSIGNED_BYTE', 1, this.dan.D, 2); }] : []), ...strips(TN, 257, (y, h) => rows(r, this.hT.value, TN, y, h, 0, 'RED_INTEGER', 'UNSIGNED_SHORT', 2, this.H, 1))];
     if (m.all === 'end') return []; if (m.all === 'F') return this.F.n ? [() => rows(r, this.gF.value, this.F.w, 0, this.F.h0, 0, 'RGBA', 'UNSIGNED_BYTE', 4, m.G, 4)] : [];
     if (m.all === 'S') return strips(1281, 129, (y, h) => rows(r, CHI.sh ?? G.uShade.value, 1281, y, h, 0, 'RGBA', 'HALF_FLOAT', 4, m.S, 4));
     if (m.all === 'E') { const T = new Uint8Array(m.ecoT), n = 1281 * 1281 * 4; return [0, 1].flatMap(z => strips(1281, 257, (y, h) => rows(r, G.uEco.value, 1281, y, h, z, 'RGBA', 'UNSIGNED_BYTE', 4, T.subarray(z * n, (z + 1) * n), 4))); }
     if (m.all === 'G') { const L = []; for (const q of m.L) { const B = q.w + 3 >> 2, C = q.h + 3 >> 2; for (let z = 0; z < 2; z++) for (let y = 0; y < C; y += 80) { const h = Math.min(80, C - y), o = z * B * C * 16; L.push(() => cput(r, this.gT.value, q.m, 0, q.y + y * 4, q.w, Math.min(h * 4, q.h - y * 4), z, 1, q.d.subarray(o + y * B * 16, o + (y + h) * B * 16))); } } if (m.last) L.push(() => this.uGB.value.set(-9, -9, 9, 9)); return L; }
     return [];
   }
-  _danW(dn) { const w = this.dw = new Uint8Array(25600); for (let j = 0; j < 1280; j++) for (let i = 0; i < 1280; i++) if (dn[(j * 1281 + i) * 2] > 8 || dn[(j * 1281 + i) * 2 + 1] > 8) w[(j >> 3) * 160 + (i >> 3)] = 1; }   // 段のある 32m 四方は、近くで細かい目に割る
+  _danW(dn) { for (const _ of this._danK(dn)); }
+  *_danK(dn) { const w = new Uint8Array(25600); for (let j = 0; j < 1280; j++) { if ((j & 15) === 15) yield; for (let i = 0; i < 1280; i++) if (dn[(j * 1281 + i) * 2] > 8 || dn[(j * 1281 + i) * 2 + 1] > 8) w[(j >> 3) * 160 + (i >> 3)] = 1; } this.dw = w; }   // 段のある 32m 四方は、近くで細かい目に割る
   // raw(x, z) > y と同じ答え。段と溝の足し引き（-1.85〜+0.7m に必ず収まる：dan.js の dsp）で答えが変わり得ない時は、段と溝を解かない。目線と隠れの判定が1コマに千回ほど聞く
   //  16m の升ごとの一番高い所を、初めて尋ねた時に覚える。それより上なら、面を解かずに済む（目線の大半は空中）。もし実際より低く覚えても、隠れていないと答えるだけで、見える物は消えない
   _taka(k) { const T = this.tk9, x0 = (k % 320) * 16 - 2560, z0 = (k / 320 | 0) * 16 - 2560; let m = -999; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const y = this.raw(x0 + i * 2, z0 + j * 2); if (y > m) m = y; } return T[k] = m + 1; }
