@@ -45,7 +45,7 @@ export const GAITOU = {
 };
 export const uGai = { value: new THREE.Vector3(1, 1, 1) }; // 色の比（元の布を1とする）。翼（glide.js）が読む
 export const uKosi = { value: new THREE.Vector3(1, 1, 1) }; // 主人公の体の布（腰布）の色の比。帆布の灰へ寄せる（char.js の体が読む）
-export const MOTOYO = 'honuno', HAI = [.104, .094, .080]; // 具足を着ない時の姿：兜の後ろを見せ、帆布を片肩に縛る
+export const HAI = [.104, .094, .080]; // 帆布の灰
 
 // 防具の材（docs/94 §4）：足音と擦れる音の量 [板, 鎖, 革, 布] と、体の重さ 0〜1（沈み・遅れの見た目だけ。操作の応えは変えない）
 const ZAIRYO = { ita: [[1.15, .25, .55, .35], 1], kusari: [[.20, 1.2, .55, .45], .7], kawa: [[.08, .05, 1.35, .6], .35], nuno: [[0, 0, .35, 1.35], .05] };
