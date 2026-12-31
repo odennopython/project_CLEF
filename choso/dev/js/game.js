@@ -630,10 +630,10 @@ function applySet() { const b = document.body, r = document.documentElement.styl
 let HN9 = '', GP9 = 0, KU9 = ''; const hanG = async () => { if (HN9) return; HN9 = document.documentElement.dataset.han ?? ''; if (!HN9) try { const f = (await (await fetch('files.json')).json()).f; HN9 = (f['js/all.js'] ?? f['js/game.js'] ?? '').slice(0, 4); } catch { } HN9 ||= '不明'; };
 //  画素待ちは、休みに入った直後に、同じ画を五回だけ描いて測る。遊びの最中には測らない（待つ事そのものが、一コマを遅らせる）
 async function gasoG(ikiru) { const g = R.r.getContext(), px = new Uint8Array(4), L = []; for (let i = 0; i < 6; i++) { await new Promise(requestAnimationFrame); if (!ikiru() || document.hidden || g.isContextLost()) return 0; R.render(P.pos, 0); const t = performance.now(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i) L.push(performance.now() - t); } return L.sort((a, b) => a - b)[2]; }
-//  続けて、切ったら何 ms 変わるかを測る：都のまとめ描き、日の筋・映り込み・接地の陰（R.hk の段）。一つずつ切り替えて同じ画を描き、描き始めから描き上がりまでを比べる。順は回ごとに回す（温まりの癖を散らす）
+//  続けて、切ったら何 ms 変わるかを測る：まとめ描き（都は matome.js、地上は buhin_matome.js）、日の筋・映り込み・接地の陰（R.hk の段）。一つずつ切り替えて同じ画を描き、描き始めから描き上がりまでを比べる。順は回ごとに回す（温まりの癖を散らす）
 //  どれも画面でない板（R.deguchi）へ描くので、止まった画は動かない。途中で再開しても、必ず元へ戻す
 async function kuraG(ikiru) {
-  const g = R.r.getContext(), px = new Uint8Array(4), M = P.pos.z < SORA9 && W.tk?.M?.mt ? W.tk.M : null, hk = R.hk ?? 0, V = [[0, hk]], T = []; if (M) V.push([1, hk]); if (R.tier > 1 && (R.fx.tk || R.fx.ch > .5)) for (let h = 0; h < 4; h++) if (h !== hk) V.push([0, h]); if (V.length < 2) return null;
+  const g = R.r.getContext(), px = new Uint8Array(4), M = P.pos.z < SORA9 ? W.tk?.M?.mt ? W.tk.M : null : W.BM?.mt ? W.BM : null, hk = R.hk ?? 0, V = [[0, hk]], T = []; if (M) V.push([1, hk]); if (R.tier > 1 && (R.fx.tk || R.fx.ch > .5)) for (let h = 0; h < 4; h++) if (h !== hk) V.push([0, h]); if (V.length < 2) return null;
   const kae = ([m, h]) => { R.hk = h; if (M && !!M.mtK !== !!m) M.matomeKiru(m); R.kg9 = 1; /* 影は、どの回も描き直す側にそろえる */ }, matsu = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px), kaku = () => { R.kg9 = 1; R.render(P.pos, 0); };
   try { for (let n = 0; n < 5; n++) for (let i = 0; i < V.length; i++) { const k = (i + n) % V.length; await new Promise(requestAnimationFrame); if (!ikiru() || document.hidden || g.isContextLost()) return null; kae(V[k]); kaku(); matsu(); const t = performance.now(); kaku(); kaku(); matsu(); if (n) (T[k] ??= []).push((performance.now() - t) / 2); }
     kae(V[0]); for (let i = 0; i < 3; i++) { await new Promise(requestAnimationFrame); if (!ikiru()) break; kaku(); kaku(); } /* 前のコマを混ぜる仕上げに残った、切った画の跡を消す */
