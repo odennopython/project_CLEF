@@ -1,18 +1,24 @@
 // 敵の気配（docs/81 §45）：始まりの浜から見上げて、敵の居る事が分かる物。煙の柱は far.js（潮待ちの丘の、本当に焚いている火）
 //  槍の列：丘の稜線に突き立てた長槍と、裂けた細い旗、根もとの盾。遠目で消えない太さで作る。人の形・横木は使わない（首吊りと十字架に見えた。docs/81 §46）（置き物の竿は遠くで消え、旗だけが浮いた）
 //  動く灯：村の囲いの番が提げる灯。本人が居る時は本人に付き、遠くて居ない時は同じ持ち場を往復する。近くでは消して、本人の姿に任せる
-import { THREE, matId } from '../engine.js'; import { Katachi } from '../tochi_ie.js'; import { h3 } from '../mura_kata.js';
+import { THREE, matId } from '../engine.js'; import { Katachi } from '../tochi_ie.js'; import { h3 } from '../mura_kata.js'; import { Taki } from './taki.js';
 const { sin: S, cos: C, hypot: H, min, max } = Math, IRO9 = { kehai_ki: { tex: 'bark', scale: 1.1, bump: 1.2, tint: [.17, .135, .105] }, kehai_nuno: { tex: 'cloth', scale: .8, bump: 1.6, tint: [.078, .060, .056] }, kehai_tetsu: { tex: 'bark', scale: .8, bump: .5, tint: [.085, .085, .090] } };
 /* 稜線の両端（浜の (-1147,2120) から一番高く見える線） */ const A9 = [-1220.1, 2071.2], B9 = [-1223.4, 2081.2], BAN = [-1149, 1990];
 export class Kehai {
-  constructor(W) { this.W = W; this.M = null; this.t = 0; }
+  constructor(W) { this.W = W; this.M = null; this.t = 0; this.n = 0; this.katachi = []; }
+  /** 島の、式で起こす形（丘の槍・谷の木組み・滝の岩）を、一コマに一つずつ起こし、最後に一つの網へまとめる。命令は一つ。影は落とさない */
+  _okosu() {
+    const { W } = this, n = this.n++; if (n === 0) return this._kui(); if (n === 1) return this._tani(); const L = (W.life?.src ?? []).filter(s => s.k === 'fall' && W.region(s.x, s.z) === 6), T = this.taki ??= new Taki(W); if (n - 2 < L.length) return void this.katachi.push(T._tsukuru(L[n - 2]).g); if (n - 2 === L.length) { this._ato(); return this._hi(); }
+    const O = [-1150, 1990], k = new Katachi(0); for (const q of this.katachi) { const o = k.M.length; for (let i = 0; i < q.P.length; i += 3) k.P.push(q.P[i] - O[0], q.P[i + 1], q.P[i + 2] - O[1]); for (const e of ['N', 'U', 'M']) for (const v of q[e]) k[e].push(v); for (const v of q.I) k.I.push(v + o); } this.katachi = null; W.matOf({ kit: 1 }, 'kehai'); const M = this.M = new THREE.Mesh(k.deru(), W.kitH); M.position.set(O[0], 0, O[1]); M.receiveShadow = true; M.name = 'shima_katachi'; M.updateMatrixWorld(); M.matrixAutoUpdate = false; W.scene.add(M);
+  }
   _kui() {
     const { W } = this, k = new Katachi(0); Object.assign(W.idx.materials, IRO9); const ki = matId('kehai_ki'), nu = matId('kehai_nuno'), te = matId('kehai_tetsu'), n = 9, dx = B9[0] - A9[0], dz = B9[1] - A9[1], L = H(dx, dz), t = [dx / L, dz / L]; for (let i = 0; i < n; i++) {
       const h = j => h3(i, j, 7), u = (i + (h(1) - .5) * .6) / (n - 1), x = A9[0] + dx * u + (h(2) - .5) * .9, z = A9[1] + dz * u, y = W.raw(x, z), T = 3.1 + 1.5 * h(3), lx = (h(4) - .5) * 1.7, lz = (h(5) - .5) * 1.5, P = (a, e, o = 0) => [x + lx * e / T + t[0] * a + t[1] * o, y + e, z + lz * e / T + t[1] * a - t[0] * o];
       /* 地面に突き立てた長槍。傾きは揃えない。横木は付けない（十字架の列に見えた） */ k.maru([P(0, -.5), P(.03, T * .5), P(0, T)], r => .062 - .014 * r, ki, 6); k.ita([P(0, T - .06), P(0, T + .20), P(0, T + .62)], v => .20 * (v < .4 ? .55 + 1.1 * v : 1.6 * (1.02 - v)), .035, [t[0], 0, t[1]], te, i);
       /* 三本に一つ、裂けた細い旗。風下へ流れる */ if (i % 3 === 1) for (let q = 0; q < 2; q++) { const l = 1.3 + .6 * h3(i, q, 2), b = T - .25 - q * .30; k.ita([P(.03, b), P(l * .45, b - .10 - .1 * q, .10), P(l, b - .34 - .16 * h3(i, q, 5), -.04)], v => .30 * (1 - .75 * v), .025, [0, 1, 0], nu, i * 9 + q); }
       /* 根もとに立て掛けた盾と兜 */ if (i % 3 === 0) k.ishi(P(.22, .42, .16), .72, .84, .13, i + 9, te); if (i % 3 === 2) k.ishi(P(-.30, .14, .2), .34, .34, .36, i + 3, te); }
-    for (let i = 0; i < k.P.length; i += 3) { k.P[i] -= A9[0]; k.P[i + 2] -= A9[1]; } W.matOf({ kit: 1 }, 'kehai'); const M = this.M = new THREE.Mesh(k.deru(), W.kitH); M.position.set(A9[0], 0, A9[1]); M.castShadow = M.receiveShadow = true; M.name = 'kehai_kui'; M.updateMatrixWorld(); M.matrixAutoUpdate = false; W.scene.add(M);
+    this.katachi.push(k); }
+  _hi() { const { W } = this;
     const g = this.hi = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 4.2, 1.3), fog: false })); g.name = 'kehai_hi'; g.frustumCulled = true; W.scene.add(g);
   }
   /* 石段の谷の、折れた吊り上げの木組み：鐘を上げていた柱が倒れ、谷の口の頭の上に斜めに引っ掛かっている。下から見上げた時、滝の板のような面と、伸びた岩肌を手前で断ち切る。体の当たる高さ（床から 2.6m）より下には出さない */
@@ -21,7 +27,7 @@ export class Kehai {
     const P1 = B([-1143.4, 29.6, 1961.0], [-1130.2, 38.6, 1954.4], .25, 1), P2 = B([-1141.8, 37.0, 1955.9], [-1131.4, 32.6, 1957.2], .18, 2); B([-1137.9, 33.1, 1958.3], [-1136.1, 36.9, 1955.9], .13, 3); B([-1134.2, 35.8, 1956.6], [-1133.2, 33.2, 1956.6], .12, 4); /* 裂けた端 */ for (let i = 0; i < 6; i++) { const e = P1[6], q = h3(i, 2, 6) - .5, w = h3(i, 3, 6) - .5; k.ita([[e[0] - .25, e[1] - .15 + q * .3, e[2] + w * .3], [e[0] + .25 + .35 * h3(i, 5, 6), e[1] + .2 + q * .5, e[2] - .15 + w * .4]], .09, .04, [0, 1, 0], ki, i); }
     /* 縄の巻き目と、垂れた縄・千切れた布 */ for (const [L, i] of [[P1, 2], [P1, 3], [P2, 3]]) for (let j = 0; j < 4; j++) { const c = L[i], n = 8, R = .27 + .02 * j % .04; k.maru(Array.from({ length: n + 1 }, (_, q) => { const a = q / n * 6.283; return [c[0] + .10 * j - .15, c[1] + C(a) * R, c[2] + S(a) * R]; }), () => .028, te, 5); }
     { const c = P1[4]; k.maru([0, .5, 1].map(t => [c[0] + .3 * t, c[1] - .2 - .7 * t, c[2]]), t => .030 - .01 * t, te, 5); } /* 布は掛けない：洗濯物の隣で、吊られた脚に見えた */
-    for (let i = 0; i < k.P.length; i += 3) { k.P[i] -= O[0]; k.P[i + 2] -= O[1]; } const M = this.G = new THREE.Mesh(k.deru(), W.kitH); M.position.set(O[0], 0, O[1]); M.castShadow = M.receiveShadow = true; M.name = 'kehai_tani'; M.updateMatrixWorld(); M.matrixAutoUpdate = false; W.scene.add(M);
+    this.katachi.push(k);
   }
   /* 引きずった跡：砕けた舟から、道なりに村の方へ。二本の浅い溝と、脇に寄った砂。地面の色に掛けるだけで、色は足さない */
   _ato() {
@@ -33,7 +39,7 @@ export class Kehai {
         void main(){ float a=n(vec2(v.y*.9,1.))-.5, b=n(vec2(v.x*9.,v.y*2.2)), x=v.x+a*.22, k=abs(abs(x)-.34); float mizo=1.-smoothstep(.12,.27,k+(b-.5)*.14), mori=smoothstep(.16,.24,k+(b-.5)*.08)*(1.-smoothstep(.26,.42,k+(b-.5)*.16)); float suji=.75+.5*n(vec2(x*38.,v.y*.8)); float e=smoothstep(0.,1.2,v.y)*smoothstep(len,len-3.,v.y)*smoothstep(.22,.42,n(vec2(v.y*.33,7.))+.18)*(1.-smoothstep(38.,60.,d)); gl_FragColor=vec4(vec3(1.)+e*(mori*.05-mizo*.50*suji)*vec3(1.,.98,.94),1.); }` });
     const M = this.A = new THREE.Mesh(g, m); M.position.set(Q[0][0], 0, Q[0][1]); M.renderOrder = 1; M.name = 'kehai_ato'; M.updateMatrixWorld(); M.matrixAutoUpdate = false; W.scene.add(M);
   }
-  tick(p, foes, cam) { const { W } = this, d = H(p.x - A9[0], p.z - A9[1]); if (!this.M) { if (d > 260 || W.region(p.x, p.z) !== 6) return; this._kui(); this._tani(); this._ato(); } this.M.visible = d < 420; this.A.visible = H(p.x + 1144, p.z - 2119) < 90; this.G.visible = H(p.x + 1135.5, p.z - 1957.5) < 190;
+  tick(p, foes) { const { W } = this; if (!this.M) { if (H(p.x + 1150, p.z - 1990) > 330 || !W.life?.src) return; if (this.n < 90) this._okosu(); return; } this.M.visible = H(p.x + 1150, p.z - 1990) < 480; this.A.visible = H(p.x + 1144, p.z - 2119) < 70;
     const g = this.hi, D = H(p.x - BAN[0], p.z - BAN[1]); g.visible = D > 34 && D < 230; if (!g.visible) return; this.t += 1 / 60; let x, z, f = null; for (const q of foes ?? []) { const o = q.pos ?? q.p; if (o && H(o.x - BAN[0], o.z - BAN[1]) < 5 && !(q.hp <= 0)) f = o; }
     if (f) { x = f.x + .35; z = f.z + .2; } else { const u = (this.t * .055) % 2, v = u < 1 ? u : 2 - u; x = BAN[0] - 4 + 8 * v; z = BAN[1]; } const y = f ? f.y : (this.y9 ??= W.ground(BAN[0], BAN[1], 40)); g.position.set(x, y + 1.25 + .06 * S(this.t * 5), z); g.scale.setScalar(max(.09, D * .0040) * (.92 + .08 * S(this.t * 17))); }
 }
