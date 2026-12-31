@@ -11,7 +11,10 @@ def nao(f, a, b, n=1):
 # ここまでの当て布は、すべて本体（claude/new-game の r65 の後）に入った。新しい直しだけを、この下へ足す
 E = 'js/engine.js'; G = 'js/game.js'
 O = 'js/ookina.js'
-nao(O, "gRo=.90; gMe=0.; if(vZb.w>.99){", "gRo=.90; gMe=0.; if(vZb.w>.4&&vZb.w<.6){ /* 葦：同じ縦の目で、枯れた藁の色。束の奥は暗く、所々が黒く朽ちる */ c8=mix(vec3(.088,.074,.050),vec3(.285,.245,.165),g*.6+n4*.4)*(.60+.7*b)*(1.-.55*wa); c8=mix(c8,c8*vec3(.42,.40,.38),smoothstep(.50,.72,n1*.6+n2*.4)*.6); { /* 太束の中の、細い束の溝：離れても束に見える */ vec4 t4=n9d(m8*vec3(1.15,1.15,.05)), u4=n9d(m8*vec3(3.1,3.1,.12)); c8*=.40+.95*smoothstep(.28,.58,t4.x*.62+u4.x*.38); gG+=(t4.yzw*vec3(1.15,1.15,.05)*.34+u4.yzw*vec3(3.1,3.1,.12)*.10); float f4=1.-smoothstep(16.,46.,d8); if(f4>.01){ /* 近くでは、茎の一本ずつ */ vec4 v4=n9d(m8*vec3(12.,12.,.55)); c8*=mix(1.,.50+1.05*smoothstep(.30,.66,v4.x),f4); gG+=v4.yzw*vec3(12.,12.,.55)*.022*f4; } } } if(vZb.w>.99){") # 葦（ashi_ookii.js）
-nao('js/kib_oku.js', '["te",-2146.9,1013.1,1.1,1.62,"ashi",2],', '') if '-2146.9,1013.1' in (D / 'js/kib_oku.js').read_text() else None  # 葦の石の手を退ける（チーフの決め）
+nao(O, "if(vZb.w>.4&&vZb.w<.6){ /* 葦：", "if(vZb.w>.4&&vZb.w<.6){ if(vZb.z>.02&&vZb.z<.045){ /* 太束：筋は束の流れに沿う。y がまわりの位置 */ m8=vec3(vZb.y*3.2,0.,dot(vLp,vec3(.45,.75,.45))); g4=n9d(m8*vec3(9.,9.,.4)); b4=n9d(m8*vec3(26.,26.,.9)); g=g4.x; b=b4.x; wa=smoothstep(.10,.0,abs(g-.47))*fi; gG=vec3(0.); } /* 葦：") # 太束の筋（ashi.mjs の NAGA）
+nao(O, "gG+=(t4.yzw*vec3(1.15,1.15,.05)*.34+u4.yzw*vec3(3.1,3.1,.12)*.10);", "if(vZb.z>.045) gG+=(t4.yzw*vec3(1.15,1.15,.05)*.34+u4.yzw*vec3(3.1,3.1,.12)*.10);")
+nao(O, "gG+=v4.yzw*vec3(12.,12.,.55)*.022*f4;", "if(vZb.z>.045) gG+=v4.yzw*vec3(12.,12.,.55)*.022*f4;")
+nao(O, "if(vZb.x<1.5&&vZb.x>.5){ float h=zb.z;", "if(vZb.x>5.5&&vZb.x<6.5&&zb.w>.2&&zb.w<.3){ /* 奉納の耳：紐の長さの分だけ、風で揺れる */ float w9=dot(position.xz,vec2(2.3,3.1)), g9=.35+.65*smoothstep(-.2,1.,sin(t8*.37-position.x*.12)); transformed.xz+=zb.z*g9*.13*vec2(sin(t8*2.1+w9),cos(t8*1.7+w9*1.3)); } if(vZb.x<1.5&&vZb.x>.5){ float h=zb.z;") # 奉納の耳（ashi_ookii.js の _mimi）
+nao(O, "gH=sin(atan(vLp.x*7.,vLp.z*7.)*8.)*.001;", "gH=sin(atan(vLp.x*7.,vLp.z*7.)*8.)*.001; if(vZb.w>.2&&vZb.w<.3){ /* 奉納の耳：貝でなく、なめらかな蜜蝋。古い物は煤ける */ c8=mix(vec3(.74,.67,.54),vec3(.50,.42,.31),smoothstep(.35,.75,n1*.4+n2*.6)*.8)*(.88+.2*n3); gRo=.92; gH=0.; }") # 奉納の耳の蝋
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')
