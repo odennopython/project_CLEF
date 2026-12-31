@@ -22,7 +22,7 @@ for i, o in D['weapon'].items():
         b = f(a)
         if a['text'] != b: n.append((o['name'], a['text'], b)); a['text'] = b
 C = {'yaki_in': '攻撃で敵が炎上\n！被ダメージ|+8%', 'kooritsuita_namida': '攻撃を重ねると敵が凍結\n！スタミナ回復速度|-8%', 'chi_no_kane': '与えたダメージの5%の体力回復\n！最大体力|-10%',
- 'hane_kazari': '回避の消費スタミナ|-35%\n！強靭度|-20', 'suisou': '致死ダメージを体力1で耐久|10秒に1度\n瀕死時の攻撃力|+30%', 'kabuto_no_o': '吹き飛ばし無効\n強靭度|+15'}
+ 'hane_kazari': '回避の消費スタミナ|-35%\n！踏ん張り|-20', 'suisou': '致死ダメージを体力1で耐久|10秒に1度\n瀕死時の攻撃力|+30%', 'kabuto_no_o': '吹き飛ばし無効\n踏ん張り|+15'}
 for i, b in C.items():
     o = D['charm'][i]
     if o['text'] != b: n.append((o['name'], o['text'], b)); o['text'] = b
