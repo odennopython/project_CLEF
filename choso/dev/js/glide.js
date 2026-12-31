@@ -4,7 +4,7 @@ import { uGai } from './gaitou.js';
 import { THREE } from './engine.js';
 import { KATA, katamuki } from './anim/glide.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), V3 = THREE.Vector3;
-export const G = { open: .25, cost0: 4, cost: 5.3, v: 8.2, fast: 10.6, slow: 5.4, sink: 1.55, turn: 1.55, min: 1.6 };
+export const G = { open: .25, cost0: 4, cost: 5.3, v: 8.2, fast: 10.6, slow: 5.4, sink: 1.55, turn: 2.4, min: 1.6 };
 export class Glide {
   constructor(W, scene) { this.W = W; this.on = null; this.mesh = sail(); this.mesh.visible = false; scene.add(this.mesh); }
   can(P) { if (!this.on && !P.dead && !P.inAir && !P.swim && !(P.slv > 0) && P.stm > G.cost0 + 3 && (this.W.updraft?.(P.pos) ?? 0) > 0) return 'up'; return !this.on && (P.inAir || P.slv > 0) && !P.dead && P.stm > G.cost0 + 3 && (P.slv > 0 || P.pos.y - this.W.ground(P.pos.x, P.pos.z, P.pos.y) > G.min); }
