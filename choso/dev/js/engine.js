@@ -723,7 +723,8 @@ export const SHELL = /^(cliff|face)_[a-z]$/; // 見た目だけで置く、裏�
 let GDEAD = 0; export const geoJob = (m, tr) => new Promise(ok => { if (GDEAD) return ok({ err: 'worker' }); const id = ++gid, B = m.oo || m.ta || m.hl || m.url && !m.small || m.err; gq.set(id, B ? d => { bigEnd(); ok(d); } : ok); (B ? big() : worker()) /* err：人の体の粗い形。小物の束の列に並ぶと、村に入ってから長く元の形のまま描く */.postMessage({ ...m, id }, tr ?? []); });
 function lods(e, k) {
   const g = e.g, small = SMALL(k); if (!small && g.index.count < 900) { e.lod = [g, g, g, g]; return Promise.resolve(e); } if (!small && e.pre) { e.lod = share(g, e.pre); e.pre = null; return Promise.resolve(e); } /* 先に作ってある（tools/pack_lod.mjs） */
-  return geoJob({ P: g.attributes.position.array, N: g.attributes.nao.array, I: g.index.array, thin: THIN.test(k), rock: ROCK.test(k), small: small ? k : null, U: small ? g.attributes.uvs?.array : null, M: small ? g.attributes.mi.array : null, pre: e.pre }).then(d => { e.lod = share(g, d.out); return e; });
+  const c = a => a?.slice() ?? null, m = { P: c(g.attributes.position.array), N: c(g.attributes.nao.array), I: c(g.index.array), U: small ? c(g.attributes.uvs?.array) : null, M: small ? c(g.attributes.mi.array) : null }; /* 要る分だけ切り出して渡す。塊への窓のまま渡すと、部品ごとに塊（1.6MB）が丸ごと写り、小物は裏方に残る（10 種で 15.7MB だった） */
+  return geoJob({ ...m, thin: THIN.test(k), rock: ROCK.test(k), small: small ? k : null, pre: e.pre }, Object.values(m).filter(Boolean).map(a => a.buffer)).then(d => { e.lod = share(g, d.out); return e; });
 }
 // 石組み（塔・拱門・壁）の、いちばん近い段を刻み直す（mura_kata.js）。粗い段の添字は、後ろへ足した点を見ないので、そのまま使う
 const SEKI = /^(tower|arch|archb|wall|wallb|gate|pier|house|shrine)$/;
@@ -737,11 +738,13 @@ async function packed(k, e, m, pri) {
 // 部品を必要になってから読む。束ねた kit.bin から、その部品の範囲だけを取り寄せる（"f" があれば別の束）。範囲に応じない配信元では全体を一度だけ読む
 let PK = {}; export const feetOf = () => Object.fromEntries(Object.entries(PK).filter(([, m]) => m.b?.length).map(([k, m]) => [k, m.b]));
 function kitLoader(out, j, pk) { PK = pk;
-  const busy = new Map(), whole = new Map(), end = e => e.o + e.v * (e.uv ? 20 : 16) + e.i * 2;
+  const hoka = new Set() /* 形そのものを使う者が居る部品 */, busy = new Map(), whole = new Map(), end = e => e.o + e.v * (e.uv ? 20 : 16) + e.i * 2;
   const grab = async (f, a, b) => { if (whole.has(f)) return [await whole.get(f), 0]; const r = await fetch('assets/' + f, { headers: { Range: `bytes=${a}-${b - 1}` } }); if (r.status === 206) return [await r.arrayBuffer(), a]; if (!r.ok) throw Error(f); if (whole.has(f)) { r.body?.cancel(); return [await whole.get(f), 0]; } const p = r.arrayBuffer(); whole.set(f, p); return [await p, 0]; };
-  const one = (k, pri = 1) => { let p = busy.get(k); if (!p) { const e = j[k], m = pk[k], fit = m?.s && m.s[0] === e.v && m.s[1] === e.i && m.s[2] === e.r && m.s[3] === e.f; const raw = () => grab(e.f, e.o, end(e)).then(([b, o]) => { const q = part(b, e, true, o); if (!q) throw Error(k); return lods(q, k); }); busy.set(k, p = (fit ? packed(k, e, m, pri).catch(raw) : raw()).then(q => { const S = new Set(q.lod.flatMap(G => [...Object.values(G.attributes), G.index])); for (const a of S) a.onUpload(dropCopy); out[k] = q; }).catch(x => { console.warn('部品なし', x.message); setTimeout(() => busy.delete(k), 4000); throw x; })); } return p; };
+  const one = (k, pri = 1) => { let p = busy.get(k); if (!p) { const e = j[k], m = pk[k], fit = m?.s && m.s[0] === e.v && m.s[1] === e.i && m.s[2] === e.r && m.s[3] === e.f; const raw = () => grab(e.f, e.o, end(e)).then(([b, o]) => { const q = part(b, e, true, o); if (!q) throw Error(k); return lods(q, k); }); busy.set(k, p = (fit ? packed(k, e, m, pri).catch(raw) : raw()).then(q => { const S = new Set(q.lod.flatMap(G => [...Object.values(G.attributes), G.index])); for (const a of S) a.onUpload(dropCopy); if (hoka.has(k)) out[k] = q; return q; }).catch(x => { console.warn('部品なし', x.message); setTimeout(() => busy.delete(k), 4000); throw x; })); } return p; };
   for (const J of [j, pk]) for (const k of ['iwa_tobira_l', 'iwa_tobira_r']) for (const q of J[k]?.g ?? []) if (/^(timber|timber_grey|timber_tar|bronze)$/.test(q[0])) q[0] = 'tobira_' + q[0];
-  return { has: k => !!j[k], need: one, mats: k => (j[k].g?.map(x => x[0]) ?? [j[k].mat]) };
+  /* 束（props.js）のためだけに読む：束は裏方が自分の写しから作り、ここの形は一度も描かない。札（材と、カメラの前を塞ぐか見る粗い殻）だけ残して、形はすぐ空ける。前は全種を持ち続け、一回りで 30MB を越えた（docs/88 §42）。後から形が要る者は need で読み直す */
+  const fuda = (k, pri) => one(k, pri).then(q => { if (hoka.has(k)) return q; busy.delete(k); const S = new Set(q.lod.flatMap(G => [...Object.values(G.attributes), G.index])); for (const a of S) { letGo(a.array); a.array = new a.array.constructor(0); } return { e: q.e, mat: q.mat, mats: q.mats, kit: q.kit, uv: q.uv, oc: q.oc }; });
+  return { has: k => !!j[k], need: (k, pri) => { const b = hoka.has(k); hoka.add(k); const p = one(k, pri); return b ? p : p.then(q => { out[k] ??= q; }); }, fuda, mats: k => (j[k].g?.map(x => x[0]) ?? [j[k].mat]) };
 }
 // GPU へ渡し終えた配列は手放す（同じ中身を二重に持たない）
 // もう使わない大きな配列を、ごみ集めを待たずに今すぐ手放す（待つと 100MB 以上溜まることがあった）。ほかと置き場を分け合う配列には使わない。古い端末では、これまで通り待つ
