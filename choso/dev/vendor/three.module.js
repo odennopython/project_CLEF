@@ -4108,6 +4108,15 @@ function WebGLIndexedBufferRenderer( gl, extensions, info ) {
 
 	}
 
+	function renderMultiDrawInstances( starts, counts, instances, drawCount ) { // drovvn
+
+		extensions.get( 'WEBGL_multi_draw' ).multiDrawElementsInstancedWEBGL( mode, counts, 0, type, starts, 0, instances, 0, drawCount );
+
+		for ( let i = 0; i < drawCount; i ++ ) info.update( counts[ i ], mode, instances[ i ] );
+		info.render.calls -= drawCount - 1;
+
+	}
+
 	function renderMultiDraw( starts, counts, drawCount ) {
 
 		if ( drawCount === 0 ) return;
@@ -4133,6 +4142,7 @@ function WebGLIndexedBufferRenderer( gl, extensions, info ) {
 	this.setIndex = setIndex;
 	this.render = render;
 	this.renderInstances = renderInstances;
+	this.renderMultiDrawInstances = renderMultiDrawInstances;
 	this.renderMultiDraw = renderMultiDraw;
 
 }
@@ -4367,6 +4377,10 @@ function WebGLMorphtargets( gl, capabilities, textures ) {
 
 }
 
+// drovvn: bone textures are uploaded before the first draw of the frame. Uploading them between draws (as each skinned mesh comes up)
+// makes a tile based GPU end the pass, store the whole target and load it back. main: number of the main render, L: skeletons in use
+const honeR = { main: 0, tome: false, L: new Set() };
+
 function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 	let updateMap = new WeakMap();
@@ -4422,7 +4436,14 @@ function WebGLObjects( gl, geometries, attributes, bindingStates, info ) {
 
 			if ( updateMap.get( skeleton ) !== frame ) {
 
-				skeleton.update();
+				// drovvn: bones already posed by this frame's main render are not posed (and re-uploaded) again for the motion pass
+				if ( honeR.tome === false || skeleton.main9 !== honeR.main ) {
+
+					skeleton.update();
+					skeleton.main9 = honeR.main;
+					if ( honeR.tome === false ) honeR.L.add( skeleton );
+
+				}
 
 				updateMap.set( skeleton, frame );
 
@@ -17325,10 +17346,16 @@ class WebGLRenderer {
 
 				renderer.renderInstances( drawStart, drawCount, instanceCount );
 
-			} else if ( object.tane9 !== undefined && object.tane9.n > 0 ) { // drovvn: a few ranges of one buffer in one call (world.js _taba)
+			} else if ( object.tane9 !== undefined ) { // drovvn: a few ranges of one buffer in one call (world.js _taba, kukaku_oki.js). No range: nothing to draw
 
 				const t = object.tane9;
-				if ( extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
+				if ( t.i !== undefined ) { // instanced ranges (flora.js)
+
+					if ( t.n > 1 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDrawInstances( t.s, t.c, t.i, t.n );
+					else for ( let i = 0; i < t.n; i ++ ) renderer.renderInstances( t.s[ i ] / t.b, t.c[ i ], t.i[ i ] );
+
+				} else if ( t.n === 1 ) renderer.render( t.s[ 0 ] / t.b, t.c[ 0 ] );
+				else if ( t.n > 0 && extensions.has( 'WEBGL_multi_draw' ) === true ) renderer.renderMultiDraw( t.s, t.c, t.n );
 				else for ( let i = 0; i < t.n; i ++ ) renderer.render( t.s[ i ] / t.b, t.c[ i ] );
 
 			} else {
@@ -17743,6 +17770,8 @@ class WebGLRenderer {
 
 			}
 
+			honeR.tome = this.honeTome === true; if ( this.honeMae === true ) honeR.main ++; // drovvn
+
 			projectObject( scene, camera, 0, _this.sortObjects );
 
 			currentRenderList.finish();
@@ -17768,6 +17797,20 @@ class WebGLRenderer {
 			if ( _clippingEnabled === true ) clipping.beginShadows();
 
 			const shadowsArray = currentRenderState.state.shadowsArray;
+
+			if ( this.honeMae === true ) { // drovvn: see honeR
+
+				for ( const sk of honeR.L ) {
+
+					if ( sk.main9 < honeR.main - 1 || sk.boneTexture === undefined ) { honeR.L.delete( sk ); continue; }
+					if ( sk.main9 !== honeR.main ) { sk.update(); sk.main9 = honeR.main; sk.saki9 = ( sk.saki9 || 0 ) + 1; if ( sk.saki9 > 30 ) { sk.saki9 = 0; honeR.L.delete( sk ); } } // posed last frame, not in view now: most likely still casts a shadow
+					if ( sk.boneTexture !== null ) textures.setTexture2D( sk.boneTexture, 0 );
+
+				}
+
+				state.unbindTexture();
+
+			}
 
 			shadowMap.render( shadowsArray, scene, camera );
 
@@ -17952,7 +17995,7 @@ class WebGLRenderer {
 					if ( ! object.frustumCulled || object.intersectsFrustum( frustum ) ) {
 
 						// drovvn: an instanced mesh with nothing to show this frame (kage9: it only casts a shadow, which the shadow map draws from its own walk)
-						if ( object.isInstancedMesh === true && ( object.kage9 === true || object.count === 0 ) && object.children.length === 0 ) return;
+						if ( ( object.kage9 === true || object.isInstancedMesh === true && object.count === 0 ) && object.children.length === 0 ) return;
 
 						const geometry = objects.update( object );
 						const material = object.material;
