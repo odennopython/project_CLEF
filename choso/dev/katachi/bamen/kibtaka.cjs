@@ -1,3 +1,4 @@
+// ※古い版。本物の高さが届く前にも測ってしまう。いまは dougu/te/kib_hakaru.js と dougu/kib_kaku.mjs を使う（docs/60 の「足もとの高さ」）
 // 奇物の足もとの高さを、細かい地面で測って表にする（docs/81 §9）：node kibtaka.cjs <口> <出力 js/kib_taka.js>　（地形か kib_oku.js を変えたら回し直す）
 //  前は、本物の地形が届く前の粗い地面で一度だけ決めていた。肋（abara）は、形の底が 3.35m 上に在るので、肋の先が全部土へ入る高さまで下ろす
 const { chromium } = require('playwright'), fs = require('fs'); (async () => { const b = await chromium.connectOverCDP('http://127.0.0.1:' + process.argv[2]), p = b.contexts()[0].pages()[0];
