@@ -24,7 +24,7 @@ export function evalClip(c, t, from, out) { const k = c.ks; let i = 0; while (i 
 // ---------- 素材 ----------
 const assets = {}, wait = {}; let grain = null;
 /** 獣の肌の粒。どの獣も同じ一枚。空へ渡る幕の裏で先に送っておける（初めの獣が見えた一コマで 4MB を送らないように） */
-export const arabi = () => grain ??= loadTex('assets/tex/rock_c.webp', 'l', { keep: 1 }).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; /* 中身は送り直さない */ return t; }); // 肌の細かい目。圧縮して持つ（5.3 → 1.3MB）
+export const arabi = () => grain ??= loadTex('assets/tex/rock_c.webp', 'l', { keep: 1, rep: 2 }); // 肌の細かい目。圧縮して持つ（5.3 → 1.3MB）
 const kura = new Kura(n => assets[n] && { ...assets[n], T: [assets[n].c, assets[n].r, assets[n].nn] }, n => { delete assets[n]; delete wait[n]; });
 /** 尋ねられた種は、いま使う物とみなす */
 export const hasRig = n => !!assets[n] && (kura.tsukau(n), true);
@@ -51,7 +51,7 @@ float grn(vec3 p){ vec3 w=pow(abs(normalize(vRN)),vec3(5.)); w/=w.x+w.y+w.z; vec
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.7,.85,.9)*dz*1.3+uGlow*smoothstep(.55,1.,dc0.r-dc0.b*.6);'); hitSkin(s, B); };
   if (o.bug) { const f = m.onBeforeCompile, t = m.userData.t = { value: 0 }; m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uT = t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('vRP=position;', 'vRP=position; { float lx=abs(position.x)-.20; float ph=dot(instanceMatrix[3].xyz,vec3(7.,0.,5.)); if(lx>0.&&position.z<.5){ float w=sin(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.); transformed.y+=max(0.,w)*lx*.32; transformed.z+=cos(uT*38.+position.z*22.+sign(position.x)*1.57+ph*3.)*lx*.28; } if(position.z>.6) transformed.x+=sin(uT*9.+ph)*.10*(position.z-.6); }'); }; }
   if (A.ke) { m.side = THREE.DoubleSide; const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uKe = { value: A.ke }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKe; attribute vec2 aKu; varying vec4 vKe; varying vec2 vKu;').replace('vRP=position;', 'vRP=position; vKe=aKe; vKu=aKu;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uKe; varying vec4 vKe; varying vec2 vKu;')
-    .replace('#include <map_fragment>', '#include <map_fragment>\n vec4 k9=texture2D(uKe,vKu); if(vKu.x>0.){ if(k9.a<.42) discard; diffuseColor.rgb=diffuse*textureLod(map,vMapUv,4.).rgb; k9.rgb*=2.; } else k9.rgb=vec3(1.); if(vKe.a>.75) diffuseColor.rgb=diffuse*vKe.rgb*vKe.rgb*k9.rgb; else if(vKe.a>.1) diffuseColor.rgb*=vKe.rgb*vKe.rgb*2.*k9.rgb;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\n vec4 k9=texture2D(uKe,vKu).rrrg; if(vKu.x>0.){ if(k9.a<.42) discard; diffuseColor.rgb=diffuse*textureLod(map,vMapUv,4.).rgb; k9.rgb*=2.; } else k9.rgb=vec3(1.); if(vKe.a>.75) diffuseColor.rgb=diffuse*vKe.rgb*vKe.rgb*k9.rgb; else if(vKe.a>.1) diffuseColor.rgb*=vKe.rgb*vKe.rgb*2.*k9.rgb;')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(vKu.x>0.||vKe.a>.75) normal=normalize(vNormal);').replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace('float ambientOcclusion =', 'float ambientOcclusion = vKe.a>.75 ? .9 :')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if(vKu.x>0.){ metalnessFactor=0.; roughnessFactor=max(roughnessFactor,.55); }'); }; } /* 植え足した羽と毛の札（ueru.js）。裏からも見える */
   m.customProgramCacheKey = () => 'beast' + (o.bug ? 'bug' : '') + (A.ke ? 'ke' : ''); return m;
 }
