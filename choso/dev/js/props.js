@@ -25,7 +25,7 @@ export class Cells {
   _mids() {
     this.list = []; this.ver = 0; this.busy = 0; this.done = []; for (const t of this.W.tiles.tiles) { const m = new Map(); for (const b of t.B) { if (!b.small || b.one || b.sz < MID) continue; const q = (b.cell & 7) >> 2 | (b.cell >> 5) << 1; let c = m.get(q); if (!c) { m.set(q, c = { t, w: 128, x: t.x + (q & 1) * 128, z: t.z + (q >> 1) * 128, B: [], y0: 1e9, y1: -1e9, r: 0, S: [], lod: -1, mesh: null, fk: 1, tide: 0 }); this.list.push(c); } c.B.push(b); c.tide |= b.tide; c.y0 = Math.min(c.y0, b.y0 - b.r); c.y1 = Math.max(c.y1, b.y1 + b.r); c.r = Math.max(c.r, b.sz); } t.cells3 = [...m.values()]; } this._mat();
   }
-  ready(k) { for (const c of this.list) if (c.mesh && c.B.some(b => b.k === k)) c.dirty = 1; this.miss = 1; }
+  ready(k) { for (const c of this.list) if (c.mesh && c.B.some(b => b.k === k)) { c.dirty = 1; c.kh9 = 0; } this.miss = 1; }
   // どの区画をどの細かさで持つか。0.15秒に一度だけ見直す
   tick(p, t, now) {
     for (let n = 0; this.done.length && (n < 1 || now); n++) this.put(...this.done.shift()); if (!now && this.lt !== undefined && Math.abs(t - this.lt) < .15) return; this.lt = t; const Q = [], T = this.W.tiles.tiles, half = this.W.kOf(this.W.tideTo) > .5 ? 1 : 0;
@@ -50,8 +50,8 @@ export class Cells {
   // 溶かす途中の材質は、一つの形に一つ。同じ材質を続けて描くと three は値を送り直さないので、分け合うと、消える形と現れる形が同じ網点になり、家ごと透けて見える（2026-12-24 まで、そうなっていた）
   fadeOf(m) { const f = m.fm ??= this.fs.pop() ?? kitMat({ cell: 1, fade: 1 }); f.fd.value = m.fk; return f; }
   clear(m) { if (m.fm) { this.fs.push(m.fm); m.fm = null; } return true; }
-  kill(m) { this.clear(m); m.removeFromParent(); m.twin?.removeFromParent(); if (m.oki9) this.W.oki9.suteru(m); else m.geometry.dispose(); }
-  drop(c) { c.gh = null; c.sq = null; if (c.mesh) { this.kill(c.mesh); c.mesh = null; } c.lod = -1; }
+  kill(m) { this.clear(m); m.removeFromParent(); m.twin?.removeFromParent(); m.kt9?.removeFromParent(); if (m.oki9) this.W.oki9.suteru(m); else m.geometry.dispose(); }
+  drop(c) { c.gh = null; c.sq = null; c.kh9 = 0; if (c.mesh) { this.kill(c.mesh); c.mesh = null; } c.lod = -1; }
   // 見通しの筒（engine.js の HERO）に触れる物がある束だけ、抜ける材質にする。全部を抜ける材質にすると、隠れた面を先に捨てる端末の働きが止まる
   hits(c, p) {
     if (performance.now() - (c.nr ?? -1e9) < 350) return true; // カメラのすぐ前の柱や枝（world.js の _hidden）
@@ -64,7 +64,7 @@ export class Cells {
       const e = Math.min(c.r, 16), sh = c.d < 27; s.min.set(c.x - e, c.y0, c.z - e); s.max.set(c.x + c.w + e, c.y1, c.z + c.w + e); let v = !(this.one && c.t.far?.k >= 1) && !(c.occ && !sh) && fr.intersectsBox(s); // 縦に長い区画が多いので、球でなく箱で見る
       if (v && this.one === 2) { const X = Math.max(p.x - c.x, c.x + c.w - p.x), Z = Math.max(p.z - c.z, c.z + c.w - p.z); v = Math.hypot(X, Z) > 200; } // 32m の束だけで足りる所では描かない
       if (this.one === 2) c.show = v && m.fk >= 1; else if (v && !this.one && c.d > 124 && (c.q ??= c.t.cells3?.find(q => c.x >= q.x && c.x < q.x + 128 && c.z >= q.z && c.z < q.z + 128) ?? 0) && c.q.mesh && c.q.show) v = false; // 大きい束が同じ物を描いている
-      m.seen = v; m.visible = v || sh && !(this.one && c.t.far?.k >= 1); m.castShadow = sh && !m.oki9; if (v) { n++; tr += m.tris; if (m.oki9 && m.fk >= 1 && m.material === this.mat && oki.kaku(m, c.d)) m.visible = false; } };
+      m.seen = v; { const kt = this.W.kt9; m.visible = v || sh && !kt && !(this.one && c.t.far?.k >= 1); m.castShadow = sh && !m.oki9 && !kt; if (kt && sh && !c.kh9 && this.one !== 2 && !m.oki9) { c.kh9 = 1; kt.yogosu(c.x + c.w / 2, (c.y0 + c.y1) / 2, c.z + c.w / 2, Math.hypot(c.w * .71 + e, (c.y1 - c.y0) / 2)); } /* 影の溜めが描いた後に届いた束 */ } if (v) { n++; tr += m.tris; if (m.oki9 && m.fk >= 1 && m.material === this.mat && oki.kaku(m, c.d)) m.visible = false; } };
     const oki = this.W.oki9; if (!this.one) oki?.hajime(); /* 描く順：束（one 0）→ 一つずつ → 中くらい（one 2） */
     for (const c of this.near) { const m = c.mesh; if (!m) continue; if (!this.warm) { this.warm = 1; m.fk = .99 - dt * 3; } if (m.fk < 1) m.fk = Math.min(1, m.fk + dt * 3); m.material = m.fk < 1 ? this.fadeOf(m) : this.clear(m) && this.hits(c, p) ? this.hero : this.mat; one(m, c); }
     this.old = this.old.filter(m => { m.fk -= dt * 3; if (m.fk <= -1) { this.kill(m); return false; } m.material = this.fadeOf(m); one(m, m.c); return true; }); if (this.one === 2) oki?.owari(); this.n = n; this.tris = tr;
