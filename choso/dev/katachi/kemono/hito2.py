@@ -31,6 +31,7 @@ def netter():
         ("s.flap('bk', -1, 0, .13, .26, mat='cloth_b'); s.g.add(s.g.part('loin', 'cloth_b', ['hips']), lambda q: ell(q, s.Jn['hips'] + A(0, -.02, 0), (.185, .13, .155)), *bb(s.Jn['hips'], r=.24), k=.01)", "s.flap('bk', -1, 0, .13, .26, mat='cloth_b'); ukidama(s)"),
         ("s.hair(line=.01, bun=True); s.band(1.632, .020, 'cloth_c'); s.wraps(('AR', 'GL'), 'cloth_c', .30, .85)", "hoikamuri(s); s.wraps(('AR', 'AL'), 'cloth_c', .20, .88); s.wraps(('GL', 'GR'), 'cloth_c', .60, .93)"),
         ("cloth_b=(.135, .120, .095)", "cloth_b=(.040, .031, .024)"),
+        ("cloth_a=(.060, .082, .098)", "cloth_a=(.066, .077, .084)"),
         ("col=dict(net=(.165, .140, .100))", "col=dict(net=(.165, .140, .100), straw=(.215, .165, .090), clay=(.060, .105, .085))"),
         ("t.lay(t.m('lead')", "t.lay(t.m('uki'), np.array([.050, .100, .078]) * (1 + .6 * n1[:, None]), .16, 0); t.lay(t.m('koshi1', 'koshi2') * ss(-.05, .3, n1) * .55, (.060, .048, .030), .9); t.lay(t.m('lead')"),
         ("26000, 1536", "25990, 2048"))()
@@ -152,7 +153,7 @@ def maki(g, FS):
         for i, (yy, wd, tl) in enumerate(((-.052, .026, .22), (-.086, .024, -.30), (-.122, .024, .16)) if m == 0 else ((.030, .024, .25), (.004, .022, -.28), (.052, .018, .10))): shell(g, p, F, h0 - .24, h0 + .22, lambda q: .009 + .0035 * i + .0028 * np.sin(q[1] * 210 + q[0] * 40), .0046, lambda q: (lambda z: np.abs(z[1] - yy - tl * z[0] * .5 + .004 * noise(q, 13)) - wd)(hl(q)), .002)
         kn = hf((.030 if m == 0 else -.02, 1.555 if m == 0 else 1.63, -.095)); [g.add(p, lambda q: path(q, bez(kn, kn + (h0 - hf((0, 1.6, .06))) * .7 + A(xx, .0, 0), kn + (h0 - hf((0, 1.6, .05))) + A(xx * 2., -.13, 0), 6), np.linspace(.012, .022, 6), .004, .3, tuple(-u[2])), *bb(kn, r=.19), k=.004) for xx in (.022, -.020)]
 def nuno(t, sl, n1, n2):
-    w = t.m('kon'); cloth(t, w, (.036, .046, .066), 5.5, .7, 9); t.lay(w * np.clip(sl - .15, 0, 1) * .55, (.42, .41, .39), .9)
+    w = t.m('kon'); cloth(t, w, (.044, .047, .054), 5.5, .7, 9); t.lay(w * np.clip(sl - .15, 0, 1) * .55, (.42, .41, .39), .9)
     w = t.m('sack2'); cloth(t, w, (.105, .088, .066), 5., .8, 15); t.lay(w * np.clip(sl - .2, 0, 1) * .6, (.44, .43, .40), .9)
     w = t.m('sack'); cloth(t, w, (.175, .155, .120), 5., .6, 5); t.lay(w * ss(.0, .3, n1) * .45, (.060, .048, .034), .9); w = t.m('straw'); c, h, r = t.tex('thatch', 2.8, (.185, .155, .100), .5, 1.2); t.lay(w, c * (.45 + .55 * t.ao)[:, None], .88, 0, h * .0022); t.lay(w * ss(.05, .35, n1) * .5, (.070, .054, .034), .9); t.lay(t.m('sack', 'straw') * np.clip(sl - .25, 0, 1) * .75, (.50, .49, .46), .8)
 # ==== 弔い女：波板に見えた裾と引き裾を、不揃いの襞へ。袖は肘から落ちる袂。頭の布は胸まで重なり、髪が膝へ届く
