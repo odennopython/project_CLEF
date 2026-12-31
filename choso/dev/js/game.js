@@ -716,7 +716,7 @@ const MM9 = { p: new V3(), hp: 1, ok: 0, n: 0 }, iu9 = (n, e) => mamo(n, () => {
 /** 主人公の動きを、立っている所からやり直す */
 const tatasu9 = () => { P.c = null; P.cn = ''; P.q = null; P.tu9 = null; P.hs = 0; P.sp = P.vx = P.vz = 0; };
 /** 敵一人の誤り・壊れた値。続く時は、その一人だけを下げる（主は、技だけを捨てる） */
-function tsumazuku9(f, e) { iu9('敵の体 ' + (f.kind ?? f.bid ?? ''), e); f.c = null; f.tu9 = null; f.tz9 = (f.tz9 ?? 0) + 1; const h = f.home; if (!kazuka(f.pos.x + f.pos.y + f.pos.z) && h && kazuka(h.x + h.y + h.z)) f.pos.copy(h); if (!kazuka(f.face)) f.face = 0; if (!kazuka(f.hp)) f.hp = f.max ?? 1; if (f.tz9 >= 40 && f !== boss) try { unmake(f); } catch { foes = foes.filter(q => q !== f); if (lock === f) lock = null; } }
+function tsumazuku9(f, e) { iu9('敵の体 ' + (f.kind ?? f.bid ?? ''), e); f.c = null; f.tu9 = null; f.tz9 = (f.tz9 ?? 0) + 1; const h = f.home; if (!kazuka(f.pos.x + f.pos.y + f.pos.z) && h && kazuka(h.x + h.y + h.z)) f.pos.copy(h); if (!kazuka(f.face)) f.face = 0; if (!kazuka(f.max)) f.max = 600; /* 一番の命まで壊れていると、毎コマここへ戻り、倒せないまま止まる */ if (!kazuka(f.hp)) f.hp = f.max ?? 1; if (f.tz9 >= 40 && f !== boss) try { unmake(f); } catch { foes = foes.filter(q => q !== f); if (lock === f) lock = null; } }
 /** 一コマの終わりに、主人公とカメラの数を見る。壊れていたら、最後に正しかった所へ戻す */
 function kazu9() {
   if (!P?.pos || !R?.cam) return; const p = P.pos; if (kazuka(p.x + p.y + p.z)) { MM9.p.copy(p); MM9.ok = 1; } else { iu9('主人公の所', Error('数でない')); if (MM9.ok) p.copy(MM9.p); tatasu9(); if (P.gl) P.gl = null; }
