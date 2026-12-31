@@ -1,7 +1,7 @@
 // 書き置き（docs/72）：世界の中で読む物。札・石・板。人が人に向けて残した実用の文だけを置く（世界の説明はしない）
 //  三つの働き：敵の癖を教える ／ 品の在りかを地図に書く ／ 続き物（同じ書き手が、道に沿って何枚か残す。最後の一枚の所に箱がある）
 import { THREE } from './engine.js';
-import { Men, basho } from './hako.js';
+import { Men, seki9, soro } from './hako.js';
 import { bamen } from './kurashi.js';
 import { SB } from './shiraberu.js';
 const { sin: S, cos: C, hypot: H, PI, abs, min } = Math;
@@ -59,7 +59,7 @@ export class Kakioki {
   tick(dt) {
     const { P, W, R, ctx } = this.c; if (!this.L) { if (!W.sites?.length) return; this.narabe(); } if ((this.t -= dt) > 0) return; this.t = .3; const U = ctx.uses ??= []; if (!U.includes(this.USE)) U.push(this.USE); if (!U.includes(this.USE2)) U.push(this.USE2); this.b9 = null; { let d9 = 2.6; for (const q of this.B) { const d = H(q.x - P.pos.x, q.z - P.pos.z); if (d < d9) { d9 = d; this.b9 = q; this.USE2.x = q.x; this.USE2.z = q.z; } } } this.at = null; let bd = 2.4;
     for (const q of this.L) { const d = H(q.s.x - P.pos.x, q.s.z - P.pos.z); if (d > 110) { if (q.m && d > 135) { q.m.removeFromParent(); q.m = null; } continue; }
-      if (!q.m) { if (W.loaded?.(q.s.x, q.s.z) === false || d > 80) continue; if (!q.p) { const yo = (q.s.items ?? []).filter(i => i.x !== undefined).map(i => [q.s.x + i.x, q.s.z + i.z]), r = q.s.r ?? 12; q.p = basho(W, { ...q.s, r: q.soto ? Math.min(24, r * 1.5) : r }, yo) ?? 0; if (q.p && q.saigo) { const b = basho(W, { ...q.s, r }, [...yo, [q.p[0], q.p[1]]]); if (b && !this.c.S.got.includes('kaki_' + q.id)) (q.s.items ??= []).push({ id: 'kaki_' + q.id, kind: 'weapon', gear: this.c.YM().erabu(q.s, 'nushi'), name: '', hako: 1, x: b[0] - q.s.x, z: b[1] - q.s.z, y: b[2] - W.raw(q.s.x, q.s.z), a: b[3] }); } } if (!q.p) continue; q.y = q.p[2]; const m = q.m = new THREE.Mesh(geo()[q.k], q.k === 1 ? W.mats.rock : W.mats.wood); m.position.set(q.p[0], q.y, q.p[1]); m.rotation.set((h01(q.id) - .5) * .12, q.p[3] + (h01(q.id + 'r') - .5) * .7, (h01(q.id + 'z') - .5) * .16); m.castShadow = m.receiveShadow = true; R.scene.add(m); }
+      if (!q.m) { if (d > 80 || !soro(W, q.s.x, q.s.z, 32)) continue; if (!q.p) { q.p = seki9(W, q.s, 'kaki', q.soto) ?? 0; if (q.p && q.saigo) { const b = seki9(W, q.s, 'saigo'); if (b && !this.c.S.got.includes('kaki_' + q.id)) (q.s.items ??= []).push({ id: 'kaki_' + q.id, kind: 'weapon', gear: this.c.YM().erabu(q.s, 'nushi'), name: '', hako: 1, x: b[0] - q.s.x, z: b[1] - q.s.z, y: b[2] - W.raw(q.s.x, q.s.z), a: b[3] }); } } if (!q.p) continue; q.y = q.p[2]; const m = q.m = new THREE.Mesh(geo()[q.k], q.k === 1 ? W.mats.rock : W.mats.wood); m.position.set(q.p[0], q.y, q.p[1]); m.rotation.set((h01(q.id) - .5) * .12, q.p[3] + (h01(q.id + 'r') - .5) * .7, (h01(q.id + 'z') - .5) * .16); m.castShadow = m.receiveShadow = true; R.scene.add(m); }
       const e = H(q.p[0] - P.pos.x, q.p[1] - P.pos.z); if (e < bd) { bd = e; this.at = q; this.USE.x = q.p[0]; this.USE.z = q.p[1]; } }
   }
   /** [読んだ数, 全部の数] */
