@@ -6,12 +6,15 @@ import { Akari, kumikae } from './shio/akari.js'; // 塩：灯が人を探す
 import { IT, herasu, kako } from './shio/itonami.js'; // 塩の営み
 import { JU } from './ashi/junrei.js';
 import { NU } from './ashi/numa.js';
+import { HG } from './shima/higata.js';
+import { HJ } from './shima/hiki.js';
+import { IK } from './ashi/iki.js';
 import { RT } from './shio/retsu.js';
 import { AS } from './ashi/michi.js'; // 葦への道
 import { soko } from './nodo/soko.js';
 import { Kiri } from './nodo/kiri.js'; // 裂け目の底
 import { BA4 as BA40 } from './michikusa4.js'; // 塩・灰・喉・雪
-const BA4 = { ...BA40, ...IT, kiri: Kiri, ...AS, ...JU, ...NU, ...RT };
+const BA4 = { ...BA40, ...IT, kiri: Kiri, ...AS, ...JU, ...NU, ...RT, ...IK, ...HJ, ...HG };
 const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math;
 const muku = (f, x, z, k) => { const a = atan2(x - f.pos.x, z - f.pos.z) - f.face; f.face += atan2(S(a), C(a)) * min(1, k); };
 const MICHI = [[-1921, 1013], [-1939, 1022], [-1959, 1033], [-1979, 1044], [-1997, 1053]], WA = [-412, 327, 6]; // 獺の道（鐘の側から）・見物の輪 [x, z, 半径]

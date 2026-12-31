@@ -3,7 +3,7 @@
 import sys, io, subprocess
 from yomi import *
 from scipy.spatial import cKDTree
-MOTO = 'cc88ea5b'; MOTO9 = {**dict.fromkeys(SOROI, '731ac1655b'), 'sabi': '049c0c9d13', **dict.fromkeys('h_shiokaki h_karamochi h_moriuchi h_ashigakure h_mizusao h_hatamochi h_souken h_roban h_haimaki h_yakigama h_kagite h_ishikatsugi h_kagefumi h_hyouzuchi h_tsuraraya h_yukikaki h_ono h_yari h_yumi h_moyai h_sato h_hitsugi h_junrei'.split(), 'f10357040d')}; KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
+MOTO = 'cc88ea5b'; MOTO9 = {**dict.fromkeys(SOROI, '731ac1655b'), 'sabi': '049c0c9d13', **dict.fromkeys('h_shiokaki h_karamochi h_moriuchi h_ashigakure h_mizusao h_hatamochi h_souken h_roban h_haimaki h_yakigama h_kagite h_ishikatsugi h_kagefumi h_hyouzuchi h_tsuraraya h_yukikaki h_ono h_yari h_yumi h_moyai h_sato h_hitsugi h_junrei'.split(), 'f10357040d'), 'h_yari': 'd73c0b7965', 'h_junrei': 'd73c0b7965', 'h_ashigakure': '34aa3acf0c', 'h_yumi': '34aa3acf0c', **dict.fromkeys('h_hama h_kaihori h_okuri'.split(), '425e0f91dd')}; KATAI = {0, 1, 2, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 22, 23, 24, 25, 27, 28, 29, 33, 34, 35, 40, 41}
 # MOTO9：作り直した組は、kata.py が書いたままの形を commit して、その番号を入れる。GARA：腿と袖の仕立て（0 縫い目と当て布 1 刺し子 2 紐で締める 3 革の前当て）
 GARA = dict(sabi=3, moraiki=2, kujira=0, kamome=1, rofu=3, ami=0, hasu=2, tsurigane=1, rousoku=1, torikago=3, haguruma9=3, kabutogani=2, warabocchi=2, konoe=1, nanazao=0, todai=0, noubi=2, taruhi=3, enrai=2, hikishio=0, mumei=1, ryuurin=3, kaerazu=0)
 # 体の芯の三つの型（docs/96 §10）：omo 広い肩と厚い脛・karu 締まった腰と細い脚・nuno 間。値は 肩の張り, 腰の締め, ふくらはぎ・前腕の張り, 肩当ての大きさ
