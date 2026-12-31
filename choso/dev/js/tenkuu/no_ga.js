@@ -2,7 +2,7 @@
 //  図は 4m の目・二枚。都の空に居る間は使われない「照り返しの図」（G.uGI）の枠を借りるので、読む絵の数は増えない（iPhone の 16 枚の上限）
 //   一枚目 r＝影の上の端の高さ（粗い） g＝地面から見た影の深さ（細かい。-4〜28m） b＝地面の高さ（粗い） a＝空の開け
 //   二枚目 r・g＝面の向き x・z b＝水の溜まりやすさ a＝麦の畑
-import { THREE, G } from '../engine.js';
+import { THREE, G, letGo } from '../engine.js';
 import { O } from './kazu.js';
 import { mugi } from './masu.js';
 import { ZUMEN, kageZu, kageSute, sakaiZ, clamp, ss, vn, michi, H, IKE } from './chikei.js';
@@ -31,12 +31,13 @@ vec3 noKiri(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); if(L<3.)
 /** 土地の図を焼く（手元で 0.1 秒ほど。都へ渡る幕の間に一度） */
 export function yakuZu() {
   const S = kageZu(), N = W * Hh, P = new Uint8Array(N * 8), h = new Float32Array(N); for (let o = 0; o < N; o++) h[o] = Q[o] ? Q[o] / 100 - 80 : -80;
-  const boke = (a, r) => { const t = new Float32Array(N), d = new Float32Array(N), q = 1 / (2 * r + 1); for (let j = 0; j < Hh; j++) { let c = 0; for (let i = -r; i <= r; i++) c += a[j * W + clamp(i, 0, W - 1)]; for (let i = 0; i < W; i++) { t[j * W + i] = c * q; c += a[j * W + Math.min(W - 1, i + r + 1)] - a[j * W + Math.max(0, i - r)]; } } for (let i = 0; i < W; i++) { let c = 0; for (let j = -r; j <= r; j++) c += t[clamp(j, 0, Hh - 1) * W + i]; for (let j = 0; j < Hh; j++) { d[j * W + i] = c * q; c += t[Math.min(Hh - 1, j + r + 1) * W + i] - t[Math.max(0, j - r) * W + i]; } } return d; };
+  const boke = (a, r) => { const t = new Float32Array(N), d = new Float32Array(N), q = 1 / (2 * r + 1); for (let j = 0; j < Hh; j++) { let c = 0; for (let i = -r; i <= r; i++) c += a[j * W + clamp(i, 0, W - 1)]; for (let i = 0; i < W; i++) { t[j * W + i] = c * q; c += a[j * W + Math.min(W - 1, i + r + 1)] - a[j * W + Math.max(0, i - r)]; } } for (let i = 0; i < W; i++) { let c = 0; for (let j = -r; j <= r; j++) c += t[clamp(j, 0, Hh - 1) * W + i]; for (let j = 0; j < Hh; j++) { d[j * W + i] = c * q; c += t[Math.min(Hh - 1, j + r + 1) * W + i] - t[Math.max(0, j - r) * W + i]; } } letGo(t); return d; };
   const a = boke(h, 2), b = boke(h, 9), B = N * 4;
   for (let j = 0, o = 0; j < Hh; j++) for (let i = 0; i < W; i++, o++) { const y = h[o], l = i ? o - 1 : o, r = i < W - 1 ? o + 1 : o, u = j ? o - W : o, d = j < Hh - 1 ? o + W : o, nx = (h[l] - h[r]) / (2 * D), nz = (h[u] - h[d]) / (2 * D), q = 1 / Math.sqrt(1 + nx * nx + nz * nz), c = (a[o] - y) * .16 + (b[o] - y) * .030, k = o * 4;
     P[k] = clamp((S[o] / 32 + 72) / 520 * 255, 0, 255); P[k + 1] = clamp((S[o] / 32 - y + 4) / 32 * 255, 0, 255); P[k + 2] = clamp((y + 72) / 520 * 255, 0, 255); P[k + 3] = 255 * clamp(1 - .78 * ss(-.05, 1.5, c) + .06, 0, 1);
     P[B + k] = 127.5 + 127 * nx * q; P[B + k + 1] = 127.5 + 127 * nz * q; P[B + k + 2] = 255 * clamp(.30 + c * .55, 0, 1); P[B + k + 3] = 255 * mugi(X0 + i * D, Z0 + j * D); }
-  const t = new THREE.DataArrayTexture(P, W, Hh, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }
+  letGo(h); letGo(a); letGo(b); /* ぼかしの途中の表（合わせて 17MB）は、使い終わったらその場で返す */
+  const t = new THREE.DataArrayTexture(P, W, Hh, 2); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; letGo(P); }; return t; }
 let ZU9 = null, MOTO = null;
 /** 都の空へ：土地の図を焼いて差す／地上に居る間：元の照り返しの図へ戻す／手放す */
 export function zuIreru() { ZU9 ??= yakuZu(); zuSasu(1); }
