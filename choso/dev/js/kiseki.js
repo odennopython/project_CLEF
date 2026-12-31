@@ -3,6 +3,7 @@
 import { THREE, G } from './engine.js';
 import { LIT, TOKI } from './kemuri.js';
 const V3 = THREE.Vector3, st = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, N = 10, K = 8, M = (N - 1) * K + 1;
+const cr = (u, a, b, x, y) => .5 * (2 * b + (x - a) * u + (2 * a - 5 * b + 4 * x - y) * u * u + (3 * b - a - 3 * x + y) * u * u * u);
 export class Trail {
   /** v0・v1：出始める刃先の速さと、一番濃くなる速さ（m/秒）。L：残る長さ（秒） */
   constructor(scene, col = [1, 1, 1], { v0 = 9, v1 = 22, L = .055 } = {}) {
@@ -13,12 +14,12 @@ export class Trail {
   /** 毎コマ呼ぶ。on：技の、刃が走ってよい間。base・tip：刃の中ほど（柄から 0.45）と先 */
   push(on, base, tip) {
     const h = this.h, now = TOKI.t, d = now ? now - this.t0 : 1 / 60; this.t0 = now; if (d < 1e-4) return; if (d > .2) h.length = 0; for (const q of h) q.a += d;
-    const o = h[0], dir = new V3().subVectors(tip, base), g = base.clone().addScaledVector(dir, -.818), len = dir.length() * 1.818, v = o ? Math.hypot(tip.x - o.x, tip.y - o.y, tip.z - o.z) / d : 0; this.v = v; dir.normalize(); /* 握りの点を、中ほどと先から戻して求める */ if (h.length >= N) h.pop();
-    h.unshift({ g, d: dir, l: len, x: tip.x, y: tip.y, z: tip.z, a: 0, k: on ? st(this.v0, this.v1, v) * this.k : 0 }); /* 走り出しは、前のコマの濃さ0から弧に沿って濃くなる（縁をまっすぐ切らない） */
+    const o = h[0], s9 = h.length >= N ? h.pop() : { g: new V3(), d: new V3() } /* 捨てる一つを使い回す */, dir = s9.d.subVectors(tip, base), g = s9.g.copy(base).addScaledVector(dir, -.818), len = dir.length() * 1.818, v = o ? Math.hypot(tip.x - o.x, tip.y - o.y, tip.z - o.z) / d : 0; this.v = v; dir.normalize(); /* 握りの点を、中ほどと先から戻して求める */
+    s9.l = len; s9.x = tip.x; s9.y = tip.y; s9.z = tip.z; s9.a = 0; s9.k = on ? st(this.v0, this.v1, v) * this.k : 0; h.unshift(s9); { let k9 = 0; for (const q of h) if (q.k > .01) { k9 = 1; break; } if (!k9) { this.m.visible = false; return; } } /* 振っていない間は、弧の 73 点を計算しない。前は、見えない跡を毎コマ作っていた */ /* 走り出しは、前のコマの濃さ0から弧に沿って濃くなる（縁をまっすぐ切らない） */
     const { p, al, L } = this; let any = 0, w = 0; const q = this.q9 ??= new V3(), e = this.e9 ??= new V3(), f = this.f9 ??= new V3();
     for (let r = 0; r < M; r++) {
       const i = Math.min(Math.max(0, h.length - 2), r / K | 0), u = Math.min(1, r / K - i), A = h[i], B = h[i + 1] ?? A, Z = h[i - 1] ?? A, D = h[i + 2] ?? B, c = Math.min(1, Math.max(-1, A.d.dot(B.d))), th = Math.acos(c), sn = Math.sin(th);
-      if (sn > 1e-3) e.copy(A.d).multiplyScalar(Math.sin((1 - u) * th) / sn).addScaledVector(B.d, Math.sin(u * th) / sn); else e.copy(A.d).lerp(B.d, u); const cr = (a, b, x, y) => .5 * (2 * b + (x - a) * u + (2 * a - 5 * b + 4 * x - y) * u * u + (3 * b - a - 3 * x + y) * u * u * u); f.set(cr(Z.g.x, A.g.x, B.g.x, D.g.x), cr(Z.g.y, A.g.y, B.g.y, D.g.y), cr(Z.g.z, A.g.z, B.g.z, D.g.z));
+      if (sn > 1e-3) e.copy(A.d).multiplyScalar(Math.sin((1 - u) * th) / sn).addScaledVector(B.d, Math.sin(u * th) / sn); else e.copy(A.d).lerp(B.d, u); f.set(cr(u, Z.g.x, A.g.x, B.g.x, D.g.x), cr(u, Z.g.y, A.g.y, B.g.y, D.g.y), cr(u, Z.g.z, A.g.z, B.g.z, D.g.z));
       const l = A.l + (B.l - A.l) * u, a = (A.a + (B.a - A.a) * u) / L, k = (A.k + (B.k - A.k) * u) * Math.max(0, 1 - a) ** 1.4, n = .52 - .30 * this.omo + (.34 + .08 * this.omo) * Math.min(1, a); any = Math.max(any, k); const j = r * 6; q.copy(f).addScaledVector(e, l * n).toArray(p, j); q.copy(f).addScaledVector(e, l).toArray(p, j + 3);
       al[j] = al[j + 3] = k; al[j + 1] = 0; al[j + 4] = 1; al[j + 2] = al[j + 5] = a;
     }
