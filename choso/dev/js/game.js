@@ -4,7 +4,7 @@ import { omori } from './omori.js';
 import { tenobasu } from './tenobasu.js';
 import { inView as inView9, REACH as REACH9 } from './rule.js';
 import { tameT } from './anim/tamema.js';
-import { fuchi, fuchiL } from './fuchi.js';
+import { fuchi, fuchiL } from './fuchi.js'; import { michiNoUe } from './michishirube.js';
 import { nushiHikari } from './nushi_hikari.js';
 import { Crowd as Seki } from './seki.js';
 import { Sugata } from './sugata9.js';
@@ -192,7 +192,7 @@ function swimTick(dt, vx, vz, dep) {
 const koishi = (p, ux, uz, first) => { for (let i = 0; i < (first ? 7 : 2); i++) KZ?.add({ x: p.x + rnd(-.18, .18), y: p.y, z: p.z + rnd(-.18, .18) }, { x: ux * rnd(.5, 1.7) + rnd(-.3, .3), y: rnd(.1, .9), z: uz * rnd(.5, 1.7) + rnd(-.3, .3) }, 1, rnd(.010, .030), [.11, .10, .088], rnd(.9, 1.6), { d: .4, ln: rnd(0, .5) }); dust(p, first ? 4 : 1, .4); if (first) hap('step'); if (first || Math.random() < .5) A.play?.('step/gravel', { p: { ...p }, dB: first ? 5 : -3, r: first ? .82 : rnd(1, 1.4) }); };
 function fallTick(dt) {
   if (P.fu?.oT > 0 && (P.fu.oT -= dt) <= 0) P.fu.oriru = null;
-  if (fumi(P, dt, moveDir(), W, { tobi: P.hop || IN.run && (P.sp ?? 0) > 4.6 || P.c && P.cn !== 'fumi' && !P.c.walk || Math.abs(P.tome?.x ?? 0) + Math.abs(P.tome?.z ?? 0) > .05, wet: wetAt(P.pos), koishi, kake: (s, ux, uz) => { if (T < (P.noGrab ?? 0) || mount?.riding) return null; const c = kake(P, CL, W, s, ux, uz); if (c) { hap('hit'); A.step?.(1, .9); koishi({ x: s.x + ux * .3, y: s.y, z: s.z + uz * .3 }, ux, uz, 1); cam.kw = 0; } return c; } })) return; if (P.hop) { P.inAir = 1; P.fy = Math.max(P.fy ?? P.pos.y, P.pos.y); return; }
+  if (fumi(P, dt, moveDir(), W, { asai: michiNoUe(P.fu?.s ?? P.pos) ? 2.2 : 5.5, tobi: P.hop || IN.run && (P.sp ?? 0) > 4.6 || P.c && P.cn !== 'fumi' && !P.c.walk || Math.abs(P.tome?.x ?? 0) + Math.abs(P.tome?.z ?? 0) > .05, wet: wetAt(P.pos), koishi, kake: (s, ux, uz) => { if (T < (P.noGrab ?? 0) || mount?.riding) return null; const c = kake(P, CL, W, s, ux, uz); if (c) { hap('hit'); A.step?.(1, .9); koishi({ x: s.x + ux * .3, y: s.y, z: s.z + uz * .3 }, ux, uz, 1); cam.kw = 0; } return c; } })) return; if (P.hop) { P.inAir = 1; P.fy = Math.max(P.fy ?? P.pos.y, P.pos.y); return; }
   const g = W.ground(P.pos.x, P.pos.z, P.pos.y);
   // 立てない急な斜面では滑り落ちる（53度から）。息も戻らない
   if (!W._p && P.pos.y - g < .7 && !P.dead) { const e = .5, sx = W.raw0(P.pos.x + e, P.pos.z) - W.raw0(P.pos.x - e, P.pos.z), sz = W.raw0(P.pos.x, P.pos.z + e) - W.raw0(P.pos.x, P.pos.z - e), m = Math.hypot(sx, sz) / (2 * e); if (m > 1.35 && wetAt(P.pos) < .9 && [1, -1].every(k => (W.raw0(P.pos.x + sx / m / 2 * k, P.pos.z + sz / m / 2 * k) - W.raw0(P.pos.x, P.pos.z)) * k > .4)) { P.slv = Math.min(11, (P.slv ?? 0) + 13 * dt); const q = P.slv * dt / Math.hypot(1, m) / Math.max(1e-3, Math.hypot(sx, sz)); P.fy = Math.max(P.fy ?? P.pos.y, P.pos.y); P.inAir = 1; P.stW = .3; P.pos.x -= sx * q; P.pos.z -= sz * q; P.pos.y = W.ground(P.pos.x, P.pos.z, P.pos.y); if (Math.random() < dt * 14) dust(P.pos, 2, .6); return; } } P.slv = 0;
@@ -214,7 +214,7 @@ function naosu() {
   P.nao = 1; P.stm += P.c.cost * (k && tatsu(S, 'uke') ? KAZU.korogari : 1); P.c = null; P.cn = ''; P.q = { k: 'roll', t: T, a: 0, T0: T }; act();
 }
 // 縁の止め（fuchi.js）が効くのは、主か強敵と戦っている間、その場と周り 8m の中だけ。跳ぶ・登る・滑空・滑り落ちている間は効かない
-const fuchi9 = (x0, z0, dt) => { const a = arena; fuchi(P, W, x0, z0, dt, !!(a && boss && !boss.dead && !P.hop && !P.cl && !P.gl && !P.swim && !(P.slv > (fuchiL.jb ? 0 : 4)) /* 自分で歩いて出た坂は、そのまま滑る */ && Math.abs(P.pos.x - a.x) < a.w + 8 && Math.abs(P.pos.z - a.z) < a.l + 8 && Math.abs(P.pos.y - (a.y ?? P.pos.y)) < 9), !!moveDir() && !(P.q?.k === 'roll' && !P.inAir) && (!P.c || !!P.c.walk || P.cn === 'fumi')); };
+const fuchi9 = (x0, z0, dt) => { const a = arena; if (!a && !IN.run && !P.hop && !(P.inAir > .35) && !P.cl && !P.gl && !P.swim && !(P.slv > 4) && michiNoUe(P.pos)) return fuchi(P, W, x0, z0, dt, true, false); /* 島の登りの道の上：歩いている間は、縁に沿わせる（docs/112 六人目） */ fuchi(P, W, x0, z0, dt, !!(a && boss && !boss.dead && !P.hop && !P.cl && !P.gl && !P.swim && !(P.slv > (fuchiL.jb ? 0 : 4)) /* 自分で歩いて出た坂は、そのまま滑る */ && Math.abs(P.pos.x - a.x) < a.w + 8 && Math.abs(P.pos.z - a.z) < a.l + 8 && Math.abs(P.pos.y - (a.y ?? P.pos.y)) < 9), !!moveDir() && !(P.q?.k === 'roll' && !P.inAir) && (!P.c || !!P.c.walk || P.cn === 'fumi')); };
 function player(dt) {
   P.safe = W.call ? .5 : Math.max(0, (P.safe ?? 0) - dt); P.tao = moveDir() ? (P.tao ?? 0) + dt : 0; act(); if (P.c && !P.nao) if (T - P.rT < .1) naosu(); else if (P.c === M.roll && P.t < .1) { const d = moveDir(); if (d?.m > .5) P.face = P.rd = d.a; } /* 待ってから出た前転も、出た瞬間の棒の向きへ */ const c = P.c, d = moveDir(); let vx = 0, vz = 0; const dep = wetAt(P.pos), sl = dep > .35 ? clamp(1.12 - dep * .55, .38, 1) : 1;
   // 押している間は構えを保つ。離せば解く。受けた後・弾いた後も、押したままなら構えへ戻る
