@@ -3,8 +3,6 @@
 //  退いた谷では船の皿が泥に沈み、石と鐘の皿が頭上に掛かる。満ちると船が浮き、向こうの皿が海へ下りて来る。葬ると水平で止まり、力で倒すと少し傾いたまま揺れ続ける
 import { THREE } from './engine.js'; import { tetsuO } from './ookina.js'; import { yomu, katachi, Dashiire } from './ookii_yomi.js'; import { Obore, toku } from './obore_ookii.js';
 const { hypot: H, sin: S, cos: K, asin, min, max, PI } = Math, sm = x => x * x * (3 - 2 * x);
-/** 1：天秤を出す。作りかけの間は 0。検査は globalThis.NODO9 = 1 */
-export const NODO = globalThis.NODO9 ?? 0;
 const CX = 134, CZ = -750.25, AX = Math.atan2(30, 95.75), HL = 100.34, Y9 = 54, TSURI = 71 /* 皿の縁から棹の端まで */, FUNE = [-43.1, -13, -666, -652.9] /* 船の甲板の高さ（退いた・満ちた）と z */, AMARI = -.028 /* 葬るまで残る、番人の重さ */, YURE = .021 /* 揺れ：1.2 度、8 秒 */;
 const MIERU = 1500, DAN = [120, 320], KAGE = 300, M4 = THREE.Matrix4, t9 = { value: 0 };
 export class Nodo {

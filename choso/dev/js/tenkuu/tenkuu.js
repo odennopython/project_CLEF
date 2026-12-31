@@ -16,7 +16,7 @@ import { Hikari } from './hikari.js';
 import { sites, BUN, TAKA } from './teki.js';
 import { No } from './no.js';
 import { miyako } from './chikei.js';
-import { baYobu, baSute } from './ba.js'; import { Shio } from '../shio.js'; import { Ashi } from '../ashi_ookii.js'; import { Obore } from '../obore_ookii.js'; import { OBORE } from '../shio_kie.js'; import { Nodo, NODO } from '../nodo_ookii.js';
+import { baYobu, baSute } from './ba.js'; import { Shio } from '../shio.js'; import { Ashi } from '../ashi_ookii.js'; import { Obore } from '../obore_ookii.js'; import { OBORE, NODO } from '../shio_kie.js'; import { Nodo } from '../nodo_ookii.js';
 const KAKU = [[0, -.55], [-.16, 0], [.16, 0], [0, .3], [0, .5]]; // 主人公の胸から見た、隠れを調べる点（横・縦）
 const V3 = THREE.Vector3, H = Math.hypot, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), NAI = -400;
 export class Tenkuu {
