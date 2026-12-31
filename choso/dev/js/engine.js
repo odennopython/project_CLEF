@@ -1,6 +1,6 @@
 // 描画の土台：空・霧・光・質感・仕上げ
 import { habuku, koma } from './habuku.js';
-import './katachi_mamori.js'; import { ryou, saigo, chokuzen } from './kioku.js'; import { Chou } from './chou.js'; import { Hikae } from './shiki_hikae.js';
+import './katachi_mamori.js'; import { ryou, saigo, chokuzen, okureE } from './kioku.js'; import { Chou } from './chou.js'; import { Hikae } from './shiki_hikae.js';
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KageTame } from './kage_tame.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
@@ -435,6 +435,9 @@ export class Renderer {
   pass(m, out) { this.quad.material = m; this.r.setRenderTarget(out); this.r.render(this.qs, this.qc); }
   // 時間の超解像の式が組めない端末では、前の方式（MSAA）へ戻す。真っ黒なまま遊ばせない
   _chouOK() { const h = this.chou; if (!h || h.ok9) return; h.n9 = (h.n9 ?? 0) + 1; if (h.n9 < 4) return; const gl = this.r.getContext(), P = this.r.properties, t = m => { const q = P.get(m).currentProgram?.program; return !q || gl.getProgramParameter(q, gl.LINK_STATUS) !== false; }; if (t(h.m) && t(this.mSh) && t(this.mEnd)) { if (P.get(h.m).currentProgram) h.ok9 = 1; return; } console.error('時間の超解像を切った'); this.chou = null; this.msaa = 4; G.uLb.value = 1; G.uTa.value = -1; this.mSh.uniforms.k.value = .55; this.mSh.uniforms.vz.value = 0; this.setScale(this.scale, true); }
+  // 溜めない守り（docs/88 §50）：遅い時だけ描き終わりの目印を置き、二コマ前の分がまだ済んでいなければ、次の描きを休む。待たずに見るだけ。一秒を越えたら描く
+  meji9(ms) { const g = this.r.getContext(), Q = this.mj9 ??= []; if (ms > 45 && Q.length < 3) { const q = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (q) Q.push(q); } else if (ms <= 45 && Q.length) { for (const q of Q) g.deleteSync(q); Q.length = 0; } }
+  okure9(ms) { const g = this.r.getContext(), Q = this.mj9; if (!Q || Q.length < 2) return false; if (g.isContextLost()) { Q.length = 0; return false; } while (Q.length > 1 && g.getSyncParameter(Q[0], g.SYNC_STATUS) === g.SIGNALED) g.deleteSync(Q.shift()); if (Q.length < 2) return false; okureE(Q.length, 1); if (ms < 1000) return true; for (const q of Q) g.deleteSync(q); Q.length = 0; return false; }
   render(focus, dt) { koma();
     if (this.chou && !this.chou.ok9) this._chouOK();
     // 組んだ式は捨てない。three は、最後の材質が片付くと式も捨てる。敵が減って、また出るたびに、9万文字の式を数本ずつ組み直していた（2026-12-26。オーナーの「止まって落ちる」の、いちばん濃い元）
@@ -677,7 +680,8 @@ export const heroHit = (c, x, y, z, r) => G.uHero.value.w > .004 && heroNear(c, 
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // 隠れを調べるための粗い三角（16bit、部品の座標）。粗い段のうち 700 三角に収まる物
 const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 24000) return null; /* 難破船の骨（v_fune_hone）は細かく、9000 では外れて、手前に来ても透けなかった */ let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
-export function kitMat({ cell = 0, fade = 0, hero = fade } = {}) {
+/** tsuchi=0：寄せた土を含まない形だけに使う。画素を捨てる枝（discard）が一つも無い式（docs/88 §51） */
+export function kitMat({ cell = 0, fade = 0, hero = fade, tsuchi = 1 } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, uTT: TTx }; if (!TTx.value) ttPut();
   if (hero) u.uHero = G.uHero; if (cell) u.uKu = uKu; m.world = 1; if (fade) m.fd = u.fd = { value: 1 };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
@@ -686,7 +690,7 @@ export function kitMat({ cell = 0, fade = 0, hero = fade } = {}) {
       .replace('#include <beginnormal_vertex>', cell ? 'vec4 Q=normalize(cq); vec3 objectNormal=qr(Q,normalize(nao.xyz));' : 'vec3 objectNormal=normalize(nao.xyz);')
       .replace('#include <fog_vertex>', cell ? `#include <fog_vertex>\n int id=int(lp.w*32767.+.5); m0=texelFetch(uTT,ivec2(id,0),0); m1=texelFetch(uTT,ivec2(id,1),0); m2=texelFetch(uTT,ivec2(id,2),0); if(m2.w<-1.5&&uvs.x>0.){ /* 寄せた土：その場の地面の色 */ float q=floor(uvs.x*65535.+.5), b=mod(q,32.); q=floor(q/32.); vec3 g=vec3(floor(q/64.)/31.,mod(q,64.)/63.,b/31.); m1.rgb=g*g*(m2.w<-2.5?1.:9.); } vSC=m1.rgb; vOP=lp.xyz*16.*m0.y; vU=uvs*8.; vON=normalize(nao.xyz); vAO=max(nao.w,0.); vNM=mat3(viewMatrix)*mat3(qr(Q,vec3(1.,0.,0.)),qr(Q,vec3(0.,1.,0.)),qr(Q,vec3(0.,0.,1.)));` : `#include <fog_vertex>\n mat4 iM=mat4(1.);\n#ifdef USE_INSTANCING\n iM=instanceMatrix;\n#endif\n int id=int(mi+.5); m0=texelFetch(uTT,ivec2(id,0),0); m1=texelFetch(uTT,ivec2(id,1),0); m2=texelFetch(uTT,ivec2(id,2),0); vSC=m1.rgb; float sc=length(iM[0].xyz); vOP=position*sc*m0.y; vU=uvs*(m1.w>2.5?8.*max(sc,1.):8.); vON=normalize(nao.xyz); vAO=max(nao.w,0.); vNM=mat3(modelViewMatrix)*mat3(iM)/sc;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${hero ? HERO : ''} uniform highp sampler2DArray tC,tN,tR; varying vec3 vOP,vON; varying vec2 vU; varying float vAO; varying mat3 vNM; varying vec4 m0,m1; varying vec4 m2; varying vec3 vSC; float gR,gSn; vec3 gNm; vec3 l3=vec3(.3,.6,.1);${fade ? ' uniform float fd;' : ''}`)
-      .replace('#include <map_fragment>', `${hero ? 'heroCut(vFogW); ' : ''}${fade ? 'float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(fd>0.?ig>fd:ig<=-fd) discard; ' : ''}if(m2.w<-1.5&&vU.x>0.){ /* 寄せた土：外の縁を、地面のむらに沿って粒で溶かす。直線の縁が、別の質感の板に見えていた（docs/81 §10） */ float e9=smoothstep(.83,.985,vAO), h9=vn(vFogW.xz*7.3+vFogW.y*3.)*.62+vn(vFogW.xz*31.)*.25+fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.13; if(e9>.04+h9*.92) discard; } vec3 oN=normalize(vON+1e-5), wN=(vec4(normalize(vNM*oN),0.)*viewMatrix).xyz; float lay=m0.x, bmp=m0.z, soil=m2.z, wy=wetLine(vFogW.y), wt=smoothstep(wy+1.1,wy+.1,vFogW.y+wN.y*.3), st=vn(vFogW.xz*.9+vFogW.y*.7)*.6+vn(vFogW.zy*2.3)*.4; gSn=soil*smoothstep(-1180.,-1420.,vFogW.z)*smoothstep(.42,.80,wN.y+st*.35-.1)*(1.-wt); if(m2.w<-1.5&&m2.w>-2.5) gSn=0.; /* 寄せた土は、その場の地面の色を持つ。雪の無い地面で帯だけ白くなり、紙に見えた */ vec3 kc; float nb=bmp*(1.-gSn*.8), dist=distance(vFogW,cameraPosition);
+      .replace('#include <map_fragment>', `${hero ? 'heroCut(vFogW); ' : ''}${fade ? 'float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(fd>0.?ig>fd:ig<=-fd) discard; ' : ''}${tsuchi ? `if(m2.w<-1.5&&vU.x>0.){ /* 寄せた土：外の縁を、地面のむらに沿って粒で溶かす。直線の縁が、別の質感の板に見えていた（docs/81 §10） */ float e9=smoothstep(.83,.985,vAO), h9=vn(vFogW.xz*7.3+vFogW.y*3.)*.62+vn(vFogW.xz*31.)*.25+fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.13; if(e9>.04+h9*.92) discard; } ` : ''}vec3 oN=normalize(vON+1e-5), wN=(vec4(normalize(vNM*oN),0.)*viewMatrix).xyz; float lay=m0.x, bmp=m0.z, soil=m2.z, wy=wetLine(vFogW.y), wt=smoothstep(wy+1.1,wy+.1,vFogW.y+wN.y*.3), st=vn(vFogW.xz*.9+vFogW.y*.7)*.6+vn(vFogW.zy*2.3)*.4; gSn=soil*smoothstep(-1180.,-1420.,vFogW.z)*smoothstep(.42,.80,wN.y+st*.35-.1)*(1.-wt); if(m2.w<-1.5&&m2.w>-2.5) gSn=0.; /* 寄せた土は、その場の地面の色を持つ。雪の無い地面で帯だけ白くなり、紙に見えた */ vec3 kc; float nb=bmp*(1.-gSn*.8), dist=distance(vFogW,cameraPosition);
         vec3 pX=dFdx(-vViewPosition)*mat3(viewMatrix), pY=dFdy(-vViewPosition)*mat3(viewMatrix); vec2 uX=dFdx(vU), uY=dFdy(vU); vec3 oX=dFdx(vOP), oY=dFdy(vOP);
         if(m1.w>1.5){ // 走査：自前の UV。16m より近くだけ細かい目を重ねる
           vec3 tu=vec3(vU,lay); vec2 vX=uX,vY=uY; if(hf9(lay)){ vX=kz9(vX); vY=kz9(vY); } kc=textureGrad(tC,tu,vX,vY).rgb; gR=textureGrad(tR,tu,vX,vY).r; if(m2.w<-.5){ /* 漆喰：絵に焼き込まれた大きなむらを抜き、凹みを浅く */ vec3 me=textureLod(tC,tu,9.).rgb; kc=mix(me,kc*mix(vec3(1.),me/max(textureLod(tC,tu,5.).rgb,vec3(.02)),.7),.88); nb*=.65; } vec2 nm=(textureGrad(tN,tu,vX,vY).rg*2.-1.)*nb; vec3 dn=vec3(0.); float dw=1.-smoothstep(5.,16.,dist);
@@ -706,7 +710,7 @@ export function kitMat({ cell = 0, fade = 0, hero = fade } = {}) {
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.56,.61)*mix(.58,.90,st),gSn); { vec2 mg=migiwa(vFogW,wN,wy,length(fwidth(vFogW))*.5); if(mg.x>.01) mg.x*=.22+.78*sunVis(vFogW,wN); diffuseColor.rgb*=1.-.45*mg.y; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.62,.59),mg.x*.70); gR=mix(gR,.8,mg.x); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(mix(gR*mix(1.,.55,wt),.9,gSn),.05,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=m0.w*(1.-gSn);').replace('#include <normal_fragment_maps>', 'normal=gNm;')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=aoMulti(mix(vAO*mix(vAO,1.,.45),sqrt(vAO),gCk*.8),diffuseColor.rgb); reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(.72,1.,vAO);`); };
-  m.customProgramCacheKey = () => 'kit' + cell + fade + hero; return m;
+  m.customProgramCacheKey = () => 'kit' + cell + fade + hero + (tsuchi ? '' : 'n'); return m;
 }
 // 部品の形。env（最初の島）と kit（造形班）を同じ辞書に入れ、粗い形の無い大きな部品にはその場で作る
 let GW = null; const gq = new Map(); let gid = 0;
