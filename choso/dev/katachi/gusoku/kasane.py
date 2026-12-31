@@ -59,18 +59,29 @@ def nuru(D):
     iro, orm, mu, ba = (y(n) for n in ('iro', 'orm', 'muki', 'basho')); idn = np.round(y('shitsu')[..., 0] * 255).astype(int); M = ba[..., 1] > .01; C, O, Nm = (np.asarray(Image.open(A + f'chars/shujin_{k}.webp').convert('RGB')).astype(np.float32) / 255. for k in ('color', 'orm', 'normal')); C, O, Nm = C.copy(), O.copy(), Nm.copy(); r9 = np.random.RandomState(9)
     ns = lambda s, k=0: (lambda g: (g - g.mean()) / g.std())(gaussian_filter(np.random.RandomState(int(s * 7) + k).randn(S, S).astype(np.float32), s)); mm = .238 * S / 1000.   # 1mm の画素
     P = np.stack([ba[..., 0] * 2 - 1, ba[..., 1] * 2, ba[..., 2] * 2 - 1], -1); H = P[..., 1]; nu = M & np.isin(idn, [4, 43]); lin = iro ** 2
-    te = np.isin(idn, [1, 7])[..., None]; mu = mu * 2 - 1; mu[..., :2] *= np.where(te, .20, .24); mu /= np.linalg.norm(mu, axis=-1, keepdims=True) + 1e-9; mu = mu * .5 + .5   # 具足の式の凹凸は、絵の細かさでは強すぎる（布が砂に、兜が石に見えた）
+    te = np.isin(idn, [1, 7])[..., None]; mu = mu * 2 - 1; Hy = (ba[..., 1] * 2)[..., None]; mu[..., :2] *= np.where(te, .20, np.where(Hy > 1.2, .09, .20)); mu /= np.linalg.norm(mu, axis=-1, keepdims=True) + 1e-9; mu = mu * .5 + .5   # 具足の式の凹凸は、絵の細かさでは強すぎる（布が砂に、兜が石に見えた）
     lin = np.where(te, np.clip(lin * 2.4, 0, .50), lin); print('鉄の明るさ', lin[M & te[..., 0]].mean(0).round(3), '粗さ', orm[M & te[..., 0]].mean(0).round(2))   # 鉄：具足の式は暗い地の色を別に照らしている。体の鉄に揃える
+    # 兜と首当て：ぼけた斑を静め、槌の浅い窪み・擦り傷・縁の黒ずみを描く（胸板と同じ細かさへ）
+    tm = M & te[..., 0]; q = np.argwhere(tm); kb = Image.new('L', (S * 2, S * 2)); g = ImageDraw.Draw(kb); gm = lin.mean(-1, keepdims=True); lin = np.where(te, lin * (.55 + .45 * gm[tm].mean() / np.maximum(gm, .02)), lin)
+    for _ in range(1300): a, l, (v0, u0) = r9.uniform(0, np.pi), r9.gamma(2., 5.) * 2, q[r9.randint(len(q))] * 2; g.line([(u0, v0), (u0 + np.cos(a) * l, v0 + np.sin(a) * l)], fill=int(r9.uniform(50, 210)), width=1)
+    kb = (np.asarray(kb.resize((S, S), Image.BOX)) / 255. * tm)[..., None]; tu = ns(5.5, 1); gy, gx = np.gradient(tu); mu = mu * 2 - 1; mu[..., 0] += np.where(tm, gx * .28, 0); mu[..., 1] -= np.where(tm, gy * .28, 0); mu /= np.linalg.norm(mu, axis=-1, keepdims=True) + 1e-9; mu = mu * .5 + .5
+    fc = (tm * ss(.92, .55, orm[..., 0] + .10 * ns(3)))[..., None]   # 黒ずみは影の溜まる所だけ（絵の片の縁に描くと、ひび割れに見えた）
+    lin = lin * (1 + .07 * np.clip(tu, -2, 2)[..., None] * te) * (1 - .62 * fc) + np.array([.030, .017, .010]) * fc; lin = lin * (1 + 1.3 * kb) + .02 * kb; orm[..., 1:2] = np.where(te, np.clip(orm[..., 1:2] * .5 + .20 + .05 * ns(3)[..., None] + .28 * fc - .10 * kb, .1, 1), orm[..., 1:2])
     # 裾：下を向いた縁を探し、縁は糸がほつれて明るく、その上 9cm は水を吸って暗い帯。境は波打つ
     e, ix = distance_transform_edt(nu, return_indices=True); gy, gx = np.gradient(gaussian_filter(e, 1.5)); Hf = H.copy(); dH = np.stack(np.gradient(gaussian_filter(Hf, 2.)), 0); dH /= np.linalg.norm(dH, axis=0) + 1e-9; ge = np.hypot(gy, gx) + 1e-6; mukai = gaussian_filter(np.clip((gy * dH[0] + gx * dH[1]) / ge, 0, 1) * nu, 3.); sita = nu & (H < .93); fu = ss(.18, .5, mukai) * sita; d = e / mm
     su = fu * ss(115, 45, d + 22 * ns(14) + 8 * ns(4)) + .75 * sita * ss(.60, .30, H + .05 * ns(20)); su = np.clip(su, 0, 1)[..., None]; lin = lin * (1 - .62 * su) + np.array([.004, .003, .001]) * su; orm[..., 1:2] = orm[..., 1:2] * (1 - su) + (.62 + .06 * ns(5)[..., None]) * su
     ho = (fu * ss(6, 1, d + 2.5 * ns(1.6)))[..., None]; lin = lin * (1 - .8 * ho) + np.array([.105, .090, .066]) * (.8 + .35 * ns(1.2)[..., None] * .4) * ho; sio = (sita * ss(.75, 1.5, ns(9)) * ss(.45, .70, H))[..., None]; lin = lin * (1 + .55 * sio)   # 乾いた塩の染み
     li = (nu * ss(1.0, 2.2, ns(1.1, 3)))[..., None]; lin *= 1 - .30 * li; mura = (nu * ns(30))[..., None]; lin *= 1 + .10 * np.clip(mura, -2, 2)
     # 脛と靴：胴の板と同じ細かさの、斜めの擦り傷と、窪みの錆
-    t9 = np.r_[I[:nt]]; c = p[t9].mean(1); fe = N[t9[:, 0], 3] >= 64; ks = ras(uv, t9[(c[:, 1] < .62) & fe], S); kz = Image.new('L', (S * 2, S * 2)); g = ImageDraw.Draw(kz); q = np.argwhere(ks)
+    t9 = np.r_[I[:nt]]; c = p[t9].mean(1); fe = np.arange(nt); fe = (fe < 3400) | (fe >= 4300); kaw = ras(uv, t9[(c[:, 1] < .60) & fe], S); ks = kaw & (O[..., 2] > .30)   # 質は鉄の絵で選ぶ（靴の三角には、細かい目の番号が無い）
+    kz = Image.new('L', (S * 2, S * 2)); g = ImageDraw.Draw(kz); q = np.argwhere(ks)
     for _ in range(1500): a, l, (v0, u0) = r9.normal(.9, .5) * r9.choice([-1, 1]), r9.gamma(2., 7.) * 2, q[r9.randint(len(q))] * 2; g.line([(u0, v0), (u0 + np.cos(a) * l, v0 + np.sin(a) * l)], fill=int(r9.uniform(60, 220)), width=1)
     kz = (np.asarray(kz.resize((S, S), Image.BOX)) / 255. * ks)[..., None]; cl = np.where(C <= .04045, C / 12.92, ((C + .055) / 1.055) ** 2.4); sb = (ks * ss(.3, 1.3, ns(7) + (1 - O[..., 0]) * 1.6 - .3))[..., None]
-    cl = cl * (1 - .55 * sb) + np.array([.070, .038, .020]) * .55 * sb; cl = cl * (1 + 1.5 * kz) + .03 * kz; O[..., 1:2] = np.clip(O[..., 1:2] + .16 * sb * 1 + .06 * ns(5)[..., None] * ks[..., None] - .12 * kz, .05, 1); O[..., 2:3] *= 1 - .45 * sb
+    cl = cl * (1 - .55 * sb) + np.array([.070, .038, .020]) * .55 * sb; cl = cl * (1 + 2.2 * kz) + .04 * kz
+    yh = Image.new('F', (S, S)); g = ImageDraw.Draw(yh); [g.polygon([(uv[i][0] * S, uv[i][1] * S) for i in tr], fill=float(yy), outline=float(yy)) for tr, yy in zip(t9, c[:, 1])]; yh = gaussian_filter(np.asarray(yh), 2.)   # 絵の画素の、体の上の高さ
+    kf = kaw[..., None]; cl = np.where(kf, cl * np.where(ks[..., None], .62, .34) * (1 + .16 * np.clip(ns(16)[..., None], -2, 2)), cl); do = (kaw * np.clip(ss(.30, .03, yh + .035 * ns(9) + .012 * ns(2.5)) * .85, 0, 1))[..., None]; cl = cl * (1 - do) + np.array([.052, .040, .027]) * (1 + .30 * ns(1.6)[..., None]) * do; O[..., 1:2] = O[..., 1:2] * (1 - do) + .88 * do; O[..., 2:3] *= 1 - .92 * do   # 靴から脛へ、乾いた泥が登る
+    tk9 = ns(5, 2); gy, gx = np.gradient(tk9); N2 = Nm * 2 - 1; N2[..., 0] += gx * .30 * ks; N2[..., 1] -= gy * .30 * ks; Nm = N2 / (np.linalg.norm(N2, axis=-1, keepdims=True) + 1e-9) * .5 + .5   # 槌の浅い窪み
+    O[..., 1:2] = np.clip(O[..., 1:2] + .16 * sb * 1 + .06 * ns(5)[..., None] * ks[..., None] - .12 * kz, .05, 1); O[..., 2:3] *= 1 - .45 * sb
     # 重ねる。縁は外へ 6 画素にじませる（遠くの小さい写しで、隣の色が混ざらないように）
     tk = ras(uv, I[:nt], S); w, ix = distance_transform_edt(~M, return_indices=True); L = (w < 7) & ~(tk & ~M); f = lambda a: a[ix[0], ix[1]][L]; cl[L] = f(np.clip(lin, 0, 1)); O[L] = f(np.clip(orm, 0, 1)); Nm[L] = f(mu); C = np.where(cl <= .0031308, cl * 12.92, 1.055 * np.clip(cl, 0, 1) ** (1 / 2.4) - .055)
     os.makedirs(A + 'chars/h', exist_ok=True)
