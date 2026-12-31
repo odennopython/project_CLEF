@@ -9,8 +9,8 @@ import { SHIMA } from './michishirube.js';
 const MOCHI = { hama_hori: 'spade', hama_chichi: 'mallet', hama_ami: 'gutknife', hama_ita: 'saw', mura_gyofu: 'gutknife', mura_hata: '', mura_azukari: 'tag', mura_hitsugi: 'saw', mura_kagi: 'lantern', mura_hosu: 'fish', mura_kaji: 'mallet', mura_nuu: 'kimono', mura_osa: 'lots', mura_funadaiku: 'mallet', mura_ido: 'bucket', mura_tsuna: 'gutknife', mura_yado: 'futon', mura_gonin: 'bucket' };
 const V3 = THREE.Vector3;
 export const HIKU = -30, KANE = 'shima_1', FUNE = [-1165.5, 2196.5], BIDS = GOALS.map(g => g[1]);
-// 文は docs/27・28 の言葉から。葬った数で二行目が変わる
-export const BUN = (left, all) => ['六人の主と王を倒した。', left === 0 ? '浜には誰も居なかった。' : left >= all ? '浜に、大勢が立っていた。' : '浜に、何人か立っていた。', '船を出した。'];
+// 文は docs/108 §9。葬らずに残した数で、二行目と三行目が変わる
+export const BUN = (left, all) => ['海は引いて、戻らなかった', left === 0 ? '浜では、だれも起きてこなかった' : left >= all ? 'みんな起きて、こちらを見ていた' : '何人かが、浜で朝を待っていた', left === 0 ? '朝になった。船を出した' : '名を聞かないまま、船を出した'];
 export const ready = S => BIDS.length > 0 && BIDS.every(b => S.slain.includes(b));
 export class Owari {
   constructor(x) { this.x = x; this.men = []; this.t = 0; }
