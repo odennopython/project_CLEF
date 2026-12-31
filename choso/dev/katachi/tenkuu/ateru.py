@@ -11,10 +11,14 @@ def nao(f, a, b, n=1):
 # ここまでの当て布は、すべて本体（claude/new-game の r65 の後）に入った。新しい直しだけを、この下へ足す
 E = 'js/engine.js'; G = 'js/game.js'
 O = 'js/ookina.js'
-nao(O, "if(vZb.w>.4&&vZb.w<.6){ /* 葦：", "if(vZb.w>.4&&vZb.w<.6){ if(vZb.z>.02&&vZb.z<.045){ /* 太束：筋は束の流れに沿う。y がまわりの位置 */ m8=vec3(vZb.y*3.2,0.,dot(vLp,vec3(.45,.75,.45))); g4=n9d(m8*vec3(9.,9.,.4)); b4=n9d(m8*vec3(26.,26.,.9)); g=g4.x; b=b4.x; wa=smoothstep(.10,.0,abs(g-.47))*fi; gG=vec3(0.); } /* 葦：") # 太束の筋（ashi.mjs の NAGA）
-nao(O, "gG+=(t4.yzw*vec3(1.15,1.15,.05)*.34+u4.yzw*vec3(3.1,3.1,.12)*.10);", "if(vZb.z>.045) gG+=(t4.yzw*vec3(1.15,1.15,.05)*.34+u4.yzw*vec3(3.1,3.1,.12)*.10);")
-nao(O, "gG+=v4.yzw*vec3(12.,12.,.55)*.022*f4;", "if(vZb.z>.045) gG+=v4.yzw*vec3(12.,12.,.55)*.022*f4;")
-nao(O, "if(vZb.x<1.5&&vZb.x>.5){ float h=zb.z;", "if(vZb.x>5.5&&vZb.x<6.5&&zb.w>.2&&zb.w<.3){ /* 奉納の耳：紐の長さの分だけ、風で揺れる */ float w9=dot(position.xz,vec2(2.3,3.1)), g9=.35+.65*smoothstep(-.2,1.,sin(t8*.37-position.x*.12)); transformed.xz+=zb.z*g9*.13*vec2(sin(t8*2.1+w9),cos(t8*1.7+w9*1.3)); } if(vZb.x<1.5&&vZb.x>.5){ float h=zb.z;") # 奉納の耳（ashi_ookii.js の _mimi）
-nao(O, "gH=sin(atan(vLp.x*7.,vLp.z*7.)*8.)*.001;", "gH=sin(atan(vLp.x*7.,vLp.z*7.)*8.)*.001; if(vZb.w>.2&&vZb.w<.3){ /* 奉納の耳：貝でなく、なめらかな蜜蝋。古い物は煤ける */ c8=mix(vec3(.74,.67,.54),vec3(.50,.42,.31),smoothstep(.35,.75,n1*.4+n2*.6)*.8)*(.88+.2*n3); gRo=.92; gH=0.; }") # 奉納の耳の蝋
+nao(O, "wa=smoothstep(.10,.0,abs(g-.47))*fi; gG=vec3(0.); }", "wa=smoothstep(.10,.0,abs(g-.47))*fi; { /* 茎の凹凸：画面の傾きから、流れに沿った筋の高さで面を起こす */ float h9=g*.10; vec3 x9=dFdx(vFogW), y9=dFdy(vFogW), n9=normalize(cross(x9,y9)), r1=cross(y9,n9), r2=cross(n9,x9); float e9=dot(x9,r1); gG=clamp((r1*dFdx(h9)+r2*dFdy(h9))/(abs(e9)>1e-7?e9:1e-7),-1.4,1.4)*(1.-smoothstep(6.,22.,d8)); } }") # 太束の茎の凹凸
+nao(O, "if(vZb.x>5.5&&vZb.x<6.5&&zb.w>.2&&zb.w<.3){ /* 奉納の耳：紐の長さの分だけ、風で揺れる */", "if(zb.w>.2&&zb.w<.3&&abs(modelMatrix[3].x+2060.)+abs(modelMatrix[3].y)<.5){ /* 葦の格子に吊る鐘と紙：紐の長さの分だけ、風で揺れる（ashi_ookii.js の _tsuru） */")
+nao(O, "/* 奉納の耳：貝でなく、なめらかな蜜蝋。古い物は煤ける */", "/* 告解の紙（葦の格子）：貝でなく、蝋を引いた紙。古い物は煤ける */")
+# 平らに積んだ石（溺れ都の大聖堂。zb.w が .9）：円い塔の目地の式を、平らな壁にも使う。都がいちど沈んだ跡（泥の帯と塩の線）も
+nao(O, "float R9=length(vLp.xz), al=atan(vLp.z,vLp.x), ue9=step(.75,abs(oN.y)), row=ue9>.5?floor((R9-5.)/.95):floor(vLp.y/.74), v9=ue9>.5?fract((R9-5.)/.95):fract(vLp.y/.74), nb9=ue9>.5?34.:22.+6.*fract(row*.618), u9=al/6.2832*nb9+fract(row*.381)*.9+(a-.5)*.05, uf=fract(u9), h9=fract(sin((floor(u9)+row*17.)*12.9898)*43758.5453), bw9=6.2832*R9/nb9,", "bool hr9=vZb.w>.7, yo9=abs(oN.x)>abs(oN.z); float R9=hr9?vLp.z+5.:length(vLp.xz), al=hr9?(yo9?vLp.z:vLp.x):atan(vLp.z,vLp.x), ue9=step(.75,abs(oN.y)), row=ue9>.5?floor((R9-5.)/.95):floor(vLp.y/.74), v9=ue9>.5?fract((R9-5.)/.95):fract(vLp.y/.74), nb9=ue9>.5?34.:22.+6.*fract(row*.618), u9=(hr9?(ue9>.5?vLp.x:al)/1.62:al/6.2832*nb9)+fract(row*.381)*.9+(a-.5)*.05, uf=fract(u9), h9=fract(sin((floor(u9)+row*17.)*12.9898)*43758.5453), bw9=hr9?1.62:6.2832*R9/nb9,")
+nao(O, "me9=smoothstep(.075,.020,ed9)*(.35+.65*fi); c8*=(.72+.56*h9)*mix(1.,.30,me9); vec3 ra=normalize(vec3(vLp.x,0.,vLp.z)+1e-4),", "me9=smoothstep(.075,.020,ed9)*(hr9?fi:.35+.65*fi); c8*=(hr9?mix(1.,.72+.56*h9,.25+.75*fi):.72+.56*h9)*mix(1.,.30,me9); vec3 ra=hr9?(ue9>.5?vec3(0.,0.,1.):yo9?vec3(1.,0.,0.):vec3(0.,0.,-1.)):normalize(vec3(vLp.x,0.,vLp.z)+1e-4),")
+nao(O, "vec3(0.,v9<.5?1.:-1.,0.))*s8*.9; } }", "vec3(0.,v9<.5?1.:-1.,0.))*s8*.9; if(hr9){ float y9=vLp.y+(n2-.5)*.7+(nb-.5)*.5; c8=mix(c8,c8*vec3(.40,.41,.35),smoothstep(3.5,2.9,y9)*.85); c8=mix(c8,vec3(.30,.295,.27)*(.8+.4*n3),smoothstep(.42,.0,abs(y9-3.55))*smoothstep(.35,.6,n4*.5+n2*.5)*.55); } } }")
+M = 'js/mejirushi.js' # 大聖堂が見えている間は、主の青い柱を消す（葦・塩と同じ表へ一行）
+nao(M, "export const MEJIRUSHI = {\n", "export const MEJIRUSHI = {\n  boss_oto_mizukagami: { o: W => W.oboreDou, k: 'hon', x: -72, z: 171, soko: 210, ue: 309, tooi: 900 },\n")
 for f, s in F.items(): (D / f).write_text(s)
 print('当てた', len(F), 'ファイル')
