@@ -10,6 +10,9 @@ def kae(fn, *R):
     for a, b in R:
         assert s.count(a) == 1, (fn.__name__, s.count(a), a[:60]); s = s.replace(a, b)
     d = dict(vars(people1)); d.update(globals()); exec(s, d); return d[fn.__name__]
+def shiwa(al, an, z):
+    """股引の皺：揃った輪にしない。膝の近くと裾だけに斜めの皺を寄せ、間は縦の弛み"""
+    k = np.exp(-((al + .01) / .075) ** 2) + .8 * ss(.10, .24, al); e = np.sin(al * 96 + 2.4 * np.sin(an + .8) + 3 * noise(z, 6)); return (.0052 * np.sign(e) * np.abs(e) ** 1.4) * k * ss(-.25, .25, noise(z, 9) + .2 * np.cos(an + 2.4)) + .0060 * np.sin(an * 3 + al * 7 + 2 * noise(z, 3)) + .0045 * np.sin(an * 7 - al * 16) + .003 * noise(z, 18)
 def mino(g, nm, mat, bones, wa, su, n=44, seed=0, w=.026, uchi=True, k=.004, usui=.34, nami=.05):
     """腰蓑・肩蓑：上の輪 wa=(中心, 横, 前後) から下の輪 su へ、先の細る束を一本ずつ垂らす。uchi は透けないための内張り"""
     R = np.random.default_rng(seed); p = g.part(nm, mat, bones); (c0, x0, z0), (c1, x1, z1) = wa, su; c0, c1 = A(*c0), A(*c1); H = c0[1] - c1[1]
@@ -35,7 +38,7 @@ def momohiki(s):
     """継ぎの当たった太い股引：膝の下まで。横の皺は膝の裏と裾へ寄り、裾はほつれる"""
     for n in 'LR':
         lg, FF, q, nm = s.LG[n]; a, b, c = A(*q['a']), A(*q['b']), A(*q['c']); u = nrm(c - b); Ln = np.linalg.norm(c - b); p = lg.part('trous' + n, 'cloth_b', [nm + 'a', nm + 'b']); al = lambda z: sum((z[i] - b[i]) * u[i] for i in range(3)); an = lambda z: np.arctan2(z[0] - b[0], z[2] - b[2])
-        shell(lg, p, FF, lg.lo, lg.lo + lg.h * (lg.n - 1), lambda z: .024 + .016 * ss(-.05, .20, al(z)) + .008 * np.sin(al(z) * 74 + 1.6 * np.sin(an(z) * 2 + 1) + 2.2 * noise(z, 5)) + .006 * np.sin(an(z) * 6 + al(z) * 12) + .004 * noise(z, 16), .0066, lambda z: al(z) - Ln * .56 + .030 * np.sin(an(z) * 7 + 2 * np.sin(an(z) * 3)), .003)
+        shell(lg, p, FF, lg.lo, lg.lo + lg.h * (lg.n - 1), lambda z: .024 + .016 * ss(-.05, .20, al(z)) + shiwa(al(z), an(z), z), .0066, lambda z: al(z) - Ln * .56 + .030 * np.sin(an(z) * 7 + 2 * np.sin(an(z) * 3)), .003)
     g = s.g; p = g.part('trousT', 'cloth_b', ['hips', 'G0La', 'G0Ra']); hy = s.Jn['hips'][1]; shell(g, p, s.skin(), g.lo, g.lo + g.h * (g.n - 1), lambda z: .018 + .006 * np.sin(z[1] * 40 + z[0] * 30), .0065, lambda z: np.maximum(z[1] - hy - .10, hy - .16 - z[1]), .004)
 def hoikamuri(s):
     """頬かむり：頭の後ろへ余りが垂れ、額と頬に折り返しの縁、顎で結ぶ。顔は開き、髭と前髪が見える"""
@@ -69,6 +72,36 @@ def koshimaki(s):
         t = np.clip((y0 - q[1]) / (y0 - y1), 0, 1); zc = z0 + .012 + .03 * t; a = np.arctan2(q[0], q[2] - zc); rx_, rz_ = np.interp(t, [0, .25, 1], [.196, .232, .300]), np.interp(t, [0, .25, 1], [.176, .212, .280]); e = (L(q[0] / rx_, (q[2] - zc) / rz_) - 1) * np.minimum(rx_, rz_); fo = (np.sin(a * 6 + 2.2 * np.sin(a * 2 + 1)) * .7 + np.sin(a * 14 + 3 * np.sin(a * 3)) * .3) * (.004 + .020 * t) + .006 * noise(q, 9)
         return np.maximum(np.abs(e - fo) - .0070, np.maximum(np.maximum(q[1] - y0, y1 + .10 * ss(1.9, 1.0, np.abs(a)) + .040 * noise([a * 3, a * 0, a * 0], 2.1) + .014 * np.sin(a * 27) - q[1]), .55 + .25 * t - np.abs(a))) * .8 # 前は開く（革の前掛けが垂れる）
     g.add(p, f, A(-.40, .44, z0 - .40), A(.40, y0 + .01, z0 + .40))
+# ==== 葦刈り：体に貼り付いて筋肉に見えた蓑を、肩から腿まで垂れる本物の蓑（葦の葉の束を三段）へ
+def reedknight():
+    return kae(people1.reedknight,
+        ("s.trousers('cloth_b', end=.7)", "momohiki(s)"),
+        ("Jn = s.Jn; mn = g.part('mino', 'reed', ['chest', 'body', 'hips']); F0 = s.F; shell(g, mn, F0, g.lo, g.lo + g.h * (g.n - 1), lambda q: .022 + .010 * np.abs(np.sin(np.arctan2(q[0], q[2]) * 19 + 2 * noise(q, 4))) + .012 * ((q[1] * 7.0) % 1), .0075, lambda q: np.maximum(q[1] - Jn['neck'][1] - .005, Jn['hips'][1] - .10 + .045 * np.abs(np.sin(np.arctan2(q[0], q[2]) * 19)) - q[1]), .004)", "Jn = s.Jn; yoshimino(s)"),
+        ("cloth_a=(.090, .100, .068), cloth_b=(.065, .070, .055)", "cloth_a=(.060, .062, .050), cloth_b=(.050, .046, .038)), col=dict(reed=(.200, .172, .100), straw=(.215, .170, .100)"),
+        ("26000, 1536", "25970, 2048"))()
+def yoshimino(s):
+    Jn = s.Jn; n0, c0, sp, hp = Jn['neck'], Jn['chest'], Jn['spine'], Jn['hips']; g = s.g.sub(n0 + A(0, .02, 0), hp - A(0, .20, 0), r=.42, h=.0066); g.dens = 1.25
+    mino(g, 'yo3', 'reed', ['hips', 'body', 'G0La', 'G0Ra'], (tuple(sp + A(0, .02, 0)), .185, .165), (tuple(hp + A(0, -.30, .05)), .285, .270), 38, 21, .024, nami=.07)
+    mino(g, 'yo2', 'reed', ['chest', 'body', 'hips'], (tuple(c0 + A(0, .02, .02)), .200, .185), (tuple(hp + A(0, -.02, .075)), .280, .275), 38, 22, .025, uchi=False, nami=.07)
+    mino(g, 'yo1', 'straw', ['chest', 'neck'], (tuple(n0 + A(0, .020, .010)), .090, .100), (tuple(sp + A(0, .02, .085)), .305, .275), 42, 23, .028, nami=.07)
+# ==== 纜切り：裸に見えた腿と尻を、厚い股引と、鋲を打った革の草摺（腰の横と後ろ）で覆う
+def headsman():
+    return kae(human.headsman,
+        ("leg=True, h=.0058, host=g); legs.append(nm);", "leg=True, h=.0058, host=g); legs.append(nm); futomomo(lg, FF, q, nm);"),
+        ("    bg = g.part('bells', 'brass', ['hips'])", "    kusazuri(g, Jn, yb)\n    bg = g.part('bells', 'brass', ['hips'])"),
+        ("tris=30000, tex=2048", "tris=29500, tex=2048"))()
+def futomomo(lg, FF, q, nm):
+    b, c = A(*q['b']), A(*q['c']); u = nrm(c - b); Ln = np.linalg.norm(c - b); al = lambda z: sum((z[i] - b[i]) * u[i] for i in range(3)); an = lambda z: np.arctan2(z[0] - b[0], z[2] - b[2])
+    shell(lg, lg.part('momo' + nm, 'hide', [nm + 'a', nm + 'b']), FF, lg.lo, lg.lo + lg.h * (lg.n - 1), lambda z: .020 + 1.25 * shiwa(al(z), an(z), z), .0066, lambda z: al(z) - Ln * .38 + .018 * np.sin(an(z) * 5), .003)
+def kusazuri(g0, Jn, yb):
+    y0, y1, z0 = yb - .02, .555, Jn['hips'][2]; g = g0.sub(A(0, y0, z0), A(0, y1, z0), r=.50, h=.0066); g.dens = 1.05; p = g.part('kusa', 'hide', ['hips', 'G0La', 'G0Ra']); n = 11; st = g.part('byou', 'brass', ['hips', 'G0La', 'G0Ra']); rr = lambda t: (np.interp(t, [0, .25, 1], [.262, .310, .372]), np.interp(t, [0, .25, 1], [.262, .300, .352]))
+    for i in range(n): # 一枚ずつの革。端が重なり、裾は不揃い
+        a0 = (.62 + (2 * pi - 1.24) * (i + .5) / n); w = (2 * pi - 1.24) / n * .60; yb_ = y1 + .050 * np.sin(i * 2.3) + .055 * abs(np.cos(a0 / 2)); lift = .010 * (i % 2)
+        def f(q):
+            t = np.clip((y0 - q[1]) / (y0 - y1), 0, 1); rx_, rz_ = rr(t); a = np.arctan2(q[0] / rx_, (q[2] - z0 - .01) / rz_); da = np.arctan2(np.sin(a - a0), np.cos(a - a0)); e = (L(q[0] / rx_, (q[2] - z0 - .01) / rz_) - 1) * np.minimum(rx_, rz_) - lift - .012 * np.cos(da / w * 1.5) - .012 * np.sin(t * 5 + i) * t - .004 * noise(q, 9); return np.maximum(np.maximum(np.abs(e) - .0074, (np.abs(da) - w) * .30), np.maximum(q[1] - y0, yb_ + .030 * (da / w) ** 2 - q[1])) * .8
+        c = A(np.sin(a0) * .33, (y0 + y1) / 2, z0 + np.cos(a0) * .32); g.add(p, f, c - A(.20, .26, .20), c + A(.20, .26, .20), k=.002)
+        for t in (.42, .62, .82):
+            for sg in (-.55, .55): rx_, rz_ = rr(t); a = a0 + sg * w; y = y0 - (y0 - y1) * t; k = 1 + (lift + .016) / .31; o = A(np.sin(a) * rx_ * k, y, z0 + .01 + np.cos(a) * rz_ * k); g.add(st, lambda q: L(*[q[j] - o[j] for j in range(3)]) - .0125, *bb(o, r=.02), k=.002)
 # ==== 背合わせの塩引き：二人で一枚の袋布の長い裾をはき、袖・脚絆・足袋で肌を覆う（藁の腰蓑と裸足は、審査で「部族の戯画」に見えたのでやめた）。首の間に塩の俵を担ぐ。前の者は口を、後ろの者は目を巻かれている
 def backpullers():
     return kae(human.backpullers,
@@ -82,7 +115,7 @@ def backpullers():
         ("tris=30000, tex=2048", "tris=29300, tex=2048"))()
 def kyahan(lg, FF, q, nm):
     b, c = A(*q['b']), A(*q['c']); u = nrm(c - b); Ln = np.linalg.norm(c - b); al = lambda z: sum((z[i] - b[i]) * u[i] for i in range(3)); hi = lg.lo + lg.h * (lg.n - 1); an = lambda z: np.arctan2(z[0] - b[0], z[2] - b[2])
-    shell(lg, lg.part('momo' + nm, 'kon', [nm + 'a', nm + 'b']), FF, lg.lo, hi, lambda z: .017 + .007 * np.sin(al(z) * 70 + 1.6 * np.sin(an(z) * 2) + 2 * noise(z, 5)) + .004 * noise(z, 15), .0062, lambda z: al(z) - Ln * .52, .003)
+    shell(lg, lg.part('momo' + nm, 'kon', [nm + 'a', nm + 'b']), FF, lg.lo, hi, lambda z: .017 + shiwa(al(z), an(z), z), .0062, lambda z: al(z) - Ln * .52, .003)
     shell(lg, lg.part('kya' + nm, 'sack', [nm + 'b']), FF, lg.lo, hi, lambda z: .009 + .0042 * np.sin(al(z) / Ln * 62 + an(z)), .0052, lambda z: np.abs(al(z) - Ln * .73) - Ln * .24, .002)
     shell(lg, lg.part('tabi' + nm, 'kon', [nm + 'c', nm + 'f']), FF, lg.lo, hi, lambda z: .007 + .002 * noise(z, 16), .0052, lambda z: Ln * .93 - al(z), .002)
 def sode(lg, FF, q, nm):
