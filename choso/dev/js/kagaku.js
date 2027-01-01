@@ -27,7 +27,7 @@ export class Kagaku {
   _ken(dt) { // 刃と灯火・草
     const { P, W, FX, A, S } = this.c, on = P.c?.hit && P.t >= P.c.hit[0] - .04 && P.t <= P.c.hit[1] + .05 && P.body?.tip; if (P.hiT > 0) { P.hiT -= dt; if (this.c.waterDepth(P.pos) > .75 || P.swim || P.dead) { P.hiT = 0; A.play?.('world/steam', { p: P.pos, dB: -4 }); } }
     if (on) {
-      const b = P.body.tip, a = P.body.mid; let hi = 0; for (const l of W.lamps ?? []) { if (!(l.c.r > l.c.b * 1.3) && !(l.c.x > l.c.z * 1.3)) continue; const dx = l.p.x - P.pos.x, dz = l.p.z - P.pos.z; if (dx * dx + dz * dz > 12) continue; if (Math.min(l.p.distanceTo(b), l.p.distanceTo(a)) < 1.15) { hi = 1; break; } }
+      const b = P.body.tip, a = P.body.mid; let hi = 0; const LA = W.lamps; if (LA) for (let i = 0; i < LA.length; i++) { const l = LA[i]; if (!(l.c.r > l.c.b * 1.3) && !(l.c.x > l.c.z * 1.3)) continue; const dx = l.p.x - P.pos.x, dz = l.p.z - P.pos.z; if (dx * dx + dz * dz > 12) continue; if (Math.min(l.p.distanceTo(b), l.p.distanceTo(a)) < 1.15) { hi = 1; break; } }
       if (!hi) for (const c of this.hot) if (Math.hypot(b.x - c.x, b.z - c.z) < 1.1 && b.y - c.y < 1.6) { hi = 1; break; }
       if (hi) { if (!(P.hiT > 0)) { A.play?.('world/fire', { p: P.pos, pri: 8, dB: 5 }); FX.hikari?.(b, HI, 14, 4, .25); this.c.hap?.('swing'); } P.hiT = 16; (S.osh ??= {}).hi9 = 1; }
       if (P.hiT > 0 && b.y - W.ground(b.x, b.z, b.y + .5) < 1.1) this.hi(b.x, b.z, 1.4);
@@ -35,7 +35,7 @@ export class Kagaku {
     if (P.hiT > 0 && P.body?.tip) { const a = P.body.mid, b = P.body.tip, me = this.kn ??= {}; const p = { x: a.x + (b.x - a.x) * .55, y: a.y + (b.y - a.y) * .55 - .12, z: a.z + (b.z - a.z) * .55 }; FX.hi(me, p, .26 * Math.min(1, P.hiT / 1.5), HI, .9); if (Math.random() < dt * 22) { const k = Math.random(); FX.add({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }, { x: rnd(-.4, .4), y: rnd(.5, 1.4), z: rnd(-.4, .4) }, [5, 1.7, .4], .03, rnd(.5, .9), 1.2); } if ((this.lt = (this.lt ?? 0) - dt) < 0) { this.lt = .07; FX.hikari?.(b, HI, 3.6 * Math.min(1, P.hiT / 1.5), 4.2, .12); } }
   }
   tick(dt, T) {
-    const { W, P, FX, A, foes } = this.c; if (!FX || dt <= 0) return; const up = this.up ??= p => Math.max(this.un?.(p) ?? 0, this.nobori(p), this.c.kib9?.(p) ?? 0, globalThis.TK?.kaze9(p) ?? 0); if (W.updraft !== up) { this.un = W.updraft?.bind(W); W.updraft = up; }
+    const { W, P, FX, A, foes } = this.c; if (!FX || dt <= 0) return; W.updraft ??= p => this.nobori(p); /* 燃える物の上の熱だけ。風の柱は打ち上げ（uchiage.js） */
     this._ken(dt); if (!this.m.size && !foes.some(f => f.arms?.ember > 35)) return; this.t += dt;
     for (const f of foes) if (!f.dead && f.arms?.ember > 35 && Math.random() < dt * 1.6) this.hi(f.pos.x, f.pos.z); // 燃えている敵が、草に火を移す
     const g = this.hot.length ? gustAt(P.pos.x, P.pos.z) : 0; let k = 0;

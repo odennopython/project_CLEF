@@ -22,7 +22,7 @@
 - map.js：上の端を -5260、高さを 7820 に。
 - 口：`W.tk.hinata(x,y,z)` → 0〜1（1＝日なた。世界の座標。建物の焼いた影だけを見る。図の外の野は 1）。
 - 新しいファイル：`js/tenkuu/tairiku.js`（資産なし）。
-- kagaku.js：風の式に `globalThis.TK?.kaze9(p)` を並べる（W.updraft は包まなくなった）。
+- 風の柱：`W.tk.kazeNaka(p)` が p を包む柱を返し、`js/uchiage.js` が打ち上げる（kaze9 は無くなった）。
 - 新しいファイル：`js/tenkuu/riku.js`（大陸の式と置き場）。`machi.bin/json` は焼き直し。
 - r65 の後：`ateru.py` は空（足す当て布なし）。`kazu.js` の FS は 128（`machi.bin` と組で替える事）。
 - 新しい当て布：map.js 二か所（土地の名の置き方。ateru.py）。
