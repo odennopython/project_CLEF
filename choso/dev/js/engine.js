@@ -789,7 +789,7 @@ function kitLoader(out, j, pk) { PK = pk;
   const fuda = (k, pri) => one(k, pri).then(q => { if (hoka.has(k)) return q; busy.delete(k); const S = new Set(q.lod.flatMap(G => [...Object.values(G.attributes), G.index])); let ryo = 0; for (const a of S) { ryo += a.array.byteLength; letGo(a.array); a.array = new a.array.constructor(0); } return { e: q.e, mat: q.mat, mats: q.mats, kit: q.kit, uv: q.uv, oc: q.oc, ryo /* 裏方が持つ写しの量 */ }; });
   return { has: k => !!j[k], wasureru: L => GW?.postMessage({ wasure: L }), need: (k, pri, naka) => { if (!naka) soto.add(k); const b = hoka.has(k); hoka.add(k); const p = one(k, pri); return b ? p : p.then(q => { ire(k, q); }); },
     /** 印を付けずに読む（溜まりの内だけで使う） */ naka: k => ima.get(k) ?? out[k], soto: k => soto.has(k) || !ima.has(k) /* 始めから在る部品も、返さない */,
-    /** 溜まりだけが使っていた部品の形を返す。次に要る時は、初めての時と同じ道で読み直す（docs/88 §87） */
+    /** 溜まりだけが使っていた部品の形を返す。次に要る時は、初めての時と同じ道で読み直す（docs/88 §87-2） */
     hanasu: k => { const q = ima.get(k); if (!q || soto.has(k)) return false; ima.delete(k); delete out[k]; hoka.delete(k); busy.delete(k); for (const G of new Set([q.g, ...q.lod ?? []])) suteKata(G); if (q.kb) { q.kb.array = new q.kb.array.constructor(0); } return true; }, fuda, mats: k => (j[k].g?.map(x => x[0]) ?? [j[k].mat]) };
 }
 // GPU へ渡し終えた配列は手放す（同じ中身を二重に持たない）

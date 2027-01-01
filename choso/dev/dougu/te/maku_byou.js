@@ -1,2 +1,2 @@
-// 土地を渡る時の、形と質感がそろうまでの秒（幕の長さの元）。引数 x:z,…（順に渡る）。HEN="window.HANA0=1" で、部品を返さない形と比べる（docs/88 §87）
+// 土地を渡る時の、形と質感がそろうまでの秒（幕の長さの元）。引数 x:z,…（順に渡る）。HEN="window.HANA0=1" で、部品を返さない形と比べる（docs/88 §87-2）
 async L => { const { g, P, W, dt, nap } = TE, R = g.R, out = []; R.adapt = () => { }; window.KARA = 1; for (const q of (L[0] ?? '-1169:1697,1618:650,625:-3111,1618:650,-1584:345,-1169:1697,625:-3111,-1169:1697').split(',')) { const [x, z] = q.split(':').map(Number), t = performance.now(); await TE.go(x, z); const s = (performance.now() - t) / 1000; for (let i = 0; i < 300; i++) { P.hp = 99; P.safe = 9; g.step(dt); R.render(P.pos, dt); await nap(12); } out.push(`${q} ${s.toFixed(1)}秒（返した ${W.ooki9?.[2] ?? 0}）`); } return [out.join('　')]; }
