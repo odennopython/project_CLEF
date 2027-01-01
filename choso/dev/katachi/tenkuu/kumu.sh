@@ -6,4 +6,5 @@ set -e; H=$(dirname $(readlink -f "$0")); T=${TMPD:-/home/user/w}; rm -rf $T/mot
 [ "$ND" != 0 ] || sed -i 's/globalThis.NODO9 ?? 1/globalThis.NODO9 ?? 0/' $T/moto/dev/js/shio_kie.js # ND=0 で喉の天秤を消す（docs/113）
 [ "$SM" != 1 ] || sed -i 's/globalThis.SHITA9 ?? 0/globalThis.SHITA9 ?? 1/' $T/moto/dev/js/shio_kie.js # SM=1 で都の下の街を出す（docs/118）
 [ "$MZ" != 1 ] || sed -i 's/globalThis.MIZU9 ?? 0/globalThis.MIZU9 ?? 1/' $T/moto/dev/js/shio_kie.js # MZ=1 で葬った跡の潮だまりを出す（docs/120）
+[ "$MZ" != 0 ] || sed -i 's/globalThis.MIZU9 ?? 1/globalThis.MIZU9 ?? 0/' $T/moto/dev/js/shio_kie.js # 既定が 1 になった後、MZ=0 で前の形を組む
 bash $T/moto/dev/kumi.sh /home/user/odennopython/project_soul $1 | tail -2

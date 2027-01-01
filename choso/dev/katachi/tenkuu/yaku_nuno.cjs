@@ -1,0 +1,4 @@
+// 巨像の外套を焼く：本番の頁（MIZU9=1 で組んだ物）を開いたまま、node yaku_nuno.cjs [口]。中身は nuno_naka.js
+const { chromium } = require('playwright'), fs = require('fs'), P = require('path'); (async () => { const D = P.resolve(__dirname, '../..'), rd = f => fs.readFileSync(P.join(D, f), 'utf8'), nuki = (f, k) => Function('return ' + new RegExp(k + ' = (\\{.*?\\});').exec(rd(f))[1])();
+  const A = [nuki('js/kyozou_nuno.js', 'MUKI'), nuki('js/tenkuu/zou_michi.js', 'ZOU_MICHI'), nuki('js/kyozou.js', 'OKU')], b = await chromium.connectOverCDP('http://127.0.0.1:' + (process.argv[2] ?? 9334)), p = b.contexts()[0].pages()[0];
+  const r = await p.evaluate(`(async A=>{${fs.readFileSync(P.join(__dirname, 'nuno_naka.js'), 'utf8')}\n})(${JSON.stringify(A)})`); console.log(r.o.join('\n')); fs.writeFileSync(P.join(D, 'shisan/assets/zou_nuno.bin'), Buffer.from(r.bin, 'base64')); process.exit(0); })().catch(e => { console.error(e.message.slice(0, 1500)); process.exit(1); });

@@ -2,7 +2,7 @@
 //   体・剣・マントを、一つの動かない形へ一度だけ焼き込む（毎コマの骨の計算も布の計算も無い）。描くのは1回、影で1回
 import { THREE, G, SUN } from './engine.js';
 import { Body, Cape, SCAPE, evalClip, clip } from './char.js';
-import { LIT } from './kemuri.js';
+import { LIT } from './kemuri.js'; import { MIZU } from './shio_kie.js';
 const V3 = THREE.Vector3, rnd = (a = 0, b = 1) => a + Math.random() * (b - a), GRAIN = 5, EMBER = 6;
 
 /** 膝をついた姿を焼く。at 足もとの点、face 向き。返す形は at を原点にした値。
@@ -48,7 +48,7 @@ export function haiza({ FX, R, W, P, st }, p, face = P.face) {
     for (me.e += dt * (22 + 60 * U.nr.value); me.e > 1; me.e--) { const q = ten(), v = rnd(.5, 1.5); FX.put(GRAIN, q, { x: w.x * v + rnd(-.15, .15), y: rnd(-.05, .45), z: w.z * v + rnd(-.15, .15) }, rnd(.0035, .010), iro(), .95, rnd(.9, 2.2), { g: .05, d: .25, tu: .8, wi: .35, st: .022 }); }
     for (me.f += dt * 3; me.f > 1; me.f--) { const c = U.mu.value; FX.put(EMBER, { x: p.x + c.x + rnd(-.14, .14), y: p.y + m.position.y + c.y + rnd(-.16, .16), z: p.z + c.z + rnd(-.14, .14) }, { x: w.x * .15, y: rnd(.12, .4), z: w.z * .15 }, rnd(.003, .006), [.9, 2.4, 2.8], .9, rnd(.9, 1.8), { g: .1, d: .6, tu: .8, wi: .1, st: .02 }); }
     // 背丈を越える葦の上まで、まっすぐ昇る：暗い灰（昼の白い空で見える）と冷たい光（暗い所で見える）を交互に。埋もれて、二人続けて見落とした（docs/112 九人目）
-    for (me.g = (me.g ?? 0) + dt * 7; me.g > 1; me.g--) { const c = U.mu.value, h = me.h = 1 - (me.h ?? 0); FX.put(h ? GRAIN : EMBER, { x: p.x + c.x + rnd(-.1, .1), y: p.y + m.position.y + c.y, z: p.z + c.z + rnd(-.1, .1) }, { x: w.x * .05, y: rnd(1.2, 1.7), z: w.z * .05 }, rnd(.7, 1.2) * Math.min(.17, Math.max(.022, cd * (h ? .0075 : .0055))) /* 画の上で 2〜3 点を保つ */, h ? [.05, .05, .055] : [.9, 2.4, 2.8], .95, rnd(2.6, 3.6), { g: 0, d: .06, tu: .15, wi: .03, st: .03 }); }
+    if (!MIZU) for (me.g = (me.g ?? 0) + dt * 7; me.g > 1; me.g--) { const c = U.mu.value, h = me.h = 1 - (me.h ?? 0); FX.put(h ? GRAIN : EMBER, { x: p.x + c.x + rnd(-.1, .1), y: p.y + m.position.y + c.y, z: p.z + c.z + rnd(-.1, .1) }, { x: w.x * .05, y: rnd(1.2, 1.7), z: w.z * .05 }, rnd(.7, 1.2) * Math.min(.17, Math.max(.022, cd * (h ? .0075 : .0055))) /* 画の上で 2〜3 点を保つ */, h ? [.05, .05, .055] : [.9, 2.4, 2.8], .95, rnd(2.6, 3.6), { g: 0, d: .06, tu: .15, wi: .03, st: .03 }); }
   };
   /** 触れた：一気に崩れ、灰と光が触れた者の胸へ吸い込まれる */
   o.chiru = Q => { if (!m || !S) { owari(); return; } to = Q; const c = Q.body?.wp?.('chest', new V3()) ?? Q.pos.clone().setY(Q.pos.y + 1.2); for (let i = 0; i < 150; i++) { const q = ten(), T = rnd(.38, .85), hi = i % 5 === 0; FX.put(hi ? EMBER : GRAIN, q, { x: (c.x - q.x) / T + rnd(-.5, .5), y: (c.y - q.y) / T + rnd(-.3, .8), z: (c.z - q.z) / T + rnd(-.5, .5) }, hi ? rnd(.004, .008) : rnd(.004, .011), hi ? [.9, 2.4, 2.8] : iro(), 1, T * .96, { d: .05, st: .03 }); } };
