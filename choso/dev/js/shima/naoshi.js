@@ -53,6 +53,12 @@ const ICHIJI = [
   ['ashi_kuchi', 1, 'rootman', -1511, 1067, 1.6], ['ashi_kuchi', 6, 'elite', -1505, 1043, -2.35], ['ashi_kuchi', 4, 'axe', -1479.5, 1086.5, 1.6, { k: 'hs_ashigakure', k0: 'axe' }],
   // 葦口の射手：「梁の上から」の役書きなのに、地面に居た。道の北の土手の上（道より 3m 高い）へ
   ['ashi_kuchi', 3, 'archer', -1483, 1096.5, 3.0],
+  // 峠の荷運び：道から 18m 脇の上に居て、会わなかった。道より 6m 高い斜面から射る
+  ['ume_ashi_y59', 0, 'resident', -1752, 632, -1.94, { k: 'archer' }],
+  // 後ろから：通り過ぎた人を追う（arasoi.js の ato9）。茶屋の残飯をあさる犬・葦の道の犬・塔の下の灯の犬
+  ['ashi_fuchi', 6, 'hound', -1526, 1040, .6, { ato: 1 }], ['ume_ashi_y105', 1, 'hound', -1617, 318, .9, { ato: 1 }], ['ume_oto_83', 0, 'lanternhound', -662, 74, 2.8, { ato: 1 }],
+  // 犬の組が 54m おきに二度続いた（双騎士への道 895・949m）：二つめは、離れると跳んで来る者に
+  ['ume_ashi_y45', 1, 'hound', -1553.6, 326.7, 1.2, { k: 'hs_ashigakure', k0: 'axe' }],
   // 塩の道の見回り：囲いを破った犬二頭が、噛み付いている（arasoi.js の te9。近づくまで始まらない）
   ['ume_shio_y211', 2, 'hound', -1204, 1291, 1.1, { te9: 'kimari' }], ['ume_shio_y211', 3, 'hound', -1203, 1299, 2.2, { te9: 'kimari' }] ];
 export function ichijikan(W) { let n = 0; for (const [id, i, k, x, z, a, o] of ICHIJI) { const s = W.sites.find(s => s.id === id), d = s?.foes?.[i]; if (!d || d.ij9 || d.k !== k || d.who) continue; d.ij9 = 1; d.x = x - s.x; d.z = z - s.z; d.a = a; delete d.path; if (d.job?.at || d.job?.path) delete d.job; delete d.y; if (o) Object.assign(d, o); n++; } { const s = W.sites.find(s => s.id === 'ashi_dote'), m = s?.mech?.find(m => m.type === 'tsuri'); if (m) { m.kimari = [-1325, 1189, .6]; s.kk9 = 1; } } const c = W.sites.find(s => s.id === 'shima_mura')?.foes?.find(f => f.k === 'mura_chichi'); if (c) c.mimi = .45; /* 戸を打つ父は、槌の音で耳が遠い。庭へ入った人にだけ気づく：井戸の母と 12m のうちに続けて、背後から気づいていた */ return W.ij9 = n; }
