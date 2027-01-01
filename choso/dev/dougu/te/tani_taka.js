@@ -1,0 +1,2 @@
+// 都の下の谷で、置いた者が立つ高さ（W.raw）の格子。-60 より上は × 。HEN='globalThis.SHITA9=1'
+async () => { const { g, P, W, nap } = TE; await TE.go(-212, 104 - 3120, 830); const o = []; for (let i = 0; i < 300 && !TK.SM?.on; i++) { P.hp = 99; P.safe = 9; g.step(1 / 30); await nap(8); } for (let z = 80; z <= 130; z += 3) { let s = String(z).padStart(4) + ' '; for (let x = -326; x <= -100; x += 4) { const y = W.raw(x, z - 3120) - 900; s += y > -60 ? '×' : '.'; } o.push(s); } return '左端 x=-326、4m おき\n' + o.join('\n'); }

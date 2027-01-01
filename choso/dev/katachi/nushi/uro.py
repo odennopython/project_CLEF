@@ -2,7 +2,7 @@
 #  python3 uro.py [-m 画の頭] / -w（衝角の丸太）
 from nu import *
 from geo import smooth, hemmed, cut_iso
-KIN, KURO, HADA, KAWA, IWA, FUJI, KONBU, KI, HONE, TETSU, NAWA, HO = 52, 53, 54, 59, 40, 34, 42, 64, 14, 55, 3, 60
+KIN, KURO, HADA, KAWA, IWA, FUJI, KONBU, KI, HONE, TETSU, NAWA, HO = 52, 53, 54, 59, 40, 34, 42, 64, 14, 55, 3, 60; MIZU = 18
 HD, CH, HP, SP = bone(head=1), bone(chest=1), bone(hips=1), bone(chest=.5, spine=.5)
 ridge = lambda t, k=.6: np.abs(sin(PI * t)) ** k; rg = np.random.default_rng(31); J = base.rig()
 def futoru(b):  # 腕と脚を太く。手と足は大きく
@@ -19,7 +19,7 @@ def make():
         d, i = kd9.query(np.asarray(P), 24); w = 1 / (d + .02) ** 2; W = (G3[i] * w[..., None]).sum(1) / w.sum(1)[:, None]; k = ['armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'thighL', 'thighR']; ix = [BN.index(x) for x in k]; c = P[:, 1]; core = ss(.30, .20, np.abs(P[:, 0]))[:, None]; m = W[:, ix].sum(1, keepdims=True) * core; W[:, ix] *= 1 - core;  W[:, BN.index('chest')] += m[:, 0] * ss(1.15, 1.3, c); W[:, BN.index('spine')] += m[:, 0] * ss(1.3, 1.15, c) * ss(1., 1.1, c); W[:, 0] += m[:, 0] * ss(1.1, 1., c); 
         for n in 'LR':  # 腋の下の胴は、腕に引かれない
             ia = [BN.index(x + n) for x in ('fore', 'hand')]; m = W[:, ia].sum(1); W[:, ia] = 0; ia = BN.index('arm' + n); f9 = ss(.17, .27, np.abs(P[:, 0])) * ss(1.24, 1.38, P[:, 1]); m = m + W[:, ia] * (1 - f9); W[:, ia] *= f9; W[:, BN.index('chest')] += m
-        return W / W.sum(1, keepdims=True)
+        W = W / W.sum(1, keepdims=True); return np.concatenate([W, np.zeros((len(W), NB - W.shape[1]))], 1)
     # ================= 胴：背は瘤、前は喉の袋。式で一つの塊にする
     def hara(P):  # 喉から腹への袋の表（襞の前）
         d = ell(P, V(0, 1.065, .185), V(.365, .315, .365)); d = smin(d, ell(P, V(0, 1.335, .165), V(.215, .215, .205)), .13); return d
@@ -34,8 +34,11 @@ def make():
     for n in 'LR':
         qq, x, W = kiru(q, g('arm' + n, 'fore' + n, 'hand' + n) > .35, vv, G); K.gen((x, tri(qq)), 9000, KAWA, W); qq, x, W = kiru(q, (g('thigh' + n, 'shin' + n, 'foot' + n, 'toe' + n) > .35) & (v[:, 1] < .92), vv, G); K.gen((x, tri(qq)), 5000, KAWA, W)
     # ================= 頭：前へ突き出した小さな顔。目は白く、上の顎から髭板が簾のように垂れ、下の顎は外れて袋の縁になっている
-    p = face.sculpt(b['v0'], q, dict(gaunt=1., age=1., brow=1.6, droop=1., bag=1., nose=1.2, open=.010, scale=dict(jaw=.10, cheek=.10, brow=.06))); C0 = V(0, 1.545, .03); Hs = 1.18; Tf = lambda P: ((P - C0) * Hs) @ rotv(V(1, 0, 0), .16).T + V(0, 1.715, .125); hv = Tf(p); kao_ = (b['G'][:, BN.index('head')] > .5) & (p[:, 1] > 1.508 + .10 * np.maximum(0, .03 - p[:, 2])) & (p[:, 1] > 1.44); qq, x = kiru(q, kao_, hv); K.gen((x, tri(qq)), 9500, HADA, HD, wear=60, aw=0)
-    for nm in ('eyeL', 'eyeR'): e = np.load(base.C + nm + '.npz'); b0 = np.load(base.C + 'body0.npz')['v']; c0 = (b0[:, 0].min() + b0[:, 0].max()) / 2; ev = e['v'].astype(float) - [c0, 0, 0]; K.gen((Tf(ev), tri(e['q'])), 200, 35, HD)
+    p = face.sculpt(b['v0'], q, dict(gaunt=1., age=1., brow=1.6, droop=1., bag=1., nose=1.2, open=.010, scale=dict(jaw=.10, cheek=.10, brow=.06))); C0 = V(0, 1.545, .03); Hs = 1.36; Tf = lambda P: ((P - C0) * Hs) @ rotv(V(1, 0, 0), .16).T + V(0, 1.715, .125); hv = Tf(p); hn = vnorm(hv, tri(q)); hv = hv + hn * (-.0050 * ss(.050, .0, np.abs(noise(hv, 17., 71))) * ss(.1, .5, noise(hv, 5., 72) + .45) - .0020 * ss(.06, .0, np.abs(noise(hv, 38., 73))) + .0016 * noise(hv, 70., 74))[:, None]; b0 = np.load(base.C + 'body0.npz')['v']; c0 = (b0[:, 0].min() + b0[:, 0].max()) / 2; ME9 = sorted([Tf(np.load(base.C + nm + '.npz')['v'].astype(float).mean(0) - [c0, 0, 0] + V(0, 0, .010)) for nm in ('eyeL', 'eyeR')], key=lambda q: -q[0]); print('目', np.round(ME9, 3).tolist())
+    for o9, e in zip(ME9, (1, -1)):   # 目の穴：眼窩ごと抜け落ちて、頬まで裂けた暗い窪み
+        l9 = (hv - o9) * V(1 / .037, 1 / .046, 1 / .060); l9[:, 1] = np.where(l9[:, 1] < 0, l9[:, 1] * .78, l9[:, 1]); d9 = np.linalg.norm(l9, axis=1); hv = hv + V(-e * .006, .004, -.085) * ss(1.05, .35, d9)[:, None] + nz(hv - o9) * V(1, 1, .2) * (.007 * np.exp(-((d9 - 1.12) / .16) ** 2))[:, None]
+    kao_ = (b['G'][:, BN.index('head')] > .5) & (p[:, 1] > 1.508 + .10 * np.maximum(0, .03 - p[:, 2])) & (p[:, 1] > 1.44); qq, x = kiru(q, kao_, hv); K.gen((x, tri(qq)), 9500, HADA, HD, wear=60, aw=0)
+    for o9 in ME9: K.add(sdf(lambda P, o9=o9: ell(P, o9 + V(0, -.004, -.060), V(.034, .042, .030)), o9 - .12, o9 + .06, .0075, 260), KURO, HD, wear=0)   # 穴の奥の闇
     my = Tf(V(0, 1.506, .09)); K.add(sdf(lambda P: ell(P, V(0, 1.665, .03), V(.105, .14, .125)), (-.12, 1.5, -.14), (.12, 1.83, .17), .014, 500), KAWA, bone(neck=.6, chest=.4))   # 首の中
     # 口の中：暗い喉
     for (y, r1, r2, zc) in ((1.545, .150, .160, .170),):
@@ -43,9 +46,23 @@ def make():
     # 下の顎：鯨の顎の骨。耳の下から前へ大きく張り、先で合わさる
     for s in (1, -1):
         t9 = np.linspace(0, 1, 26); L = np.stack([s * (.120 * (1 - t9 ** 2.2) + .075 * sin(PI * t9)), 1.668 - .215 * t9 ** .8, .020 + .420 * t9 ** .9], 1); L[-1, 0] = 0; r = .022 + .012 * sin(PI * t9) + .010 * t9 ** 6; r[-1] = .006; K.add(tube(L, r, 9), HONE, bone(chest=.75, neck=.25), wear=None, ao=.6)
-        for i in range(3, 24, 2): o = L[i]; h9 = rg.uniform(.030, .062); K.add(tube([o + V(0, .012, 0), o + V(-s * .006, .012 + h9 * .6, .004), o + V(-s * .016, .015 + h9, .010)], [.0095, .0075, .0008], 6), HONE, bone(chest=.75, neck=.25))   # 歯
+        for i in range(3, 24, 2): o = L[i]; h9 = rg.uniform(.050, .115) * (.75 + .5 * (i > 14)); K.add(tube([o + V(0, .012, 0), o + V(-s * .006, .012 + h9 * .6, .004), o + V(-s * .016, .015 + h9, .010)], [.0135, .0095, .0008], 6), HONE, bone(chest=.75, neck=.25))   # 歯
         # 唇の皮：骨と袋をつなぐ
         U, k = np.meshgrid(t9, np.linspace(0, 1, 7)); P = np.stack([np.interp(U, t9, L[:, 0]) * (1 + .06 * sin(PI * k)), np.interp(U, t9, L[:, 1]) - .13 * k, np.interp(U, t9, L[:, 2]) - .070 * k * U + .02 * sin(PI * k)], -1); a, i, m9 = bane(P, .010); a, i = (a, i) if (m9 * (P - V(0, 1.6, .15)) * [1, 0, 1]).sum() > 0 else bane(P[:, ::-1], .010)[:2]; K.gen((a, i), 700, KAWA, bone(chest=.85, neck=.15))
+    # 水：呑んだ海が、目の穴の縁から細い筋になって滲み出し、頬の面を伝い、顎の口の上で千切れて滴る。太さの揃った二本の流れは、歯磨き粉か靴下に見えた（伏せた審査の二人）。U.y は流れに沿った長さ（js/yoroi.js の質 18・aw 5 が時刻で流し、下ほど千切る）
+    Tk = BVHTree.FromPolygons(x.tolist(), tri(qq).tolist()); rw = np.random.default_rng(19)
+    def hyo(x9, y9): h = Tk.ray_cast([float(x9), float(y9), .75], [0, 0, -1], 1.)[0]; return h[2] if h is not None else None
+    for o9, e in zip(ME9, (1, -1)):
+        for j in range(13):
+            u9 = (j / 12 - .5) * 2; x0 = o9[0] + u9 * .034 + rw.normal(0, .0015); y0 = o9[1] - .030 * np.sqrt(max(0, 1 - u9 ** 2)) - .002; C = [V(x0, y0 + .012, o9[2] - .040), V(x0, y0 + .004, o9[2] - .018)]; xx, zz = x0, None; yy = y0; dr = rw.normal(0, .10) + .12 * u9 * e * 0
+            while yy > my[1] - .012:
+                z9 = hyo(xx, yy)
+                if z9 is None or (zz is not None and z9 < zz - .030): break
+                zz = z9; C.append(V(xx, yy, z9 + .0022)); yy -= .0085; xx += .0085 * (dr + .35 * noise(np.array([[xx * 8, yy * 8, j]]), 2., 5)[0])
+            L9 = rw.uniform(.03, .17) * (1.2 - .5 * abs(u9)); n9_ = max(3, int(L9 / .011)); C += [C[-1] + V(0, -L9 * (k_ + 1) / n9_, .004 * (k_ + 1) / n9_) for k_ in range(n9_)]; C = np.array(C)
+            if len(C) < 7: continue
+            C[1:-1] = (C[:-2] + C[1:-1] * 2 + C[2:]) / 4; t9 = np.linspace(0, 1, len(C)); R9 = rw.uniform(.0022, .0052) * (1 + .45 * sin(t9 * rw.uniform(14, 26) + j)) * np.interp(t9, [0, .1, .6, .93, 1], [.6, 1.2, 1., .9, .1]); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+            K.add(tube(C, R9, 6, flat=1.5), MIZU, HD, wear=0, aw=5, ao=1., mamoru=1, kage=0, U=np.stack([np.tile(np.arange(6) / 6 + j * .37, len(C)), np.repeat(ln, 6)], 1))
     # 髭板：上の唇の線に沿って、薄い板が並ぶ
     for i in range(58):
         a = (i / 57 - .5) * 3.3 + rg.normal(0, .02); o = V(sin(a) * .080, my[1] + .010 + .012 * abs(a), .060 + cos(a) * (.112 - .008 * (i % 2))); L9 = (.085 + .085 * cos(a * .8)) * rg.uniform(.55, 1.30); d = nz(V(sin(a) * .28 + rg.normal(0, .07), -1, cos(a) * .22 + .05 + rg.normal(0, .06))); sd = nz(V(cos(a), 0, -sin(a))); ot = nz(np.cross(sd, d)); u = np.array([0, .35, .75, 1.]); w9 = np.array([.020, .015, .008, .0006]); S = np.stack([np.stack([o + d * L9 * x + ot * y, o + d * L9 * x + sd * .0022, o + d * L9 * x - ot * y, o + d * L9 * x - sd * .0022]) for x, y in zip(u, w9)]); K.add(grid(S, wrap=True), HONE if i % 5 else KONBU, HD, wear=30, ao=.75)
@@ -53,7 +70,7 @@ def make():
         s = [-1, 1][i % 2]; j = i // 2; a = .95 + .10 * j; A0 = V(s * sin(a) * .092, my[1] + .018 + .004 * j, .050 + cos(a) * .118); u = .36 - .030 * j; B0 = V(s * (.120 * (1 - u ** 2.2) + .075 * sin(PI * u)), 1.668 - .215 * u ** .8, .020 + .420 * u ** .9); t9 = np.linspace(0, 1, 8); c = A0 + (B0 - A0) * t9[:, None] + V(s * .012, 0, 0) * sin(PI * t9)[:, None]; K.add(tube(c, .0045 + .0125 * np.abs(2 * t9 - 1) ** 1.6 + .004 * rg.random(), 6, flat=.6), KAWA, bone(head=.5, chest=.4, neck=.1))
     # ================= 富士壺と岩：頭の上から背、肩、腕へ群れる
     tr = BVHTree.FromPolygons(np.concatenate([d['P'] for d in K.L[:9]]).tolist(), np.concatenate([d['I'] + o for d, o in zip(K.L[:9], np.r_[0, np.cumsum([len(d['P']) for d in K.L[:9]])[:-1]])]).tolist())
-    def fuji(o, n, r, W): x = nz(np.cross(n, V(.3, 1, .2))); y = np.cross(n, x); a = np.arange(9) / 9 * 2 * PI + rg.random() * 6; h = rg.uniform(.8, 1.3); w = 1 + .14 * np.where(np.arange(9) % 2, 1, -1); R = [np.asarray(o) + (x * cos(a)[:, None] + y * sin(a)[:, None]) * (r * qq * w)[:, None] + n * r * z * h for qq, z in ((1.25, -.25), (1.02, .30), (.74, .85), (.52, 1.05), (.38, .95), (.30, .30))]; K.add(grid(np.stack(R), wrap=True, flip=True), FUJI, W); K.add(tama9(np.asarray(o) + n * r * .25 * h, n, r * .36, .4, 6), KURO, W, wear=0)
+    def fuji(o, n, r, W): x = nz(np.cross(n, V(.3, 1, .2))); y = np.cross(n, x); a = np.arange(12) / 12 * 2 * PI + rg.random() * 6; h = rg.uniform(.7, 1.5); w = 1 + .10 * np.where(np.arange(12) % 2, 1, -1) + .10 * rg.normal(0, 1, 12); R = [np.asarray(o) + (x * cos(a)[:, None] + y * sin(a)[:, None]) * (r * qq * w)[:, None] + n * r * z * h for qq, z in ((1.25, -.25), (1.02, .30), (.74, .85), (.52, 1.05), (.38, .95), (.30, .30))]; K.add(grid(np.stack(R), wrap=True, flip=True), FUJI, W); K.add(tama9(np.asarray(o) + n * r * .25 * h, n, r * .36, .4, 6), KURO, W, wear=0)
     def mure(c, sp, m, rr, W):
         for _ in range(m):
             d0 = nz(rg.normal(0, 1, 3)); o9 = np.asarray(c) + rg.normal(0, sp, 3); h = tr.find_nearest(o9.tolist())
@@ -61,8 +78,8 @@ def make():
             o, n = V(*h[0]), V(*h[1]); fuji(o, n, rg.uniform(*rr), W(o[None])[0] if callable(W) else W)
     mure((0, 1.60, -.28), .10, 26, (.014, .034), CH); mure((.27, 1.52, -.02), .055, 16, (.012, .028), wB); mure((-.30, 1.46, .02), .055, 14, (.012, .026), wB); mure((.40, 1.18, .02), .05, 12, (.010, .022), wB); mure((-.22, 1.12, .28), .05, 9, (.010, .020), wB); mure((.16, .98, .33), .05, 8, (.010, .020), wB); mure((-.14, .50, .06), .05, 7, (.010, .018), wB)
     T2 = BVHTree.FromPolygons(x.tolist(), tri(qq).tolist()); C9 = Tf(V(0, 1.62, .02))
-    for i in range(46):   # 頭の冠のような群れ
-        a = rg.uniform(-PI, PI); h9 = rg.uniform(.50, 1.45) if abs(a) < 1.1 else rg.uniform(.0, 1.4); d = V(sin(a) * cos(h9), sin(h9), cos(a) * cos(h9)); h = T2.ray_cast((C9 + d * .4).tolist(), (-d).tolist(), .5); h[0] is not None and fuji(V(*h[0]), nz(V(*h[1]) * (1 if V(*h[1]) @ d > 0 else -1) + d), rg.uniform(.012, .030) * (1.25 if h9 > .9 else 1), HD)
+    for i in range(46):   # 頭の貝の群れ：右の側頭から後ろへ片寄せる（天辺に固まると、髷に見えた。目のまわりには付けない）
+        a = rg.normal(-1.75, .55); h9 = rg.uniform(.10, 1.05); d = V(sin(a) * cos(h9), sin(h9), cos(a) * cos(h9)); h = T2.ray_cast((C9 + d * .4).tolist(), (-d).tolist(), .5); h[0] is not None and fuji(V(*h[0]), nz(V(*h[1]) * (1 if V(*h[1]) @ d > 0 else -1) + d), rg.uniform(.012, .030) * (1.25 if h9 > .9 else 1), HD)
     # ================= 背の荷：船の腹の切れ端、樽、鐘、櫃、錨の腕。鎖と網で縛りつけてある
     BK = bone(chest=1); Cn = V(0, 1.60, -.42)
     def hako(c, r, R, m, n, h, sd, e=.006, kane=1):
@@ -117,4 +134,4 @@ def shoukaku():  # 衝角の丸太：船の舳先ごと折り取った。青銅�
     K.yosan(8000, 150); K.buki('shoukaku', rays=30, far=.14)
 if __name__ == '__main__':
     if '-w' in sys.argv: shoukaku(); sys.exit()
-    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; [d.update(wear=60) for d in K.L if d['wear'] is None and d['mat'][0] == TETSU]; K.yosan(92000); d = K.out('tk_uro', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.2),((0,1.05,0),3.6,.1,4.2),((0,1.60,.1),.35,.02,1.9)]')), W=560, HH=760)
+    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; [d.update(wear=60) for d in K.L if d['wear'] is None and d['mat'][0] == TETSU]; K.yosan(92000); mokume(K, KI); d = K.out('tk_uro', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.2),((0,1.05,0),3.6,.1,4.2),((0,1.60,.1),.35,.02,1.9)]')), W=560, HH=760)

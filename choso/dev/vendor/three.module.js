@@ -6759,7 +6759,9 @@ function generateEnvMapBlendingDefine( parameters ) {
 // directional light and its shadow matrix, the first hemisphere light, and the game's own air colour and lamps (renderer.kyou9).
 // It was sent again after every change of program, half of all uniform calls. The shader text keeps its names: the declarations are
 // taken out and the names point into the block. The layout below and k9Kaku in WebGLRenderer must agree
-const KOU9 = globalThis.KOU1 === 1; // off until the next capture of the shader texts (js/shiki_hikae.js), which it changes all of
+// ?kou=1 turns it on, to compare on a device. Off otherwise until the next capture of the shader texts (js/shiki_hikae.js, not used together with this), which it changes all of
+globalThis.KOU1 ??= + /[?&]kou=1/.test( globalThis.location?.search ?? '' );
+const KOU9 = globalThis.KOU1 === 1;
 const K9GLSL = [
 	'layout( std140 ) uniform K9Tab {',
 	'	highp mat4 projectionMatrix;',

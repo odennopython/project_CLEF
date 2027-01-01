@@ -1,0 +1,2 @@
+// 都の鐘と、名のある者の居る所（世界の座標）
+async () => { const W = TE.W; return W.bells.filter(b => /^(tk|tn)_/.test(b.id)).map(b => `鐘 ${b.id} ${b.x.toFixed(0)},${(b.y ?? 0).toFixed(0)},${b.z.toFixed(0)}`).join('\n') + '\n' + W.sites.filter(s => s.region === 'tenkuu').flatMap(s => s.foes.filter(f => /boss|kageoi|minori|shoku|menashi|kami|kyojin/.test(f.k) || f.who).map(f => `${s.id} ${f.k} ${(s.x + f.x).toFixed(0)},${(s.y ?? f.y ?? 0)},${(s.z + f.z).toFixed(0)} 段${s.level} ${s.arena ? 'w' + s.arena.w : ''}`)).slice(0, 60).join('\n'); }
