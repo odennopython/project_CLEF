@@ -95,9 +95,11 @@ const GEO = { turf: [50, 8, .416, .9, 0, .75], long: [54, 7.5, .40, 1, 0, .65], 
 const GN = Object.keys(GEO), GI = Object.fromEntries(GN.map((n, i) => [n, i]));
 //        種の番号ごとの色：若い・盛り・枯れ・花・種と茎（枯れ）
 const v3 = a => a.map(v => `vec3(${v})`).join(','), SPC = [['turf', '.185,.215,.055', '.106,.134,.038', '.255,.20,.115', '.5,.4,.3', '.27,.20,.10'], ['long', '.17,.205,.055', '.108,.138,.040', '.30,.24,.14', '.5,.4,.3', '.36,.26,.13'], ['reed', '.15,.18,.07', '.10,.125,.052', '.31,.25,.155', '.4,.3,.2', '.24,.175,.12'], ['fern', '.16,.23,.045', '.055,.10,.027', '.215,.105,.035', '.3,.3,.1', '.12,.07,.03'], ['succ', '.17,.14,.05', '.235,.034,.032', '.175,.10,.085', '.4,.1,.1', '.20,.06,.05'], ['moss', '.098,.118,.030', '.052,.068,.020', '.105,.095,.05', '.3,.3,.1', '.1,.1,.05'], ['creep', '.115,.145,.055', '.062,.088,.038', '.25,.185,.09', '.56,.36,.42', '.16,.10,.06'], ['fla', '.15,.19,.06', '.085,.125,.05', '.28,.21,.12', '.78,.50,.05', '.30,.17,.05'], ['flb', '.13,.17,.07', '.070,.105,.05', '.27,.20,.12', '.30,.20,.58', '.22,.15,.12'], ['tall', '.15,.19,.06', '.080,.115,.04', '.27,.20,.12', '.80,.77,.68', '.25,.19,.12'], ['shrub', '.14,.165,.055', '.068,.088,.036', '.20,.13,.065', '.6,.5,.4', '.115,.09,.07'], ['sap', '.17,.21,.055', '.075,.105,.032', '.27,.155,.05', '.7,.6,.6', '.15,.125,.10'], ['vine', '.14,.20,.055', '.070,.112,.034', '.19,.115,.05', '.74,.70,.60', '.10,.075,.05'], ['sprout', '.26,.37,.07', '.16,.24,.05', '.27,.21,.11', '.5,.5,.2', '.24,.20,.09'], ['root', '.2,.15,.1', '.2,.15,.1', '.21,.155,.105', '.3,.3,.2', '.2,.15,.1']], SP = Object.fromEntries(SPC.map((q, i) => [q[0], i]));
+/** 目と、見えていてほしい物（uTu：戦いの間の主人公と敵の胸。w は効きの強さ）を結ぶ筒の中に、根もと o・丈 h の株が立つか 0〜1。根もとの場所だけで決めるので、風で揺れてもちらつかない（docs/117 T-13） */
+export const TUTU = /* glsl */`uniform vec4 uTu[2]; float tutu(vec3 o,float h){ float r=0.; if(uTu[0].w+uTu[1].w<.01) return r; for(int i=0;i<2;i++){ vec3 a=uTu[i].xyz-uEye; float l=max(length(a.xz),.1); vec2 d=a.xz/l, e=o.xz-uEye.xz; float q=dot(e,d), y=uEye.y+a.y*clamp(q/l,0.,1.); r=max(r,uTu[i].w*(1.-smoothstep(.6,1.35,abs(e.x*d.y-e.y*d.x)))*smoothstep(-.6,.2,q)*(1.-smoothstep(l-.3,l+.1,q))*smoothstep(-.9,-.3,o.y+h-y)); } return r; }`;
 const VERT = /* glsl */`
 attribute vec3 sd; attribute vec4 k; attribute float sy; /* 何番目の形か */ uniform highp sampler2D uKa,uKb; /* 株の値。一株に uKa 二つと uKb 一つ */ uniform vec4 uF9[KATA9],uF29[KATA9],uF39[KATA9]; vec4 iA,iB,iC; /* iC.x：種＋地方16＋枯れ128 */ varying vec2 vRo; uniform vec4 uAir; vec4 uF,uF2; uniform vec3 uEye; uniform float uPx; uniform vec4 uStep[8]; uniform sampler2D uYk; varying vec4 vCo; varying vec3 vT;
-${HAT} ${WIND}
+${HAT} ${WIND} ${TUTU}
 const vec3 C0[15]=vec3[15](${v3(SPC.map(q => q[1]))}), C1[15]=vec3[15](${v3(SPC.map(q => q[2]))}), C2[15]=vec3[15](${v3(SPC.map(q => q[3]))}), C3[15]=vec3[15](${v3(SPC.map(q => q[4]))}), C4[15]=vec3[15](${v3(SPC.map(q => q[5]))});
 const vec3 RT[7]=vec3[7](vec3(1.04,.97,.92),vec3(.92,.98,.88),vec3(1.,1.,.96),vec3(.78,.72,.70),vec3(.86,.98,.98),vec3(1.10,1.16,1.24),vec3(1.,1.,1.));
 vec3 fP,fN;
@@ -116,7 +118,8 @@ void plant(){ { int s9=int(sy+.5); uF=uF9[s9]; uF2=uF29[s9]; vec4 q9=uF39[s9]; i
   b=mix(b,normalize(pr+vec2(.013,.007))*1.62,fall); float bl=length(b); vec2 bd=b/max(bl,1e-4); bl=min(bl,1.62); float th=bl*(.28+.72*t); if(uF2.w<1.5&&!hug){ float c=cos(th), q=sin(th), y=lp.y; lp.xz+=bd*y*q; lp.y=y*c; float ny=n.y; n.xz+=bd*ny*q*.8; }
   // 太さの下限は画素で決める：細い葉が点滅しないように
   float D2=distance(o+lp,uEye), px=D2*uPx; if(pt==1||pt==3&&sp!=2||pt==5){ vec3 ax=normalize(n+vec3(bd.x,0.,bd.y)*th*.5+vec3(0.,.001,0.)), vd=normalize(uEye-o-lp); float w=length(sd)*Wd*(sp>9&&sp<12?1.15:1.)*(length(s)>0.?length(s)/max(length(sd)*Wd,1e-6):1.); vec3 e=normalize(cross(ax,vd)+vec3(1e-4,0.,0.)); s=e*w*sign(sd.x+1e-9); n=normalize(vd*.8+vec3(0.,.55,0.)+e*sign(sd.x)*.6); }
-  if(sp==2&&pt==3) sz*=1.-smoothstep(18.,34.,d); float w=length(s), cv=clamp(w/(px*.62),.15,1.); /* cv：画素より細い分は、太らせた代わりに地面の色へ薄める */ if(w>1e-6) s*=max(1.,min(px*.62/w,5.)); s*=sz*vis; if(vis<.01){ fP=vec3(0.,-9999.,0.); fN=vec3(0.,1.,0.); return; }
+  if(sp==2&&pt==3) sz*=1.-smoothstep(18.,34.,d); if(iB.x>.6) vis*=1.-.94*tutu(o,H*1.05);
+  float w=length(s), cv=clamp(w/(px*.62),.15,1.); /* cv：画素より細い分は、太らせた代わりに地面の色へ薄める */ if(w>1e-6) s*=max(1.,min(px*.62/w,5.)); s*=sz*vis; if(vis<.01){ fP=vec3(0.,-9999.,0.); fN=vec3(0.,1.,0.); return; }
   if(sp==5) lp*=vec3(1.,vis,1.);
   fP=o+lp+s; if(hug) fP.y=hAt(fP.xz)+(lp.y+s.y)*vis+(sp==5?0.:.004);
   fN=normalize(mix(n,vec3(n.x*.35,1.,n.z*.35),gk?max(uF2.y,.9*(1.-k.x)):uF2.y));   // 根もとほど、地面と同じ光を受ける
@@ -184,7 +187,7 @@ const agc = (W, gi, x, y, z, ag) => { let c = 0; if (gi !== GI.climb && gi !== G
 const KARU9 = [1, .8, .62, .46];
 export class Flora {
   constructor(W) {
-    this.W = W; this.ch = new Map(); this.q = []; this.fm = new Map(); this.low = {}; this.fires = []; this.over = []; this.job = null; this.at = new THREE.Vector3(1e9, 0, 0); this.ver = 0; this.n = 0; this.ms = 0; this.stp = Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)); this.U = { ...W.t.hU, uEye: { value: new THREE.Vector3() }, uPx: { value: .0013 }, uStep: { value: this.stp }, uYk }; this.D = []; this.root = new THREE.Group(); W.scene.add(this.root);
+    this.W = W; this.ch = new Map(); this.q = []; this.fm = new Map(); this.low = {}; this.fires = []; this.over = []; this.job = null; this.at = new THREE.Vector3(1e9, 0, 0); this.ver = 0; this.n = 0; this.ms = 0; this.stp = Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)); this.U = { ...W.t.hU, uEye: { value: new THREE.Vector3() }, uPx: { value: .0013 }, uStep: { value: this.stp }, uTu: { value: this.tu = [new THREE.Vector4(), new THREE.Vector4()] }, uYk }; this.D = []; this.root = new THREE.Group(); W.scene.add(this.root);
     this.one = W.idx.sites.flatMap(s => (s.sprouts ?? []).map(q => ({ x: s.x + q.x, z: s.z + q.z, y: q.y === undefined ? null : s.y + q.y, h: q.h ?? .06 }))); this.go = this._load(); // one：決まった一本（始まりの船の、板の隙間の光の下）。拠点の sprouts:[{x,z,y}]
     // 全部の形を一つの入れ物へつなぎ、株の値は絵に置く。だから草は、種がいくつ在っても一命令（WEBGL_multi_draw の instanced。無い端末では、同じ範囲を続けて描く）
     const A9 = { position: [], sd: [], normal: [], k: [], sy: [] }, I9 = []; let v9 = 0; const F9 = [], F29 = [], F39 = [];
@@ -324,6 +327,11 @@ export class Flora {
   ari() { return !!this.E && (!!this.job || this.q.length > 0); }
   chikai() { return this.job ? this.jd ?? 40 : this.q[0]?.[0] ?? 1e9; }
   _go(c) { this.jc = c; this.job = this.chunk(c); }
+  /** 戦いの間だけ、目と主人公 p・目と敵 f を結ぶ所の背の高い草を細らせる。.35 秒で細り、.8 秒で戻る。敵が替わる時は、戻ってから次へ */
+  tutu(dt, sen, p, f) {
+    const [a, b] = this.tu, e = (v, k, r = 3.5) => v.w += ((k ? 1 : 0) - v.w) * (1 - Math.exp(-dt * (k ? 8 : r))); e(a, sen); if (a.w < .004) a.w = 0; else a.set(p.pos.x, p.pos.y + 1, p.pos.z, a.w);
+    const same = f && (this.tf === f || b.w < .05); e(b, sen && same, f ? 14 : 3.5); if (b.w < .004) b.w = 0; if (same) this.tf = f; const q = this.tf; if (b.w && q?.pos) b.set(q.pos.x, q.pos.y + Math.min(1.1, (q.h ?? 1.8) * .55), q.pos.z, b.w);
+  }
   tick(p, dt, time) {
     G.uAir.value.w = time; if (!this.E) return; const t0 = performance.now(); const to = Math.hypot(p.x - this.at.x, p.z - this.at.z); if (to > 3) this._list(p); const n9 = this.q[0]?.[0] ?? 1e9; if (to > 60) { while (this.q.length && this.q[0][0] < 70 && performance.now() - t0 < 420) this._work(performance.now() + 8); } /* 鐘で移った時は、幕の間に足もとを生やし切る。前は 30 秒ほど裸の地面が見えていた */ else if (!this.W.retsu9) this.hataraku(t0); /* 遊んでいる間は、世界の列（retsu9.js）が時間を割り当てる */
     // 芽吹いている所は、5秒ごとに育て直す（1コマに一つ）
