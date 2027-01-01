@@ -23,3 +23,5 @@ export function hamaNuku(W) {
   const naka = W.hama9 = (x, z) => { const t = Math.max(1500, Math.min(1650, z)); return Math.hypot(x + 1110, z - t) < 45; }; let n = 0;
   for (const s of W.sites) { if (!naka(s.x, s.z)) continue; s.kumi = 1; let k = 0; if (s.foes?.some(f => f.k === 'hound')) s.foes = s.foes.filter(f => f.k !== 'hound' || f.who || !k++ && n++ < 2); }
 }
+/** 鐘は息をつく所：埋め草の敵は、鐘から 13m より近くに置かない（武器を持って仕事をする者は 20m）。22m までの者は、鐘へ背を向けて立たせる。前は、起き上がって 3 秒以内に気づかれて休めない鐘が在った（docs/117 T-20、te/kane_teki.js） */
+export function kaneAke(W) { for (const s of W.sites) if (/^(ume|kata|kib)_/.test(s.id) && s.foes?.length) { const L = W.bells.filter(b => Math.hypot(b.x - s.x, b.z - s.z) < 90); if (!L.length) continue; s.foes = s.foes.filter(f => { if (f.who || /^boss/.test(f.k)) return true; let d = 99, b = null; for (const q of L) { const h = Math.hypot(q.x - s.x - (f.x ?? 0), q.z - s.z - (f.z ?? 0)); if (h < d) { d = h; b = q; } } if (d < 13) return false; if (d < 22 && !f.job) f.a = Math.atan2(s.x + (f.x ?? 0) - b.x, s.z + (f.z ?? 0) - b.z); return d >= 20 || !f.job || f.k === 'resident'; /* 仕事の者は、向きを替えると手もとの物と食い違うので、武器を持つ者だけ 20m まで空ける */ }); } }

@@ -447,7 +447,7 @@ export class Renderer {
   // 溜めない守り（docs/88 §50）：遅い時だけ描き終わりの目印を置き、二コマ前の分がまだ済んでいなければ、次の描きを休む。待たずに見るだけ。一秒を越えたら描く
   meji9(ms) { if (OKURE0) return; const g = this.r.getContext(), Q = this.mj9 ??= []; if (ms > 45 && Q.length < 3) { const q = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (q) Q.push(q); } else if (ms <= 45 && Q.length) { for (const q of Q) g.deleteSync(q); Q.length = 0; } }
   okure9(ms) { const g = this.r.getContext(), Q = this.mj9; if (!Q || Q.length < 2) return false; if (g.isContextLost()) { Q.length = 0; return false; } while (Q.length > 1 && g.getSyncParameter(Q[0], g.SYNC_STATUS) === g.SIGNALED) g.deleteSync(Q.shift()); if (Q.length < 2) return false; okureE(Q.length, 1); if (ms < 1000) return true; for (const q of Q) g.deleteSync(q); Q.length = 0; return false; }
-  render(focus, dt) { koma();
+  render(focus, dt) { koma(); { const m = this.mae9 ??= new THREE.Vector3(1e9, 0, 0); if (m.distanceToSquared(focus) > 3600) this.r.tsuita9 = this.r.koma9 + 30; /* 一コマで 60m より動いた＝渡った。着いた直後の 30 コマは、大きい形にも番を待たせない（three の oosugi9、docs/88 §79）。建物の欠けた画を見せない */ m.copy(focus); }
     if (this.chou && !this.chou.ok9) this._chouOK();
     // 組んだ式は捨てない。three は、最後の材質が片付くと式も捨てる。敵が減って、また出るたびに、9万文字の式を数本ずつ組み直していた（2026-12-26。オーナーの「止まって落ちる」の、いちばん濃い元）
     { const L = this.r.info.programs; for (let i = L.length - 1; i >= 0 && !L[i].keep9; i--) { L[i].keep9 = 1; L[i].usedTimes++; } }
