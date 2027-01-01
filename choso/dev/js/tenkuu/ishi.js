@@ -1,19 +1,21 @@
 // 都の材質：石・金・屋根・水・硝子を一つの式で描く。どの材かは点の番号（kou.mjs の MAT と同じ順）で表を引く
-import { THREE, G, TEX, layerOf, layerNeed } from '../engine.js'; import { SABI } from '../kusari_wa.js'; import { ZAI } from './komono.js'; /* 手の届く小物の材の応え（docs/81 §23） */
+import { THREE, G, TEX, KASU, layerOf, layerNeed, layerMiss, layerAru, layerNaosu } from '../engine.js'; import { SABI } from '../kusari_wa.js'; import { ZAI } from './komono.js'; /* 手の届く小物の材の応え（docs/81 §23） */
 // [質感の層, 一枚の幅 m, 荒さの掛け, 金属（1＝絵の金の色の所だけ金属。2＝全部金属）, [色], 凹凸, 枠が足りない時の代わり]
 export const HYOU = [
   ['tk_ishi', 3, 1, 0, [.56, .565, .55], 1.3, 'stone'], ['tk_tsumi', 3, 1, 0, [.66, .65, .65], 1.35, 'masonry'], ['tk_ishi', 3.1, 1, 0, [.47, .455, .425], 1.25, 'stone'], ['tk_kin', 1.8, 1, 2, [1.06, .98, .86], .9, 'iron'], ['tk_hori', 2, 1, 1, [.70, .60, .46], 1.2, 'stone'],
   ['tk_kawara', 2, 1, 0, [.40, .27, .21], 1, 'slate'], ['tk_garasu', 1.5, .8, 0, [.05, .05, .06], .5, 'ice'], ['wood', 1.8, .8, 0, [.62, .42, .28], .9, 'wood'], ['tk_moza', 2, 1, 1, [1, 1, 1], .8, 'stone'], ['iron', 1.2, 1, 0, [.20, .19, .18], .6, 'iron'],
   ['cloth', 1, .9, 0, [.55, .07, .05], .5, 'cloth'], ['tk_hon', 2.2, 1, 1, [1, .95, .9], 1, 'wood'], ['tk_ishi', 9, .04, 0, [.02, .06, .07], .1, 'ice'], ['turf', 2, .9, 0, [1.12, 1.02, .42], .8, 'turf'], ['tk_tsumi', 4, 1, 0, [.52, .45, .36], 1, 'masonry'],
   ['tk_ishi', 2.5, .6, 0, [.50, .37, .29], .7, 'stone'], ['tk_yuka2', 3, 1, 1, [.62, .54, .43], 1.2, 'masonry'], ['mud', 2.5, .95, 0, [1, .9, .8], 1, 'mud'], ['tk_kawara', 2, .9, 0, [.20, .36, .42], 1, 'slate'], ['stone', 1, 1, 0, [1, .6, .25], 0, 'stone'], ['rock', 8, .9, 0, [1.0, .93, .84], 1.2, 'rock'], ['tk_kin', 1.5, 1.1, 2, [.92, .84, .70], .9, 'iron'], ['tk_garasu', 1.5, 1, 0, [1, 1, 1], .3, 'ice'], ['tk_ishi', 4, .5, 0, [.8, .85, .9], .2, 'ice'], ['turf', 2.4, .95, 0, [.62, .68, .33], 1, 'turf'], ['turf', 1.4, .9, 0, [1.12, 1.0, .56], .3, 'turf'], ['tk_ara', 2, 1, 0, [.66, .65, .65], 1.2, 'masonry'] /* 26：荒石。部品には付かず、壁の欠けた所だけが読む */, ['tk_shiki', 3.3, 1, 0, [.545, .545, .56], 1.5, 'cobble'] /* 27：踏み減った敷石。床の上の面だけが読む */, ['bark', 1.5, 1, 0, [1.25, 1.10, .94], 1.2, 'wood'] /* 28：樹皮（kou.mjs の juhi） */, ['tk_ishi', 1.1, 1, 0, [.5, .3, .2], .4, 'stone'] /* 29：焼き物（komono.js だけが使う） */, ['tk_ishi', 4, .5, 0, [.8, .78, .73], .3, 'stone'] /* 30：磨いた石の壁 */, ['tk_ishi', 4, .4, 0, [.7, .68, .64], .3, 'stone'] /* 31：磨いた石の床 */];
-export const SOU = [...new Set(HYOU.map(h => h[0]))];
+export const SOU = [...new Set(HYOU.map(h => h[0]))].sort((a, b) => (a in KASU) - (b in KASU)); /* 土台の層を借りられる物は後。空いた枠は、借りられない物から埋める（docs/81 §70） */
 /** 主人公が隠れた時：体のまわりを広く、縁をなだらかに薄くする（uHero：xyz＝胸、w＝効き。engine.js）。足もとより下の床は抜かない。目のすぐ前 1.5m の物も抜く */
 const SUKA = 'uniform vec4 uHero; void suka(vec3 w,bool ho,vec3 kt,float lo){ vec3 d=uHero.xyz-cameraPosition, e=w-cameraPosition; float L=length(d), n=length(e); if(L>60.||n<1e-3) return; d/=L; float t=dot(e,d); if(t>L+.45*uHero.w||t<.01) return; float a=smoothstep(1.58,1.48,n)*smoothstep(.58,.62,t/n); if(uHero.w>.004&&w.y>uHero.y-lo) a=max(a,uHero.w*max(ho?1.:0.,smoothstep(1.9,.75,length((e*(L/t)-d*L)*kt)))); a*=mix(smoothstep(L-.10,L-.30,t),smoothstep(L+.45,L+.10,t),uHero.w); if(a>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }';
 /** 主人公の胸（世界）と、透かすか */ export const HITO = { value: new THREE.Vector4() };
-const DAME = new Set(); export const yobu = pri => Promise.all(SOU.map(k => layerNeed(k, pri).then(() => { DAME.delete(k); }).catch(e => { DAME.add(k); console.warn('都の質感', k, e.message); })));
+const DAME = new Set(), aru = k => { if (layerAru(k)) return DAME.delete(k); if (!DAME.has(k)) console.warn('都の質感', k, layerMiss(k) ? '枠が無い' : '読めない'); DAME.add(k); }; export const yobu = pri => Promise.all(SOU.map(k => layerNeed(k, pri).catch(() => { }).then(() => aru(k))));
+let naT = 0, naN = 0; /** 欠けた質感を、4 秒・8 秒・…（最長 60 秒）おきに一つずつ読み直す。前は、一度しくじると、その回の間ずっと代わりの絵のままだった */
+const naosu = () => { const t = performance.now(); if (!DAME.size) return void (naN = 0); if (t < naT) return; naT = t + Math.min(6e4, 4000 * 2 ** naN++); const k = [...DAME][naN % DAME.size]; layerNaosu(k).catch(() => { }).then(() => { if (layerAru(k)) { DAME.delete(k); naT = naN = 0; } }); };
 const N = HYOU.length, T0 = { value: HYOU.map(h => new THREE.Vector4(0, 1 / h[1], h[2], h[3])) }, T1 = { value: HYOU.map(h => new THREE.Vector4(...h[4], h[5])) };
 /** 毎コマ：質感の入った層の番号を写す */
-export const awase = () => { HYOU.forEach((h, i) => { T0.value[i].x = layerOf(DAME.has(h[0]) ? h[6] : h[0]).value; }); };
+export const awase = () => { naosu(); HYOU.forEach((h, i) => { T0.value[i].x = layerOf(DAME.has(h[0]) ? h[6] : h[0]).value; }); };
 export function ishi({ inst = 0 } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, uT0: T0, uT1: T1, gt: G.gt9 ?? (G.gt9 = { value: 0 }), uHito: HITO, uHero: G.uHero }; m.world = 1;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
