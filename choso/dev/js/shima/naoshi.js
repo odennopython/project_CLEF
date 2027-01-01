@@ -1,5 +1,7 @@
 // 始まりの島と最初の土地：焼いた置き場の一覧（index.json）に、後から当てる直し。stream.js が一覧を読んだ直後に一度だけ呼ぶ
 export function shimaNaosu(idx) {
+  // 底掘りの坑夫頭：四つの穴が、坑の底（17m）から上の段（31m）までの崖にまたがり、平らな所に立つ人には出てこなかった（docs/115-shio-nushi.md の二つ目）。坑の底の平らな所へ 5m ずらす。四つの穴の高さの差 .2m、品から 3m
+  { const s = idx.sites.find(s => s.id === 'sake_koyomi'), d = s?.foes?.find(f => f.k === 'boss_sake_horiko'); if (d) { Object.assign(d, { x: 35, z: 13, a: 3.61, y: -14.1 }); if (s.arena) Object.assign(s.arena, { x: 35, z: 13 }); } }
   // 石段の途中の鐘：村（水見の塔）から頂まで高さ 100m の間に鐘が無く、吊り橋の手前で落ちた人がふもとへ二度戻された（六人目の初見）。踊り場の南へ寄せ、道の線から柱まで 1m 空ける
   if (!idx.bells.some(b => b.id === 'kane_shima')) idx.bells.push({ id: 'kane_shima', x: -1141.4, y: 38.8, z: 1967.2, a: 3.142, name: '石段', region: '弔鐘の島', site: 'kane_shima' });
   // 最初の土地の湖のまわり：笑い骨からわだちの果てまでの 624m に鐘が無く、その間の葦原で二度死んだ人が、五度とも笑い骨へ戻された（七人目の初見）。道のりの真ん中 304m、道の 5m 脇の平らな所（測りは te/kane_basho.js）。名は仮
