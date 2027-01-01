@@ -18,6 +18,7 @@ if (Q && !Q.kioku8) { Q.kioku8 = 1; const w = (k, f) => { const o = Q[k]; if (o)
 
 /** 描く側の返事を待った時間（目印の便） */
 export const matiE = ms => { const h = hako(); if (ms > h.w) h.w = ms; };
+/** 前のコマの終わりから、いままでに送った量（バイト）。three の oosugi9 と世界の仕事の列が、一コマに重ねない為に見る（docs/88 §79） */ export const okuriIma = () => okuri9.v;
 export const komaE = ms => { const h = hako(), q = okuri9.v; okuri9.v = 0; if (q > h.f) h.f = q; if (ms > h.m && ms < 60000) h.m = ms; };
 /** 描く側の遅れ：いま済んでいないコマの数と、休んだ回数 */
 export const okureE = (y, k) => { const h = hako(); if (y > h.y) h.y = y; h.k += k; };

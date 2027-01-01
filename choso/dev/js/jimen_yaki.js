@@ -144,7 +144,7 @@ export class JimenYaki {
     const V = this.V, l = this.Vl; if (!V.length) { this.Vl = -1; return; } const { R, gl } = this, r = R.r, st = r.state, ac = r.autoClear, su = r.shadowMap.autoUpdate, n = NL(l); this.V = []; this.Vl = -1; this.kazu.kumi = (this.kazu.kumi ?? 0) + 1;
     if (this.mb < 2) {
       const a = this.aS, U = this.mS.uniforms, dan = (g, b, t) => { st.activeTexture(gl.TEXTURE0); st.bindTexture(gl.TEXTURE_2D_ARRAY, g); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_BASE_LEVEL, b); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, t); }; if (!this.mb) while (gl.getError()) ;
-      V.forEach(([x, y, u, v], i) => a.array.set([x / n, y / n, u / n, v / n], i * 4)); this.gS.instanceCount = V.length; a.clearUpdateRanges(); a.addUpdateRange(0, V.length * 4); a.needsUpdate = true; r.autoClear = false; r.shadowMap.autoUpdate = false; const D = this.Sd[l];
+      V.forEach(([x, y, u, v], i) => a.array.set([x / n, y / n, u / n, v / n], i * 4)); this.gS.instanceCount = V.length; a.clearUpdateRanges(); a.addUpdateRange(0, V.length * 4); a.hitori9 = true; /* 段ごとに書き直して、その場で描く。まとめた置き場へ入れない */ a.needsUpdate = true; r.autoClear = false; r.shadowMap.autoUpdate = false; const D = this.Sd[l];
       for (const q of D) { dan(q.ga, q.la, q.la); if (q.gb) dan(q.gb, q.lb, q.lb); U.sa.value = q.a; U.sb.value = q.b; U.z.value.set(1 / q.o.width, q.k, q.kb); this.mS.uniformsNeedUpdate = true; r.setRenderTarget(q.o); r.render(this.sS, this.cam); }
       const e = D.at(-1); dan(e.ga, 0, MIP - 1); dan(e.gb, 0, e.nb - 1); /* 読む段だけを見せて描く（書く段を読む輪にならない）。終わったら戻す */
       if (!this.mb) { this.mb = gl.getError() ? 2 : 1; if (this.mb > 1) console.warn('地面の焼き置き：縮小を写しで作る'); }
