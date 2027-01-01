@@ -4,7 +4,7 @@
 import { O } from './kazu.js';
 const { hypot: H, abs, min } = Math, UTSU = [.25, 1.0, 1.75], HITO = .42 /* 灯一つの間 */, KAZU = 8, KAESU = 1.4 /* 都が返し始めるまで */, ORI = 6.5 /* 灯籠が下りる間 */, TSURI = [2.7, 1.55, 1.5, 34] /* 灯籠の止まる所（楔から x・y・z）と、下り始めの高さ */, SITE = 'tk_b_hikeshi';
 export class Tomoshi {
-  constructor(m) { this.m = m; this.c = m.c; this.t = null; this.k = null; const me = this; this.USE = { x: 0, z: 0, r: 2.3, s: '楔を打つ', ok: () => !!me.ok, f: () => me.osu() }; }
+  constructor(m) { this.m = m; this.c = m.c; this.t = null; this.k = null; const me = this; this.USE = { x: 0, z: 0, r: 2.3, s: '打つ', ok: () => !!me.ok, f: () => me.osu() }; }
   get st() { return this.c.S.tk?.th9 ?? 0; }
   set st(v) { (this.c.S.tk ??= {}).th9 = v; this.c.save?.(); }
   _oto(n, y, o) { const [x, , z] = this.m.J.kusabi; this.c.A?.play?.(n, { p: { x: x + O.x, y: y + O.y, z: z + O.z }, ref: 12, max: 160, ...o }); }
@@ -14,7 +14,7 @@ export class Tomoshi {
     const c = this.c, J = this.m.J, [kx, ky, kz] = J.kusabi; if (!this.k && this.m.U) { this.k = this.m.katachi9('kusabi'); this.k.position.set(kx, ky, kz); this.oku = this.st >= 2 ? .34 : 0; } if (!this.k) return;
     const nb = c.W.tk?.K?.nb; if (nb?.tomeru && !this.nb9) { this.nb9 = 1; nb.tomeru(-156, 124, () => this.st < 3); } /* 特別な台は、灯がそろうまで動かない（部屋5 の nobori.js） */
     if (this.st < 1 && c.downed9?.(SITE + '#0')) this.st = 1;
-    const U = c.ctx.uses ??= []; if (!U.includes(this.USE)) U.push(this.USE); this.USE.x = kx + O.x; this.USE.z = kz + 1.7 + O.z; this.USE.s = this.st < 2 ? '楔を打つ' : '灯を掛ける'; this.ok = this.t === null && this.st >= 1 && this.st < 3 && abs(y - ky) < 1.6 && !c.P.dead;
+    const U = c.ctx.uses ??= []; if (!U.includes(this.USE)) U.push(this.USE); this.USE.x = kx + O.x; this.USE.z = kz + 1.7 + O.z; this.USE.s = this.st < 2 ? '打つ' : '掛ける'; this.ok = this.t === null && this.st >= 1 && this.st < 3 && abs(y - ky) < 1.6 && !c.P.dead;
     if (this.t !== null) { this.t += dt;
       if (this.nani === 'kusabi') { if (this.n < 3 && this.t > UTSU[this.n]) { this.n++; this._oto('impact/wood_hammer', ky + 1.3, { r: .8 + .08 * this.n, dB: 2 }); c.A?.clang?.(.35); c.vib?.(26); c.ctx.dust?.({ x: kx + O.x, y: ky + O.y + 1.2, z: kz + O.z + .3 }, 7, .8); } if (this.t > 2.9 + .42 * (this.n - 3) && this.n < 6) { this.n++; this._oto('impact/wood_hammer', ky + 2, { r: .62, dB: -7 }); /* 柱の向こうから、三つ叩き返す。下に残った誰かが、まだ聴いている */ } if (this.t > 4.6) { this.t = null; this.nani = null; this.st = 2; } }
       else { const n = min(KAZU, 1 + Math.floor(this.t / HITO)), w = this.t - HITO * KAZU - KAESU; if (n !== this.n) { this.n = n; c.A?.bell?.(.10 + .03 * n, { id: 'tk_tomoshi' }); c.vib?.(8); }

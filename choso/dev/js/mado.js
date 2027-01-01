@@ -27,7 +27,7 @@ const kotoba = (b, t, s) => { el('b', '', b, t); if (s) el('span', '', b, s); re
 export function kane(m, o) {
   kasane(m, 'kane'); m.classList.add('hiroi'); const p = document.createElement('p'); p.append('所持'); el('b', '', p, o.echo.toLocaleString()); atama(m, o.name, p); const W = el('div', 'kn', m), L = el('div', 'kl', W), Y = el('div', 'ky', W);
   { const h = el('h3', '', L, 'レベルアップ'), n = o.cost - o.echo; el('small', n > 0 ? 'ta0' : '', h, n > 0 ? `必要 ${o.cost.toLocaleString()}　不足 ${n.toLocaleString()}` : `必要 ${o.cost.toLocaleString()}`); }
-  for (const r of o.rows) { const b = el('button', 'r kr', L), t = el('div', 'kt', b); el('b', '', t, r.t); r.na && el('small', '', t, r.na); el('i', '', b, 'Lv ' + (r.lv + 1)); const s = el('span', '', b, r.a + ' → '); el('em', '', s, r.b); el('u', '', b, r.off ? '不足' : '強化'); b.disabled = !!r.off; b.onclick = r.f; }
+  for (const r of o.rows) { const b = el('button', 'r kr', L), t = el('div', 'kt', b); el('b', '', t, r.t); r.na && el('small', '', t, r.na); el('i', '', b, 'Lv ' + (r.lv + 1)); const s = el('span', '', b, r.a + ' → '); r.off && el('em', '', s, r.b); r.off || el('u', '', b, r.b); /* 上げられる時だけ、上げた後の数を枠に入れる（押す所）。足りない事は、上の一行が言う */ b.disabled = !!r.off; b.onclick = r.f; }
   if (o.shirase) el('p', 'sr9', W, o.shirase); for (const q of o.yuku) { const b = el('button', 'kb' + (q.atara ? ' atara' : ''), Y); el('b', '', b, q.t); if (q.s) el('small', '', b, q.s); b.disabled = !!q.off; b.onclick = q.f; } const t = kotoba(el('button', 'tatsu', m), '立ち上がる'); t.onclick = o.tatsu;
 }
 let tab = 0;

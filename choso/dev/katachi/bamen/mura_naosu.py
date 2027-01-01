@@ -10,7 +10,7 @@ def hodoku(n):
         nonlocal o; z=b[o:o+c].astype(np.int64)|b[o+c:o+2*c].astype(np.int64)<<8; o+=2*c; return np.cumsum((z>>1)^-(z&1))&65535
     P=np.stack([w(v) for _ in range(3)],1)/65535*m['sc']+np.array(m['lo']); N=np.zeros((v,4),np.int64)
     for c in range(4): N[:,c]=np.cumsum(b[o:o+v].astype(np.int64))&255; o+=v
-    N=((N+128)%256-128).astype(np.int8); U=np.stack([w(v),w(v)],1); return P,N,U,w(m['i']).reshape(-1,3),m['g']
+    N=((N+128)%256-128).astype(np.int8); U=np.stack([w(v),w(v)],1) if m.get('uv') else None; return P,N,U,w(m['i']).reshape(-1,3),m['g']
 def awaseru(n,m,nuku=None,shikkui=None):
     """元の形に、m（Mesh）と塗り直しの面を足す。nuku(材,三角の点)=真 の三角は抜く"""
     P,N,U,I,g=hodoku(n); G={}; o=0
