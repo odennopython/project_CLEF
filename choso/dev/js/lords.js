@@ -113,7 +113,7 @@ export function install(E) {
     if (n) { q.t = T; f.snd = { p: P.pos.clone(), t: T }; (f.last3 ??= []).unshift(f.snd); f.last3.length = Math.min(3, f.last3.length); ctx.ring(P.pos.clone(), 1.7, 4, 0); }
   }
   lord('boss_ashi_orusu', { p: 'or', v8: ['v_monk/idle', .55], mesh: 'player', name: '聴罪の母オルセイン', kata9: ['tk_haha', []], say: '', tint: [.78, 1.0, .92], tr: 2.6, cd: [.8, .8], gap: { lo: 1, hi: 4, walk: 1.6, run: 2.4, side: 0 },
-    body: { sc: 3.3, r: .46, h: 1.6, hp: 2800, pz: 170, echo: 2800, quake: .16 }, arm(f) { strap(f, [E.G.none, E.MT.string], [], .5); },
+    body: { sc: 3.3, r: .62 /* 裾の広がり（中心から 2.1m）まで。前は .46 で、人が裾の中へ .35m 入り、体と編み目と鐘が上からかぶさって「閉じ込められた」と読まれた（docs/112 九人目） */, h: 1.6, hp: 2800, pz: 170, echo: 2800, quake: .16 }, arm(f) { strap(f, [E.G.none, E.MT.string], [], .5); },
     make(f, ctx) { kigae(f, 'tk_haha'); const y = gy(f.pos.x, f.pos.z, f.pos.y + 1); f.arena = { x: f.pos.x, z: f.pos.z, w: 14, l: 14, y, own8: 1 }; const h0 = f.onHit; f.onHit = h => { f.hit8 = 1; return h0?.(h) ?? h; }; }, wake(f, ctx) { f.snd = { p: ctx.P.pos.clone(), t: ctx.T }; f.qt = ctx.T; },
     think(f, dt, ctx, ar) {
       const { P, T } = ctx; hear(f, dt, ctx); const c = f.c, s = f.snd ??= { p: P.pos.clone(), t: T }, a = Math.atan2(s.p.x - f.pos.x, s.p.z - f.pos.z), far = Math.hypot(s.p.x - f.pos.x, s.p.z - f.pos.z), cx = Object.create(ctx, { P: { value: { ...P, pos: s.p, r: P.r } } });
