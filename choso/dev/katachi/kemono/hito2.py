@@ -59,14 +59,28 @@ def ukidama(s):
         o = A(x, y, s.Jn['spine'][2] - .175); c = o + A(x * .25, -d, -.085); q9 = s.g.sub(o, c, r=.09, h=.0048); p = q9.part('uki%d' % int(d * 100), 'uki', ['hips']); q9.add(p, lambda q: L(*[q[i] - c[i] for i in range(3)]) - r, *bb(c, r=r * 1.4)); t = q9.part('ut%d' % int(d * 100), ROPE, ['hips'])
         for m in ((1, 0, 0), (0, 0, 1), (.6, 1, .5)): rope(q9, t, ringpts(c, m, r + .002, 12), .0058, 110)
         rope(q9, t, bez(o, (o + c) / 2 + A(0, .03, -.03), c + A(0, r, 0), 6), .0070, 90)
+def hiyoke(s):
+    """鍛冶の厚い頭巾（頭から離れて、裾が肩へ開く）と、額から鼻までの一枚の曲げ鉄（細い目穴）。
+    縞の布と結び目の頬かむりは、病者・ターバン・毛糸の帽子と言われた。頭に張り付く革の頭巾は、耳の形を拾って茶色い肌の禿げた人に見えた"""
+    s.hair(line=.0, bun=False); g = s.g; p = g.part('hoika', 'cloth_c', ['head', 'neck']); h0, u = s.hu()
+    R = lambda y: np.interp(y, [-.190, -.130, -.070, -.010, .050, .095, .130, .150], [.166, .134, .115, .112, .108, .088, .052, .004])
+    def e9(z, mae=1.14): an = np.arctan2(z[0], z[2] + .012); r = R(z[1]); return np.maximum((L(z[0] / r, (z[2] + .012) / (r * mae)) - 1) * r * .85, z[1] - .140), an
+    def f(q):
+        z = s.hl(q); e, an = e9(z); lo = ss(-.03, -.15, z[1]); e = e - (.010 * np.sin(an * 5 + 2 * np.sin(an * 2 + 1)) + .005 * np.sin(an * 11)) * lo - .006 * np.exp(-(z[0] / .008) ** 2) * (z[1] > .02) - .004 * noise(q, 12); mado = np.where(z[2] > 0, .004 - (np.sqrt((z[0] / .072) ** 2 + ((z[1] + .035) / .092) ** 2) - 1) * .07, -.01)
+        return np.maximum(np.maximum(np.abs(e) - .0072, mado), -.172 + .020 * np.sin(an * 4 + 1) + .008 * np.sin(an * 13) - z[1]) * .8
+    g.add(p, f, *bb(h0, r=.30), k=.003); m = g.part('menita', IRON, ['head'])
+    def men(q):
+        z = s.hl(q); e, an = e9([z[0], z[1] * .35 + .012, z[2]], 1.36); ana = np.maximum(np.abs(z[1] - .002 + .10 * np.abs(z[0])) - .0080, np.abs(np.abs(z[0]) - .036) - .025); hen = np.maximum(np.abs(z[0]) - .092 + .25 * np.maximum(-z[1], 0), np.maximum(z[1] - .082 + .9 * z[0] ** 2 * 8, -.058 - .022 * np.exp(-(z[0] / .022) ** 2) - z[1]))
+        return np.maximum(np.maximum(np.abs(e - .012 - .004 * np.exp(-(z[0] / .010) ** 2)) - .0050, np.maximum(hen, -ana)), .02 - z[2]) * .8
+    g.add(m, men, *bb(h0, r=.24), k=.0); s.beard(.085, 30, HAIR)
 # ==== 鎚打ち：肌に見えた太い股引を黒く厚い物へ替え、腰から腿の後ろを、焼け焦げた革と布の腰巻で覆う
 def hammerer():
     return kae(people1.hammerer,
         ("s.trousers('cloth_b', end=.55, amp=1.2)", "s.shirt('cloth_b', off=.010, amp=.9); momohiki(s); koshimaki(s)"),
-        ("s.cowl('cloth_c', drape=.05, face=(.050, .034))", "hoikamuri(s)"),
+        ("s.cowl('cloth_c', drape=.05, face=(.050, .034))", "hiyoke(s)"),
         ("s.wraps(('AR',), 'leather', .42, .90, .010, 7)", "s.wraps(('AR',), 'leather', .42, .90, .010, 7); s.wraps(('GL', 'GR'), 'cloth_c', .58, .93)"),
         ("ho = ss(.30, .36, t.noise(17, 2, 88)) * t.m('apron', 'bib')", "kao = t.m(SKIN) * ss(1.44, 1.50, t.P[:, 1]); t.lay(kao * .75, np.array([.300, .280, .255]) * (1 + .4 * n2[:, None]), .8); t.lay(t.m('trousL', 'trousR', 'trousT'), t.col * .42, .88); t.lay(t.m('koshimaki') * ss(-.02, .25, n1) * .6, (.026, .020, .016), .8); ho = ss(.30, .36, t.noise(17, 2, 88)) * t.m('apron', 'bib', 'koshimaki')"),
-        ("cloth_c=(.060, .052, .045)", "cloth_c=(.165, .150, .128)"), ("(.235, .165, .125), (.115, .070, .065)", "(.330, .300, .270), (.140, .110, .105)"),
+        ("s.band(1.632, .022, 'cloth_b'); ", ""), ("cloth_c=(.060, .052, .045)", "cloth_c=(.130, .122, .110)"), ("(.235, .165, .125), (.115, .070, .065)", "(.330, .300, .270), (.140, .110, .105)"),
         ("brn = ss(.10, .24, t.noise(26, 3, 61))", "brn = ss(.16, .30, t.noise(26, 3, 61)) * .7"),
         ("25000, 1536", "24980, 2048"))()
 def koshimaki(s):
