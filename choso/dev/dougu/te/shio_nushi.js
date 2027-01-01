@@ -1,4 +1,4 @@
-// 満ち潮の主が、引き潮の主を討った後に立つか（docs/115 M-43）：node te.cjs <束ねない形> shio_nushi <主>
+// 満ち潮の主が、引き潮の主を討った後に立つか（docs/115 M-45）：node te.cjs <束ねない形> shio_nushi <主>
 //  ①討つ前 ②本物の体を討ち、400m 離れて拠点が眠るのを待ち、戻る ③まっさらから討って、その場で休む（renew）④満ち潮の主も討って、離れて戻る・休む ⑤満ち潮だけの雑魚は、どの時も出ない（引き潮の雑魚が居る所）
 //  離れるのは場所を移すだけで、歩いてはいない。歩いて始める方は te/aruite_nushi.js
 async ([K]) => { const { g, W, P, nap } = TE, { S } = g, s = W.sites.find(s => s.foes?.some(f => f.k === K)); if (!s) return '× ' + K + ' 一覧に無い'; const nu = k => k.startsWith('boss'), d = s.foes.find(f => f.k === K), lo = s.foes.filter(f => f.tide === 'low' && nu(f.k)).map(f => f.k), Lz = s.foes.filter(f => f.tide === 'low' && !nu(f.k)).length, hz = s.foes.map((f, i) => f.tide === 'high' && !nu(f.k) ? s.id + '#' + i : 0).filter(Boolean), X = s.x + d.x, Z = s.z + d.z, o = [], uso = [];
