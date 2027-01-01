@@ -37,7 +37,7 @@ export const RYUU = {
   shimo: { name: '霜柱', r: 'shimo', nest: [-980, -1280], loop: 240, sc: 1.38, hp: 12000, dmg: 1.8, lay: 'rock', gr: .30, tint: [1.05, 1.16, 1.28], iki: 'kori', hc: [.7, 1.5, 2.9], kimo: '霜の肝', koka: 'スタミナ回復アップ' },
   senjin: { name: '千尋', r: 'sake', nest: [-864, -728], loop: 170, sc: 1.36, hp: 9800, dmg: 1.7, lay: 'rock', gr: .26, tint: [.30, .46, .50], iki: 'mizu', hc: [.4, 1.3, 1.5], kimo: '千尋の肝', koka: '泳ぎと登りのスタミナ減' },
   oishio: { name: '老い潮', r: 'shio', nest: [756, 1000], loop: 420, sc: 1.95, haya: .8, toberu: 1.7, aegu: 4.6 /* 老いた巨体。技の全部が 2割遅く、そう何度も飛べず、降りると長く喘ぐ */, hp: 6800, dmg: 2.2, lay: 'bone', gr: .22, tint: [.80, .75, .66], iki: 'hi', hc: [1.5, .95, .45], kimo: '老い潮の肝', koka: '平地からも滑空' } };
-const REG = { shio: '海の骸', ashi: '息止めの森', oto: '溺れ都', kuro: '火葬の浜', sake: '千尋の喉', shimo: '座礁の嶺' };
+const REG = { shio: '海の骸', ashi: '息止めの森', oto: '溺れ都', kuro: '鐘待ちの浜', sake: '千尋の喉', shimo: '座礁の嶺' };
 export class Oogata {
   constructor(c) {
     this.c = c; const { W, S: Sv } = c; Sv.kimo ??= {}; Sv.toudai ??= {}; this.L = []; const dry = (x, z) => { for (let r = 0; r < 160; r += 12) for (let a = 0; a < 12; a++) { const X = x + S(a * .5236) * r, Z = z + C(a * .5236) * r, y = W.raw(X, Z); if (y < W.waterLevel(X, Z) + .6) continue; let lo = y, hi = y; for (let q = 0; q < 8; q++) { const v = W.raw(X + S(q * .785) * 14, Z + C(q * .785) * 14); lo = min(lo, v); hi = max(hi, v); } if (hi - lo < 5.5 && !W.bells.some(b => H(b.x - X, b.z - Z) < 46)) return [X, Z]; } return [x, z]; };

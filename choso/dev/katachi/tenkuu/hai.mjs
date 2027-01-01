@@ -1,4 +1,4 @@
-// 鳴らずの浜の大きな物を焼く（docs/114）：鐘の形に空の抜けた、巨大な鐘の型。裾のひびから流れ下って固まった鉄
+// 鐘待ちの浜の大きな物を焼く（docs/114）：鐘の形に空の抜けた、巨大な鐘の型。裾のひびから流れ下って固まった鉄
 //  TMPDIR=/home/user/w node hai.mjs → shisan/assets/hai.bin。局所の原点は世界の (1856, 0, -178)、z は表（南西、道と主の場の側）
 import { Kata, HOU, KI, HORI, ISHI, TETSU, rokuro, HAKKAKU, MARU, K, PI, S, V, abs, bou, cl, h1, hako, magari, max, min, mix, r1, ss, taka, tsumu, HERE, readFileSync } from './dougu9.mjs';
 const TSUKI = 15, C = [1856, -178], A9 = -Math.atan2(.27, .963), c9 = K(A9), s9 = S(A9), se = (x, z) => [C[0] + c9 * x + s9 * z, C[1] - s9 * x + c9 * z], kyo = (X, Z) => { const x = X - C[0], z = Z - C[1]; return [c9 * x - s9 * z, s9 * x + c9 * z]; };
