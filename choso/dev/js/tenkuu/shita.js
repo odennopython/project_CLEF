@@ -24,6 +24,11 @@ export const TOKORO = [
 /** 灯消し：上の都の者。灯が目障りで、下に人が居ると認めたくない。長い棹で、柱の灯を消して回る（docs/118、tomoshi.js） */
 if (MACHI9) TOKORO.push(['hikeshi', -240, 99, [], [['tk_inori', 0, 0, N_, { koto: 'hikeshi', honmono: 1, tsuyo: 2.4, sc: 1.35 }]], null],
   /* 住む者：石工が四人。襲わず、話さない（見えている者は全て敵、馴れ合いは無い＝docs/27。襲わない人の身ぶりは docs/112）。柱を叩いて音を聴く・水を汲む番・石を積む */ ['ishiku', -206, 98, [], [['resident', -1.5, -18.4, N_, { job: { k: 'hammer', at: [-1.5, -20.3, N_] }, honmono: 1 }], ['resident', -15.4, .7, S_, { job: { k: 'keep', at: [-15.4, .7, S_] }, honmono: 1 }], ['resident', -7.6, 5.4, W_, { job: { k: 'keep', at: [-7.6, 5.4, W_] }, honmono: 1 }], ['resident', 26, 14.5, S_, { job: { k: 'cairn', at: [26, 14.5, S_] }, honmono: 1 }]], null]);
+/* 街の敵（docs/118「街の敵」）：三組、十人。気づくまでは、それぞれの仕事をしている。昇降台 (-156,124) からは 30m より遠い。向き：N_ 北・S_ 南・E 東・W_ 西 */
+if (MACHI9) TOKORO.push(
+  /* 灯を守る者：橋の西のたもと。一人が槍で西の道を見る。x −264〜−255 は頭上に橋が架かり、そこへ置くと橋の上に立つ（te/tani_taka.js） */ ['tomori', -270, 98, [], [['resident', -4, 4, W_, { role: '灯を守る者', job: { k: 'guard', at: [-4, 4, W_], prop: 'spear' } }], ['resident', 3.2, -4.2, S_, { role: '灯を守る者', job: { k: 'sit', at: [3.2, -4.2, S_] } }], ['resident', -.5, -1, E, { role: '灯を守る者', job: { k: 'keep', at: [-.5, -1, E] } }]], null],
+  /* 灯を消して回る者：長い棹を持ち、受け鉢の下の池のまわりを列で巡る */ ['kesu', -210, 104, [], [0, 1, 2].map(i => ['spear', [-14, -17, -19][i], [17, 15, 12][i], E, { role: '灯を消して回る者', path: [[-14, 17], [13, 18], [15, -12], [-14, -13]] }]), null],
+  /* 洗い物を取り込む者：西の家の前 */ ['arai', -292, 104, [], [['resident', 0, 4, S_, { job: { k: 'clothes', at: [0, 4, S_] } }], ['resident', 3.6, 4.6, S_, { job: { k: 'clothes', at: [3.6, 4.6, S_] } }], ['resident', -4.5, -3, N_, { job: { k: 'loot', at: [-4.5, -3, N_] } }], ['resident', 7, -2.5, W_, { job: { k: 'clothes', at: [7, -2.5, W_] } }]].map(q => (q[4].role = '洗い物を取り込む者', q)), null]);
 const SORA = .34;
 /** riku.js の okuG へ：[部品, x, y, z, 向き, 大きさ] と、当たり [x, z, 半径, 下, 上] */
 /** 街の暮らしの物（docs/118）：[部品, x, z, 向き, 大きさ, 当たりの半径, 当たりの高さ]。足もとは地面の式から */
