@@ -2,7 +2,7 @@
 // 昇り（§3）：煙の柱と風穴。帆を広げると昇る。見える煙と、昇れる煙は、必ず同じ物（far.js の柱）
 import { THREE } from './engine.js';
 import { tama } from './habuku.js';
-import { michishirube, hashira } from './michishirube.js';
+import { michishirube, hashira } from './michishirube.js'; import { NoboruAme } from './noboru_ame.js'; import { MIZU } from './shio_kie.js';
 import { Meate } from './meate.js';
 import { kesuka } from './mejirushi.js';
 import { noHe } from './tenkuu/no_michibiki.js';
@@ -22,7 +22,7 @@ export class Guide {
   setLast(q) { this.last = q; const i = this.goals.length * 4, a = this.pa.array; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } }
   /** 六人の主・最後の行き先・（船の後は）まだ灯っていない巨像の、目当ての光（meate.js、docs/95）。pa は [x, y, z, 見せるか]×n で、michishirube.js の hashira も書き込む */
   _pillars(scene) {
-    const n = this.goals.length; this.pa = { array: new Float32Array([...this.goals.flatMap(q => [q.x, q.y, q.z, 1]), 0, 0, 0, 0]) }; this.me = new Meate(scene, this.t, n + 7, { taka: 620, haba: .044, futosa: 7, chikai: [60, 190, 0] });
+    const n = this.goals.length; this.pa = { array: new Float32Array([...this.goals.flatMap(q => [q.x, q.y, q.z, 1]), 0, 0, 0, 0]) }; this.me = MIZU ? new NoboruAme(scene, this.t, n + 7) /* 昇る雨（docs/120） */ : new Meate(scene, this.t, n + 7, { taka: 620, haba: .044, futosa: 7, chikai: [60, 190, 0] });
     this.zou = this.W.sites.filter(s => /^kyozou_(shio|ashi|oto|kuro|sake|shimo)$/.test(s.id)).map(s => ({ z: s.id.slice(7), x: s.x, zz: s.z }));
   }
   _stream(scene) {
@@ -69,7 +69,7 @@ export class Guide {
     if (this.yo > 0) return miseru(5, 1); if (mayo && t - q.t > 60) return miseru(6, 1); if (this.idle >= 15 && !q.ok && t - q.t >= 90 && Math.hypot(p.x - q.x, p.z - q.z) >= 100) miseru(5, .55); }
   tick(p, dt, moving, calm) {
     this.idle = moving ? 0 : this.idle + dt; const g = this.next(p); this._itsu(p, dt, moving, calm, g); const on = g && this.nokori > 0 && !tooi9(g, p) ? this.tk9 : 0; this.k += (on - this.k) * (1 - Math.exp(-dt * (on ? 5 : 3))); if (!on && this.k < .05) this.gt = 0; else if (on) this.gt = (this.gt ?? 0) + dt; this.su.gr.value = Math.min(1, (this.gt ?? 0) / 1.5); this.str.visible = this.k > .01; this.su.k.value = this.k; if (g && this.str.visible) { const o = this.su.o.value; if (this.k < .05) o.set(p.x, p.y, p.z); else o.lerp(p, Math.min(1, dt * 4)); this.su.d.value.set((g.via?.[0] ?? g.x) - p.x, 0, (g.via?.[1] ?? g.z) - p.z).normalize(); this._ashi(p, dt, g); }
-    if ((this.pt = (this.pt ?? 0) - dt) < 0) { this.pt = .5; this.goals.forEach((q, i) => { const v = this.done(q) ? 0 : 1; if (this.pa.array[i * 4 + 3] !== v) this.pa.array[i * 4 + 3] = v; }); hashira(this, p); /* 天空の野に居る間は、野の主の光の筋を一本（出たら元へ） */ const s = g?.sora ? g : null; if (s || this.so9) { const i = this.goals.length * 4, a = this.pa.array, q = s ?? this.last; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } this.so9 = s ? 1 : 0; } const sora = p.z < -2590 ? 0 : 1, a = this.pa.array, n = this.goals.length; for (let i = 0; i <= n; i++) this.me.oku(i, a[i * 4], a[i * 4 + 1] - 6, a[i * 4 + 2], a[i * 4 + 3] * (s && i === n ? 1 : sora) * (i < n && a[i * 4 + 3] && sora && a[i * 4] === Math.fround(this.goals[i].x) && kesuka(this, this.goals[i], p) ? 0 : 1) /* 大きな目印が見えている間は、柱を消す（mejirushi.js） */ * (i < n && g?.bid && this.goals.some(q => q.bid === g.bid && !this.done(q)) && this.goals[i].bid !== g.bid ? .30 : 1) /* 次の主の柱だけを濃く。ほかの主も見えるが、迷わない薄さ（docs/95 §10） */, 0); const hi = this.S.tk?.hi ?? []; this.zou.forEach((q, i) => { q.y ??= this.W.raw(q.x, q.zz); this.me.oku(n + 1 + i, q.x, q.y, q.zz, sora && this.S.owari >= 3 && !hi.includes(q.z) ? 1 : 0, 0); }); }
-    this.me.tick(dt);
+    if ((this.pt = (this.pt ?? 0) - dt) < 0) { this.pt = .5; this.goals.forEach((q, i) => { const v = this.done(q) ? 0 : 1; if (this.pa.array[i * 4 + 3] !== v) this.pa.array[i * 4 + 3] = v; if (MIZU) { if (this.ho9?.[i] === 1 && !v && this.me.L[i].k > .05) this.me.hofuru(i); /* 葬った：その雨が普通の雨になって降り、止む */ (this.ho9 ??= [])[i] = v; } }); hashira(this, p); /* 天空の野に居る間は、野の主の光の筋を一本（出たら元へ） */ const s = g?.sora ? g : null; if (s || this.so9) { const i = this.goals.length * 4, a = this.pa.array, q = s ?? this.last; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } this.so9 = s ? 1 : 0; } const sora = p.z < -2590 ? 0 : 1, a = this.pa.array, n = this.goals.length; for (let i = 0; i <= n; i++) this.me.oku(i, a[i * 4], a[i * 4 + 1] - 6, a[i * 4 + 2], a[i * 4 + 3] * (s && i === n ? 1 : sora) * (i < n && a[i * 4 + 3] && sora && a[i * 4] === Math.fround(this.goals[i].x) && kesuka(this, this.goals[i], p) ? 0 : 1) /* 大きな目印が見えている間は、柱を消す（mejirushi.js） */ * (i < n && g?.bid && this.goals.some(q => q.bid === g.bid && !this.done(q)) && this.goals[i].bid !== g.bid ? .30 : 1) /* 次の主の柱だけを濃く。ほかの主も見えるが、迷わない薄さ（docs/95 §10） */, 0); const hi = this.S.tk?.hi ?? []; this.zou.forEach((q, i) => { q.y ??= this.W.raw(q.x, q.zz); this.me.oku(n + 1 + i, q.x, q.y, q.zz, sora && this.S.owari >= 3 && !hi.includes(q.z) ? 1 : 0, 0); }); }
+    this.me.tick(dt, p);
   }
 }

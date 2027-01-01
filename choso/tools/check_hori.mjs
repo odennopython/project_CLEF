@@ -1,3 +1,4 @@
+// ★ いまは「主が居ない」で止まる。葬り直しの確かめは、本物の頁で通す dev/dougu/hori.sh を使う（docs/115 §2g）
 // 葬り直し（horinaoshi.js）の検査。画面なし：HONMONO=1 HONPEN=<game> node tools/check_hori.mjs [主…]
 //  8体の主それぞれ：力で倒す（who=1・芽吹かない・物が残る）→ 物の前で跪く → 主が半分の体力で立ち、人が出る → 負けると物が戻る → もう一度跪き、葬る → who=2・S.laid・残響は増えない・物が消える
 import { boot } from './honpen_sekai.mjs'; const er = []; console.error = (...a) => er.push(a.join(' ').slice(0, 160)); console.warn = () => { };
