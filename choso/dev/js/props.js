@@ -86,7 +86,7 @@ export class Cells {
   // 映す区画を選ぶ（描く直前）。新しい形は網点で現れ、古い形は同じ網点の裏で消える
   see(fr, p, dt) {
     if (this.late && performance.now() - this.verT > 900) { this.late = 0; this.verT = performance.now(); this.ver++; } let n = 0, tr = 0; const s = this.sp, one = (m, c) => {
-      const e = Math.min(c.r, 16), sh = c.d < 27; s.min.set(c.x - e, c.y0, c.z - e); s.max.set(c.x + c.w + e, c.y1, c.z + c.w + e); let v = !(this.one && c.t.far?.k >= 1) && !(c.occ && !sh) && fr.intersectsBox(s); // 縦に長い区画が多いので、球でなく箱で見る
+      const e = Math.min(c.r, 16), sh = c.d < 27; s.min.set(c.x - e, c.y0, c.z - e); s.max.set(c.x + c.w + e, c.y1, c.z + c.w + e); let v = !(this.one && c.t.far?.k >= 1) && !(c.occ && !sh) && fr.intersectsBox(s) && !this.W.R.mie?.hako(s.min.x, s.min.y, s.min.z, s.max.x, s.max.y, s.max.z) /* 手前の物に丸ごと隠れている（mienai.js） */; // 縦に長い区画が多いので、球でなく箱で見る
       if (v && this.one === 2) { const X = Math.max(p.x - c.x, c.x + c.w - p.x), Z = Math.max(p.z - c.z, c.z + c.w - p.z); v = Math.hypot(X, Z) > 200; } // 32m の束だけで足りる所では描かない
       if (this.one === 2) c.show = v && m.fk >= 1; else if (v && !this.one && c.d > 124 && (c.q ??= c.t.cells3?.find(q => c.x >= q.x && c.x < q.x + 128 && c.z >= q.z && c.z < q.z + 128) ?? 0) && c.q.mesh && c.q.show) v = false; // 大きい束が同じ物を描いている
       const kt = this.W.kt9, ks = sh && !(this.one && c.t.far?.k >= 1); m.seen = v; if (kt && ks && !c.kh9 && m.oki9?.ks[1]) { c.kh9 = 1; kt.yogosu(m.c9.x, m.c9.y, m.c9.z, m.r9); } /* 影の溜めが描いた後に届いた束 */ if (v) { n++; tr += m.tris; } if (m.oki9) { m.oki9.kg = ks; m.visible = v && !(m.fk >= 1 && (m.material === this.mat || m.material === this.matT) && oki.kaku(m, c.d)); } else { m.visible = v || ks; m.castShadow = sh; } };
