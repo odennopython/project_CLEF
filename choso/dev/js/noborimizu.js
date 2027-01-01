@@ -73,7 +73,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
   /** 着いた足もとの濡れが、低い方へ引いて行く（渡り・死に戻り。docs/120-tana §6）。1.5 秒で消える。音も字も無く、操作も止めない */
   hiku(p) {
     const W = this.W; let a = 0, m = 1e9; for (let i = 0; i < 12; i++) { const q = i * .5236, h = W.ground(p.x + Math.sin(q) * 3, p.z + Math.cos(q) * 3, p.y + 1); if (h < m && h > p.y - 2.5) { m = h; a = q; } } const s = Math.sin(a), c = Math.cos(a);
-    this.hajimeru(t => [p.x + s * (t - .7), p.z + c * (t - .7), p.y], 6, 1); this.hiki = 1; this.ti = 0; this.u.e.value.x *= 1.7; this._hirou(this.L + 1); this.hd = this.L; this.kw = -3;
+    this.hajimeru(t => [p.x + s * (t - .7), p.z + c * (t - .7), p.y], 6, 1); this.hiki = 1; this.ti = 0; this.u.nk.value = 0; /* 乾き際まで水のまま動く。1 だと、引く間じゅう流れが止まった濡れになり、自分の影に見えた */ this.u.e.value.x *= 1.5; this.u.e.value.y = Math.max(1.4, this.u.e.value.y); this._hirou(this.L + 1); this.hd = this.L; this.kw = -3;
   }
   /** 水の音の置き場と大きさ（audio.js の mizuoto へ）：先頭の在る所。遠くへ行くほど細く */
   get oto() { if (this.hiki || !this.o.visible || this.ti < .25) return null; const i = Math.min(N - 1, Math.max(0, this.i - 1), this.hd * .6 / D | 0) * M * 3 + 9, p = this.p; return { x: p[i], y: p[i + 1], z: p[i + 2], v: this.to ? Math.max(0, 1 - this.to / 1.6) : this.hd >= this.L ? .5 : 1 }; }
