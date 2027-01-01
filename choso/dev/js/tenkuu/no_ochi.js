@@ -7,7 +7,7 @@ export class Ochi {
   constructor(no) { this.no = no; this.c = no.c; this.W = no.W; this.t = 0; this.L = OCHI.map(([x, z], i) => ({ i, x, z })); }
   aru(i) { return !!this.c.S.tk?.no?.['kusari' + i]; }
   /** 切った時：下で音がして、行き先を告げる */
-  kitta(i) { const c = this.c; c.after(8.5, () => { c.A.slam?.(.7); c.tip?.('岩の落下先：座礁の嶺の北', 4.5); }); }
+  kitta(i) { const c = this.c; c.after(8.5, () => { c.A.slam?.(.7); c.tip?.('座礁の嶺の北に落ちた', 4.5); }); }
   /** 落ちた所：近くの、水に浸からない平らな所 */
   basho(q) { if (q.y !== undefined) return q; const W = this.W; let b = null, bd = 1e9; for (let i = 0; i < 260; i++) { const a = i * 2.4, r = 7 * Math.sqrt(i), x = q.x + S(a) * r, z = q.z + C(a) * r, y = W.raw(x, z); if (abs(x) > 2480 || z < -2480 || y < W.waterLevel(x, z) + 1) continue; let d = 0; for (let k = 0; k < 8; k++) d = Math.max(d, abs(W.raw(x + S(k * .785) * 6, z + C(k * .785) * 6) - y)); const v = d + r * .01; if (v < bd) { bd = v; b = [x, y, z]; } } if (b) [q.x, q.y, q.z] = b; else q.y = W.raw(q.x, q.z); return q; }
   tick(dt) { if ((this.t -= dt) > 0) return; this.t = .7; const p = this.c.P.pos; for (const q of this.L) { const d = H(q.x - p.x, q.z - p.z), on = this.aru(q.i) && p.z > -2590 && d < 520; if (on && !q.g && this.W.loaded?.(q.x, q.z) !== false) this.oku(q); if (q.g && (p.z < -2590 || d > 580)) this.suteru(q); } }

@@ -1,4 +1,4 @@
-// 見えない物を出さない（docs/88 §72）：少し前に描いた画の奥行きを小さく縮めて読み戻し、手前の物に丸ごと隠れると分かる物の、描く命令を出さない
+// 見えない物を出さない（docs/88 §75）：少し前に描いた画の奥行きを小さく縮めて読み戻し、手前の物に丸ごと隠れると分かる物の、描く命令を出さない
 //  村・主の場・都の本描きの命令の四〜六割は、一画素も画に出ていなかった（dougu/te/mienai.js で数えた）
 //  ・縮め：144×84 の目ごとに、いちばん遠い奥行き。だから「目の中の全部の画素より奥」の時だけ隠れると言える。空の見える目は、何も隠さない
 //  ・読み戻しは待たない（目印が済んだ物だけを使う。済むまで次は撮らない）。答えは二〜三コマ前の画なので、その時の目の置き方で確かめる。向きの変化は正確に効く。目が動いた分は、手前の物の近さに応じて四角を広げて確かめる
@@ -12,6 +12,8 @@ const FR = new THREE.Frustum(), PM = new THREE.Matrix4(), BX = new THREE.Box3();
 const soto = (f, x, y, z, r) => { const P = f.planes; for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return true; } return false; };
 /** 遠い地形の升の形 h（p：16bit の x, y, z）から、64m ごとの下と上の端。三角の掛かる升の全部へ入れる */
 export const kubun = h => { const Q = new Float32Array(32), P = h.p, I = h.i, K = 512 / 65535 / 64; for (let i = 0; i < 16; i++) { Q[i * 2] = 1e9; Q[i * 2 + 1] = -1e9; } for (let i = 0; i < I.length; i += 3) { let x0 = 9e9, x1 = 0, y0 = 9e9, y1 = 0, z0 = 9e9, z1 = 0; for (let j = 0; j < 3; j++) { const q = I[i + j] * 4, x = P[q], y = P[q + 1], z = P[q + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } const c = v => Math.max(0, Math.min(3, Math.floor(v * K - 2))), a = y0 / 65535 * 640 - 64, b = y1 / 65535 * 640 - 64; for (let m = c(z0), n = c(z1); m <= n; m++) for (let u = c(x0), w = c(x1); u <= w; u++) { const o = (m * 4 + u) * 2; if (a < Q[o]) Q[o] = a; if (b > Q[o + 1]) Q[o + 1] = b; } } return Q; };
+/** 本描きの間だけ m が入る。描く入口（habuku.js）が、ほかの判定を全部通った物だけを尋ねる */
+export const MIE = { m: null, c: null };
 export class Mienai {
   constructor(R) { this.R = R; this.on = !/[?&]nomienai/.test(location.search); this.ok = 0; this.D = [new Float32Array(W * H), new Float32Array(W * H / 4), new Float32Array(W * H / 16)]; this.M = new Float64Array(16); this.Mn = new Float64Array(16); this.e = new THREE.Vector3(1e9, 0, 0); this.en = new THREE.Vector3(); this.kazu = { tasu: 0, kesu: 0 }; }
   _tsukuru() {
@@ -45,8 +47,8 @@ export class Mienai {
   }
   /** 遠い地形の升 T（world.js）：64m ごとの箱が、全部隠れているか。前に見えていた箱から確かめる */
   masu(T) { const Q = T.mb9; if (!this.ok || !Q) return false; for (let i = 0; i < 16; i++) { const k = i + (T.mk9 ?? 0) & 15, a = Q[k * 2], b = Q[k * 2 + 1]; if (a > b) continue; const x = T.x + (k & 3) * 64, z = T.z + (k >> 2) * 64; BX.min.set(x - 1, a - 1, z - 1); BX.max.set(x + 65, b + 1, z + 65); if (FR.intersectsBox(BX) && !this.hako(x - 1, a - 1, z - 1, x + 65, b + 1, z + 65)) { T.mk9 = k; return false; } } return true; }
-  /** 本描きの並びへ入れる前に three が尋ねる（vendor/three.module.js の kesu9）。真なら出さない。入る球が確かな物だけを見る */
-  mesh(o, g, m, fr) {
+  /** 描く入口（habuku.js ⑦）が尋ねる。真なら出さない。入る球が確かな物だけを見る */
+  mesh(o, g, m, fr = FR) {
     if (m.depthTest === false || o.tane9 !== undefined) return false; if (o.isInstancedMesh) return m.isShaderMaterial || o.count === 0 ? false : this._kazoe(this._mure(o, g, fr)); let s, k9 = 1, t9 = 0;
     if (o.frustumCulled) s = o.boundingSphere ?? g.boundingSphere; else { s = this._katai(o, g, m); k9 = 1.25; t9 = .4; } if (!s || !(s.radius >= 0 && s.radius < 1e4)) return false;
     v.copy(s.center).applyMatrix4(o.matrixWorld); const r = s.radius * haba(o.matrixWorld.elements) * k9 + t9, u = o.userData, ho = u.mx9 === undefined ? 0 : Math.hypot(v.x - u.mx9, v.y - u.my9, v.z - u.mz9); u.mx9 = v.x; u.my9 = v.y; u.mz9 = v.z; /* 速い物は、進んだ分だけ大きく見る */

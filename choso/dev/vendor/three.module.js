@@ -64,7 +64,190 @@ function WebGLAttributes( gl ) {
 	const buffers = new WeakMap();
 
 	// drovvn: free the GL buffer of an attribute that was collected without remove(). A live VAO state keeps its attributes referenced, so nothing in use is freed.
-	const registry = new FinalizationRegistry( ( buffer ) => gl.deleteBuffer( buffer ) );
+	const registry = new FinalizationRegistry( ( b ) => b.basho9 === true ? akeru9( b ) : gl.deleteBuffer( b ) );
+
+	// drovvn (docs/88 §70): small attributes that change every frame move into one shared buffer (wa9). Their changes are collected in
+	// kagami9 and sent with a single call just before the next draw: 40-60 uploads a frame become one or two. The whole buffer is
+	// rewritten, so a buffer still in use by the GPU needs no copy of its old contents. An attribute joins after 24 updates
+	// less than 0.5 s apart and leaves after 5 s without one. hitori9 = true keeps an attribute out (rewritten several times a frame). idou9 counts the moves: a VAO made before a move is checked once (WebGLBindingStates)
+	const TANI9 = 32768, MAX9 = globalThis.WA0 ? 0 : 262144, CHIISAI9 = 12288; // the small ones make the count; larger ones would only make every call heavier
+	let wa9 = null, kagami9 = new Uint8Array( 0 ), okisa9 = 0, tamari9 = false, idou9 = 0, mita9 = 0, kaisu9 = 0, okutta9 = 0, kara9 = 1e9, made9 = 0; // kara9..made9: the bytes changed since the last call
+	const aki9 = [], hito9 = new Set(); // free places [ from, size ]; the data records that live in wa9
+
+	function toru9( n ) {
+
+		n = ( n + 15 ) & ~ 15;
+
+		for ( let i = 0; i < aki9.length; i ++ ) {
+
+			const q = aki9[ i ];
+			if ( q[ 1 ] < n ) continue;
+			const from = q[ 0 ];
+			if ( q[ 1 ] === n ) aki9.splice( i, 1 ); else { q[ 0 ] += n; q[ 1 ] -= n; }
+			return { basho9: true, from: from, n: n, data: null };
+
+		}
+
+		// grow. The name of the buffer stays the same, so the VAOs that point into it stay valid
+		const last = aki9[ aki9.length - 1 ], ato = last !== undefined && last[ 0 ] + last[ 1 ] === okisa9 ? last[ 1 ] : 0;
+		const okii = Math.ceil( ( okisa9 - ato + n ) / TANI9 ) * TANI9;
+		if ( okii > MAX9 ) return null;
+
+		const k = new Uint8Array( okii );
+		k.set( kagami9 );
+		kagami9 = k;
+		if ( ato > 0 ) last[ 1 ] += okii - okisa9; else aki9.push( [ okisa9, okii - okisa9 ] );
+		okisa9 = okii;
+		wa9 ??= gl.createBuffer();
+		return toru9( n );
+
+	}
+
+	function akeru9( b ) {
+
+		hito9.delete( b.data );
+		aki9.push( [ b.from, b.n ] );
+		aki9.sort( ( x, y ) => x[ 0 ] - y[ 0 ] );
+		for ( let i = aki9.length - 1; i > 0; i -- ) if ( aki9[ i - 1 ][ 0 ] + aki9[ i - 1 ][ 1 ] === aki9[ i ][ 0 ] ) { aki9[ i - 1 ][ 1 ] += aki9[ i ][ 1 ]; aki9.splice( i, 1 ); }
+
+	}
+
+	// haba9: how far from the start this attribute has been written so far. An instance buffer is mostly empty: only the written head
+	// gets a place, and only when everything behind it is zero. It gets a larger place when a later update reaches further
+	function haba9( attribute ) {
+
+		const a = attribute.array;
+		let n = 0;
+		for ( const q of attribute.updateRanges ) n = Math.max( n, q.start + q.count );
+		if ( attribute.updateRanges.length === 0 ) n = a.length;
+		if ( attribute.isInstancedBufferAttribute === true && attribute.updateRanges.length === 1 && attribute.updateRanges[ 0 ].start === 0 ) return n * a.BYTES_PER_ELEMENT; // our instance lists always write [ 0, drawn count ): what is behind is never drawn (dougu/te/wa.js checks it)
+		for ( let i = a.length - 1; i >= n; i -- ) if ( a[ i ] !== 0 ) { n = i + 1; break; }
+		return Math.min( n, a.length ) * a.BYTES_PER_ELEMENT;
+
+	}
+
+	function hairu9( attribute, data ) {
+
+		const h = haba9( attribute );
+		const b = h > CHIISAI9 ? null : toru9( Math.min( data.size, Math.ceil( h * 1.25 / 256 ) * 256 ) );
+		if ( b === null ) { data.ku9 = - 600; return false; }
+		registry.unregister( attribute );
+		if ( data.basho9 !== undefined ) akeru9( data.basho9 ); else gl.deleteBuffer( data.buffer );
+		b.data = data;
+		data.buffer = wa9;
+		data.ofs9 = b.from;
+		data.basho9 = b;
+		registry.register( attribute, b, attribute );
+		data.ref9 = new WeakRef( attribute );
+		hito9.add( data );
+		idou9 ++;
+		return true;
+
+	}
+
+	function deru9( data ) {
+
+		const attribute = data.ref9.deref();
+		if ( attribute === undefined ) return; // the registry frees the place
+		registry.unregister( attribute );
+		akeru9( data.basho9 );
+		data.basho9 = undefined;
+		data.ofs9 = 0;
+		data.ku9 = 0;
+		data.buffer = gl.createBuffer();
+		gl.bindBuffer( gl.ARRAY_BUFFER, data.buffer );
+		gl.bufferData( gl.ARRAY_BUFFER, attribute.array, attribute.usage );
+		data.version = attribute.version;
+		attribute.clearUpdateRanges();
+		registry.register( attribute, data.buffer, attribute );
+		idou9 ++;
+
+	}
+
+	// returns true when the change was taken into kagami9
+	function utsusu9( attribute, data ) {
+
+		const ima = performance.now();
+
+		if ( data.basho9 === undefined ) {
+
+			if ( ! ( data.ima9 > ima - 500 ) ) data.ku9 = data.ku9 < 0 ? data.ku9 : 0;
+			data.ima9 = ima;
+			if ( ++ data.ku9 < 24 || hairu9( attribute, data ) === false ) return false;
+			attribute.clearUpdateRanges(); // the first time: all of it
+
+		}
+
+		const a = attribute.array, by = a.BYTES_PER_ELEMENT;
+
+		if ( data.basho9.n < data.size ) {
+
+			let n = attribute.updateRanges.length === 0 ? a.length : 0;
+			for ( const q of attribute.updateRanges ) n = Math.max( n, q.start + q.count );
+			if ( n * by > data.basho9.n ) {
+
+				if ( hairu9( attribute, data ) === false ) { deru9( data ); return true; }
+				attribute.clearUpdateRanges();
+
+			}
+
+		}
+
+		if ( attribute.updateRanges.length === 0 ) {
+
+			kagami9.set( new Uint8Array( a.buffer, a.byteOffset, Math.min( a.byteLength, data.basho9.n ) ), data.ofs9 );
+
+		} else {
+
+			for ( const q of attribute.updateRanges ) kagami9.set( new Uint8Array( a.buffer, a.byteOffset + q.start * by, Math.min( q.count, a.length - q.start ) * by ), data.ofs9 + q.start * by );
+			attribute.clearUpdateRanges();
+
+		}
+
+		attribute.onUploadCallback();
+		data.ima9 = ima;
+		kara9 = Math.min( kara9, data.ofs9 );
+		made9 = Math.max( made9, data.ofs9 + data.basho9.n );
+		if ( okutta9 < okisa9 ) { kara9 = 0; made9 = okisa9; }
+		tamari9 = true;
+		return true;
+
+	}
+
+	function nagasu9() {
+
+		if ( tamari9 === false ) return;
+		tamari9 = false;
+		kaisu9 ++;
+		gl.bindBuffer( gl.ARRAY_BUFFER, wa9 );
+
+		// most of it: rewrite all (no copy of the old contents). A small part, e.g. a second pass of the same frame: only that part
+		if ( ( made9 - kara9 ) * 3 > okisa9 ) { gl.bufferData( gl.ARRAY_BUFFER, kagami9, gl.STREAM_DRAW ); okutta9 = okisa9; }
+		else gl.bufferSubData( gl.ARRAY_BUFFER, kara9, kagami9, kara9, made9 - kara9 );
+
+		kara9 = 1e9; made9 = 0;
+
+		const ima = performance.now();
+
+		if ( ima - mita9 > 1000 ) {
+
+			mita9 = ima;
+			for ( const d of hito9 ) if ( ima - d.ima9 > 5000 ) { deru9( d ); break; } // one a second
+
+			const e = aki9[ aki9.length - 1 ]; // give back an empty tail, keeping one step spare
+			if ( e !== undefined && e[ 0 ] + e[ 1 ] === okisa9 && e[ 1 ] >= TANI9 * 2 ) {
+
+				const n = ( Math.floor( e[ 1 ] / TANI9 ) - 1 ) * TANI9;
+				e[ 1 ] -= n;
+				okisa9 -= n;
+				kagami9 = kagami9.slice( 0, okisa9 );
+				okutta9 = 0; // the next call rewrites all
+
+			}
+
+		}
+
+	}
 
 	function createBuffer( attribute, bufferType ) {
 
@@ -298,7 +481,7 @@ function WebGLAttributes( gl ) {
 		if ( data ) {
 
 			registry.unregister( attribute );
-			gl.deleteBuffer( data.buffer );
+			if ( data.basho9 !== undefined ) akeru9( data.basho9 ); else gl.deleteBuffer( data.buffer );
 
 			buffers.delete( attribute );
 
@@ -346,7 +529,7 @@ function WebGLAttributes( gl ) {
 
 			}
 
-			updateBuffer( data.buffer, attribute, bufferType );
+			if ( MAX9 === 0 || attribute.hitori9 === true || data.size > 1048576 || bufferType !== gl.ARRAY_BUFFER || utsusu9( attribute, data ) === false ) updateBuffer( data.buffer, attribute, bufferType );
 
 			data.version = attribute.version;
 
@@ -358,7 +541,11 @@ function WebGLAttributes( gl ) {
 
 		get: get,
 		remove: remove,
-		update: update
+		update: update,
+		nagasu9: nagasu9,
+		idou9: () => idou9,
+		kowasu9: () => { for ( const d of [ ...hito9 ] ) deru9( d ); }, // tests only: move everything out
+		wa9: () => ( { okisa: okisa9, hito: hito9, buffer: wa9, aki: aki9, kaisu: kaisu9, idou: idou9 } )
 
 	};
 
@@ -1826,7 +2013,27 @@ function WebGLBindingStates( gl, attributes ) {
 
 	}
 
+	// drovvn: after a move into or out of the shared buffer, look once whether this VAO still points at the right place
+	function zureta9() {
+
+		const ima = attributes.idou9();
+		if ( currentState.idou9 === ima ) return false;
+		currentState.idou9 = ima;
+
+		for ( const name in currentState.attributes ) {
+
+			const q = currentState.attributes[ name ], d = q.attribute ? attributes.get( q.attribute ) : undefined;
+			if ( d !== undefined && ( q.buf9 !== d.buffer || q.ofs9 !== ( d.ofs9 ?? 0 ) ) ) return true;
+
+		}
+
+		return false;
+
+	}
+
 	function needsUpdate( object, geometry, program, index ) {
+
+		if ( zureta9() ) return true;
 
 		const cachedAttributes = currentState.attributes;
 		const geometryAttributes = geometry.attributes;
@@ -2031,6 +2238,9 @@ function WebGLBindingStates( gl, attributes ) {
 					const buffer = attribute.buffer;
 					const type = attribute.type;
 					const bytesPerElement = attribute.bytesPerElement;
+					const moto9 = attribute.ofs9 ?? 0; // drovvn: where it starts in the shared buffer
+					const oboe9 = currentState.attributes[ name ];
+					if ( oboe9 !== undefined ) { oboe9.buf9 = buffer; oboe9.ofs9 = moto9; }
 
 					// check for integer attributes
 
@@ -2078,7 +2288,7 @@ function WebGLBindingStates( gl, attributes ) {
 								type,
 								normalized,
 								stride * bytesPerElement,
-								( offset + ( size / programAttribute.locationSize ) * i ) * bytesPerElement,
+								moto9 + ( offset + ( size / programAttribute.locationSize ) * i ) * bytesPerElement,
 								integer
 							);
 
@@ -2120,7 +2330,7 @@ function WebGLBindingStates( gl, attributes ) {
 								type,
 								normalized,
 								size * bytesPerElement,
-								( size / programAttribute.locationSize ) * i * bytesPerElement,
+								moto9 + ( size / programAttribute.locationSize ) * i * bytesPerElement,
 								integer
 							);
 
@@ -16605,6 +16815,7 @@ class WebGLRenderer {
 			attributes = new WebGLAttributes( _gl );
 			_this.hako9 = a => attributes.get( a )?.buffer;
 			_this.hanasu9 = a => attributes.remove( a ); // drovvn: free the GL buffer of one attribute (hito.js)
+			_this.attr9 = attributes; // drovvn: dougu/te/wa.js looks at the shared buffer
 			bindingStates = new WebGLBindingStates( _gl, attributes );
 			geometries = new WebGLGeometries( _gl, attributes, info, bindingStates );
 			objects = new WebGLObjects( _gl, geometries, attributes, bindingStates, info );
@@ -17396,6 +17607,7 @@ class WebGLRenderer {
 			//
 
 			bindingStates.setup( object, material, program, geometry, index );
+			attributes.nagasu9(); // drovvn: send what was collected since the last draw
 
 			let attribute;
 			let renderer = bufferRenderer;
@@ -18097,9 +18309,6 @@ class WebGLRenderer {
 
 		};
 
-		let kesu9 = null; // drovvn: js/mienai.js, set only around the main render
-		this.kesuru9 = m => { kesu9 = m; };
-
 		function projectObject( object, camera, groupOrder, sortObjects ) {
 
 			if ( object.visible === false ) return;
@@ -18161,28 +18370,6 @@ class WebGLRenderer {
 
 						// drovvn: an instanced mesh with nothing to show this frame (kage9: it only casts a shadow, which the shadow map draws from its own walk)
 						if ( ( object.kage9 === true || object.isInstancedMesh === true && object.count === 0 ) && object.children.length === 0 ) return;
-
-						// drovvn: nothing to show this frame, yet it cost a program, its uniforms and a VAO. Still goes through once, so that its program is prepared
-						if ( object.geometry.instanceCount === 0 && object.children.length === 0 && Object.hasOwn( object, 'onBeforeRender' ) === false && Array.isArray( object.material ) === false ) {
-
-							const q9 = properties.get( object.material ).currentProgram;
-							if ( q9 !== undefined && q9.sunda9() === true ) return;
-
-						}
-
-						// drovvn: behind what was on screen a moment ago (js/mienai.js). Only once its program is ready: an unseen object still gets its program prepared
-						if ( kesu9 !== null && Array.isArray( object.material ) === false ) {
-
-							const p9 = properties.get( object.material ).currentProgram;
-							if ( p9 !== undefined && p9.sunda9() === true && kesu9.mesh( object, object.geometry, object.material, frustum ) === true ) {
-
-								const ch9 = object.children;
-								for ( let i = 0, l = ch9.length; i < l; i ++ ) projectObject( ch9[ i ], camera, groupOrder, sortObjects );
-								return;
-
-							}
-
-						}
 
 						const geometry = objects.update( object );
 						const material = object.material;

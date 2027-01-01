@@ -1,0 +1,1 @@
+const g=__g,J=JK; J.L=J.L.slice(0,2); J.last={}; J.t=0; g.S.osh={}; let c=0; const T0=performance.now(); while(g.EG.on&&performance.now()-T0<100000)await J.step(1); return JSON.stringify([J.t,g.mode,g.EG.on,g.P.pos,g.S.osh,J.L]);
