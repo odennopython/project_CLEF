@@ -128,8 +128,18 @@ def make():
         if d['mat'][0] == HADA9: d['az'] = np.maximum(d['az'], 1.)   # みな水にふやけている
     return K
 # ================= 置き物：宙の手・袖の先の手と、光背（質：7 白い石 12 金） =================
+def futa(P, i, dan=5):  # 開いた縁（腕の端）を、真ん中へ寄る輪で塞ぐ。手首の割れ口を後ろから見ると、中が空の筒だった
+    E = np.concatenate([i[:, [0, 1]], i[:, [1, 2]], i[:, [2, 0]]]); S = set(map(tuple, E.tolist())); nx = {b: a for a, b in S if (b, a) not in S}; P = list(map(np.asarray, P)); T = [i]
+    while nx:
+        s0, b = nx.popitem(); L = [s0]
+        while b != s0 and b in nx: L.append(b); b = nx.pop(b)
+        if len(L) < 3: continue
+        Q = np.array([P[q] for q in L]); c = Q.mean(0); m = len(L); mae = np.array(L)
+        for d in range(1, dan): o = len(P); P.extend(c + (Q - c) * (1 - d / dan)); ima = np.arange(o, o + m); a2, b2 = np.roll(mae, -1), np.roll(ima, -1); T += [np.stack([mae, a2, ima], 1), np.stack([a2, b2, ima], 1)]; mae = ima
+        P.append(c); T.append(np.stack([mae, np.roll(mae, -1), np.full(m, len(P) - 1)], 1)); print('塞いだ縁', m, '点 場所', c.round(2))
+    return np.array(P), np.concatenate(T)
 def ishi_te(mage, oya, na, seed):  # 甲は +y、指は +z、親指は +x。手首の先は、像から折れた割れ口。割れ目に金
-    p, i = te('R', mage, hiraki=.35, oya=oya, ude=.20, lv=2, tekubi=.0); k = 5.9; P = p[:, [0, 2, 1]] * k * [1.08, 1.12, 1.] + [0, 0, -.30]; i = i[:, ::-1]; n = vnorm(P, i)
+    p, i = te('R', mage, hiraki=.35, oya=oya, ude=.20, lv=2, tekubi=.0); k = 5.9; P = p[:, [0, 2, 1]] * k * [1.08, 1.12, 1.] + [0, 0, -.30]; i = i[:, ::-1]; P, i = futa(P, i); n = vnorm(P, i)
     h = np.abs(noise(P * [1, 1.4, 1], 2.6, seed) + .20 * noise(P, 7., seed + 1)); o = ss(.022, .0, h) * ss(-.05, .25, noise(P, 1.7, seed + 5) + .2); ke = ss(.52, .66, noise(P, 4.2, seed + 7)); P = P - n * (.016 * o + .020 * ke + .0012 * noise(P, 26., seed + 3))[:, None]
     P[:, 2] = np.maximum(P[:, 2], -.46 - .45 * P[:, 0] + .10 * noise(P[:, [0, 1, 1]], 9., seed + 6)); q, j = karu(P, i, 6100); from scipy.spatial import cKDTree; o2 = o[cKDTree(P).query(q)[1]]; K = Kata(); K.add((q, j), np.where(o2 > .55, 1, 8), bone(hips=1)); K.buki(na, rays=32, far=.4)
 def okimono(): ishi_te([(.06, .16, .10), (.02, .14, .10), (.05, .18, .12), (.10, .24, .16)], (-.15, .15, .15), 'te_hira', 3); ishi_te([(1.35, 1.5, .9)] * 4, (.35, .7, .8), 'te_kobushi', 11); ishi_te([(.02, .08, .06), (1.25, 1.5, .9), (1.3, 1.5, .9), (1.35, 1.5, .9)], (.3, .6, .7), 'te_yubi', 19)
