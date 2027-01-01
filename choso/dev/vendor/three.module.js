@@ -16813,7 +16813,7 @@ class WebGLRenderer {
 			textures = new WebGLTextures( _gl, extensions, state, properties, capabilities, utils, info );
 			environments = new WebGLEnvironments( _this );
 			attributes = new WebGLAttributes( _gl );
-			_this.hako9 = a => attributes.get( a )?.buffer;
+			_this.hako9 = a => { const q = attributes.get( a ); return q === undefined || q.ofs9 ? undefined : q.buffer; }; // drovvn: the GL buffer of an attribute, unless it lives somewhere inside a shared one (kinkei.js copies from the start)
 			_this.hanasu9 = a => attributes.remove( a ); // drovvn: free the GL buffer of one attribute (hito.js)
 			_this.attr9 = attributes; // drovvn: dougu/te/wa.js looks at the shared buffer
 			bindingStates = new WebGLBindingStates( _gl, attributes );

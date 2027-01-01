@@ -5,8 +5,11 @@
 import * as THREE from 'three'; import { utsusu } from './naka.js'; import { okuTa } from './kioku.js'; const NT9 = (gl, b, at, a, o, n) => utsusu(gl, false, b, at, a, o, n), NB9 = (gl, b, at, a, o, n) => utsusu(gl, true, b, at, a, o, n);
 const YO9 = 7e5, W = 256, H = 48, NS = W / 8 * H, OO = 4000, KEI = 60000; /* 番号の数 1536（一つに 8 画素：行列 4、材の値 2、空き 2）、一つの物の点の上限、一つの入れ物の点の上限 */
 const uTn = { value: null }, ue = k => `uniform highp sampler2D uTn; attribute float sl9; mat4 U9m(){ return modelMatrix; } mat4 U9v(){ return modelViewMatrix; } mat4 M9m,M9v; mat3 M9n; void tan9(){ int i=int(sl9+.5); ivec2 p=ivec2((i&31)*8,i>>5); vec4 a=texelFetch(uTn,p,0),b=texelFetch(uTn,p+ivec2(1,0),0),c=texelFetch(uTn,p+ivec2(2,0),0),d=texelFetch(uTn,p+ivec2(3,0),0); mat4 I=${k ? 'b' : 'a'}.w>.5?mat4(vec4(a.xyz,0.),vec4(b.xyz,0.),vec4(c.xyz,0.),vec4(d.xyz,1.)):mat4(vec4(0.),vec4(0.),vec4(0.),vec4(0.,-1e5,0.,1.)); M9m=U9m()*I; M9v=U9v()*I; M9n=transpose(inverse(mat3(M9v))); }
+#undef modelMatrix
 #define modelMatrix M9m
+#undef modelViewMatrix
 #define modelViewMatrix M9v
+#undef normalMatrix
 #define normalMatrix M9n
 `;
 const OMO = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/;

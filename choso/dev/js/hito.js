@@ -27,8 +27,11 @@ mat4 hone9(highp sampler2D t,int o,float i){ int j=o+int(i)*3; vec4 a=texelFetch
 mat4 getBoneMatrix(float i){ return hone9(uBn,bo9,i); }
 mat4 mae9(float i){ return hone9(uBp,int(texelFetch(uPr,ivec2(12,sl9),0).y+.5),i); }
 void hito9(){ int b=int(texelFetch(uLi,ivec2(int(ge9+.5),${p * 2}),0).r+.5); sl9=int(texelFetch(uLi,ivec2(b+gl_InstanceID,${p * 2 + 1}),0).r+.5); vSl=float(sl9); mat4 I=mt9(0); bindMatrix=mt9(4); bindMatrixInverse=mt9(8); bo9=int(texelFetch(uPr,ivec2(12,sl9),0).x+.5); M9m=U9m()*I; M9v=U9v()*I; M9n=transpose(inverse(mat3(M9v))); }
+#undef modelMatrix
 #define modelMatrix M9m
+#undef modelViewMatrix
 #define modelViewMatrix M9v
+#undef normalMatrix
 #define normalMatrix M9n
 `;
 const OMO = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/, tenKae = (s, L, p) => { Object.assign(s.uniforms, uTx); const [v, y] = yomikae(s.vertexShader.replace('#include <skinning_pars_vertex>', ''), L, 'sl9'); s.vertexShader = TEN(p) + v.replace(OMO, `void main() { hito9(); ${y}`); };
