@@ -37,7 +37,7 @@ def make(D, id):
     CH = w((V(0, -.085, .083) * k + fo)[None])[0]
     def hige(P):   # 顎を包み、胸の上へ前に反って垂れる。六つの房に分かれ、先は巻く
         y = CH[1] - P[:, 1]; t = clip(y / 11.5, 0, 1); cx = CH[0] + .25 + .55 * t + .35 * sin(t * 6); cz = CH[2] - .5 + 2.3 * sin(clip(t * 1.25, 0, 1) * PI / 2); x = P[:, 0] - cx; z = P[:, 2] - cz; rx = np.interp(t, (0, .12, .4, .75, 1), (2.45, 2.75, 2.45, 1.5, .25)); rz = np.interp(t, (0, .2, .7, 1), (1.7, 1.9, 1.3, .3)); q = np.hypot(x / rx, z / rz); d = (q - 1) * np.minimum(rx, rz)
-        a = np.arctan2(x / rx, z / rz + .3); nami = a * 1.35 + .42 * sin(y * .85 + 1.2 * np.sign(x) * ss(0, .6, np.abs(x))) * np.sign(x + .01) * ss(0, .8, np.abs(x)) + .10 * sin(y * 2.1); d = d - .62 * (ridge(nami, .75) - .55) * ss(0, .25, t + .1) - .16 * (ridge(nami * 2.9 + .3, .8) - .5); d = np.maximum(d, np.maximum(-1.9 - y + .55 * np.abs(x), y - 11.5)) * .8
+        a = np.arctan2(x / rx, z / rz + .3); nami = a * 1.35 + .42 * sin(y * .85 + 1.2 * np.sign(x) * ss(0, .6, np.abs(x))) * np.sign(x + .01) * ss(0, .8, np.abs(x)) + .10 * sin(y * 2.1); d = d - .85 * (ridge(nami, .7) - .55) * ss(0, .25, t + .1) - .30 * (ridge(nami * 2.9 + .3 + .25 * sin(y * 1.3), .7) - .5); d = np.maximum(d, np.maximum(-1.9 - y + .55 * np.abs(x), y - 11.5)) * .8
         pp = ((P - o) @ R.T - fo) / k
         for s in (-1, 1):   # 口ひげ：鼻の下で分かれ、髭へ流れ込む
             Lm = [(s * .003, -.045, .116), (s * .017, -.050, .113), (s * .034, -.066, .100), (s * .046, -.094, .092), (s * .050, -.128, .090)]; m = np.full(len(P), 9.)
@@ -125,8 +125,10 @@ def make(D, id):
     for a in (() if age else ((-1, -.35, .45, .25), (1, .75, -.55, -.15))): c = TE + V(*a[1:]); e = sdf(te9(*a), c + V(-4.2, -3.2, -3.4), c + V(4.2, 3, 4.4), .13); put(e, 1000, 0, '手')
     bd = nz(yoko(id, K9[3:6])) if age else V(0, -1, 0); gx = V(.90, 0, .44) if not age else yoko(id, K9[:3]); gx = nz(gx - bd * (gx @ bd)); gz = np.cross(gx, -bd); c0 = K0 if age else TE + V(.1, 0, 1.0); NG = 37. if age else (c0[1] + 1.5) / -bd[1]; kx = 1.25 if age else 1.
     if age:
-        for n, mage, oya, org, Y, Z in (('R', [(1.30, 1.55, .95), (1.38, 1.60, 1.0), (1.42, 1.62, 1.0), (1.20, 1.45, .80)], (.35, .75, .5), tek, Yh, Zh), ('L', [(.35, .50, .30), (.42, .55, .35), (.48, .60, .35), (.52, .62, .35)], (.05, .25, .15), te2, nz(te2 - S9 - V(8.3, -9.8, .6) + V(0, -3, .5)), None)):
+        for n, mage, oya, org, Y, Z in (('R', [(1.30, 1.55, .95), (1.38, 1.60, 1.0), (1.42, 1.62, 1.0), (1.75, 1.75, 1.2)], (.35, .75, .5), tek, Yh, Zh), ('L', [(.35, .50, .30), (.42, .55, .35), (.48, .60, .35), (.52, .62, .35)], (.05, .25, .15), te2, nz(te2 - S9 - V(8.3, -9.8, .6) + V(0, -3, .5)), None)):
             p, I = te(n, mage, hiraki=.02 if n == 'R' else .10, oya=oya, ude=.04, lv=1, tekubi=0.)
+            print('手の幅', n, np.percentile(p[:, 0], (0, 1, 5, 50, 95, 99, 100)).round(3))
+            if n == 'R': lo9 = -.034; p = p.copy(); k9 = (p[:, 1] > .03) & (p[:, 0] < lo9); p[k9, 0] = lo9 + (p[k9, 0] - lo9) * .22   # 垂れた小指を、拳の内へ畳む
             if Z is None: Z = nz(V(.95, 0, .30)); Z = nz(Z - Y * (Z @ Y))
             X = np.cross(Y, Z); M = np.stack([X, Y, Z]); p = (p + vnorm(p, I) * .0016) * hk
             put((p @ M + org, I), 1100, 0, '手')
