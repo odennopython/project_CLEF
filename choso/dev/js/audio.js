@@ -137,7 +137,7 @@ export class Audio {
   /** 音を出す。n='組/名前'。o: p位置 v量 dB r速さ pri優先0..9 ref基準距離 late遅れの許し w送り self本人の音 delay */
   set kiku9(p) { this.kp9 = p; KIKU = p ? 1 : 0; } get kiku9() { return this.kp9; } // 敵どうしの争いの音は、争っている所から鳴る
   play(n, o = {}) {
-    n = KAWARI[n] ?? n; if (!TOORU.test(n)) return null;
+    n = KAWARI[n] ?? n; if (!TOORU.test(n) && !o?.kaze9) return null; /* kaze9：打ち上げの風（自然の音） */
     if (this.kp9 && !o.p) o = { ...o, p: this.kp9 };
     if (!this.has(n) || this.c.state !== 'running') return null; this.hibi?.kita(n, o); if (this.cur && (AIZU[n] || (n === 'impact/wood_hammer' || n === 'work/keys') && o.r < .7) && o.p) this.nuki(-8, n === 'work/pulley' ? 1.3 : .7); const d = this.I.clips[n], N = d.v.length; let i = Math.random() * N | 0; if (N > 1 && i === this.lastV[n]) i = (i + 1) % N; this.lastV[n] = i; const t = this.c.currentTime, e = this._get(n, i); if (o.self && n.startsWith('swing/')) this.swT = t; if (!e) return null; if (e.then) { e.then(x => { if (x && this.c.currentTime - t < (o.late ?? .10)) this._fire(n, x, o); }); return null; } return this._fire(n, e, o);
   }
@@ -396,6 +396,8 @@ export class Audio {
   title() { if (!this.ok) { this.ready?.then(() => this.ok && this.title()); return; } for (const [n, v] of [['sea', .5], ['wind', .45]]) if (this.bedI[n]) (this.beds[n] ??= new Bed(this, this.bedI[n], this.amb_)).set(v * this.vol.amb, 9000, 0, 1.6); } // 題名は、海と風だけ
   tick() { if (!this.c || this.c.state !== 'running' || !this.ok) return; for (const b of Object.values(this.beds)) b.tick(); for (const s of Object.values(this.cur?.s ?? {})) s.tick(); for (const s of this.st ?? []) s.tick(); }
   get stats() { return { mem: Math.round(((this.R?.mem ?? 0) + this.bytes + [...this.bellB.values()].reduce((a, e) => a + (e.b?.length ?? 0) * 8, 0)) / 1e5) / 10, vox: this.vox.length, room: this.room, region: this.region, wind: this.windV, sea: this.sea?.d, eff: this.k.eff, track: this.cur?.id, D: this.R?.D, err: this.err }; }
+  /** 打ち上げ：足もとの吸い込み → 一気に上がる風。上る秒に合わせて伸ばす */
+  kazeUe(u) { const o = { self: 1, kaze9: 1, pri: 7, late: .6 }; this.play('amb/gust', { ...o, r: .8, dB: -4, v: .8, len: u.m + .3 }); this.play('amb/gust', { ...o, r: 1.5, dB: 5, v: 1.2, delay: u.m, len: u.T + .5 }); }
   noise(d, f0, f1, g = .1, q = 1, type, w = 0) { return; if (!this.ok) return; const v = clamp(g / .25, .12, 1.4); if (d > .7) return this.play('amb/gust', { self: 1, v, dB: -3, r: clamp(f0 / 500, .55, 1.7), len: d * 1.6, delay: w, pri: 4 }); this.play(f0 < 500 ? 'koka/ochi_sand' : f0 < 1500 ? 'koka/keri_sand' : 'foley/cloth', { self: 1, v, dB: -6, r: clamp(f0 / 900, .6, 1.5), delay: w, pri: 4 }); }
   // 仕組みに付ける短い音。発振音は使わず、高さと長さから録音を選ぶ：澄んだ音＝小さな鐘、かちり＝刃と木、低い音＝呻き、触れた音＝革
   tone(f, f1 = f, d = .1, g = .05, type, w = 0) { return; if (!this.ok) return; const v = clamp(g / .05, .1, 1.8), o = { self: 1, v, delay: w, pri: 4 }; if (f >= 480 && d >= .5 || f >= 1000 && d >= .18) { const [n, r] = kaneOf(f); if (!this.packs.kane?.u) { this._pack('kane'); return; } return this.play(n, { ...o, r, dB: -15, len: d * 2.5, j: .004 }); } if (f >= 1000) return this.play('impact/metal_dagger', { ...o, r: clamp(f / 1800, .8, 1.8), dB: -20, len: .07 }); if (f >= 480 && d <= .2) return this.play('foley/leather', { ...o, r: 1.15, dB: -5 }); if (d < .3) return this.play('impact/wood_dagger', { ...o, r: clamp(f / 260, .5, 1.5), dB: -13 }); this.play('amb/moan', { ...o, r: clamp(f / 300, .5, 1.8), dB: -9, len: d * 2 }); } loop(...a) { return this.S.loop(...a); }
