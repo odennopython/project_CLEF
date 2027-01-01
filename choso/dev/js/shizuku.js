@@ -34,7 +34,7 @@ function ai(o, q, dt, T) {
   const r = 1 - exp(-k * dt); for (const n in q.p) q.p[n] = n === 'wk' ? g[n] : q.p[n] + (g[n] - q.p[n]) * r; nagiPose(q.p, (n, x, y2, z) => b.b[n].rotation.set(x, y2, z, 'YXZ')); b.b.hips.position.y = b.J.hips.y + q.p.py; b.glow.value.set(...D.hc).multiplyScalar(.10 + .06 * S(T * 1.7)); b.hi.value.set(0, 5.5 * D.gr, 1.4 * D.gr, 3 * D.gr);
 }
 export const NAGI = { name: 'かえらぬ卵', r: 'oto', sc: 2.0, hp: 17000, dmg: 2.3, lay: 'bone', gr: .20, tint: [.56, .66, .66], hc: [.30, 1.0, 1.1], lk: 'sp1', P0: NAGI0, pose: nagiPose, ai, echo: 120000, feet: ['haL', 'haR', 'tail2', 'tail5'], seg: [['head', 1.35], ['neck0', 1.0], ['chest', 1.55], ['sp1', 1.4], ['sp0', 1.3], ['hips', 1.4], ['tail1', 1.1], ['tail3', .9], ['tail5', .7], ['tail7', .5], ['faL', .6], ['faR', .6], ['haL', .8], ['haR', .8]], shi: { pit: 1.45, nk: .9, hd: -.2, py: -.6, aL: .5, aR: .5, oL: .8, oR: .8, jw: .5, rol: .22 },
-  houbi(o, q) { const { S: Sv, save, fuda, kaku, YM } = o.c; Sv.kimo.nagi = 1; Sv.umi = 1; o.c.W.poolTo = -99; fuda({ t: 'oo', ic: 'shell', name: '海の一滴', sub: 'かえらぬ卵の討伐', line: '海の上を歩行可能' }); kaku(q.f.pos, ['stone', 5, 2], 'oo_nagi'); save(); } };
+  houbi(o, q) { const { S: Sv, save, fuda, kaku, YM } = o.c; Sv.kimo.nagi = 1; Sv.umi = 1; o.c.W.poolTo = -99; fuda({ t: 'oo', ic: 'shell', name: '海の一滴', sub: 'かえらぬ卵を倒す', line: '海上歩行' }); kaku(q.f.pos, ['stone', 5, 2], 'oo_nagi'); save(); } };
 // ================= 空に吊られた姿 =================
 export class Shizuku {
   constructor(c, oo, goals) {
