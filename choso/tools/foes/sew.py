@@ -2,6 +2,7 @@
 from parts import *
 import mats as _m
 from scipy.ndimage import map_coordinates, gaussian_filter1d
+from scipy.interpolate import PchipInterpolator
 from mats import common, mix, sm, nv, f3, smp, lum, tri
 # ---- 人物班に無い材：素焼き・石・藁 ----
 def _clay(p):

@@ -1,7 +1,7 @@
 // 都の下の陸（y -72 前後）に、落ちた都の残骸・そこに棲む者・ここでしか取れない品（docs/99）。都から落ちた者が、昇る風へ向かう途中で会う七か所
 //  形は都の部品（machi.bin）を置くだけ（riku.js の okuG が読む）。敵の拠点は、下の陸に居る間だけ W.sites に入れる：真上の都に居る時に、下の敵が本物の数（16 まで）を食わないため
 //  高さ y は本物の頁で測って書いた（katachi/tenkuu/shita_taka.sh）。物を動かしたら測り直す事
-import { O } from './kazu.js';
+import { O } from './kazu.js'; import { MACHI9 } from '../shio_kie.js';
 import { SHITA_Y } from './shita_y.js';
 const { PI, hypot: H, sin: S, cos: C, max, min } = Math, E = PI / 2, W_ = -PI / 2, N_ = PI, S_ = 0;
 /** 所：[番号, x, z, 物[[部品, dx, dz, 向き, 大きさ, 当たりの半径, 当たりの高さ]…], 敵[[種, dx, dz, 向き, 足す物]…], 品[種, 番号, dx, dz]] */
@@ -23,7 +23,9 @@ export const TOKORO = [
 ];
 const SORA = .34;
 /** riku.js の okuG へ：[部品, x, y, z, 向き, 大きさ] と、当たり [x, z, 半径, 下, 上] */
-export function shitaOku(o, c) { TOKORO.forEach(([, X, Z, M], i) => M.forEach(([k, dx, dz, a, s, r, h], j) => { const x = X + dx, z = Z + dz, y = SHITA_Y[i][j]; (o[k] ??= []).push([+x.toFixed(1), +(y - (/^(gareki|kusamura|warezubo|taoredai)$/.test(k) ? .08 : .25)).toFixed(2), +z.toFixed(1), a, s, 1, /^(kusa|ware|iekuzure|tak|yatai|dashi|taru)/.test(k) ? .7 : SORA, .3]); /* 終わりの二つは空と返りの光。都の上と同じにすると、暗い擁壁の前で白く浮く */ if (r) c.push([x, z, r, y - 1.5, y + h, 0]); })); }
+/** 街の暮らしの物（docs/118）：[部品, x, z, 向き, 大きさ, 当たりの半径, 当たりの高さ]。足もとは地面の式から */
+const KURASHI = [['nagadai', -262, 94.5, .1, 1, 1.2, 1.1], ['isu', -260.6, 92.6, .4, 1], ['isu', -263.8, 92.8, -.3, 1], ['tsubo', -266.5, 90.5, 0, .8, .5, 1.3], ['tsubo', -267.6, 91.8, 1, .6, .4, 1], ['taru', -250.5, 91, 0, 1, .6, 1.1], ['taru', -249.4, 92.2, 1, .9, .6, 1], ['yatai', -243, 92.6, .05, 1, 1.8, 2.6], ['nagadai', -290, 115.5, PI, 1, 1.2, 1.1], ['hachi', -286.4, 116.4, 0, .9, .7, 1.2], ['hachi', -293.6, 116.6, 1, .8, .6, 1.1], ['dashi', -303, 93, 1.45, .95, 1.9, 2.6], ['taru', -306.6, 91.4, .5, 1, .6, 1.1], ['tsubo', -313, 116.5, 0, .8, .5, 1.3], ['ki', -285.5, 113.5, .6, .8, .4, 4], ['kusakabu', -287, 112.3, 0, 1.1], ['kusakabu', -284.2, 114.8, 1, 1.2], ['kusakabu', -284, 112.4, 2, .9], ['ki', -236, 117.5, 2.1, .72, .4, 4], ['kusakabu', -234.6, 118.6, 0, 1], ['kusakabu', -237.6, 117, 1, 1.1], ['isu', -233, 115.6, 2.6, 1], ['sekihi', -214.5, 96.6, .25, 1.15, .6, 1.7], ['nagadai', -199, 93.5, .2, 1, 1.2, 1.1], ['tsubo', -196, 92.4, 0, .9, .5, 1.4], ['hachi', -178, 112.4, 0, .9, .7, 1.2], ['hachi', -174.6, 112.8, 1, .9, .7, 1.2], ['taru', -171, 95, 0, 1, .6, 1.1], ['tsubo', -113.5, 93.6, .4, .85, .5, 1.3]];
+export function shitaOku(o, c, ue) { if (MACHI9) for (const [k, x, z, a, s, r, h] of KURASHI) { const y = (ue(x, z) ?? -72.5) + .12; (o[k] ??= []).push([x, +y.toFixed(2), z, a, s, 1, .34, .3]); if (r) c.push([x, z, r, y - 1, y + h, 0]); } TOKORO.forEach(([na, X, Z, M], i) => MACHI9 && na === 'hane' /* 街の広場に成る。残骸は退ける */ ? 0 : M.forEach(([k, dx, dz, a, s, r, h], j) => { const x = X + dx, z = Z + dz, y = SHITA_Y[i][j]; (o[k] ??= []).push([+x.toFixed(1), +(y - (/^(gareki|kusamura|warezubo|taoredai)$/.test(k) ? .08 : .25)).toFixed(2), +z.toFixed(1), a, s, 1, /^(kusa|ware|iekuzure|tak|yatai|dashi|taru)/.test(k) ? .7 : SORA, .3]); /* 終わりの二つは空と返りの光。都の上と同じにすると、暗い擁壁の前で白く浮く */ if (r) c.push([x, z, r, y - 1.5, y + h, 0]); })); }
 const SITES = TOKORO.map(([id, X, Z, , F, [t, g, dx, dz]]) => ({ id: 'tk_b_' + id, kind: 'soko', x: X + O.x, z: Z + O.z, r: 24, level: 5, region: 'tenkuu', doors: [], life: [], foes: F.map(([k, x, z, a, o]) => ({ k, x, z, a, ...o })), items: [{ id: 'tk_bi_' + id, kind: 'weapon', gear: [t, g], name: '', x: dx, z: dz, hako: 1, a: 0 }] }));
 export class Shita {
   constructor(d) { this.d = d; this.c = d.c; this.on = 0; this.kt = 4; }
