@@ -84,7 +84,7 @@ vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1; if(uTcS.w>.5){ M*=uTcK.w; R*=mix(1.,uTcK.w,.5); } { float k9=smoothstep(6.,70.,L); R*=mix(.35,1.,k9); M*=mix(.12,1.,k9); } { float k7=smoothstep(60.,150.,y); R*=1.-.5*k7; M*=1.-.4*k7; } /* 高い所ほど空気が澄む。前は 160m の上空から見た陸が 300m 先から白く、浮島が輪郭だけだった（docs/94 §58） */  // 靄の帯。手前は澄み、奥だけ霞む
-  float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00019; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
+  float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00016; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
   if(uTcB.w>0.&&uTcN.z>0.) { vec2 t9=uTcB.xz-cameraPosition.xz; float D9=length(t9); M+=uTcN.z*clamp(L-D9-uTcB.w,0.,120.)*smoothstep(.62,.95,dot(d.xz,t9)/max(D9*length(d.xz),1e-3)); } /* 主の後ろだけ霞ませる。横と手前の陰は締めたまま */
   vec3 T=exp(-(R*vec3(.74,1.,1.36)+vec3(M+J+far)));
   // 散った光：日の側は暖かく、反対の側は空の青。遠いほど地平の色へ
@@ -780,6 +780,8 @@ function kitLoader(out, j, pk) { PK = pk;
 // GPU へ渡し終えた配列は手放す（同じ中身を二重に持たない）
 // もう使わない大きな配列を、ごみ集めを待たずに今すぐ手放す（待つと 100MB 以上溜まることがあった）。ほかと置き場を分け合う配列には使わない。古い端末では、これまで通り待つ
 export const letGo = a => { const b = a?.buffer; if (b?.transfer && b.byteLength === a.byteLength && b.byteLength > 4096) b.transfer(0); };
+/** もう使わない形を手放し、手元に残った配列も、掃除を待たずに返す（描かれないまま離れた物は、送った後の手放しが働かない）。ほかと分け合う配列を持つ形には使わない */
+export function suteKata(g, nokosu) { if (!g) return; g.dispose(); for (const a of [...Object.values(g.attributes), g.index]) { const d = a?.isInterleavedBufferAttribute ? a.data : a; if (!d?.array?.byteLength || nokosu?.has(d)) continue; const o = d.array; d.array = new o.constructor(0); letGo(o); } }
 export function dropFree() { this.bytes = this.array.byteLength; const a = this.array; this.array = new a.constructor(0); letGo(a); }
 export const dropCopy = dropFree; // 参照を外すだけにすると、WebKit（Safari）では掃除されるまで残り、村で 70MB 積もっていた
 function part(b, e, kit, base = 0) { const o = e.o - base, sz = e.uv ? 20 : 16; if (o + e.v * sz + e.i * 2 > b.byteLength) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, o, e.v * 3), 3)); g.setAttribute('nao', new THREE.BufferAttribute(new Int8Array(b, o + e.v * 12, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + e.v * sz, e.i), 1)); if (e.uv) g.setAttribute('uvs', new THREE.BufferAttribute(new Uint16Array(b, o + e.v * 16, e.v * 2), 2, true)); { const mi = new Uint8Array(e.v).fill(matId(kit ? e.mat : e.mat === 'metal' ? '_metal' : '_' + (e.mat ?? 'rock'))), I = g.index.array; for (const [m, a, c] of e.g ?? []) { const id = matId(m); for (let i = a; i < a + c; i++) mi[I[i]] = id; } g.setAttribute('mi', new THREE.BufferAttribute(mi, 1)); } g.computeBoundingSphere(); g.computeBoundingBox(); const l = kit ? null : e.l; return { g, e, mat: e.mat, mats: e.g?.map(x => x[0]), kit, uv: !!e.uv, pre: l && l[4] + l[5] * 2 <= b.byteLength ? [0, 2, 4].map(q => new Uint16Array(b, l[q], l[q + 1]).slice()) : null }; }

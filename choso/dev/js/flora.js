@@ -228,7 +228,7 @@ export class Flora {
     return o;
   }
   _over(L, x, z, o) {
-    for (const q of L) { if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue; let d = 1e9, y = 0; const P = q.p; for (let n = 0; n < Math.max(1, P.length - 1); n++) { const A = P[n], B = P[n + 1] ?? A, ex = B[0] - A[0], ez = B[1] - A[1], t = clamp(((x - A[0]) * ex + (z - A[1]) * ez) / Math.max(1e-6, ex * ex + ez * ez), 0, 1), D = Math.hypot(x - A[0] - ex * t, z - A[1] - ez * t); if (D < d) { d = D; y = A[2] + (B[2] - A[2]) * t; } } const w = sm(1.4, .6, d / q.r); if (w <= 0 || y && Math.abs(this.W.rawK(x, z) - y) > 5) continue; if (q.n) o.H = 1; for (const [k, n] of [['W', 'W'], ['D', 'D'], ['H', 'H'], ['L', 'L'], ['F', 'F']]) if (q[k]) o[n] = clamp(o[n] + q[k] * w, 0, 1); }   // 湧き水・沢・畑・踏み跡（niwa.json）
+    for (let i = 0; i < L.length; i++) { const q = L[i]; if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue; let d = 1e9, y = 0; const P = q.p; for (let n = 0; n < Math.max(1, P.length - 1); n++) { const A = P[n], B = P[n + 1] ?? A, ex = B[0] - A[0], ez = B[1] - A[1], t = clamp(((x - A[0]) * ex + (z - A[1]) * ez) / Math.max(1e-6, ex * ex + ez * ez), 0, 1), D = Math.hypot(x - A[0] - ex * t, z - A[1] - ez * t); if (D < d) { d = D; y = A[2] + (B[2] - A[2]) * t; } } const w = sm(1.4, .6, d / q.r); if (w <= 0 || y && Math.abs(this.W.rawK(x, z) - y) > 5) continue; if (q.n) o.H = 1; if (q.W) o.W = clamp(o.W + q.W * w, 0, 1); if (q.D) o.D = clamp(o.D + q.D * w, 0, 1); if (q.H) o.H = clamp(o.H + q.H * w, 0, 1); if (q.L) o.L = clamp(o.L + q.L * w, 0, 1); if (q.F) o.F = clamp(o.F + q.F * w, 0, 1); }   // 湧き水・沢・畑・踏み跡（niwa.json）
     return o;
   }
   // 葬った輪が通ってから、どれだけ育ったか 0〜1。輪の縁からの深さで決める：10分（輪30m）の真ん中は「枯れと緑が半々」、3時間（60m）で花の野
