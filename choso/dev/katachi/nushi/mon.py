@@ -103,7 +103,11 @@ def tobira():  # 二枚を閉じると、真ん中で一つの大きな錠にな
         for y1 in (-.62, .62): h = np.maximum(h, .030 * S(.082, .070, np.abs(y - y1)) + .008 * (np.abs(y - y1) < .024))
         h = np.maximum(h, .024 * S(.058, .048, sj) * (np.abs(y) < .60)); return h + .002 * noise(np.stack([x * .5, y * 2, 0 * x], -1), 24., 9)
     def f(p): x, y, z = p.T; o = np.maximum(np.abs(x) - W, np.maximum(-1.18 - y, np.where(y > H - W, np.hypot(x * .98, y - (H - W)) - W, -9))); return np.maximum(o, np.maximum(z - .034 - taka(x, y), -z - .034 + .010 * (np.abs(((x + .5) / .128) % 1 - .5) > .44) - ura(x, y))) * .7
-    p, i = sdf(f, (-.52, -1.20, -.092), (.52, 1.235, .125), .0098, 6400); x, y, z = p.T; r = np.hypot(x - .5, y - .03); fu = np.minimum(np.where(y > H - W, W - np.hypot(x * .98, y - (H - W)), W - np.abs(x)), y + 1.18); m = np.where((r < .435) & (z > .02), np.where((np.abs(r - .395) < .014) | (r > .235) & (r < .335), 12, 1), np.where(((fu < .085) | (np.abs(np.abs(y) - .62) < .062)) & (z > .02) | (z < -.066) & (np.abs(np.abs(y) - .62) < .030), 1, 7)); K = Kata(); B = bone(hips=1); K.add((p, i), m, B)
+    p, i = sdf(f, (-.52, -1.20, -.092), (.52, 1.235, .125), .0098, 6400); x, y, z = p.T; r = np.hypot(x - .5, y - .03); fu = np.minimum(np.where(y > H - W, W - np.hypot(x * .98, y - (H - W)), W - np.abs(x)), y + 1.18); m = np.where((r < .435) & (z > .02), np.where((np.abs(r - .395) < .014) | (r > .235) & (r < .335), 12, 1), np.where(((fu < .085) | (np.abs(np.abs(y) - .62) < .062)) & (z > .02) | (z < -.066) & (np.abs(np.abs(y) - .62) < .030), 1, 7)); K = Kata(); B = bone(hips=1)
+    # 側面だけは別の面として鉄で巻く：点ごとの質のままだと、木と鉄の境が側面で三角のぎざぎざに割れた
+    i = np.asarray(i); nf = nz(np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]])); yoko = (np.abs(nf[:, 2]) < .55) & (fu[i].max(1) < .022)
+    def wake(q): j, k = np.unique(q, return_inverse=True); return j, k.reshape(-1, 3)
+    j, k = wake(i[yoko]); K.add((p[j], k), 1, B); j, k = wake(i[~yoko]); K.add((p[j], k), m[j], B)
     for y0 in (.62, -.62): [K.add(tama9([x0, y0, .070], [0, 0, 1], .026, .8, 8), 2, B) for x0 in (-.42, -.26, -.10, .06, .22)]
     for y0 in (-1.0, -.82, -.30, -.12, .06, .24, .80): K.add(tama9([-.457, y0, .063], [0, 0, 1], .021, .8, 7), 2, B)
     for y0 in (.62, -.62): [K.add(tama9([x0, y0, -.070], [0, 0, -1], .024, .8, 6), 2, B) for x0 in (-.40, -.13, .13, .40)]
