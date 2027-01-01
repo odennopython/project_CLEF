@@ -17,12 +17,8 @@ def build(b):
         a0=np.interp(x,[0,.35,.7,1],[180+s*62,180+s*22,180-s*34,180-s*74])*D2; pts=tt.P(ty(np.interp(x,[0,.35,.7,1],[1.17,1.29,1.42,1.47])),a0,.007+.003*(s>0)); strap(K,f'tasuki{s}',pts,nz(pts-np.stack([0*x,pts[:,1],0*x],1)),.030,ch,mat='linen',nv=17,t=.0030,stitch=False)
         a1=np.interp(x,[0,.5,1],[s*62,s*66,s*98])*D2; pts=tt.P(ty(np.interp(x,[0,.5,1],[1.47,1.32,1.19])),a1,.008); strap(K,f'tasuf{s}',pts,nz(pts-np.stack([0*x,pts[:,1],0*x],1)),.028,ch,mat='linen',nv=11,t=.0030,stitch=False)
     a=np.linspace(-180,180,33)*D2; pts=tt.P(ty(1.120),a,.007); strap(K,'obi',pts,nz(pts*V(1,0,1)),.095,{'spine':.6,'hips':.4},mat='wool',nv=25,t=.006,stitch=False)
-    # 髪を包んだ布：後ろで結ぶ
-    R=head_r(b,.0,3.)
-    def Pc(u,v): a=(u*2-1)*np.pi; bk=np.clip(-np.cos(a),0,1); lo=22-46*bk; e=(lo+(89.4-lo)*v)*D2; return sph(a,e,R(a,e)+.008+.030*bk**2*np.exp(-((e/D2-18)/26)**2)+.0024*np.sin(a*5+v*5)+.0016*np.sin(v*22+a*2))
-    sheet(K,'tenugui','linen',Pc,29,10,{'head':1.},closed=True,rims=('v0',),roll=dict(v0=.0020),t=.0020,lip=.012,disp=lambda u,v,S,T_,X:.0014*fbm(X,48,3,5)+.0020*np.sin(v*24+5*np.sin(u*7)),dens=1.2)
-    h0=J['head']; c=h0+V(0,.005,-.128)
-    for i,(p,r) in enumerate((([[-.016,.012,.004],[.0,.002,-.012],[.016,-.010,.0]],.015),([[.004,0,-.006],[.038,-.020,-.012],[.062,-.075,-.006]],.013),([[-.004,0,-.006],[-.030,-.032,-.014],[-.040,-.095,-.008]],.012))): tube(K,f'knot{i}','linen',c+np.array(p),lambda s,r=r:r*(1-.30*s),{'head':1.},nl=6,nc=6,hc=18,asp=.5,disp=lambda s,f,u:.0014*np.sin(f*4+s*80))
+    # 髪は、革の頭当てで包む（白い布だと砂漠の巡礼に見えた）
+    zukin(K,b,mat='leather',seed=5)
     # 高い下駄：歯二枚と鼻緒
     for s,k in(('L',1),('R',-1)):
         j=J['foot'+s]; tz=J['toe'+s]; cx=(j[0]+tz[0])/2; zc=(j[2]+tz[2])/2+.025; ft={'foot'+s:1.}
