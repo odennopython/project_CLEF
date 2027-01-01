@@ -14,3 +14,8 @@ export function shimaNaosu(idx) {
 }
 /** 大聖堂の門の前の谷に渡した板 [部品, x, y, z, 向き, 大きさ, 傾き, 傾き]：鐘「頂の水盤」から門へまっすぐ走ると、縁から落ちた（docs/117-tooshi の T-8）。六枚は鐘から門への線の上、三枚は門の前の縁 */
 export const ITA = [['iwa_dan_ita', -1141.50, 102.88, 1904.01, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1142.32, 103.04, 1902.85, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1143.14, 103.20, 1901.68, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1143.96, 103.36, 1900.52, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1144.78, 103.52, 1899.35, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1145.60, 103.68, 1898.19, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1148.30, 103.50, 1899.15, 0.03, 1.6, 0, 0], ['iwa_dan_ita', -1151.50, 103.46, 1899.15, -0.05, 1.6, 0, 0], ['iwa_dan_ita', -1154.60, 103.42, 1899.15, 0.04, 1.6, 0, 0]];
+/** 島の北の縁から飛んで降りる浜：初めての本土の一歩目。降りる筋（長さ 150m、左右 45m）では、犬は離れた二頭まで。一人で立つ者を組へ増やさず、さすらいの群れも来ない（docs/119 §8） */
+export function hamaNuku(W) {
+  const naka = W.hama9 = (x, z) => { const t = Math.max(1500, Math.min(1650, z)); return Math.hypot(x + 1110, z - t) < 45; }; let n = 0;
+  for (const s of W.sites) { if (!naka(s.x, s.z)) continue; s.kumi = 1; let k = 0; if (s.foes?.some(f => f.k === 'hound')) s.foes = s.foes.filter(f => f.k !== 'hound' || f.who || !k++ && n++ < 2); }
+}
