@@ -1,0 +1,5 @@
+// 画
+// 瓶と貝の印（docs/120 §6。HEN='MIZU9=1' で新しい形）：出力先　回復の残りが満ち・減り・空の三つ、力の上がる品の札、鐘の板
+async () => { const { g, P, W, dt, nap } = TE, R = g.R, o = []; TE.nashi(); await TE.go(-227, 895); document.body.classList.add('kizu'); g.S.flask ??= 4; const mx = P.flask; const e = async n => { KARA = 0; for (let i = 0; i < 5; i++) { P.hp = 60; g.foes.length = 0; g.step(dt); R.eyeK = 1; R.render(P.pos, dt); await nap(160); } await utsusu(n); KARA = 1; };
+  for (const [n, v] of [['ippai', mx], ['heri', Math.max(1, mx >> 1)], ['kara', 0]]) { P.flask = v; for (let i = 0; i < 10; i++) { g.foes.length = 0; g.step(dt); } await nap(700); P.flask = v; await e(n); } P.flask = mx; g.sina9.fuda({ t: 'hp', name: '命の貝', sub: '', line: '最大体力 +5' }); await nap(300); await e('inochi'); g.sina9.fuda({ t: 'st', name: '息の貝', sub: '', line: '最大スタミナ +4' }); await nap(300); await e('iki');
+  g.rest9(g.S.bell ?? 'start'); for (let i = 0; i < 90; i++) { g.step(dt); if (i % 10 === 0) await nap(20); } await e('kane'); o.push('mode ' + g.mode + ' 瓶 ' + mx); return o; }

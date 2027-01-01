@@ -1,0 +1,4 @@
+// 昇る雨の三秒の続き画：node noboru_ame3.cjs 組 出す所 番 遠さ [秒 0,1,2,3]
+const fs=require('fs'); let src=fs.readFileSync(__dirname+'/noboru_ame.cjs','utf8');
+src=src.replace("fs.writeFileSync(`${out}/${n}_${d}.png`, Buffer.from(q[0].split(',')[1], 'base64'));","q[0].forEach((u,i)=>fs.writeFileSync(`${out}/${n}_${d}_${i}.png`, Buffer.from(u.split(',')[1], 'base64')));").replace("const im = r.domElement.toDataURL('image/png');","const im=[r.domElement.toDataURL('image/png')]; for(let k=1;k<4;k++){ for(let j=0;j<5;j++){ G.me.tick(.2,P.pos); me(); R.view(c,.2); me(); R.render(P.pos,.2);} im.push(r.domElement.toDataURL('image/png')); }");
+module.paths.push('/opt/node-tools/node_modules'); const M=require('module'),m=new M(__dirname+'/ame3x.cjs',module); m.filename=__dirname+'/ame3x.cjs'; m.paths=module.paths; m._compile(src.replace("'./'","__dirname+'/'"),m.filename);

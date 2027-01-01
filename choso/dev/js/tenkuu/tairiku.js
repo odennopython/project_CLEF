@@ -1,6 +1,6 @@
 // 大陸を描く：chikei.js の式から、足もと 0.5m（32m の升）・中ほど 2m（128m の升）・遠く 8m（全体）の三段で形を起こす
 //  足もとの升は、地上の kime.js と同じ細かさ。細かい升が出来た所だけ、下の段の番号を抜く（二重に描かない）。材は区（docs/84 の七区）ごとに別の物
-import { THREE, G, TEX, layerOf, layerFar } from '../engine.js';
+import { THREE, G, TEX, layerOf, layerFar, suteKata } from '../engine.js';
 import { SOU } from './ishi.js';
 import { O } from './kazu.js';
 import { H, clamp, ss, vn, hs, kishi, kita, ue, ueA, sita, michi, IKE, ZANGAI, NIWA, miyako, ZUMEN, ku, hinataNo, sakaiZ } from './riku.js';
@@ -110,7 +110,7 @@ export class Tairiku {
   /** 影の図を描き直す直前 */
   mid(x, z) { this.ki.mid(x, z); }
   /** 全部手放す（残骸の形は神々の係の物なので、外すだけ） */
-  hanatsu() { this.yame = 1; this.ura.sute(); for (const L of this.L) for (const t of L.values()) this._sute(t); this.ki.dispose(); this.mz.dispose(); this.mi.dispose(); this.root.removeFromParent(); this.root.traverse(o => { if (!o.isMesh || /^zan_/.test(o.name)) return; o.geometry.dispose(); if (o.material !== this.m) o.material.dispose(); }); this.m.dispose(); this.kusa.dispose(); this.root.clear(); this.C = []; this.L = [new Map(), new Map()]; this.shita = null; zuNuku(); }
+  hanatsu() { this.yame = 1; this.ura.sute(); for (const L of this.L) for (const t of L.values()) this._sute(t); this.ki.dispose(); this.mz.dispose(); this.mi.dispose(); this.root.removeFromParent(); this.root.traverse(o => { if (!o.isMesh || /^zan_/.test(o.name)) return; suteKata(o.geometry); if (o.material !== this.m) o.material.dispose(); }); this.m.dispose(); this.kusa.dispose(); this.root.clear(); this.C = []; this.L = [new Map(), new Map()]; this.shita = null; zuNuku(); }
   /** 動かない巨人兵の残骸（形は神々の係の kami_sora.js） */
   async zangai() { for (const [k, x, z, a, s] of ZANGAI) try { const m = await zangai(k, k === 'suwari' ? 1 : 2); if (this.yame) return; m.position.set(x, (ue(x, z) ?? 40) - .25 * s, z); m.rotation.y = a; m.scale.setScalar(s); this.root.add(m); m.updateMatrixWorld(true); if (k !== 'suwari') this.zan.push(m); } catch (e) { console.warn('残骸', k, e.message); } }
   _me(q, mid) { const g = katachi(q), m = new THREE.Mesh(g, this.m), k = 1 / (q.k ?? QK); m.receiveShadow = true; m.matrixAutoUpdate = false; m.matrix.makeScale(k, k, k).setPosition(q.cx, q.cy, q.cz); this.root.add(m); m.updateMatrixWorld(true); if (mid) { const d = m.md = new THREE.Mesh(g, globalThis.TK.W.mid.mat); d.matrixAutoUpdate = d.matrixWorldAutoUpdate = false; d.matrixWorld.copy(m.matrixWorld); d.frustumCulled = false; globalThis.TK.M.ms.add(d); } return m; }

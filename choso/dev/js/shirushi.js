@@ -44,7 +44,7 @@ uniform float t8,sd,lay,dr; varying vec2 q8; float z8(vec2 q){ float a=q.x*(.55+
  vec3 red=vec3(.240,.022,.014), bone=vec3(.70,.645,.53); float e=(a-.5)*.018, bn=smoothstep(.525+e,.517+e,q8.y); vec3 c=mix(red,bone,bn);
  vec2 k=(q8-vec2(.5,.335))*vec2(1.,1.6); float r=length(k), mk=max(smoothstep(.145,.137,r)*smoothstep(.103,.111,r),smoothstep(.014,.009,abs(k.x))*step(abs(k.y),.185)); c=mix(c,red*.8,mk*bn*(.75+.25*a)*smoothstep(.12,.05,fw)); /* 遠くでは印を消し、色の塊だけにする */
  c*=.74+.42*w; c=mix(c,vec3(.50,.48,.43),smoothstep(.62,.86,n8(p*3.+9.)*.55+a*.45)*.26*(1.-.6*bn)); c*=mix(.62,1.,smoothstep(rip,rip+.10,q8.y)); float th=sin(p.x*620.)*sin(p.y*620.); c*=1.+.10*th*smoothstep(.004,.0008,fw); diffuseColor.rgb=c; } }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=q8.x>2.5?.24:roughness;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=q8.x>2.5?1.:metalness;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=q8.x>2.5?.30:roughness;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=q8.x>2.5?.45:metalness; /* 竿の先の磨いた板：1 だと、日を返さない向きで暗い地面だけを映し、真っ黒な玉に見えた（docs/94 §65） */')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(q8.x<1.5){ totalEmissiveRadiance+=diffuseColor.rgb*.05; }'); // 薄い布。裏からの光が少しだけ抜ける
   }; m.customProgramCacheKey = () => 'hata8'; return m;
 }
