@@ -9940,7 +9940,7 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 
 				object.modelViewMatrix.multiplyMatrices( shadowCamera.matrixWorldInverse, object.matrixWorld );
 
-				// drovvn (docs/88 §84): kageG9, a coarser geometry of the same skin that only the shadow uses (js/crowd.js). Put in place before
+				// drovvn (docs/88 §84-2): kageG9, a coarser geometry of the same skin that only the shadow uses (js/crowd.js). Put in place before
 				// anything looks at object.geometry, and taken out again below
 				const moto9 = object.kageG9 ? object.geometry : null;
 				if ( moto9 !== null ) object.geometry = object.kageG9;
