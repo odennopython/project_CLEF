@@ -5,7 +5,7 @@ const V3 = THREE.Vector3, TINT = { shio: [1.12, 1.08, 1.0], oto: [.90, .86, .78]
 export const OKU = { shio: [-1060, 1220], oto: [-460, 900], kuro: [1220, 540], sake: [-740, -740], shimo: [-1020, -1340], ashi: [-1100, 180] };
 /** 拠点として先に並べる（形が届く前でも、置き場は決まっている） */
 export function narabe(W, tops) {
-  for (const k in OKU) { const [x, z] = OKU[k], [tx, tz] = tops[k]; for (const s of W.sites) if (s.kind === 'fill' && Math.hypot(s.x - x, s.z - z) < 24 && s.foes) s.foes.length = 0; W.sites.push({ id: 'kyozou_' + k, kind: 'vista', x: x + tx, z: z + tz, r: 1, level: { shio: 1, ashi: 2, oto: 3, kuro: 3, sake: 4, shimo: 4 }[k], region: k, zou: 1, foes: [], doors: [], life: [], items: [{ id: 'kyozou_' + k + '_kusuri', kind: 'weapon', gear: ['f', 1], name: '回復薬', x: 0, z: 0 }] }); }
+  for (const k in OKU) { const [x, z] = OKU[k], [tx, tz] = tops[k]; for (const s of W.sites) if (s.kind === 'fill' && Math.hypot(s.x - x, s.z - z) < 24 && s.foes) s.foes.length = 0; W.sites.push({ id: 'kyozou_' + k, kind: 'vista', x: x + tx, z: z + tz, r: 1, level: { shio: 1, ashi: 2, oto: 3, kuro: 3, sake: 4, shimo: 4 }[k], region: k, zou: 1, foes: [], doors: [], life: [], items: [{ id: 'kyozou_' + k + '_kusuri', kind: 'weapon', gear: ['f', 1], name: '瓶', x: 0, z: 0 }] }); }
 }
 export class Kyozou {
   constructor(W, R) { this.W = W; this.R = R; this.M = []; this.p = null; }

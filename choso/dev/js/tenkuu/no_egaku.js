@@ -1,6 +1,6 @@
 // 野の物を描く：近い所の物だけを、64m の升ごとに一枚へ束ねる（描く数を増やさない）。形は assets/tenkuu_no/（katachi/tenkuu_no/yaku.mjs が焼く）
 //  46m まで細かく・110m まで中ほど（64m の升）、365m まで粗く（128m の升）、その先は大きな物だけ（512m の升に一枚）。離れたら手放す
-import { THREE, dropFree } from '../engine.js'; import { tokeru } from '../tokeru.js';
+import { THREE, dropFree, letGo } from '../engine.js'; import { tokeru } from '../tokeru.js';
 import { O } from './kazu.js';
 import { noZai } from './no_zai.js';
 import { ku as koi } from './riku.js';
@@ -31,7 +31,7 @@ export class Egaku {
     const g = new THREE.BufferGeometry(), A = new THREE.InterleavedBuffer(P, 4), B = new THREE.InterleavedBuffer(N, 4), f = (d, n, s, o, z) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(d, s, o, z)); f(A, 'position', 3, 0, false); f(A, 'mw', 1, 3, false); f(B, 'normal', 3, 0, true); f(B, 'sk', 1, 3, true); const ua = new THREE.BufferAttribute(U, 2), ka = new THREE.BufferAttribute(K, 4, true), ia = new THREE.BufferAttribute(I, 1); g.setAttribute('tuv', ua); g.setAttribute('iro', ka); g.setIndex(ia); const R = H(q.s * .72 * qs + 20 * qs, 0); g.boundingSphere = new THREE.Sphere(new V3(0, (y1 + y2) / 2, 0), H(R, (y2 - y1) / 2)); g.boundingBox = new THREE.Box3(new V3(-R, y1, -R), new V3(R, y2, R)); g.bytes = n * 20 + I.byteLength; for (const x of big ? [A, B, ua, ka] : [A, B, ua, ka, ia]) x.onUpload(dropFree); /* 大きい物の番号だけは、近い升の分を抜き差しするので残す */
     const e = new THREE.Mesh(g, this.mat); e.scale.setScalar(1 / qs); e.position.set(q.x, y0, q.z); e.receiveShadow = true; e.matrixAutoUpdate = false; e.updateMatrix(); this.root.add(e); e.updateMatrixWorld(true); e.visible = false; return e;
   }
-  suteru(q, L) { const m = q.m[L]; if (m) { m.removeFromParent(); m.geometry.dispose(); m.md?.removeFromParent(); this.bytes -= m.geometry.bytes; } q.m[L] = null; q.b[L] = 0; }
+  suteru(q, L) { const m = q.m[L]; if (m) { letGo(m.moto); m.removeFromParent(); m.geometry.dispose(); m.md?.removeFromParent(); this.bytes -= m.geometry.bytes; } q.m[L] = null; q.b[L] = 0; }
   d(q, x, z) { const h = q.s / 2; return H(max(abs(x - q.x) - h, 0), max(abs(z - q.z) - h, 0)); }
   /** 毎コマ。ms：形を作るのに使う時間 */
   tick(p, T, ms = 1.1) {
@@ -52,5 +52,5 @@ export class Egaku {
   /** 動かす物を一つ（束ねない）。形が届くまでは空 */
   mono(k, x, y, z, a = 0, s = 1, L = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = a; g.scale.setScalar(s); this.root.add(g); g.k9 = k; const q = this.kata(k, L); q.nokosu = 1; q.p.then(() => { if (this.shinda || !g.parent) return; const b = q.g9 ??= (() => { const d = q.d, b = new THREE.BufferGeometry(), A = new THREE.InterleavedBuffer(d.P, 4), N = new THREE.InterleavedBuffer(d.N, 4); b.setAttribute('position', new THREE.InterleavedBufferAttribute(A, 3, 0, false)); b.setAttribute('mw', new THREE.InterleavedBufferAttribute(A, 1, 3, false)); b.setAttribute('normal', new THREE.InterleavedBufferAttribute(N, 3, 0, true)); b.setAttribute('sk', new THREE.InterleavedBufferAttribute(N, 1, 3, true)); b.setAttribute('tuv', new THREE.BufferAttribute(d.U, 2)); b.setAttribute('iro', new THREE.BufferAttribute(d.C, 4, true)); b.setIndex(new THREE.BufferAttribute(d.I, 1)); b.computeBoundingSphere(); return b; })(); const m = g.m9 = new THREE.Mesh(b, this.mat); m.scale.setScalar(1 / q.d.s); m.castShadow = m.receiveShadow = true; g.add(m); }); return g; }
   /** 全部手放す */
-  hanatsu() { this.shinda = 1; this.kage?.hanatsu(); this.kage = null; for (const M of [this.c64, this.c128, this.c512]) for (const q of M.values()) { for (let L = 0; L < 4; L++) this.suteru(q, L); this.hanasu(q); q.L = []; } for (const q of this.kt.values()) q.g9?.dispose(); this.root.removeFromParent(); this.root.clear(); this.mat?.dispose(); this.kt.clear(); this.J = this.B = null; this.ok = 0; this.g = null; this.Q = []; }
+  hanatsu() { this.shinda = 1; this.kage?.hanatsu(); this.kage = null; for (const M of [this.c64, this.c128, this.c512]) for (const q of M.values()) { for (let L = 0; L < 4; L++) this.suteru(q, L); this.hanasu(q); q.L = []; } for (const q of this.kt.values()) { q.g9?.dispose(); q.d?.P.buffer.transfer?.(0); q.d = null; } this.root.removeFromParent(); this.root.clear(); this.mat?.dispose(); this.kt.clear(); this.J = this.B = null; this.ok = 0; this.g = null; this.Q = []; }
 }

@@ -18,8 +18,8 @@ const HASHI = [[1124, 1629], [1097, 1638], [1107, 1638], [1117, 1638], [1132, 16
 export const NODO = globalThis.NODO9 ?? 1;
 /** 鐘待ちの浜の巨大な鐘の型と、灰の土地の作り替え（hai_ookii.js、docs/114）。1：出す。前の姿は globalThis.HAI9 = 0 */
 export const HAI = globalThis.HAI9 ?? 1;
-/** 葬った跡の潮だまり（docs/120）。揃うまでは 0。検査は globalThis.MIZU9 = 1 */
-export const MIZU = globalThis.MIZU9 ?? 0;
+/** 葬った跡の潮だまり（docs/120）。r138 から 1 */
+export const MIZU = globalThis.MIZU9 ?? 1;
 /** 都の下の街（tenkuu/shita_machi.js、docs/118）。作りかけの間は 0。検査は globalThis.SHITA9 = 1 */
 export const MACHI9 = globalThis.SHITA9 ?? 0;
 /** 天秤の塔に重なる珊瑚と岩：通り道の西口を塞ぐ一本と、壁の中に埋まる三つ。絵も当たりも出さない */
