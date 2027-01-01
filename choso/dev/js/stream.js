@@ -9,7 +9,7 @@ import { kieS, funeY } from './shio_kie.js'; import { kuchi, kae } from './kuchi
 /** 溺れ都の作り直しは仕上げの途中。頁の番地に ?miyako を付けた時だけ見える（出す時に 1 へ） */
 export const MIYA = /[?&]miyako/.test(globalThis.location?.search ?? '');
 // 見た目の形から作った当たりの直しを、部品の表に一度だけ重ねる
-const naosu9 = (d, q) => { d.at9 = 1; if (!q) return; d.col = (d.col ?? []).map(c => ({ ...c })); for (const [i, x, z, w, l] of q.t ?? []) if (d.col[i]) Object.assign(d.col[i], { x, z, w, l }); for (const [x, z, w, l, h] of q.a ?? []) d.col.push({ x, z, w, l, h, b: -3, m9: 1 }); };
+const naosu9 = (d, q) => { d.at9 = 1; if (!q) return; d.col = (d.col ?? []).map(c => ({ ...c })); for (const [i, x, z, w, l] of q.t ?? []) if (d.col[i]) Object.assign(d.col[i], { x, z, w, l }); for (const [x, z, w, l, h] of q.a ?? []) d.col.push({ x, z, w, l, h, b: -3, m9: 1 }); for (const [x, z, w, l, h, b, a] of q.k ?? []) d.col.push({ x, z, w, l, h, b, a }); };
 export const TILE = 256, HALF = 2560, NT = 20, CELL = 8;
 export async function loadWorld(base = 'assets/world/') {
   let p = null; try { p = JSON.parse(localStorage.getItem('choso.v2'))?.at; } catch { } const at0 = p?.length > 2 ? [p[0], p[2]] : null; // 前にいた所。無ければ始まりの拠点（lo.bin の頭にも書いてある）
