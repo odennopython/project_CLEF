@@ -134,4 +134,4 @@ def shoukaku():  # 衝角の丸太：船の舳先ごと折り取った。青銅�
     K.yosan(8000, 150); K.buki('shoukaku', rays=30, far=.14)
 if __name__ == '__main__':
     if '-w' in sys.argv: shoukaku(); sys.exit()
-    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; [d.update(wear=60) for d in K.L if d['wear'] is None and d['mat'][0] == TETSU]; [d.update(aw=np.full(len(d['P']), 3.)) for d in K.L if d['mat'][0] == KI]; K.yosan(92000); d = K.out('tk_uro', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.2),((0,1.05,0),3.6,.1,4.2),((0,1.60,.1),.35,.02,1.9)]')), W=560, HH=760)
+    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; [d.update(wear=60) for d in K.L if d['wear'] is None and d['mat'][0] == TETSU]; K.yosan(92000); mokume(K, KI); d = K.out('tk_uro', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.2),((0,1.05,0),3.6,.1,4.2),((0,1.60,.1),.35,.02,1.9)]')), W=560, HH=760)
