@@ -60,6 +60,7 @@ if __name__=='__main__':
         i='boss_'+k
         if i in D: continue
         want=1150+260*(v[1]-1.25)/.65; out[i]=dict(k=v[0],sc=v[1],dmg=round(1.15+.35*(v[1]-1.25)/.65,2),hp=round(min(14,max(3,want/HP[v[0]])),1),tint=v[2],boss=1,name=BS.get(i,k))
+        if i.endswith(('ashi_kuchi','kuro_hakari')): out[i].update(hp=13 if i.endswith('ashi_kuchi') else 10.5,pz=1.5)  # 避ける機械で 28〜31 秒と短すぎた二人（docs/119 §17）
     bad+=['代わりが無い '+k for k in need if k not in out]+[f'{k}：体が無い {e["k"]}' for k,e in out.items() if e['k'] not in D]
     for r in use:
         c=collections.Counter(); bs=collections.Counter()

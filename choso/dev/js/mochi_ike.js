@@ -1,7 +1,7 @@
 // 潮だまりに残る、その人の持ち物（docs/120）。葬った主の跡の水に、一人一つ。戦いの中で使い、待ち、守っていた物だけで、札も、拾う・調べるも無い
 //  形は katachi/tenkuu/mochi.mjs（傾きと沈み方もそこで決める）。材は ookina.js の一つの式。動かないので、毎コマの仕事は無い（四半秒に一度、見える・見えないと段だけ）
 import { THREE } from './engine.js'; import { MIZU } from './shio_kie.js'; import { tetsuO } from './ookina.js'; import { yomu, katachi } from './ookii_yomi.js'; import { toku } from './obore_ookii.js'; import { suyaki, suyakiMat } from './mochimono.js';
-export const BUTSU = { boss_salt: ['sara', 2.5], boss_ashi_orusu: ['shita3', .4], boss_oto_mizukagami: ['mune', .6], boss_sake_uro: ['ni', 0], boss_shimo_shigure: ['hi6', .9], boss_kuro_kagura: ['kane', 2.2] }; /* 形と向き */
+export const BUTSU = { boss_salt: ['sara', 2.5], boss_ashi_orusu: ['shita3', .4], boss_oto_mizukagami: ['mune', .2], boss_sake_uro: ['ni', 0], boss_shimo_shigure: ['hi6', .9], boss_kuro_kagura: ['kane', 2.2] }; /* 形と向き */
 const t0 = { value: 0 }; let M1 = null, M2 = null, Y9 = null; const zai = () => M1 ??= tetsuO(['turf', 0, .9], t0), yomiko = () => Y9 ??= yomu('assets/mochi.bin').catch(e => { Y9 = null; throw e; });
 /** 素焼きの鐘：口を上に、水を入れて。葬る画で床に残った、その鐘 */
 const KT = 1.22, kane = () => { const a = suyaki(), p0 = a.attributes.position.array, n0 = a.attributes.position.count, U = 32, P = [...p0], N = [...a.attributes.nao.array], I = [...a.index.array], c = Math.cos(KT), s = Math.sin(KT), h = (r, y, t) => -y * c + r * Math.cos(t) * s;

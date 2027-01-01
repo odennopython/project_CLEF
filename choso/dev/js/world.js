@@ -138,7 +138,7 @@ export class World {
   hid(t) { return t && (t & 4 ? this.kOf(this.tideTo) > .5 : this.kOf(this.tideTo) <= .5); }
   // 足もとの高さ。歩ける面のうち、いまの足より 0.9m 上までで最も高いもの
   ground(x, z, y = 1e9) {
-    const c = this.grid.at(x, z); let g = this.raw(x, z); this._p = null; for (let j = 0; j < 2; j++) { const L = j ? this.plat : c?.p; if (L) for (let i = 0; i < L.length; i++) { const p = L[i]; if (this.hid(p.tide) || p.off) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (lx > p.w || lx < -p.w || lz > p.l || lz < -p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (h < y + .9 && h > g) { g = h; this._p = p; } } } return g;
+    const c = this.grid.at(x, z); let g = this.raw(x, z); this._p = null; for (let j = 0; j < 2; j++) { const L = j ? this.plat : c?.p; if (L) for (let i = 0; i < L.length; i++) { const p = L[i]; if (this.hid(p.tide) || p.off) continue; const X = x - p.x, Z = z - p.z, lx = X * p.c - Z * p.s, lz = X * p.s + Z * p.c; if (lx > p.w || lx < -p.w || lz > p.l || lz < -p.l) continue; const h = p.y0 + (p.y1 - p.y0) * (lz / p.l * .5 + .5); if (h < y + .9 && h > g) { g = h; this._p = p; } } } const u9 = this.ukiS; if (u9 !== undefined && y < 5e3) { /* 雪の空の島（yuki_ookii.js）。足の高さを渡さずに聞く物（下の拠点の品や敵）には見せない */ const h = u9.yuka(x, z); if (h > g && h < y + .9) { g = h; this._p = u9.p9; } } return g;
   }
   normal(x, z, o) { const e = 1; return o.set(this.raw(x - e, z) - this.raw(x + e, z), 2 * e, this.raw(x, z - e) - this.raw(x, z + e)).normalize(); }
   _ashi(p, ax, az, y0) { const nx = p.x + ax, nz = p.z + az, d = Math.hypot(ax, az); if (Math.abs(nx) > 2545 || Math.abs(nz) > 2545) return false; if (d < 1e-6) return true;
@@ -154,12 +154,13 @@ export class World {
       if (c.r) { const d = Math.hypot(X, Z), m = c.r + r; if (d < m && d > 1e-4) { p.x = c.x + X / d * m; p.z = c.z + Z / d * m; } continue; }
       if (X * X + Z * Z > c.R2) continue; let lx = X * c.c - Z * c.s, lz = X * c.s + Z * c.c; const qx = clamp(lx, -c.w, c.w), qz = clamp(lz, -c.l, c.l), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez); if (d >= r) continue;
       if (d < 1e-4) { if (c.w - Math.abs(lx) < c.l - Math.abs(lz)) lx = Math.sign(lx) * (c.w + r); else lz = Math.sign(lz) * (c.l + r); } else { lx = qx + ex / d * r; lz = qz + ez / d * r; } p.x = c.x + lx * c.c + lz * c.s; p.z = c.z - lx * c.s + lz * c.c; } }
+    if (this.ukiS !== undefined) this.ukiS.osu(p, r);
   }
   // 線に当たりうる物か（RY は、いま調べている線）
   _toru(c, cam) { return !(c.off || c.thin || RY[5] > c.top || RY[6] < c.bot || cam && (c.nt ? (c.r ? c.r < 1.3 : c.w < 1.8 && c.l < 1.8) : c.r ? c.r < .45 : c.w < .33 && c.l < .33) || far9(c.x, c.z, c.r ? c.r + RY[7] + .01 : Math.hypot(c.w + RY[7], c.l + RY[7]) + .01) || this.hid(c.tide)); }
   // カメラと視線の遮り。0..1 で届く割合。cam=1：細い物（柱・杭・幹。差し渡し 65cm 未満）は数えない。野の岩と木（nt）は差し渡し 3.6m 未満まで数えない。戸は幅 1.1m、村の家の壁は短い板の集まりなので、これより大きくすると戸や壁の向こうへ抜ける。cam=2：地面だけを見る。rayDyn：止めたのが戸など動く物か
   ray(a, b, rad = .25, cam = 0) {
-    this.rayDyn = 0; if (this.blind?.(a, b)) return 0;
+    this.rayDyn = 0; if (this.blind?.(a, b)) return 0; if (this.ukiS !== undefined) { const t = this.ukiS.sen(a, b); if (t < 1) return t; }
     // 答えは、25cm ごとに全部の物を調べるのと同じ。調べる物だけを、線の近くの物に先に絞る（tools/check_ray.mjs が突き合わせる）
     const ax = a.x, ay = a.y, az = a.z, n = Math.ceil(a.distanceTo(b) / .25); if (!(n > 0)) return 1; const dx = (b.x - ax) / n, dy = (b.y - ay) / n, dz = (b.z - az) / n, lo = Math.min(ay, b.y), hi = Math.max(ay, b.y), ex = b.x - ax, ez = b.z - az, e2 = ex * ex + ez * ez || 1e-9;
     const T = this.t, Q0 = T.Q?.[0], G = this.grid.m, C = this._rc ??= [], F = this._rp ??= [], D = this._rd ??= []; let nC = 0, nF = 0, nD = 0; RY[0] = ax; RY[1] = az; RY[2] = ex; RY[3] = ez; RY[4] = e2; RY[5] = lo; RY[6] = hi; RY[7] = rad; // 並びは捨てずに、数（nC・nF・nD）で管理する
@@ -414,7 +415,7 @@ float awa(vec2 p,float ed,float px,float t){
   }
   /** 畳んだ表を広げる。地上の仕事（ready・update）は、これが済むまで始めない */
   hirogeru9() {
-    const J = this.tj9; if (!J) return Promise.resolve(); J.yame = 1; return J.h ??= (async () => { try { await J.p; while (J.L.length) { const q = J.L[0]; let b = (await geoJob({ ta: { b: q.z, hi: 1 } })).b; if (b?.byteLength !== q.n) b = (await tokeru(q.z)).buffer; if (b.byteLength !== q.n) throw Error('地上の表を広げられない'); q.oku(new q.C(b)); J.L.shift(); } this.tj9 = null; } finally { J.h = null; } })();
+    const J = this.tj9; if (!J) return Promise.resolve(); J.yame = 1; return J.h ??= (async () => { try { await J.p; while (J.L.length) { const q = J.L[0]; let b = (await geoJob({ ta: { b: q.z, hi: 1 } })).b; if (b?.byteLength !== q.n) b = (await tokeru(q.z)).buffer; if (b.byteLength !== q.n) throw Error('地上の表を広げられない'); q.oku(new q.C(b)); J.L.shift(); q.z.transfer?.(0); } this.tj9 = null; } finally { J.h = null; } })();
   }
   hanasu9() { if (this.box || this.job.length || this.pondF && !this.pfA) return; if (this.t.hanasu9()) { this.wu.pF.value.dispose(); this.tatamu9(); } }
   /** 地上へ帰る幕の間：図を戻し終えたら解ける約束。戻し切れない時は投げる（呼んだ側が、もう一度ためす） */
@@ -467,11 +468,11 @@ float awa(vec2 p,float ed,float px,float t){
     this._hidden(c); if (!this.hw2 && this.R.rt) { const P = this.pools.find(P => P.mat === this.mats.masonry && P.M[0]); if (P) { this.hw2 = 1; this.ishiH = triMat('masonry', .34, { bump: 1.15, hero: 1 }); const r = this.R.r, m = new THREE.InstancedMesh(P.M[0].geometry, this.ishiH, 1); m.receiveShadow = true; r.setRenderTarget(this.R.rt); r.compileAsync(m, cam, this.scene).catch(() => { }); } } if (!this.hw && this.kitH && this.R.rt) { const q = [...this.cells.near].find(q => q.mesh), P = this.pools.find(P => P.mat === this.kitM && P.M[0]); if (q && P) { this.hw = 1; const r = this.R.r, o = [new THREE.Mesh(q.mesh.geometry, this.cells.hero), new THREE.InstancedMesh(P.M[0].geometry, this.kitH, 1), new THREE.InstancedMesh(P.M[0].geometry, this.fms[0] ?? this.fms[this.fms.push(kitMat({ fade: 1 })) - 1], 1), new THREE.Mesh(q.mesh.geometry, this.cells.fs[0] ?? this.cells.fs[this.cells.fs.push(kitMat({ cell: 1, fade: 1 })) - 1])]; r.setRenderTarget(this.R.rt); for (const m of o) { m.receiveShadow = true; r.compileAsync(m, cam, this.scene).catch(() => { }); } } } // 抜ける材質は、使う前に裏で用意しておく（初めて隠れた時に止まらないように）
     let n = 0; const BM = this.BM ??= new BuhinMatome(this); BM.hajime(); for (const P of this.pools) if (P.ok === 2) for (let i = 0; i < 5; i++) { if (i > 2 && BM.kaku(P, i)) { if (P.M[i]) P.M[i].visible = false; P.sig[i] = -1; n++; continue; } n += P.flush(i, A); } BM.owari(A); const now = performance.now(); for (const P of this.pools) if (P.mat && (P.mat === this.kitM || P.mat === this.kitT)) { const k = (now - P.t0) / 400; if (k < 1) { P.fm ??= this.fms.pop() ?? kitMat({ fade: 1 }); P.fm.fd.value = Math.max(.01, k); for (let i = 0; i < 5; i++) if (P.M[i]) P.M[i].material = P.fm; continue; } if (P.fm) { this.fms.push(P.fm); P.fm = null; for (let i = 2; i < 5; i++) if (P.M[i]) P.M[i].material = P.mat; } for (let i = 0; i < 2; i++) if (P.M[i]) P.M[i].material = P.hero || now - (P.nr ?? -1e9) < 350 ? this.kitH : P.mat; } else if (P.nr && P.mat === this.mats.masonry) { const h = this.ishiH && now - P.nr < 350 ? this.ishiH : P.mat; for (let i = 0; i < 2; i++) if (P.M[i]) P.M[i].material = h; } this.shown = n;
   }
-  // 0.1秒に一度、目から線を引いて、手前の物の粗い三角に当たるかを見る（抜いた画ではなく形で調べるので、抜いたり戻したりを繰り返さない）
+  // 0.15秒に一度、目から線を引いて、手前の物の粗い三角に当たるかを見る（抜いた画ではなく形で調べるので、抜いたり戻したりを繰り返さない）
   //  1. 主人公の体の10点：3割より多く隠れたら、体の形の穴を開ける（R.hid）
   //  2. カメラのすぐ前 1.3m の9本：当たった物（柱・枝）は、その部品か束だけを抜ける材質で描く（nr）。どこまで薄くするかは材質の heroCut が決める
   _hidden(c) {
-    const hb = this.hb ?? [], R = this.R, h = R.tube !== 0 && R.hero, now = performance.now(); this.hb = null; if (!h) { R.hid = 0; return; } if (now - (this.ht ?? 0) < 100) return; this.ht = now; G.uHero.value.set(h.x, h.y, h.z, R.heroK ?? 0);
+    const hb = this.hb ?? [], R = this.R, h = R.tube !== 0 && R.hero, now = performance.now(); this.hb = null; if (!h) { R.hid = 0; return; } if (now - (this.ht ?? 0) < 150) return; this.ht = now; G.uHero.value.set(h.x, h.y, h.z, R.heroK ?? 0);
     const dx = h.x - c.x, dy = h.y - c.y, dz = h.z - c.z, l = Math.hypot(dx, dz) || 1, L = Math.hypot(dx, dy, dz) || 1, ax = -dz / l * .17, az = dx / l * .17, S = []; for (const y of [-.8, -.4, 0, .3, .55]) for (const s of [-1, 1]) S.push([dx + ax * s, dy + y, dz + az * s]);
     const rx = -dz / l, rz = dx / l, ux = -dx * dy / l / L, uy = l / L, uz = -dz * dy / l / L; if (L > 1.6) for (const [a, b] of [[0, 0], [.45, 0], [-.45, 0], [0, .35], [0, -.35], [.35, .28], [-.35, .28], [.35, -.28], [-.35, -.28]]) { const x = dx / L + rx * a + ux * b, y = dy / L + uy * b, z = dz / L + rz * a + uz * b, q = 1.9 / Math.hypot(x, y, z); S.push([x * q, y * q, z * q]); }
     const hit = S.map(() => 0), tm = Math.max(0, 1 - .45 / L), t0 = .16 / L, m = this.hm ??= new THREE.Matrix4(), T = this.tiles.mat, K = this.idx.kit; let near = 0;

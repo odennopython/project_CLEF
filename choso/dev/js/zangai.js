@@ -7,10 +7,10 @@ import { ZAN as KATA, zangai } from './tenkuu/kami_sora.js';
 const { sin: S, cos: C, hypot: H, min, max, abs, PI } = Math, TOOI = 270, h01 = (a, b) => { const s = S(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 const FU = { shio: 1, ashi: 2, oto: 2, kuro: 1, sake: 2, shimo: 3 };
 const HAU = new Set([4, 5, 14, 16, 25, 27, 36, 38, 48, 50, 56, 57]); // まだ動く者：伏せて眠り、日の当たる所で近づくと芯に灯が入る（tk_soramori_hau）
-// 立ったまま眠る、壊れた空守（tk_soramori_kowa）：まわり 9m の高低 1.7m まで・壁まで 5m・20m 走れる所を、細かい地面で測って選んだ 15 か所。[番号]: [ずらす x, z]。都の完全体ほどの力は出ないが、強い
-const KOWA = { 1: [-2.8, 29.6], 3: [-22.2, 12.8], 15: [-3.2, 2.8], 17: [4, -6.9], 23: [0, 30], 26: [6.9, -4], 35: [6.2, 10.7], 37: [-12.8, -22.2], 39: [-4, -6.9], 44: [-6.2, -10.7], 47: [-12.4, 0], 49: [25.6, 0], 58: [5.1, 6.8], 59: [-18.4, -10.6], 28: [0, 0] };
+// 立ったまま眠る、壊れた空守（tk_soramori_kowa）：まわり 9m の高低 1.7m まで・壁まで 5m・20m 走れる所を、細かい地面で測って選んだ 15 か所。37・49・59 は、主な道の真ん中に居たので、道から 18〜23m の脇へ移した（te/noke.js、docs/119 §15）。[番号]: [ずらす x, z]。都の完全体ほどの力は出ないが、強い
+const KOWA = { 1: [-2.8, 29.6], 3: [-22.2, 12.8], 15: [-3.2, 2.8], 17: [4, -6.9], 23: [0, 30], 26: [6.9, -4], 35: [6.2, 10.7], 37: [13.2, -14.2], 39: [-4, -6.9], 44: [-6.2, -10.7], 47: [-12.4, 0], 49: [41.6, 10], 58: [5.1, 6.8], 59: [1.6, -30.6], 28: [0, 0] };
 const NUSHI = { gake: ['suwari', 'suwari', 'hanshin'], no: ['utsubuse', 'hanshin', 'suwari', 'utsubuse'], one: ['suwari', 'te'], mizu: ['te', 'ude_naga', 'hanshin'] }, SOE = { gake: ['yama', 'ude_mijika', 'wa'], no: ['ashi', 'yama', 'ude_naga', 'shin'], one: ['yama', 'shin', 'ude_mijika'], mizu: ['wa', 'ude_mijika', 'yama'] };
-export const narabe11 = W => OKU.forEach(([, x, z, , region, level], i) => W.sites.push({ id: 'zan' + i, kind: 'kakure', kt: 'zan', x, z, r: 8, level: min(5, level + 1), region, foes: KOWA[i] ? [{ k: 'tk_soramori_kowa', x: KOWA[i][0], z: KOWA[i][1], a: i * 1.7 }] : HAU.has(i) ? [{ k: 'tk_soramori_hau', x: 0, z: 0, a: i * 1.7 }] : [], items: [], life: [], doors: [] }));
+export const narabe11 = W => OKU.forEach(([, x, z, , region, level], i) => W.sites.push({ id: 'zan' + i, kind: 'kakure', kt: 'zan', x, z, r: 8, level: min(5, level + 1), region, foes: KOWA[i] ? [{ k: 'tk_soramori_kowa', x: KOWA[i][0], z: KOWA[i][1], a: i * 1.7, ...(i === 44 && { neru: 1 }) }] : HAU.has(i) ? [{ k: 'tk_soramori_hau', x: 0, z: 0, a: i * 1.7 }] : [], items: [], life: [], doors: [] }));
 export class Zangai {
   constructor(c) { this.c = c; c.S.zan ??= {}; this.t = 0; this.on = new Map(); this.job = 0; this.s = OKU.map((_, i) => c.W.sites.find(s => s.id === 'zan' + i)); }
   // 一か所に置く物：[形, x, z, 向き]。主な一つと、その周りの欠け
