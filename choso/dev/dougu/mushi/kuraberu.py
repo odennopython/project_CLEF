@@ -13,5 +13,5 @@ for f in fs:
 if '--oboeru' in sys.argv:
     S.update({k: '' for k in N}); json.dump(S, open(hyo, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 for l in N.values(): print(l[:300])
-for f in tomari: print('途中で止まった', f)
+for f in tomari: print('時間の上限で切った（頁の落ちではない）' if '時間の上限' in open(f, encoding='utf8').read() else '途中で止まった', f)
 print(f'新しい当たり {len(N)}　知っている物 {len(S)}　止まった記録 {len(tomari)}'); sys.exit(2 if tomari else 1 if N else 0)

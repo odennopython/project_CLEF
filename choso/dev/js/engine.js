@@ -84,7 +84,7 @@ vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1; if(uTcS.w>.5){ M*=uTcK.w; R*=mix(1.,uTcK.w,.5); } { float k9=smoothstep(6.,70.,L); R*=mix(.35,1.,k9); M*=mix(.12,1.,k9); } { float k7=smoothstep(60.,150.,y); R*=1.-.5*k7; M*=1.-.4*k7; } /* 高い所ほど空気が澄む。前は 160m の上空から見た陸が 300m 先から白く、浮島が輪郭だけだった（docs/94 §58） */  // 靄の帯。手前は澄み、奥だけ霞む
-  float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00019; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
+  float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00016; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
   if(uTcB.w>0.&&uTcN.z>0.) { vec2 t9=uTcB.xz-cameraPosition.xz; float D9=length(t9); M+=uTcN.z*clamp(L-D9-uTcB.w,0.,120.)*smoothstep(.62,.95,dot(d.xz,t9)/max(D9*length(d.xz),1e-3)); } /* 主の後ろだけ霞ませる。横と手前の陰は締めたまま */
   vec3 T=exp(-(R*vec3(.74,1.,1.36)+vec3(M+J+far)));
   // 散った光：日の側は暖かく、反対の側は空の青。遠いほど地平の色へ
@@ -452,7 +452,7 @@ export class Renderer {
   // 溜めない守り（docs/88 §50）：遅い時だけ描き終わりの目印を置き、二コマ前の分がまだ済んでいなければ、次の描きを休む。待たずに見るだけ。一秒を越えたら描く
   meji9(ms) { if (OKURE0) return; const g = this.r.getContext(), Q = this.mj9 ??= []; if (ms > 45 && Q.length < 3) { const q = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (q) Q.push(q); } else if (ms <= 45 && Q.length) { for (const q of Q) g.deleteSync(q); Q.length = 0; } }
   okure9(ms) { const g = this.r.getContext(), Q = this.mj9; if (!Q || Q.length < 2) return false; if (g.isContextLost()) { Q.length = 0; return false; } while (Q.length > 1 && g.getSyncParameter(Q[0], g.SYNC_STATUS) === g.SIGNALED) g.deleteSync(Q.shift()); if (Q.length < 2) return false; okureE(Q.length, 1); if (ms < 1000) return true; for (const q of Q) g.deleteSync(q); Q.length = 0; return false; }
-  render(focus, dt) { koma();
+  render(focus, dt) { koma(); { const m = this.mae9 ??= new THREE.Vector3(1e9, 0, 0); if (m.distanceToSquared(focus) > 3600) this.r.tsuita9 = this.r.koma9 + 30; /* 一コマで 60m より動いた＝渡った。着いた直後の 30 コマは、大きい形にも番を待たせない（three の oosugi9、docs/88 §79）。建物の欠けた画を見せない */ m.copy(focus); }
     if (this.chou && !this.chou.ok9) this._chouOK();
     // 組んだ式は捨てない。three は、最後の材質が片付くと式も捨てる。敵が減って、また出るたびに、9万文字の式を数本ずつ組み直していた（2026-12-26。オーナーの「止まって落ちる」の、いちばん濃い元）
     { const L = this.r.info.programs; for (let i = L.length - 1; i >= 0 && !L[i].keep9; i--) { L[i].keep9 = 1; L[i].usedTimes++; } }
@@ -663,7 +663,7 @@ export function triMat(name, scale, o = {}) {
       .replace('#include <roughnessmap_fragment>', `vec2 nx=texture(tN,vec3(ux,lay)).rg,ny=texture(tN,vec3(uy,lay)).rg,nz=texture(tN,vec3(uz,lay)).rg; gR=texture(tR,vec3(bw.x>bw.y?(bw.x>bw.z?ux:uz):(bw.y>bw.z?uy:uz),lay)).r; float roughnessFactor=clamp(mix(gR*mix(1.,.55,wt),.9,gSn),.05,1.);`)
       .replace('#include <normal_fragment_maps>', `vec2 a=nx*2.-1.,b=ny*2.-1.,c=nz*2.-1.; vec3 dn=vec3(0.,a.y,-a.x*sign(oN.x))*bw.x+vec3(b.x,0.,-b.y)*bw.y+vec3(c.x*sign(oN.z),c.y,0.)*bw.z; normal=normalize(vNM*(oN+dn*bmp*(1.-gSn*.8)));`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=aoMulti(mix(vAO*mix(vAO,1.,.45),sqrt(vAO),gCk*.8),diffuseColor.rgb); reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(.72,1.,vAO);`);
-  }; m.customProgramCacheKey = () => 'tri' + (o.grain || ''); return m;
+  }; if (o.hero) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.uniforms.uHero = G.uHero; s.fragmentShader = s.fragmentShader.replace('uniform highp sampler2DArray tC,tN,tR;', HERO + ' uniform highp sampler2DArray tC,tN,tR;').replace('vec3 oN=normalize(vON+1e-5);', 'heroCut(vFogW); vec3 oN=normalize(vON+1e-5);'); }; } /* hero：目と主人公の間に来た時だけ、網点で抜ける版（world.js の _hidden） */ m.customProgramCacheKey = () => 'tri' + (o.grain || '') + (o.hero ? 'H' : ''); return m;
 }
 // 自前の UV を持つ形（実物の走査）。色・法線xy・粗さ＋（覆い または 遮蔽）を同じ配列から読む。cut は葉や布の抜き、leaf は葉の透け
 export function uvMat(d) {
@@ -709,7 +709,9 @@ export const heroNear = (c, x, y, z, r) => { const h = G.uHero.value, dx = h.x -
 export const heroHit = (c, x, y, z, r) => G.uHero.value.w > .004 && heroNear(c, x, y, z, r);
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // 隠れを調べるための粗い三角（16bit、部品の座標）。粗い段のうち 700 三角に収まる物
-const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 24000) return null; /* 難破船の骨（v_fune_hone）は細かく、9000 では外れて、手前に来ても透けなかった */ let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
+/** 遮る形を粗くする：点を一辺 c の升に寄せ、潰れた三角と重なった三角を捨てる */
+export const yoseI = (P, I, c) => { const M = new Map(), id = new Uint32Array(P.length / 3), T = new Set(), O = []; for (let i = 0; i < id.length; i++) { const k = Math.round(P[i * 3] / c) + ',' + Math.round(P[i * 3 + 1] / c) + ',' + Math.round(P[i * 3 + 2] / c); let q = M.get(k); if (q === undefined) M.set(k, q = i); id[i] = q; } for (let i = 0; i < I.length; i += 3) { const a = id[I[i]], b = id[I[i + 1]], d = id[I[i + 2]]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (T.has(k)) continue; T.add(k); O.push(a, b, d); } return O; };
+export const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 24000) return null; /* 難破船の骨（v_fune_hone）は細かく、9000 では外れて、手前に来ても透けなかった */ let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
 /** tsuchi=0：寄せた土を含まない形だけに使う。画素を捨てる枝（discard）が一つも無い式（docs/88 §61） */
 export function kitMat({ cell = 0, fade = 0, hero = fade, tsuchi = 1 } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, uTT: TTx }; if (!TTx.value) ttPut();
@@ -783,6 +785,8 @@ function kitLoader(out, j, pk) { PK = pk;
 // GPU へ渡し終えた配列は手放す（同じ中身を二重に持たない）
 // もう使わない大きな配列を、ごみ集めを待たずに今すぐ手放す（待つと 100MB 以上溜まることがあった）。ほかと置き場を分け合う配列には使わない。古い端末では、これまで通り待つ
 export const letGo = a => { const b = a?.buffer; if (b?.transfer && b.byteLength === a.byteLength && b.byteLength > 4096) b.transfer(0); };
+/** もう使わない形を手放し、手元に残った配列も、掃除を待たずに返す（描かれないまま離れた物は、送った後の手放しが働かない）。ほかと分け合う配列を持つ形には使わない */
+export function suteKata(g, nokosu) { if (!g) return; g.dispose(); for (const a of [...Object.values(g.attributes), g.index]) { const d = a?.isInterleavedBufferAttribute ? a.data : a; if (!d?.array?.byteLength || nokosu?.has(d)) continue; const o = d.array; d.array = new o.constructor(0); letGo(o); } }
 export function dropFree() { this.bytes = this.array.byteLength; const a = this.array; this.array = new a.constructor(0); letGo(a); }
 export const dropCopy = dropFree; // 参照を外すだけにすると、WebKit（Safari）では掃除されるまで残り、村で 70MB 積もっていた
 function part(b, e, kit, base = 0) { const o = e.o - base, sz = e.uv ? 20 : 16; if (o + e.v * sz + e.i * 2 > b.byteLength) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, o, e.v * 3), 3)); g.setAttribute('nao', new THREE.BufferAttribute(new Int8Array(b, o + e.v * 12, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + e.v * sz, e.i), 1)); if (e.uv) g.setAttribute('uvs', new THREE.BufferAttribute(new Uint16Array(b, o + e.v * 16, e.v * 2), 2, true)); { const mi = new Uint8Array(e.v).fill(matId(kit ? e.mat : e.mat === 'metal' ? '_metal' : '_' + (e.mat ?? 'rock'))), I = g.index.array; for (const [m, a, c] of e.g ?? []) { const id = matId(m); for (let i = a; i < a + c; i++) mi[I[i]] = id; } g.setAttribute('mi', new THREE.BufferAttribute(mi, 1)); } g.computeBoundingSphere(); g.computeBoundingBox(); const l = kit ? null : e.l; return { g, e, mat: e.mat, mats: e.g?.map(x => x[0]), kit, uv: !!e.uv, pre: l && l[4] + l[5] * 2 <= b.byteLength ? [0, 2, 4].map(q => new Uint16Array(b, l[q], l[q + 1]).slice()) : null }; }
