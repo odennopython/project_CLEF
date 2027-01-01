@@ -198,7 +198,7 @@ export const thrash = (f, T) => f.drown > 0 ? t => { const k = Math.min(1, f.dro
 // ---------- 左手の物・弓・灯 ----------
 const qi = new Q4(), mb = new THREE.Matrix4(), X = v(), Y = v(), Z = v(), H = v(), E = v();
 function place(m, body, pos, y, z) { Z.copy(z).normalize(); Y.copy(y).addScaledVector(Z, -y.dot(Z)); if (Y.lengthSq() < 1e-5) Y.set(.01, 1, .02); Y.normalize(); X.crossVectors(Y, Z); m.quaternion.setFromRotationMatrix(mb.makeBasis(X, Y, Z)).premultiply(qi.copy(body.root.quaternion).invert()); m.position.copy(pos); body.root.worldToLocal(m.position); }
-const child = (body, g, mat, s = 1) => { const m = new THREE.Mesh(g, mat); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.root.add(m); return m; };
+const child = (body, g, mat, s = 1) => { const m = new THREE.Mesh(g, mat); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.kata9 = 1; body.root.add(m); return m; };
 function rig(f, ctx) { // 体の動きの後に、左手の物を合わせる
   { const ap = f.body.apply.bind(f.body), q = new Float32Array(f.buf.length); f.body.apply = (p, ...r) => { q.set(p); f.layer?.(q); sugata(f, q); ap(q, ...r); }; }
   plant(f, { off: () => f.under || (f.c === MF.d_rise && f.t < .9) || f.c?.dive }); const b = f.body, an = f.anim.bind(f), F = v(), Lf = v(), D = v(), N = v(), P1 = v(), u = v(); f.anim = (dt, idle) => { an(dt, idle); f.hdt = dt; hold(); };
