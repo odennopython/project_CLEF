@@ -18443,10 +18443,11 @@ class WebGLRenderer {
 
 		// drovvn (docs/88 §79): while playing, large geometry seen for the first time is sent one frame at a time: the object waits (at most 20
 		// frames) when this frame has already sent something and the sum would pass 1.5 MB. machi9 asks js/world.js to hold its own uploads back in the frame after this one (the world may step twice in a frame)
+		this.tsuita9 = 0;
 		this.oosugi9 = function ( object ) {
 
 			const g = object.geometry;
-			if ( this.asobi9 !== true || this.isogu9 === true || this.okuri9 === undefined || g.okutta9 === true ) return false;
+			if ( this.asobi9 !== true || this.isogu9 === true || this.okuri9 === undefined || g.okutta9 === true || this.koma9 < this.tsuita9 ) return false; // tsuita9: just arrived somewhere (js/engine.js render): everything in view must be there at once
 			const n = geometries.mada9( g ), v = this.okuri9();
 			if ( n < 102400 || v + n < 1572864 || ( g.machi9 = ( g.machi9 ?? 0 ) + 1 ) > 20 && n <= 1048576 ) { g.okutta9 = true; return false; }
 			this.machi9 = this.koma9 + 1;
