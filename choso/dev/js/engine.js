@@ -1,6 +1,6 @@
 // 描画の土台：空・霧・光・質感・仕上げ
 import { habuku, koma } from './habuku.js'; import { KAGE } from './chikei_masu.js'; import { tokeru } from './tokeru.js';
-import './katachi_mamori.js'; import { ryou, saigo, chokuzen, okureE, tomatta } from './kioku.js'; import { Chou } from './chou.js'; import { Hikae, hikaeIru } from './shiki_hikae.js';
+import './katachi_mamori.js'; import { ryou, saigo, chokuzen, okureE, tomatta, okuriIma } from './kioku.js'; import { Chou } from './chou.js'; import { Hikae, hikaeIru } from './shiki_hikae.js';
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KageTame } from './kage_tame.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
@@ -245,7 +245,7 @@ const r9 = (R, m) => R.r.compileAsync(new THREE.Mesh(R.quad.geometry, m), R.qc, 
 const OKURE0 = /[?&]okure=0/.test(globalThis.location?.search ?? ''); /* 溜めない守りを切って比べる口 */
 export class Renderer {
   constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r; habuku(r);
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r; { let m9 = 0; r.okuri9 = () => { const v = okuriIma(); return v >= m9 ? v - m9 : v; }; r.koma9 = 0; r.okuriKugiri9 = () => { m9 = okuriIma(); r.koma9++; }; } /* 前に描き終わってから送った量 */ r.kyou9 = { uAir: G.uAir, uLC: G.uLC }; /* どの式にも同じ値の物。一つの束で送る（three の K9、docs/88 §70） */ habuku(r);
     { const gl = r.getContext(), pv = gl.getExtension('WEBGL_provoking_vertex'); try { pv?.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); } catch { } /* flat の値を三角の最初の点から取る。Metal はこの決まりなので、描くたびの番号表の作り直しが要らなくなる */ }
     { const gl = r.getContext(), b = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (s, d, sa, da) => s === gl.SRC_ALPHA && d === gl.ONE ? b(s, d, gl.ZERO, gl.ONE) : b(s, d, sa, da); } // 足し算の光は透明度を書かない（仕上げが透明度を陰の濃さとして読むため、光の周りに暗い四角が出ていた）
     // 画の置き場が消えたら、描く・組む・送る・遊びの計算を全部止めて（TOMARI9）、間を置いて開き直す。描く側の係が 30 秒に 3 回落ちると、WebKit は頁も終わらせる（WebProcessPool.cpp の gpuProcessExited）。30 秒の内の二度目からは、その 30 秒が過ぎるまで待つ（docs/88 §67）
@@ -471,7 +471,8 @@ export class Renderer {
     const E = this.mEnd.uniforms; E.tgM.value.copy(c.matrixWorld); E.tgC.value.setFromMatrixPosition(c.matrixWorld); E.tgN.value = Math.max(0, ...Object.values(this.namari)); /* 鉛色：頼んだ者ごとの値の、いちばん強い物 */ E.a.value = this.rt.texture; E.b.value = src.texture; E.ao.value = aoTex; E.ey.value = eye; E.dz.value = this.rt.depthTexture; E.dP.value.copy(this.aoU.P.value); this.tier > 1 ? E.apx.value.copy(this.aoU.px.value) : E.apx.value.set(0, 0); const s = c.position.clone().addScaledVector(SUN, 500).project(c); const fw = c.getWorldDirection(new THREE.Vector3()).dot(SUN);
     E.sun.value.set(s.x * .5 + .5, s.y * .5 + .5); E.ray.value = THREE.MathUtils.smoothstep(fw, .15, .75); E.t.value = this.time.value % 10; E.asp.value = c.aspect; for (const k in this.fx) E[k].value = this.fx[k];
     if (!MAE9.has('han') && E.ray.value > 0) { const w = Math.max(2, this.rt.width >> 2), h = Math.max(2, this.rt.height >> 2); if (!this.koT || this.koT.width !== w || this.koT.height !== h) { this.koT?.dispose(); this.koT = new THREE.WebGLRenderTarget(w, h, this.no0); } const K = this.mKo.uniforms; K.b.value = src.texture; K.sun.value = E.sun.value; this.pass(this.mKo, this.koT); E.ko.value = this.koT.texture; } else E.ko.value ??= this.white;
-    E.vz.value = this.chou ? 1 : 0; this.pass(this.mEnd, this.ld[0]); if (this.chou) { const h = this.chou.kasaneru(this.ld[0], this.rt, this.aoU.P.value, this.time.value), Z = this.mSh.uniforms; Z.a.value = h.texture; Z.t.value = this.time.value % 10; Z.vz.value = c.aspect; this.pass(this.mSh, this.deguchi ?? null); return; } this.mFx.uniforms.a.value = this.ld[0].texture; this.mFx.uniforms.dz.value = this.rt.depthTexture; this.mFx.uniforms.rt.value = this.rt.width / this.oW; this.pass(this.mFx, this.ld[1]); let o = this.ld[1]; if (o.width !== this.oW || o.height !== this.oH) { this.mBig.uniforms.a.value = o.texture; this.mBig.uniforms.os.value.set(this.oW, this.oH); this.pass(this.mBig, this.big); o = this.big; } const Z = this.mSh.uniforms; Z.a.value = o.texture; Z.t.value = this.time.value % 10; this.pass(this.mSh, this.deguchi ?? null);
+    E.vz.value = this.chou ? 1 : 0; this.pass(this.mEnd, this.ld[0]); if (this.chou) { const h = this.chou.kasaneru(this.ld[0], this.rt, this.aoU.P.value, this.time.value), Z = this.mSh.uniforms; Z.a.value = h.texture; Z.t.value = this.time.value % 10; Z.vz.value = c.aspect; this.pass(this.mSh, this.deguchi ?? null); r.okuriKugiri9(); return; } this.mFx.uniforms.a.value = this.ld[0].texture; this.mFx.uniforms.dz.value = this.rt.depthTexture; this.mFx.uniforms.rt.value = this.rt.width / this.oW; this.pass(this.mFx, this.ld[1]); let o = this.ld[1]; if (o.width !== this.oW || o.height !== this.oH) { this.mBig.uniforms.a.value = o.texture; this.mBig.uniforms.os.value.set(this.oW, this.oH); this.pass(this.mBig, this.big); o = this.big; } const Z = this.mSh.uniforms; Z.a.value = o.texture; Z.t.value = this.time.value % 10; this.pass(this.mSh, this.deguchi ?? null);
+    r.okuriKugiri9();
   }
 }
 
