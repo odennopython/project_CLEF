@@ -1,5 +1,5 @@
 // 葦への道（docs/105 の 9・10）：音を立てると聴かれる土地へ、だんだん静かになる。説明の文は出さない
-//  Sourei  海辺の葬列。棺を担ぐ六人が、同じ道を先へ歩く。足に布を巻いている。付いて行くと、岸で棺を下ろす。中は骸でなく、外した鈴
+//  Sourei  葬列。棺を担ぐ六人が、同じ道を先へ歩く。足に布を巻いている。付いて行くと、丘の上で棺を下ろす。中は骸でなく、外した鈴
 //  Kutsu   道の脇に、脱いだ靴が並ぶ。足音を改める番人たち：歩いて通る人は通す。走ると手が止まり、みなの顔が上がり、続ければ襲う
 import { THREE } from '../engine.js';
 import { Ba, site } from '../michikusa4.js';
@@ -10,9 +10,10 @@ const { hypot: H, atan2, min, max, abs, sin: S, cos: C, PI } = Math;
 /** 形を一つ読む。読めるまでは null、無ければ 0 */
 export const kata = (c, G, k) => { if (G[k] !== undefined) return G[k]; G[k] = null; const W = c.W, lz = W.env.lazy; if (!W.env[k] && !lz?.has(k)) return G[k] = 0; Promise.resolve(W.env[k] ?? lz.need(k)).then(() => { const E = W.env[k], m = new THREE.Mesh(E.g, W.matOf(E, k)); m.castShadow = m.receiveShadow = true; m.visible = false; c.R.scene.add(m); G[k] = m; }).catch(e => { G[k] = 0; console.warn('形', k, e.message); }); return null; };
 // ---- 葬列
-const SL = [[-1175, 1643], [-1175, 1627], [-1171, 1611], [-1171, 1595], [-1175, 1580], [-1181, 1567], [-1182, 1551], [-1184, 1541], [-1184, 1533]], KATA = 1.40, NARABI = [[-.52, 1.0], [.52, 1.0], [-.52, 0], [.52, 0], [-.52, -1.0], [.52, -1.0]];
+/* 滑空で降りた鐘「笑い骨」から、光の道の上を先へ歩く（docs/123。前は降りる所の手前の海辺で、みな 48m 上を飛び越していた） */
+const SL = [[-1139, 1452], [-1143, 1440], [-1146, 1425], [-1149, 1410], [-1149, 1398], [-1148, 1386], [-1147, 1374]], KATA = 1.40, NARABI = [[-.52, 1.0], [.52, 1.0], [-.52, 0], [.52, 0], [-.52, -1.0], [.52, -1.0]];
 export class Sourei extends Ba {
-  constructor(m) { super(m, 'sourei', -1178, 1590, 130); this.t = 0; this.g = {}; }
+  constructor(m) { super(m, 'sourei', -1146, 1413, 130); this.t = 0; this.g = {}; }
   static site() { const a = atan2(SL[1][0] - SL[0][0], SL[1][1] - SL[0][1]); return site('sourei', ...SL[0], 30, 1, 'shio', NARABI.map(([u, w]) => { const x = u * C(a) + w * S(a), z = -u * S(a) + w * C(a); return hito(x, z, a, 'mk_katsugi', { k: 'keep', at: [x, z, a] }); })); }
   oku(k, x, y, z, a, rz = 0) { const m = this.g[k]; if (!m) return; m.visible = true; m.position.set(x, y, z); m.rotation.set(0, a, rz, 'YXZ'); }
   /** 外した鈴：塩の上に山と盛り、縁の外へ八つこぼれている。最後の一つは、開いた拍子に縁を越え、弧を描いて来た人の足元へ転がる（u＝開いてからの秒） */
@@ -33,7 +34,7 @@ export class Sourei extends Ba {
     const y = W.ground(w[0], w[1], 60), hiraku = () => { m.visible = false; this.oku('coffin_open', w[0], y, w[1], w[2]); this.suzu(w[0], y, w[1], w[2], this.d9 === 3 ? this.t - 5.6 : 99); };
     const uta = M.length && (this.d9 === 2 || this.d9 === 3) ? this.tomurau(dt, w) : 0; if (this.d9 < 5 && (uta || M.some(f => f.hp < f.max))) { const ue = this.d9 < 3; this.d9 = 5; for (const f of c.foes) { if (/^(fuse9|kao9)_/.test(f.cn ?? '')) { f.c = null; f.cn = ''; } } okoru(c, M, p); if (ue) { c.A.slam?.(.6, { p: m.position.clone() }); c.shake?.(.25); c.dust?.({ x: w[0], y, z: w[1] }, 20, 1.6); } }
     if (this.d9 === 5) { hiraku(); return; } for (const f of M) shiranu(c, f); const l = H(p.x - w[0], p.z - w[1]);
-    if (this.d9 === 1) { /* 主人公が見える所まで来たら、歩き出す */ this.oku('coffin', w[0], y + KATA, w[1], w[2], 0); if (l < 66) this.d9 = 2; else return; }
+    if (this.d9 === 1) { /* 主人公が見える所まで来たら、歩き出す */ this.oku('coffin', w[0], y + KATA, w[1], w[2], 0); if (l < 34 && !c.P.gl && !c.P.inAir) this.d9 = 2; else return; }
     if (this.d9 === 2) { const [x, z] = SL[this.i], a = atan2(x - w[0], z - w[1]); w[2] += atan2(S(a - w[2]), C(a - w[2])) * min(1, dt * 1.1); let ok = 1; L.forEach((f, i) => { if (f.dead) return; const [u, v] = NARABI[i] ?? [0, 0], X = w[0] + u * C(w[2]) + v * S(w[2]), Z = w[1] - u * S(w[2]) + v * C(w[2]); iku(f, X, Z, w[2]); if (H(f.pos.x - X, f.pos.z - Z) > 1.3) ok = 0; }); this.v = (this.v ?? 0) + ((ok ? 1.2 : .1) - (this.v ?? 0)) * min(1, dt * 1.6); w[0] += S(w[2]) * this.v * dt; w[1] += C(w[2]) * this.v * dt;
       const h = q => W.ground(w[0] + S(w[2]) * q, w[1] + C(w[2]) * q, 60), Y = (h(1) + h(-1)) / 2; this.oku('coffin', w[0], Y + KATA + .02 * S(c.T * 5.2), w[1], w[2], .015 * S(c.T * 2.6)); m.rotation.x = -atan2(h(1) - h(-1), 2) * .8; if (H(x - w[0], z - w[1]) < 1.1 && ++this.i >= SL.length) { this.d9 = 3; this.t = 0; } return; }
     if (this.d9 === 3) { /* 下ろして、膝をつく。来た人が居る時だけ、蓋を開ける */ this.t += dt; const u = min(1, max(0, (this.t - .6) / 1.6)), s = u * u * (3 - 2 * u); if (!this.hi) { this.oku('coffin', w[0], y + KATA * (1 - s), w[1], w[2]); if (u >= 1 && !this.oto) { this.oto = 1; c.A.play?.('impact/wood_hammer', { p: m.position.clone(), dB: -2, r: .6 }); c.dust?.(m.position, 8, .8); } } else hiraku();

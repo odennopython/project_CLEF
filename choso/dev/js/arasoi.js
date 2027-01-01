@@ -20,7 +20,7 @@ export class Arasoi {
   tick(dt) {
     const { c } = this; while (this.shi.length) { const o = this.shi.pop(); if (!o.dead) { this.taosareta++; c.killFoe(o); } }
     if ((this.t -= dt) > 0) return; this.t = .35; const { P, foes } = c, near = f => H(f.pos.x - P.pos.x, f.pos.z - P.pos.z);
-    const L = foes.filter(f => !f.dead && !f.boss && !f.chief && !f.who && !f.hid && !f.under && ha(f) && near(f) < 72), te = L.some(f => f.te9);
+    const L = foes.filter(f => !f.dead && !f.boss && !f.chief && !f.who && !f.hid && !f.under && ha(f) && near(f) < 72); for (const f of L) if (f.kim9 && !f.te9 && near(f) < 48) { f.te9 = f.kim9; f.kim9 = 0; } /* 決まった所の争い（shima/naoshi.js）：端末の段によらず、来た人の前で始まる */ const te = L.some(f => f.te9);
     for (const f of L) { if (!te) { f.teki8 = null; continue; } if (f.aggro) { f.teki8 = null; continue; } const n = near(f); if (n < 6.5 && abs(f.pos.y - P.pos.y) < 4 && random() < (n < 3.5 ? .5 : .14) && !P.dead && c.mieru(f)) { f.aggro = 1; f.teki8 = null; continue; }
       let b = null, bd = 27; for (const o of L) if (o !== f && (o.te9 || f.te9) && o.te9 !== f.te9 && abs(o.pos.y - f.pos.y) < 5) { const d = H(o.pos.x - f.pos.x, o.pos.z - f.pos.z) - (o === f.teki8 ? 2.5 : 0) + (o.teki8 && o.teki8 !== f ? 1.5 : 0); if (d < bd) { bd = d; b = o; } } if (b && !f.teki8 && !b.teki8) b.teki8 = f; f.teki8 = b; }
     if (c.karui()) this.mawari(near);
