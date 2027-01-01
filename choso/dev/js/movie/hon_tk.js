@@ -30,8 +30,8 @@ export function kumuTk() {
   tasu('tk_mizu', { len: 8.0, wa: zou, fuchi: 1,
     junbi(E) { E.h = E.X.W.tk?.HK; E.zo = E.h?.zouMichi; E.t09 = 0; },
     cut: [
-      { t: 0, me: E => [[9, E.zo.h * .62, 40], [7, E.zo.h * .72, 36]], mi: E => E.v.copy(E.zo.p).setY(E.zo.p.y + E.zo.h * (.80 + .62 * io((E.t - 1.5) / 2.2))), fov: [44, 56], e: 'io', yure: .06, miru: 0, ugokazu: 1 },
-      { t: 3.9, me: E => [[-62, E.zo.h * .55, -76], [-74, E.zo.h * .6, -100]], mi: E => E.v.copy(E.zo.p).lerp(TOU, .16).setY(E.zo.p.y + E.zo.h + 150), fov: [64, 68], e: 'io', yure: .06, miru: 0, ugokazu: 1 },
+      { t: 0, me: E => [[13, E.zo.h - 6, 30], [11, E.zo.h - 4, 33]], mi: E => E.v.copy(E.zo.p).setY(E.zo.p.y + E.zo.h - 2 + 15 * io((E.t - 1.5) / 2.2)), fov: [34, 58], e: 'io', yure: .06, miru: 0, ugokazu: 1 },
+      { t: 3.9, me: E => [[-62, E.zo.h * .55, -76], [-74, E.zo.h * .6, -100]], mi: E => E.v.copy(E.zo.p).lerp(TOU, .035).setY(E.zo.p.y + E.zo.h + 46), fov: [60, 66], e: 'io', yure: .06, miru: 0, ugokazu: 1 },
       { t: 7.2, ato: [.3, -.2, -1.6] }],
     koto: [[1.2, E => { E.X.A.bell?.(.6); E.yure?.(.25); }], [1.6, E => E.oto?.('koka/kuda_shio', E.zo.p, { dB: 2, r: 1.2 })], [4.0, E => E.oto?.('amb/gust', 'hito', { dB: 2 })]],
     nagare(E, t) { const h = E.h; if (!h || !E.zo) return; if (t < 1.2) { h.k[E.zo.i] = 0; const q = h.zm?.L[E.zo.z]; if (q) q.k = 0; } },
