@@ -24,6 +24,19 @@ export function kumuTk() {
     nagare(E, t, dt) { const h = E.h; if (!h) return; if (t < .8 && E.i6 >= 0) h.k[E.i6] = 0; if (h.dan) h.dan.k.value = t < 8.9 ? 0 : cl((t - 8.9) / 3.1); const P = E.X.P; P.face += Math.atan2(S(muki(E)[1] - P.face), C(muki(E)[1] - P.face)) * min(1, dt * 3); },
     owari(E) { const h = E.h; if (h) { if (h.dan) h.dan.k.value = 1; if (E.i6 >= 0) h.k[E.i6] = 1; } const { P, cam } = E.X; cam.yaw = P.face; E.h = null; } });
 
+  // ================ 巨像の頂に立った（一〜五体目。MIZU9 の内、docs/121） ================  正面：目の水が止まり、冠から空へ昇り始める → 背：都へ曲がって行く
+  //  頂の人の目は冠に塞がれるので、外から見せる。二体目からは後半だけ
+  const zou = E => { const q = E.zo ??= E.X.W.tk?.HK?.zouMichi; return q ? [q.p, q.a] : [E.X.P.pos, 0]; };
+  tasu('tk_mizu', { len: 8.0, wa: zou, fuchi: 1,
+    junbi(E) { E.h = E.X.W.tk?.HK; E.zo = E.h?.zouMichi; E.t09 = 0; },
+    cut: [
+      { t: 0, me: E => [[9, E.zo.h * .62, 40], [7, E.zo.h * .72, 36]], mi: E => E.v.copy(E.zo.p).setY(E.zo.p.y + E.zo.h * (.80 + .62 * io((E.t - 1.5) / 2.2))), fov: [44, 56], e: 'io', yure: .06, miru: 0, ugokazu: 1 },
+      { t: 3.9, me: E => [[-62, E.zo.h * .55, -76], [-74, E.zo.h * .6, -100]], mi: E => E.v.copy(E.zo.p).lerp(TOU, .16).setY(E.zo.p.y + E.zo.h + 150), fov: [64, 68], e: 'io', yure: .06, miru: 0, ugokazu: 1 },
+      { t: 7.2, ato: [.3, -.2, -1.6] }],
+    koto: [[1.2, E => { E.X.A.bell?.(.6); E.yure?.(.25); }], [1.6, E => E.oto?.('koka/kuda_shio', E.zo.p, { dB: 2, r: 1.2 })], [4.0, E => E.oto?.('amb/gust', 'hito', { dB: 2 })]],
+    nagare(E, t) { const h = E.h; if (!h || !E.zo) return; if (t < 1.2) { h.k[E.zo.i] = 0; const q = h.zm?.L[E.zo.z]; if (q) q.k = 0; } },
+    owari(E) { const h = E.h; if (h && E.zo) h.k[E.zo.i] = 1; if (h) h.zouMichi = null; E.zo = E.h = null; } });
+
   // ================ 大扉か灯火に初めて触れた ================  門の上の空から、大聖堂までの都の全部。鐘の一打ごとに、灯火の光が一つずつ立つ（shikake.js の hikari4）
   tasu('tk_tomo', { len: 7.4, wa: tk, fuchi: 1,
     junbi(E) { const K = E.K4 = E.X.W.tk?.K; if (K) { K.saki4 = [0, 1, 2, 3]; K.mi4 = 4; } },
