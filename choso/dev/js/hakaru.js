@@ -13,7 +13,7 @@ export async function hakaru(R, P, say) {
 //  ・遊びの記録には触らない（測っている間は、記録を書く口を止める。終わりに頁を開き直す）
 //  ・落ちたら、開き直した時に「★落ちた」と書き、次の所から勝手に続ける（三度落ちたら、そこで終えて表を出す）
 //  ・Safari には記憶の量を尋ねる口が無いので、GPU へ送った量を、送るたびに自分で数える（JS の側の量は分からない）
-const KEY = 'choso.hk', AKE = /[?&]hakaru\b/.test(globalThis.location?.search ?? ''), MEGURI = [['shima_1', '弔鐘の島'], ['shio_whale', '海の骸'], ['oto_b_q1', '溺れ都'], ['kuro_bell_kako', '火葬の浜'], ['sake_bell2', '千尋の喉'], ['shimo_bell2', '座礁の嶺'], ['ashi_bell2', '息止めの森'], ['tk_dai', '都の大通り'], ['tk_u_naka', '上の都'], ['tk_n_mori', '天空の野'], ['shima_1', '島へ戻る']];
+const KEY = 'choso.hk', AKE = /[?&]hakaru\b/.test(globalThis.location?.search ?? ''), MEGURI = [['shima_1', '弔鐘の島'], ['shio_whale', '海の骸'], ['oto_b_q1', '溺れ都'], ['kuro_bell_kako', '鐘待ちの浜'], ['sake_bell2', '千尋の喉'], ['shimo_bell2', '座礁の嶺'], ['ashi_bell2', '息止めの森'], ['tk_dai', '都の大通り'], ['tk_u_naka', '上の都'], ['tk_n_mori', '天空の野'], ['shima_1', '島へ戻る']];
 export let gpu = () => 0;
 function kazoeru() { // GPU の箱・絵・板の量（MB）
   const Q = globalThis.WebGL2RenderingContext?.prototype; if (!Q) return; let sum = 0; const Z = new WeakMap(), put = (o, v) => { if (!o) return; sum += v - (Z.get(o) ?? 0); Z.set(o, v); }, del = o => { if (o && Z.has(o)) { sum -= Z.get(o); Z.delete(o); } }, wr = (n, f) => { const o = Q[n]; Q[n] = function (...a) { const r = o.apply(this, a); f(a); return r; }; };

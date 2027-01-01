@@ -5178,7 +5178,7 @@ function copyArray( a, b ) {
 
 // Texture unit allocation
 
-function allocTexUnits( textures, n ) {
+function allocTexUnits( textures, n, v, u ) {
 
 	let r = arrayCacheI32[ n ];
 
@@ -5191,7 +5191,7 @@ function allocTexUnits( textures, n ) {
 
 	for ( let i = 0; i !== n; ++ i ) {
 
-		r[ i ] = textures.allocateTextureUnit();
+		r[ i ] = textures.allocateTextureUnit( v[ i ], u );
 
 	}
 
@@ -5624,7 +5624,7 @@ function onaji9( cache, d ) { const n = d.length; let i = 0; if ( cache.length =
 function setValueT1( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = this.u9 ?? textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit( v, this );
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5652,7 +5652,7 @@ function setValueT1( gl, v, textures ) {
 function setValueT3D1( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = this.u9 ?? textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit( v, this );
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5668,7 +5668,7 @@ function setValueT3D1( gl, v, textures ) {
 function setValueT6( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = this.u9 ?? textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit( v, this );
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5696,7 +5696,7 @@ function setValueT6( gl, v, textures ) {
 function setValueT2DArray1( gl, v, textures ) {
 
 	const cache = this.cache;
-	const unit = this.u9 ?? textures.allocateTextureUnit();
+	const unit = this.u9 ?? textures.allocateTextureUnit( v, this );
 
 	if ( cache[ 0 ] !== unit ) {
 
@@ -5888,7 +5888,7 @@ function setValueT1Array( gl, v, textures ) {
 
 	const n = v.length;
 
-	const units = n === 1 && this.u9 ? this.w9 ??= new Int32Array( [ this.u9 ] ) : allocTexUnits( textures, n );
+	const units = n === 1 && this.u9 ? this.w9 ??= new Int32Array( [ this.u9 ] ) : allocTexUnits( textures, n, v, this );
 
 	if ( ! arraysEqual( cache, units ) ) {
 
@@ -5924,7 +5924,7 @@ function setValueT3DArray( gl, v, textures ) {
 
 	const n = v.length;
 
-	const units = allocTexUnits( textures, n );
+	const units = allocTexUnits( textures, n, v, this );
 
 	if ( ! arraysEqual( cache, units ) ) {
 
@@ -5948,7 +5948,7 @@ function setValueT6Array( gl, v, textures ) {
 
 	const n = v.length;
 
-	const units = allocTexUnits( textures, n );
+	const units = allocTexUnits( textures, n, v, this );
 
 	if ( ! arraysEqual( cache, units ) ) {
 
@@ -5984,7 +5984,7 @@ function setValueT2DArrayArray( gl, v, textures ) {
 
 	const n = v.length;
 
-	const units = allocTexUnits( textures, n );
+	const units = allocTexUnits( textures, n, v, this );
 
 	if ( ! arraysEqual( cache, units ) ) {
 
@@ -11722,6 +11722,9 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 	function deallocateTexture( texture ) {
 
+		const e9 = ban9.get( texture );
+		if ( e9 !== undefined ) { ban9.delete( texture ); e9.t = null; e9.k = 0; } // drovvn: see allocateTextureUnit
+
 		const textureProperties = properties.get( texture );
 
 		if ( textureProperties.__webglInit === undefined ) return;
@@ -11856,9 +11859,20 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 	let textureUnits = 0;
 
-	function resetTextureUnits() {
+	// drovvn: a texture keeps the unit it was given (least recently used goes first), so programs that share a texture find it already bound.
+	// Before, units were handed out in the order of each program's uniforms and the same textures were bound again at every switch.
+	// Unit 0 is for what changes per object (bones) and for uploads; 16-29 are fixed by name (SASU9); 31 is three's own work unit.
+	const ban9 = new Map(), kumi9 = [ 30, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1 ].map( n => ( { n, t: null, k: 0 } ) );
+	const ban9n = []; for ( const e of kumi9 ) ban9n[ e.n ] = e;
+	let ima9 = 1;
 
-		textureUnits = 0;
+	// ?ban=0 (or globalThis.BANX = 1 while running, see js/omosa_wake.js): hand units out in order again, to measure what the above saves
+	globalThis.BANX ??= + /[?&]ban=0/.test( globalThis.location?.search ?? '' );
+
+	// a new material is about to be sent: units of the one before it may be reused
+	function resetTextureUnits( atama ) {
+
+		if ( atama === true ) textureUnits = 0; else ima9 ++;
 
 	}
 
@@ -11874,19 +11888,34 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 	}
 
-	function allocateTextureUnit() {
+	function allocateTextureUnit( texture, uniform ) {
 
-		const textureUnit = textureUnits;
+		if ( globalThis.BANX ) return textureUnits ++;
+		if ( uniform.id === 'boneTexture' ) return 0;
+		const key = texture ? ( texture.isWebGLRenderTarget === true ? texture.texture : texture ) : uniform.type;
+		let e = ban9.get( key );
 
-		if ( textureUnit >= capabilities.maxTextures ) {
+		if ( e === undefined ) {
 
-			warn( 'WebGLTextures: Trying to use ' + ( textureUnit + 1 ) + ' texture units while this GPU supports only ' + capabilities.maxTextures );
+			// the unit this uniform already names, unless something used it a moment ago: no uniform to send again
+			e = ban9n[ uniform.cache[ 0 ] ];
+
+			if ( e === undefined || e.k >= ima9 - 4 ) {
+
+				e = kumi9[ 0 ];
+				for ( let i = 1; i < kumi9.length; i ++ ) if ( kumi9[ i ].k < e.k ) e = kumi9[ i ];
+
+			}
+
+			if ( e.k === ima9 ) { warn( 'WebGLTextures: Trying to use more texture units than this GPU supports' ); globalThis.BAN9 = ( globalThis.BAN9 ?? 0 ) + 1; } // dougu/te/tabane_kurabe.js and shiki_ok look at BAN9
+			if ( e.t !== null ) ban9.delete( e.t );
+			e.t = key;
+			ban9.set( key, e );
 
 		}
 
-		textureUnits += 1;
-
-		return textureUnit;
+		e.k = ima9;
+		return e.n;
 
 	}
 
@@ -18846,7 +18875,7 @@ class WebGLRenderer {
 
 			if ( scene.isScene !== true ) scene = _emptyScene; // scene could be a Mesh, Line, Points, ...
 
-			textures.resetTextureUnits();
+			textures.resetTextureUnits( true );
 
 			const fog = scene.fog;
 			const environment = ( material.isMeshStandardMaterial || material.isMeshLambertMaterial || material.isMeshPhongMaterial ) ? scene.environment : null;
@@ -19140,6 +19169,8 @@ class WebGLRenderer {
 				}
 
 			}
+
+			if ( refreshMaterial || ( material.isShaderMaterial && material.uniformsNeedUpdate === true ) ) textures.resetTextureUnits(); // drovvn: see allocateTextureUnit
 
 			// Pre-allocate texture units for shadow samplers before setting data textures
 			if ( materialProperties.needsLights ) {
