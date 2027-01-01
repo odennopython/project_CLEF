@@ -13,15 +13,15 @@ let made = 0; function style() { if (made) return; made = 1; el('style', '', doc
 export function yasumi(o) {
   style(); const H = $('yasu') ?? el('div', '', document.body); H.id = 'yasu'; H.innerHTML = ''; const L = el('div', 'hl', H), D = el('div', 'hr', H), b = (t, f, c, s) => { const e = el('button', c, L, t); if (s) el('small', '', e, s); e.onclick = q => { q.stopPropagation(); f(); }; e.addEventListener('pointerdown', q => q.stopPropagation()); return e; };
   b('再開', o.tuzuke, 'ichi'); b('装備', () => o.gear('w'), o.new ? 'new' : ''); b('持ち物', () => o.gear('m')); b('地図', o.chizu); b('設定', o.set); b('タイトルへ戻る', o.title, 'usu');
-  const s = el('div', 'hs', D); for (const [n, v] of [['体力', o.hp], ['スタミナ', o.st], ['回復薬', o.flask], ['名残', o.echo.toLocaleString()]]) { const q = el('span', '', s); el('i', '', q, n); q.append(String(v)); }
+  const s = el('div', 'hs', D); for (const [n, v] of [['体力', o.hp], ['スタミナ', o.st], ['澄み水', o.flask], ['貝', o.echo.toLocaleString()]]) { const q = el('span', '', s); el('i', '', q, n); q.append(String(v)); }
   const ima = (k, g, t) => { const e = el('button', 'ima', D); if (g.img) { const m = el('img', '', e); m.src = g.img; } else e.insertAdjacentHTML('beforeend', g.svg); const x = el('div', '', e); el('small', '', x, k); el('b', '', x, g.name); if (g.sub) el('u', '', x, g.sub); e.onclick = q => { q.stopPropagation(); o.gear(t); }; e.addEventListener('pointerdown', q => q.stopPropagation()); };
   ima('武器', o.w, 'w'); if (o.t) ima('盾', o.t, 't'); ima('防具', o.y, 'y'); ima('お守り', o.c, 'c'); H.className = 'on';
 }
 /** 持ち物の一覧。返すのは { g:組, t:名, n:数, ic, img, kou:[効果の行], tuka:使い方, doko:手に入る所, yu:由来 } の並び */
 export function mochimono(q) {
   const { S, n, max, STONE, FUKURO, DANTO, DANNA, mei, KETU, kiroku, kagi } = q, L = [];
-  L.push({ g: '道具', t: '回復薬', n: `${n}／${max.b}`, ic: 'cup', kou: [`体力回復|${Math.round(max.kuchi * 100)}%`], tuka: '盃のボタンで飲む。鐘で休むと戻る', doko: max.ato ? `各地の回復薬の瓶。あと${max.ato}つで ${max.michi ? '回復量アップ' : '+1本'}` : '全部見つけた' });
-  L.push({ g: '道具', t: '名残', n: S.echo.toLocaleString(), ic: 'zan', kou: ['レベルを上げる'], tuka: '倒れると落とす。拾う前にまた倒れると消える', doko: '敵　光る品' });
+  L.push({ g: '道具', t: '澄み水', n: `${n}／${max.b}`, ic: 'cup', kou: [`体力回復|${Math.round(max.kuchi * 100)}%`], tuka: '瓶のボタンで飲む。鐘で休むと戻る', doko: max.ato ? `各地の瓶。あと${max.ato}つで ${max.michi ? '回復量アップ' : '+1本'}` : '全部見つけた' });
+  L.push({ g: '道具', t: '貝', n: S.echo.toLocaleString(), ic: 'zan', kou: ['鐘に納めて強くなる'], tuka: '倒れると落とす。拾う前にまた倒れると消える', doko: '敵　拾い物' });
   DANNA.forEach((d, i) => { if (STONE[i] > 0) L.push({ g: '道具', t: d, n: `${STONE[i]}／${FUKURO[i]}`, ic: 'stone', kou: [['武器を +3 まで', '武器を +6 まで', '武器を +10 まで'][i], ...(i ? ['下の砥石の代わりになる'] : [])], tuka: '武器の「強化」から', doko: DANTO[i] }); });
   for (const m of mei) L.push({ g: '銘', t: m.n, n: m.on ? '使用中' : '', ic: 'eye', kou: [m.t], tuka: '武器の「銘」から。どの武器にも付く', doko: m.d });
   for (const k of kagi) L.push({ g: '鍵', t: k, n: '', ic: 'key', kou: ['扉を一つ開ける'], tuka: '' });

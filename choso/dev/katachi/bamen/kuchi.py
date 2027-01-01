@@ -73,9 +73,38 @@ def haka(m):
     # 舳先の火の皿：石の台に、油の皿。火は awase.mjs が灯りの一覧へ足す（TOMOSHIBI）
     ishi(m,0,-.10,7.15,.34,.26,.30,77,.3); m.push(Tr(0,.36,7.15)); m.lathe([(0,0),(.09,.0),(.15,.045),(.16,.075),(.13,.055),(0,.040)],14,'clay'); m.S.pop()
     return m,dict(aod=.6,ang=50)
+def waregane(m):
+    """横たわる割れ鐘（bell_split）：元は縦に割った半分が口を上に寝ていて、埋まると黒い楔にしか見えなかった。口を斜め上へ向け、口の丸み・吊り手・走った割れ目・抜けた舌が見える"""
+    q=rng(91); S_=[(0,.06),(.03,.30),(.10,.41),(.22,.455),(.45,.485),(.72,.525),(.95,.59),(1.12,.68),(1.24,.775),(1.30,.80)]; n=34; m.push(Tr(-.42,.30,0),Ry(.18),Rz(.36)); G=.62   # 割れ目の真ん中の角（上のやや手前）
+    w=lambda i:.02+.34*(i/9)**1.6+.05*math.sin(i*2.7); V_=[];F=[]
+    for i,(x,r) in enumerate(S_):
+        for j in range(n+1):
+            a=G+w(i)+(2*math.pi-2*w(i))*j/n; 
+            for e in(r,max(.02,r-.055-.02*(i==9))): V_.append((x+(.0 if e==r else .03*(i<2)),math.cos(a)*e,math.sin(a)*e))
+    I=lambda i,j,e:(i*(n+1)+j)*2+e
+    for i in range(len(S_)-1):
+        for j in range(n): F+=[(I(i,j,0),I(i,j+1,0),I(i+1,j+1,0)),(I(i,j,0),I(i+1,j+1,0),I(i+1,j,0)),(I(i,j,1),I(i+1,j+1,1),I(i,j+1,1)),(I(i,j,1),I(i+1,j,1),I(i+1,j+1,1))]
+        F+=[(I(i,0,0),I(i+1,0,0),I(i+1,0,1)),(I(i,0,0),I(i+1,0,1),I(i,0,1)),(I(i,n,0),I(i+1,n,1),I(i+1,n,0)),(I(i,n,0),I(i,n,1),I(i+1,n,1))]
+    for j in range(n): F+=[(I(9,j,0),I(9,j+1,0),I(9,j+1,1)),(I(9,j,0),I(9,j+1,1),I(9,j,1))]
+    f0=np.array(F); v=np.array(V_); c=v[f0].mean(1); nn=np.cross(v[f0[:,1]]-v[f0[:,0]],v[f0[:,2]]-v[f0[:,0]]); k0=np.arange(len(f0)); out=f0[:,0]%2==0; rad=c*[0,1,1]; bad=((nn*rad).sum(1)*(np.where((f0%2==0).all(1),1,np.where((f0%2==1).all(1),-1,0))))<0; f0[bad]=f0[bad][:,[0,2,1]]; m.add(v,f0,'bronze')
+    for x,r in((.16,.452),(.86,.575),(1.04,.645)): L=[(x,math.cos(G+w(5)+.05+(6.283-2*w(5)-.1)*t)*r,math.sin(G+w(5)+.05+(6.283-2*w(5)-.1)*t)*r) for t in np.linspace(0,1,25)]; m.tube(L,.016,5,'bronze')   # 帯の筋
+    L=[(-.02-.20*math.sin(t*math.pi),.17*math.cos(t*math.pi),0) for t in np.linspace(0,1,9)]; m.tube(L,.045,7,'bronze'); L=[(-.02-.15*math.sin(t*math.pi),0,.15*math.cos(t*math.pi)) for t in np.linspace(0,1,9)]; m.tube(L,.036,7,'bronze')   # 吊り手
+    m.tube([(.35,-.30,.05),(.9,-.42,.10),(1.42,-.56,.16)],[.028,.030,.034],7,'iron'); m.push(Tr(1.50,-.58,.17)); m.lathe([(0,-.10),(.075,-.07),(.10,0),(.075,.07),(0,.10)],10,'iron',wob=.06,seed=3); m.S.pop(); m.S.pop()   # 舌
+    for x,z,a,t,sd in((.95,.78,.5,.35,1),(.62,1.02,2.1,.18,2)):   # 欠け：曲がった板
+        m.push(Tr(x,.02,z),Ry(a),Rx(t)); V2=[];n2=6
+        for i in range(n2+1):
+            u=(i/n2-.5)*.62; l=.21*(1-abs(i/n2-.5)*1.1)+.03*q.random()
+            for e in(0,.05): V2+=[(math.sin(u)*.62,math.cos(u)*.62-.60-e,-l),(math.sin(u)*.62,math.cos(u)*.62-.60-e,l)]
+        F2=[]
+        for i in range(n2): b=i*4; d=b+4; F2+=[(b,b+1,d+1),(b,d+1,d),(b+2,d+3,b+3),(b+2,d+2,d+3),(b,d,d+2),(b,d+2,b+2),(b+1,b+3,d+3),(b+1,d+3,d+1)]
+        e=n2*4; F2+=[(0,2,3),(0,3,1),(e,e+1,e+3),(e,e+3,e+2)]; m.add(V2,F2,'bronze'); m.S.pop()
+    return m,dict(aod=.5,ang=34)
 def XY(W,D,H,kx,kz,r): R=H+D*.62; return dict(col=[C(x,z*D,.18,H) for x in(-W,0,W) for z in(-1,1)]+[B(kx,kz-.05,1.1,.85,1.1)],plat=[k.P(0,-(D+.4)/2,W+.9,(D+.4)/2,round(H-.1,2),round(R+.2,2)),k.P(0,(D+.4)/2,W+.9,(D+.4)/2,round(R+.2,2),round(H-.1,2))],size=[2*W+1.9,R+.3,2*D+1.2],r=r,cl=2.2)
 XK={'ship_broken':dict(col=[B(0,-4.0,.30,1.3,1.2),B(0,0,.30,3.0,1.2),B(0,3.9,.30,1.2,1.2),C(0,7.15,.3,.5)],plat=[k.P(0,-3,1.1,2.8,.42),k.P(0,2.8,1.1,2.8,.42)],size=[4.6,1.6,14.4],r=7.6,cl=2.0),
+    'bell_split':dict(col=[B(.15,0,.78,.62,1.0)],plat=[k.P(.15,0,1.1,.9,1.05)],size=[2.1,1.4,1.8],r=1.45,cl=.4),
     'roof_ruin':XY(3.4,2.5,2.35,-1.5,-1.0,5.9),'tile_roof_sunk':XY(2.7,2.1,2.15,.9,-.6,5.0)}
 if __name__=='__main__':
-    for n,f in(('roof_ruin',yane),('tile_roof_sunk',sunk),('ship_broken',haka)): setattr(k,'m_'+n,f); k.K[n]['tris']=None; k.K[n]['mat']='greywood'; print(k.safe(n),flush=True)
-    json.dump(XK,open(os.environ['CHOSO_KIT']+'/x.json','w'))
+    for n,f in(('roof_ruin',yane),('tile_roof_sunk',sunk),('ship_broken',haka),('bell_split',waregane)):
+        if len(sys.argv)>1 and n not in sys.argv[1:]: continue   # 名を渡せば、その物だけ
+        setattr(k,'m_'+n,f); k.K[n]['tris']=None; k.K[n]['mat']='bronze' if n=='bell_split' else 'greywood'; print(k.safe(n),flush=True)
+    x=os.environ['CHOSO_KIT']+'/x.json'; X=json.load(open(x)) if os.path.exists(x) else {}; X.update(XK); json.dump(X,open(x,'w'))

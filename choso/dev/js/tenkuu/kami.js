@@ -16,7 +16,7 @@ export function install(E, ctx0) {
   HI.setup(E); ireru(ctx0); install3(E, ctx0); if (made) return; made = 1; E.hito.push({ update(dt, ctx) { E.ctx = ctx; HI.update(dt); henjiUgoku(dt, ctx); }, clear() { HI.clear(); } }); hikage(E);
   const { FOES, spawn, rig, brain, shot } = E;
   /** 種を一つ登録する。o：{ body, yo, W 要る置き物, sp spawn の数, hold(f) 体の後, make, think(f,dt,c)→[vx,vz]|undefined, gap } */
-  const tane = (k, p, o) => { let ok = 0; FOES[k] = { ready: () => ok, load: () => junbi(E, o.body ?? 'player', o.yo ?? k, o.W ?? []).then(() => { ok = 1; }), state: 'candidate',
+  const tane = (k, p, o) => { let ok = 0; FOES[k] = { ready: () => ok && E.HAVE.has(o.body ?? 'player'), load: () => junbi(E, o.body ?? 'player', o.yo ?? k, o.W ?? []).then(() => { ok = 1; }), state: 'candidate',
     make(c, d) { const f = spawn(c, d, { kind: k, mesh: o.body ?? 'player', r: .36, h: 1.85, clips: { hurt: p + '_hurt', stag: p + '_stag', die: p + '_die' }, ...o.sp }); f.tr = o.tr ?? 3; f.kami = 1; o.arm?.(f, c); if (!f.body.weapon) E.strap(f, [E.G.none, E.MT.string], [], .2); rig(f, c); kiru(f, o.yo ?? k, { gai: o.gai ?? [1, 1, 1] }); o.make?.(f, c); return f; },
     ai(f, dt, c) { if (o.think?.(f, dt, c) === 1) return; brain(f, dt, c, typeof o.gap === 'function' ? o.gap(f) : o.gap); } }; };
   const once = (f, k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1), F = v(), L = v(), N = v(), Q = v(), D = v();

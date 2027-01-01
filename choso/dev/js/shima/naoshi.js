@@ -8,12 +8,16 @@ export function shimaNaosu(idx) {
   if (!idx.bells.some(b => b.id === 'ashi_k_nakaba')) idx.bells.push({ id: 'ashi_k_nakaba', x: -936.4, y: 4.25, z: 161.2, a: 1.74, name: '葦の切れ目', region: idx.bells.find(b => b.id === 'ashi_k_fukurou')?.region ?? '', site: 'ashi_k_nakaba' });
   // 溺れ都の崖を登り切った所：「手振り市」から「水盤広場」まで、線の上で 605m 鐘が無く、崖を 50m 登った後に倒れると全部戻された（docs/117 T-22）。道のり 359m、線の 7m 脇の、石畳の縁
   if (!idx.bells.some(b => b.id === 'oto_b_nakaba')) idx.bells.push({ id: 'oto_b_nakaba', x: -266.9, y: 138.65, z: 261.5, a: .62, name: '草の棚', region: idx.bells.find(b => b.id === 'oto_b_m3')?.region ?? '', site: 'oto_b_nakaba' });
+  // 藍染め町から海呑みの主まで：線の上で 1,500m 鐘が無く、主の 80m 手前で倒れて全部戻された（docs/117 T-23）。道のり 596m と 1,168m、線の 4m 脇
+  for (const [id, x, y, z, a, name, tonari] of [['oto_b_kudari', -326.5, 62.62, -377.8, 2.36, '石工の通い道', 'oto_b_w1'], ['sake_b_soko', -237, 20.58, -699, 1.57, '霧汲み場', 'sake_himegaki']]) if (!idx.bells.some(b => b.id === id)) idx.bells.push({ id, x, y, z, a, name, region: idx.bells.find(b => b.id === tonari)?.region ?? '', site: id });
   // 聴罪の母の正面の扉：桟橋の鐘のすぐ先なのに「反対側から施錠」で、脇の 1m をすり抜けた人だけが入れた。正面から押して開く（導きの光がここを通る。docs/112 九人目）
   const to = idx.gates?.find(g => g.id === 'ashi_miya_g5'); if (to?.open === 'inside') to.open = 'osu';
   // 聴罪の母の場：始まりの一打を見せる綱（lords.js の wake）。主の前 7.6m、南の扉から入って来る人と主の間
   { const m = idx.sites.find(s => s.id === 'ashi_miya')?.mech; if (m && !m.some(q => q.id === 'ashi_miya_ito0')) m.push({ id: 'ashi_miya_ito0', type: 'sound', mat: 'string', use: 'touch', x: -91.3, z: -27.7, a: -.9, r: 2.0, gain: 4, futo: 2.4 }); }
   // 主な道の真ん中に居た強敵二人（命 3,000 余り）を、道から外す。姿は道から見え、挑みたい人だけが挑める（docs/117 本土、docs/119 §15。先は te/noke.js が本物の地形で探した）。戦いの場も一緒に動かす
-  for (const [id, k, x, z] of [['oto_r_m2', 'boss_oto_hakarite', -434, 318], ['oto_some', 'boss_oto_kamaban', -616, 202]]) { const s = idx.sites.find(s => s.id === id), f = s?.foes?.find(f => f.k === k); if (!f || f.nao9) continue; f.nao9 = 1; const dx = x - s.x - f.x, dz = z - s.z - f.z; f.x += dx; f.z += dz; if (s.arena && !s.arena.abs) { s.arena.x = (s.arena.x ?? 0) + dx; s.arena.z = (s.arena.z ?? 0) + dz; } }
+  for (const [id, k, x, z] of [['oto_r_m2', 'boss_oto_hakarite', -434, 318], ['oto_some', 'boss_oto_kamaban', -616, 202], ['ashi_b_nure', 'boss_ashi_nure', -1212, 604]]) { const s = idx.sites.find(s => s.id === id), f = s?.foes?.find(f => f.k === k); if (!f || f.nao9) continue; f.nao9 = 1; const dx = x - s.x - f.x, dz = z - s.z - f.z; f.x += dx; f.z += dz; if (s.arena && !s.arena.abs) { s.arena.x = (s.arena.x ?? 0) + dx; s.arena.z = (s.arena.z ?? 0) + dz; } }
+  // 霜の柱守は尾根の狭い所に居て、脇に退ける平らな所が無い。走り抜けた人を長く追わない
+  { const s = idx.sites.find(s => s.id === 'shimo_hobashira'); if (s) s.yose = { ...(s.yose ?? {}), leash: 16 }; }
   const S = id => idx.sites.find(s => s.id === id), f = S('shima_flat')?.foes?.[4];
   // 干潟の水夫：天幕と荷車の間に居て、どの向きからも隠れていた。道の側、木挽きの馬のそばへ 3.7m 出し、来る人へ体を向ける（docs/112）
   if (f?.who?.id === 'hama_suifu' && !f.nao9) { f.nao9 = 1; f.x = 21.2; f.z = 34.2; f.a = .95; if (f.job) f.job.at = [21.2, 34.2, .95]; }
@@ -31,3 +35,11 @@ export function hamaNuku(W) {
 }
 /** 鐘は息をつく所：埋め草の敵は、鐘から 13m より近くに置かない（武器を持って仕事をする者は 20m）。22m までの者は、鐘へ背を向けて立たせる。前は、起き上がって 3 秒以内に気づかれて休めない鐘が在った（docs/117 T-20、te/kane_teki.js） */
 export function kaneAke(W) { for (const s of W.sites) if (/^(ume|kata|kib)_/.test(s.id) && s.foes?.length) { const L = W.bells.filter(b => Math.hypot(b.x - s.x, b.z - s.z) < 90); if (!L.length) continue; s.foes = s.foes.filter(f => { if (f.who || /^boss/.test(f.k)) return true; let d = 99, b = null; for (const q of L) { const h = Math.hypot(q.x - s.x - (f.x ?? 0), q.z - s.z - (f.z ?? 0)); if (h < d) { d = h; b = q; } } if (d < 13) return false; if (f.path?.some(q => L.some(b => Math.hypot(b.x - s.x - q[0], b.z - s.z - q[1]) < 16))) { const p = f.path.filter(q => L.every(b => Math.hypot(b.x - s.x - q[0], b.z - s.z - q[1]) >= 16)); if (p.length > 1) f.path = p; else delete f.path; } /* 見回りの道も、鐘から 16m の内へは入れない */ if (d < 22 && !f.job) f.a = Math.atan2(s.x + (f.x ?? 0) - b.x, s.z + (f.z ?? 0) - b.z); return d >= 20 || !f.job || f.k === 'resident'; /* 仕事の者は、向きを替えると手もとの物と食い違うので、武器を持つ者だけ 20m まで空ける */ }); } }
+/** 音無しの射場 → 葦の切れ目（熟練者の通しで六度倒れた 224m、docs/117 本土）：終わりの 80m に三つの群れ 20 人が重なり、走り抜けると十人が同時に気づいた。ここだけ、組へ増やさず、弔い女を道の脇へ退ける（docs/119 §16、測りは te/michi_mure.js） */
+export function mureAke(W) {
+  const T = { kata_ashi_3: [], iwa_ashi_100: [], ume_ashi_r363: [], ume_oto_320: [], ume_oto_y69: [3, -17], ume_oto_80: [] };
+  for (const s of W.sites) { const t = T[s.id]; if (!t) continue; s.kumi = 1; if (t.length) for (const f of s.foes ?? []) { const x = s.x + f.x + t[0], z = s.z + f.z + t[1]; if (Math.abs(W.raw(x, z) - W.raw(s.x + f.x, s.z + f.z)) < 3 && W.raw(x, z) > W.waterLevel(x, z) + .25) { f.x += t[0]; f.z += t[1]; } } }
+}
+/** まわりの拠点より二段強かった、名の無い拠点（docs/119 §18、測りは te/dan_tobi.js）。同じ見た目の兵が、隣の 2〜3 倍の命を持っていた。一段上までにする */
+const DAN9 = { iwa_ashi_3: 3, iwa_ashi_6: 3, hashi_shio_0: 2, hashi_shio_3: 2, iwa_shio_0: 2, iwa_shio_3: 2, iwa_shio_13: 2, iwa_shio_26: 2, iwa_shio_28: 2, michi_shio_18: 2, michi_shio_48: 2, michi_shio_54: 2, michi_shio_65: 2, michi_shio_68: 2, michi_shio_76: 2, michi_shio_79: 2, michi_shio_81: 2, michi_shio_82: 2, michi_shio_92: 2, michi_shio_161: 2, michi_shio_162: 2 };
+export const danNarasu = W => { for (const s of W.sites) if (DAN9[s.id] && s.level > DAN9[s.id]) s.level = DAN9[s.id]; };
