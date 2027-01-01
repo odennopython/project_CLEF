@@ -1,0 +1,5 @@
+// 50m まで見通しの通る品を探す（目の高さ 2.2m から、地面の上 .3m へ）
+//  HONMONO=1 HONPEN=<game> node tools/mie_hiroi.mjs
+const {boot}=await import('./honpen_sekai.mjs');const g=await boot(),{W}=g,out=(...a)=>process.stdout.write(a.join(' ')+'\n');const V=(x,y,z)=>({x,y,z,distanceTo(b){return Math.hypot(b.x-x,b.y-y,b.z-z)}});const A={};let n=0;
+const S=W.sites.flatMap(s=>(s.items??[]).filter(d=>d.kind==='echo'&&d.y===undefined).map(d=>({id:d.id,x:s.x+d.x,z:s.z+d.z})));
+for(let i=0;i<S.length&&n<14;i+=Math.ceil(S.length/700)){const t=S[i],r=W.region(t.x,t.z);if((A[r]??0)>=2)continue;W.fit?.(t.x,t.z);const y=W.ground(t.x,t.z);for(let a=0;a<6.28;a+=.35){let ok=1;for(const R of [12,30,50]){const X=t.x+Math.sin(a)*R,Z=t.z+Math.cos(a)*R,h=W.raw(X,Z);if(Math.abs(h-y)>6||h<-.3||Math.abs(W.ground(X,Z,h+2)-h)>.3||W.ray(V(X,h+2.1,Z),V(t.x,y+.35,t.z),.05)<.97){ok=0;break}let h0=h;for(const q of[-1,1])if(Math.abs(W.raw(X+q,Z)-h0)>.7)ok=0}if(ok){A[r]=(A[r]??0)+1;n++;out([t.id,r,t.x.toFixed(1),t.z.toFixed(1),a.toFixed(2)].join(','));break}}}process.exit()
