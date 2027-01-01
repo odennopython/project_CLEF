@@ -1,0 +1,9 @@
+// 昇降台の途中で閉じて、本当に頁を開き直す：node nobori_hiraki.cjs <形>。控え（S.at）は乗っている間も「立っている」扱いで、空中の高さが残る。開き直した後、どこに立ち、都へ帰れるか
+const { hiraku } = require('./mushi/mushi.cjs'); const DAI = JSON.parse(require('fs').readFileSync(__dirname + '/../js/tenkuu/nobori_oki.js', 'utf8').match(/DAI = (\[.*\]);/)[1]);
+(async () => { process.env.EMA = '0'; const { p, hajimaru } = await hiraku(process.argv[2]); await hajimaru(0); let ng = 0;
+  for (const [na, i, u, v] of [['上りの真ん中', 7, .5, 0], ['上りの終わり', 0, .97, 0], ['横へ滑る真ん中', 13, 1, .5], ['横へ滑る終わり', 7, 1, .9]]) {
+    await p.evaluate(`(async()=>{const [x,z,y,tx,tz,b]=${JSON.stringify(DAI[i])};window.D9=[x,z,y,tx,tz,b];__g.S.inv=1;__g.S.bell='tk_dai';__g.S.at=[x+(tx-x)*${v},900+b+.4+(y+1.25-b)*${u},-3120+z+(tz-z)*${v},0,80,2];__g.ctx.save();__g.mode='wait' /* 閉じる時の控えで、いまの所に上書きさせない */})()`);
+    const at = await p.evaluate(`JSON.parse(localStorage.getItem('choso.v2')).at?.map(v=>v|0).join()`); await hajimaru(0);
+    const r = await p.evaluate(`(async()=>{const g=__g,P=g.P,nap=t=>new Promise(r=>setTimeout(r,t)),[x,z,y]=${JSON.stringify(DAI[i])},o=[P.pos.x,P.pos.y-900,P.pos.z+3120].map(v=>v.toFixed(1));let n=0;const st=async()=>{g.foes.length=0;P.safe=9;P.hp=Math.max(P.hp,50);g.step(1/30);if(n++%5==0)await nap(5)};let top=-999;for(let k=0;k<30*40;k++){await st();if(k>90&&!P.inAir)top=P.pos.y-900;if(k>90&&top>y-1)break}return {始め:o.join(),終わり:[P.pos.x,P.pos.y-900,P.pos.z+3120].map(v=>v.toFixed(1)).join(),床:y,秒:(n/30).toFixed(0),死:P.dead?1:0,mode:g.mode}})()`);
+    const q = r.終わり.split(',').map(Number), waki = Math.hypot(q[0] - DAI[i][0], q[2] - DAI[i][1]), ok = !r.死 && (Math.abs(q[1] - r.床) < 1.5 || q[1] < -60 && waki < 15 /* 滑る途中：台のすぐ脇の地面に立つ。歩けば乗れる */); if (!ok) ng++; console.log(ok ? '○' : '×', na, '控え', at, JSON.stringify(r)); }
+  console.log(ng ? '不合格 ' + ng : '合格'); process.exit(0); })().catch(e => { console.log('止まった', e.message.slice(0, 500)); process.exit(1); });
