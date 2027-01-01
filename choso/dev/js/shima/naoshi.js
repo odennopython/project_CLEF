@@ -4,6 +4,8 @@ export function shimaNaosu(idx) {
   if (!idx.bells.some(b => b.id === 'kane_shima')) idx.bells.push({ id: 'kane_shima', x: -1141.4, y: 38.8, z: 1967.2, a: 3.142, name: '石段', region: '弔鐘の島', site: 'kane_shima' });
   // 最初の土地の湖のまわり：笑い骨からわだちの果てまでの 624m に鐘が無く、その間の葦原で二度死んだ人が、五度とも笑い骨へ戻された（七人目の初見）。道のりの真ん中 304m、道の 5m 脇の平らな所（測りは te/kane_basho.js）。名は仮
   if (!idx.bells.some(b => b.id === 'kane_ashiguchi')) idx.bells.push({ id: 'kane_ashiguchi', x: -1238.3, y: 3.38, z: 1196.3, a: -.66, name: '葦の口', region: idx.bells.find(b => b.id === 'kane_81')?.region ?? '', site: 'kane_ashiguchi' });
+  // 葦の土地から水鏡の双騎士へ：「音無しの射場」から kane_80 までの 420m に鐘が無く、三度死んだ（docs/117 T-15）。道のり 274m、道の 4m 脇（測りは te/kane_basho.js）
+  if (!idx.bells.some(b => b.id === 'ashi_k_nakaba')) idx.bells.push({ id: 'ashi_k_nakaba', x: -936.4, y: 4.25, z: 161.2, a: 1.74, name: '葦の切れ目', region: idx.bells.find(b => b.id === 'ashi_k_fukurou')?.region ?? '', site: 'ashi_k_nakaba' });
   // 聴罪の母の正面の扉：桟橋の鐘のすぐ先なのに「反対側から施錠」で、脇の 1m をすり抜けた人だけが入れた。正面から押して開く（導きの光がここを通る。docs/112 九人目）
   const to = idx.gates?.find(g => g.id === 'ashi_miya_g5'); if (to?.open === 'inside') to.open = 'osu';
   // 聴罪の母の場：始まりの一打を見せる綱（lords.js の wake）。主の前 7.6m、南の扉から入って来る人と主の間
