@@ -3,13 +3,13 @@
 import { Noborimizu, NOBORI9, mawarikomu, monYoke } from './noborimizu.js';
 import { THREE } from './engine.js';
 import { tama } from './habuku.js';
-import { michishirube, hashira } from './michishirube.js'; import { NoboruAme } from './noboru_ame.js'; import { MIZU } from './shio_kie.js';
+import { michishirube, nokori22, hashira } from './michishirube.js'; import { NoboruAme } from './noboru_ame.js'; import { MIZU } from './shio_kie.js';
 import { Meate } from './meate.js';
 import { kesuka } from './mejirushi.js';
 import { noHe } from './tenkuu/no_michibiki.js';
 const V3 = THREE.Vector3;
 /** 歩く道が途方も無く回る所（弔砲島・並び灯の道から山上の艦隊へ、雪の大陸を 5km 以上）では、光を出さない。歩く道が無いのに、遠くを指して歩かせてしまう。途中に未踏の鐘が在れば、そこまでは導く（docs/112） */
-const tooi9 = (g, p) => !g.kane && g.michi > 1200 && g.michi > 4 * Math.hypot(g.x - p.x, g.z - p.z);
+const tooi9 = (g, p) => !g.hito9 && !g.kane && g.michi > 1200 && g.michi > 4 * Math.hypot(g.x - p.x, g.z - p.z);
 export const GOALS = [['shio_lighthouse', 'boss_salt', '海の骸', '夜灼きのハルヴァン'], ['ashi_miya', 'boss_ashi_orusu', '息止めの森', '聴罪の母オルセイン'], ['oto_naien', 'boss_oto_mizukagami', '溺れ都', '独りの双騎士'], ['kuro_tatara', 'boss_kuro_kagura', '鐘待ちの浜', '声預かりのゾルムンド'], ['sake_tei', 'boss_sake_uro', '千尋の喉', '海呑みのウルゴーン'], ['shimo_fleet', 'boss_shimo_shigure', '座礁の嶺', '還らずの提督グラスヴェン']];
 /** 涸れ沢：船の口から、掘る男の所まで（shima/hiki.js の道と同じ） */
 const TSUKU = [{ id: 'kini_toritate', x: -216, z: 1335, r: 3 /* 臼の塔の天辺に居る間は、水は根もとまで。そこで待つ */ }], SAWA = [[-1154.6, 2195.1], [-1148, 2193.7], [-1142.6, 2193.0], [-1138.6, 2191.6], [-1134.4, 2187.4], [-1133.9, 2182], [-1136.6, 2177.8], [-1140.2, 2175.9]];
@@ -18,10 +18,12 @@ export class Guide {
     if (mae) { this.mizu = mae.mizu; for (const k of ['nokori', 'tk9', 'yo', 'sz9', 'nn9', 'tt9', 'nw9', 'z9', 'wa9', 'kai9', 'hm9', 'ts9', 'fuT', 'fuI']) if (mae[k] !== undefined) this[k] = mae[k]; } /* 遠くの本物の高さが届いて立て直す時：流れている水と、出す約束を引き継ぐ（前は、遊び始めて間もなく水が一度消え、地図を閉じた約束も捨てられていた） */
     this.W = W; this.S = S; this.t = time; this.goals = GOALS.map(([id, bid, reg, name]) => { const s = W.sites.find(s => s.id === id); const f = s?.foes?.find(f => f.k === bid), x = s && s.x + (f?.x ?? 0), z = s && s.z + (f?.z ?? 0); return s && { id, bid, reg, name, x, z, y: W.raw(x, z) }; /* 拠点の真ん中でなく、主の居る所 */ }).filter(Boolean); this.k = 0; this.idle = 0; this._pillars(scene); this._stream(scene); this._up(scene); if (mae) { this.k = mae.k; this.idle = mae.idle; if (mae.last) this.setLast(mae.last); }
   }
+  /** 名のある人のうち、まだ葬っていない者（owari.js の left と同じ数え方。居場所つき）。0.5 秒ごとに数え直す */
+  nokoru() { if (this.nk9 && performance.now() - this.nk9.t < 500) return this.nk9.L; this.nw22 ??= (this.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(f => f.who?.id && !f.who.kazu0).map(f => { const x = s.x + (f.x ?? 0), z = s.z + (f.z ?? 0); return { id: f.who.id, x, z, y: this.W.ground(x, z, this.W.raw(x, z) + 1) }; })); const L = this.nw22.filter(q => (this.S.who?.[q.id] ?? 0) < 2); this.nk9 = { t: performance.now(), L }; return L; }
   done(g) { return this.S.slain.includes(g.bid); }
   left() { return this.goals.filter(g => !this.done(g)); }
   // いちばん近い、まだ葬っていない主
-  next(p) { if (p.y !== undefined && p.z <= -2590) { const n = noHe(this, p); if (n) return n; } /* 天空の野：次の鐘→野の主 */ const m = p.y !== undefined && p.z > -2590 /* 導きの道は地上の図。空では引かない（空の地面は引くのが重く、一度に 60〜130ms 止まっていた） */ && michishirube(this, p); if (m) return m; return this.left().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? this.last ?? null; }
+  next(p) { if (p.y !== undefined && p.z <= -2590) { const n = noHe(this, p); if (n) return n; } /* 天空の野：次の鐘→野の主 */ if (MIZU && this.S.owari === 3) return p.y === undefined ? null : nokori22(this, p, this.nokoru()); const m = p.y !== undefined && p.z > -2590 /* 導きの道は地上の図。空では引かない（空の地面は引くのが重く、一度に 60〜130ms 止まっていた） */ && michishirube(this, p); if (m) return m; return this.left().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? this.last ?? null; }
   /** 六つとも葬った後の行き先（owari.js）：最後の鐘、次に始まりの船。光の筋を一本、そこへ立てる */
   setLast(q) { this.last = q; const i = this.goals.length * 4, a = this.pa.array; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } }
   /** 六人の主・最後の行き先・（船の後は）まだ灯っていない巨像の、目当ての光（meate.js、docs/95）。pa は [x, y, z, 見せるか]×n で、michishirube.js の hashira も書き込む */
@@ -87,7 +89,7 @@ export class Guide {
     const mi = s => { const q = Math.min(C.at(-1), s0 + .8 + s); let i = 1; while (i < P.length - 1 && C[i] < q) i++; const t = (q - C[i - 1]) / (C[i] - C[i - 1] || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t, p.y]; }; mi.ow = L - .2; mi.yu = .35; /* 沢の真ん中を行く。右へ寄せると岩を越え、落ちる滝に見えた（初見の二人） */ M.hajimeru(mi, L - .2, 1); K.on = 1; this.nokori = 0; return 1; }
   /** ほかの土地で、名のある人のもとへ水が届く所（TSUKU の表）。24m に近づくと、行く手の土から滲んでその人へ向かい、居る間は消えない。地図を閉じた時は、導きの水に譲る。人が動いたら（塔から落ちたら）、そこへ向け直す */
   _tsuku(p) { const M = this.mizu, K = this.ts9 ??= { on: 0, q: null }; if (!NOBORI9 || !MIZU) return 0;
-    const q = K.q ?? TSUKU.find(q => Math.hypot(q.x - p.x, q.z - p.z) < 60 && this.S.who?.[q.id] !== 2); if (!q) return 0; const f = this.hito?.(q.id), d = f ? Math.hypot(f.pos.x - p.x, f.pos.z - p.z) : 1e9, ugo = f && K.x !== undefined && Math.hypot(f.pos.x - K.x, f.pos.z - K.z) > 2.5;
+    const q = K.q ?? TSUKU.find(q => Math.hypot(q.x - p.x, q.z - p.z) < 60 && this.S.who?.[q.id] !== 2) ?? (this.S.owari === 3 ? this.nokoru().find(q => Math.hypot(q.x - p.x, q.z - p.z) < 24 && Math.abs(q.y - p.y) < 4) : null); if (!q) return 0; const f = this.hito?.(q.id), d = f ? Math.hypot(f.pos.x - p.x, f.pos.z - p.z) : 1e9, ugo = f && K.x !== undefined && Math.hypot(f.pos.x - K.x, f.pos.z - K.z) > 2.5;
     if (K.on === 1) { if (M.shizumu(this.W.tide)) { K.on = 3; return 0; } if (this.S.who?.[q.id] === 2) { K.on = 3; return 0; } /* 葬られた：出た所から乾いて引く */ if (f && d < 38 && !ugo && !(this.yo > 0)) return 1; K.on = 2; return 0; }
     if (K.on === 2) { if (d > 45 || ugo) { K.on = 0; K.q = null; K.x = undefined; } return 0; } if (K.on === 3) { if (d > 90) { K.on = 0; K.q = null; } return 0; } if (!f || d < 7 || d > 24 || Math.abs(f.pos.y - p.y) > 6 && !f.hid || M.oru || this.S.who?.[q.id] === 2) return 0;
     if (performance.now() < (K.ma ?? 0)) return 0; K.ma = performance.now() + 500; /* 塞がれていたら、半秒ごとに見直す */ const W = this.W, ux = (f.pos.x - p.x) / d, uz = (f.pos.z - p.z) / d, saki = f.hid ? q.r : .9; let P = null; if (d - 2 - saki < 3) return 0;
