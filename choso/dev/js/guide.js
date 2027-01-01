@@ -12,8 +12,9 @@ const V3 = THREE.Vector3;
 const tooi9 = (g, p) => !g.kane && g.michi > 1200 && g.michi > 4 * Math.hypot(g.x - p.x, g.z - p.z);
 export const GOALS = [['shio_lighthouse', 'boss_salt', '海の骸', '夜灼きのハルヴァン'], ['ashi_miya', 'boss_ashi_orusu', '息止めの森', '聴罪の母オルセイン'], ['oto_naien', 'boss_oto_mizukagami', '溺れ都', '独りの双騎士'], ['kuro_tatara', 'boss_kuro_kagura', '鐘待ちの浜', '声預かりのゾルムンド'], ['sake_tei', 'boss_sake_uro', '千尋の喉', '海呑みのウルゴーン'], ['shimo_fleet', 'boss_shimo_shigure', '座礁の嶺', '還らずの提督グラスヴェン']];
 export class Guide {
-  constructor(W, scene, time, S) {
-    this.W = W; this.S = S; this.t = time; this.goals = GOALS.map(([id, bid, reg, name]) => { const s = W.sites.find(s => s.id === id); const f = s?.foes?.find(f => f.k === bid), x = s && s.x + (f?.x ?? 0), z = s && s.z + (f?.z ?? 0); return s && { id, bid, reg, name, x, z, y: W.raw(x, z) }; /* 拠点の真ん中でなく、主の居る所 */ }).filter(Boolean); this.k = 0; this.idle = 0; this._pillars(scene); this._stream(scene); this._up(scene);
+  constructor(W, scene, time, S, mae) {
+    if (mae) { this.mizu = mae.mizu; for (const k of ['nokori', 'tk9', 'yo', 'sz9', 'nn9', 'tt9', 'nw9', 'z9', 'wa9', 'kai9', 'fuT', 'fuI']) if (mae[k] !== undefined) this[k] = mae[k]; } /* 遠くの本物の高さが届いて立て直す時：流れている水と、出す約束を引き継ぐ（前は、遊び始めて間もなく水が一度消え、地図を閉じた約束も捨てられていた） */
+    this.W = W; this.S = S; this.t = time; this.goals = GOALS.map(([id, bid, reg, name]) => { const s = W.sites.find(s => s.id === id); const f = s?.foes?.find(f => f.k === bid), x = s && s.x + (f?.x ?? 0), z = s && s.z + (f?.z ?? 0); return s && { id, bid, reg, name, x, z, y: W.raw(x, z) }; /* 拠点の真ん中でなく、主の居る所 */ }).filter(Boolean); this.k = 0; this.idle = 0; this._pillars(scene); this._stream(scene); this._up(scene); if (mae) { this.k = mae.k; this.idle = mae.idle; if (mae.last) this.setLast(mae.last); }
   }
   done(g) { return this.S.slain.includes(g.bid); }
   left() { return this.goals.filter(g => !this.done(g)); }
@@ -28,7 +29,7 @@ export class Guide {
   }
   _stream(scene) {
     if (NOBORI9) { this.su = { o: { value: new V3() }, d: { value: new V3(0, 0, 1) }, hg: { value: Array.from({ length: 9 }, () => new V3()) }, tm: { value: 1 } }; // hg：水の通る 9 点（出た所からの差）。道なりに曲がる（docs/112）
-    this.mizu = new Noborimizu(this.W, scene, this.t); this.str = this.mizu.o; return; }
+    this.mizu ??= new Noborimizu(this.W, scene, this.t); this.str = this.mizu.o; return; }
     // 六本の流れに乗って、細い光の筋が次々に走る。頭が明るく、尾は風にほどける。短い物は光の砂粒
     const N = 150, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random(), Math.random()]).flat()), 4)); g.instanceCount = N;
     this.su = { t: this.t, o: { value: new V3() }, d: { value: new V3(0, 0, 1) }, k: { value: 0 }, hg: { value: Array.from({ length: 9 }, () => new V3()) }, tm: { value: 1 }, gr: { value: 0 } }; // hg：光の通る 9 点（いまの足もとからの差。3.25m ごと）。道なりに曲がる（docs/112）
@@ -67,11 +68,11 @@ export class Guide {
   _itsu(p, dt, moving, calm, g) {
     const t = this.tt9 = (this.tt9 ?? 0) + dt, now = performance.now(), q = this.z9 ??= { t: -1e9, x: 1e9, z: 0, su: 0, mo: 0, ok: 0, px: p.x, pz: p.z, L: [] }; if (now - (this.nw9 ?? now) > 700) { this.idle = 0; } this.nw9 = now; /* 装備や地図から戻った所：立ち止まりは数え直し */
     const n = this.left().length; if (this.nn9 !== undefined && n < this.nn9) this.yobu(); this.nn9 = n;
-    if (!calm) { this.nokori = 0; q.L.length = 0; this.idle = 0; return; } if (this.yo > 0) this.yo -= dt; if (this.nokori > 0) this.nokori -= dt; if (!g) return;
+    if (!calm) { if (this.nokori > 2 && !this.W.nige9) this.yobu(); /* 戦いで途切れた水は、静まってから出し直す（十四人目：戦いの後、水の無いまま走って棚から落ちた） */ this.nokori = 0; this.sz9 = 0; q.L.length = 0; this.idle = 0; return; } this.sz9 = (this.sz9 ?? 9) + dt; if (this.yo > 0) this.yo -= dt; if (this.nokori > 0) this.nokori -= dt; if (!g) return;
     const dx = p.x - q.px, dz = p.z - q.pz, l = Math.hypot(dx, dz); if (l > .5) { q.px = p.x; q.pz = p.z; if (l < 8) { const vx = (g.via?.[0] ?? g.x) - p.x, vz = (g.via?.[1] ?? g.z) - p.z, s = (dx * vx + dz * vz) / (Math.hypot(vx, vz) || 1); if (s > 0) { q.su += s; q.mo = Math.max(0, q.mo - s * .5); } else q.mo -= s; if (q.su > 30) q.ok = 1; if (q.mo > 12) { q.ok = 0; q.su = q.mo = 0; } } else q.L.length = 0; }
     let mayo = 0; { const e = q.L.at(-1); if (!e || Math.hypot(p.x - e[0], p.z - e[2]) >= 2) { q.L.push([p.x, p.y, p.z]); if (q.L.length > 21) q.L.shift(); const a = q.L[0]; mayo = q.L.length > 20 && Math.hypot(p.x - a[0], (p.y - a[1]) * 2, p.z - a[2]) < 12; } } /* 時間でなく歩いた長さで見る：初見の人は、止まり止まり歩く。石段の折り返しは、高さが変わるので数えない */
     const miseru = (s, k) => { this.nokori = s; this.tk9 = k; this.yo = 0; this.kai9 = (this.kai9 ?? 0) + 1; Object.assign(q, { t, x: p.x, z: p.z, su: 0, mo: 0, ok: 0 }); q.L.length = 0; }; if (this.nokori > 0) return;
-    if (this.yo > 0) return miseru(8, 1); /* 地図を閉じた後：5 秒では、見回している間に乾いていた（十二人目） */ if (mayo && t - q.t > 60) return miseru(6, 1); if (this.idle >= 15 && !q.ok && t - q.t >= 90 && Math.hypot(p.x - q.x, p.z - q.z) >= 100) miseru(5, .55); }
+    if (this.yo > 0 && this.sz9 > 2) return miseru(8, 1); /* 地図を閉じた後：5 秒では、見回している間に乾いていた（十二人目） */ if (mayo && t - q.t > 60) return miseru(6, 1); if (this.idle >= 15 && !q.ok && t - q.t >= 90 && Math.hypot(p.x - q.x, p.z - q.z) >= 100) miseru(5, .55); }
   /** 渡り・死に戻りで着いた所（MIZU9） */
   tsuita(p) { if (MIZU && NOBORI9 && globalThis.NURE9) this.mizu.hiku(p); } /* 塩では自分の影に見え、草では見えない。新しい水の形で直るまで切る（検査は NURE9=1） */
   /** 自分の亡骸（落とした貝）も、葬られていない者：70m の内では、登り水はまずそこへ寄る。初めて 45m に入った時は、ひとりでに一度出る（MIZU9。前は葦より高く昇る光の粒だった） */
