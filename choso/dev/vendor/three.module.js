@@ -11946,10 +11946,13 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 	const ban9n = []; for ( const e of kumi9 ) ban9n[ e.n ] = e;
 	let ima9 = 1;
 
-	// a new material is about to be sent: units of the one before it may be reused
-	function resetTextureUnits() {
+	// ?ban=0 (or globalThis.BANX = 1 while running, see js/omosa_wake.js): hand units out in order again, to measure what the above saves
+	globalThis.BANX ??= + /[?&]ban=0/.test( globalThis.location?.search ?? '' );
 
-		ima9 ++;
+	// a new material is about to be sent: units of the one before it may be reused
+	function resetTextureUnits( atama ) {
+
+		if ( atama === true ) textureUnits = 0; else ima9 ++;
 
 	}
 
@@ -11967,6 +11970,7 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 	function allocateTextureUnit( texture, uniform ) {
 
+		if ( globalThis.BANX ) return textureUnits ++;
 		if ( uniform.id === 'boneTexture' ) return 0;
 		const key = texture ? ( texture.isWebGLRenderTarget === true ? texture.texture : texture ) : uniform.type;
 		let e = ban9.get( key );
@@ -18437,7 +18441,7 @@ class WebGLRenderer {
 
 		};
 
-		// drovvn (docs/88 §73): while playing, large geometry seen for the first time is sent one frame at a time: the object waits (at most 20
+		// drovvn (docs/88 §79): while playing, large geometry seen for the first time is sent one frame at a time: the object waits (at most 20
 		// frames) when this frame has already sent something and the sum would pass 1.5 MB. machi9 asks js/world.js to hold its own uploads back in the frame after this one (the world may step twice in a frame)
 		this.oosugi9 = function ( object ) {
 
@@ -19025,6 +19029,7 @@ class WebGLRenderer {
 
 			if ( scene.isScene !== true ) scene = _emptyScene; // scene could be a Mesh, Line, Points, ...
 
+			textures.resetTextureUnits( true );
 
 			const fog = scene.fog;
 			const environment = ( material.isMeshStandardMaterial || material.isMeshLambertMaterial || material.isMeshPhongMaterial ) ? scene.environment : null;

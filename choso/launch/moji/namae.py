@@ -30,5 +30,5 @@ for k, v in SHU.items():
     if J['class'][k]['name'] != v: J['class'][k]['name'] = v; n += 1
 t = json.dumps(J, ensure_ascii=False, separators=(',', ':')); n += t.count('強靭度'); t = t.replace('強靭度', '踏ん張り'); kaku(P, s, t + ('\n' if s.endswith('\n') else ''))
 P = D / 'js/yomeru.js'; s = P.read_text()
-if '遺灰蔵' not in s: kaku(P, s, s.replace("'硝子眼の窯': 'ガラスの目の窯'", "'硝子眼の窯': 'ガラスの目の窯', '遺灰蔵': '骨壺倉'")); n += 1
+if '遺灰蔵' not in s: kaku(P, s, s.replace("'硝子眼の窯': 'ガラスの目の窯'", "'硝子眼の窯': 'ガラスの目の窯', '遺灰蔵': '重ね倉'")); n += 1
 print('替えた', n)
