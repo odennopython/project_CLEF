@@ -19,8 +19,8 @@ export function susumu(W, p, u, dt) {
   p.y = u.y0 + y; if (t < .3) p.y = max(p.y, W.ground(p.x, p.z, p.y + 1)); /* 寄る間に、地面の盛り上がりへ入らない */ return t >= u.T + U.tome;
 }
 /** 頂から、手を離したままで降りる所：着く床が決まっていない柱で、柱の外の、平らで乾いた地面。高い所ほど、近いほど良い（風穴は、そばの高台へ上がるために在る） */
-export function oriba(W, p, k) {
-  let b = null; for (const r of [k.r + 3, k.r + 7, k.r + 12, k.r + 17, k.r + 23]) for (let i = 0; i < 16; i++) { const a = i * PI / 8, x = k.x + sin(a) * r, z = k.z + cos(a) * r, y = W.ground(x, z, p.y); if (!(y > -900) || y > p.y - .5 || b && p.y - y + r * .5 >= b[3]) continue; if ((W.waterLevel?.(x, z) ?? -99) > y - .2) continue; let ok = 1; for (const [i2, j] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (Math.abs(W.ground(x + i2, z + j, y + 2) - y) > 1.1) ok = 0; if (!ok) continue; if (W.ray && W.ray(p, new p.constructor(x, y + 1.2, z), .4) < .98) continue; const s = p.y - y + r * .5; if (!b || s < b[3]) b = [x, y, z, s]; }
+export function oriba(W, p, k, kaze) { /* kaze(点)：そこを包む風の柱。ほかの風の中へは降ろさない（着いた途端に、また打ち上がる） */
+  let b = null; for (const r of [k.r + 3, k.r + 7, k.r + 12, k.r + 17, k.r + 23]) for (let i = 0; i < 16; i++) { const a = i * PI / 8, x = k.x + sin(a) * r, z = k.z + cos(a) * r, y = W.ground(x, z, p.y); if (!(y > -900) || y > p.y - .5 || b && p.y - y + r * .5 >= b[3]) continue; if ((W.waterLevel?.(x, z) ?? -99) > y - .2) continue; let ok = 1; for (const [i2, j] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (Math.abs(W.ground(x + i2, z + j, y + 2) - y) > 1.1) ok = 0; if (!ok) continue; if (W.ray && W.ray(p, new p.constructor(x, y + 1.2, z), .4) < .98) continue; const s = p.y - y + r * .5; if (kaze) { const q = kaze({ x, y: y + .1, z }); if (q && !q.kemuri) continue; } if (!b || s < b[3]) b = [x, y, z, s]; }
   return b;
 }
 /** 体のまわりの風：溜めで足もとへ吸い寄せ、上りで上へ流す。いま在る粒だけを使う */
