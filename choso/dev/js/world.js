@@ -408,7 +408,7 @@ float awa(vec2 p,float ed,float px,float t){
   }
   /** 畳んだ表を広げる。地上の仕事（ready・update）は、これが済むまで始めない */
   hirogeru9() {
-    const J = this.tj9; if (!J) return Promise.resolve(); J.yame = 1; return J.h ??= (async () => { try { await J.p; while (J.L.length) { const q = J.L[0]; let b = (await geoJob({ ta: { b: q.z, hi: 1 } })).b; if (b?.byteLength !== q.n) b = (await tokeru(q.z)).buffer; if (b.byteLength !== q.n) throw Error('地上の表を広げられない'); q.oku(new q.C(b)); J.L.shift(); } this.tj9 = null; } finally { J.h = null; } })();
+    const J = this.tj9; if (!J) return Promise.resolve(); J.yame = 1; return J.h ??= (async () => { try { await J.p; while (J.L.length) { const q = J.L[0]; let b = (await geoJob({ ta: { b: q.z, hi: 1 } })).b; if (b?.byteLength !== q.n) b = (await tokeru(q.z)).buffer; if (b.byteLength !== q.n) throw Error('地上の表を広げられない'); q.oku(new q.C(b)); J.L.shift(); q.z.transfer?.(0); } this.tj9 = null; } finally { J.h = null; } })();
   }
   hanasu9() { if (this.box || this.job.length || this.pondF && !this.pfA) return; if (this.t.hanasu9()) { this.wu.pF.value.dispose(); this.tatamu9(); } }
   /** 地上へ帰る幕の間：図を戻し終えたら解ける約束。戻し切れない時は投げる（呼んだ側が、もう一度ためす） */

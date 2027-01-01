@@ -1,6 +1,6 @@
 // 大きな建物（塩・葦）の形の出し入れ。遠くでは、遠くから見える物の一番粗い段だけを持ち、近づいたら全部を読み、離れたら手放す
 //  前は、大陸のほぼどこに居ても全部の段を手元に残していた（合わせて 23MB。docs/88 §32）。GPU へ渡した写しは捨てる
-import { THREE, dropFree, letGo } from './engine.js'; import { tokeru } from './tokeru.js'; // letGo：使い終わった配列を、掃除を待たずにその場で返す。葦の沼へ着くたびに 45MB 積もっていた（docs/88 §41）
+import { THREE, dropFree, letGo, suteKata } from './engine.js'; import { tokeru } from './tokeru.js'; // letGo：使い終わった配列を、掃除を待たずにその場で返す。葦の沼へ着くたびに 45MB 積もっていた（docs/88 §41）
 const V3 = THREE.Vector3;
 export async function yomu(url) { const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = (await tokeru(r)).buffer, n = new Uint32Array(b, 0, 1)[0]; return { b, J: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o0: 4 + n + (-(4 + n) & 3) }; }
 /** 一つの物の、段ごとの形。ara：一番粗い段だけを、使う点に詰めて。nokosu：番号の写しを手元に残す（後で書き換える物）。toku：詰め方を戻す式（葦。(b, 始まり, 数, 組, 桁, 型)） */
@@ -26,6 +26,6 @@ export class Dashiire {
   async kae(z) {
     while (this.kw) await this.kw; if (!this.o.on || z === this.zen) return; return this.kw = (async () => { try { await this.kumu(await yomu(this.url), z); } catch (e) { console.error('大きな建物の出し入れ', this.url, e); this.ma = performance.now() + 9000; } finally { this.kw = null; } })();
   }
-  async kumu(Y, z) { const o = this.o, mae = o.ob; o.mada = 1; /* 送り終えるまで出さない */ let L; try { L = await o._kumu(Y, z); Y.b.transfer?.(0); /* 形は全部、写しを取ってある */ if (z && o.c.R?.r?.getContext) await okuru(o.c.R, [...L, ...o.hoka9?.() ?? []]); } finally { o.mada = 0; } o.ob = L; this.zen = z; const S = new Set(L.flatMap(q => q.G)); for (const q of mae) { q.e.removeFromParent(); for (const g of q.G) if (!S.has(g)) g.dispose(); } }
+  async kumu(Y, z) { const o = this.o, mae = o.ob; o.mada = 1; /* 送り終えるまで出さない */ let L; try { L = await o._kumu(Y, z); Y.b.transfer?.(0); /* 形は全部、写しを取ってある */ if (z && o.c.R?.r?.getContext) await okuru(o.c.R, [...L, ...o.hoka9?.() ?? []]); } finally { o.mada = 0; } o.ob = L; this.zen = z; const S = new Set(L.flatMap(q => q.G)); const no = new Set([...S].flatMap(g => [...Object.values(g.attributes), g.index])); for (const q of mae) { q.e.removeFromParent(); for (const g of q.G) if (!S.has(g)) suteKata(g, no); } }
   tick(d) { if (this.kw || d > 1e8 && this.zen === 0 || this.ma > performance.now()) return; const z = this.nozomi(d); if (z !== this.zen) this.kae(z); }
 }
