@@ -7,10 +7,10 @@ const { sin, cos, min, max, atan2, hypot } = Math, lin = (x, a, b) => min(1, max
 export const WATASHI = {
   shio_bell_fork: { ne: 6000, na: '灯台', kiki: '灯台がともる', me: [3, -8],
     ato: [{ k: 'hi', do: 'on', c: [1.25, .74, .34], add: [[7.6, -8, 7.4, 30], [-3.6, -4.2, 3.0, 10], [3.4, -4.4, 2.1, 7]] }, { k: 'mono', add: [{ m: 'wind_chimes_shell', x: 3.4, z: -4.6, a: .5 }, { m: 'wind_chimes_shell', x: -.6, z: -7.4, a: .2 }, { m: 'wind_chimes_shell', x: 7.2, z: -2.6, a: 1.0 }] }, { k: 'hikari', c: [1, .74, .42], add: [{ x: 7.6, z: -8, y0: 6, y1: 46, w: 5, tooi: 1 }] }, { k: 'oto', add: [{ x: 3.4, z: -4.6, y: 1.8, play: [['nushi/zeni', 1.7], ['nushi/zeni', 2.1], ['nushi/zeni', 1.5]], every: [1.2, 4.5], r: 34, dB: -13, ref: 3 }] }] },
-  shio_bell_well: { ne: 6000, na: '井戸', kiki: '休むと回復薬 +1', me: [-9, -3],
+  shio_bell_well: { ne: 6000, na: '井戸', kiki: '休むと澄み水 +1', me: [-9, -3],
     ato: [{ k: 'inochi', add: [{ k: 'flow', x: 0, z: 0, pts: [[-4.2, 2.0], [-4.4, -.8], [-2.8, -3.2], [.6, -4.0], [4.4, -2.2], [8, -1.2], [12, -.8], [14, -.7]], w: 1.4, deep: .1 }] }, { k: 'oto', add: [{ x: -3.2, z: 3.4, y: .6, play: [['water/bubble', 1.2], ['water/drip', .9]], every: [.6, 2.2], r: 22, dB: -6, ref: 3 }] }], ido: [-3.2, 3.4] },
   ashi_bell3: { ne: 20000, na: '風抜き', kiki: '霧が晴れる', me: [1.5, -14],
-    ato: [{ k: 'kiri', v: .06, R: 95 }, { k: 'hikari', add: [{ x: 2, z: -13.5, y0: -1.6, y1: 15, w: 2.6, hi: 1 }, { x: -3.4, z: -17, y0: -1.8, y1: 17, w: 1.7, hi: 1 }, { x: 7.5, z: -19, y0: -1.6, y1: 18, w: 2.1, hi: 1 }] }], mono: [{ id: 'watashi_kiri_1', kind: 'flask', name: '回復薬', text: '', x: 2, z: -13.5 }] },
+    ato: [{ k: 'kiri', v: .06, R: 95 }, { k: 'hikari', add: [{ x: 2, z: -13.5, y0: -1.6, y1: 15, w: 2.6, hi: 1 }, { x: -3.4, z: -17, y0: -1.8, y1: 17, w: 1.7, hi: 1 }, { x: 7.5, z: -19, y0: -1.6, y1: 18, w: 2.1, hi: 1 }] }], mono: [{ id: 'watashi_kiri_1', kind: 'flask', name: '瓶', text: '', x: 2, z: -13.5 }] },
   ashi_k_kakashi: { ne: 20000, na: '案山子', kiki: '案山子が敵の方を向く', me: [-4, -12],
     ato: [{ k: 'mono', add: [[3, -4], [-6, -1], [-8, -4.4], [1, -9], [-4, -9]].map(([x, z], i) => ({ m: 'scarecrow_net', x, z, a: 3.1 + i * .5, s: [1.35, 1.3, 1.4, 1.35, 1.25][i], w: .36, H: 2.6 })) }] },
   kuro_bell_nami: { ne: 20000, na: '船着き場', kiki: '休むたび、荷が流れ着く', me: [8.7, 4.2], nami: [[7.0, 4.4], [6.9, 1.0], [6.6, 3.2]],
@@ -21,7 +21,7 @@ export const WATASHI = {
 export const aru = id => Object.hasOwn(WATASHI, id), sunda = (S, id) => !!S.watashi?.[id];
 /** 鐘の板に札を出すか */
 export const mada = (S, id) => aru(id) && !sunda(S, id);
-export const ban = (S, id) => { const w = WATASHI[id], t = w.ne.toLocaleString(); return { name: '修繕', note: `名残 ${(S.echo ?? 0).toLocaleString()}`, mono: '修繕', ok: `修繕`, items: [{ id, t: w.na, kiki: w.kiki, kake: `名残 ${t}`, sub: '', off: S.echo >= w.ne ? undefined : '名残不足' }] }; };
+export const ban = (S, id) => { const w = WATASHI[id], t = w.ne.toLocaleString(); return { name: '修繕', note: `貝 ${(S.echo ?? 0).toLocaleString()}`, mono: '修繕', ok: `修繕`, items: [{ id, t: w.na, kiki: w.kiki, kake: `貝 ${t}`, sub: '', off: S.echo >= w.ne ? undefined : '貝が足りない' }] }; };
 /** 沈める。足りなければ・もう沈めてあれば false */
 export function shizumeru(S, id, T = Date.now()) { if (!mada(S, id) || !(S.echo >= WATASHI[id].ne)) return false; S.echo -= WATASHI[id].ne; (S.watashi ??= {})[id] = T; return true; }
 const WAIT = 3200, NAMI = 6e5; // 沈めてから変わり始めるまで（ato.js の got と同じ）／流れ着く間（ミリ秒）
@@ -37,7 +37,7 @@ export class Watashi {
   /** 休んだ・目を覚ました */
   yasumi() { this.x.S.kunda = 0; this.ys9 = 1; }
   // 真水：休むたびに一度、瓶を一本余分に持って出られる
-  _ido(id, w) { const { x } = this, u = { x: w.b.x + w.ido[0], z: w.b.z + w.ido[1], r: 2.3, s: '水を汲む', ok: () => this.ato(id) > 0 && !x.S.kunda && x.P.flask <= x.flasks(), f: () => { x.S.kunda = 1; x.P.flask++; x.P.face = atan2(u.x - x.P.pos.x, u.z - x.P.pos.z); x.A.play?.('water/plunge', { p: x.P.pos.clone(), dB: -8, r: 1.35 }); x.hud(); x.ctx.vib?.(16); x.ctx.tip('回復薬 +1', 2.4); x.save(); } }; x.ctx.uses = [...(x.ctx.uses ?? []), u]; }
+  _ido(id, w) { const { x } = this, u = { x: w.b.x + w.ido[0], z: w.b.z + w.ido[1], r: 2.3, s: '水を汲む', ok: () => this.ato(id) > 0 && !x.S.kunda && x.P.flask <= x.flasks(), f: () => { x.S.kunda = 1; x.P.flask++; x.P.face = atan2(u.x - x.P.pos.x, u.z - x.P.pos.z); x.A.play?.('water/plunge', { p: x.P.pos.clone(), dB: -8, r: 1.35 }); x.hud(); x.ctx.vib?.(16); x.ctx.tip('澄み水 +1', 2.4); x.save(); } }; x.ctx.uses = [...(x.ctx.uses ?? []), u]; }
   /** 変わり始めてからの秒。まだなら 0 以下 */
   ato(id) { const t = this.x.S.watashi?.[id]; return t ? (Date.now() - t - WAIT) / 1000 : -1; }
   // 波数え：残響二つに、石一つ

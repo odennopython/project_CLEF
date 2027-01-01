@@ -89,7 +89,7 @@ export class Bouken {
   noroshi(dt, T) {
     const { ctx, W, S: Sv, h9, YM, save } = this.c, P = ctx.P, p = P.pos;
     for (const [id, o] of this.g) { if (o.kind !== 'noro') continue; const d = H(o.x - p.x, o.z - p.z), k = Sv.noro[o.h]; if (d > 150) { o.g.removeFromParent(); this.g.delete(id); continue; }
-      if (k) { this.honoo(o, o.x, o.y + .55, o.z, 1.25, d); if (d < 4.6 && T > (this.nu9?.get(o.h) ?? -1) && !P.dead && (P.flask < this.c.flasks() || P.hp < ctx.maxHp() - 1)) { (this.nu9 ??= new Map()).set(o.h, T + 360); /* 離れて戻っても、六分は満ちない */ P.flask = this.c.flasks(); P.hp = ctx.maxHp(); this.c.hud(); this.oto('world/drink', p, { self: 1 }); this.c.tip('回復薬　全補充', 2.8); } continue; }
+      if (k) { this.honoo(o, o.x, o.y + .55, o.z, 1.25, d); if (d < 4.6 && T > (this.nu9?.get(o.h) ?? -1) && !P.dead && (P.flask < this.c.flasks() || P.hp < ctx.maxHp() - 1)) { (this.nu9 ??= new Map()).set(o.h, T + 360); /* 離れて戻っても、六分は満ちない */ P.flask = this.c.flasks(); P.hp = ctx.maxHp(); this.c.hud(); this.oto('world/drink', p, { self: 1 }); this.c.tip('澄み水　全補充', 2.8); } continue; }
       if (d < 3 && P.c?.hit && P.t > P.c.hit[0] && o.hs !== P.c && H(P.body.tip.x - o.x, P.body.tip.z - o.z) < 1.7) { o.hs = P.c; if (!YM().sumi(o.s)) { this.oto('impact/wood_hammer', p); this.c.tip('敵が残っている', 1.8); } else { this.oto('world/fire', o, { dB: 8 }); ctx.spark?.(new V3(o.x, o.y + 1, o.z), 20); Sv.noro[o.h] = [Math.round(o.x), Math.round(o.y * 10) / 10, Math.round(o.z)]; (this.nu9 ??= new Map()).set(o.h, T + 20); save(); this.sm = 0; this.c.tip('', 2.6); if (!this.rt) this.rt = { o, t: 9, w: 0, L: [], u: 0, n: 0 }; } }
       else if (d < 9 && YM().sumi(o.s)) this.hajimete('no', ''); }
     if ((this.sm -= dt) > 0) return; this.sm = .8;
