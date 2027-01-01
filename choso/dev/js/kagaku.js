@@ -28,7 +28,7 @@ export class Kagaku {
     const { P, W, FX, A, S } = this.c, on = P.c?.hit && P.t >= P.c.hit[0] - .04 && P.t <= P.c.hit[1] + .05 && P.body?.tip; if (P.hiT > 0) { P.hiT -= dt; if (this.c.waterDepth(P.pos) > .75 || P.swim || P.dead) { P.hiT = 0; A.play?.('world/steam', { p: P.pos, dB: -4 }); } }
     if (!S.osh?.hi9 && (this.ht = (this.ht ?? 4) - dt) < 0) { this.ht = 1.2; if (!this.c.foes.some(f => f.aggro && !f.dead) && this.c.aki?.(1)) for (const l of W.lamps ?? []) if (l.c.x > l.c.z * 1.3 && Math.abs(l.p.x - P.pos.x) < 2.6 && Math.abs(l.p.z - P.pos.z) < 2.6 && Math.abs(l.p.y - P.pos.y - 1.2) < 1.1) { (S.osh ??= {}).hi9 = 1; this.c.tip?.('灯火で武器に着火', 3); break; } }
     if (on) {
-      const b = P.body.tip, a = P.body.mid; let hi = 0; for (const l of W.lamps ?? []) { if (!(l.c.r > l.c.b * 1.3) && !(l.c.x > l.c.z * 1.3)) continue; const dx = l.p.x - P.pos.x, dz = l.p.z - P.pos.z; if (dx * dx + dz * dz > 12) continue; if (Math.min(l.p.distanceTo(b), l.p.distanceTo(a)) < 1.15) { hi = 1; break; } }
+      const b = P.body.tip, a = P.body.mid; let hi = 0; const LA = W.lamps; if (LA) for (let i = 0; i < LA.length; i++) { const l = LA[i]; if (!(l.c.r > l.c.b * 1.3) && !(l.c.x > l.c.z * 1.3)) continue; const dx = l.p.x - P.pos.x, dz = l.p.z - P.pos.z; if (dx * dx + dz * dz > 12) continue; if (Math.min(l.p.distanceTo(b), l.p.distanceTo(a)) < 1.15) { hi = 1; break; } }
       if (!hi) for (const c of this.hot) if (Math.hypot(b.x - c.x, b.z - c.z) < 1.1 && b.y - c.y < 1.6) { hi = 1; break; }
       if (hi) { if (!(P.hiT > 0)) { A.play?.('world/fire', { p: P.pos, pri: 8, dB: 5 }); FX.hikari?.(b, HI, 14, 4, .25); this.c.hap?.('swing'); } P.hiT = 16; (S.osh ??= {}).hi9 = 1; }
       if (P.hiT > 0 && b.y - W.ground(b.x, b.z, b.y + .5) < 1.1) this.hi(b.x, b.z, 1.4);
