@@ -10,4 +10,4 @@ for i, mei, F in J:
         G.append(q)
     L.append((i, mei, x, z, y, G))
 js = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':')).replace('"path"', 'path').replace('"okure"', 'okure').replace('"koto"', 'koto').replace('"kumi"', 'kumi')
-open(o, 'w').write('// 都の大通り・階段・広場の人の場面（docs/117）。床と壁を測って置いた物：dougu/te/miyako_fuyasu.js → dougu/miyako_nigiwai.py。手で直さない\n// [番号, 場面, 都の中の x, z, 床の高さ, [[種, dx, dz, 向き, dy, 足す物]…]]\nexport const NIGIWAI = [\n' + ''.join(f'  {js(list(q))},\n' for q in L) + '];\n'); print(len(L), sum(len(q[5]) for q in L))
+open(o, 'w').write('// 都の大通り・階段・広場の人の場面（docs/119）。床と壁を測って置いた物：dougu/te/miyako_fuyasu.js → dougu/miyako_nigiwai.py。手で直さない\n// [番号, 場面, 都の中の x, z, 床の高さ, [[種, dx, dz, 向き, dy, 足す物]…]]\nexport const NIGIWAI = [\n' + ''.join(f'  {js(list(q))},\n' for q in L) + '];\n'); print(len(L), sum(len(q[5]) for q in L))

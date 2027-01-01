@@ -9,3 +9,5 @@ if [ -n "$YAKU_HITOTSU" ]; then for k in $(seq 0 19); do f $k || exit 1; done; e
 (for k in 0 2 4 6 8 10 12 14 16 18; do f $k || exit 1; done) & a=$!; (for k in 1 3 5 7 9 11 13 15 17 19; do f $k || exit 1; done) & b=$!; wait $a; wait $b; fi
 [ "$(ls "$D"/c.k* | wc -l)" = 20 ] || { echo '測りが揃っていない。michi.bin は書いていない'; exit 1; }
 node "$T/yaku_michi2.mjs" "$D/c" "$D/m"; cat "$D/m" > "$O.t"; mv "$O.t" "$O"; ls -l "$O"
+# 主のまわりは、桟橋や狭い渡りを 10m の升が拾えないので、1m で測り直して重ねる（docs/112 九人目）。火の主（kuro_tatara）は、重ねると止まる鐘が出るので入れない
+for a in "ashi_miya -2200 720 -1850 1060" "shio_lighthouse 380 1780 1100 2240" "shimo_fleet -100 -2150 560 -1540"; do node "$T/yaku_michi_chika.mjs" "$O" "$O.c" $a && mv "$O.c" "$O"; done
