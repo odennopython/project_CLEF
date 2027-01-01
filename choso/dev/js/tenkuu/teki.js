@@ -1,6 +1,7 @@
 // 都の拠点：敵の置き方・宝・読む物。座標は都の中（kazu.js の O を足す）。敵と品の番号は docs/75 §2・docs/77
 import { O } from './kazu.js';
 import { NO, UE9, ue } from './riku.js';
+import { NIGIWAI } from './nigiwai.js';
 const PI = Math.PI, E = PI / 2, W_ = -PI / 2, N_ = PI, S_ = 0; // 向き：E 東 W_ 西 N_ 北 S_ 南
 // [番号, 名（初めて入った時に出る。無ければ ''）, 種, x, z, y, r, 敵[[種, dx, dz, 向き, dy, 役, 足す物]…], 品[[番号の終わり, 種, 中身, 名, dx, dz, dy, 箱]…]]
 /** 行列：人の並び K が、輪の道 P（拠点からの差）を、a m おきに一列で歩く（姿だけの時も、同じ時計で列のまま。docs/98 §3）。先頭は、遠目の目印に灯の竿を掲げる（dekigoto.js。hata=0 で持たない） */
@@ -83,6 +84,7 @@ for (const [id, x, z, y, a, F, [k, v, n], ix, iz, b] of IE9) { const c = Math.co
 for (const q of NO) L.push([q.id, q.na, q.kind, q.x, q.z, q.y, q.r, q.F.map(([k, dx, dz, role]) => [k, dx, dz, role ? 3 * PI / 4 : Math.atan2(-dx, -dz + 20), +((ue(q.x + dx, q.z + dz) ?? q.y) - q.y + .02).toFixed(2), role]), q.I.map(([i, k, v, n, dx, dz, b]) => [i, k, v, n, dx, dz, +((ue(q.x + dx, q.z + dz) ?? q.y) - q.y).toFixed(2), ...(b ? [1] : [])])]);
 UE9.forEach(([x, y, z, i]) => L.push(['uki' + i, i === 4 ? '風の果て' : '', 'secret', x, z, y, 12, i === 4 ? [['tk_hane', 5, 0, W_], ['tk_hane', -5, 3, E]] : [], [[...[['u0', 'weapon', ['stone', 2], ''], ['u1', 'echo', 1500, '名残'], ['u2', 'weapon', ['f', 1], '回復薬'], ['u3', 'weapon', ['stone', 3], ''], ['u4', 'charm', ['hp', 2], ''], ['u5', 'charm', ['st', 2], ''], ['u6', 'echo', 2400, '名残']][i], 0, 0, 0, 1]]]));
 const NUSHI = [['boss_tk_mon', '天を閉ざすガルドラム', 306, 0, 4, 18, [-12, 0, E]], ['boss_tk_shoku', '', -359.5, 0, 50.02, 20, [0, 0, E]], ['boss_tk_kami', '', -556, -104, 64, 26, [13, -13, -PI / 4]], ['boss_tk_no', '', 900, -1320, 146.2, 45, [0, -14, 0]]];
+for (const [id, , x, z, y, F] of NIGIWAI) L.push(['g_' + id, '', 'camp', x, z, y, 14, F.map(([k, dx, dz, a, dy, e]) => [k, dx, dz, a, dy + .03, undefined, e]), []]); // 大通り・階段・広場の人（オーナー「都の敵が極端に少ない」）
 export const DAI = [['tk_shishi', 'hound'], ['tk_monban', 'elite'], ['tk_yumi', 'spear'], ['tk_mai', 'axe'], ['tk_hane', 'axe'], ['tk_ishi', 'elite'], ['tk_inori', 'spear'], ['tk_kyojin', 'elite']]; // 神々の係の敵が無い組み立てで、代わりに立てる者
 export function sites(ima) {
   const kae = new Map(DAI), q = k => ima && !ima(k) ? kae.get(k) ?? k : k, o = L.map(([id, name, kind, x, z, y, r, F, I]) => ({ id: 'tk_s_' + id, ...(name ? { name } : {}), kind, x: x + O.x, z: z + O.z, r, level: 5, region: 'tenkuu', doors: [], life: [], foes: F.map(([k, dx, dz, a, dy, role, o]) => ({ k: q(k), x: dx, z: dz, a, ...(role ? { role } : {}), ...o, ...(dy !== undefined ? { y: dy } : {}) })), items: I.map(([i, kind, v, n, dx, dz, dy, hako]) => ({ id: 'tk_i_' + i, kind, name: n, x: dx, z: dz, y: dy, ...(kind === 'echo' ? { value: v } : { gear: v }), ...(hako ? { hako: 1, a: Math.round(dx * 7 + dz * 3) % 6 } : {}) })) }));
@@ -93,7 +95,7 @@ export function sites(ima) {
 export const TAKA = Object.fromEntries(L.map(q => ['tk_s_' + q[0], q[5]]).concat(NUSHI.map(q => ['tk_s_' + q[0], q[4]])));
 export const BUN = [
   [505, 0, 12, "橋の上は、塔の弓の届く所"], [340, 4, 6, '錠前は溶けている'], [262, 6, 13, '灯火　四か所'], [160, 12, 33, '市は日没まで'],
-  [12, 26, 14, '分銅を移すと、低い皿が上がる'], [4.5, 34, -206.7, '星は、低い所へ来た時に乗る'], [-132, 40, -222, "帰りの橋は古い。走って渡ること"], [-176, 40, -138, '鏡三枚で、光を受け石に当てる'],
-  [-140, 34, 180, '鐘楼に階段は無い\n外の軒を登る'], [-186, 50, 12, '灯火三つで開く'], [-259, 50, 66, '格子は内側から上げる'], [-380, 50, 6, '聖女の間を抜けると、日の座'], 
-  [-466, 6, 224, '石が足りず、名は彫っていない'], [-292, 120.16, 284, "この先に床は無い\n下の国の灯は、ここから見る"], [6, 40, -376, '上の都へ　段は三つ'], [500, 40, -552, "五番続けて勝った者に、褒美をたまわる"], [8, 54, -726, '中の都　戸数九百'], [0, 68, -268, '借りた本は十日で返すこと'],
+  [-132, 40, -222, "帰りの橋は古い。走って渡ること"],
+  [-140, 34, 180, '鐘楼に階段は無い\n外の軒を登る'], [-259, 50, 66, '格子は内側から上げる'], [-380, 50, 6, '聖女の間を抜けると、日の座'], 
+  [-466, 6, 224, '石が足りず、名は彫っていない'], [-292, 120.16, 284, "この先に床は無い\n下の国の灯は、ここから見る"], [6, 40, -376, '上の都へ　段は三つ'], [500, 40, -552, "五番勝ち抜き　褒美あり"], [8, 54, -726, '中の都　戸数九百'], [0, 68, -268, '借りた本は十日で返すこと'],
 ];

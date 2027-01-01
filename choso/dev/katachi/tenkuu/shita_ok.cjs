@@ -1,0 +1,4 @@
+// 都の下の街の当たりが、昇る風・昇降台の空ける所に入っていないか：node shita_ok.cjs
+const fs = require('fs'), b = require('zlib').inflateRawSync(fs.readFileSync(__dirname + '/../../shisan/assets/tenkuu/shita.bin')), J = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); let n = 0;
+for (const [x, z, r, na] of [[-135, 120, 8, '風'], [-95, 140, 8, '風'], [-365, 85, 8, '風'], [-276, 120, 6, '台'], [-276, 80, 6, '台'], [-332, 80, 6, '台'], [-96, 84, 6, '台'], [-124, 136, 6, '台'], [-156, 124, 8, '特別な台']]) for (const c of J.col) { let d; if (c.length === 5) d = Math.hypot(c[0] - x, c[1] - z) - c[2]; else { const [X, Z, w, l, a] = c, s = Math.sin(a), k = Math.cos(a), u = x - X, v = z - Z; d = Math.hypot(Math.max(0, Math.abs(u * k - v * s) - w), Math.max(0, Math.abs(u * s + v * k) - l)); } if (d < r) { n++; console.log(na, x, z, 'まで', d.toFixed(1), 'm（要', r + '）', c.join()); } }
+console.log(n ? '不合格' : '合格'); process.exit(n ? 1 : 0);

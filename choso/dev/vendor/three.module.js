@@ -17482,6 +17482,9 @@ class WebGLRenderer {
 
 		function prepareMaterial( material, scene, camera, object ) {
 
+			// drovvn: kugiri9 is set by the caller that will come back for the rest (js/game.js kumu9). nokori9: something was left
+			if ( _this.kugiri9 === true && ippai9() ) { _this.nokori9 = true; return; }
+
 			if ( _nodesHandler !== null && material.isNodeMaterial ) _nodesHandler.setObject( object, material );
 
 			if ( _clippingEnabled === true ) clipping.setState( material, camera, false );
@@ -17627,15 +17630,20 @@ class WebGLRenderer {
 		// kumi9: programs handed out this frame. hitotsu9: hand them out one at a time. isogu9: behind the curtain, no limits
 		let mawari9 = 0, kumi9 = 0, hitotsu9 = extensions.has( 'KHR_parallel_shader_compile' ) === false;
 
+		// ryou9: how many programs may be in flight behind the curtain. One query waits for all of them, so 35 at once stopped the page
+		// for the sum of 35 compiles. Start with 3; double while they come back fast, halve when a round takes long (docs/88)
+		let ryou9 = 3;
+		const ippai9 = () => _this.isogu9 === true && _this.mada9 !== undefined && _this.mada9.length >= ryou9;
+
 		this.susumu9 = function ( ms ) {
 
 			kumi9 = 0;
-			if ( this.isogu9 === true ) ms = 1e4;
+			if ( this.isogu9 === true ) ms = 80;
 
 			const L = this.mada9;
 			if ( L === undefined || L.length === 0 ) return 0;
 
-			const until = performance.now() + ms;
+			const hajime9 = performance.now(), until = hajime9 + ms, moto9 = L.length;
 
 			for ( let k = this.isogu9 === true ? L.length : Math.min( 6, L.length ); k > 0 && L.length > 0; k -- ) {
 
@@ -17652,6 +17660,13 @@ class WebGLRenderer {
 				L.splice( mawari9, 1 );
 				p.okure9 = performance.now() - p.umare9; // how long it stayed hidden (dougu/hajimete.js)
 				if ( performance.now() > until ) break;
+
+			}
+
+			if ( this.isogu9 === true ) {
+
+				const kakari = performance.now() - hajime9;
+				if ( kakari > 250 ) ryou9 = Math.max( 2, ryou9 >> 1 ); else if ( kakari < 80 && L.length === 0 && moto9 >= ryou9 ) ryou9 = Math.min( 6, ryou9 * 2 );
 
 			}
 
@@ -18787,7 +18802,7 @@ class WebGLRenderer {
 
 			// drovvn: while playing, hand out at most one new program a frame, and only one at a time where the browser cannot
 			// tell us when it is finished (or says so too early). A query waits for every compile handed out before it.
-			if ( needsProgramChange === true && program === undefined && _this.matazu === true && _this.isogu9 !== true && material.aizu !== true && ( kumi9 > 0 || ( hitotsu9 && _this.mada9 !== undefined && _this.mada9.length >= ( _this.dou9 ?? 3 ) ) ) ) {
+			if ( needsProgramChange === true && program === undefined && _this.matazu === true && material.aizu !== true && ( _this.isogu9 === true ? ippai9() : kumi9 > 0 || ( hitotsu9 && _this.mada9 !== undefined && _this.mada9.length >= ( _this.dou9 ?? 3 ) ) ) ) {
 
 				materialProperties.__version = - 1;
 				if ( _this.okureta9 !== undefined ) _this.okureta9( object, material );
