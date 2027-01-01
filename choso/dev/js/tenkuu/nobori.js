@@ -3,7 +3,7 @@
 import { THREE } from '../engine.js';
 import { O } from './kazu.js';
 import { ue } from './riku.js';
-import { DAI } from './nobori_oki.js';
+import { DAI } from './nobori_oki.js'; import { saraKata, WA } from './nobori_kata.js';
 const V3 = THREE.Vector3, { min, max, abs, hypot: H, sin: S, cos: C, PI } = Math, wrap = a => Math.atan2(S(a), C(a)), cl = (x, a, b) => min(b, max(a, x));
 const R = 3.05, K = 1.45, KAGI = 7.2, SORA = 150, TOMO = 13, IKUTSU = 5; // 台の半径、形の倍、皿から鉤まで、着く床から鎖の上の端まで、灯の間、近くに置く数
 const HAYA = 21, MATU = .6, SUBERU = 7; // 上る速さ m/s、乗ってから動くまで秒、横へ滑る速さ
@@ -11,7 +11,7 @@ const HAYA = 21, MATU = .6, SUBERU = 7; // 上る速さ m/s、乗ってから動
 const susumi = (t, T, a = 1.3) => { const v = 1 / (T - a); return t <= 0 ? 0 : t >= T ? 1 : t < a ? v * t * t / (2 * a) : t > T - a ? 1 - v * (T - t) ** 2 / (2 * a) : v * (t - a / 2); };
 export class Nobori {
   constructor(k) { this.k = k; this.c = k.c; this.L = DAI.map(([x, z, y, tx, tz], i) => { const b = ue(x, z) + .42, h = y - b, T = max(5.2, h / HAYA + 1.3), l = H(tx - x, tz - z); return { i, x, z, y, tx, tz, b, h, T, l, U: l / SUBERU + 1.3, st: 0, t: 0, p: [x, b, z], nx: (tx - x) / l, nz: (tz - z) / l }; }); this.sara = []; this.kazari(); for (let i = 0; i < IKUTSU; i++) this.sara.push(this.tsukuru()); this.n = 0; }
-  tsukuru() { const k = this.k, o = k.mono('hoshi', 0, -500, 0, 0, K), p = k.yuka(o, R, R, R), hi = [0, 1].map(() => { const g = k.mono('hidai', 0, -500, 0, 0, .62), f = k.honoo(0, -500, 0, .85), w = k.kabe(0, 0, .55, .55, 0, -9, -8); w.off = true; return { g, f, w }; }); o.visible = false; p.off = true; return { o, p, hi, d: null }; }
+  tsukuru() { const k = this.k, o = k.mono('hoshi', 0, -500, 0, 0, K), m9 = o.children[0], e9 = k.t.M.K1.hoshi, p = k.yuka(o, R, R, R), hi = [0, 1].map(() => { const g = k.mono('hidai', 0, -500, 0, 0, .62), f = k.honoo(0, -500, 0, .85), w = k.kabe(0, 0, .55, .55, 0, -9, -8); w.off = true; return { g, f, w }; }); m9.geometry = saraKata(e9); m9.scale.setScalar(1); o.visible = false; p.off = true; return { o, p, hi, d: null }; }
   /** 台 s を d の受け持ちにする（null で仕舞う） */
   ateru(s, d) { if (s.d) s.d.s = null; s.d = d; s.p.off = !d; s.p.y0 = s.p.y1 = -9999; s.o.visible = !!d; for (const [j, h] of s.hi.entries()) { h.g.visible = h.f.visible = !!d; h.w.off = !d; if (!d) continue; const m = j ? 1 : -1, x = d.x + d.nx * 1.6 + d.nz * m * 4.4, z = d.z + d.nz * 1.6 - d.nx * m * 4.4 /* 崖の側：乗った人の目の前を塞がない */, y = ue(x, z) - .06; h.g.position.set(x, y, z); h.f.position.set(x, y + 1.80, z); h.w.x = x + O.x; h.w.z = z + O.z; h.w.bot = y + O.y - 1; h.w.top = y + O.y + 1.9; } if (d) { d.s = s; s.p.goto(...d.p, Math.atan2(d.nx, d.nz)); } }
   /** 鎖（一本の主と、皿の縁からの三本）と、灯 */
@@ -34,8 +34,8 @@ void main(){ float fw=fwidth(v.y), far=smoothstep(.25,.9,fw); vec2 p=vec2(v.x,0.
     for (const d of this.L) this.kaku(d);
   }
   /** 台 d の鎖と灯を、いまの高さで書き直す */
-  kaku(d) { const a = this.a.array, b = this.b.array, [x, y, z] = d.p, X = x + O.x, Y = y + O.y, Z = z + O.z, i = d.i * 4, sx = (d.x + d.tx) / 2 + O.x, sy = d.y + SORA + O.y, sz = (d.z + d.tz) / 2 + O.z, w = (j, p, q, r) => { a.set([...p, r], (i + j) * 4); b.set(q, (i + j) * 3); }; w(0, [X, Y + KAGI, Z], [sx, sy, sz], .25); const e = Math.atan2(d.nx, d.nz); for (let j = 0; j < 3; j++) { const t = e + j * 2 * PI / 3; /* 乗る側（都と反対）には鎖を置かない */ w(j + 1, [X + S(t) * R * .95, Y + .12, Z + C(t) * R * .95], [X, Y + KAGI, Z], .115); }
-    if (!this.M) return; const l = this.la.array; for (let m = d.m0 ??= this.M.findIndex(q => q[0] === d.i); m < this.M.length && this.M[m][0] === d.i; m++) { const q = this.M[m], o = m * 4; if (q[1] < 0 && q[1] > -4) { const t = e + (-1 - q[1]) * 2 * PI / 3; l.set([X + S(t) * R * .95, Y + .62, Z + C(t) * R * .95, .34], o); } else { const u = (q[1] - (y + KAGI)) / (d.y + SORA - y - KAGI); l.set([X + (sx - X) * u, q[1] + O.y, Z + (sz - Z) * u, u > .01 ? .46 : 0], o); } } }
+  kaku(d) { const a = this.a.array, b = this.b.array, [x, y, z] = d.p, X = x + O.x, Y = y + O.y, Z = z + O.z, i = d.i * 4, sx = (d.x + d.tx) / 2 + O.x, sy = d.y + SORA + O.y, sz = (d.z + d.tz) / 2 + O.z, w = (j, p, q, r) => { a.set([...p, r], (i + j) * 4); b.set(q, (i + j) * 3); }; w(0, [X, Y + KAGI, Z], [sx, sy, sz], .25); const e = Math.atan2(d.nx, d.nz); for (let j = 0; j < 3; j++) { const t = e + j * 2 * PI / 3; /* 乗る側（都と反対）には鎖を置かない */ w(j + 1, [X + S(t) * WA.r * K, Y + WA.y * K, Z + C(t) * WA.r * K], [X, Y + KAGI, Z], .115); }
+    if (!this.M) return; const l = this.la.array; for (let m = d.m0 ??= this.M.findIndex(q => q[0] === d.i); m < this.M.length && this.M[m][0] === d.i; m++) { const q = this.M[m], o = m * 4; if (q[1] < 0 && q[1] > -4) { const t = e + (-1 - q[1]) * 2 * PI / 3; l.set([X + S(t) * WA.hi * K, Y + .33, Z + C(t) * WA.hi * K, .30], o); /* 灯は、縁を挟む金具の外の脇。高くすると人の頭に重なる */ } else { const u = (q[1] - (y + KAGI)) / (d.y + SORA - y - KAGI); l.set([X + (sx - X) * u, q[1] + O.y, Z + (sz - Z) * u, u > .01 ? .46 : 0], o); } } }
   noru(d) { const P = this.c.P, q = P.pos; return !P.dead && !P.gl && !P.cl && !P.swim && H(q.x - O.x - d.p[0], q.z - O.z - d.p[2]) < R + .1 && abs(q.y - O.y - d.p[1]) < (P.inAir ? 3.4 : .8) && q.y - O.y > d.p[1] - .8; }
   tick(dt) {
     const c = this.c, P = c.P, q = P.pos, X = q.x - O.x, Z = q.z - O.z, Yp = q.y - O.y; this.kusari.visible = this.tomo.visible = q.z < -2590; let kaita = 0;
