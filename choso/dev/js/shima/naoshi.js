@@ -1,0 +1,10 @@
+// 始まりの島：焼いた置き場の一覧（index.json）に、後から当てる直し。stream.js が一覧を読んだ直後に一度だけ呼ぶ
+export function shimaNaosu(idx) {
+  // 石段の途中の鐘：村（水見の塔）から頂まで高さ 100m の間に鐘が無く、吊り橋の手前で落ちた人がふもとへ二度戻された（六人目の初見）。踊り場の南へ寄せ、道の線から柱まで 1m 空ける
+  if (!idx.bells.some(b => b.id === 'kane_shima')) idx.bells.push({ id: 'kane_shima', x: -1141.4, y: 38.8, z: 1967.2, a: 3.142, name: '石段', region: '弔鐘の島', site: 'kane_shima' });
+  const S = id => idx.sites.find(s => s.id === id), f = S('shima_flat')?.foes?.[4];
+  // 干潟の水夫：天幕と荷車の間に居て、どの向きからも隠れていた。道の側、木挽きの馬のそばへ 3.7m 出し、来る人へ体を向ける（docs/112）
+  if (f?.who?.id === 'hama_suifu' && !f.nao9) { f.nao9 = 1; f.x = 21.2; f.z = 34.2; f.a = .95; if (f.job) f.job.at = [21.2, 34.2, .95]; }
+  // 潮待ちの丘の火守：頭の橙が、火と天幕に紛れた。火から 3.9m 離し、尾根の縁に、登って来る側から見て空を背に座らせる
+  const h = S('shima_shiomachi')?.foes?.[0]; if (h?.k === 'spear' && !h.nao9) { h.nao9 = 1; h.x = 7.8; h.z = 2.3; h.a = .78; }
+}
