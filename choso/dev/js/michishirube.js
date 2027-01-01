@@ -9,6 +9,8 @@ const IDS = ['shio_lighthouse', 'ashi_miya', 'oto_naien', 'kuro_tatara', 'sake_t
 const hodoku = b => { if (b[0] !== 77 || b[1] !== 50) throw Error('michi.bin の形が古い'); const K = b[2], O = new Uint8Array(T * K); let o = 4; for (let i = 0; i < T; i++) for (let k = 0; k < K; k++) { const v = b[o++]; O[k * T + i] = v === 0 ? O[(k - 1) * T + i] : v === 1 ? (i % M ? O[k * T + i - 1] : 8) : v - 2; } AS = b[3] ? b.subarray(o, o + T) : null; return O; };
 const load = async () => { try { const r = await fetch('assets/world/michi.bin', { pri: 2 }); if (!r.ok) throw Error('michi.bin ' + r.status); F = hodoku(await tokeru(r, 'gzip')); } catch (e) { console.warn('道しるべは直線で指す', e); } };
 /** 読む前・試し用に、焼いた物をじかに渡す */
+/** 検査：道の表を、光を出さずに読んでおく */
+export const michiYomu = () => { if (!on) { on = 1; load(); } };
 export const setMichi = b => { F = hodoku(new Uint8Array(b.buffer, b.byteOffset, b.byteLength)); on = 1; };
 export const shima = (S, W, p) => !S.slain.includes('boss_oldrek') && W.region?.(p.x, p.z) === 6;
 // 歩ける道：今いる升から、向きを辿って並べた升の真ん中（10m おき）

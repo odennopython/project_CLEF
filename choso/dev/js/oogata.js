@@ -33,10 +33,10 @@ aizu(kousen, TAMA); /* 灯台の光・吐く息・飛ぶ火 */
 //  灯台：巡る輪の中心と半径。竜：巣と、空を回る輪
 const TOU = [['shio', -700, 980, 72], ['ashi', -1617.8, -1041, 72], ['oto', -824.4, -390.1, 72], ['kuro', 1112, -412, 72], ['sake', -709.1, -1026.5, 72], ['shimo', 1102.3, -2237.3, 72]];
 export const RYUU = {
-  oki: { name: '火種食い', r: 'kuro', nest: [1352.9, 530.3], loop: 210, sc: 1.32, hp: 9000, dmg: 1.5, lay: 'basalt', gr: .34, tint: [.34, .30, .30], iki: 'hi', hc: [5.2, 1.5, .28], kimo: '燠の肝', koka: '炎によるダメージ無効' },
-  shimo: { name: '霜柱', r: 'shimo', nest: [-980, -1280], loop: 240, sc: 1.38, hp: 12000, dmg: 1.8, lay: 'rock', gr: .30, tint: [1.05, 1.16, 1.28], iki: 'kori', hc: [.7, 1.5, 2.9], kimo: '霜の肝', koka: 'スタミナ回復速度の上昇' },
-  senjin: { name: '千尋', r: 'sake', nest: [-864, -728], loop: 170, sc: 1.36, hp: 9800, dmg: 1.7, lay: 'rock', gr: .26, tint: [.30, .46, .50], iki: 'mizu', hc: [.4, 1.3, 1.5], kimo: '千尋の肝', koka: '水泳と壁登りの消費スタミナ減少' },
-  oishio: { name: '老い潮', r: 'shio', nest: [756, 1000], loop: 420, sc: 1.95, haya: .8, toberu: 1.7, aegu: 4.6 /* 老いた巨体。技の全部が 2割遅く、そう何度も飛べず、降りると長く喘ぐ */, hp: 6800, dmg: 2.2, lay: 'bone', gr: .22, tint: [.80, .75, .66], iki: 'hi', hc: [1.5, .95, .45], kimo: '老い潮の肝', koka: '平地から滑空可能' } };
+  oki: { name: '火種食い', r: 'kuro', nest: [1352.9, 530.3], loop: 210, sc: 1.32, hp: 9000, dmg: 1.5, lay: 'basalt', gr: .34, tint: [.34, .30, .30], iki: 'hi', hc: [5.2, 1.5, .28], kimo: '燠の肝', koka: '炎無効' },
+  shimo: { name: '霜柱', r: 'shimo', nest: [-980, -1280], loop: 240, sc: 1.38, hp: 12000, dmg: 1.8, lay: 'rock', gr: .30, tint: [1.05, 1.16, 1.28], iki: 'kori', hc: [.7, 1.5, 2.9], kimo: '霜の肝', koka: 'スタミナ回復アップ' },
+  senjin: { name: '千尋', r: 'sake', nest: [-864, -728], loop: 170, sc: 1.36, hp: 9800, dmg: 1.7, lay: 'rock', gr: .26, tint: [.30, .46, .50], iki: 'mizu', hc: [.4, 1.3, 1.5], kimo: '千尋の肝', koka: '泳ぎと登りのスタミナ減' },
+  oishio: { name: '老い潮', r: 'shio', nest: [756, 1000], loop: 420, sc: 1.95, haya: .8, toberu: 1.7, aegu: 4.6 /* 老いた巨体。技の全部が 2割遅く、そう何度も飛べず、降りると長く喘ぐ */, hp: 6800, dmg: 2.2, lay: 'bone', gr: .22, tint: [.80, .75, .66], iki: 'hi', hc: [1.5, .95, .45], kimo: '老い潮の肝', koka: '平地からも滑空' } };
 const REG = { shio: '海の骸', ashi: '息止めの森', oto: '溺れ都', kuro: '火葬の浜', sake: '千尋の喉', shimo: '座礁の嶺' };
 export class Oogata {
   constructor(c) {
@@ -53,7 +53,7 @@ export class Oogata {
     f.onHit = h => { if (f.dead) return h; if (T) { const lamp = h.at && h.at.y > f.pos.y + (q.lo ?? 24) - 3; if (q.st === 'hiza') return { ...h, dm: h.dm * (lamp ? 1.8 : 1.25), ps: 0 }; return { ...h, dm: h.dm * .30, ps: h.ps * .55 }; } if (h.at) { const d = h.at.distanceTo(b.wp('head', t3)); if (d < 1.8 * sc) h = { ...h, dm: h.dm * 1.35, ps: h.ps * 1.3 }; } return q.st === 'taore' ? { ...h, dm: h.dm * 1.3, ps: 0 } : q.st === 'suki' ? { ...h, dm: h.dm * 1.35 } : h; };
     if (T) { q.cone = kousen(); R.scene.add(q.cone); q.lt = TAMA(); R.scene.add(q.lt); q.foot = [0, 1, 2, 3, 4, 5].map(i => ({ p: new V3(), a: new V3(), b: new V3(), t: 1, i })); q.fresh = 1; q.az = rnd(0, 6); q.br = 0; b.lk = 'body'; R.scene.add(q.ka = KAGE(7)); } else { q.p = { ...(D.P0 ?? RYU0) }; q.g = { ...q.p }; q.st = 'sora'; b.lk = D.lk ?? 'neck2'; R.scene.add(q.ka = KAGE(6)); } return f; }
   _kesu(q) { const f = q.f; if (!f) return; const F = this.c.ctx.foes, i = F.indexOf(f); if (i >= 0) F.splice(i, 1); f.body.dispose(); for (const o of [q.cone, q.lt, q.ka]) if (o) { o.removeFromParent(); if (o !== q.ka) o.geometry.dispose(); o.material.dispose(); } q.cone = q.lt = q.ka = null; this.c.hanasu(f); q.f = null; q.in = 0; q.st = 'sora'; }
-  _tataku(q) { const { ctx, S: Sv, save } = this.c, F = ctx.foes, f = q.f; if (q.in) return; q.in = 1; F.push(f); f.arena = { x: f.pos.x, z: f.pos.z, w: 400, l: 400, y: f.pos.y }; f.aggro = 1; ctx.startFight(f); (Sv.mita ??= {})['oo_' + q.id] = 1; if (q.k === 'toudai' && !Sv.mita.hikari) { Sv.mita.hikari = 1; this.c.tip('灯台の光：ジャストガードで反射', 4.5); } save(); }
+  _tataku(q) { const { ctx, S: Sv, save } = this.c, F = ctx.foes, f = q.f; if (q.in) return; q.in = 1; F.push(f); f.arena = { x: f.pos.x, z: f.pos.z, w: 400, l: 400, y: f.pos.y }; f.aggro = 1; ctx.startFight(f); (Sv.mita ??= {})['oo_' + q.id] = 1; if (q.k === 'toudai' && !Sv.mita.hikari) { Sv.mita.hikari = 1; this.c.tip('', 4.5); } save(); }
   _hanareru(q) { const f = q.f, F = this.c.ctx.foes, i = F.indexOf(f); if (i >= 0) F.splice(i, 1); q.in = 0; f.aggro = 0; this.c.hanasu(f); f.hp = min(f.max, f.hp + f.max * .25); }
   /** 弾かれたか：打つ前後で、体勢の減りを見る */
   _utsu(f, dm, ps, big) { const { ctx } = this.c, p0 = f.poise, o0 = f.open; const r = ctx.hurtMe(dm * f.dmg, ps, big ? f.pos.clone() : f.pos, big ? 1 : 0); return r && (f.poise < p0 - 1 || f.open && !o0) ? 2 : r ? 1 : 0; }
