@@ -1,0 +1,2 @@
+// 主の居る所と段、まわり 300m の拠点の段の真ん中
+async () => TE.W.sites.flatMap(s => (s.foes ?? []).filter(f => /^boss_(oldrek|salt|saigo|ashi_orusu|ashi_yaso|ashi_fukurou|shio_ferryman|oto_mizukagami|sake_uro|kuro_kagura|shimo_shigure|ro\d|ya\d)$/.test(f.k)).map(f => { const L = TE.W.sites.filter(t => t.foes?.length && Math.hypot(t.x - s.x, t.z - s.z) < 300).map(t => t.level ?? 1).sort((a, b) => a - b); return `${f.k} ${s.id} (${s.x + f.x | 0},${s.z + f.z | 0}) 段${s.level} ${s.region} まわり段${L[L.length >> 1]}`; })).join('\n')
