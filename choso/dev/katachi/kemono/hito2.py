@@ -29,11 +29,11 @@ def netter():
     return kae(people1.netter,
         ("s.shirt('cloth_a', y0=s.Jn['spine'][1] - .06); s.sleeves(end=-.42, wide=.03)", "momohiki(s); s.shirt('cloth_a', amp=1.5); s.sleeves(end=-.30, wide=.045); koshimino(s)"),
         ("s.flap('bk', -1, 0, .13, .26, mat='cloth_b'); s.g.add(s.g.part('loin', 'cloth_b', ['hips']), lambda q: ell(q, s.Jn['hips'] + A(0, -.02, 0), (.185, .13, .155)), *bb(s.Jn['hips'], r=.24), k=.01)", "s.flap('bk', -1, 0, .13, .26, mat='cloth_b'); ukidama(s)"),
-        ("s.hair(line=.01, bun=True); s.band(1.632, .020, 'cloth_c'); s.wraps(('AR', 'GL'), 'cloth_c', .30, .85)", "hoikamuri(s); s.wraps(('AR', 'AL'), 'cloth_c', .20, .88); s.wraps(('GL', 'GR'), 'cloth_c', .60, .93)"),
+        ("s.hair(line=.01, bun=True); s.band(1.632, .020, 'cloth_c'); s.wraps(('AR', 'GL'), 'cloth_c', .30, .85)", "bikukaburi(s); s.wraps(('AR', 'AL'), 'cloth_c', .20, .88); s.wraps(('GL', 'GR'), 'cloth_c', .60, .93)"),
         ("cloth_b=(.135, .120, .095)", "cloth_b=(.040, .031, .024)"),
         ("cloth_a=(.060, .082, .098)", "cloth_a=(.066, .077, .084)"),
         ("col=dict(net=(.165, .140, .100))", "col=dict(net=(.165, .140, .100), straw=(.215, .165, .090), clay=(.060, .105, .085))"),
-        ("t.lay(t.m('lead')", "t.lay(t.m('uki'), np.array([.050, .100, .078]) * (1 + .6 * n1[:, None]), .16, 0); t.lay(t.m('koshi1', 'koshi2') * ss(-.05, .3, n1) * .55, (.060, .048, .030), .9); t.lay(t.m('lead')"),
+        ("t.lay(t.m('lead')", "oku = np.maximum(t.m(SKIN, HAIR) * ss(1.42, 1.46, t.P[:, 1]), t.m('kuu')); t.lay(oku, (.0025, .0025, .003), 1., 0); t.lay(t.m('uki'), np.array([.185, .135, .085]) * (1 + .7 * n1[:, None]) * (1 - .5 * ss(.1, .4, n2))[:, None], .86, 0); t.lay(t.m('koshi1', 'koshi2') * ss(-.05, .3, n1) * .55, (.060, .048, .030), .9); t.lay(t.m('lead')"),
         ("26000, 1536", "25990, 2048"))()
 def momohiki(s):
     """継ぎの当たった太い股引：膝の下まで。横の皺は膝の裏と裾へ寄り、裾はほつれる"""
@@ -41,6 +41,30 @@ def momohiki(s):
         lg, FF, q, nm = s.LG[n]; a, b, c = A(*q['a']), A(*q['b']), A(*q['c']); u = nrm(c - b); Ln = np.linalg.norm(c - b); p = lg.part('trous' + n, 'cloth_b', [nm + 'a', nm + 'b']); al = lambda z: sum((z[i] - b[i]) * u[i] for i in range(3)); an = lambda z: np.arctan2(z[0] - b[0], z[2] - b[2])
         shell(lg, p, FF, lg.lo, lg.lo + lg.h * (lg.n - 1), lambda z: .024 + .016 * ss(-.05, .20, al(z)) + shiwa(al(z), an(z), z), .0066, lambda z: al(z) - Ln * .56 + .030 * np.sin(an(z) * 7 + 2 * np.sin(an(z) * 3)), .003)
     g = s.g; p = g.part('trousT', 'cloth_b', ['hips', 'G0La', 'G0Ra']); hy = s.Jn['hips'][1]; shell(g, p, s.skin(), g.lo, g.lo + g.h * (g.n - 1), lambda z: .018 + .006 * np.sin(z[1] * 40 + z[0] * 30), .0065, lambda z: np.maximum(z[1] - hy - .10, hy - .16 - z[1]), .004)
+def bikukaburi(s):
+    """竹の魚籠を頭から被る：平たい底が上、胴が張り、首で締まって口の縁が肩の上で開く。前は割れて、奥は空。
+    被り物が布だと、縞＝病者・ターバン、無地＝ヒジャブ、裂いた裾＝おかっぱ。黒い網だと、縮れ髪の黒い顔に見えた（どれも不可）"""
+    g0 = s.g; h0, u = s.hu(); H = ['head']; g0.add(g0.part('kuu', 'charwood', H), lambda q: (lambda z: ell(z, A(0, .0, .010), (.100, .140, .130)))(s.hl(q)), *bb(h0, r=.26), k=.0)
+    g = g0.sub(h0 + A(0, .17, 0), h0 - A(0, .22, 0), r=.24, h=.0052); g.dens = 1.2; p = g.part('biku', 'basket', H); rb = np.random.default_rng(5)
+    R = lambda y: np.interp(y, [-.190, -.168, -.140, -.090, .0, .080, .135, .150], [.168, .140, .122, .138, .146, .134, .112, .104])
+    def f(q):
+        z0 = s.hl(q); z = [z0[0] * .982 - z0[1] * .190, z0[1] * .982 + z0[0] * .190 + .012, z0[2]]; a = np.arctan2(z[0], z[2] - .004); y = z[1] + .03 * z[0]; r = R(y) * .925 * (1 - .15 * np.exp(-((a + 1.9) / .55) ** 2 - ((y - .075) / .060) ** 2) - .08 * np.exp(-((a - 2.5) / .5) ** 2 - ((y + .02) / .05) ** 2)) + .006 * np.sin(a * 2 + 1); e = (L(z[0] / r, (z[2] - .004) / (r * 1.10)) - 1) * r * .9; n = 15; tate = np.cos(a * n); yk = y / .0150; gy = np.where(np.floor(yk) % 2 > 0, 1., -1.)
+        ami = .0050 * gy * tate + .0036 * np.cos(2 * pi * yk)   # 横の竹が、縦の骨を一本おきに越える
+        kabe = np.maximum(np.abs(e - ami * (y < .138)) - .0062, y - .150); futa = np.maximum(np.abs(y - .146) - .0055 - .0025 * np.sin(z[0] * 330), e); fuchi = L(e - .002, y + .186) - .0105; oke = L(e - .004, y + .140) - .0085
+        kiba = np.abs((a * 3.6 + .3) - np.floor(a * 3.6 + .3) - .5) * 2   # 縦の竹が折れ残って、上下に牙のように並ぶ
+        ue = .088 - .052 * kiba ** .7 * (.7 + .3 * np.sin(a * 5)) - .050 * np.abs(a) ** 2; sita = -.104 + .046 * (1 - kiba) ** .7 + .060 * np.abs(a) ** 2; ware = np.maximum(np.maximum(y - ue, sita - y), (np.abs(a) - 1.12) * .12); ware = np.where(z[2] > -.02, ware, .05)
+        return np.maximum(np.minimum(np.minimum(np.maximum(kabe, -.190 - y), futa), np.minimum(fuchi, oke)), -ware) * .7
+    g.add(p, f, g.lo, g.lo + g.h * (g.n - 1), k=.0); wp = lambda x, y, z: h0 + (u[0] * x + u[1] * y + u[2] * z) * s.k
+    for i in range(11): a = rb.uniform(-2.9, 2.9); y = rb.choice([-.06, .03, .135]) + rb.normal(0, .02); o = wp(np.sin(a) * .125, y, np.cos(a) * .132); e = wp(np.sin(a + .25) * (.155 + rb.uniform(0, .035)), y + rb.uniform(-.02, .07), np.cos(a + .25) * .165); g.add(p, lambda q: path(q, [o, (o + e) / 2, e], [.0050, .0045, .0022]), *bb(o, e, r=.02))   # ほつれた竹
+def ashizura(s):
+    """葦の顔：頭頂で括った葦が、顔の前まで垂れる。割れ目の奥は空。菅笠と黒い顔は、二人とも、聞かれる前に『ベトナム戦争の映画の農民』と言った"""
+    g0 = s.g; h0, u = s.hu(); R = np.random.default_rng(17); H = ['head']; g0.add(g0.part('kuu', 'charwood', H), lambda q: (lambda z: ell(z, A(0, .005, .008), (.100, .142, .128)))(s.hl(q)), *bb(h0, r=.22), k=.0)
+    g = g0.sub(h0 + A(0, .30, 0), h0 - A(0, .32, 0), r=.30, h=.0062); g.dens = 1.2; p = g.part('kao', 'reed', H); wp = lambda x, y, z: h0 + (u[0] * x + u[1] * y + u[2] * z) * s.k
+    for i in range(62):
+        a = (i + R.uniform(-.35, .35)) / 62 * 2 * pi; a = (a + pi) % (2 * pi) - pi; mae = np.cos(a) > .2; a += .16 * np.sign(a) * np.exp(-(a / .30) ** 2); ln = R.uniform(.19, .31) if mae else R.uniform(.24, .33); w = R.uniform(.013, .022); f = lambda r0, y, d=0.: wp(np.sin(a + d) * r0, y, np.cos(a + d) * r0 * 1.14 + .004)
+        Q = [f(.022, .168), f(.088, .128), f(.122 + R.uniform(0, .010), .040), f(.136 + R.uniform(0, .014), -.060, R.normal(0, .05)), f(.150 + R.uniform(0, .035), .05 - ln, R.normal(0, .10))]; ou = tuple(u[0] * np.sin(a) + u[2] * np.cos(a)); g.add(p, lambda q: path(q, Q, np.array([.7, 1., 1.05, .9, .25]) * w, .003, .34, ou), *bb(*Q, r=.03), k=.003)
+    for i in range(17): a = R.uniform(0, 2 * pi); o = wp(0, .150, .004); e = wp(np.sin(a) * R.uniform(.03, .11), R.uniform(.23, .30), np.cos(a) * R.uniform(.03, .11) - .03); g.add(p, lambda q: path(q, [o, (o + e) / 2 + u[1] * .02, e], [.010, .009, .003]), *bb(o, e, r=.03))
+    rope(g, g.part('kukuri', ROPE, H), ringpts(wp(0, .158, .004), u[1], .034, 14), .0100, 60)
 def hoikamuri(s, mat='cloth_c', hige=True):
     """頬かむり：頭の後ろへ余りが垂れ、額と頬に折り返しの縁、顎で結ぶ。顔は開き、髭と前髪が見える"""
     s.hair(line=.0, bun=False); g = s.g; p = g.part('hoika', mat, ['head', 'neck']); h0, u = s.hu(); n0 = s.Jn['neck']
@@ -59,16 +83,19 @@ def ukidama(s):
         o = A(x, y, s.Jn['spine'][2] - .175); c = o + A(x * .25, -d, -.085); q9 = s.g.sub(o, c, r=.09, h=.0048); p = q9.part('uki%d' % int(d * 100), 'uki', ['hips']); q9.add(p, lambda q: L(*[q[i] - c[i] for i in range(3)]) - r, *bb(c, r=r * 1.4)); t = q9.part('ut%d' % int(d * 100), ROPE, ['hips'])
         for m in ((1, 0, 0), (0, 0, 1), (.6, 1, .5)): rope(q9, t, ringpts(c, m, r + .002, 12), .0058, 110)
         rope(q9, t, bez(o, (o + c) / 2 + A(0, .03, -.03), c + A(0, r, 0), 6), .0070, 90)
-def hiyoke(s):
-    """鍛冶の厚い頭巾（頭から離れて、裾が肩へ開く）と、額から鼻までの一枚の曲げ鉄（細い目穴）。
-    縞の布と結び目の頬かむりは、病者・ターバン・毛糸の帽子と言われた。頭に張り付く革の頭巾は、耳の形を拾って茶色い肌の禿げた人に見えた"""
-    s.hair(line=.0, bun=False); g = s.g; p = g.part('hoika', 'cloth_c', ['head', 'neck']); h0, u = s.hu()
+def kaburi(s, mat='cloth_c'):
+    """頭から離れて、裾が肩へ開く厚い頭巾。返り＝頭の周りの隔たりの式"""
+    s.hair(line=.0, bun=False); g = s.g; p = g.part('hoika', mat, ['head', 'neck']); h0, u = s.hu()
     R = lambda y: np.interp(y, [-.190, -.130, -.070, -.010, .050, .095, .130, .150], [.166, .134, .115, .112, .108, .088, .052, .004])
     def e9(z, mae=1.14): an = np.arctan2(z[0], z[2] + .012); r = R(z[1]); return np.maximum((L(z[0] / r, (z[2] + .012) / (r * mae)) - 1) * r * .85, z[1] - .140), an
     def f(q):
         z = s.hl(q); e, an = e9(z); lo = ss(-.03, -.15, z[1]); e = e - (.010 * np.sin(an * 5 + 2 * np.sin(an * 2 + 1)) + .005 * np.sin(an * 11)) * lo - .006 * np.exp(-(z[0] / .008) ** 2) * (z[1] > .02) - .004 * noise(q, 12); mado = np.where(z[2] > 0, .004 - (np.sqrt((z[0] / .072) ** 2 + ((z[1] + .035) / .092) ** 2) - 1) * .07, -.01)
         return np.maximum(np.maximum(np.abs(e) - .0072, mado), -.172 + .020 * np.sin(an * 4 + 1) + .008 * np.sin(an * 13) - z[1]) * .8
-    g.add(p, f, *bb(h0, r=.30), k=.003); m = g.part('menita', IRON, ['head'])
+    g.add(p, f, *bb(h0, r=.30), k=.003); return e9
+def hiyoke(s):
+    """鍛冶の厚い頭巾（頭から離れて、裾が肩へ開く）と、額から鼻までの一枚の曲げ鉄（細い目穴）。
+    縞の布と結び目の頬かむりは、病者・ターバン・毛糸の帽子と言われた。頭に張り付く革の頭巾は、耳の形を拾って茶色い肌の禿げた人に見えた"""
+    e9 = kaburi(s); g = s.g; h0, u = s.hu(); m = g.part('menita', IRON, ['head'])
     def men(q):
         z = s.hl(q); e, an = e9([z[0], z[1] * .35 + .012, z[2]], 1.36); ana = np.maximum(np.abs(z[1] - .002 + .10 * np.abs(z[0])) - .0080, np.abs(np.abs(z[0]) - .036) - .025); hen = np.maximum(np.abs(z[0]) - .092 + .25 * np.maximum(-z[1], 0), np.maximum(z[1] - .082 + .9 * z[0] ** 2 * 8, -.058 - .022 * np.exp(-(z[0] / .022) ** 2) - z[1]))
         return np.maximum(np.maximum(np.abs(e - .012 - .004 * np.exp(-(z[0] / .010) ** 2)) - .0050, np.maximum(hen, -ana)), .02 - z[2]) * .8
@@ -92,7 +119,7 @@ def koshimaki(s):
 # ==== 葦刈り：体に貼り付いて筋肉に見えた蓑を、肩から腿まで垂れる本物の蓑（葦の葉の束を三段）へ
 def reedknight():
     return kae(people1.reedknight,
-        ("s.trousers('cloth_b', end=.7)", "momohiki(s)"), ("s.cowl('cloth_b', drape=.09, face=(.050, .040))", "hoikamuri(s, 'cloth_b')"),
+        ("s.trousers('cloth_b', end=.7)", "momohiki(s)"), ("s.cowl('cloth_b', drape=.09, face=(.050, .040))", "ashizura(s)"), ("; s.kasa(.255, high=.085, slope=.62)", ""),
         ("Jn = s.Jn; mn = g.part('mino', 'reed', ['chest', 'body', 'hips']); F0 = s.F; shell(g, mn, F0, g.lo, g.lo + g.h * (g.n - 1), lambda q: .022 + .010 * np.abs(np.sin(np.arctan2(q[0], q[2]) * 19 + 2 * noise(q, 4))) + .012 * ((q[1] * 7.0) % 1), .0075, lambda q: np.maximum(q[1] - Jn['neck'][1] - .005, Jn['hips'][1] - .10 + .045 * np.abs(np.sin(np.arctan2(q[0], q[2]) * 19)) - q[1]), .004)", "Jn = s.Jn; yoshimino(s)"),
         ("cloth_a=(.090, .100, .068), cloth_b=(.065, .070, .055)", "cloth_a=(.060, .062, .050), cloth_b=(.050, .046, .038)), col=dict(reed=(.200, .172, .100), straw=(.215, .170, .100)"),
         ("26000, 1536", "25970, 2048"))()
