@@ -44,7 +44,7 @@ class Uki9 {
 /** 島の上の拠点：眺めと、品を一つ。高さは、下の地面からで書く決まり（game.js の itemsTick）なので、島が動いたら直す */
 const SHIMA_OKI = { id: 'yuki_shima', x: 558, z: -1649 };
 export class Yuki {
-  constructor(c) { this.c = c; this.ob = []; c.W.yukiKusari = this; akari(c.W); const W = c.W; if (W.sites && !W.sites.some(s => s.id === SHIMA_OKI.id)) W.sites.push(this.sh9 = { id: SHIMA_OKI.id, kind: 'vista', x: SHIMA_OKI.x, z: SHIMA_OKI.z, r: 1, level: 4, region: 'shimo', zou: 1, foes: [], doors: [], life: [], items: [{ id: 'yuki_shima_i0', kind: 'echo', value: 2400, name: '名残', x: 0, z: 0, y: 200 }] }); this.DI = new Dashiire(this, 'assets/yuki.bin', 700, 950); }
+  constructor(c) { this.c = c; this.ob = []; c.W.yukiKusari = this; akari(c.W); const W = c.W; if (W.sites && !W.sites.some(s => s.id === SHIMA_OKI.id)) W.sites.push(this.sh9 = { id: SHIMA_OKI.id, kind: 'vista', x: SHIMA_OKI.x, z: SHIMA_OKI.z, r: 1, level: 4, region: 'shimo', zou: 1, foes: [], doors: [], life: [], items: [{ id: 'yuki_shima_i0', kind: 'echo', value: 2400, name: '貝', x: 0, z: 0, y: 200 }] }); this.DI = new Dashiire(this, 'assets/yuki.bin', 700, 950); }
   d(p) { return p.z < -2590 ? 1e9 : H(p.x - X9, p.z - Z9); }
   async load() { const Y = await yomu('assets/yuki.bin'); this.J = Y.J; await this.DI.kumu(Y, this.DI.nozomi(this.d(this.c.P.pos))); this.on = 1; if (!this.hi9) { const { R } = this.c; for (const h of [this.hi9 = hiO(), this.ku9 = kumoO()]) { R.scene.add(h); R.r.compileAsync?.(h, R.cam, R.scene).catch(() => { }); } } }
   async _kumu({ b, J, o0 }, zen) { const { R } = this.c, Z = this.Z9 ??= {}, L = [];
