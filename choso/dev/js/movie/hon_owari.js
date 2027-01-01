@@ -19,11 +19,11 @@ export function kumuOwari() {
       { t: 0, me: E => { const b = E.kn; return [[b.x + 5.6, b.y + 1.5, b.z - 4.2], [b.x + 5.0, b.y + 1.7, b.z - 4.6]]; }, mi: E => E.v.set(E.kn.x, E.kn.y + 2.0, E.kn.z + .6), fov: [50, 47], yure: .3, e: 'lin' },       // 打つ
       { t: 3.6, me: [[-1133, 112, 1938], [-1134, 128, 1956], [-1136, 142, 1966]], mi: [[-1150, 0, 2330], [-1150, 10, 2620]], fov: [54, 52], yure: .03, miru: 0 },                                                              // 高台の先から。海が、沖の白い端まで逃げて行く
       { t: 11.4, me: [[-1158, 196, 2064], [-1122, 178, 2016]], mi: [[-1150, 92, 1860], [-1150, 96, 1850]], fov: [48, 46], yure: .03, e: 'lin', miru: 0 },                                                                      // 乾いた海の底に、葬った者の緑だけが残る
-      { t: 14.8, me: [[-1103, 110, 1902], [-1104, 111.5, 1899]] /* 頂の東の縁の先。鳴らした人の立つ所から決めると、鐘の石柱か大聖堂の塔が、空の都を隠した（docs/117 T-31） */, mi: E => E.v.set(-60, 1100, -3120), fov: [19, 15], yure: .02, e: 'lin', miru: 0 },              // 空の都の、日に照る裏
+      { t: 14.8, me: [[-1103, 110, 1902], [-1104, 111.5, 1899]] /* 頂の東の縁の先。鳴らした人の立つ所から決めると、鐘の石柱か大聖堂の塔が、空の都を隠した（docs/117 T-31） */, mi: E => E.v.set(-60, 1080, -3120), fov: [30, 26], yure: .02, e: 'lin', miru: 0, hajime: E => { E.X.R.eyeK = 1; } /* 暗い海の底から明るい空へ切り替わる。目が慣れるのを待つと、三秒の画のほとんどで都が白く飛んだ */ },              // 空の都の、日に照る裏
       { t: 17.8, ato: [.3, -.2, -1.8] } ],
     koto: [[4.2, E => E.X.A.play?.('amb/tide_fall', { dB: 6, r: .8 })], [8.0, E => E.X.A.play?.('amb/tide_fall', { dB: 3, r: .6 })], [11.6, E => E.X.A.play?.('amb/gust', { dB: 4 })], [15.0, E => E.X.A.play?.('amb/gust', { dB: 2, r: .7 })]],
-    nagare(E, t) { const W = E.X.W; W.tide = W.tideTo = ori(SHIO, t); },
-    owari(E) { const { W, P, cam } = E.X; W.tide = W.tideTo = -30; cam.yaw = P.face; E.kn = null; } });
+    nagare(E, t) { const W = E.X.W; W.tide = W.tideTo = ori(SHIO, t); const u = W.tk?.HK?.u; if (u?.hr) u.hr.value = t >= 14.8 && t < 17.8 ? 1 : 0; /* 最後の一枚だけ、空の都の霞を薄く、日をこちら側へ */ },
+    owari(E) { const { W, P, cam } = E.X; W.tide = W.tideTo = -30; if (W.tk?.HK?.u.hr) W.tk.HK.u.hr.value = 0; cam.yaw = P.face; E.kn = null; } });
 
   // ================ 船出：海が一度だけ迎えに来る ================  見送るのは、葬られずに残った者
   //  舟は浜の東の入り江から、日の方へ。水の深さは全部 1m より深い（docs/78 §7 の表）
