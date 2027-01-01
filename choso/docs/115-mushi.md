@@ -86,7 +86,7 @@
 | 15m 以内 | 53 → 28 | 26 → 13 |
 | 25m 以内 | 136 → 111 | 42 → 38 |
 
-後も 10m 以内に残る鐘：sake_fuchi（大岩と石板が 4m）、kane_shima（崖 4m）、shimo_bell2・shimo_bell3（崖と苔岩 5〜7m）、ashi_bell2、ashi_k_edawakare、ashi_k_sagi、shio_bell_pool、kane_27。枠の数（24）は同じ。一つの場所に立ったままの数で、歩きながらは測っていない。
+後も 10m 以内に残る鐘：sake_fuchi（大岩と石板が 4m）、kane_shima（崖 4m）、shimo_bell2・shimo_bell3（崖と苔岩 5〜7m）、ashi_bell2、ashi_k_edawakare、ashi_k_sagi、shio_bell_pool、kane_27。**画では、鳥糞岩の大岩（stack_c、幅 42m、立つ所から中心まで約 33m）が、直した後も柄の繰り返しのまま**：[左が前、右が後](shots/mushi-iwa-naoshigo.jpg)。距離の表には入らない（25m の外）のに、画では一番目立つ。中心までの距離だけで順を決めると、大きい物が漏れる。枠の数（24）は同じ。一つの場所に立ったままの数で、歩きながらは測っていない。
 
 ## 3. 道具
 
