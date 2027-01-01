@@ -645,7 +645,7 @@ export function triMat(name, scale, o = {}) {
       .replace('#include <roughnessmap_fragment>', `vec2 nx=texture(tN,vec3(ux,lay)).rg,ny=texture(tN,vec3(uy,lay)).rg,nz=texture(tN,vec3(uz,lay)).rg; gR=texture(tR,vec3(bw.x>bw.y?(bw.x>bw.z?ux:uz):(bw.y>bw.z?uy:uz),lay)).r; float roughnessFactor=clamp(mix(gR*mix(1.,.55,wt),.9,gSn),.05,1.);`)
       .replace('#include <normal_fragment_maps>', `vec2 a=nx*2.-1.,b=ny*2.-1.,c=nz*2.-1.; vec3 dn=vec3(0.,a.y,-a.x*sign(oN.x))*bw.x+vec3(b.x,0.,-b.y)*bw.y+vec3(c.x*sign(oN.z),c.y,0.)*bw.z; normal=normalize(vNM*(oN+dn*bmp*(1.-gSn*.8)));`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=aoMulti(mix(vAO*mix(vAO,1.,.45),sqrt(vAO),gCk*.8),diffuseColor.rgb); reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(.72,1.,vAO);`);
-  }; m.customProgramCacheKey = () => 'tri' + (o.grain || ''); return m;
+  }; if (o.hero) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.uniforms.uHero = G.uHero; s.fragmentShader = s.fragmentShader.replace('uniform highp sampler2DArray tC,tN,tR;', HERO + ' uniform highp sampler2DArray tC,tN,tR;').replace('vec3 oN=normalize(vON+1e-5);', 'heroCut(vFogW); vec3 oN=normalize(vON+1e-5);'); }; } /* hero：目と主人公の間に来た時だけ、網点で抜ける版（world.js の _hidden） */ m.customProgramCacheKey = () => 'tri' + (o.grain || '') + (o.hero ? 'H' : ''); return m;
 }
 // 自前の UV を持つ形（実物の走査）。色・法線xy・粗さ＋（覆い または 遮蔽）を同じ配列から読む。cut は葉や布の抜き、leaf は葉の透け
 export function uvMat(d) {
@@ -691,7 +691,9 @@ export const heroNear = (c, x, y, z, r) => { const h = G.uHero.value, dx = h.x -
 export const heroHit = (c, x, y, z, r) => G.uHero.value.w > .004 && heroNear(c, x, y, z, r);
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // 隠れを調べるための粗い三角（16bit、部品の座標）。粗い段のうち 700 三角に収まる物
-const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 24000) return null; /* 難破船の骨（v_fune_hone）は細かく、9000 では外れて、手前に来ても透けなかった */ let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
+/** 遮る形を粗くする：点を一辺 c の升に寄せ、潰れた三角と重なった三角を捨てる */
+export const yoseI = (P, I, c) => { const M = new Map(), id = new Uint32Array(P.length / 3), T = new Set(), O = []; for (let i = 0; i < id.length; i++) { const k = Math.round(P[i * 3] / c) + ',' + Math.round(P[i * 3 + 1] / c) + ',' + Math.round(P[i * 3 + 2] / c); let q = M.get(k); if (q === undefined) M.set(k, q = i); id[i] = q; } for (let i = 0; i < I.length; i += 3) { const a = id[I[i]], b = id[I[i + 1]], d = id[I[i + 2]]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (T.has(k)) continue; T.add(k); O.push(a, b, d); } return O; };
+export const occTris = (P, out, I) => { const J = !out?.length ? I : out[1].length <= 2100 ? out[1] : out[2]; if (J.length > 24000) return null; /* 難破船の骨（v_fune_hone）は細かく、9000 では外れて、手前に来ても透けなかった */ let m = 1e-6; for (const i of J) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(P[i * 3 + k])); const s = 32767 / m, T = new Int16Array(J.length * 3); for (let a = 0; a < J.length; a++) for (let k = 0; k < 3; k++) T[a * 3 + k] = P[J[a] * 3 + k] * s; return { T, s: 1 / s }; };
 /** tsuchi=0：寄せた土を含まない形だけに使う。画素を捨てる枝（discard）が一つも無い式（docs/88 §61） */
 export function kitMat({ cell = 0, fade = 0, hero = fade, tsuchi = 1 } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), u = { tC: TEX.tC, tN: TEX.tN, tR: TEX.tR, uTT: TTx }; if (!TTx.value) ttPut();
