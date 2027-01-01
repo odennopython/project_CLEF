@@ -6219,6 +6219,7 @@ class WebGLUniforms {
 		const info = gl.getActiveUniform( program, i ),
 			addr = gl.getUniformLocation( program, info.name );
 
+		if ( addr === null ) return; // drovvn: lives in the shared block K9, see WebGLProgram
 		parseUniform( info, addr, this );
 
 	}
@@ -6720,6 +6721,41 @@ function generateEnvMapBlendingDefine( parameters ) {
 
 }
 
+// drovvn (docs/88 §70): what every program of a pass receives with the same value lives in one uniform block, K9: camera, the first
+// directional light and its shadow matrix, the first hemisphere light, and the game's own air colour and lamps (renderer.kyou9).
+// It was sent again after every change of program, half of all uniform calls. The shader text keeps its names: the declarations are
+// taken out and the names point into the block. The layout below and k9Kaku in WebGLRenderer must agree
+const KOU9 = globalThis.KOU0 === undefined;
+const K9GLSL = [
+	'layout( std140 ) uniform K9 {',
+	'	highp mat4 projectionMatrix;',
+	'	highp mat4 viewMatrix;',
+	'	highp vec4 k9_eye;',
+	'	highp mat4 k9_sm;',
+	'	highp vec4 k9_dd; highp vec4 k9_dc; highp vec4 k9_hd; highp vec4 k9_hs; highp vec4 k9_hg;',
+	'	highp vec4 k9_air;',
+	'	highp vec4 k9_lc[ 4 ];',
+	'};',
+	'#define cameraPosition k9_eye.xyz'
+].join( '\n' );
+
+function tabane9( t ) {
+
+	t = t.replace( /uniform\s+mat4\s+directionalShadowMatrix\s*\[\s*1\s*\]\s*;/, '' );
+	if ( /directionalShadowMatrix\s*\[\s*[2-9]/.test( t ) === false && /uniform\s+mat4\s+directionalShadowMatrix/.test( t ) === false ) t = t.replace( /directionalShadowMatrix\s*\[\s*0\s*\]/g, 'k9_sm' );
+
+	if ( /uniform\s+DirectionalLight\s+directionalLights\s*\[\s*1\s*\]\s*;/.test( t ) ) t = t.replace( /uniform\s+DirectionalLight\s+directionalLights\s*\[\s*1\s*\]\s*;/, '' ).replace( /directionalLights\s*\[\s*(?:0|1\s*-\s*1)\s*\]/g, 'DirectionalLight( k9_dd.xyz, k9_dc.xyz )' );
+	if ( /uniform\s+HemisphereLight\s+hemisphereLights\s*\[\s*1\s*\]\s*;/.test( t ) ) t = t.replace( /uniform\s+HemisphereLight\s+hemisphereLights\s*\[\s*1\s*\]\s*;/, '' ).replace( /hemisphereLights\s*\[\s*(?:0|1\s*-\s*1)\s*\]/g, 'HemisphereLight( k9_hd.xyz, k9_hs.xyz, k9_hg.xyz )' );
+
+	// "uniform vec4 uLow,uAir;" -> "uniform vec4 uLow;" and uAir -> k9_air
+	let air = false;
+	t = t.replace( /uniform\s+vec4\s+([^;(){}]*\buAir\b[^;(){}]*);/g, ( m, l ) => { air = true; const q = l.split( ',' ).filter( n => n.trim() !== 'uAir' ); return q.length > 0 ? 'uniform vec4 ' + q.join( ',' ) + ';' : ''; } );
+	if ( air ) t = t.replace( /\buAir\b/g, 'k9_air' );
+	if ( /uniform\s+vec3\s+uLC\s*\[\s*4\s*\]\s*;/.test( t ) ) t = t.replace( /uniform\s+vec3\s+uLC\s*\[\s*4\s*\]\s*;/g, '' ).replace( /\buLC\s*\[([^\]]*)\]/g, 'k9_lc[$1].xyz' );
+	return t;
+
+}
+
 function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 	// TODO Send this event to Three.js DevTools
@@ -6906,12 +6942,19 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 			parameters.logarithmicDepthBuffer ? '#define USE_LOGARITHMIC_DEPTH_BUFFER' : '',
 			parameters.reversedDepthBuffer ? '#define USE_REVERSED_DEPTH_BUFFER' : '',
 
-			'uniform mat4 modelMatrix;',
-			'uniform mat4 modelViewMatrix;',
-			'uniform mat4 projectionMatrix;',
-			'uniform mat4 viewMatrix;',
-			'uniform mat3 normalMatrix;',
-			'uniform vec3 cameraPosition;',
+			...( KOU9 ? [ K9GLSL,
+				'uniform highp vec4 uM9[ 11 ];', // one call per object: modelViewMatrix, normalMatrix, modelMatrix
+				'#define modelViewMatrix mat4( uM9[ 0 ], uM9[ 1 ], uM9[ 2 ], uM9[ 3 ] )',
+				'#define normalMatrix mat3( uM9[ 4 ].xyz, uM9[ 5 ].xyz, uM9[ 6 ].xyz )',
+				'#define modelMatrix mat4( uM9[ 7 ], uM9[ 8 ], uM9[ 9 ], uM9[ 10 ] )'
+			] : [
+				'uniform mat4 modelMatrix;',
+				'uniform mat4 modelViewMatrix;',
+				'uniform mat4 projectionMatrix;',
+				'uniform mat4 viewMatrix;',
+				'uniform mat3 normalMatrix;',
+				'uniform vec3 cameraPosition;'
+			] ),
 			'uniform bool isOrthographic;',
 
 			'#ifdef USE_INSTANCING',
@@ -7077,8 +7120,7 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 			parameters.logarithmicDepthBuffer ? '#define USE_LOGARITHMIC_DEPTH_BUFFER' : '',
 			parameters.reversedDepthBuffer ? '#define USE_REVERSED_DEPTH_BUFFER' : '',
 
-			'uniform mat4 viewMatrix;',
-			'uniform vec3 cameraPosition;',
+			...( KOU9 ? [ K9GLSL ] : [ 'uniform mat4 viewMatrix;', 'uniform vec3 cameraPosition;' ] ),
 			'uniform bool isOrthographic;',
 
 			( parameters.toneMapping !== NoToneMapping ) ? '#define TONE_MAPPING' : '',
@@ -7110,6 +7152,8 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 	vertexShader = unrollLoops( vertexShader );
 	fragmentShader = unrollLoops( fragmentShader );
+
+	if ( KOU9 && parameters.isRawShaderMaterial !== true ) { vertexShader = tabane9( vertexShader ); fragmentShader = tabane9( fragmentShader ); }
 
 	if ( parameters.isRawShaderMaterial !== true ) {
 
@@ -16636,6 +16680,64 @@ class WebGLRenderer {
 
 		let _currentCamera = null;
 
+		// drovvn: the uniform block K9 (see WebGLProgram). A ring of small buffers, one per distinct content, so that a pass never rewrites
+		// what an earlier pass still reads. A camera whose content did not change since its last pass only binds its buffer again
+		const k9 = { L: [], i: 0, ima: - 1, D: new Float32Array( 92 ), mae: new WeakMap() };
+
+		function k9Kaku( camera ) {
+
+			const D = k9.D, S = currentRenderState !== null ? currentRenderState.state.lights.state : null, K = _this.kyou9;
+			D.set( camera.projectionMatrix.elements, 0 );
+			D.set( camera.matrixWorldInverse.elements, 16 );
+			const e = camera.matrixWorld.elements;
+			D[ 32 ] = e[ 12 ]; D[ 33 ] = e[ 13 ]; D[ 34 ] = e[ 14 ];
+
+			if ( S !== null ) {
+
+				if ( S.directionalShadowMatrix.length > 0 ) D.set( S.directionalShadowMatrix[ 0 ].elements, 36 );
+				const d = S.directional[ 0 ], h = S.hemi[ 0 ];
+				if ( d !== undefined ) { d.direction.toArray( D, 52 ); d.color.toArray( D, 56 ); }
+				if ( h !== undefined ) { h.direction.toArray( D, 60 ); h.skyColor.toArray( D, 64 ); h.groundColor.toArray( D, 68 ); }
+
+			}
+
+			if ( K !== undefined ) {
+
+				K.uAir.value.toArray( D, 72 );
+				for ( let i = 0; i < 4; i ++ ) K.uLC.value[ i ].toArray( D, 76 + i * 4 );
+
+			}
+
+			const m = k9.mae.get( camera );
+
+			if ( m !== undefined && k9.L[ m.i ].ban === m.ban ) {
+
+				let onaji = true;
+				for ( let i = 0; i < 92; i ++ ) if ( m.D[ i ] !== D[ i ] ) { onaji = false; break; }
+				if ( onaji ) { k9Tsunagu( m.i ); return; }
+
+			}
+
+			const i = k9.i;
+			k9.i = ( i + 1 ) % 96;
+			if ( k9.L[ i ] === undefined ) { k9.L[ i ] = { b: _gl.createBuffer(), ban: 0 }; _gl.bindBuffer( _gl.UNIFORM_BUFFER, k9.L[ i ].b ); _gl.bufferData( _gl.UNIFORM_BUFFER, D, _gl.DYNAMIC_DRAW ); } else { _gl.bindBuffer( _gl.UNIFORM_BUFFER, k9.L[ i ].b ); _gl.bufferSubData( _gl.UNIFORM_BUFFER, 0, D ); }
+			k9.L[ i ].ban ++;
+			if ( m !== undefined ) { m.D.set( D ); m.i = i; m.ban = k9.L[ i ].ban; } else k9.mae.set( camera, { D: D.slice(), i: i, ban: k9.L[ i ].ban } );
+			k9.ima = - 1;
+			k9Tsunagu( i );
+
+		}
+
+		function k9Tsunagu( i ) {
+
+			if ( k9.ima === i ) return;
+			k9.ima = i;
+			_gl.bindBufferBase( _gl.UNIFORM_BUFFER, 0, k9.L[ i ].b );
+
+		}
+
+		const M9 = new Float32Array( 44 );
+
 		const _currentViewport = new Vector4();
 		const _currentScissor = new Vector4();
 		let _currentScissorTest = null;
@@ -19129,6 +19231,7 @@ class WebGLRenderer {
 				if ( _currentCamera !== camera ) {
 
 					_currentCamera = camera;
+					if ( KOU9 ) k9Kaku( camera ); // drovvn
 
 					// lighting uniforms depend on the camera so enforce an update
 					// now, in case this material supports lights - or later, when
@@ -19312,6 +19415,23 @@ class WebGLRenderer {
 			}
 
 			// common matrices
+
+			const m9 = p_uniforms.map.uM9;
+
+			if ( m9 !== undefined ) { // drovvn: see WebGLProgram. size: up to the last one this program reads
+
+				M9.set( object.modelViewMatrix.elements, 0 );
+				if ( m9.size > 4 ) { const e = object.normalMatrix.elements; for ( let i = 0; i < 3; i ++ ) { M9[ 16 + i * 4 ] = e[ i * 3 ]; M9[ 17 + i * 4 ] = e[ i * 3 + 1 ]; M9[ 18 + i * 4 ] = e[ i * 3 + 2 ]; } }
+				if ( m9.size > 7 ) M9.set( object.matrixWorld.elements, 28 );
+
+				// the program still holds what it was last sent: lists with a fixed origin and screen passes come with the same matrices again
+				const n = m9.size * 4;
+				let c = m9.c9, i = 0;
+				if ( c === undefined ) { c = m9.c9 = new Float32Array( 44 ); c[ 15 ] = NaN; }
+				while ( i < n && c[ i ] === M9[ i ] ) i ++;
+				if ( i < n ) { c.set( M9 ); _gl.uniform4fv( m9.addr, M9, 0, n ); }
+
+			}
 
 			p_uniforms.setValue( _gl, 'modelViewMatrix', object.modelViewMatrix );
 			p_uniforms.setValue( _gl, 'normalMatrix', object.normalMatrix );

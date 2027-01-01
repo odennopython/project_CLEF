@@ -243,7 +243,7 @@ const r9 = (R, m) => R.r.compileAsync(new THREE.Mesh(R.quad.geometry, m), R.qc, 
 const OKURE0 = /[?&]okure=0/.test(globalThis.location?.search ?? ''); /* 溜めない守りを切って比べる口 */
 export class Renderer {
   constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r; habuku(r);
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false /* 画面そのものには最後の1枚を貼るだけ。奥行きの板（12MB）は要らない */ }); RR = r; r.kyou9 = { uAir: G.uAir, uLC: G.uLC }; /* どの式にも同じ値の物。一つの束で送る（three の K9、docs/88 §70） */ habuku(r);
     { const gl = r.getContext(), pv = gl.getExtension('WEBGL_provoking_vertex'); try { pv?.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); } catch { } /* flat の値を三角の最初の点から取る。Metal はこの決まりなので、描くたびの番号表の作り直しが要らなくなる */ }
     { const gl = r.getContext(), b = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (s, d, sa, da) => s === gl.SRC_ALPHA && d === gl.ONE ? b(s, d, gl.ZERO, gl.ONE) : b(s, d, sa, da); } // 足し算の光は透明度を書かない（仕上げが透明度を陰の濃さとして読むため、光の周りに暗い四角が出ていた）
     // 画の置き場が消えたら、描く・組む・送る・遊びの計算を全部止めて（TOMARI9）、間を置いて開き直す。描く側の係が 30 秒に 3 回落ちると、WebKit は頁も終わらせる（WebProcessPool.cpp の gpuProcessExited）。30 秒の内の二度目からは、その 30 秒が過ぎるまで待つ（docs/88 §67）
