@@ -7,11 +7,11 @@ export const BIN = { hajime: 4, saidai: 12, kuchi: [.45, .50, .55], fukaku: 7 };
 /** 拾った数 → { b 瓶の数, kuchi 一口の量（命の割合）, ato 次まであと何つ（0 はもう先が無い）, michi 瓶が満ちたか } */
 export function bin(n) { let r = num(n), b = BIN.hajime, k = 1; while (b < BIN.saidai && r >= k) { r -= k++; b++; } if (b < BIN.saidai) return { b, kuchi: BIN.kuchi[0], ato: k - r, michi: 0 }; const i = min(BIN.kuchi.length - 1, fl(r / BIN.fukaku)); return { b, kuchi: BIN.kuchi[i], ato: i < BIN.kuchi.length - 1 ? BIN.fukaku - r % BIN.fukaku : 0, michi: 1 }; }
 /** 一つ拾った時の札の言葉と、その場で戻る分。[言葉, 戻る瓶の数]（いつでも、少なくとも一本は戻る） */
-export function binFuda(n) { const a = bin(n), b = bin(num(n) + 1); if (b.b > a.b) return [`${b.b}本に` + (b.michi ? '\n本数　最大' : ''), 1]; if (b.kuchi > a.kuchi) return ['回復量アップ', 1]; if (b.ato) return [b.michi ? `あと${b.ato}つで回復量アップ` : `あと${b.ato}つで +1本`, 1]; return ['本数　最大', BIN.saidai]; }
+export function binFuda(n) { const a = bin(n), b = bin(num(n) + 1); if (b.b > a.b) return [`${b.b}本に` + (b.michi ? '\n本数　最大' : ''), 1]; if (b.kuchi > a.kuchi) return ['回復量アップ', 1]; if (b.ato) return [b.michi ? `あと${b.ato}つで回復量アップ` : `あと${b.ato}つで回復薬 +1`, 1]; return ['本数　最大', BIN.saidai]; }
 
 // ---------- 鍛え石 ----------
 // 三段。どの段かは品でなく、拾った土地で決まる（world.region の並び：白塩・葦・溺れ都・炉浜・裂け目・霜・始まりの島）
-export const DAN = [0, 0, 1, 1, 1, 2, 0], DANNA = ['砥石', '荒砥', '名砥'], DANTO = ['海の骸・息止めの森', '溺れ都・火葬の浜・千尋の喉', '座礁の嶺'], MAXF = 10;
+export const DAN = [0, 0, 1, 1, 1, 2, 0], DANNA = ['砥石', '荒砥', '名砥'], DANTO = ['海の骸・息止めの森', '溺れ都・鐘待ちの浜・千尋の喉', '座礁の嶺'], MAXF = 10;
 const HI = [2, 3, 4, 4, 5, 6, 5, 6, 7, 8];                 // +1〜+10 に要る数（9・15・26、合わせて50）
 export const FUKURO = [5, 6, 9];                           // 袋に入る数。合わせて20。どの段も、一番高い一打ちより多い
 const NOKOSU = [.15, .20, .60], ZANKYO = [80, 140, 220];   // 置いてある石のうち、石のまま残す割合。残りはその土地の残響になる
