@@ -79,11 +79,11 @@ const chi = (id, name, cls, tier, region, ...r) => w9(id, name, cls, ...r, { tie
 chi('ch_hamami', '浜見の長弓', 'bow', 1, 'shio', 15, 15.2, 8.6, 'far', .25, '遠くの敵へ|+25%', 'kemono', 'hitoha', "見張りは　膝を突いて射る。\n右の膝だけ　継ぎが当ててある。");
 chi('ch_souzao', '渡しの双刃竿', 'oar', 2, 'ashi', 27, 20.4, 36, 'wet', .35, '水中の威力|+35%', 'ki', 'kagura', "棹の両端に　刃を縛りました。\n舟は　人に譲りました。");
 chi('ch_rendo', '三つ穴の石弓', 'crossbow', 3, 'oto', 18, 14.8, 6.6, 'multi', 3, '三本撃ち', 'hito', 'mitsuba', "よく見えないので、\n矢は箱から　出るようにしました。");
-chi('ch_kusari', '炉番の鎖分銅', 'whip', 2, 'kuro', 22, 15.6, 13, 'break', .5, '体勢崩し|+50%', 'tetsu', 'kasanegane', "炉の蓋は　離れて引け。\n金床を割ったのは　おれじゃない。");
+chi('ch_kusari', '湯口番の鎖分銅', 'whip', 2, 'kuro', 22, 15.6, 13, 'break', .5, '体勢崩し|+50%', 'tetsu', 'kasanegane', "炉の蓋は　離れて引け。\n金床を割ったのは　おれじゃない。");
 chi('ch_toami', '投網の銛', 'harpoon', 3, 'sake', 32.5, 17.6, 16.5, 'root', .8, '拘束', 'kara', 'kujirabone', "柄の網は　手が滑らんように巻く。\n巻くのは　左からだ。");
 chi('ch_nagagama', '雪掘りの長鎌', 'scythe', 4, 'shimo', 41, 24.8, 19, 'spinx', 1, '締めに回転斬り', 'kemono', 'suzunagi', "雪の下に　青草あり。\n馬に与え、残りは汁に入れる。");
 chi('ch_monohoshi', '物干しの長竿', 'spear', 1, 'shio', 24.5, 17.4, 11.5, 'follow', 1, '踏み込み|+35%', 'hito', 'suzunagi', "竿を持って行かれたので、\n洗い物は　窓に掛けている。");
-chi('ch_entotsu', '煙突掃除の長柄', 'halberd', 3, 'kuro', 41, 25.2, 29, 'ember', 12, '炎上', 'doro', 'uzushio', "煙突は　下から掃くな。\n一度やれば分かる。");
+chi('ch_entotsu', '湯口さらいの長柄', 'halberd', 3, 'kuro', 41, 25.2, 29, 'ember', 12, '炎上', 'doro', 'uzushio', "湯口は　正面からさらうな。\n一度やれば分かる。");
 chi('ch_tsurara', '氷柱の投げ槍', 'harpoon', 4, 'shimo', 33, 17.8, 15.5, 'frost', 12, '連続ヒットで凍結', 'hai', 'hoshiyomi', "氷柱の持つ所に　藁を巻く。\n藁は　当番が替える。");
 /** 武器の一覧へ足す（arms.js の loadData が呼ぶ）。弩は、種そのものを足す */
 export function kamiW(D) { noW(BUKI9); for (const k in BUKI9) D.weapon[k] ??= BUKI9[k]; tsuriai(D); D.class.crossbow ??= { ...D.class.bow, id: 'crossbow', name: '一張り　石弓', rule: '三発ごとに装填', push: { ...D.class.bow.push, light: .12, finish: .30, charge: 1.2, hold: 7 }, sound: { set: 'whip', pitch: .85 } }; D.class.whip ??= { ...D.class.flail, id: 'whip', name: '一荷　鎖', rule: '先で威力増', sound: { set: 'whip', pitch: .9 } }; }

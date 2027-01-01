@@ -93,7 +93,7 @@ export function install(E) {
       if (f.cn === 'ya_mimi') { if (h.at) { const w = Math.atan2(h.at.x - f.pos.x, h.at.z - f.pos.z); f.turn(w - .9 * h.sd, 1.2, dt); } if (f.bare && !h.go && f.t > 2.4) { f.c = null; f.cn = ''; f.cd = .3; return; } if (h.cut && T > h.cut + .5) { h.cut = 0; f.comb = []; f.play('ya_sweep'); } } } });
 
   // ==== カグラ ====
-  hito(E, 'boss_kuro_kagura', { see: '火を抱くもの', who: '鐘の乳母', ware: 'kg_ware', lay: 'kg_lay', bare(f) { f.h8.cut = f.cold ? 1 : 0; }, // 冷えている間に人が出た時は、一度炉へ戻して熱くなる。見送れるのは、その次に冷えた時から
+  hito(E, 'boss_kuro_kagura', { see: '声を仕舞うもの', who: '鋳場の火の番', ware: 'kg_ware', lay: 'kg_lay', bare(f) { f.h8.cut = f.cold ? 1 : 0; }, // 冷えている間に人が出た時は、一度炉へ戻して熱くなる。見送れるのは、その次に冷えた時から
     hit(f, r, ctx) { if (f.bare && f.cold && f.cn !== 'kg_cold') { f.lur8 = ctx.T; if (f.h8.go && ctx.T > f.h8.gt + .7) f.h8.cut = 1; } /* 崩れた所へ振った刃が、歩き出してから届いた分は数えない */ },
     think(f, dt, ctx) { const h = f.h8, ar = f.arena, { P, T } = ctx; if (!f.cold) { h.cut = 0; h.go = 0; return; }
       if (f.phase === 1 && !h.sign && f.cn === 'kg_cold' && f.t > 3.7) { h.sign = 1; f.open = 0; f.play('kg_ubugi1', .4); return; }

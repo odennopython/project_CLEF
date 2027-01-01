@@ -9,7 +9,7 @@ import { noHe } from './tenkuu/no_michibiki.js';
 const V3 = THREE.Vector3;
 /** 歩く道が途方も無く回る所（弔砲島・並び灯の道から山上の艦隊へ、雪の大陸を 5km 以上）では、光を出さない。歩く道が無いのに、遠くを指して歩かせてしまう。途中に未踏の鐘が在れば、そこまでは導く（docs/112） */
 const tooi9 = (g, p) => !g.kane && g.michi > 1200 && g.michi > 4 * Math.hypot(g.x - p.x, g.z - p.z);
-export const GOALS = [['shio_lighthouse', 'boss_salt', '海の骸', '夜灼きのハルヴァン'], ['ashi_miya', 'boss_ashi_orusu', '息止めの森', '聴罪の母オルセイン'], ['oto_naien', 'boss_oto_mizukagami', '溺れ都', '独りの双騎士'], ['kuro_tatara', 'boss_kuro_kagura', '火葬の浜', '火孕みのガグラード'], ['sake_tei', 'boss_sake_uro', '千尋の喉', '海呑みのウルゴーン'], ['shimo_fleet', 'boss_shimo_shigure', '座礁の嶺', '還らずの提督グラスヴェン']];
+export const GOALS = [['shio_lighthouse', 'boss_salt', '海の骸', '夜灼きのハルヴァン'], ['ashi_miya', 'boss_ashi_orusu', '息止めの森', '聴罪の母オルセイン'], ['oto_naien', 'boss_oto_mizukagami', '溺れ都', '独りの双騎士'], ['kuro_tatara', 'boss_kuro_kagura', '鐘待ちの浜', '声預かりのゾルムンド'], ['sake_tei', 'boss_sake_uro', '千尋の喉', '海呑みのウルゴーン'], ['shimo_fleet', 'boss_shimo_shigure', '座礁の嶺', '還らずの提督グラスヴェン']];
 export class Guide {
   constructor(W, scene, time, S) {
     this.W = W; this.S = S; this.t = time; this.goals = GOALS.map(([id, bid, reg, name]) => { const s = W.sites.find(s => s.id === id); const f = s?.foes?.find(f => f.k === bid), x = s && s.x + (f?.x ?? 0), z = s && s.z + (f?.z ?? 0); return s && { id, bid, reg, name, x, z, y: W.raw(x, z) }; /* 拠点の真ん中でなく、主の居る所 */ }).filter(Boolean); this.k = 0; this.idle = 0; this._pillars(scene); this._stream(scene); this._up(scene);

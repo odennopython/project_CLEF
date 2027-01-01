@@ -7,7 +7,7 @@ export const GAITOU = {
   mino_g: { name: '葦編みの蓑', c: [.098, .076, .034], fx: [{ k: 'def', v: .05 }, { k: 'stamregen', v: .18 }], text: 'スタミナ回復速度|+18%\n被ダメージ|-5%', r: 'ashi' },
   kon_g: { name: '近衛の紺衣', c: [.020, .030, .072], fx: [{ k: 'def', v: .14 }], text: '被ダメージ|-14%', r: 'oto' },
   mo_g: { name: '弔いの黒衣', c: [.013, .012, .014], fx: [{ k: 'def', v: .04 }, { k: 'foenotice', v: -.35 }], text: '敵の気づく距離|-35%\n被ダメージ|-4%', r: 'ashi' },
-  ro_g: { name: '炉守りの革衣', c: [.120, .046, .014], fx: [{ k: 'def', v: .08 }, { k: 'poise', v: 24 }], text: '踏ん張り|+24\n被ダメージ|-8%', r: 'kuro' },
+  ro_g: { name: '鋳場の革衣', c: [.120, .046, .014], fx: [{ k: 'def', v: .08 }, { k: 'poise', v: 24 }], text: '踏ん張り|+24\n被ダメージ|-8%', r: 'kuro' },
   shio_g: { name: '塩織りの白衣', c: [.230, .220, .200], fx: [{ k: 'def', v: .04 }, { k: 'drinkheal', v: .25 }], text: '回復薬の回復量|+25%\n被ダメージ|-4%', r: 'shio' },
   shimo_g: { name: '霜狼の毛皮', c: [.120, .148, .176], fx: [{ k: 'def', v: .12 }], text: '被ダメージ|-12%', r: 'shimo' },
   hi_g: { name: '提督の赤衣', c: [.092, .016, .015], fx: [{ k: 'def', v: .04 }, { k: 'atk', v: .10 }], text: '攻撃力|+10%\n被ダメージ|-4%', r: 'shimo' },
@@ -21,7 +21,7 @@ export const GAITOU = {
   moraiki_y: { yo: 'moraiki', name: '葦葺きの具足', c: [.085, .062, .034], fx: [{ k: 'def', v: .18 }, { k: 'stamregen', v: .20 }], text: '被ダメージ|-18%\nスタミナ回復速度|+20%' },
   kujira_y: { yo: 'kujira', name: '鯨骨の具足', c: [.070, .058, .048], fx: [{ k: 'def', v: .20 }, { k: 'poise', v: 30 }], text: '被ダメージ|-20%\n踏ん張り|+30' },
   kamome_y: { yo: 'kamome', name: '鴎羽の具足', c: [.150, .152, .165], fx: [{ k: 'def', v: .18 }, { k: 'rollcost', v: -.35 }], text: '被ダメージ|-18%\n回避のスタミナ|-35%' },
-  rofu_y: { yo: 'rofu', name: '炉守りの具足', c: [.085, .030, .012], fx: [{ k: 'def', v: .25 }, { k: 'atk', v: .08 }], text: '被ダメージ|-25%\n攻撃力|+8%' },
+  rofu_y: { yo: 'rofu', name: '鋳場の具足', c: [.085, .030, .012], fx: [{ k: 'def', v: .25 }, { k: 'atk', v: .08 }], text: '被ダメージ|-25%\n攻撃力|+8%' },
   // ---- 追加の八揃い（docs/72）
   ami_y: { yo: 'ami', name: '網元の重ね網', c: [.030, .046, .062], fx: [{ k: 'def', v: .16 }, { k: 'climb', v: -.30 }], text: '被ダメージ|-16%\n壁登りのスタミナ|-30%' },
   hasu_y: { yo: 'hasu', name: '蓮守の葉笠', c: [.050, .092, .036], fx: [{ k: 'def', v: .17 }, { k: 'drinkheal', v: .30 }], text: '被ダメージ|-17%\n回復薬の回復量|+30%' },
