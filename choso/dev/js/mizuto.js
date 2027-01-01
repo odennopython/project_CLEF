@@ -63,7 +63,12 @@ void main(){ vec2 p=vL.xy; float L=length(vFogW-cameraPosition), px=max(length(d
   // 上の水面の線と、割れ目のふち（太さの変わる、丸い水の縁）
   float nz=vn(p*vec2(3.4,2.4)+vec2(0.,-t*.7)), n8=vn(p*vec2(11.,8.)+vec2(0.,-t*1.3)); float li=(1.-smoothstep(.0,.018+px*1.4,up))*.60+(1.-smoothstep(.0,.20,up))*.12+(1.-smoothstep(.0,.010+.05*nz*n8*2.+px,abs(dw-.02)))*(.20+.55*smoothstep(.35,.7,nz*.6+n8*.4)); c=mix(c,(vec3(.105,.125,.128)+hikari*.12)*(.6+.7*n8),clamp(li,0.,.8)); if(!ana) c*=mix(.50,1.,smoothstep(.0,.30,dw)); else c*=.55+.45*smoothstep(0.,-.30,dw);
   c=applyFog(c,vFogW);
-  /* 遠くからは、山の頂の戸口が青く灯って見える：浜（230〜280m）からも見通せるのに、霞に溶けて気づかれなかった。近づくと消える */ { float tk=smoothstep(70.,190.,L)*(1.-smoothstep(500.,700.,L)); if(tk>.001&&!ura) c+=hikari*vec3(.22,.95,1.05)*tk*(1.05+.35*sin(t*.7)*vn(vec2(p.y*.4,t*.2)))*(.55+.45*smoothstep(4.3,1.5,abs(p.x))); }
+  /* 遠くから（68m から移り、160m より先）：暗い奥行きの上に、空が薄く映る水。前は霞に溶けて気づかれないので青緑を一面に足していたが、作りかけの四角い板に見えた（docs/94 §69）。上ほど空を映し、奥の三つの窓がにじみ、縁は石の陰へ溶ける。明るさの差で気づかせ、彩りには頼らない */
+  { float md=ura?0.:smoothstep(24.,58.,L); if(md>.001){ float l8=dot(c,vec3(.3,.6,.1)), e8=ed0(p); vec3 c8=mix(vec3(l8)*vec3(.97,1.,1.02),c,.45)*mix(.30,.88,smoothstep(.0,1.3,e8+(vn(vec2(p.y*.9+t*.1,p.x>0.?3.:9.))-.5)*.7))*mix(.72,1.06,smoothstep(2.,11.,p.y)); c=mix(c,c8,md); } /* 中ほど：元の水のまま、彩りを半分以下に、縁は石の陰へ */
+    float tk=smoothstep(68.,160.,L)*(1.-smoothstep(500.,700.,L)); if(tk>.001&&!ura){ float y9=clamp(p.y/11.35,0.,1.), m1=vn(vec2(p.x*.34+2.,p.y*.62-t*.13)), m2=vn(vec2(p.x*.95-t*.06,p.y*1.7-t*.24)), mu=.35+.85*m1+.45*(m2-.5); vec3 sk=atmos(normalize(vec3(-D.x*.3,.10+.30*y9,.9))), hk=mix(vec3(dot(hikari,vec3(.3,.6,.1))),hikari,.55);
+    float x9=abs(p.x+(m2-.5)*.5), wn=exp(-x9*x9*1.1)+.55*exp(-(x9-2.3)*(x9-2.3)*1.6); wn*=smoothstep(.10,.50,y9)*(1.-smoothstep(.72,.95,y9));
+    vec3 f9=soko*2.5+vec3(.010,.013,.014)+mix(vec3(dot(sk,vec3(.3,.6,.1))),sk,.5)*mix(.7,1.,smoothstep(90.,210.,L))*(.05+.34*y9*y9)*mu+hk*wn*mix(.16,.40,smoothstep(90.,210.,L))*(.45+1.1*m2); f9*=mix(.18,1.,smoothstep(.0,1.5,ed0(p)+(m2-.5)*.5))*mix(.45,1.,smoothstep(.0,1.6,p.y)); f9+=sk*.16*exp(-up*3.2); /* 上の縁の水面 */
+    c=mix(c,mix(f9,applyFog(f9,vFogW),.45),tk); } }
   gl_FragColor=vec4(c*a,a); }` });
     const o = this.men = new THREE.Mesh(g, m); o.renderOrder = 7; o.frustumCulled = true; this.add(o);
     // 床へ滲み出した水：濡れて暗く、戸の光と空を映す

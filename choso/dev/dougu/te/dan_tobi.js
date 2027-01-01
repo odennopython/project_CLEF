@@ -1,0 +1,2 @@
+// 強さの段が、まわり（80m 内の拠点の真ん中）から bai 段以上飛び出している拠点の、名の無い敵。引数 段
+async ([n = 2]) => { const S = TE.W.sites.filter(s => s.foes?.length), H = Math.hypot, o = []; for (const s of S) { const T = S.filter(t => t !== s && t.region === s.region && H(t.x - s.x, t.z - s.z) < 80).map(t => t.level ?? 1).sort((a, b) => a - b); if (T.length < 2) continue; const m = T[T.length >> 1]; if ((s.level ?? 1) - m >= +n) o.push(`${s.id} 段${s.level} まわり${m}（${T.join('')}） (${s.x | 0},${s.z | 0}) ${s.foes.map(f => f.k).join(' ')}`); } return o.length + '\n' + o.join('\n'); }
