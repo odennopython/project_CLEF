@@ -49,7 +49,7 @@ export class Kibutsu {
   // 当たり：箱の上面は歩ける面、横は壁。上面のすぐ下まで壁にすると、段を上がれなくなるので、20cm あける
   _col(q) {
     const G = this.c.W.grid, own = q.own = 'kib' + q.id, K = q.keys = [], C = cos(q.a), S = sin(q.a), s = q.s; const L = this.J[q.k].col ?? []; for (const b of L) { const d9 = q.dy ? q.dy[b.j] * s : 0, x = q.x + (b.x * C + b.z * S) * s, z = q.z + (-b.x * S + b.z * C) * s, h = q.y + b.h * s + d9, sl = b.y1 !== undefined, a = q.a + (b.a ?? 0), o = { x, z, top: sl ? q.y + b.y0 * s - .4 : h - .2, bot: q.y + b.b * s + d9, own, n: 'kibutsu', nt: 0, tide: 0, c: cos(a), s: sin(a) }; let R; if (b.r) R = o.r = b.r * s; else { o.w = b.w * s; o.l = b.l * s; R = H(o.w, o.l); o.R2 = (R + 2) ** 2; } G.add('c', o, R, K); const w = b.r ? b.r * s * .8 : o.w, l = b.r ? b.r * s * .8 : o.l; G.add('p', { x, z, w, l, c: o.c, s: o.s, y0: sl ? q.y + b.y0 * s : h, y1: h, own, n: 'kibutsu', tide: 0, t: sl ? 0 : 1 }, H(w, l), K); } }
-  updraft(p) { let b = 0; for (const w of this.wind) { const d = H(p.x - w.x, p.z - w.z), q = p.y - w.y; if (d < w.r && q > -2 && q < w.h) b = max(b, 8.8 * min(1, (w.h - q) / 5) * (1 - .3 * d / w.r)); } return b; }
+  /** p を包む風の柱（uchiage.js が打ち上げる） */ hashira(p) { for (const w of this.wind) { const q = p.y - w.y; if (q > -5 && q < w.h - 4 && H(p.x - w.x, p.z - w.z) < w.r) return w; } return null; }
   // 品：近づいた時に、まだ持っていない物から選ぶ
   _shina(q, x, z, y, kind) { const { W, YM, S } = this.c, s = this.st.get(q.id), id = q.id + '_m'; if (!s || s.items.length || S.got.includes(id)) return; s.items.push({ id, kind: 'weapon', gear: YM().erabu(s, kind), name: '', x: x - s.x, z: z - s.z, y: y - W.raw(s.x, s.z) }); }
   sumi(q) { return this.c.S.got.includes(q.id + '_m'); }
