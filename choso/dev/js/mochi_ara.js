@@ -9,5 +9,7 @@ export const yomu = () => machi ??= fetch(KI, { pri: .4 }).then(r => { if (!r.ok
 const ERR = [.012, .022]; /* crowd.js の kagi と同じ式。末尾は m */ const kagi = (I, n) => { let a = 2166136261, b = 5381; for (let i = 0; i < I.length; i++) { a = Math.imul(a ^ I[i], 16777619); b = Math.imul(b, 33) + I[i] | 0; } for (const v of ERR) a = Math.imul(a ^ Math.round(v * 1e4), 16777619); return `${n.toString(36)}_${(I.length / 3).toString(36)}_${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}m`; };
 /** 形 g の粗い形 [段 1, 段 2]。点と囲みは g と分け合う。まだ読めていない・焼いていない・番号の写しを手放した形は null（番号を見るのは一度だけ） */
 export function dan(g) { let L = KATA.get(g); if (L !== undefined) return L; if (!M) return null; L = null; const I = g.index?.array, p = g.attributes.position; if (I?.length > 1500 && p && !g.groups.length && g.drawRange.count === Infinity) { const D = M.get(kagi(I, p.count)); if (D) L = D.map(ix => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(ix, 1)); if (!g.boundingSphere) g.computeBoundingSphere(); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q; }); } KATA.set(g, L); return L; }
+/** 読む時に作った形（殻の板など、焼けない物）の粗い形を、焼いた物と同じ所へ置く */
+export const oku = (g, L) => { KATA.set(g, L); g.userData.dan9 = 1; };
 /** 形 g を手放す時に呼ぶ。分け合っている点は残し、番号だけを捨てる */
 export function suteru(g) { const L = KATA.get(g); if (L) for (const q of L) { for (const k of Object.keys(q.attributes)) q.deleteAttribute(k); q.dispose(); } KATA.delete(g); }
