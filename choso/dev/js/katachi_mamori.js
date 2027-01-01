@@ -8,7 +8,9 @@ const mita = new WeakSet(), itta = new Set();
 /** 数の並びに、数でない物か、限りを越えた物が在るか。在れば、その番号（無ければ -1） */
 export function kowareta(A, max = TOOI) { for (let i = 0; i < A.length; i++) if (!(A[i] <= max && A[i] >= -max)) return i; return -1; }
 /** 不具合の記録へ。同じ事は一度だけ */
-export function shiraseru(na, wake) { const s = na + ' ' + wake; if (itta.has(s)) return; itta.add(s); console.error('形が壊れている：' + s); try { localStorage.setItem('choso.aya', [localStorage.getItem('choso.aya'), '形が壊れている：' + s].filter(Boolean).join('　').slice(-600)); } catch { } }
+export const shiraseru = (na, wake) => shirusu('形が壊れている：' + na + ' ' + wake);
+/** 短い文を、そのまま不具合の記録へ（同じ文は一度だけ） */
+export function shirusu(s) { if (itta.has(s)) return; itta.add(s); console.error(s); try { localStorage.setItem('choso.aya', [localStorage.getItem('choso.aya'), s].filter(Boolean).join('　').slice(-600)); } catch { } }
 const P = THREE.BufferGeometry.prototype, sa = P.setAttribute, si = P.setIndex, C = globalThis.MAMORI9 = { n: 0, ms: 0, ng: 0 };
 const naze = () => (new Error().stack ?? '').split('\n').slice(3, 6).map(l => l.trim().replace(/^at /, '').replace(/https?:[^ ]*\//, '')).join('<').slice(0, 150);
 /** 潰す：悪い点が少し（5% まで）なら、その点だけを隣の良い点へ寄せる（ほかは見える）。多ければ全部 0 に */

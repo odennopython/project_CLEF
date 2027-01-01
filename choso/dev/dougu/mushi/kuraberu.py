@@ -7,7 +7,7 @@ kagi = lambda s: re.sub(r'\s+', ' ', re.sub(r'-?[\d.]+', '#', s.split('　＠')[
 N, tomari = {}, []
 for f in fs:
     t = open(f, encoding='utf8').read()
-    if '終わり' not in t or '止まった' in t: tomari.append(f)
+    if '終わり' not in t or '検査が止まった' in t: tomari.append(f)
     for l in t.splitlines():
         if l.startswith('■') and kagi(l) not in S: N.setdefault(kagi(l), l)
 if '--oboeru' in sys.argv:
