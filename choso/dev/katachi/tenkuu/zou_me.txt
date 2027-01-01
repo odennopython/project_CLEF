@@ -1,0 +1,16 @@
+巨像の目の水の線を数えた式（js/tenkuu/zou_michi.js の ZOU_ME.me）。像の網に光線を当てて面を伝わせる。一体に 0.2〜0.5 秒かかるので、先に数えて持たせた。
+像の形を変えたら、下の置き場と式を zou_mizu.js の _kumu に戻して一度組み、目の帯（a.w=1）の点を読み出す。
+剣の柄頭の側は、頬で止める（白い筋が柄に並ぶと、別の物に見えた）。黒砂の像は頭が無いので、首の折れ口から。
+
+--- 置き場
+/** 目：a 顔の向き、c 頭の真ん中（像の真ん中からの x,z）、p [横, 高さ, 落ちる長さの上限]。剣の柄頭の側は、頬で止める（白い筋が柄に並ぶと、別の物に見えた）。黒砂の像は頭が無いので、首の折れ口から */
+export const ZOU_ME = { shio: { a: 3.142, c: [1.2, -8.6], p: [[1.5, 35.2, 60], [-1.5, 35.2, 2.2]] }, oto: { a: 3.45, c: [2.1, -3.9], p: [[1.5, 53.2, 60], [-1.5, 53.2, 2.2]] }, kuro: { a: 3.0, c: [-4.2, -4.9], p: [[.2, 34.6, 60]] }, sake: { a: .7, c: [-1.8, 2.1], p: [[1.5, 53.4, 60], [-1.5, 53.4, 2.2]] }, shimo: { a: 1.95, c: [4.9, -10.8], p: [[1.5, 31.2, 60], [-1.5, 31.2, 2.2]] }, ashi: { a: 1.72, c: [-.7, 7.7], p: [[1.5, 35.1, 60], [-1.5, 35.1, 2.2]] } };
+
+--- 式
+  /** 像の無い、地面だけの高さ */
+  soko(x, z) { const T = this.W.t, q = T.zou; T.zou = null; const y = this.W.raw(x, z); T.zou = q; return y; }
+const nagasa = s, me = ZOU_ME[k]; if (me) { const g = e.g9?.[0] ?? e.geometry, rc = new THREE.Raycaster(), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: 2 })); m.position.copy(e.position); m.updateMatrixWorld(); const ata = (x, y, z, dx, dy, dz) => { rc.set(new THREE.Vector3(x, y, z), new THREE.Vector3(dx, dy, dz)); return rc.intersectObject(m)[0]?.point; };
+      const fx = S(me.a), fz = C(me.a), X0 = ox + me.c[0], Z0 = oz + me.c[1]; for (const [mx, my, nagai] of me.p) { /* 顔の向きを前とする：w は前への出 */ const sx = X0 + fz * mx, sz = Z0 - fx * mx, ten = w => [sx + fx * w, sz + fz * w], mae = y => { const q = ata(sx + fx * 60, y, sz + fz * 60, -fx, 0, -fz); return q ? (q.x - sx) * fx + (q.z - sz) * fz : undefined; }, shita = (w, y) => { const [x, z] = ten(w); return max(ata(x, y + .45, z, 0, -1, 0)?.y ?? -1e9, this.soko(x, z)); }; let y = e.position.y + my, w = mae(y), l = 0, r = 0, ta9 = 0; if (w === undefined) continue; const b0 = P.length / 3, oku = () => { const [x, z] = ten(w + .12); for (const u of [-1, 1]) { P.push(x, y, z); A.push(u, l, 1, 1); } if (r) { const b = b0 + r * 2; I.push(b - 2, b - 1, b, b - 1, b + 1, b); } r++; };
+        for (let n = 0; n < 240 && l < nagai; n++) { const h = mae(y); if (h > w && h < w + 1.2) w = h; oku(); const yo = shita(w + .12, y); if (y - yo > .55) { y -= .5; l += .5; continue; } /* 胸の坂・手・膝：面を伝って前へ出て、縁からまた落ちる。平らな所が続いたら、そこで染みて終わる */ const q = shita(w + .4, y); const h9 = mae(y + .5); if (h9 > w + .4 && h9 < w + 2.2) { w = h9; y -= .1; l += .2; continue; } /* 鼻・顎の出た所は、越えて前へ */ if (q > y + .4 || ta9 > 16) break; { const [X, Z] = ten(w); if (y - this.soko(X, Z) < .6) ta9 += 5; } /* 地に着いたら、少し流れて染みる */ ta9 = q > y - .12 ? ta9 + 1 : 0; w += .4; if (q > y - 1.6) y = min(y, q + .12); else y -= .3; l += .4; }
+        for (let i = b0; i < P.length / 3; i++) A[i * 4 + 2] = l; } m.material.dispose(); }
+    

@@ -117,7 +117,7 @@ export function install(E, ctx) {
     COMBOS[k] = h.oo ? [C9(3, 0, 2.8, 'h_onagi', 'h_okaeshi'), C9(2, 0, 2.6, 'h_ootoshi'), C9(2.4, 2.0, 5.5, 'h_otsuki'), C9(1.4, 0, 2.8, 'h_onagi', 'h_okaeshi', 'h_ootoshi')] : h.tate ? COMBOS.knight : h.co;
     if (h.W !== 'hata' && !h.na && !Object.hasOwn(TE, k)) TE[k] = [h.te?.[0] ?? h.W, .02, .008];
     const [lo, hi, walk, run, side] = h.gap;
-    FOES[k] = { ready: () => FOES[k].ok, load: () => E.load9(h.body ?? 'soldier').then(() => { FOES[k].ok = 1; }), heishu: 1,
+    FOES[k] = { ready: () => FOES[k].ok && E.HAVE.has(h.body ?? 'soldier'), load: () => E.load9(h.body ?? 'soldier').then(() => { FOES[k].ok = 1; }), heishu: 1,
       make(c, d) {
         STF[k] = STF[st]; const f = spawn(c, d, { kind: k, mesh: h.body ?? 'soldier', sc: h.sc ?? 1, r: .36, h: 1.8, hp: h.hp, pz: h.pz, echo: h.echo ?? 46, step: .7, tough: h.of === 'elite', metal: h.tate, view: h.tama ? 24 : 15, clips: cl }); f.tr = h.of === 'elite' ? 3.8 : 5.2; f.hei = h; f.body.taikei((h.body ? TAI : HTAI)[h.tai ?? 'naka']); /* 役目で体つきを分ける。骨の数と手の行き先は同じ */
         if (h.tint) for (const m of [f.body.mat].flat()) m?.color?.multiply(new THREE.Color(...h.tint.map(q => q * .50)) /* 見えるのは手と足だけ。石膏のように白く浮くのを抑える */); if (h.yo) kiseru(f.body, h.yo, { gai: h.gai?.map((q, i) => q / [.080, .036, .030][i]) });

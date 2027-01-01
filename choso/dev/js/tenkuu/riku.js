@@ -1,5 +1,6 @@
 // 空に浮く大陸の置き場：拠点・鐘・宝・道の先の物（高さの式は chikei.js。ここは高さを ue へ尋ねて置くだけ）
 // 座標は都の中
+import { MACHI9 } from '../shio_kie.js';
 import { shitaOku } from './shita.js';
 import { O } from './kazu.js';
 import { ZAN } from './kami_zan.js';
@@ -46,7 +47,7 @@ function* okuG() {
   // 丘の上の石の輪
   for (const [i, [x, z, r, n, k]] of [[840, -640, 24, 10, 'hashira'], [-980, -240, 22, 8, 'zou_tsurugi'], [980, -60, 26, 9, 'sekichuu'], [-1180, -1080, 26, 11, 'hashira'], [1210, -1000, 30, 12, 'zou_tsurugi'], [-130, -1650, 26, 12, 'sekichuu']].entries()) for (let q = 0; q < n; q++) { if (hs(i * 40 + q, 3) < .22) continue; const a = q / n * 6.283, X9 = x + Math.sin(a) * r, Z9 = z + Math.cos(a) * r; if (Math.hypot((ue(X9 + 1.5, Z9) ?? 0) - (ue(X9 - 1.5, Z9) ?? 0), (ue(X9, Z9 + 1.5) ?? 0) - (ue(X9, Z9 - 1.5) ?? 0)) / 3 > .55) continue; /* 急な所には立てない（台座が岩壁から浮く） */ put(k, x + Math.sin(a) * r, z + Math.cos(a) * r, a + Math.PI, 1 + hs(q, i) * .5, k === 'hashira' ? .9 : 1.5, 9, -.25); }
   for (const [k, x, z, a, s] of ZANGAI) { const C = Math.cos(a), S9 = Math.sin(a), y = ue(x, z) ?? 40; for (const [X, Z, w, l, h] of ZAN[k].box) kabe(+(x + (X * C + Z * S9) * s).toFixed(2), +(z + (Z * C - X * S9) * s).toFixed(2), w * s, l * s, a, y - 1, y + h * s * .9); }
-  for (const b of [...KANE2, ...KANE3]) put('kanemon', b.x - O.x, b.z - O.z, b.a, 1, 0, 0, 0, b.y - O.y);
+  for (const b of [...KANE2, ...KANE3]) put('kanemon', b.x - O.x, b.z - O.z, b.a, 1, 0, 0, 0, b.y - O.y); if (MACHI9) { const q = o.kanemon.at(-1); q[6] = .34; q[7] = .3; } /* 最後の一つは谷の底の鐘。都の上の明るさのままだと、日陰で白く浮いた */
   for (const q of [...KANE2, ...KANE3]) for (const s of [-1, 1]) c.push([+(q.x - O.x + Math.cos(q.a) * 1.15 * s).toFixed(2), +(q.z - O.z - Math.sin(q.a) * 1.15 * s).toFixed(2), .4, q.y - O.y - 1, q.y - O.y + 3, 0]);
   shitaOku(o, c, ue); // 都の下の陸の残骸（shita.js）
   return OKU = { o, c, p }; }
@@ -69,5 +70,5 @@ export const UE9 = UKI.map(([x, y, z, s], i) => [x, y, z, i]);
 /** 鐘に着いた時、最初に見せる物（無い鐘は北を向く）。着くと鐘へ向かって立つので、鐘の向きは、その逆 */
 const MUKU = { tk_n_kaze: [660, -536], tk_n_ishi: [-1130, -660], tk_n_mine: [-130, -1650], tk_n_mori: [-840, -1010], tk_n_mizu: [IKE[0], IKE[1]], tk_n_kaze2: [0, -760], tk_n_nishi: [-200, 0], tk_n_tou: [900, -1320], tk_n_kita: [195, -1974], tk_n_taki: [-769, -1247] };
 /** 都の中へ足した鐘（走って 40 秒以内ごとに一つ）。枠は野の鐘と同じ形。[番号, 名, x, z, 床の高さ, 向き] */
-export const KANE3 = [['tk_m_hashi', '大橋の中ほど', 422.5, -13, 2, 0], ['tk_m_shita', '下の都の口', 264.5, -18, 6, 0], ['tk_m_tsuji', '市の辻', 178, 11, 12, 3.1416]].map(([id, name, x, z, y, a]) => ({ id, name, x: x + O.x, y: y + O.y, z: z + O.z, a }));
+export const KANE3 = [['tk_m_hashi', '大橋の中ほど', 422.5, -13, 2, 0], ['tk_m_shita', '下の都の口', 264.5, -18, 6, 0], ['tk_m_tsuji', '市の辻', 178, 11, 12, 3.1416], ...(MACHI9 ? [['tk_m_hachi', '継ぎ鉢', -186, 96, -72.2, 0]] : []) /* 都の下の街（docs/118） */].map(([id, name, x, z, y, a]) => ({ id, name, x: x + O.x, y: y + O.y, z: z + O.z, a }));
 export const KANE2 = [['tk_n_sando', '参道', -590, -1250], ['tk_n_mura', '村の跡', 930, -760], ['tk_n_kaze', '焼け野', 960, -560], ['tk_n_ishi', '石の森', -1010, -700], ['tk_n_taki', '逆さの滝', -872, -1262], ['tk_n_mine', '峰の下', -152, -1450], ['tk_n_mori', '黄葉の森', -800, -960], ['tk_n_mizu', '空の湖', 620, -800], ['tk_n_kaza', '風車の丘', 1180, -150], ['tk_n_kaze2', '焼け野の果て', 1420, -520], ['tk_n_ishi2', '石の森の奥', -1440, -640], ['tk_n_nishi', '西の縁', -1060, -180], ['tk_n_gekijou', '沈んだ劇場', -960, -912], ['tk_n_tou', '逆さの塔', 760, -1160], ['tk_n_kita', '北の縁', 300, -1720], ['tk_n_niwa', '影の庭', 900, -1244], ['tk_n_seijo', '峰の聖所', -150, -1610]].map(([id, name, x, z]) => { const [X, y, Z] = taira(x, z), m = MUKU[id]; return { id, name, x: X + O.x, y: +(y + O.y).toFixed(2), z: Z + O.z, a: m ? +(Math.atan2(m[0] - X, m[1] - Z) + Math.PI).toFixed(3) : 0 }; });
