@@ -10,6 +10,8 @@ export function shimaNaosu(idx) {
   const to = idx.gates?.find(g => g.id === 'ashi_miya_g5'); if (to?.open === 'inside') to.open = 'osu';
   // 聴罪の母の場：始まりの一打を見せる綱（lords.js の wake）。主の前 7.6m、南の扉から入って来る人と主の間
   { const m = idx.sites.find(s => s.id === 'ashi_miya')?.mech; if (m && !m.some(q => q.id === 'ashi_miya_ito0')) m.push({ id: 'ashi_miya_ito0', type: 'sound', mat: 'string', use: 'touch', x: -91.3, z: -27.7, a: -.9, r: 2.0, gain: 4, futo: 2.4 }); }
+  // 主な道の真ん中に居た強敵二人（命 3,000 余り）を、道から外す。姿は道から見え、挑みたい人だけが挑める（docs/117 本土、docs/119 §15。先は te/noke.js が本物の地形で探した）。戦いの場も一緒に動かす
+  for (const [id, k, x, z] of [['oto_r_m2', 'boss_oto_hakarite', -434, 318], ['oto_some', 'boss_oto_kamaban', -616, 202]]) { const s = idx.sites.find(s => s.id === id), f = s?.foes?.find(f => f.k === k); if (!f || f.nao9) continue; f.nao9 = 1; const dx = x - s.x - f.x, dz = z - s.z - f.z; f.x += dx; f.z += dz; if (s.arena && !s.arena.abs) { s.arena.x = (s.arena.x ?? 0) + dx; s.arena.z = (s.arena.z ?? 0) + dz; } }
   const S = id => idx.sites.find(s => s.id === id), f = S('shima_flat')?.foes?.[4];
   // 干潟の水夫：天幕と荷車の間に居て、どの向きからも隠れていた。道の側、木挽きの馬のそばへ 3.7m 出し、来る人へ体を向ける（docs/112）
   if (f?.who?.id === 'hama_suifu' && !f.nao9) { f.nao9 = 1; f.x = 21.2; f.z = 34.2; f.a = .95; if (f.job) f.job.at = [21.2, 34.2, .95]; }
@@ -23,3 +25,5 @@ export function hamaNuku(W) {
   const naka = W.hama9 = (x, z) => { const t = Math.max(1500, Math.min(1650, z)); return Math.hypot(x + 1110, z - t) < 45; }; let n = 0;
   for (const s of W.sites) { if (!naka(s.x, s.z)) continue; s.kumi = 1; let k = 0; if (s.foes?.some(f => f.k === 'hound')) s.foes = s.foes.filter(f => f.k !== 'hound' || f.who || !k++ && n++ < 2); }
 }
+/** 鐘は息をつく所：埋め草の敵は、鐘から 13m より近くに置かない（武器を持って仕事をする者は 20m）。22m までの者は、鐘へ背を向けて立たせる。前は、起き上がって 3 秒以内に気づかれて休めない鐘が在った（docs/117 T-20、te/kane_teki.js） */
+export function kaneAke(W) { for (const s of W.sites) if (/^(ume|kata|kib)_/.test(s.id) && s.foes?.length) { const L = W.bells.filter(b => Math.hypot(b.x - s.x, b.z - s.z) < 90); if (!L.length) continue; s.foes = s.foes.filter(f => { if (f.who || /^boss/.test(f.k)) return true; let d = 99, b = null; for (const q of L) { const h = Math.hypot(q.x - s.x - (f.x ?? 0), q.z - s.z - (f.z ?? 0)); if (h < d) { d = h; b = q; } } if (d < 13) return false; if (d < 22 && !f.job) f.a = Math.atan2(s.x + (f.x ?? 0) - b.x, s.z + (f.z ?? 0) - b.z); return d >= 20 || !f.job || f.k === 'resident'; /* 仕事の者は、向きを替えると手もとの物と食い違うので、武器を持つ者だけ 20m まで空ける */ }); } }

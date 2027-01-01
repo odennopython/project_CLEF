@@ -27,7 +27,7 @@ export class Kagaku {
   _ken(dt) { // 刃と灯火・草
     const { P, W, FX, A, S } = this.c, on = P.c?.hit && P.t >= P.c.hit[0] - .04 && P.t <= P.c.hit[1] + .05 && P.body?.tip; if (P.hiT > 0) { P.hiT -= dt; if (this.c.waterDepth(P.pos) > .75 || P.swim || P.dead) { P.hiT = 0; A.play?.('world/steam', { p: P.pos, dB: -4 }); } }
     if (on) {
-      const b = P.body.tip, a = P.body.mid; let hi = 0; const LA = W.lamps; if (LA) for (let i = 0; i < LA.length; i++) { const l = LA[i]; if (!(l.c.r > l.c.b * 1.3) && !(l.c.x > l.c.z * 1.3)) continue; const dx = l.p.x - P.pos.x, dz = l.p.z - P.pos.z; if (dx * dx + dz * dz > 12) continue; if (Math.min(l.p.distanceTo(b), l.p.distanceTo(a)) < 1.15) { hi = 1; break; } }
+      const b = P.body.tip, a = P.body.mid; let hi = 0; const LA = W.lamps, px = P.pos.x, pz = P.pos.z; if (LA) for (let i = 0; i < LA.length; i++) { const l = LA[i], dx = l.p.x - px, dz = l.p.z - pz; if (dx * dx + dz * dz > 12 /* 灯は世界に八千ほど。近い物だけ、色を見る */ || !(l.c.r > l.c.b * 1.3) && !(l.c.x > l.c.z * 1.3)) continue; if (Math.min(l.p.distanceTo(b), l.p.distanceTo(a)) < 1.15) { hi = 1; break; } }
       if (!hi) for (const c of this.hot) if (Math.hypot(b.x - c.x, b.z - c.z) < 1.1 && b.y - c.y < 1.6) { hi = 1; break; }
       if (hi) { if (!(P.hiT > 0)) { A.play?.('world/fire', { p: P.pos, pri: 8, dB: 5 }); FX.hikari?.(b, HI, 14, 4, .25); this.c.hap?.('swing'); } P.hiT = 16; (S.osh ??= {}).hi9 = 1; }
       if (P.hiT > 0 && b.y - W.ground(b.x, b.z, b.y + .5) < 1.1) this.hi(b.x, b.z, 1.4);
