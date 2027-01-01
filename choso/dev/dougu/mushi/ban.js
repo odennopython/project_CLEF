@@ -1,7 +1,7 @@
 // 番人（検査の時だけ。遊びの js には入れない）：表に無い名・番号を引いた時に、誤りを出さず 0 番や NaN のまま続けた所を鳴らす。
 // 窓：mushi.cjs が配る時に engine.js・game.js の末尾へ LS9（材の層）・EXT9（敵の作り手）を開ける
 (() => { const g = __g, W = g.W, warn = new Set(), t9 = new Map(); const H = Math.hypot;
-  const p0 = g.A.play; g.A.play = function (n, ...a) { if (this.I?.clips && this.ok && !this.I.clips[n]) MU.add('表に無い音', String(n), `音「${n}」が表に無い（鳴らない）。呼び元 ${(new Error().stack.split('\n').slice(2, 4).map(s => /([\w-]+\.js):(\d+)/.exec(s)?.[0]).join('<'))}`); return p0.call(this, n, ...a); };
+  const p0 = g.A.play; g.A.play = function (n, ...a) { const k = globalThis.MON9 ? MON9(n) : n; /* 音の門（docs/58）を通らない名は、鳴らないのが決まり */ if (k && this.I?.clips && this.ok && !this.I.clips[k]) MU.add('表に無い音', String(n), `音「${n}」が表に無い（鳴らない）。呼び元 ${(new Error().stack.split('\n').slice(2, 4).map(s => /([\w-]+\.js):(\d+)/.exec(s)?.[0]).join('<'))}`); return p0.call(this, n, ...a); };
   const w0 = console.warn; console.warn = (...a) => { const s = a.map(q => q?.message ?? String(q)).join(' ').slice(0, 200); if (/なし|無い|読めない|止めた|Error|undefined|NaN/.test(s) && !/指の記録|Multiple instances/.test(s)) MU.add('黙った警告', s.replace(/\d+/g, '#').slice(0, 80), s); return w0.apply(console, a); };
   globalThis.BAN = { // 遊びの間、5 秒ごと
     miru() { const L = globalThis.LS9, now = g.ctx.T; if (L) for (const k of L.miss) { const d = L.far.get(k) ?? 1e9, q = t9.get(k); if (d < 25) { if (q === undefined) t9.set(k, now); else if (now - q > 20) { MU.add('材の層が無い', k, `材「${k}」が ${d.toFixed(0)}m 先に在るのに、層が貰えず代わりの色（番号 ${L.lay.get(k)?.value}）のまま 20 秒（枠 ${L.cap}・使用 ${L.used.size}）`); } } else t9.delete(k); }
