@@ -4,19 +4,20 @@
 //  負けても、また力で倒しても、物は残る。残響はもう貰えない。戸・灯・霧（slain: の変化）は、倒した時のまま動かさない。葬った時だけの物（ato.js の HAKA）は、葬り直した時に出る
 import { HAI } from './shio_kie.js'; /* 灰の土地の主の新しい形（docs/114）は、この旗の内 */ import { THREE } from './engine.js';
 import * as ATO from './ato.js';
-import { Kouhai } from './kouhai.js';
+import { MIZU } from './shio_kie.js'; import { butsu } from './mochi_ike.js'; import { Kouhai } from './kouhai.js';
 const V3 = THREE.Vector3;
 // 残る物：[部品, 大きさ, 横へずらす m, 向き]…。その主が何の仕事をしていたかが、見れば分かる物
 export const MONO = {
   boss_oldrek: [['anchor_small', 1.25, 0, .4]], boss_salt: [['lamp_broken', 1.7, 0, .3]], boss_ashi_orusu: [['bell_hand', 1.6, 0, .8]], boss_ashi_yaso: [['oar_broken', 1.2, 0, .5]],
   boss_oto_mizukagami: [['oke_2', 1.1, -.45, .2], ['oke_2', 1.1, .45, 2.4]], boss_kuro_kagura: [HAI ? ['bell_small', 1.6, 0, .3] : ['cradle', 1.25, 0, .3]], boss_sake_uro: [['cairn_b', .6, 0, .2]], boss_shimo_shigure: [['lantern_ground', 1.5, 0, .5]] };
+const OKI9 = new Set(['boss_oto_mizukagami', 'boss_sake_uro']);
 export class Horinaoshi {
   constructor(x) { this.x = x; this.on = null; this.t = 0; }
   /** 主の一覧。葬れる主は、who.id が主の種の名と同じ */
   get L() { return this.L_ ??= (this.x.W.sites ?? []).flatMap(s => (s.foes ?? []).flatMap((d, i) => MONO[d.k] ? [{ s, d, i, k: d.k, id: d.who?.id ?? d.k, x: s.x + d.x, z: s.z + d.z }] : [])); }
   nokoru(q) { const { S } = this.x; return S.slain.includes(q.k) && S.who[q.id] === 1 && !S.laid?.[q.k] && !S.laid?.[q.id]; }
   body(q) { return this.x.foes.find(f => f.bid === q.k && !f.dead); }
-  async build(q) { const { W, R } = this.x, env = W.env; try { const G = new THREE.Group(); for (const [m, sc, dx, a] of MONO[q.k]) { if (!env[m]) { if (!env.lazy?.has(m)) throw Error('部品が無い ' + m); await env.lazy.need(m); } const o = new THREE.Mesh(env[m].g, W.doorMat(env[m], m)); o.scale.setScalar(sc); o.position.set(q.x + dx, 0, q.z); o.position.y = W.ground(q.x + dx, q.z, q.y + 1.2); o.rotation.y = a; o.castShadow = o.receiveShadow = true; G.add(o); } q.G = G; G.visible = false; R.scene.add(G); q.hi = new Kouhai(R.scene, R.time, q.x, q.z, () => q.y, { s: .42, min: .55 }); } catch (e) { console.error('葬り直し', q.k, e.message); } }
+  async build(q) { const { W, R } = this.x, env = W.env; try { const G = new THREE.Group(); if (MIZU && OKI9.has(q.k)) { /* 葬った跡に残る物（mochi_ike.js）と、同じ物を */ const b = await butsu(q.k, 1); b.g.position.set(q.x, W.ground(q.x, q.z, q.y + 1.2), q.z); b.e.castShadow = true; G.add(b.g); } else for (const [m, sc, dx, a] of MONO[q.k]) { if (!env[m]) { if (!env.lazy?.has(m)) throw Error('部品が無い ' + m); await env.lazy.need(m); } const o = new THREE.Mesh(env[m].g, W.doorMat(env[m], m)); o.scale.setScalar(sc); o.position.set(q.x + dx, 0, q.z); o.position.y = W.ground(q.x + dx, q.z, q.y + 1.2); o.rotation.y = a; o.castShadow = o.receiveShadow = true; G.add(o); } q.G = G; G.visible = false; R.scene.add(G); q.hi = new Kouhai(R.scene, R.time, q.x, q.z, () => q.y, { s: .42, min: .55 }); } catch (e) { console.error('葬り直し', q.k, e.message); } }
   tick(dt) {
     const { x } = this, { W, P, S, ctx } = x; if (!W?.sites || (this.t -= dt) > 0) return; this.t = .25;
     for (const q of this.L) { const n = this.nokoru(q), d = Math.hypot(P.pos.x - q.x, P.pos.z - q.z), now = this.on === q.k; if (now && x.T - this.t0 > 3 && !this.body(q)) this.on = null; if (q.G) q.G.visible = n && !now && d < 160; if (q.hi) { if (q.hi.y !== q.y) q.hi.y = 0; q.hi.tick(.25, P.pos, n && !now); } if (!n || d > 120 || W.loaded?.(q.x, q.z) === false) continue;

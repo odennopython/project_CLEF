@@ -6,6 +6,7 @@
 //  霜  帰らぬ船長 シグレ   ：雪に消え、灯の鳴る方から斬り上げてくる。音の方を向いて避ければ、舵柄が氷に食い込む（2.1秒）。後半は偽の灯が混じる（本物だけが鳴る）
 //  葦  聴き女 オルス      ：目が無い。鳴った所を叩く。走る・斬る・転がる、の足もとが鳴る。鳴らして、静かに離れれば、手が床に食い込む（3秒）。鳴らずにいると、声を広げて探す
 //  白塩 白塩の灯守（boss_salt）は foes.js に前からある：光の筋を塩柱で遮る
+import { NAWA } from './nawa.js';
 import { tomaru } from './todoku.js';
 import { HAI } from './shio_kie.js'; /* 灰の土地の主の新しい形（docs/114）は、この旗の内 */ import { THREE } from './engine.js';
 import { aizuFx } from './aizu.js';
@@ -35,13 +36,16 @@ export function install(E) {
   const got = (f, P) => { f.fl.h0 ??= P.hp; f.fl.h0 = Math.max(f.fl.h0, P.hp); return P.hp < f.fl.h0 - .5; };
 
   // ---- 葦：櫂の拍 ----
+  // 櫂で突いた床から湧く、黒い水の溜まり。縁だけが空を映して明るい。光の印にはしない
+  const KAZU = 'void main(){ float r=length(p.xz)+1e-4; vec2 d=p.xz/r; float R=r/(k*(.80+.34*(fb(d*1.5+c.r*9.)-.3))+1e-3); if(R>1.) discard; float n9=fb(p.xz*3.2+c.r*5.), e=smoothstep(.70,.98,R+(n9-.5)*.30)*(.35+.65*smoothstep(.30,.62,fb(d*2.3+c.r*4.))), s=max(0.,sin((R*1.7-t*.8)*6.28318))*smoothstep(1.,.1,R); vec3 q=mix(vec3(.010,.017,.020),vec3(.36,.40,.40),clamp(e*(.60+.40*dot(d,vec2(.6,.8)))+s*.07,0.,1.)); gl_FragColor=vec4(q,a*.92*smoothstep(1.,.96,R)); }'; aizuFx(KAZU);
   lord('boss_ashi_yaso', { p: 'ya', v8: ['v_monk/alert', .70], mesh: 'monk', name: '死者数えのヤゾフ', say: '', tint: [.55, .60, .58], tr: 3.2, cd: [.9, .8], gap: { lo: 1.4, hi: 3.6, walk: 1.7, run: 3.6, side: .5 },
     body: { sc: 1.85, r: .40, h: 2.0, hp: 1500, pz: 130, echo: 2600 }, arm(f) { strap(f, [E.G.staff, E.MT.prop], [], 1.85, 1.45); },
-    think(f, dt, ctx) { const c = f.c, T8 = ctx.T; if (c?.knock8 && f.t > c.knock8 && !f.fl.kn) { f.fl.kn = 1; const p = f.pos.clone(); ctxA(ctx, 'impact/wood_hammer', p, { dB: 4, r: .55, ref: 9, max: 90 }); ctx.ring(p, 2.2, 5, 0); ctx.shake(.12); f.beat8 = (f.beat8 ?? 0) + 1; if (f.phase === 2) f.wait8 = [0, 0, .22, .38][Math.random() * 4 | 0]; } // 後半は、拍の間が揺れる
+    make(f, ctx) { f.kz8 = [0, 1, 2].map(i => { const m = E.fx('disc', KAZU, { c: { value: new THREE.Color(i * .37 + .1, 0, 0) } }, 0); m.scale.set(1.15, 1, 1.15); m.renderOrder = 7; m.visible = false; ctx.R.scene.add(m); return { m, k: 0, to: 0 }; }); }, free(f) { f.kz8?.forEach(q => q.m.removeFromParent()); },
+    think(f, dt, ctx) { const c = f.c, T8 = ctx.T; /* 突いた所に湧いた水は、次の技が出る時に一斉に引く。残った数＝次の技（docs/119 §12） */ if (f.kz8[0].to && f.cn && !c?.knock8 && f.cn !== f.kn9) { f.kz8.forEach(q => { q.to = 0; }); } f.kn9 = f.cn; for (const q of f.kz8) { q.k += Math.max(-dt / .45, Math.min(dt / .14, q.to - q.k)); q.m.visible = q.k > .01; q.m.material.uniforms.k.value = q.k; } if (c?.knock8 && f.t > c.knock8 && !f.fl.kn) { f.fl.kn = 1; const p = f.pos.clone(); f.beat8 = (f.beat8 ?? 0) + 1; const n9 = f.kz8.filter(q => q.to).length % 3, q9 = f.kz8[n9], L9 = FACE(f); ctxA(ctx, 'impact/wood_hammer', p, { dB: 4, r: [.52, .62, .74][n9], ref: 9, max: 90 }); /* 二つ目・三つ目ほど音が高い */ q9.to = 1; q9.k = .05; { const s9 = [-2.3, 2.3, 0][n9] /* 左、右、真ん中。真ん中は主人公の体に隠れやすいので最後 */, e0 = n9 > 1 ? 2.5 : 1.0, x9 = p.x + L9.x * e0 + L9.z * s9, z9 = p.z + L9.z * e0 - L9.x * s9, y9 = gy(x9, z9, p.y + 1), e9 = .7; q9.m.position.set(x9, y9 + .05, z9); q9.m.quaternion.setFromUnitVectors(v(0, 1, 0), v(gy(x9 - e9, z9, y9 + .6) - gy(x9 + e9, z9, y9 + .6), 2 * e9, gy(x9, z9 - e9, y9 + .6) - gy(x9, z9 + e9, y9 + .6)).normalize()); ctx.dust?.(q9.m.position, 8, .8); } ctx.shake(.16); if (f.phase === 2) f.wait8 = [0, 0, .22, .38][Math.random() * 4 | 0]; } // 後半は、拍の間が揺れる
       if (c?.knock8 && f.wait8 > 0 && f.t > c.chain - .06) { f.wait8 -= dt; f.t = c.chain - .06 - dt; } if (f.cn === 'ya_wave' && f.t > .98 && f.phase === 2 && !f.fl.w2) { f.fl.w2 = 1; const L = FACE(f); for (const s of [-1, 1]) shot({ k: 'front', p: f.pos.clone().add(v(L.z * 3.4 * s + L.x, 0, -L.x * 3.4 * s + L.z)), dir: f.face + .22 * s, w: 1.7, len: 15, sp: 8, tell: .75, dm: 22 * f.dmg, ps: 62, h: 1.35 }); }
       if (f.cn === 'ya_stuck' && !f.fl.st && T8 - (f.got8 ?? -9) < 1.2) { f.c = null; f.cn = ''; f.cd = .5; return null; } // 当たった櫂は、床まで届かない
       if (f.cn === 'ya_wave' && got(f, ctx.P)) f.got8 = T8;
-      if (f.cn === 'ya_stuck') { f.turn(f.face, 0, dt); if (!f.fl.st) { f.fl.st = 1; ctxA(ctx, 'work/plank_give', f.pos, { dB: 4, r: .7 }); } } return null; } });
+      if (f.cn === 'ya_stuck') { f.turn(f.face, 0, dt); if (!f.fl.st) { f.fl.st = 1; ctxA(ctx, 'work/plank_give', f.pos, { dB: 4, r: .7 }); const L9 = FACE(f), p9 = f.pos.clone(); p9.x += L9.x * 2.3; p9.z += L9.z * 2.3; ctx.dust(p9, 14, 1.2); } for (const [i, t] of [[1, .62], [2, 1.30], [4, 2.05]]) if (f.t > t && !((f.fl.hi9 ?? 0) & i)) { f.fl.hi9 = (f.fl.hi9 ?? 0) | i; const L9 = FACE(f), p9 = f.pos.clone(); p9.x += L9.x * 2.2; p9.z += L9.z * 2.2; ctx.dust(p9, 10, 1); ctxA(ctx, 'work/plank_give', p9, { dB: 3, r: .6 + i * .05 }); } } return null; } });
 
   // ---- 王都：水鏡 ----
   // 足もとの水：薄く張った水の膜と、細い波の縁。縁は途切れ、外ほど消える（太い白い輪にすると、床に描いた印に見える）
@@ -110,15 +114,17 @@ export function install(E) {
   function hear(f, dt, ctx) {
     const { P, T } = ctx, q = f.e8 ??= { x: P.pos.x, z: P.pos.z, v: 0, cn: '', t: -9 }, sp = Math.hypot(P.pos.x - q.x, P.pos.z - q.z) / Math.max(dt, 1e-3); q.x = P.pos.x; q.z = P.pos.z; if (sp < 30) q.v += (sp - q.v) * Math.min(1, dt * 10);
     let n = 0; if (P.cn !== q.cn) { q.cn = P.cn; if (P.cn === 'roll' || P.cn === 'back') n = 1; } if (P.fl?.sw && P.fl !== q.fl) { q.fl = P.fl; n = 1; } if (q.air && !P.inAir) n = 1; q.air = P.inAir; if (P.cn === 'roll' || P.cn === 'back') q.rt = T; else if (T - (q.rt ?? -9) > .40 && q.v > NOISY && T - q.t > .32) n = 1; /* 転がりは、蹴り出した所だけが鳴る */ if (f.hit8) { f.hit8 = 0; n = 1; }
-    if (n) { q.t = T; f.snd = { p: P.pos.clone(), t: T }; (f.last3 ??= []).unshift(f.snd); f.last3.length = Math.min(3, f.last3.length); ctx.ring(P.pos.clone(), 1.7, 4, 0); }
+    if (n && (f.snd?.nawa && !f.snd.done || f.nw8)) { q.t = T; return; } /* 鐘の音にまぎれる：鳴った綱を叩き終えるまでは、足音を聞かない */
+    if (n) { q.t = T; f.snd = { p: P.pos.clone(), t: T }; (f.last3 ??= []).unshift(f.snd); f.last3.length = Math.min(3, f.last3.length); ctx.ring(P.pos.clone(), 1.0, 2.6, 0); /* 自分の音の輪は小さく暗く。手の落ちる輪（foes.js の oto）と見分ける */ }
   }
   lord('boss_ashi_orusu', { p: 'or', v8: ['v_monk/idle', .55], mesh: 'player', name: '聴罪の母オルセイン', kata9: ['tk_haha', []], say: '', tint: [.78, 1.0, .92], tr: 2.6, cd: [.8, .8], gap: { lo: 1, hi: 4, walk: 1.6, run: 2.4, side: 0 },
     body: { sc: 3.3, r: .62 /* 裾の広がり（中心から 2.1m）まで。前は .46 で、人が裾の中へ .35m 入り、体と編み目と鐘が上からかぶさって「閉じ込められた」と読まれた（docs/112 九人目） */, h: 1.6, hp: 2800, pz: 170, echo: 2800, quake: .16 }, arm(f) { strap(f, [E.G.none, E.MT.string], [], .5); },
-    make(f, ctx) { kigae(f, 'tk_haha'); const y = gy(f.pos.x, f.pos.z, f.pos.y + 1); f.arena = { x: f.pos.x, z: f.pos.z, w: 14, l: 14, y, own8: 1 }; const h0 = f.onHit; f.onHit = h => { f.hit8 = 1; return h0?.(h) ?? h; }; }, wake(f, ctx) { f.snd = { p: ctx.P.pos.clone(), t: ctx.T }; f.qt = ctx.T; },
+    make(f, ctx) { kigae(f, 'tk_haha'); const y = gy(f.pos.x, f.pos.z, f.pos.y + 1); f.arena = { x: f.pos.x, z: f.pos.z, w: 14, l: 14, y, own8: 1 }; const h0 = f.onHit; f.onHit = h => { f.hit8 = 1; const r = h0?.(h) ?? h; if (r && f.phase === 2 && f.cn === 'or_stuck') r.dm *= 1.6; /* 殻の割れた後の食い込みは、深く入る（後半の繰り返しを短く。docs/117 本土） */ return r; }; }, wake(f, ctx) { /* 始まりの一打は、人でなく場の鐘へ。綱が一本切れて鳴り、そこを叩いて腕が食い込み、引き抜くまでを見せる */ f.snd = { p: f.pos.clone(), t: -99 }; f.qt = ctx.T; f.hj8 = ctx.T; },
     think(f, dt, ctx, ar) {
-      const { P, T } = ctx; hear(f, dt, ctx); const c = f.c, s = f.snd ??= { p: P.pos.clone(), t: T }, a = Math.atan2(s.p.x - f.pos.x, s.p.z - f.pos.z), far = Math.hypot(s.p.x - f.pos.x, s.p.z - f.pos.z), cx = Object.create(ctx, { P: { value: { ...P, pos: s.p, r: P.r } } });
+      const { P, T } = ctx; hear(f, dt, ctx); if (f.hj8 && T - f.hj8 > .7) { f.hj8 = 0; const H = (M, p) => Math.hypot(M.x - p.x, M.z - p.z), L = [...NAWA].filter(M => !M.ot && H(M, f.pos) < 9.5).sort((a, b) => H(b, P.pos) - H(a, P.pos)); L[0]?.play(null); }
+      const c = f.c, s = f.snd ??= { p: P.pos.clone(), t: T }, a = Math.atan2(s.p.x - f.pos.x, s.p.z - f.pos.z), far = Math.hypot(s.p.x - f.pos.x, s.p.z - f.pos.z), cx = Object.create(ctx, { P: { value: { ...P, pos: s.p, r: P.r } } });
       /* 追い打ち：離れる音を聞いて払った後、最後に鳴った所をもう一度だけ叩く（輪が出てから 1.1 秒）。払いの間を静かに動けば、空を叩いて腕が食い込む。静かに離れた人には、払いも追い打ちも出ない */
-      if (f.cn !== 'or_slam') f.oi8 = 0; if (f.cn !== 'or_sweep') f.oi9 = 0; else if (f.oi9 && f.t > 1.75 && !P.dead) { f.oi9 = 0; f.comb = []; f.play('or_slam'); f.oi8 = 1; f.qt = T; return [0, 0]; }
+      if (f.cn !== 'or_slam') f.oi8 = f.nw8 = 0; if (f.cn !== 'or_sweep') f.oi9 = 0; else if (f.oi9 && f.t > 1.75 && !P.dead) { f.oi9 = 0; f.comb = []; f.play('or_slam'); f.oi8 = 1; f.qt = T; return [0, 0]; }
       if (c?.snd8) { const [t00, t1, r, dm] = c.snd8, t0 = f.oi8 ? t1 - 1.1 : t00; if (f.t < t0) f.turn(a, 3.6, dt); else if (!f.fl.lk) { f.fl.lk = 1; f.at8 = (f.tw8 && f.last3?.[1] || s).p.clone(); f.lk8 = T; shot({ k: 'zone', kind: 'oto', p: f.at8.clone().setY(f.at8.y + .5), r, tell: t1 - t0, dm: dm * f.dmg, ps: 62 }); } const L = Math.hypot((f.at8 ?? s.p).x - f.pos.x, (f.at8 ?? s.p).z - f.pos.z); let w = 0; if (f.fl.lk && f.t < t1) { f.turn(Math.atan2(f.at8.x - f.pos.x, f.at8.z - f.pos.z), 5, dt); w = cl((L - 2.5) / Math.max(.12, t1 - f.t), 0, 11); }
         if (f.t >= t1 && !f.fl.dn) { f.fl.dn = 1; ctx.A.slam?.(1); ctx.shake(.7); ctx.vib(30); { const p = f.at8.clone(); p.y = gy(p.x, p.z, f.pos.y + 1.5) + .05; ctx.dust(p, 34, 2.0); for (let i = 0; i < 26; i++) { const a = rnd(0, 6.283), v9 = rnd(1.4, 4.2); ctx.FX.add({ x: p.x + S(a) * .5, y: p.y + .05, z: p.z + C(a) * .5 }, { x: S(a) * v9, y: rnd(2.2, 5.4), z: C(a) * v9 }, [.16, .15, .13, .95], rnd(.05, .13), rnd(.5, .9), 9, .4, .2, 0); } } /* 掌の周りの床が跳ねる。見た目だけ */ const D = Math.hypot(P.pos.x - f.at8.x, P.pos.z - f.at8.z), hn = Math.hypot(s.p.x - f.at8.x, s.p.z - f.at8.z), left = s.t > f.lk8 && (hn > r + .2 || hn > 1.3 && D > r + P.r * .4); /* 走って出た人の足音も、離れる音に数える（前は 2.5m 先まで鳴らないと聞こえず、走っても腕が食い込んだ）。その場で転がった音は、元の所で鳴るので数えない */ f.res8 = D > r + P.r * .4 && !left ? 'or_stuck' : left ? f.oi8 ? null : 'or_sweep' : null; } // 静かに離れた＝食い込む／離れる音を聞いた＝そちらを払う
         if (f.t > t1 + .30 && f.res8) { let n = f.res8; f.res8 = null; f.comb = []; if (n === 'or_stuck' && f.phase === 2 && !f.tw8 && !f.oi8) { f.tw8 = 1; f.play('or_slam'); return [0, 0]; } f.tw8 = 0; // 後半は、一つ前に鳴った所も、続けて叩く
@@ -128,6 +134,7 @@ export function install(E) {
       if (c) return run(f, dt, cx);
       f.cd -= dt; f.turn(a, T - s.t < 1 ? 2.6 : .6, dt); if (P.dead) return [0, 0];
       const fr = T - s.t < 1.6, fc = Math.abs(ctx.wrap(a - f.face)) < .6;
+      if (s.nawa && !s.done) { /* 綱の鐘が鳴った：どれだけ遠くても、そこへ行って叩く */ if (T - s.t > 14) s.done = 1; else if (far < 8 && fc) { s.done = 1; s.t = T; act(f, ['or_slam']); f.nw8 = 1; f.cd = .8; f.qt = T; return [0, 0]; } else { f.turn(a, 3, dt); return far > 7 ? [S(f.face) * 3.4, C(f.face) * 3.4] : [0, 0]; } }
       if (f.cd <= 0 && fr && fc) { act(f, far < 8.5 ? ['or_slam'] : ['or_drip']); f.cd = (f.phase === 2 ? .35 : .8) + rnd(0, .6); f.qt = T; return [0, 0]; }
       if (f.cd <= 0 && T - Math.max(s.t, f.qt ?? 0) > 4.2) { act(f, ['or_call']); f.cd = 1.2; f.qt = T; return [0, 0]; } // 鳴らずにいると、声で探す。声の輪に触れると、そこが鳴る
       if (fr && far > 5) return [S(f.face) * 1.7, C(f.face) * 1.7]; return [0, 0]; } });
