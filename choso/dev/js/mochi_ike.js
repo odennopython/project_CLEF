@@ -15,8 +15,8 @@ export class Mochi {
   tick(dt) {
     if (!MIZU || (this.t -= dt) > 0) return; this.t = .25; const { W, R } = this.c, c = R.cam.position;
     for (const k in BUTSU) { const b = W.graves.get(k), o = this.L[k], D = b ? Math.hypot(b[0] - c.x, b[1] - c.z) : 1e9; if (!o) { if (D < 130 && !(this.ma > performance.now())) { this.L[k] = {}; butsu(k).then(q => { q.g.visible = false; R.scene.add(q.g); this.L[k] = q; }, e => { console.error('潮だまりの持ち物', k, e); delete this.L[k]; this.ma = performance.now() + 9000; }); } continue; }
-      if (!o.g) continue; const v = D < 130 && b[2] >= 25; /* 葬る画（hon_hana.js）で、輪がここまで広がるのは、高い所の画へ切り替わる時。目の前で急に現れない */ if (v && k === 'boss_kuro_kagura') for (const f of this.c.foes ?? []) if (f.laid && f.ubu8?.parent) f.ubu8.removeFromParent(); /* 葬る画で落ちた鐘は、その時に、水の中の鐘へ替わる */ if (o.g.visible !== v) o.g.visible = v; if (!v) continue;
-      if (o.b !== b[0] + b[1] * 9) { o.b = b[0] + b[1] * 9; const [x, z, , h] = W._ike(b, 2.9, 2.9), f = W.oboreDou?.fukasa?.({ x, y: W.raw(x, z), z }) ?? -9; o.g.position.set(x, f > 0 ? W.raw(x, z) + f : h, z); }
+      if (!o.g) continue; const v = D < 130 && b[2] >= 25; /* 葬る画（hon_hana.js）で、輪がここまで広がるのは、高い所の画へ切り替わる時。目の前で急に現れない */ if (v && k === 'boss_kuro_kagura') for (const f of this.c.foes ?? []) if (f.laid && f.ubu8?.parent) f.ubu8.removeFromParent(); /* 葬る画で落ちた鐘は、その時に、水の中の鐘へ替わる */ if (o.g.visible !== v) { o.g.visible = v; if (!v && k === 'boss_oto_mizukagami') W.oboreDou?.U?.uZm?.value.setZ(0); } if (!v) continue;
+      if (o.b !== b[0] + b[1] * 9) { o.b = b[0] + b[1] * 9; const [x, z, , h] = W._ike(b, 2.9, 2.9), f = W.oboreDou?.fukasa?.({ x, y: W.raw(x, z), z }) ?? -9; o.g.position.set(x, f > 0 ? W.raw(x, z) + f : h, z); } if (k === 'boss_oto_mizukagami') W.oboreDou?.U?.uZm?.value.set(o.g.position.x, o.g.position.z, 1);
       const n = Math.min(o.G.length - 1, D < 14 ? 0 : D < 45 ? 1 : 2); if (o.n !== n) { o.n = n; o.e.geometry = o.G[n]; } o.e.castShadow = D < 40; }
   }
 }
