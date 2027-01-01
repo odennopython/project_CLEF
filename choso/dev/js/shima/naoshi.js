@@ -10,3 +10,8 @@ export function shimaNaosu(idx) {
   // 潮待ちの丘の火守：頭の橙が、火と天幕に紛れた。火から 3.9m 離し、尾根の縁に、登って来る側から見て空を背に座らせる
   const h = S('shima_shiomachi')?.foes?.[0]; if (h?.k === 'spear' && !h.nao9) { h.nao9 = 1; h.x = 7.8; h.z = 2.3; h.a = .78; }
 }
+/** 島の北の縁から飛んで降りる浜：初めての本土の一歩目。降りる筋（長さ 150m、左右 45m）では、犬は離れた二頭まで。一人で立つ者を組へ増やさず、さすらいの群れも来ない（docs/119 §8） */
+export function hamaNuku(W) {
+  const naka = W.hama9 = (x, z) => { const t = Math.max(1500, Math.min(1650, z)); return Math.hypot(x + 1110, z - t) < 45; }; let n = 0;
+  for (const s of W.sites) { if (!naka(s.x, s.z)) continue; s.kumi = 1; let k = 0; if (s.foes?.some(f => f.k === 'hound')) s.foes = s.foes.filter(f => f.k !== 'hound' || f.who || !k++ && n++ < 2); }
+}
