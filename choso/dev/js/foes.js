@@ -1,7 +1,7 @@
 // 敵の班：騎士・射手・潮の僧・潜り・背負い・白塩の灯守。register(ctx) で素材を読み、FOES[種類].make / ai を使う
 //  それぞれの問い … 騎士「正面は通らない。いつ、どこから斬る？」 射手「射線と間をどう詰める？」 僧「立ち止まらずに近づけるか？」
 //                    潜り「足元の泡に気づくか？」 背負い「外で待つか、懐へ潜るか？」 灯守「光から隠れ、潮を抜けられるか？」
-import { hirameki, haTuke } from './ha.js'; import { tomaru } from './todoku.js';
+import { hirameki, haTuke } from './ha.js'; import { tomaru } from './todoku.js'; import { kuchi } from './sukashi.js';
 import { aru, kigae, junbi as yomu9 } from './tenkuu/kami_kata.js';
 import { nawa, ou, sagasu, ikiV, yurusu } from './oikake.js';
 import { inazuma } from './mei.js';
@@ -37,7 +37,7 @@ function arMat(k) {
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(mix(${rough},.92,max(ru,sl))+(q-.5)*.22,.08,1.);`).replace('#include <metalnessmap_fragment>', `float metalnessFactor=${met}*(1.-ru*.85)*(1.-sl);`)
       .replace('#include <normal_fragment_maps>', `{ vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition), r1=cross(dy,normal), r2=cross(normal,dx); float de=dot(dx,r1); vec2 dh=vec2(dFdx(gH),dFdy(gH))*${wood ? '.0045' : '.0022'}; vec3 gr=sign(de)*(dh.x*r1+dh.y*r2); normal=normalize(abs(de)*normal-gr); }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=vA; reflectedLight.indirectSpecular*=vA*vA;');
-  }; m.customProgramCacheKey = () => 'arm_' + k; return m;
+  }; return kuchi(m, 'arm_' + k); // 濃さの口（sukashi.js）
 }
 // 体と持ち物は、要る拠点の手前で一種ずつ読む（game.js の wake が ready/load を見る）
 let props = null;
@@ -50,7 +50,7 @@ const koori = g => {
   const I = g.index.array, q = g.toNonIndexed(), P = q.attributes.position, M = q.attributes.normal; for (let t = 0; t < I.length; t += 3) if (I[t] < 917) { let m = -1e9, n = B[0]; for (const c of B) { let o = -3 * c[3]; for (let e = 0; e < 3; e++) o += P.getX(t + e) * c[0] + P.getY(t + e) * c[1] + P.getZ(t + e) * c[2]; if (o > m) { m = o; n = c; } } for (let e = 0; e < 3; e++) M.setXYZ(t + e, n[0], n[1], n[2]); } /* 面ごとに平らな向き：境で向きが混ざると、白い稲妻のような筋が走る */ return q; };
 const loadProps = () => props ??= Promise.all([fetch('assets/foeprops.json').then(r => r.json()), fetch('assets/foeprops.bin').then(r => r.arrayBuffer()), ...['color', 'orm', 'normal'].map((k, i) => loadTex(`assets/foeprops_${k}.webp`, 'cln'[i]))]).then(([j, b, c, r, n]) => {
   for (const k in j) { const e = j[k]; let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, e.o, e.v * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b, e.o + e.v * 12, e.v * 2), 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, e.o + e.v * 20, e.v * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, e.o + e.v * 24, e.i), 1)); if (k === 'iceblock') g = koori(g); g.computeBoundingSphere(); G[k] = g; }
-  G.shaft = G.arrow.clone().translate(0, .36, 0); for (const [n, l] of [['wedgeknife', .14], ['gutknife', .2], ['spade', .6], ['saw', .2], ['hook', .6], ['shaft', .72]]) haTuke(G[n], l); /* 刃の在る物だけ（ha.js） */ G.none = new THREE.BufferGeometry(); G.none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); MT.prop = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, metalnessMap: r, aoMap: r, normalMap: n, roughness: 1, metalness: 1, side: THREE.DoubleSide }); MT.saltbit = triMat('salt', 2.6, { tint: [.62, .61, .58], bump: 1.25 }); /* 塩の欠片は、塩柱と同じ材。石の形に、その材の要る向きと遮りを足す */ if (G.rock && !G.rock.attributes.nao) { const N = G.rock.attributes.normal, a = new Float32Array(N.count * 4); for (let i = 0; i < N.count; i++) a.set([N.getX(i), N.getY(i), N.getZ(i), .9], i * 4); G.rock.setAttribute('nao', new THREE.BufferAttribute(a, 4)); } MT.ice = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, normalMap: n, roughness: 1, metalness: 0, transparent: true, opacity: .80 }); HAVE.add('props');
+  G.shaft = G.arrow.clone().translate(0, .36, 0); for (const [n, l] of [['wedgeknife', .14], ['gutknife', .2], ['spade', .6], ['saw', .2], ['hook', .6], ['shaft', .72]]) haTuke(G[n], l); /* 刃の在る物だけ（ha.js） */ G.none = new THREE.BufferGeometry(); G.none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); MT.prop = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, metalnessMap: r, aoMap: r, normalMap: n, roughness: 1, metalness: 1, side: THREE.DoubleSide }); kuchi(MT.prop, 'dougu'); MT.saltbit = triMat('salt', 2.6, { tint: [.62, .61, .58], bump: 1.25 }); /* 塩の欠片は、塩柱と同じ材。石の形に、その材の要る向きと遮りを足す */ if (G.rock && !G.rock.attributes.nao) { const N = G.rock.attributes.normal, a = new Float32Array(N.count * 4); for (let i = 0; i < N.count; i++) a.set([N.getX(i), N.getY(i), N.getZ(i), .9], i * 4); G.rock.setAttribute('nao', new THREE.BufferAttribute(a, 4)); } MT.ice = new THREE.MeshStandardMaterial({ map: c, roughnessMap: r, normalMap: n, roughness: 1, metalness: 0, transparent: true, opacity: .80 }); HAVE.add('props');
 }).catch(e => { props = null; throw e; });
 // 踏み込みを止めるすき間：当たりは見える形で決まる（fureta.js）ので、組み付き・押し・体当たりは体が触れる所まで、ほかの技は、得物の先がまだ届いていない間だけ、もう少し寄る
 const tomari = (f, c, P) => { if (f.boss) return c?.yose ?? .9; /* yose：腕の短い主の技は、もっと寄る */ const b = f.body; if (c?.dir === 'b' || c?.grab) return .06; return c?.hit && b?.tip && f.t > c.hit[0] - .3 && Math.hypot(b.tip.x - P.pos.x, b.tip.z - P.pos.z) > .5 ? .16 : .45; };

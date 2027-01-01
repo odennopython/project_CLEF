@@ -1,4 +1,4 @@
-// 土地を渡る時の、頁の側の記憶の山（docs/88 §80）：四通り（地上→都、都→地上、葦→溺れ都、鐘で遠くへ）を、秒ごとの内訳と、山の時に居た大きい配列の持ち主つきで
+// 土地を渡る時の、頁の側の記憶の山（docs/88 §80-2）：四通り（地上→都、都→地上、葦→溺れ都、鐘で遠くへ）を、秒ごとの内訳と、山の時に居た大きい配列の持ち主つきで
 //   node kioku_yama.cjs <束ねない形> [道 a,b,c,d] 　SOUJI=1：0.4 秒ごとに全部の糸を掃除し、ごみを除いた「本当に同時に要る量」を見る　KUWASHIKU=0：配列の持ち主を見ない（測る手間を減らし、合否の数だけ）　GOMI=1：渡りの間に出た、返していない配列のごみ（16KB より大きい物）を、主の糸と裏方ごとに作った所で
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'); const [root, DO = 'a,b,c,d'] = process.argv.slice(2), SJ = process.env.SOUJI === '1', KW = process.env.KUWASHIKU !== '0' && process.env.GOMI !== '1', MT = { js: 'text/javascript', html: 'text/html', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml', wasm: 'application/wasm', mp3: 'audio/mpeg' };
 // TORU=1：渡りの間に割り当てた小さな物を、関数ごとに（掃除された物も含む。採取なので、およその数）
