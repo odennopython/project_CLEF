@@ -1,11 +1,14 @@
 // 導き（docs/30 §4）：六つの地の大きな主。光の筋が世界のどこからでも見え、鐘のもとと、立ち止まった時に、光の粒が一番近い主の方へ流れる
 // 昇り（§3）：煙の柱と風穴。帆を広げると昇る。見える煙と、昇れる煙は、必ず同じ物（far.js の柱）
 import { THREE } from './engine.js';
+import { tama } from './habuku.js';
 import { michishirube, hashira } from './michishirube.js';
 import { Meate } from './meate.js';
 import { kesuka } from './mejirushi.js';
 import { noHe } from './tenkuu/no_michibiki.js';
 const V3 = THREE.Vector3;
+/** 歩く道が途方も無く回る所（弔砲島・並び灯の道から山上の艦隊へ、雪の大陸を 5km 以上）では、光を出さない。歩く道が無いのに、遠くを指して歩かせてしまう。途中に未踏の鐘が在れば、そこまでは導く（docs/112） */
+const tooi9 = (g, p) => !g.kane && g.michi > 1200 && g.michi > 4 * Math.hypot(g.x - p.x, g.z - p.z);
 export const GOALS = [['shio_lighthouse', 'boss_salt', '海の骸', '夜灼きのハルヴァン'], ['ashi_miya', 'boss_ashi_orusu', '息止めの森', '聴罪の母オルセイン'], ['oto_naien', 'boss_oto_mizukagami', '溺れ都', '独りの双騎士'], ['kuro_tatara', 'boss_kuro_kagura', '火葬の浜', '火孕みのガグラード'], ['sake_tei', 'boss_sake_uro', '千尋の喉', '海呑みのウルゴーン'], ['shimo_fleet', 'boss_shimo_shigure', '座礁の嶺', '還らずの提督グラスヴェン']];
 export class Guide {
   constructor(W, scene, time, S) {
@@ -41,7 +44,7 @@ export class Guide {
     if (!this.vents) return; const M = 22, n = this.vents * M, a = new Float32Array(n * 4), b = new Float32Array(n * 4); for (let v = 0; v < this.vents; v++) for (let i = 0; i < M; i++) { const k = (v * M + i) * 4; a.set(V.slice(v * 5, v * 5 + 4), k); b.set([V[v * 5 + 4], Math.random(), Math.random(), Math.random()], k); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 0, -.45, 0, 0, .45, 0, 1, 0, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.setAttribute('A', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('B', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = n;
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: 2, uniforms: { t: this.t }, vertexShader: `attribute vec4 A,B; uniform float t; varying vec2 q; void main(){ float D=distance(A.xz,cameraPosition.xz); if(D>260.){ gl_Position=vec4(2.,2.,2.,1.); return; } float u=fract(B.y+t*(.16+.10*B.z)), an=B.w*6.283+t*(1.5+B.z)+u*7., R=A.w*(.25+.7*B.z)*(.7+.5*u); vec3 p=A.xyz+vec3(cos(an)*R,u*B.x,sin(an)*R); bool st=B.z>.62; vec4 v=viewMatrix*vec4(p,1.); float s=st?.035:.16; float r=t*(3.+4.*B.w)+B.y*30.; vec2 e=st?vec2(position.x*s,position.y*60.*s*.4+position.x*1.1):vec2(position.x*cos(r)-position.y*sin(r),position.x*sin(r)+position.y*cos(r))*s; v.xy+=e*(1.+D*.006); q=vec2(st?1.:0.,smoothstep(0.,.08,u)*smoothstep(1.,.75,u)*smoothstep(260.,180.,D)); gl_Position=projectionMatrix*v; }`,
-      fragmentShader: `varying vec2 q; void main(){ gl_FragColor=q.x>.5?vec4(vec3(.80,.84,.86),q.y*.22):vec4(vec3(.30,.27,.15),q.y*.9); }` }); const o = this.leaf = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 7; scene.add(o);
+      fragmentShader: `varying vec2 q; void main(){ gl_FragColor=q.x>.5?vec4(vec3(.80,.84,.86),q.y*.22):vec4(vec3(.30,.27,.15),q.y*.9); }` }); const o = this.leaf = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 7; tama(o, c => { for (let i = 0; i < this.vents; i++) { const k = i * 88; /* 一つの風に 22 粒 */ if (Math.hypot(a[k] - c.position.x, a[k + 2] - c.position.z) < 270 + a[k + 3]) return true; } return false; }); /* 260m より遠い粒は、式の中で消える */ scene.add(o);
   }
   // 光の筋を、行く手の坂に沿わせる（平らに流すと、上り坂で地面の中に埋まる）。崖の面は、筋が見える高さまでしか追わない
   // 家の壁のように、左右 0.9m も一緒に塞がる物だけを壁と見る（柱や鐘の門の脚では、筋を切らない）
@@ -65,7 +68,7 @@ export class Guide {
     const miseru = (s, k) => { this.nokori = s; this.tk9 = k; this.yo = 0; this.kai9 = (this.kai9 ?? 0) + 1; Object.assign(q, { t, x: p.x, z: p.z, su: 0, mo: 0, ok: 0 }); q.L.length = 0; }; if (this.nokori > 0) return;
     if (this.yo > 0) return miseru(5, 1); if (mayo && t - q.t > 60) return miseru(6, 1); if (this.idle >= 15 && !q.ok && t - q.t >= 90 && Math.hypot(p.x - q.x, p.z - q.z) >= 100) miseru(5, .55); }
   tick(p, dt, moving, calm) {
-    this.idle = moving ? 0 : this.idle + dt; const g = this.next(p); this._itsu(p, dt, moving, calm, g); const on = g && this.nokori > 0 ? this.tk9 : 0; this.k += (on - this.k) * (1 - Math.exp(-dt * (on ? 5 : 3))); if (!on && this.k < .05) this.gt = 0; else if (on) this.gt = (this.gt ?? 0) + dt; this.su.gr.value = Math.min(1, (this.gt ?? 0) / 1.5); this.str.visible = this.k > .01; this.su.k.value = this.k; if (g && this.str.visible) { const o = this.su.o.value; if (this.k < .05) o.set(p.x, p.y, p.z); else o.lerp(p, Math.min(1, dt * 4)); this.su.d.value.set((g.via?.[0] ?? g.x) - p.x, 0, (g.via?.[1] ?? g.z) - p.z).normalize(); this._ashi(p, dt, g); }
+    this.idle = moving ? 0 : this.idle + dt; const g = this.next(p); this._itsu(p, dt, moving, calm, g); const on = g && this.nokori > 0 && !tooi9(g, p) ? this.tk9 : 0; this.k += (on - this.k) * (1 - Math.exp(-dt * (on ? 5 : 3))); if (!on && this.k < .05) this.gt = 0; else if (on) this.gt = (this.gt ?? 0) + dt; this.su.gr.value = Math.min(1, (this.gt ?? 0) / 1.5); this.str.visible = this.k > .01; this.su.k.value = this.k; if (g && this.str.visible) { const o = this.su.o.value; if (this.k < .05) o.set(p.x, p.y, p.z); else o.lerp(p, Math.min(1, dt * 4)); this.su.d.value.set((g.via?.[0] ?? g.x) - p.x, 0, (g.via?.[1] ?? g.z) - p.z).normalize(); this._ashi(p, dt, g); }
     if ((this.pt = (this.pt ?? 0) - dt) < 0) { this.pt = .5; this.goals.forEach((q, i) => { const v = this.done(q) ? 0 : 1; if (this.pa.array[i * 4 + 3] !== v) this.pa.array[i * 4 + 3] = v; }); hashira(this, p); /* 天空の野に居る間は、野の主の光の筋を一本（出たら元へ） */ const s = g?.sora ? g : null; if (s || this.so9) { const i = this.goals.length * 4, a = this.pa.array, q = s ?? this.last; a[i + 3] = q ? 1 : 0; if (q) { a[i] = q.x; a[i + 1] = q.y; a[i + 2] = q.z; } this.so9 = s ? 1 : 0; } const sora = p.z < -2590 ? 0 : 1, a = this.pa.array, n = this.goals.length; for (let i = 0; i <= n; i++) this.me.oku(i, a[i * 4], a[i * 4 + 1] - 6, a[i * 4 + 2], a[i * 4 + 3] * (s && i === n ? 1 : sora) * (i < n && a[i * 4 + 3] && sora && a[i * 4] === Math.fround(this.goals[i].x) && kesuka(this, this.goals[i], p) ? 0 : 1) /* 大きな目印が見えている間は、柱を消す（mejirushi.js） */ * (i < n && g?.bid && this.goals.some(q => q.bid === g.bid && !this.done(q)) && this.goals[i].bid !== g.bid ? .30 : 1) /* 次の主の柱だけを濃く。ほかの主も見えるが、迷わない薄さ（docs/95 §10） */, 0); const hi = this.S.tk?.hi ?? []; this.zou.forEach((q, i) => { q.y ??= this.W.raw(q.x, q.zz); this.me.oku(n + 1 + i, q.x, q.y, q.zz, sora && this.S.owari >= 3 && !hi.includes(q.z) ? 1 : 0, 0); }); }
     this.me.tick(dt);
   }
