@@ -7,7 +7,7 @@ const AT = 'assets/tenkuu_no/w/', PU = { bow: [.05, .19, .87, 4.4], greatspear: 
 export const NOW9 = {}; const w9 = (id, name, cls, dmg, stam, poise, k, v, text, kiku, skill, yurai) => { const p = PU[cls]; NOW9[id] = { id, name, class: cls, tier: 5, dmg, stam, poise, trait: { k, v }, push: { light: p[0], finish: p[1], charge: p[2], hold: p[3] }, answers: [{ by: '癖', k, text }], skill, region: 'tenkuu', m: M9[id], kiku, at: AT }; YURAI[id] = yurai; };
 w9('no_hinomi', '眼磨きの長棹', 'spear', 34, 17.4, 14, 'ember', 9, '炎上', 'hai', 'hanabi', "鏡は　日に背を向けて磨く。\n映った日でも　目は焼ける。");
 w9('no_oogama', '刈り頭の継ぎ鎌', 'scythe', 42.5, 24.6, 20, 'spinx', 1, '締めに回転斬り', 'ki', 'uzushio', "鎌を二枚　縄で継いだ。\nひと振りで　畝ひとつ。");
-w9('no_kagekui', '影測りの大杭', 'greatspear', 57.5, 31.2, 51, 'run', .40, 'ダッシュ攻撃|+40%', 'kyo', 'umiwari', "杭の影が　社に届けば昼餉。\nきょうも　まだ届かぬ。");
+w9('no_kagekui', '影測りの大杭', 'greatspear', 57.5, 31.2, 51, 'run', .40, 'ダッシュ攻撃|+40%', 'kyo', 'umiwari', "杭の影が　社に届けば昼餉。");
 w9('no_oohari', '織り手の大針', 'sword', 35.5, 17.6, 15.8, 'follow', 1, '踏み込み|+35%', 'hito', 'kasanegane', "屋根は　風のやむ間に縫う。\n糸の端は　下の者が持つ。");
 w9('no_narizuchi', '鳴り茸の槌', 'hammer', 39, 19.8, 36, 'break', .5, '体勢崩し|+50%', 'kemono', 'togeyoroi', "干した茸は　鳴らない。\n生の茸は　さわると鳴る。");
 w9('no_wari', '石切りの割り槌', 'greathammer', 58, 37.2, 92, 'metal', .30, '鎧の敵へ|+30%', 'tetsu', 'tenchi', "");
