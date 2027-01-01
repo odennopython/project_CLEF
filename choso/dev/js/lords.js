@@ -29,7 +29,7 @@ export function install(E) {
       if (f.phase === 1 && f.hp < f.max * .55 && !f.c?.hit && !f.c?.open && !f.under) { f.phase = 2; cry(f, ctx, o, .88); ctx.shake(.7); ctx.ring(f.pos.clone(), 7, 10, 0); f.cd = .6; o.half?.(f, ctx); }
       const r0 = o.think?.(f, dt, ctx, ar); let r = r0; if (r === 1) return; if (!r) { if (f.c) r = run(f, dt, ctx); else { f.cd -= dt * (ctx.seme?.(f) ?? 1); if (P.dead) r = [0, 0]; else { if (f.cd <= 0 && Math.abs(wrap(angTo(f, P) - f.face)) < .65) { const g0 = d - f.r - P.r, n0 = COMBOS[k].reduce((m, q) => (!q.p || f.phase === q.p) && (!(q.ok ?? q.if) || (q.ok ?? q.if)(f, ctx)) ? Math.min(m, q.near) : m, 9), g = n0 < 9 ? Math.max(n0, g0) : g0, L = COMBOS[k].filter(q => g >= q.near && g <= q.far && (!q.p || f.phase === q.p) && (!q.ok || q.ok(f))), M = L.filter(q => q.c.join() !== f.last); const Q = M.length ? M : L; if (Q.length) { let u = Math.random() * Q.reduce((s, q) => s + q.w, 0); for (const q of Q) if ((u -= q.w) <= 0) { f.last = q.c.join(); f.seq8 = q.c; act(f, q.c); break; } f.cd = (f.phase === 2 ? o.cd[0] * .6 : o.cd[0]) + rnd(0, o.cd[1]) + (f.ma9 ?? 0) * (ctx.seme?.(f) ?? 1); r = [0, 0]; } } r ??= space(f, dt, ctx, o.gap); } } }
       if (!f.dead) finish(f, dt, ctx, ...r);
-    } }; if (o.kata9) { let ok = 0; Object.assign(FOES[k], { mesh8: undefined, ready: () => ok, load: () => yomu9(E, o.mesh, ...o.kata9).then(() => { ok = 1; }) }); } };
+    } }; if (o.kata9) { let ok = 0; Object.assign(FOES[k], { mesh8: undefined, ready: () => ok && E.HAVE.has(o.mesh) /* 手放された体は、読み直す（foes.js の boss_salt と同じ。docs/115 M-40） */, load: () => yomu9(E, o.mesh, ...o.kata9).then(() => { ok = 1; }) }); } };
   const ctxA = (ctx, n, p, o) => ctx.A.play?.(n, { p: p.clone(), ...o });
 
   // この技の間に、本当に傷を負わせたか（転がりでくぐられたのは、当たりに数えない）
