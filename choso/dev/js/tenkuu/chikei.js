@@ -10,14 +10,14 @@ export const vn = (x, y) => { const i = F(x), j = F(y), a = x - i, b = y - j, u 
 export const TODAI = [[-700, 760, -700, -372, 40], [-700, 235, -1150, -700, 54], [-200, 200, -1150, -930, 68], [-128, 330, -372, -300, 37], [-332, -128, -372, -330, 40]];
 /** 地面の段は、都の擁壁より 8m 奥で上げる。壁の線で上げると、粗い升が手前へ斜めに張り、迫持を岩で塞ぐ */
 const TODAIJ = [[-700, 760, -700, -372, 40], [-700, 235, -708, -700, 40], [-700, 235, -1150, -708, 54], [-192, 192, -1150, -938, 68], ...TODAI.slice(3)];
-export const miyako = (x, z, m = 0) => TODAI.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
+export const miyako = (x, z, m = 0) => { for (let i = 0; i < TODAI.length; i++) { const q = TODAI[i]; if (x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) return true; } return false; };
 export const HANI = [-1960, 1960, -2060, 480], IKE = [430, -860, 170, 37.4];
 const TOU = [[560, 210], [330, 260], [150, 390], [-90, 440], [-420, 400], [-640, 250], [-740, 60], [-240, 480], [470, -190], [640, -330], [300, -470], [400, -330]];
 const hako = (x, z, a, b, c, d) => { const X = Math.max(a - x, x - b), Z = Math.max(c - z, z - d); return X > 0 && Z > 0 ? -H(X, Z) : -Math.max(X, Z); };
 /** 北の陸の縁からの距離 */
 export function kita(x, z) { const a = Math.atan2(x / 1800, (z + 760) / 1120), r = H(x / 1800, (z + 760) / 1120), e = (1.0 + .16 * (fb(Math.sin(a) * 2.6 + 5, Math.cos(a) * 2.6 + 9) - .5) * 2 - r) * 1120, b = Math.max(-690 - x, x - 740, -272 - z), n = (fb(x / 90 + 31, z / 90 + 17, 3) - .5) * 70; return Math.min(e + n, b + n * ss(330, 520, Math.abs(x + 30)) * .8); }
 /** 都の下の岩盤 */
-export function ban(x, z) { let m = Math.max(hako(x, z, -640, 372, -340, 346), hako(x, z, 340, 662, -26, 26)); for (const [a, b] of TOU) m = Math.max(m, 24 - H(x - a, z - b)); return m + (fb(x / 46 + 3, z / 46 + 8, 3) - .5) * 26 + 6; }
+export function ban(x, z) { let m = Math.max(hako(x, z, -640, 372, -340, 346), hako(x, z, 340, 662, -26, 26)); for (let i = 0; i < TOU.length; i++) m = Math.max(m, 24 - H(x - TOU[i][0], z - TOU[i][1])); return m + (fb(x / 46 + 3, z / 46 + 8, 3) - .5) * 26 + 6; }
 /** 下の陸を、都の西の擁壁（柱の足は x=-690 まで）の下へ延ばした所。野の縁の高さ（ban を使う）には効かせない */
 const banN = (x, z) => x > -590 || x < -720 || z < -370 || z > 372 ? -99 : hako(x, z, -697, -560, -350, 354) + (vn(x * .11, z * .11) - .5) * 5;
 export const kishi = (x, z) => Math.max(kita(x, z), ban(x, z), banN(x, z));
