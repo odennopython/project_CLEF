@@ -18,6 +18,8 @@ const HASHI = [[1124, 1629], [1097, 1638], [1107, 1638], [1117, 1638], [1132, 16
 export const NODO = globalThis.NODO9 ?? 1;
 /** 鳴らずの浜の巨大な鐘の型（hai_ookii.js、docs/114）。作りかけの間は 0。検査は globalThis.HAI9 = 1 */
 export const HAI = globalThis.HAI9 ?? 0;
+/** 都の下の街（tenkuu/shita_machi.js、docs/118）。作りかけの間は 0。検査は globalThis.SHITA9 = 1 */
+export const MACHI9 = globalThis.SHITA9 ?? 0;
 /** 天秤の塔に重なる珊瑚と岩：通り道の西口を塞ぐ一本と、壁の中に埋まる三つ。絵も当たりも出さない */
 const TOU = [[122.09, -748.14], [128.22, -769.48], [135.38, -720.67], [135.72, -779.84]];
 const IKARI = [[1131.0, 1654.0], [1110.0, 1671.0]]; /* 白い地面に立つ大きな錨：干上がった海に残された船の跡に見えた */

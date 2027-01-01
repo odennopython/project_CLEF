@@ -347,7 +347,7 @@ float awa(vec2 p,float ed,float px,float t){
 
   // ---- 拠点・鐘・門・灯・潮で動く物
   _places() {
-    const I = this.idx, env = this.env; this.sites = I.sites; this.bells = I.bells; this.gates = I.gates;
+    const I = this.idx, env = this.env; this.sites = I.sites; this.bells = I.bells; this.gates = I.gates.filter(g => !/^shimo_fleet_g[12]$/.test(g.id)); /* 溝の縁に一枚だけ立ち、横が全部開いていた扉。二枚とも出さない（docs/111） */ { const i = this.sites.find(s => s.id === 'ume_shimo_297')?.items?.find(i => i.id === 'ume_shimo_297_i0'); if (i) { i.x = -3; delete i.y; } } /* 崖の中、地面の 24m 下に在って拾えなかった名残 */
     for (const b of this.bells) { const g = b.g = new THREE.Group(), o = b.o = new THREE.Mesh(env.bell.g, this.mats.metal); const tu = b.id.startsWith('tk_') ? 2.92 : 3.5; /* 地上の鐘は、石のアーチの内側（高さ 3.56m）に頭の輪を掛ける。前は 55cm 下で宙に在った（docs/81 §20） */ g.position.set(b.x, b.y + tu, b.z); g.rotation.y = b.a; o.position.y = tu > 3 ? -2.76 : -2.72; o.castShadow = o.receiveShadow = true; g.add(o); this.scene.add(g); b.sw = 0; }
     // 戸。leaf:部品名（蝶番が原点、+x へ延びる実寸の戸）と hinge:-1/1 で片開き。bar:部品名 は、開くと消える打ちつけの板など。書かなければ、幅に合わせた両開き
     const leafOne = g => { const G0 = g.o = new THREE.Group(), w = g.w ?? 1, sd = g.hinge ?? -1; G0.position.set(g.x, g.y, g.z); G0.rotation.y = g.a; const H = new THREE.Group(); H.position.x = sd * w / 2; H.side = -sd * (g.swing ?? 1); H.base = sd > 0 ? Math.PI : 0; H.rotation.y = H.base; G0.add(H); g.L = [H];
