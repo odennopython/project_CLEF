@@ -2101,3 +2101,15 @@ r129 の実機（村、段 3）：間隔 83/113/173ms、計算 22/38（内 描�
 **ほかに数えた物**（`te/nokori_katachi.js`、段 3）
 - GPU へ送り終えた後も手元に残る動かない形は、村 11〜15MB・都 18MB。細かい物の集まりで、一番大きいのは奇物（`kibutsu.js`）の約 4MB。剣の束と指さす像は、後から点を読んで作り直すので、そのまま捨てると次に近づいた時に形が消える。稼ぎが小さいので、触っていない。
 - まだ一度も送っていない形は 23〜28MB。半分が上の部品（この直しの対象）、残りは近くに居る体と鎧。
+
+## 89. 大きい主に、剣が届くか（2027-01-01、重さの部屋。手元、8ea9c918b＋鷺の直し）
+
+`te/tachi_ataru.js 主 秒 寄って振る 寄る隔`。体 1.3 倍以上の主 163 体は、体の種類で 54。種類ごとに一番大きい一体を測った（30 秒、気になる物は 60 秒も）。人は倒れず、主の命は毎コマ戻す。まっすぐ寄って振るだけなので、上手な人の数ではない。
+
+- **届き 0 だったのは鷺だけ**。胴と頭にしか当たりが無く、一番低い所でも足もとから 1.9m 上。寄って 113 回で 0。見えている脚に当たりを足した（b91fb6771。体 1.3 倍以上の四体だけ。傷 .4、崩し .2）。後は 27〜37%、1.6m より近い振りだけなら 5 割台。
+- **煤翼**（boss_kuro_susutobi）は、真下に張り付くと 60 秒で 81→0。5m まで引いて待つと、低く降りて来て 50→53。飛ぶ主の作りどおり。同じ体の葦火も同じはず（測っていない）。
+- **boss_shimo_yukizumi**は 60 秒で 2 回しか振れていない。踏みつけ（g_stomp）で押され続ける。届きは 2 回のうち 1〜2。
+- **omohiki**（chainworm）は、薙ぎ（sweep）が張り付いた人に 19 回で 0。槍騎兵と一緒に見る候補。
+- 同じ種類で大きさの違う残り 109 体は、回していない。
+
+振り→届き（届く割合の低い順）：kuro_omohiki 41→5・84→15、kuro_susutobi 38→5・81→0、ashi_kiri 19→3・34→10、sake_chochin 13→3・31→2、shio_lancer 25→7、shio_heron 83→27、ashi_amembo 36→12、shimo_udegi 35→12、shimo_yomi 36→14、shio_saltbull 23→10、shimo_mukaibi 31→17、ashi_moguri 34→22、kuro_hachinosu 18→12、oto_tsuchimori 22→16、oto_sokosarai 29→22、shio_ferryman 25→19、shimo_ooana 32→26、shimo_tomori 29→24、shio_cragcrab 33→28、shio_choir 27→23、ashi_unagi 31→28、kuro_kyokaku 38→35、kuro_okamado 31→29、sake_uzunomi 31→29、oto_kamaban 32→30、shio_coffinlord 33→31、sake_umibotoke 35→33、shio_captain 31→30、kuro_homura 37→36、ashi_daki 33→33、kuro_rokkaku 29→29、oto_hanjite 30→30、oto_shitahime 23→23、shimo_yukizumi 2→2・2→1、shimo_kibasagashi 31→32、oto_hyoro 30→31、shimo_takiura 30→31、shio_gatekeeper 28→29、kuro_tozuna 55→57、oto_sakasa 31→33、shio_melt 31→33、kuro_dora 29→31、shimo_nemurigi 32→35、oto_dokumi 25→28、kuro_yashiro 16→18、ashi_kama 30→34、kuro_kataware 30→35、shio_spoonman 24→28、shio_whalecaller 26→31、shio_gullking 21→26、shio_salteater 19→25、shio_lampbearer 21→30、oto_hikoku 43→48、oto_netsugyou 60→49（この二つは潮を合わせて 45 秒）。一振りで二度当たる技が在るので、届きが振りを越える事が在る。
