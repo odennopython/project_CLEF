@@ -117,5 +117,5 @@ export function hikage(E) {
   let ht = 0, hg = 0, st0 = 0, wt = 0; E.hito.push({ update(dt, c) { const P = c.P; for (let i = L.length; i--;) if (H(L[i].p.x - P.pos.x, L[i].p.z - P.pos.z) > 190) { L[i].G.removeFromParent(); L[i].m.material.dispose(); L.splice(i, 1); }
     if (!c.S?.slain?.includes(ID)) return; if (P.cl && (ht -= dt) < 0) { ht = .25; const s = c.R.sun, y = s.position.y - s.target.position.y, N = c.W.tk?.niwaKage?.(P.pos.x, P.pos.z) ?? 0; hg = y > .02 * s.position.distanceTo(s.target.position) && (N > .5 || !hinata(c, P.pos.x, P.pos.y, P.pos.z, 1.3)) ? 1 : 0; }
     if (hg && P.cl && !P.dead && P.stm < st0 && st0 - P.stm < 1.5) P.stm = st0; st0 = P.stm;
-    if (!c.S.kage9 && !c.boss) { wt += dt; if (wt > 7) { c.S.kage9 = 1; c.save?.(); import('../gear.js').then(g => g.fuda?.({ t: 'oo', ic: 'eye', name: '日陰', sub: '日縛りのバルドゥームの討伐', line: '日陰の壁登りの消費スタミナなし' })); } } }, clear() { } });
+    if (!c.S.kage9 && !c.boss) { wt += dt; if (wt > 7) { c.S.kage9 = 1; c.save?.(); import('../gear.js').then(g => g.fuda?.({ t: 'oo', ic: 'eye', name: '日陰', sub: '日縛りのバルドゥームを倒す', line: '日陰の壁登りのスタミナ消費なし' })); } } }, clear() { } });
 }
