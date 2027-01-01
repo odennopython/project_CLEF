@@ -6761,7 +6761,7 @@ function generateEnvMapBlendingDefine( parameters ) {
 // taken out and the names point into the block. The layout below and k9Kaku in WebGLRenderer must agree
 const KOU9 = globalThis.KOU1 === 1; // off until the next capture of the shader texts (js/shiki_hikae.js), which it changes all of
 const K9GLSL = [
-	'layout( std140 ) uniform K9 {',
+	'layout( std140 ) uniform K9Tab {',
 	'	highp mat4 projectionMatrix;',
 	'	highp mat4 viewMatrix;',
 	'	highp vec4 k9_eye;',
