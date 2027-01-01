@@ -16,9 +16,9 @@ export class Tomoshi {
     if (this.st < 1 && c.downed9?.(SITE + '#0')) this.st = 1;
     const U = c.ctx.uses ??= []; if (!U.includes(this.USE)) U.push(this.USE); this.USE.x = kx + O.x; this.USE.z = kz + 1.7 + O.z; this.USE.s = this.st < 2 ? '楔を打つ' : '灯を掛ける'; this.ok = this.t === null && this.st >= 1 && this.st < 3 && abs(y - ky) < 1.6 && !c.P.dead;
     if (this.t !== null) { this.t += dt;
-      if (this.nani === 'kusabi') { if (this.n < 3 && this.t > UTSU[this.n]) { this.n++; this._oto('impact/wood_hammer', ky + 1.3, { r: .8 + .08 * this.n, dB: 2 }); c.A?.clang?.(.35); c.vib?.(26); c.ctx.dust?.({ x: kx + O.x, y: ky + O.y + 1.2, z: kz + O.z + .3 }, 7, .8); } if (this.t > 2.3) { this.t = null; this.nani = null; this.st = 2; } }
+      if (this.nani === 'kusabi') { if (this.n < 3 && this.t > UTSU[this.n]) { this.n++; this._oto('impact/wood_hammer', ky + 1.3, { r: .8 + .08 * this.n, dB: 2 }); c.A?.clang?.(.35); c.vib?.(26); c.ctx.dust?.({ x: kx + O.x, y: ky + O.y + 1.2, z: kz + O.z + .3 }, 7, .8); } if (this.t > 2.9 + .42 * (this.n - 3) && this.n < 6) { this.n++; this._oto('impact/wood_hammer', ky + 2, { r: .62, dB: -7 }); /* 柱の向こうから、三つ叩き返す。下に残った誰かが、まだ聴いている */ } if (this.t > 4.6) { this.t = null; this.nani = null; this.st = 2; } }
       else { const n = this.t < HITO * 7 ? min(7, 1 + Math.floor(this.t / HITO)) : this.t < HITO * 7 + KAESU ? 7 : 8; if (n !== this.n) { this.n = n; c.A?.bell?.(n < 8 ? .10 + .03 * n : .5, { id: 'tk_tomoshi' }); c.vib?.(n < 8 ? 8 : 30); if (n === 8) { this.st = 3; c.okuru9?.({ id: 'tk_tomoshi_hako', x: kx + 3.4 + O.x, z: kz + 2.2 + O.z, p: { x: kx + 3.4 + O.x, y: ky + O.y, z: kz + 2.2 + O.z } }); } } if (this.t > HITO * 7 + KAESU + 1) { this.t = null; this.nani = null; } } }
-    const m = this.st >= 2 ? .34 : this.nani === 'kusabi' ? .115 * this.n : 0; this.oku += (m - this.oku) * min(1, dt * 26); this.k.position.z = kz - this.oku; this.k.visible = H(x - kx, z - kz) < 70;
+    const m = this.st >= 2 ? .34 : this.nani === 'kusabi' ? .115 * min(3, this.n) : 0; this.oku += (m - this.oku) * min(1, dt * 26); this.k.position.z = kz - this.oku; this.k.visible = H(x - kx, z - kz) < 70;
   }
   sute() { this.k?.removeFromParent(); this.k = null; if (this.t !== null) { this.t = null; this.nani = null; } }
 }

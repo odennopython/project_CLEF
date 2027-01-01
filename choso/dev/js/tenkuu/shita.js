@@ -22,7 +22,8 @@ export const TOKORO = [
     [['tk_hane', -5, -1, E], ['tk_hane', 5, 2, W_], ['tk_ishi', 0, -13, S_]], ['c', 'utsusemi', 0, -4.5]],
 ];
 /** 灯消し：上の都の者。灯が目障りで、下に人が居ると認めたくない。長い棹で、柱の灯を消して回る（docs/118、tomoshi.js） */
-if (MACHI9) TOKORO.push(['hikeshi', -240, 99, [], [['tk_inori', 0, 0, N_, { koto: 'hikeshi', honmono: 1, tsuyo: 2.4, sc: 1.35 }]], null]);
+if (MACHI9) TOKORO.push(['hikeshi', -240, 99, [], [['tk_inori', 0, 0, N_, { koto: 'hikeshi', honmono: 1, tsuyo: 2.4, sc: 1.35 }]], null],
+  /* 住む者：石工が三人。襲わず、話さない（見えている者は全て敵、馴れ合いは無い＝docs/27。襲わない人の身ぶりは docs/112）。柱を叩いて音を聴く・灯の皿の番・石を積む */ ['ishiku', -206, 98, [], [['resident', -1.5, -18.4, N_, { job: { k: 'hammer', at: [-1.5, -20.3, N_] }, honmono: 1 }], ['resident', -23.2, .2, W_, { job: { k: 'keep', at: [-23.2, .2, W_] }, honmono: 1 }], ['resident', 26, 14.5, S_, { job: { k: 'cairn', at: [26, 14.5, S_] }, honmono: 1 }]], null]);
 const SORA = .34;
 /** riku.js の okuG へ：[部品, x, y, z, 向き, 大きさ] と、当たり [x, z, 半径, 下, 上] */
 /** 街の暮らしの物（docs/118）：[部品, x, z, 向き, 大きさ, 当たりの半径, 当たりの高さ]。足もとは地面の式から */
@@ -33,7 +34,7 @@ export class Shita {
   constructor(d) { this.d = d; this.c = d.c; this.on = 0; this.kt = 4; }
   tick(dt, p) {
     const c = this.c, W = c.W, y = p ? p.y - O.y : 99; if (!this.on && y < -40 && p.z < -2590 && p.z > O.z - 420 && Math.abs(p.x) < 760) { this.on = 1; for (const s of SITES) if (!W.sites.includes(s)) W.sites.push(s); } else if (this.on && !(y < -24)) this.sute(); if (!this.on) return;
-    const T = c.T; let k = null; for (const f of c.foes) { const o = f.def?.koto; if (o === 'sokokane') k = f; if (o !== 'sokoinori' || f.dead) continue;
+    const T = c.T; let k = null; for (const f of c.foes) { if (f.site?.id === 'tk_b_ishiku' && !f.dead && f.hp >= f.max) { /* 襲わない人の印（shio/itonami.js の shiranu と同じ。あちらを読み込むと、焼く道具がここを読めなくなる） */ f.hei9 = f.yT9 = T + .4; f.aggro = 0; if (f.sus > .1) f.sus = .1; } const o = f.def?.koto; if (o === 'sokokane') k = f; if (o !== 'sokoinori' || f.dead) continue;
       if (f.aggro && f.hp >= f.max && !this.sw) f.aggro = 0; if (f.hp < f.max || c.S.got.includes('tk_bi_inori')) { if (!f.in9) { f.in9 = 1; f.yT9 = 0; f.aggro = 1; if (/^hiza9/.test(f.cn ?? '')) { f.c = null; f.cn = ''; } } continue; } if (f.in9) continue; f.yT9 = T + .5; if (!f.c && !f.sdk9) f.play('hiza9_' + f.kind, .3); }
     this.kane(dt, k, p);
   }
