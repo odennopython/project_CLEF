@@ -49,8 +49,8 @@ for f, a, b in M['NAKA']:
 for a, b in M['SORA']:
     k = 0
     for o in ('／', '\\n'):
-        for p in [*JS, *HYO]: c = G[p].count(a.replace('／', o)) if o in a.replace('／', o) or o == '／' else 0; G[p] = G[p].replace(a.replace('／', o), b) if c else G[p]; n += c; k += c
-    if not k and b not in zen(): bad.append(a)
+        for p in [*JS, *HYO]: c = G[p].count(a.replace('／', o)) if o in a.replace('／', o) or o == '／' else 0; G[p] = G[p].replace(a.replace('／', o), b.replace('／', o if p in JS else '／')) if c else G[p]; n += c; k += c
+    if not k and b.replace('／', '\\n') not in zen(): bad.append(a)
 y = R / 'dev/js/yurai.js'
 for k, t in M['YURAI'].items():
     if max(map(len, t.split('／'))) > 20: bad.append('長い ' + t)
