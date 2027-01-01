@@ -14,6 +14,8 @@ const mb = v => Math.round(v / 1048576);
 const tasu = (h, v) => { h.o += v; okuri9.v += v; }, okuri9 = { v: 0 } /* 前のコマからの送りの量 */, HB = Array.from({ length: 32 }, () => ({ s: -1, o: 0, t: 0, n: 0, p: 0, m: 0, y: 0, k: 0, f: 0, w: 0 })), hako = () => { const s = performance.now() / 1000 | 0, h = HB[s % 32]; if (h.s !== s) Object.assign(h, { s, o: 0, t: 0, n: 0, p: 0, m: 0, y: 0, k: 0, f: 0, w: 0 }); return h; };
 if (Q && !Q.kioku8) { Q.kioku8 = 1; const w = (k, f) => { const o = Q[k]; if (o) Q[k] = function (...a) { try { f(this, a); } catch { } return o.apply(this, a); }; }, sz = d => d?.byteLength ?? 0;
   w('bufferSubData', (g, a) => { const h = hako(); tasu(h, a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : sz(a[2])); h.t += OK.get(g.getParameter(BB[a[0]])) ?? 0; h.n++; }); w('bufferData', (g, a) => { const h = hako(); tasu(h, typeof a[1] === 'number' ? 0 : a[4] ? a[4] * a[1].BYTES_PER_ELEMENT : sz(a[1])); h.n++; }); for (const k of ['texSubImage2D', 'texSubImage3D', 'compressedTexSubImage2D', 'compressedTexSubImage3D']) w(k, (g, a) => { const h = hako(); tasu(h, sz(a.at(-1)) || sz(a.at(-2))); h.n++; }); w('linkProgram', () => { hako().p++; }); }
+/** いまの一枚を描き始めてから送った量。多いコマでは、急がない写し（束ねの入れ物）を次へ回す */
+let OB = 0; export const okuHaji = () => { OB = okuri9.v; }, okuTa = () => Math.max(0, okuri9.v - OB);
 /** 毎コマの間隔を渡す */
 
 /** 描く側の返事を待った時間（目印の便） */

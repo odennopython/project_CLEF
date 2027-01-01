@@ -2,7 +2,7 @@
 //  形は、粗い段ごとに一度だけ大きな入れ物へ写す。一人ずつ違う物（置き方の行列・骨・色や染みの値）は絵に置き、点の側と画素の側が自分の行を引く。だから、何人居ても・何段混じっても、入れ物一つにつき一命令
 //  材の式は変えない。一人ずつ違う uniform の宣言を外して、同じ名の値を絵から読むだけ（KAE にその名を書く。材に hito9 として付ける）
 //  形の番号は点に持たせ、並び（uLi）から「この形を着た何人目か」を引く。gl_DrawID は使わない。WEBGL_multi_draw の無い端末では、同じ範囲を続けて描く
-import * as THREE from 'three'; import { dropFree } from './engine.js'; import { utsusu } from './naka.js';
+import * as THREE from 'three'; import { dropFree } from './engine.js'; import { utsusu } from './naka.js'; import { okuTa } from './kioku.js';
 const NS = 96, SW = 64, BW = 256, BH = 72, LW = 256; /* 同時に描く数、一人の行の長さ、骨の絵（一人 28〜64 本。1 本 3 画素）、並びの長さ */
 const STAIN = { uHit: [4, 6], uHd: [4, 6], uInk: 4, uHL: 4, uHn: 1, uHr: 1 };
 export const KAE = {
@@ -55,7 +55,7 @@ class Ire {
   /** 形 g（影には別の番号 kage を使う事がある）。写しが手元に無ければ null */
   kata(g, kage) {
     let e = this.G.get(g); if (e && (e.ks || !kage)) return e; const P = g.attributes.position, nv = P?.count, J = g.index?.array, gl = this.H.gl; if (!J?.length || kage && !kage.array?.length) return e ?? null;
-    if (!e) { for (const q of this.K) { const a = g.attributes[q.k]; if (!a || a.array.length !== nv * a.itemSize || !q.to && (a.itemSize !== q.d || a.array.BYTES_PER_ELEMENT !== q.w)) return null; } if (!gban.length) return null; { const B9 = nv * 36 + J.length * 4; if (this.H.yo9 < B9 && this.H.yo9 < YO9) return null; this.H.yo9 -= B9; } let v = toru(this.v, nv, this.nv); if (!v) { this._oki(this._tariru(this.v, nv, 6000), this.ni); v = toru(this.v, nv, this.nv); } const no = gban.pop(); e = { g, v, no, r: [], n: [0, 0, 0] }; for (const q of this.K) if (!q.to) { utsusu(gl, false, this.b[q.k], v[0] * q.d * q.w, g.attributes[q.k].array); } utsusu(gl, false, this.b.ge9, v[0] * 4, new Float32Array(nv).fill(no)); this.G.set(g, e); e.m = this._ban(J, v[0], e); const su = () => { g.removeEventListener('dispose', su); this.suteru(g); }; g.addEventListener('dispose', su); if (g.arai9) { e.moto = [...Object.values(g.attributes), g.index]; this._kari(e); } }
+    if (!e) { for (const q of this.K) { const a = g.attributes[q.k]; if (!a || a.array.length !== nv * a.itemSize || !q.to && (a.itemSize !== q.d || a.array.BYTES_PER_ELEMENT !== q.w)) return null; } if (!gban.length) return null; { const B9 = nv * 36 + J.length * 4; if (this.H.yo9 < B9 && this.H.yo9 < YO9 || okuTa() > 1e6) return null; this.H.yo9 -= B9; } let v = toru(this.v, nv, this.nv); if (!v) { this._oki(this._tariru(this.v, nv, 6000), this.ni); v = toru(this.v, nv, this.nv); } const no = gban.pop(); e = { g, v, no, r: [], n: [0, 0, 0] }; for (const q of this.K) if (!q.to) { utsusu(gl, false, this.b[q.k], v[0] * q.d * q.w, g.attributes[q.k].array); } utsusu(gl, false, this.b.ge9, v[0] * 4, new Float32Array(nv).fill(no)); this.G.set(g, e); e.m = this._ban(J, v[0], e); const su = () => { g.removeEventListener('dispose', su); this.suteru(g); }; g.addEventListener('dispose', su); if (g.arai9) { e.moto = [...Object.values(g.attributes), g.index]; this._kari(e); } }
     if (kage && !e.ks) { e.ks = this._ban(kage.array, e.v[0], e); sumi(kage); } return e;
   }
   /** いま使っている終わりの所＋n＋一割 */

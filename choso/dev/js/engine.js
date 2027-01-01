@@ -1,6 +1,6 @@
 // 描画の土台：空・霧・光・質感・仕上げ
 import { habuku, koma } from './habuku.js'; import { KAGE } from './chikei_masu.js'; import { tokeru } from './tokeru.js';
-import './katachi_mamori.js'; import { ryou, saigo, chokuzen, okureE, tomatta } from './kioku.js'; import { Mienai, MIE } from './mienai.js'; import { Chou } from './chou.js'; import { Hikae, hikaeIru } from './shiki_hikae.js';
+import './katachi_mamori.js'; import { ryou, saigo, chokuzen, okureE, okuHaji, tomatta } from './kioku.js'; import { Mienai, MIE } from './mienai.js'; import { Chou } from './chou.js'; import { Hikae, hikaeIru } from './shiki_hikae.js';
 import * as THREE from 'three';
 import { Crowd } from './crowd.js'; import { KageTame } from './kage_tame.js'; import { KU_V, KU_P, uKu } from './kukaku_oki.js';
 export { THREE };
@@ -443,7 +443,7 @@ export class Renderer {
   // 溜めない守り（docs/88 §50）：遅い時だけ描き終わりの目印を置き、二コマ前の分がまだ済んでいなければ、次の描きを休む。待たずに見るだけ。一秒を越えたら描く
   meji9(ms) { if (OKURE0) return; const g = this.r.getContext(), Q = this.mj9 ??= []; if (ms > 45 && Q.length < 3) { const q = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (q) Q.push(q); } else if (ms <= 45 && Q.length) { for (const q of Q) g.deleteSync(q); Q.length = 0; } }
   okure9(ms) { const g = this.r.getContext(), Q = this.mj9; if (!Q || Q.length < 2) return false; if (g.isContextLost()) { Q.length = 0; return false; } while (Q.length > 1 && g.getSyncParameter(Q[0], g.SYNC_STATUS) === g.SIGNALED) g.deleteSync(Q.shift()); if (Q.length < 2) return false; okureE(Q.length, 1); if (ms < 1000) return true; for (const q of Q) g.deleteSync(q); Q.length = 0; return false; }
-  render(focus, dt) { koma();
+  render(focus, dt) { koma(); okuHaji();
     if (this.chou && !this.chou.ok9) this._chouOK();
     // 組んだ式は捨てない。three は、最後の材質が片付くと式も捨てる。敵が減って、また出るたびに、9万文字の式を数本ずつ組み直していた（2026-12-26。オーナーの「止まって落ちる」の、いちばん濃い元）
     { const L = this.r.info.programs; for (let i = L.length - 1; i >= 0 && !L[i].keep9; i--) { L[i].keep9 = 1; L[i].usedTimes++; } }
