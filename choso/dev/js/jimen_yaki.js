@@ -50,7 +50,7 @@ export class JimenYaki {
     // 焼く網。灯りは、式の組が前の地面と同じになるように、同じ数だけ置く（焼く時は灯りを読む前に終わる）
     const s = this.s = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow = R.sun.shadow; s.add(sun, new THREE.HemisphereLight()); s.fog = R.scene.fog; s.environment = R.scene.environment; s.matrixWorldAutoUpdate = false; this.m = fab(1, { uJd: this.uD, uJp: this.uP, uWet: this.uB, cW: this.cW }); this.m.blending = THREE.NoBlending; this.m.depthTest = this.m.depthWrite = false;
     const net = n => { const g = new THREE.InstancedBufferGeometry(), a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('position', t.geo.attributes.position); g.setIndex(t.geo.index); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('pch', a); g.instanceCount = 0; return [g, a]; }, mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; o.matrixAutoUpdate = false; return o; };
-    [this.g, this.a] = net(1024); s.add(mesh(this.g, this.m));
+    [this.g, this.a] = net(1024); this.a.hitori9 = true; /* 升ごとに書き直して、その場で焼く */ s.add(mesh(this.g, this.m));
     // 毎コマの、焼いた絵を引く式
     const m = this.mL = karui(t, kata, { uJs: this.uS = { value: 0 }, uJe: this.uE = { value: new THREE.Vector2() }, uJo: t.o, uJw: this.uW = { value: DAN.map(() => new THREE.Vector2().copy(G.uWet.value)) }, uJa: { value: ta }, uJf: { value: tf }, uJb: { value: tb }, uJg: { value: tg }, uJr: this.uR, tC: t.U.tC, tN: t.U.tN });
     this.o = mesh(t.geo, m); this.o.visible = false; R.scene.add(this.o);
