@@ -24,6 +24,8 @@ export const NODO = globalThis.NODO9 ?? 1;
 export const HAI = globalThis.HAI9 ?? 1;
 /** 葬った跡の潮だまり（docs/120）。r138 から 1 */
 export const MIZU = globalThis.MIZU9 ?? 1;
+/** 巨像の石を登る水と、足もとの水たまり（docs/121 §13）。作りかけ：何も知らない目が、まだ水と言い切らない */
+export const ZOUMI9 = globalThis.ZOUMI9 ?? 0;
 /** 都の下の街（tenkuu/shita_machi.js、docs/118）。作りかけの間は 0。検査は globalThis.SHITA9 = 1 */
 export const MACHI9 = globalThis.SHITA9 ?? 0;
 /** 天秤の塔に重なる珊瑚と岩：通り道の西口を塞ぐ一本と、壁の中に埋まる三つ。絵も当たりも出さない */
