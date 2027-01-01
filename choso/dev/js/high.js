@@ -2,6 +2,7 @@
 //  見上げる → 見える所まで下がって石を投げる ／ 真下で待ち、足が届けば払う ／ 上へ回る道を探して歩き、縁から石を落とす・上で待つ
 //  気づく側：壁を登る手足の音は、頭の上でも聞こえる（hear）
 // 使い方：毎コマ、技を進める前に const r = high(f, dt, ctx)。null でなければ、それが今コマの速度 [vx, vz]。体の動きと当たりは呼ぶ側がいつもどおり進める
+import { motsu } from './ochiru.js';
 import { THREE } from './engine.js';
 import { MF } from './moves_foes.js';
 import { pose } from './char.js';
@@ -119,7 +120,7 @@ function round(f, dt, ctx, H, up, d, a) {
 // ---- 投げる・落とす・下から払う ----
 function act(f, dt, ctx) {
   const { P, A, angTo } = ctx, c = f.c, W = ctx.W; if (c.track && f.t < c.track) f.turn(P.cl && f.pos.y > P.pos.y ? ctx.wrap(P.cl.a + Math.PI) : angTo(f, P), 5, dt);
-  if (c.stone) { const [g, r, s] = c.stone; if (f.t > g && f.t < r) { const m = f.stone_ ??= E.stone(s); if (!f.fl.g) { f.fl.g = 1; A.play?.('step/gravel', { p: f.pos.clone(), dB: -4, r: .8 }); if (f.cn === 'hi_drop' && P.cl) for (let i = 0; i < 9; i++) ctx.FX.add({ x: P.pos.x + ctx.rnd(-.4, .4), y: f.pos.y + .1, z: P.pos.z + ctx.rnd(-.4, .4) }, { x: 0, y: -.5, z: 0 }, [.26, .24, .20, .9], ctx.rnd(.02, .05), 1.6, -9); } const p = f.body.wp('handL', new V3()); if (c.both) p.add(f.body.wp('handR', new V3())).multiplyScalar(.5); m.position.copy(p); m.position.y += c.both ? .10 : .05; }
+  if (c.stone) { const [g, r, s] = c.stone; if (f.t > g && f.t < r) { const m = f.stone_ ??= (() => { const q = E.stone(s); motsu(f, q, () => f.stone_ === q && !f.dead && f.c?.stone && f.body.root.parent, { kie: 3.2, snd: 'step/gravel', r: .7, v: new V3(0, 0, 0) }); return q; })(); /* 投げる前に倒れたら、石は手を離れて落ちる */ if (!f.fl.g) { f.fl.g = 1; A.play?.('step/gravel', { p: f.pos.clone(), dB: -4, r: .8 }); if (f.cn === 'hi_drop' && P.cl) for (let i = 0; i < 9; i++) ctx.FX.add({ x: P.pos.x + ctx.rnd(-.4, .4), y: f.pos.y + .1, z: P.pos.z + ctx.rnd(-.4, .4) }, { x: 0, y: -.5, z: 0 }, [.26, .24, .20, .9], ctx.rnd(.02, .05), 1.6, -9); } const p = f.body.wp('handL', new V3()); if (c.both) p.add(f.body.wp('handR', new V3())).multiplyScalar(.5); m.position.copy(p); m.position.y += c.both ? .10 : .05; }
     if (f.t >= r && !f.fl.r) { f.fl.r = 1; const p = f.stone_ ? f.stone_.position.clone() : f.body.wp('handL', new V3()); dropStone(f); const t = aim(P); if (c.both) { const h = Math.max(.6, p.y - t.y - .3), tt = Math.sqrt(2 * h / 9.8); E.shot({ k: 'stone', s, p, v: new V3((t.x - p.x) / tt, 0, (t.z - p.z) / tt), dm: 16 * (f.dmg ?? 1), ps: 48 }); } else { if (P.gl) t.copy(ahead(P, cl(p.distanceTo(t) / 13.5, .3, 1))); const d = Math.hypot(t.x - p.x, t.z - p.z), tt = cl(Math.hypot(d, t.y - p.y) / 13.5, .30, 1.0), q = ctx.rnd(-.05, .05); E.shot({ k: 'stone', s, p, v: new V3((t.x - p.x) / tt + q * d, (t.y - p.y) / tt + 4.9 * tt, (t.z - p.z) / tt - q * d), dm: 8 * (f.dmg ?? 1), ps: 22 }); } A.swing?.(1.5, .5); } }
   if (c.hi === 'reach' && f.hitSet.has(P) && P.cl && !(P.safe > 0) && !f.fl.d) { f.fl.d = 1; knock(P, 60); } const s = f.mvs?.(dt) ?? 0; return ctx.near(f, P) < P.r + f.r + .12 ? [0, 0] : [S(f.face) * s, C(f.face) * s];
 }
