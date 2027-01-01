@@ -124,7 +124,9 @@ export class World {
   // 取り寄せる順を決めて頼む。途中で止められる（retsu9.js の列）
   /* 小物の形（裏方の写し）に上限を付ける。越えたら、まわり（M）に 60 秒より長く居なかった種類を、古い順に忘れさせる。近づけば、初めての時と同じ道で読み直す（docs/88 §46） */
   _wasureru(M, MAX = 20) { const t = performance.now(), L = [], W = []; let n = 0; for (const P of this.pools) { if (!P.small || P.ok !== 2 || !P.e?.ryo) continue; if (M.has(P.k)) P.mi9 = t; n += P.e.ryo; if (!this.env[P.key] && t - (P.mi9 ??= t) > 60000) L.push(P); } if (n > MAX * 1048576) { L.sort((a, b) => a.mi9 - b.mi9); for (const P of L) { n -= P.e.ryo; W.push(P.key); P.ok = 0; P.e = P.p = null; if (n < MAX * .9 * 1048576) break; } if (W.length) this.env.lazy.wasureru(W); } this.ura9 = [n, W.length]; }
-  *_yobu(p, R = 560) { { this._sup = performance.now(); const M = yield* this._rank9(p, R); yield; this._wasureru(M); const L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M), F2 = this._farOf(M, 2); yield; layerFar(F, this._ground(p), F2); yield; layerKasu(this._kasu(p, F)); yield; this._ishi(p); yield; for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } yield; if (!this.wm) this._start(L); } }
+  *_yobu(p, R = 560) { { this._sup = performance.now(); const M = yield* this._rank9(p, R); yield; this._wasureru(M); const L = [...M].sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]), F = this._farOf(M), F2 = this._farOf(M, 2); yield; layerFar(F, this._ground(p), F2); yield; layerKasu(this._kasu(p, F)); yield; this._ishi(p); yield; for (const k of L) { const P = this.pools[k]; if (P.ok === 2) P.scans?.forEach(c => layerMiss(c) ? layerNeed(c).catch(() => { }) : layerTouch(c)); } yield; if (!this.wm) this._start(L); this.yn9 = { x: p.x, z: p.z, t: this.tideTo, q: !L.some(k => this.pools[k].ok === 0 || this.pools[k].ok === 1) }; } }
+  /** 取り寄せの順を、やり直さなくてよいか：前に見た所から 4m も動かず、要る物が全部届いていて、潮も同じ。それでも 1.2 秒に一度は見る（使っている質感の印を新しくし、枠に載らない質感の入れ替えを試す。載らない質感は、どこでも幾つか残るのが普通なので、条件にしない） */
+  _sizuka(p) { const q = this.yn9; return !!q?.q && q.t === this.tideTo && Math.hypot(p.x - q.x, p.z - q.z) < 4 && performance.now() - this._sup < 1200 && !globalThis.SIZU0 /* 検査：いつも見直す形と比べる */; }
   _umu() { if (this.born.length) { const [P, ok] = this.born.shift(); P.init(); ok(); } }
   // ---- 高さと当たり
   raw(x, z) { return this.t.raw(x, z); }
@@ -496,7 +498,7 @@ float awa(vec2 p,float ed,float px,float t){
     const A = new Retsu9(), p = () => this.uP; this.cells.retsu(A, '束', this); this.ones.retsu(A, '一つずつの束', this); this.mids.retsu(A, '遠い束', this);
     A.ireru('草木', { iru: () => this.flora.ari(), f: u => { const n = this.flora.chikai(), t = performance.now(); this.flora._work(Math.min(u, t + (n < 14 ? 2.4 : n < 46 ? 1.3 : .5))); } /* 遠い草は、余った時間を使い切らない */, jun: () => this.flora.chikai(), osoku: 3 });
     A.ireru('静止物の影', { iru: () => this._midIru(p()), f: () => this._midDraw(p()), jun: () => 30, osoku: 4 });
-    A.ireru('取り寄せの順', { iru: () => !this.wm && (!!this.yo9 || !this._sup || performance.now() - this._sup > 300), f: u => { this.yo9 ??= this._yobu({ x: p().x, y: p().y, z: p().z }); if (susumu(this.yo9, u)) this.yo9 = null; }, jun: () => 45, osoku: 6 });
+    A.ireru('取り寄せの順', { iru: () => !this.wm && (!!this.yo9 || !this._sup || performance.now() - this._sup > 300 && !this._sizuka(p())), f: u => { this.yo9 ??= this._yobu({ x: p().x, y: p().y, z: p().z }); if (susumu(this.yo9, u)) this.yo9 = null; }, jun: () => 45, osoku: 6 });
     A.ireru('部品の誕生', { iru: () => !this.wm && this.born.length > 0, f: () => this._umu(), jun: () => 25, osoku: 4 }); return A;
   }
   _tame(n, f) { return this.R._try ? this.R._try(n, f) : f(); } // 一つの誤りで、歩きや画まで止めない
