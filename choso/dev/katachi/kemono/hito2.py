@@ -44,18 +44,26 @@ def momohiki(s):
 def bikukaburi(s):
     """竹の魚籠を頭から被る：平たい底が上、胴が張り、首で締まって口の縁が肩の上で開く。前は割れて、奥は空。
     被り物が布だと、縞＝病者・ターバン、無地＝ヒジャブ、裂いた裾＝おかっぱ。黒い網だと、縮れ髪の黒い顔に見えた（どれも不可）"""
-    g0 = s.g; h0, u = s.hu(); H = ['head']; g0.add(g0.part('kuu', 'charwood', H), lambda q: (lambda z: ell(z, A(0, .0, .010), (.100, .140, .130)))(s.hl(q)), *bb(h0, r=.26), k=.0)
-    g = g0.sub(h0 + A(0, .17, 0), h0 - A(0, .22, 0), r=.24, h=.0052); g.dens = 1.2; p = g.part('biku', 'basket', H); rb = np.random.default_rng(5)
-    R = lambda y: np.interp(y, [-.190, -.168, -.140, -.090, .0, .080, .135, .150], [.168, .140, .122, .138, .146, .134, .112, .104])
+    g0 = s.g; h0, u = s.hu(); H = ['head']; g0.add(g0.part('kuu', 'charwood', H), lambda q: (lambda z: ell(z, A(0, -.010, -.008), (.096, .124, .112)))(s.hl(q)), *bb(h0, r=.26), k=.0)
+    g = g0.sub(h0 + A(0, .20, 0), h0 - A(0, .26, 0), h0 + A(0, .05, -.45), r=.24, h=.0054); g.dens = 1.2; p = g.part('biku', 'basket', H); rb = np.random.default_rng(5); wp = lambda x, y, z: h0 + (u[0] * x + u[1] * y + u[2] * z) * s.k
+    # 筌：口が肩の上へ漏斗に広がり、尻は後ろへ寝て、竹の先を束ねて結ぶ（首で窄まる籠は、袋を被せられた捕虜に見えた。真上へは尖らせない）
+    J9 = np.array([[-.175, .010], [-.060, .006], [.055, .000], [.082, -.090], [.062, -.205], [.016, -.320]]); R9 = [.214, .156, .146, .120, .076, .030]; S9 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(J9, axis=0), axis=1))]
+    def jiku(z):
+        D, Sx, An = np.full(np.shape(z[0]), 9.), np.zeros(np.shape(z[0])), np.zeros(np.shape(z[0]))
+        for k in range(5):
+            d = J9[k + 1] - J9[k]; ln = np.linalg.norm(d); d = d / ln; v1, v2 = z[1] - J9[k][0], z[2] - J9[k][1]; t = v1 * d[0] + v2 * d[1]; tc = np.clip(t, 0 if k else -.2, ln); n_ = -v1 * d[1] + v2 * d[0]; a_ = t - tc; e = np.sqrt(z[0] ** 2 + (n_ / 1.06) ** 2 + a_ ** 2) - np.interp(S9[k] + tc, S9, R9); m = e < D; D, Sx, An = np.where(m, e, D), np.where(m, S9[k] + tc, Sx), np.where(m, np.arctan2(z[0], n_), An)
+        return D, Sx, An
     def f(q):
-        z0 = s.hl(q); z = [z0[0] * .982 - z0[1] * .190, z0[1] * .982 + z0[0] * .190 + .012, z0[2]]; a = np.arctan2(z[0], z[2] - .004); y = z[1] + .03 * z[0]; r = R(y) * .925 * (1 - .15 * np.exp(-((a + 1.9) / .55) ** 2 - ((y - .075) / .060) ** 2) - .08 * np.exp(-((a - 2.5) / .5) ** 2 - ((y + .02) / .05) ** 2)) + .006 * np.sin(a * 2 + 1); e = (L(z[0] / r, (z[2] - .004) / (r * 1.10)) - 1) * r * .9; n = 15; tate = np.cos(a * n); yk = y / .0150; gy = np.where(np.floor(yk) % 2 > 0, 1., -1.)
-        ami = .0050 * gy * tate + .0036 * np.cos(2 * pi * yk)   # 横の竹が、縦の骨を一本おきに越える
-        kabe = np.maximum(np.abs(e - ami * (y < .138)) - .0062, y - .150); futa = np.maximum(np.abs(y - .146) - .0055 - .0025 * np.sin(z[0] * 330), e); fuchi = L(e - .002, y + .186) - .0105; oke = L(e - .004, y + .140) - .0085
+        z = s.hl(q); e, sx, a = jiku(z); y = sx - .185; n = 15; yk = sx / .0155; gy = np.where(np.floor(yk) % 2 > 0, 1., -1.); ami = .0052 * gy * np.cos(a * n) + .0036 * np.cos(2 * pi * yk) + .005 * np.sin(a * 3 + 1)
+        kabe = np.maximum(np.maximum(np.abs(e - ami) - .0066, -sx), sx - S9[-1]); fuchi = L(e - .002, sx - .004) - .0115
         kiba = np.abs((a * 3.6 + .3) - np.floor(a * 3.6 + .3) - .5) * 2   # 縦の竹が折れ残って、上下に牙のように並ぶ
-        ue = .088 - .052 * kiba ** .7 * (.7 + .3 * np.sin(a * 5)) - .050 * np.abs(a) ** 2; sita = -.104 + .046 * (1 - kiba) ** .7 + .060 * np.abs(a) ** 2; ware = np.maximum(np.maximum(y - ue, sita - y), (np.abs(a) - 1.12) * .12); ware = np.where(z[2] > -.02, ware, .05)
-        return np.maximum(np.minimum(np.minimum(np.maximum(kabe, -.190 - y), futa), np.minimum(fuchi, oke)), -ware) * .7
-    g.add(p, f, g.lo, g.lo + g.h * (g.n - 1), k=.0); wp = lambda x, y, z: h0 + (u[0] * x + u[1] * y + u[2] * z) * s.k
-    for i in range(11): a = rb.uniform(-2.9, 2.9); y = rb.choice([-.06, .03, .135]) + rb.normal(0, .02); o = wp(np.sin(a) * .125, y, np.cos(a) * .132); e = wp(np.sin(a + .25) * (.155 + rb.uniform(0, .035)), y + rb.uniform(-.02, .07), np.cos(a + .25) * .165); g.add(p, lambda q: path(q, [o, (o + e) / 2, e], [.0050, .0045, .0022]), *bb(o, e, r=.02))   # ほつれた竹
+        ue = .052 - .050 * kiba ** .7 * (.7 + .3 * np.sin(a * 5)) - .050 * np.abs(a) ** 2; sita = -.104 + .046 * (1 - kiba) ** .7 + .060 * np.abs(a) ** 2; ware = np.maximum(np.maximum(y - ue, sita - y), (np.abs(a) - .98) * .12)
+        return np.maximum(np.minimum(kabe, fuchi), -ware) * .7
+    g.add(p, f, g.lo, g.lo + g.h * (g.n - 1), k=.0)
+    for i in range(13): a = i / 13 * 2 * pi; o = wp(np.sin(a) * .026, .016 + np.cos(a) * .024, -.300); e = wp(np.sin(a) * rb.uniform(.045, .085), -.035 + np.cos(a) * rb.uniform(.04, .075), -.300 - rb.uniform(.07, .13)); g.add(p, lambda q: path(q, [o, (o + e) / 2 + u[2] * .004, e], [.0075, .0070, .0035]), *bb(o, e, r=.02))
+    ax = nrm(-u[1] * .36 - u[2]); [rope(g, g.part('kukuri', ROPE, H), ringpts(wp(0, .022 - .005 * j, -.283 - .014 * j), ax, .034, 14), .0085, 60) for j in range(3)]
+    for x, y, z9, ln in ((.150, -.02, -.02, .055), (.158, -.05, .035, .045), (-.150, .0, -.05, .050)):   # 目に挟んだ小魚の干物
+        c = wp(x + .012 * np.sign(x), y - ln, z9); g.add(g.part('hoshi', 'paper', H), lambda q: (lambda z: np.minimum(ell(z, A(0, 0, 0), (.0065, ln * .72, .013)), ell(z, A(0, -ln * .85, 0), (.004, .012, .014))))([sum((q[i] - c[i]) * w[i] for i in range(3)) for w in u]), *bb(c, r=.08))
 def ashizura(s):
     """葦の顔：頭頂で括った葦が、顔の前まで垂れる。割れ目の奥は空。菅笠と黒い顔は、二人とも、聞かれる前に『ベトナム戦争の映画の農民』と言った"""
     g0 = s.g; h0, u = s.hu(); R = np.random.default_rng(17); H = ['head']; g0.add(g0.part('kuu', 'charwood', H), lambda q: (lambda z: ell(z, A(0, .005, .008), (.100, .142, .128)))(s.hl(q)), *bb(h0, r=.22), k=.0)
