@@ -6,7 +6,7 @@
 const { hypot: H, sin: S, cos: C, atan2, min, max, abs, PI } = Math;
 export const OI = { nawa: 90, yumi: 50, bai: 2.5, sagasu: 8, mie: 48, roku: 6, moto: 20, kane: 11, iki: 6.5, yasumi: 5, osoi: 4.1 };
 /** 持ち場から離れてよい長さ。l は、その種や拠点が決めた前の長さ */
-export const nawa = (f, l) => f.kind === 'archer' ? OI.yumi : l ? max(l, min(OI.nawa, l * OI.bai)) : OI.nawa;
+export const nawa = (f, l) => f.kind === 'archer' ? OI.yumi : l ? l < 20 ? l : max(l, min(OI.nawa, l * OI.bai)) : OI.nawa; /* 20m より短く決めた拠点は、その長さのまま（狭い尾根の柱守） */
 let nT = -9, nF = null, NG = new Set();
 // 近い六体より後ろの者。持ち場から離れて追っている者だけを数える。半秒ごとに一度
 function ushiro(f, ctx) { if (ctx.T - nT > .5 || ctx.T < nT || nF !== ctx.foes) { nT = ctx.T; nF = ctx.foes; NG.clear(); let n = 0; const L = []; for (const o of ctx.foes) if (o.aggro && !o.dead && !o.boss && !o.chief && o.home && H(o.pos.x - o.home.x, o.pos.z - o.home.z) > OI.moto) { o.oD9 = ctx.near(o, ctx.P); L.push(o); n++; } if (n > OI.roku) { L.sort((a, b) => a.oD9 - b.oD9); for (let i = OI.roku; i < n; i++) NG.add(L[i]); } } return NG.has(f); }
