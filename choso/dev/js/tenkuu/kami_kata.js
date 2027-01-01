@@ -3,7 +3,7 @@ import { THREE } from '../engine.js';
 import { loadMats, makeMat } from '../arms.js';
 import { kiseru, load as yoLoad, IRO, mihonZai } from '../yoroi.js';
 import { KA } from './kami_mono.js';
-import { hodoku } from './kami_hodoku.js';
+import { hodoku } from './kami_hodoku.js'; import { toroku } from '../sukashi.js';
 export const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const got = {};
 // 大きな置き物の白い石：塩の粒の絵は大きくすると砂に見えるので、筋の入った滑らかな石に替える。金は日陰でも色が残る
@@ -12,7 +12,7 @@ const shiro = (m, ku, te) => { const f = m.onBeforeCompile; m.onBeforeCompile = 
 /** 置き物・武器の形を一つ読む。{ geo, mat, len } */
 export const kata = id => got[id] ??= Promise.all([fetch(KA + 'w/' + id + '.json').then(r => r.json()), fetch(KA + 'w/' + id + '.bin').then(r => { if (!r.ok) throw Error('神々の形 ' + id); return hodoku(r); })]).then(async ([j, b]) => {
   await loadMats(j.mats); const g = new THREE.BufferGeometry(); let o = 0; const at = (n, T, s, nm) => { g.setAttribute(n, new THREE.BufferAttribute(new T(b, o, j.v * s), s, nm)); o += j.v * s * T.BYTES_PER_ELEMENT; }; at('position', Float32Array, 3); at('uvm', Float32Array, 2); at('nao', Int8Array, 4, true); at('am', Uint8Array, 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, j.i), 1)); g.computeBoundingSphere();
-  const mat = makeMat('sword', .28, id); if (id === 'oishi') mat.U.uVar.value.z = .7; /* 縄は灰色 */ mat.side = THREE.DoubleSide; mat.envMapIntensity = id.startsWith('tsubasa') ? .12 : .50; shiro(mat, id.startsWith('tsubasa') ? 2 : KURO.has(id), id.startsWith('te_') ? 1 : id === 'oishi' ? 2 : 0); return got[id].ok = { geo: g, mat, len: j.len, j }; }).catch(e => { delete got[id]; throw e; });
+  const tsukuru = () => { const mat = makeMat('sword', .28, id); if (id === 'oishi') mat.U.uVar.value.z = .7; /* 縄は灰色 */ mat.side = THREE.DoubleSide; mat.envMapIntensity = id.startsWith('tsubasa') ? .12 : .50; shiro(mat, id.startsWith('tsubasa') ? 2 : KURO.has(id), id.startsWith('te_') ? 1 : id === 'oishi' ? 2 : 0); return mat; }, mat = toroku(tsukuru(), fade => { const m = tsukuru(); m.U.uFade = fade; return m; }); /* 透けている間の、一人だけの材（sukashi.js） */ return got[id].ok = { geo: g, mat, len: j.len, j }; }).catch(e => { delete got[id]; throw e; });
 export const aru = id => got[id]?.ok;
 /** 種に要る物をまとめて読む */
 export const EK = {}; // foes.js の口（主の側からも使う）
