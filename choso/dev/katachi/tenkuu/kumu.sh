@@ -4,4 +4,5 @@ set -e; H=$(dirname $(readlink -f "$0")); T=${TMPD:-/home/user/w}; rm -rf $T/mot
 [ "$OB" != 0 ] || sed -i 's/globalThis.OBORE9 ?? 1/globalThis.OBORE9 ?? 0/' $T/moto/dev/js/shio_kie.js; [ "${TM:-$OB}" = 0 ] || sed -i 's/globalThis.TAMA9 ?? 0/globalThis.TAMA9 ?? 1/' $T/moto/dev/js/shizuku_tama.js # 手元では出す。本体と同じにするなら TM=0（大聖堂は出る・空の雫は出ない）。OB=0 で大聖堂も消す
 [ "$HI" != 1 ] || sed -i 's/globalThis.HAI9 ?? 0/globalThis.HAI9 ?? 1/' $T/moto/dev/js/shio_kie.js # HI=1 で鳴らずの浜の型を出す（docs/114）
 [ "$ND" != 0 ] || sed -i 's/globalThis.NODO9 ?? 1/globalThis.NODO9 ?? 0/' $T/moto/dev/js/shio_kie.js # ND=0 で喉の天秤を消す（docs/113）
+[ "$SM" != 1 ] || sed -i 's/globalThis.SHITA9 ?? 0/globalThis.SHITA9 ?? 1/' $T/moto/dev/js/shio_kie.js # SM=1 で都の下の街を出す（docs/118）
 bash $T/moto/dev/kumi.sh /home/user/odennopython/project_soul $1 | tail -2
