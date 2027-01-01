@@ -13,6 +13,8 @@ CF = dict(
     shimo=dict(S=(7.3, 25.0, 4.6), G=(6.2, 0, 3.0), n=9500, age=((-5.4, 28.6, 9.4), (2.2, 37.6, 14.4)), seed=13, sw=(.9, 1.5)))
 def make(D, id):
     global SW; c9 = CF[id]; SW = c9.get('sw', SW); S9 = V(*c9['S']); A0 = V(-4.9, 30., -2.8); H0 = S9[1]; age = c9.get('age'); ware = c9.get('ware'); K9 = KEN[id]; K0 = yoko(id, K9[9:12]); TE = V(*c9['te']) if 'te' in c9 else S9 + V(.9, -9.6, 9.0) if age else K0 + V(-.6, 0, -1.2)
+    if age:   # 握り拳：柄に直角。手首は、拳の中ほどから掌の付け根まで戻った所
+        bd = nz(yoko(id, K9[3:6])); eh = nz(K0 - V(*age[0])); Yh = nz(eh - bd * (eh @ bd) + bd * .25); Zh = np.cross(bd, Yh); hk = 46.; tek = K0 - Yh * hk * .088 + Zh * hk * .030; te2 = S9 + V(8.9, -17.5, 4.2)
     h = atari(D, id); o, R = atama(id); w = lambda p: p @ R + o   # 頭の座標（右・上・前、m）→ 像
     NB = noboru(id, h); FP = ashimoto(h); zb = c9['G'][2] + 2.1; DN = dan(h, id, lambda x, z: np.maximum(np.minimum(S9[0] + 8.1 - x, x - S9[0] + 8.1), z - zb), H0); HE = cKDTree(heri(id, SW)[:, [0, 2]]); DF = dan(h, id, lambda x, z: np.minimum(HE.query(np.stack([x, z], 1))[0] - 2.2, 9) + 20 * (z > c9['G'][2] + 6), H0 + 1.5); L = []; put = lambda PI_, n, nuno=0, nm='', h9=None: L.append((PI_, n, nuno, nm))
     # ---- 顔：老いて痩せ、眉を寄せた人の顔。33 倍
@@ -83,10 +85,12 @@ def make(D, id):
         d = np.full(len(P), 99.)
         for s in (-1, 1):
             a, b, c = S9 + V(s * 6.7, -2.8, 1.2), S9 + V(s * 7.0, -9.6, 5.0 + 1.2 * ('hiza' in c9)), TE + V(s * 2.9, .5, -.7); up = age and s < 0
-            if up: b, c = V(*age[0]), V(*age[1])
-            elif age: b, c = S9 + V(8.0, -10.8, 4.6), TE + V(s * 2.9, .5, -.7)
-            d1, t1 = seg(P, a, b); d2, t2 = seg(P, b, c); m = smin(d1 - 2.5 + (.05 if up else .3) * t1, (np.minimum(d2 - 1.95 + .55 * t2, np.maximum(d2 - 2.55 - .35 * ss(.2, .44, t2) + .22 * (ridge(t2 * 7 + .3 * np.arctan2(P[:, 2] - b[2], P[:, 0] - b[0]), .7) - .5), (t2 - .46 + .03 * sin(P[:, 0] * 2)) * 11)) if up else d2 - 2.1 + .35 * t2), .7); m = m - .34 * (ridge(P[:, 1] * .36 + .10 * s * P[:, 0] + .25 * sin(P[:, 2] * .8), .6) - .5) * ss(H0 - 2, H0 - 5, P[:, 1])
-            l = P - b; e = nz((c - b) * [1, 0, 1]); u = l @ e; L9 = np.linalg.norm((c - b) * [1, 0, 1]); v = clip(u / L9, 0, 1.15); yc = b[1] + (c[1] - b[1]) * v; n = np.cross(V(0, 1, 0), e); wl = .55 * sin(u * 2.3 + .12 * P[:, 1]); tl = 99. if up else 2.2 + 7.6 * ss(0., .55, v) * (1 - .30 * ss(.7, 1.1, v)); dn = np.abs(l @ n + wl * ss(0, 4, yc - P[:, 1])) - 1.15 + .35 * ss(0, 6, yc - P[:, 1]); q = np.maximum(dn, np.maximum(np.maximum(P[:, 1] - yc, yc - tl - P[:, 1]), np.maximum(-.6 - u, u - L9 * (.42 if up else .97)))); d = np.minimum(d, smin(m, q + (.5 * (ridge(u * .42 + .2 * sin(P[:, 1] * .2), .7) - .5) if up else 0), .45))
+            if up: b, c = V(*age[0]), tek
+            elif age: b, c = S9 + V(8.3, -9.8, .6), te2
+            d1, t1 = seg(P, a, b); d2, t2 = seg(P, b, c); m = smin(d1 - 2.5 + (.05 if up else .3) * t1, (np.minimum(d2 - 2.3 + .70 * t2, np.maximum(d2 - 2.7 - .9 * ss(.05, .42, t2) + .30 * (ridge(t2 * 5 + .5 * np.arctan2(P[:, 2] - b[2], P[:, 0] - b[0]), .7) - .5), np.maximum((t2 - .40 + .04 * sin(P[:, 0] * 1.5)) * 11, -(d2 - 1.9 - .9 * ss(.2, .42, t2)) * ss(.24, .30, t2) - 9 * (t2 < .24)))) if up else d2 - 2.1 + .35 * t2), .7); m = m - .34 * (ridge(P[:, 1] * .36 + .10 * s * P[:, 0] + .25 * sin(P[:, 2] * .8), .6) - .5) * ss(H0 - 2, H0 - 5, P[:, 1])
+            b9, c0_ = (b, a) if up else (b, c); l = P - b9; e = nz((c0_ - b9) * [1, 0, 1]); u = l @ e; L9 = np.linalg.norm((c0_ - b9) * [1, 0, 1]); v = clip(u / L9, 0, 1.15); yc = b9[1] + (c0_[1] - b9[1]) * v; v = 1 - v if up else v; n = np.cross(V(0, 1, 0), e); wl = .55 * sin(u * 2.3 + .12 * P[:, 1]); tl = (11.5 * ss(1.15, -.1, v) + 1.5) if up else 2.2 + 7.6 * ss(0., .55, v) * (1 - .30 * ss(.7, 1.1, v)); dn = np.abs(l @ n + wl * ss(0, 4, yc - P[:, 1])) - 1.15 + .35 * ss(0, 6, yc - P[:, 1]); q = np.maximum(dn, np.maximum(np.maximum(P[:, 1] - yc, yc - tl - P[:, 1]), np.maximum(-.6 - u, u - L9 * .97)))
+            if age and not up: d = np.minimum(d, smin(d1 - 2.6 + .3 * t1, d2 - 2.3 - .5 * t2 - .35 * (ridge(t2 * 3 + .6 * np.arctan2(P[:, 2] - c[2], P[:, 0] - c[0]), .7) - .5), .6)); continue
+            d = np.minimum(d, smin(m, q + (.5 * (ridge(u * .42 + .2 * sin(P[:, 1] * .2), .7) - .5) if up else 0), .45))
         return d
     FU = heri(id, SW); ft = cKDTree(FU)
     def fuchi(P): dd = np.full(len(P), 9.); g = ft.query(P, distance_upper_bound=3.)[0]; k = np.isfinite(g); dd[k] = g[k]; return dd - .52 - .16 * noise(P, .5, 77)   # 薄い布の縁を、石の厚みで巻く
@@ -118,14 +122,14 @@ def make(D, id):
             e, t = seg(q, W9 * .6 + V(0, .1, .4), V(-s * -2.0, .55, 1.9)); th = e - .58 + .1 * t; e, t = seg(q, V(s * 2.0, .55, 1.9), V(s * 1.9, -.75, 2.5)); th = smin(th, e - .46 + .08 * t, .1)
             return smin(smin(d, g, .22), th, .2)
         return f
-    for a in (((1, 0, 0, 0),) if age else ((-1, -.35, .45, .25), (1, .75, -.55, -.15))): c = TE + V(*a[1:]); e = sdf(te9(*a), c + V(-4.2, -3.2, -3.4), c + V(4.2, 3, 4.4), .13); put(e, 1000, 0, '手')
+    for a in (() if age else ((-1, -.35, .45, .25), (1, .75, -.55, -.15))): c = TE + V(*a[1:]); e = sdf(te9(*a), c + V(-4.2, -3.2, -3.4), c + V(4.2, 3, 4.4), .13); put(e, 1000, 0, '手')
     bd = nz(yoko(id, K9[3:6])) if age else V(0, -1, 0); gx = V(.90, 0, .44) if not age else yoko(id, K9[:3]); gx = nz(gx - bd * (gx @ bd)); gz = np.cross(gx, -bd); c0 = K0 if age else TE + V(.1, 0, 1.0); NG = 37. if age else (c0[1] + 1.5) / -bd[1]; kx = 1.25 if age else 1.
-    if age:   # 柄を握る拳
-        def kobushi(P):
-            l = P - c0; x, y, z = l @ gx, l @ bd, l @ gz; d = np.maximum(np.hypot(x, z) - 1.35, np.abs(y) - 1.7)
-            for i in range(4): d = smin(d, np.hypot(np.hypot(x / 1.05, z) - 1.25, y - (i - 1.5) * .92) - .50, .1)
-            return smin(d, seg(P, V(*age[1]), c0)[0] - 1.35, .5)
-        e = sdf(kobushi, c0 - 3.6, c0 + 3.6, .17); put(e, 900, 0, '手')
+    if age:
+        for n, mage, oya, org, Y, Z in (('R', [(1.30, 1.55, .95), (1.38, 1.60, 1.0), (1.42, 1.62, 1.0), (1.20, 1.45, .80)], (.35, .75, .5), tek, Yh, Zh), ('L', [(.35, .50, .30), (.42, .55, .35), (.48, .60, .35), (.52, .62, .35)], (.05, .25, .15), te2, nz(te2 - S9 - V(8.3, -9.8, .6) + V(0, -3, .5)), None)):
+            p, I = te(n, mage, hiraki=.02 if n == 'R' else .10, oya=oya, ude=.04, lv=1, tekubi=0.)
+            if Z is None: Z = nz(V(.95, 0, .30)); Z = nz(Z - Y * (Z @ Y))
+            X = np.cross(Y, Z); M = np.stack([X, Y, Z]); p = (p + vnorm(p, I) * .0016) * hk
+            put((p @ M + org, I), 1100, 0, '手')
     def ken(P):   # 柄頭の玉・柄・端の広がった鍔・真ん中に溝のある広い刃
         l = P - c0; x, y, z = l @ gx, -(l @ bd), l @ gz; x, y, z = x / kx, y, z / kx; ax = np.abs(x); d = np.maximum(np.hypot(x, z) - .72 - .08 * sin(y * 7), np.maximum(y - .4, -4.2 - y)); d = np.minimum(d, ell(np.stack([x, y, z], 1), (0, .25, 0), (1.55, 1.1, 1.3)))
         gh = .50 + .55 * ss(3.4, 5.6, ax); g = np.maximum(np.maximum(np.abs(y + 4.0) - gh, np.abs(z) - .8 + .05 * ax), ax - 5.7); g = smin(g, ell(np.stack([x, y, z], 1), (0, -4., 0), (1.7, 1.25, 1.15)), .3)
