@@ -1,0 +1,10 @@
+// 道の上の目で、地面を撮る：node dote.cjs 組 出す所 oto5,oto6[,…] [型 1,2,3]（1 いまの地面、2 焼かない前の式、3 急な面を重ねない）
+const { hajime } = require('./' + (require('fs').existsSync(__dirname + '/lib.cjs') ? 'lib' : 'jimen_lib') + '.cjs'), fs = require('fs'), [, , root, out, NS = 'oto5', KT = '1'] = process.argv; fs.mkdirSync(out, { recursive: true });
+(async () => { const { p, owari } = await hajime(root, { w: 813, h: 491, q: '&dan=3' });
+  let L = fs.existsSync(__dirname + '/michi36.json') ? JSON.parse(fs.readFileSync(__dirname + '/michi36.json')) : null;
+  for (const nm of NS.split(',')) { const [x, z, a] = L[nm.slice(0, -1)][nm.slice(-1) - 1];
+    const u = await p.evaluate(async ([x, z, a, KT]) => { const g = __g, { R, W, P, cam } = g, nap = t => new Promise(q => setTimeout(q, t)); await iku9([x, z]); R.karu = 3; R.setScale(.7, true); window.RF9 ??= R.render; R.render = () => { }; P.pos.set(x, W.ground(x, z, W.raw(x, z) + 3) + .05, z); P.inAir = 0; P.fy = undefined; P.yv = 0; P.cl = null; P.gl = 0; P.face = a; cam.yaw = a; cam.f = null; cam.show = null; cam.pitch = .08; g.mode = 'play';
+      for (let i = 0; i < 75; i++) { g.foes?.forEach(f => { f.aggro = 0; }); P.hp = 100; cam.yaw = a; g.step(1 / 30); if (i % 5 === 0) await nap(20); }
+      const S = []; for (const k of KT) { globalThis.JIMEN9 = +k; for (let i = 0; i < 41; i++) { cam.yaw = a; P.hp = 100; g.step(1 / 30); if (i === 1) { await nap(3000); R.eyeK = 1; } KARA = 0; RF9.call(R, P.pos, 1 / 30); if (i === 40) S.push(R.r.domElement.toDataURL('image/png')); KARA = 1; await nap(2); } } globalThis.JIMEN9 = 1; R.render = RF9; g.mode = 'wait'; return [S, R.cam.position.toArray().map(v => +v.toFixed(2)), P.pos.toArray().map(v => +v.toFixed(2)), R.jimen.o.visible, R.jimen.oK.visible, R.jimen.gK.instanceCount]; }, [x, z, a, KT.replace(/,/g, '')]);
+    [...KT.replace(/,/g, '')].forEach((k, i) => fs.writeFileSync(`${out}/${nm}_${k}.png`, Buffer.from(u[0][i].split(',')[1], 'base64'))); console.log(nm, x, z, a, JSON.stringify(u.slice(1))); }
+  await owari(); })().catch(e => { console.log('失敗', e.stack.slice(0, 600)); process.exit(1); });
