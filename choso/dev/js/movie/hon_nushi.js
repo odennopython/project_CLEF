@@ -95,7 +95,7 @@ tasu('boss_oto_mizukagami', { terasu: [[0, 1], [2.45, 1], [2.5, 1.7], [4.55, 1.7
     if (s && !s.dead) { { const n = t < 4.6 ? 1 : 2; if (s.eg !== n) { s.eg = n; const r = n < 2 ? 8 : 3.4; /* 横から見る画までは、目の後ろに居る（絵と式を先に揃える） */ s.pos.set(E.p0.x + S(E.a0) * r, 0, E.p0.z + C(E.a0) * r); s.pos.y = W.ground(s.pos.x, s.pos.z, f.pos.y + 1); s.face = E.a0 + PI; } } if (t > 8.25) s.turn(Math.atan2(E.X.P.pos.x - s.pos.x, E.X.P.pos.z - s.pos.z), 7, dt); s.go(dt, 0, 0); s.anim(dt); } },
   owari(E) { const s = E.f.sh8; if (s) { s.cd = 1.8; if (s.c?.hold) { s.from.set(s.buf); s.c = null; s.cn = ''; } } } });
 
-// ================ 火葬の浜：火孕みのガグラード ================  熱いうちは刃が通らない。火を投げると、冷える
+// ================ 鐘待ちの浜：声預かりのゾルムンド ================  熱いうちは刃が通らない。火を投げると、冷える
 { const s = on(STF.boss_kuro_kagura); Object.assign(M, {
   eg_kg_fuigo: s([{ t: .02, hy: -.38, ln: .56, hp: .55, yaw: 0, tw: 0, hh: 0, R: [-.26, -.34, .34], L: [.26, -.34, .34], fL: [.20, 0, .26, 0], fR: [-.20, .02, -.28, .9] }, { t: .7, ln: .46 }, { t: 1.3, ln: .58 }, { t: 2.0, ln: .42 }, { t: 2.6, ln: .56 }], { hold: 1, len: 99 }),
   eg_kg_okiru: s([{ t: .5, ln: .66, hy: -.42, hp: .2 }, { t: 1.5, hy: -.04, ln: .02, hp: -.35, R: [-.46, -.16, .22], L: [.46, -.16, .22], fL: [.20, 0, .10, 0], fR: [-.20, 0, -.14, .05], e: 'io' }, { t: 2.2, ln: .06 }], { hold: 1, len: 99 }),

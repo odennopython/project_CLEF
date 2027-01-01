@@ -4,8 +4,12 @@ export function shimaNaosu(idx) {
   if (!idx.bells.some(b => b.id === 'kane_shima')) idx.bells.push({ id: 'kane_shima', x: -1141.4, y: 38.8, z: 1967.2, a: 3.142, name: '石段', region: '弔鐘の島', site: 'kane_shima' });
   // 最初の土地の湖のまわり：笑い骨からわだちの果てまでの 624m に鐘が無く、その間の葦原で二度死んだ人が、五度とも笑い骨へ戻された（七人目の初見）。道のりの真ん中 304m、道の 5m 脇の平らな所（測りは te/kane_basho.js）。名は仮
   if (!idx.bells.some(b => b.id === 'kane_ashiguchi')) idx.bells.push({ id: 'kane_ashiguchi', x: -1238.3, y: 3.38, z: 1196.3, a: -.66, name: '葦の口', region: idx.bells.find(b => b.id === 'kane_81')?.region ?? '', site: 'kane_ashiguchi' });
+  // 葦の土地から水鏡の双騎士へ：「音無しの射場」から kane_80 までの 420m に鐘が無く、三度死んだ（docs/117 T-15）。道のり 274m、道の 4m 脇（測りは te/kane_basho.js）
+  if (!idx.bells.some(b => b.id === 'ashi_k_nakaba')) idx.bells.push({ id: 'ashi_k_nakaba', x: -936.4, y: 4.25, z: 161.2, a: 1.74, name: '葦の切れ目', region: idx.bells.find(b => b.id === 'ashi_k_fukurou')?.region ?? '', site: 'ashi_k_nakaba' });
   // 聴罪の母の正面の扉：桟橋の鐘のすぐ先なのに「反対側から施錠」で、脇の 1m をすり抜けた人だけが入れた。正面から押して開く（導きの光がここを通る。docs/112 九人目）
   const to = idx.gates?.find(g => g.id === 'ashi_miya_g5'); if (to?.open === 'inside') to.open = 'osu';
+  // 聴罪の母の場：始まりの一打を見せる綱（lords.js の wake）。主の前 7.6m、南の扉から入って来る人と主の間
+  { const m = idx.sites.find(s => s.id === 'ashi_miya')?.mech; if (m && !m.some(q => q.id === 'ashi_miya_ito0')) m.push({ id: 'ashi_miya_ito0', type: 'sound', mat: 'string', use: 'touch', x: -91.3, z: -27.7, a: -.9, r: 2.0, gain: 4, futo: 2.4 }); }
   const S = id => idx.sites.find(s => s.id === id), f = S('shima_flat')?.foes?.[4];
   // 干潟の水夫：天幕と荷車の間に居て、どの向きからも隠れていた。道の側、木挽きの馬のそばへ 3.7m 出し、来る人へ体を向ける（docs/112）
   if (f?.who?.id === 'hama_suifu' && !f.nao9) { f.nao9 = 1; f.x = 21.2; f.z = 34.2; f.a = .95; if (f.job) f.job.at = [21.2, 34.2, .95]; }
@@ -14,3 +18,8 @@ export function shimaNaosu(idx) {
 }
 /** 大聖堂の門の前の谷に渡した板 [部品, x, y, z, 向き, 大きさ, 傾き, 傾き]：鐘「頂の水盤」から門へまっすぐ走ると、縁から落ちた（docs/117-tooshi の T-8）。六枚は鐘から門への線の上、三枚は門の前の縁 */
 export const ITA = [['iwa_dan_ita', -1141.50, 102.88, 1904.01, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1142.32, 103.04, 1902.85, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1143.14, 103.20, 1901.68, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1143.96, 103.36, 1900.52, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1144.78, 103.52, 1899.35, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1145.60, 103.68, 1898.19, 0.613, 1.6, 0, 0], ['iwa_dan_ita', -1148.30, 103.50, 1899.15, 0.03, 1.6, 0, 0], ['iwa_dan_ita', -1151.50, 103.46, 1899.15, -0.05, 1.6, 0, 0], ['iwa_dan_ita', -1154.60, 103.42, 1899.15, 0.04, 1.6, 0, 0]];
+/** 島の北の縁から飛んで降りる浜：初めての本土の一歩目。降りる筋（長さ 150m、左右 45m）では、犬は離れた二頭まで。一人で立つ者を組へ増やさず、さすらいの群れも来ない（docs/119 §8） */
+export function hamaNuku(W) {
+  const naka = W.hama9 = (x, z) => { const t = Math.max(1500, Math.min(1650, z)); return Math.hypot(x + 1110, z - t) < 45; }; let n = 0;
+  for (const s of W.sites) { if (!naka(s.x, s.z)) continue; s.kumi = 1; let k = 0; if (s.foes?.some(f => f.k === 'hound')) s.foes = s.foes.filter(f => f.k !== 'hound' || f.who || !k++ && n++ < 2); }
+}

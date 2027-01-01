@@ -25,11 +25,13 @@ export const tateuchi = (dm, ps, cost) => { const P0 = TATE.uke, q = (t, o, e) =
 export function ukeru(c, h = c?.hit) { if (!c || !h) return 0; if (c.parry) return 2; const b = (h === c.hit2 ? c.dir2 : c.dir) === 'b' || c.grab; return b || h[3] >= 60 ? 0 : 1; }
 /** 構える前に呼ぶ。続けて連打すると、弾ける幅が半分になる（押しっぱなしの代わりにさせない） */
 export function kamae(P, T, ma = 0) { const t9 = T - (P.ukT ?? -9); P.uw = P.ukOk || t9 > .95 ? HAJIKU + ma + (P.tate ? .05 : 0) /* 盾は、弾ける間が広い */ : t9 < .40 ? .03 : HAJIKU / 2; /* 連打では弾けない */ P.ukT = T; P.ukOk = 0; }
+// 弾ける間の端は、コマの半分まで許す。コマごとにしか確かめないので、60ms の端末では .27 秒が .24 秒に縮んでいた（docs/117 §コマ）
+const hanp = P => P.uw > .05 ? min(.06, P.adt9 ?? 0) / 2 + 1e-4 : 0;
 /** 当たる瞬間に呼ぶ。返り値：null 受けていない／{k:'haji'|'uke'|'break', dm, stm}。src は打った敵（矢なら無し） */
 export function uke(P, src, from, dm, ps, big) {
   const c = P.c; if (!c?.uke && c !== UGOKI.ukehit && c !== UGOKI.haji) return null; if (c.uke && P.t > UKE) return null; if (abs(wrap(atan2(from.x - P.pos.x, from.z - P.pos.z) - P.face)) > (P.tate ? 1.55 : MAE)) return null;
-  const sc = src?.c, h = sc && (sc.hit2 && src.t >= sc.hit2[0] ? sc.hit2 : sc.hit), k = src && h ? ukeru(sc, h) : big || ps >= 45 ? 0 : 1; /* ジャストガード：掴みと、輪・落ちる物のほかは、どんな刃も矢も弾ける。受け切れない大技でも、間が合えば弾く */ if (c.uke && P.t <= P.uw && !(sc && (sc.grab || (h === sc.hit2 ? sc.dir2 : sc.dir) === 'b')) && (src || !big)) { P.ukOk = 1; return { k: 'haji', dm: 0, stm: -10 }; } if (!k) return null;
-  if (k === 2 && c.uke && P.t <= P.uw) { P.ukOk = 1; return { k: 'haji', dm: 0, stm: -10 }; } const s = dm * .9 * (P.tate ? (P.tate > 1 ? .22 : .45) : 1); if (P.stm - s <= 0) return { k: 'break', dm: dm * .6, stm: s }; return { k: 'uke', dm: dm * (P.tate ? .06 : .3), stm: s };
+  const sc = src?.c, h = sc && (sc.hit2 && src.t >= sc.hit2[0] ? sc.hit2 : sc.hit), k = src && h ? ukeru(sc, h) : big || ps >= 45 ? 0 : 1; /* ジャストガード：掴みと、輪・落ちる物のほかは、どんな刃も矢も弾ける。受け切れない大技でも、間が合えば弾く */ if (c.uke && P.t <= P.uw + hanp(P) && !(sc && (sc.grab || (h === sc.hit2 ? sc.dir2 : sc.dir) === 'b')) && (src || !big)) { P.ukOk = 1; return { k: 'haji', dm: 0, stm: -10 }; } if (!k) return null;
+  if (k === 2 && c.uke && P.t <= P.uw + hanp(P)) { P.ukOk = 1; return { k: 'haji', dm: 0, stm: -10 }; } const s = dm * .9 * (P.tate ? (P.tate > 1 ? .22 : .45) : 1); if (P.stm - s <= 0) return { k: 'break', dm: dm * .6, stm: s }; return { k: 'uke', dm: dm * (P.tate ? .06 : .3), stm: s };
 }
 // ---------- 敵の姿 ----------
 /** 敵の姿勢（28 の欄）に、毎コマ二つの層を足す。崩れる手前：手が下がり、前へ折れ、肩で息をする。受けられない技の溜め：体を起こして両腕を開き、震える */
