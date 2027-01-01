@@ -109,7 +109,7 @@ const gy = (x, z, y = 1e4) => C.W.ground(x, z, y);
 const ground = p => (p.y = gy(p.x, p.z, p.y + 1.5), p);
 function lay(m, p) { m.position.copy(p); m.position.y += .07; const n = C.W.normal?.(p.x, p.z, v()); if (n && n.y > .5 && Math.abs((C.W.raw?.(p.x, p.z) ?? p.y) - p.y) < .3) m.quaternion.setFromUnitVectors(UP, n); }
 function drop(o) { C.R.scene.remove(o.m); if (o.m.material.isShaderMaterial) o.m.material.dispose(); o.own?.dispose(); if (o.col) { C.R.scene.remove(o.col); o.col.material.dispose(); } }
-const hitP = (o, big) => { if (o.grp?.n) return 0; const k9 = C.ima9; C.ima9 = o.nushi9 ?? k9; /* 一打の上限（game.js の kagiri）が、放った者を知る */ const r = C.hurtMe(o.dm, o.ps, o.from ?? o.p, big); C.ima9 = k9; if (r && o.grp) o.grp.n = 1; if (r) HIGH.knock(C.P, o.ps); return r; };
+const hitP = (o, big) => { if (o.grp?.n) return 0; const k9 = C.ima9; C.ima9 = o.nushi9 ?? k9; /* 一打の上限（game.js の kagiri）が、放った者を知る */ const r = C.hurtMe(o.mu9 ? o.dm * .5 ** Math.min(o.mu9.n, 2) : o.dm, o.ps, o.from ?? o.p, big); if (r && o.mu9) o.mu9.n++; C.ima9 = k9; if (r && o.grp) o.grp.n = 1; if (r) HIGH.knock(C.P, o.ps); return r; };
 // 矢や石が、壁の向こうの体に当たらないか：この一コマの始まりから触れた所まで、そこから体の真ん中まで
 const todoku = (a, x, y, z) => { const W = C.W, p = new V3(x, y, z); return !W.hasamu || W.hasamu(a, p) === 1 && W.hasamu(p, new V3(C.P.pos.x, y, C.P.pos.z)) === 1; };
 function stepShot(o, dt) {
@@ -252,7 +252,7 @@ const SHOOT = {}; // 主が持ち込む飛び道具（lords.js）
 function shoot(f, kind, ctx) {
   const { P, clamp, near, A } = ctx; if (SHOOT[kind]) return SHOOT[kind](f, ctx);
   if (kind === 'rock') { const p = f.body.wp('handL', v()), to = P.pos.clone(), T = clamp(near(f, P) / 13, .75, 1.5); to.y = gy(to.x, to.z, to.y + 1); A.swing?.(2, .8); addProjectile({ k: 'rock', p, to, T, H: 1.6 + T * 1.6 }); addProjectile({ k: 'zone', kind: 'rock', p: to, r: 1.8, tell: T, dm: 30 * f.dmg, ps: 62 }); return; }
-  const p = f.body.wp('handL', v()), d = Math.max(2, near(f, P)), sp = 27, T = d / sp, q8 = P.gl ? HIGH.ahead(P, T) : null, vy = ((q8?.y ?? P.pos.y + 1.15) - p.y) / T + 2.5 * T, ya = q8 ? Math.atan2(q8.x - p.x, q8.z - p.z) : f.face; A.swing?.(1.6, .45); for (const o of kind === 'fan' ? [-.24, 0, .24] : [0]) { const a = ya + o; addProjectile({ k: 'arrow', p, v: v().set(Math.sin(a) * sp, vy, Math.cos(a) * sp), dm: (kind === 'fan' ? 16 : 22) * f.dmg, ps: 26 }); }
+  const p = f.body.wp('handL', v()), d = Math.max(2, near(f, P)), sp = 27, T = d / sp, q8 = P.gl ? HIGH.ahead(P, T) : null, vy = ((q8?.y ?? P.pos.y + 1.15) - p.y) / T + 2.5 * T, ya = q8 ? Math.atan2(q8.x - p.x, q8.z - p.z) : f.face; A.swing?.(1.6, .45); const mu9 = kind === 'fan' ? { n: 0 } : null; /* 三本で一打：二本目は半分、三本目は四分の一。前は三本とも入ると命 156 のうち 69（docs/117 本土） */ for (const o of kind === 'fan' ? [-.24, 0, .24] : [0]) { const a = ya + o; addProjectile({ k: 'arrow', p, v: v().set(Math.sin(a) * sp, vy, Math.cos(a) * sp), dm: (kind === 'fan' ? 16 : 22) * f.dmg, ps: 26, mu9 }); }
 }
 function cast(f, kind, tell, ctx) {
   const { P, A, T } = ctx, fw = FACE(f), at = (o, w) => (o.wait = w, (f.q ??= []).push({ t: T + w, o }));
