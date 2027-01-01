@@ -10,6 +10,8 @@ export const OBORE = globalThis.OBORE9 ?? 1;
 // 後の七つは騎士の石像（潮の目盛りの柱に替えた。obore.mjs の SHIO5）。庭の入口の一対も柱に替え、足もとの靴と杖だけを残す（人が居た事は、そちらの方が伝わる）
 const B = [[-74, 176], [-45, 176], [-66, 182], [-50, 182], [-62, 180], [-76, 185], [-40, 185], [-76, 203.5], [-39, 201.8], [-40, 210.4], [-59.3, 204.9], [-56.7, 204.9]];
 export const kieS = (x, z) => OBORE && x < -37 && x > -78 && z > 172 && z < 212 && B.some(q => Math.abs(q[0] - x) < .9 && Math.abs(q[1] - z) < .9) || x < -2030 && x > -2082 && z > 789 && z < 832 && A.some(q => Math.abs(q[0] - x) < .3 && Math.abs(q[1] - z) < .3) || x > 775 && x < 811 && z > 2090 && z < 2133 && L.some(q => Math.abs(q[0] - x) < .3 && Math.abs(q[1] - z) < .3);
+/** 雪の土地の大きな綱と巻き上げ機（docs/111）。2027-01-01 から出す。比べる時は globalThis.KUSARI9 = 0 で消える */
+export const KUSARI = globalThis.KUSARI9 ?? 1;
 /** 雪の土地の、陸に載った船と残骸：絵も当たりも出さない。初見の四人が、津波で陸に運ばれた船の写真を思い出した。肋だけの残骸へ替えても、同じだった（docs/111） */
 const FUNE = /^(ship_broken|wreck|hull_side)$/, FUNE_Y = [[-660, -1704], [-104, -1670], [48, -1624], [602, -1563], [1399, -1319], [1407, -1301], [584, -1303], [632, -1326], [920, -1481], [-527, -1503], [1192, -1989], [808, -1656]];
 /** 塩の七隻墓の桟橋：陸の船と並ぶと、津波の後の港に見えた。ここは人が弔った墓なので、港の物は置かない */
@@ -27,4 +29,6 @@ const TOU = [[122.09, -748.14], [128.22, -769.48], [135.38, -720.67], [135.72, -
 const IKARI = [[1131.0, 1654.0], [1110.0, 1671.0]]; /* 白い地面に立つ大きな錨：干上がった海に残された船の跡に見えた */
 /** 始まりの船のまわりに打ち上がって見えた丸太と籠 */
 const HAMA_K = { log_a: [[-1174.5, 2173.5], [-1165, 2185.5]], basket: [[-1176.4, 2196.4]], mura_ita_0: [[-1140.8, 2192.9]] /* 道の頭上に渡した飾りの板。上から見ると、船のそばに散った瓦礫に見えた */ };
-export const funeY = (k, x, z) => NODO && x > 120 && x < 137 && z > -782 && z < -718 && /^(coral|greyrock)/.test(k) && TOU.some(q => Math.abs(q[0] - x) < .4 && Math.abs(q[1] - z) < .4) ? true : z > 2170 && z < 2200 && HAMA_K[k]?.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) ? true : k === 'giant_anchor' ? IKARI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : k === 'jetty' ? z > 1600 && z < 1660 && HASHI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : z < -1250 && FUNE.test(k) && FUNE_Y.some(q => Math.abs(q[0] - x) < 2 && Math.abs(q[1] - z) < 2);
+/** 主の場のまわりの、海の物（船・錨・小舟・網・桟橋）。錨から、二人が自分から「干上がったアラル海」を言った（docs/111） */
+const YAMA = /^(frozen_ship|giant_anchor|boat|boat_ribs|hull_side|pier_broken|oar_broken|net_rack|net_heap|whale_rib|chain_line)$/;
+export const funeY = (k, x, z) => KUSARI && YAMA.test(k) && Math.hypot(x - 220, z + 1860) < 130 ? true : NODO && x > 120 && x < 137 && z > -782 && z < -718 && /^(coral|greyrock)/.test(k) && TOU.some(q => Math.abs(q[0] - x) < .4 && Math.abs(q[1] - z) < .4) ? true : z > 2170 && z < 2200 && HAMA_K[k]?.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) ? true : k === 'giant_anchor' ? IKARI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : k === 'jetty' ? z > 1600 && z < 1660 && HASHI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : z < -1250 && FUNE.test(k) && FUNE_Y.some(q => Math.abs(q[0] - x) < 2 && Math.abs(q[1] - z) < 2);
