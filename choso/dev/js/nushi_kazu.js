@@ -5,9 +5,10 @@
 //  並びは、導きの道が指す順
 export const KAZU = {
   boss_oldrek: [2.0, 2.4, .5], /* 武器 +0 でまっすぐ来た人に 264 秒かかった（docs/117-tooshi）。命を三割減らして 4,020 → 2,800。技と傷は前のまま */
+  boss_shio_ferryman: [2.5, 1.9, 1], boss_ashi_fukurou: [2.8, 1.9, 1], /* 20〜22 秒だった。後半の手（二段目の技の表）を見る前に終わっていた */
   boss_ashi_yaso: [2.7, 2.2, 1], /* 表に載っていなかった。避ける機械（剣 +2、命 18）で 25 秒・崩れ 4 回だった。今は 74〜75 秒、数えの並びを七度見せる。一打の傷は変えない */
   boss_ashi_orusu: [2.32, 1.8, 1.05], boss_oto_mizukagami: [1.85, 1.8, .5], boss_sake_uro: [2.64, 2.5, 1.02], boss_kuro_kagura: [3.7, 2, 1.75], boss_salt: [5.9, 2, 2.22], boss_shimo_shigure: [2.92, 2.4, .74],
   boss_saigo: [2.88, 1.8, .76],
   boss_ro1: [2.8, 2.2, .85], boss_ro2: [1.9, 2.2, 1.15], boss_ro3: [3.2, 2.4, 1.2], boss_ro4: [3.0, 2.4, .85], boss_ro5: [3.1, 2.6, 1], boss_ro6: [2.5, 1.5, .95], boss_ro7: [4.6, 2.6, 1.25],
-  boss_ya1: [1.8, 1.9, .48], boss_ya2: [3.6, 2.4, .4], boss_ya3: [2.2, 1.7, .36], boss_ya4: [2.1, 1.8, .38] };
+  boss_ya1: [1.8, 1.9, .48], boss_ya2: [3.6, 2.4, .4], boss_ya3: [2.2, 1.7, .36], boss_ya4: [1.4, 1.8, .38] /* 避ける機械で 390〜476 秒と、王（438〜468）より長かった。休む所がほとんど無い（隙 2%）主なので、命の方を縮めた */ };
 export const kakeru = (f, k) => { const q = KAZU[k]; if (!q) return; f.max = f.hp = Math.round(f.max * q[0]); f.pz = f.poise = Math.round(f.pz * q[1]); f.dmg = (f.dmg ?? 1) * q[2]; };
