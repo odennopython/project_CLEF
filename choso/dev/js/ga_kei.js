@@ -28,7 +28,7 @@ const HAZUSU = [['全', null], ['影なし', []], ['前の地面', jimen(2)], ['
 /** W：地上の世界（水を見分ける）。ikiru：まだ止まっているか。dasu(文)：途中の文を出す。返り：終わりの文 */
 export async function gaKei(R, pos, { ikiru, dasu, W }) {
   const S0 = R.scale, U = [], M = [], L = [], raf = () => new Promise(o => requestAnimationFrame(o)), ok = () => ikiru() && !document.hidden && !R.r.getContext().isContextLost(), kaeru = async s => { suteru(R); for (let i = 0; i < 10; i++) await raf(); R.setScale(s, true); };
-  const bun = o => `【細かさ.5で順に外す ms】${U.join('　')}\n【命令/三角万】${M.join('　')}\n【細かさ：間隔/計算 ms】${L.join('　')}${o}`, dame = '（中断）'; let mada = dame, modosu = null;
+  const bun = o => `【まとめ送り】${globalThis.KOU1 === 1 ? '入' : '切'}\n【細かさ.5で順に外す ms】${U.join('　')}\n【命令/三角万】${M.join('　')}\n【細かさ：間隔/計算 ms】${L.join('　')}${o}`, dame = '（中断）'; let mada = dame, modosu = null;
   // n コマ流し、始めの s コマを捨てる
   const nagasu = async (n, s) => { const D = [], J = []; let t0 = 0; for (let i = 0; i <= n + s; i++) { const t = await raf(); if (!ok()) return null; if (i > s) D.push(t - t0); t0 = t; const a = performance.now(); R.render(pos, 0); if (i >= s) J.push(performance.now() - a); } return [D, J]; };
   try {
