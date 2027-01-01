@@ -7,10 +7,10 @@ export const haTuke = (g, lo) => { if (g) g.userData.ha0 = lo; };
 /** 刃の両端 [根もと, 先]（得物の座標）。刃が無ければ null。形ごとに一度だけ調べる */
 export function haOf(g) {
   const u = g.userData; if (u.ha9 !== undefined) return u.ha9; const p = g.attributes.position, am = g.attributes.am, L = []; u.ha9 = null; if (!p) return null;
-  if (am && am.normalized) { for (let i = 0; i < p.count; i++) { const b = Math.round(am.getX(i) * 255), k = b & 15; if (p.getY(i) > .08 && (k < 3 || k === 12) && ((b >> 4) === 3 || am.getY(i) > .5)) L.push(i); } }   // 材 0 鋼 1 鉄 2・12 真鍮、柄 3 研いだ面、y 縁
-  else if (u.ha0 !== undefined) { let Y = 0; for (let i = 0; i < p.count; i++) Y = Math.max(Y, p.getY(i)); for (let i = 0; i < p.count; i++) if (p.getY(i) > Y * u.ha0) L.push(i); }
-  if (L.length < 3) return null; let X = 0, x9 = 0; for (const i of L) { const q = Math.abs(p.getX(i)); if (q > X) { X = q; x9 = Math.sign(p.getX(i)); } }
-  const E = X > .10 ? L.filter(i => p.getX(i) * x9 > X * .8) : L; /* 斧・鎌のように横へ張り出す物は、張り出した縁だけ */ let a = E[0], b = E[0]; for (const i of E) { if (p.getY(i) < p.getY(a)) a = i; if (p.getY(i) > p.getY(b)) b = i; }
+  let Y = 0; for (let i = 0; i < p.count; i++) Y = Math.max(Y, p.getY(i)); if (am && am.normalized) { for (let i = 0; i < p.count; i++) { const b = Math.round(am.getX(i) * 255), k = b & 15; if (p.getY(i) > Math.max(.08, Y * .2) /* 鍔と柄は刃でない */ && (k < 3 || k === 12) && ((b >> 4) === 3 || am.getY(i) > .5)) L.push(i); } }   // 材 0 鋼 1 鉄 2・12 真鍮、柄 3 研いだ面、y 縁
+  else if (u.ha0 !== undefined) { for (let i = 0; i < p.count; i++) if (p.getY(i) > Y * u.ha0) L.push(i); }
+  if (L.length < 3) return null; let X = 0, x9 = 0, y9 = 0; for (const i of L) { const q = Math.abs(p.getX(i)); if (q > X) { X = q; x9 = Math.sign(p.getX(i)); y9 = p.getY(i); } }
+  const E = X > .10 && y9 > Y * .5 ? L.filter(i => p.getX(i) * x9 > X * .8) : L; /* 斧・鎌のように横へ張り出す物は、張り出した縁だけ */ let a = E[0], b = E[0]; for (const i of E) { if (p.getY(i) < p.getY(a)) a = i; if (p.getY(i) > p.getY(b)) b = i; }
   const q = [new V3().fromBufferAttribute(p, a), new V3().fromBufferAttribute(p, b)]; return u.ha9 = q[0].distanceTo(q[1]) > .05 ? q : null;
 }
 let K = null;
