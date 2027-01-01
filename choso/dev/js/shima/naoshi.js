@@ -47,12 +47,12 @@ export const danNarasu = W => { for (const s of W.sites) if (DAN9[s.id] && s.lev
 const ICHIJI = [
   // 石段の銛打ち：曲がり角の 2m 先に座っていて、投げる前に終わった。石段の上から、登って来る人へ投げ下ろす
   ['shima_nanzan', 4, 'hs_moriuchi', -1098.6, 1904, 0],
-  // 普請の土手：吊り荷の真下に集まり、みな荷の方を向いて石を割る。結び目を打てば、荷は下の者へ落ちる（蓑武者は元から真下）
-  ['ashi_dote', 0, 'hound', -1321.4, 1188.2, -1.05, { k: 'axe', role: '石を割る', mimi: .7 }], ['ashi_dote', 2, 'hound', -1326.6, 1192.2, 2.36, { k: 'axe', role: '石を割る', mimi: .7 }], ['ashi_dote', 3, 'elite', -1326.9, 1187.6, .89, { mimi: .7 }], ['ashi_dote', 1, 'axe', -1310, 1191.5, -1.5, { mimi: .7 }], ['ashi_dote', 5, 'hs_minomusha', -1324.2, 1190.6, 1.9],
+  // 普請の土手：吊り荷の真下に集まり、来る人へ背を向けて石を割る。赤い布の結び目を打てば、荷は下の者へ落ちる
+  ['ashi_dote', 0, 'hound', -1325.9, 1188.3, -1.57, { k: 'axe', role: '石を割る', mimi: .7 }], ['ashi_dote', 2, 'hound', -1325.8, 1189.8, -1.57, { k: 'axe', role: '石を割る', mimi: .7 }], ['ashi_dote', 3, 'elite', -1331, 1186.2, -1.57, { mimi: .7 }], ['ashi_dote', 1, 'axe', -1310, 1191.5, -1.5, { mimi: .7 }], ['ashi_dote', 5, 'hs_minomusha', -1324.6, 1189.9, -1.57, { mimi: .7 }],
   // 葦口の門：根の男が道の真ん中（命 722）で、脇を抜けられなかった。脇へ 8m。大男は、門を出る者だけを数えている＝入って来る人へ背を向ける。籠の者は、離れると跳んで来る者に
   ['ashi_kuchi', 1, 'rootman', -1511, 1067, 1.6], ['ashi_kuchi', 6, 'elite', -1505, 1043, -2.35], ['ashi_kuchi', 4, 'axe', -1479.5, 1086.5, 1.6, { k: 'hs_ashigakure', k0: 'axe' }],
   // 葦口の射手：「梁の上から」の役書きなのに、地面に居た。道の北の土手の上（道より 3m 高い）へ
   ['ashi_kuchi', 3, 'archer', -1483, 1096.5, 3.0],
   // 塩の道の見回り：囲いを破った犬二頭が、噛み付いている（arasoi.js の te9。近づくまで始まらない）
   ['ume_shio_y211', 2, 'hound', -1204, 1291, 1.1, { te9: 'kimari' }], ['ume_shio_y211', 3, 'hound', -1203, 1299, 2.2, { te9: 'kimari' }] ];
-export function ichijikan(W) { let n = 0; for (const [id, i, k, x, z, a, o] of ICHIJI) { const s = W.sites.find(s => s.id === id), d = s?.foes?.[i]; if (!d || d.ij9 || d.k !== k || d.who) continue; d.ij9 = 1; d.x = x - s.x; d.z = z - s.z; d.a = a; delete d.path; if (d.job?.at || d.job?.path) delete d.job; delete d.y; if (o) Object.assign(d, o); n++; } const c = W.sites.find(s => s.id === 'shima_mura')?.foes?.find(f => f.k === 'mura_chichi'); if (c) c.mimi = .45; /* 戸を打つ父は、槌の音で耳が遠い。庭へ入った人にだけ気づく：井戸の母と 12m のうちに続けて、背後から気づいていた */ return W.ij9 = n; }
+export function ichijikan(W) { let n = 0; for (const [id, i, k, x, z, a, o] of ICHIJI) { const s = W.sites.find(s => s.id === id), d = s?.foes?.[i]; if (!d || d.ij9 || d.k !== k || d.who) continue; d.ij9 = 1; d.x = x - s.x; d.z = z - s.z; d.a = a; delete d.path; if (d.job?.at || d.job?.path) delete d.job; delete d.y; if (o) Object.assign(d, o); n++; } { const s = W.sites.find(s => s.id === 'ashi_dote'), m = s?.mech?.find(m => m.type === 'tsuri'); if (m) { m.kimari = [-1325, 1189, .6]; s.kk9 = 1; } } const c = W.sites.find(s => s.id === 'shima_mura')?.foes?.find(f => f.k === 'mura_chichi'); if (c) c.mimi = .45; /* 戸を打つ父は、槌の音で耳が遠い。庭へ入った人にだけ気づく：井戸の母と 12m のうちに続けて、背後から気づいていた */ return W.ij9 = n; }
