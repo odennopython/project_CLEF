@@ -2113,3 +2113,23 @@ r129 の実機（村、段 3）：間隔 83/113/173ms、計算 22/38（内 描�
 - 同じ種類で大きさの違う残り 109 体は、回していない。
 
 振り→届き（届く割合の低い順）：kuro_omohiki 41→5・84→15、kuro_susutobi 38→5・81→0、ashi_kiri 19→3・34→10、sake_chochin 13→3・31→2、shio_lancer 25→7、shio_heron 83→27、ashi_amembo 36→12、shimo_udegi 35→12、shimo_yomi 36→14、shio_saltbull 23→10、shimo_mukaibi 31→17、ashi_moguri 34→22、kuro_hachinosu 18→12、oto_tsuchimori 22→16、oto_sokosarai 29→22、shio_ferryman 25→19、shimo_ooana 32→26、shimo_tomori 29→24、shio_cragcrab 33→28、shio_choir 27→23、ashi_unagi 31→28、kuro_kyokaku 38→35、kuro_okamado 31→29、sake_uzunomi 31→29、oto_kamaban 32→30、shio_coffinlord 33→31、sake_umibotoke 35→33、shio_captain 31→30、kuro_homura 37→36、ashi_daki 33→33、kuro_rokkaku 29→29、oto_hanjite 30→30、oto_shitahime 23→23、shimo_yukizumi 2→2・2→1、shimo_kibasagashi 31→32、oto_hyoro 30→31、shimo_takiura 30→31、shio_gatekeeper 28→29、kuro_tozuna 55→57、oto_sakasa 31→33、shio_melt 31→33、kuro_dora 29→31、shimo_nemurigi 32→35、oto_dokumi 25→28、kuro_yashiro 16→18、ashi_kama 30→34、kuro_kataware 30→35、shio_spoonman 24→28、shio_whalecaller 26→31、shio_gullking 21→26、shio_salteater 19→25、shio_lampbearer 21→30、oto_hikoku 43→48、oto_netsugyou 60→49（この二つは潮を合わせて 45 秒）。一振りで二度当たる技が在るので、届きが振りを越える事が在る。
+
+## 90. 馬の主の薙ぎが当たらない訳（2027-01-01、重さの部屋。手元、r139 用）
+
+荷馬の槍騎兵（boss_shio_lancer、体 1.5 倍）の薙ぎ（reap）は、立ち止まった人にほとんど当たらなかった。`te/kiseki_ataru.js 主 秒 技` で、当たる時の刃の線と、人の胴（足もとから .3〜1.6m）の隔を一回ずつ書き出した。訳は三つ。
+
+1. **駆けの速さだけ、体の倍率で伸びていなかった**。技を出す間合い（pick の REL）は倍率で伸びるのに、馬の踏み込み（ride）は 1 倍のまま。9〜10m から振り始め、当たる時はまだ 5〜7m 先で、刃の先が 1〜2.8m 手前で終わっていた。
+2. **近いと寄り過ぎる**。隔 1.2m では竿の手元の所が人に重なり、高さ 2.2m（頭の上）を通っていた。
+3. **振り始めに、竿がまわりの岩や柱へ当たって弾かれる**（game.js の bladeWall。切れた時の呼び手で確かめた）。その場所では薙ぎの半分ほどが、当たる前に切れていた。溺れ馬の所では 14 回に 1 回。
+
+**直し**（当たりは太らせていない）：大きい体の駆けは、刃の中ほどが届く隔（`tome` 1.9m × 倍率）で止まる速さにし、近過ぎれば下がる。薙ぎを出す間合いは 6.0 → 4.8、駆け突きは 5.8 → 4.8 から（倍率 1 の数）。体 1.3 倍以上の馬の主は竿が壁で弾かれず、代わりに壁の向こうの人には当たらない（`kabe9`）。
+
+| | 薙ぎ：前 | 後 | 当たる .1 秒前に横へ転がる人（後） |
+|---|---|---|---|
+| 槍騎兵（1.5 倍） | 21 回で 0、10 回で 2 | 22 回で 16 | 15 回で 0 |
+| 溺れ馬の騎兵（1.3 倍） | 18 回で 5、8 回で 1 | 14 回で 13 | 14 回で 0 |
+| 火急の伝令（1.35 倍） | 測っていない | 12 回で 12 | 測っていない |
+
+- 前より強くなる。主の一打で減る量は変えていないが、当たる数が増えるので、遊んだ手応えは実機で見る必要が在る。
+- 転がらずに歩いて避ける人、壁の多い場での見え方（竿が岩を通り抜ける）は見ていない。
+- `REL` が 1 になるのは `f.boss` の者だけで、名のある主（chief）は倍率が掛かる。ほかに駆け（ride）の在る技は、同じ伸び忘れが在りうる（moves_beasts.js 302、moves_creatures.js 288〜292）。見ていない。
