@@ -2,14 +2,14 @@
 //  葬れる主を力で倒すと S.who[主]=1・S.slain に入り、土地は芽吹かない。知らずに倒した人が二度と戻せないのは酷なので、その主の持っていた物が一つ、居た所に残る
 //  物の前で跪くと、主がもう一度立つ。名はもう知られているので、体力は半分から、すぐに人が出る。葬れば S.laid が初めて書かれ、そこから芽吹く
 //  負けても、また力で倒しても、物は残る。残響はもう貰えない。戸・灯・霧（slain: の変化）は、倒した時のまま動かさない。葬った時だけの物（ato.js の HAKA）は、葬り直した時に出る
-import { THREE } from './engine.js';
+import { HAI } from './shio_kie.js'; /* 灰の土地の主の新しい形（docs/114）は、この旗の内 */ import { THREE } from './engine.js';
 import * as ATO from './ato.js';
 import { Kouhai } from './kouhai.js';
 const V3 = THREE.Vector3;
 // 残る物：[部品, 大きさ, 横へずらす m, 向き]…。その主が何の仕事をしていたかが、見れば分かる物
 export const MONO = {
   boss_oldrek: [['anchor_small', 1.25, 0, .4]], boss_salt: [['lamp_broken', 1.7, 0, .3]], boss_ashi_orusu: [['bell_hand', 1.6, 0, .8]], boss_ashi_yaso: [['oar_broken', 1.2, 0, .5]],
-  boss_oto_mizukagami: [['oke_2', 1.1, -.45, .2], ['oke_2', 1.1, .45, 2.4]], boss_kuro_kagura: [['cradle', 1.25, 0, .3]], boss_sake_uro: [['cairn_b', .6, 0, .2]], boss_shimo_shigure: [['lantern_ground', 1.5, 0, .5]] };
+  boss_oto_mizukagami: [['oke_2', 1.1, -.45, .2], ['oke_2', 1.1, .45, 2.4]], boss_kuro_kagura: [HAI ? ['bell_small', 1.6, 0, .3] : ['cradle', 1.25, 0, .3]], boss_sake_uro: [['cairn_b', .6, 0, .2]], boss_shimo_shigure: [['lantern_ground', 1.5, 0, .5]] };
 export class Horinaoshi {
   constructor(x) { this.x = x; this.on = null; this.t = 0; }
   /** 主の一覧。葬れる主は、who.id が主の種の名と同じ */
