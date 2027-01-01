@@ -21,7 +21,7 @@ export class NoboruAme {
         float s1=vn(vec2(x*.021+s*3.,h*.0072-t*.31*v)), s2=vn(vec2(x*.062+s*5.,h*.0092-t*.42*v)), fw=fwidth(x), s3=.5; if(fw<5.) s3=mix(.5,vn(vec2(x*.21+s,h*.016-t*.78*v)),smoothstep(5.,1.5,fw));
         float u=x/wb+(s1-.5)*mix(.75,.40,sf), en=exp(-u*u*1.15), ko=smoothstep(.20,.84,s1*.34+s2*.38+s3*.28), ki=smoothstep(.06,.88,.5+.5*sin(h*.0195-t*.86*v+x*.003+(s1-.5)*.9+(s2-.5)*1.5+s*3.)); /* ko 濃い筋と薄い筋、ki 昇る一団と切れ間：長さ 320m の波が秒 44m で上へ動く。向きを読む目印はこれ */
         ko=mix(ko,.45,sf*.62); ki=mix(ki,1.,sf*.80); /* 遠いほど筋も途切れも薄れ、一枚の淡い幕になる */
-        float d=en*(.50+1.15*ko)*mix(.34,1.15,ki)*smoothstep(-20.,90.,h)*smoothstep(mix(540.,600.,sf),mix(360.,210.,sf),h)*smoothstep(0.,60.,sk.y*620.-h)*sk.w*mix(1.,.62,sf);
+        float d=en*(.50+1.15*ko)*mix(mix(.62,.34,min(y*1.7,1.)) /* 切れ間でも、下ほど尾を残す：一団が空に浮いて見えないように */,1.15,ki)*smoothstep(-20.,90.,h)*smoothstep(mix(540.,600.,sf),mix(360.,210.,sf),h)*smoothstep(0.,60.,sk.y*620.-h)*sk.w*mix(1.,.62,sf);
         d+=.42*exp(-max(h,0.)/16.)*exp(-x*x/9000.)*(.4+s1)*(1.-sf); /* 足もと：水が地を離れる所の煙り */
         d+=.55/sk.z*mix(1.,.55,sf)*ku*(.72+.55*s2)*smoothstep(.72,1.,sk.y); /* 雲の底の広い暗がり */
         d*=smoothstep(1.,.70,abs(q.x)/mix(200.,400.,smoothstep(200.,430.,h)))*smoothstep(600.,545.,h); float a=(1.-exp(-d*sk.z))*q.z; if(a<.004) discard; gl_FragColor=vec4(c*a,a); }`)); o.frustumCulled = false; o.renderOrder = 6.5; /* 遠い海と霞の板（6）より後。先だと、地平の下の帯だけ雨が消え、真っ直ぐに切れた */ o.name = 'noboru_ame'; scene.add(o);

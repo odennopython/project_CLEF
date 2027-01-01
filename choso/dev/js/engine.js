@@ -84,7 +84,7 @@ vec3 applyFog(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d
   float s=max(dot(d,SUN),0.), up=max(d.y,0.);
   float R=slab(y,d.y,L,1./520.)*a*.46, M=slab(y,d.y,L,1./75.)*a*.62;                                   // 澄んだ空気の青／低い所の白い靄
   float n1=vn((cameraPosition.xz+r.xz*.55)*.0046+uAir.xy*2.2); M*=.40+1.35*n1; if(uTcS.w>.5){ M*=uTcK.w; R*=mix(1.,uTcK.w,.5); } { float k9=smoothstep(6.,70.,L); R*=mix(.35,1.,k9); M*=mix(.12,1.,k9); } { float k7=smoothstep(60.,150.,y); R*=1.-.5*k7; M*=1.-.4*k7; } /* 高い所ほど空気が澄む。前は 160m の上空から見た陸が 300m 先から白く、浮島が輪郭だけだった（docs/94 §58） */  // 靄の帯。手前は澄み、奥だけ霞む
-  float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00019; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
+  float J=uLow.z*slab(y-uLow.x,d.y,L,uLow.y)*(.35+1.3*n1); float far=L*.00016; far*=far; far*=far;     // 地面に溜まる濃い霧／世界の端
   if(uTcB.w>0.&&uTcN.z>0.) { vec2 t9=uTcB.xz-cameraPosition.xz; float D9=length(t9); M+=uTcN.z*clamp(L-D9-uTcB.w,0.,120.)*smoothstep(.62,.95,dot(d.xz,t9)/max(D9*length(d.xz),1e-3)); } /* 主の後ろだけ霞ませる。横と手前の陰は締めたまま */
   vec3 T=exp(-(R*vec3(.74,1.,1.36)+vec3(M+J+far)));
   // 散った光：日の側は暖かく、反対の側は空の青。遠いほど地平の色へ
