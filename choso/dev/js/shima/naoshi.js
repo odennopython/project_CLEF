@@ -8,6 +8,8 @@ export function shimaNaosu(idx) {
   if (!idx.bells.some(b => b.id === 'ashi_k_nakaba')) idx.bells.push({ id: 'ashi_k_nakaba', x: -936.4, y: 4.25, z: 161.2, a: 1.74, name: '葦の切れ目', region: idx.bells.find(b => b.id === 'ashi_k_fukurou')?.region ?? '', site: 'ashi_k_nakaba' });
   // 溺れ都の崖を登り切った所：「手振り市」から「水盤広場」まで、線の上で 605m 鐘が無く、崖を 50m 登った後に倒れると全部戻された（docs/117 T-22）。道のり 359m、線の 7m 脇の、石畳の縁
   if (!idx.bells.some(b => b.id === 'oto_b_nakaba')) idx.bells.push({ id: 'oto_b_nakaba', x: -266.9, y: 138.65, z: 261.5, a: .62, name: '草の棚', region: idx.bells.find(b => b.id === 'oto_b_m3')?.region ?? '', site: 'oto_b_nakaba' });
+  // 藍染め町から海呑みの主まで：線の上で 1,500m 鐘が無く、主の 80m 手前で倒れて全部戻された（docs/117 T-23）。道のり 596m と 1,168m、線の 4m 脇
+  for (const [id, x, y, z, a, name, tonari] of [['oto_b_kudari', -326.5, 62.62, -377.8, 2.36, '窓の立つ丘', 'oto_b_w1'], ['sake_b_soko', -237, 20.58, -699, 1.57, '霧汲み場', 'sake_himegaki']]) if (!idx.bells.some(b => b.id === id)) idx.bells.push({ id, x, y, z, a, name, region: idx.bells.find(b => b.id === tonari)?.region ?? '', site: id });
   // 聴罪の母の正面の扉：桟橋の鐘のすぐ先なのに「反対側から施錠」で、脇の 1m をすり抜けた人だけが入れた。正面から押して開く（導きの光がここを通る。docs/112 九人目）
   const to = idx.gates?.find(g => g.id === 'ashi_miya_g5'); if (to?.open === 'inside') to.open = 'osu';
   // 聴罪の母の場：始まりの一打を見せる綱（lords.js の wake）。主の前 7.6m、南の扉から入って来る人と主の間
