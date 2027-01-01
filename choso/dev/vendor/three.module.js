@@ -4214,6 +4214,38 @@ function WebGLGeometries( gl, attributes, info, bindingStates ) {
 
 	}
 
+	// drovvn: send attributes of a very large geometry ahead of its first draw, until `max` bytes went out (at least one). Returns what is left
+	function saki9( geometry, max ) {
+
+		let n = 0;
+		bindingStates.reset(); // an index buffer must not be bound into somebody's VAO
+
+		for ( const k in geometry.attributes ) {
+
+			const a = geometry.attributes[ k ], q = a.data ?? a;
+			if ( ! q.array || attributes.get( a ) !== undefined ) continue;
+			if ( n > 0 && n + q.array.byteLength > max ) continue;
+			n += q.array.byteLength;
+			attributes.update( a, gl.ARRAY_BUFFER );
+
+		}
+
+		const i = geometry.index;
+		if ( i !== null && i.array && attributes.get( i ) === undefined && ( n === 0 || n + i.array.byteLength <= max ) ) attributes.update( i, gl.ELEMENT_ARRAY_BUFFER );
+		gl.bindBuffer( gl.ELEMENT_ARRAY_BUFFER, null );
+		return mada9( geometry );
+
+	}
+
+	// drovvn: bytes that drawing this geometry for the first time would send
+	function mada9( geometry ) {
+
+		let n = geometry.index !== null && geometry.index.array && attributes.get( geometry.index ) === undefined ? geometry.index.array.byteLength : 0;
+		for ( const k in geometry.attributes ) { const a = geometry.attributes[ k ], q = a.data ?? a; if ( q.array && attributes.get( a ) === undefined ) n += q.array.byteLength; }
+		return n;
+
+	}
+
 	function updateWireframeAttribute( geometry ) {
 
 		const geometryIndex = geometry.index;
@@ -4332,6 +4364,8 @@ function WebGLGeometries( gl, attributes, info, bindingStates ) {
 		get: get,
 		update: update,
 
+		mada9: mada9,
+		saki9: saki9,
 		getWireframeAttribute: getWireframeAttribute,
 
 		dispose: dispose
@@ -6725,7 +6759,7 @@ function generateEnvMapBlendingDefine( parameters ) {
 // directional light and its shadow matrix, the first hemisphere light, and the game's own air colour and lamps (renderer.kyou9).
 // It was sent again after every change of program, half of all uniform calls. The shader text keeps its names: the declarations are
 // taken out and the names point into the block. The layout below and k9Kaku in WebGLRenderer must agree
-const KOU9 = globalThis.KOU0 === undefined;
+const KOU9 = globalThis.KOU1 === 1; // off until the next capture of the shader texts (js/shiki_hikae.js), which it changes all of
 const K9GLSL = [
 	'layout( std140 ) uniform K9 {',
 	'	highp mat4 projectionMatrix;',
@@ -9901,6 +9935,8 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 		if ( visible && ( object.isMesh || object.isLine || object.isPoints ) ) {
 
 			if ( ( object.castShadow || ( object.receiveShadow && type === VSMShadowMap ) ) && ( ! object.frustumCulled || object.intersectsFrustum( _frustum ) ) ) {
+
+				if ( object.geometry.okutta9 !== true && renderer.oosugi9( object ) ) return; // drovvn
 
 				object.modelViewMatrix.multiplyMatrices( shadowCamera.matrixWorldInverse, object.matrixWorld );
 
@@ -18401,6 +18437,21 @@ class WebGLRenderer {
 
 		};
 
+		// drovvn (docs/88 §73): while playing, large geometry seen for the first time is sent one frame at a time: the object waits (at most 20
+		// frames) when this frame has already sent something and the sum would pass 1.5 MB. machi9 asks js/world.js to hold its own uploads back in the frame after this one (the world may step twice in a frame)
+		this.oosugi9 = function ( object ) {
+
+			const g = object.geometry;
+			if ( this.asobi9 !== true || this.isogu9 === true || this.okuri9 === undefined || g.okutta9 === true ) return false;
+			const n = geometries.mada9( g ), v = this.okuri9();
+			if ( n < 102400 || v + n < 1572864 || ( g.machi9 = ( g.machi9 ?? 0 ) + 1 ) > 20 && n <= 1048576 ) { g.okutta9 = true; return false; }
+			this.machi9 = this.koma9 + 1;
+			if ( n > 1048576 && ( v < 409600 || g.machi9 > 5 && v < 1048576 || g.machi9 > 20 ) ) { if ( geometries.saki9( g, 1048576 ) === 0 ) g.okutta9 = true; } // too large for one frame: a part now, the rest in the next ones
+			else if ( v < 204800 ) { g.okutta9 = true; return false; }
+			return true;
+
+		};
+
 		function projectObject( object, camera, groupOrder, sortObjects ) {
 
 			if ( object.visible === false ) return;
@@ -18462,6 +18513,7 @@ class WebGLRenderer {
 
 						// drovvn: an instanced mesh with nothing to show this frame (kage9: it only casts a shadow, which the shadow map draws from its own walk)
 						if ( ( object.kage9 === true || object.isInstancedMesh === true && object.count === 0 ) && object.children.length === 0 ) return;
+						if ( object.geometry.okutta9 !== true && _this.oosugi9( object ) ) return;
 
 						const geometry = objects.update( object );
 						const material = object.material;
