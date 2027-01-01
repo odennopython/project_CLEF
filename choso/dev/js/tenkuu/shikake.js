@@ -11,7 +11,7 @@ import { Meate } from '../meate.js';
 export const TOMO4 = [['niwa', 0, 2.7, 352, 0], ['sho', 0, 68, -262, 0], ['haka', -311, 40.02, -231, 0], ['toride', -288, 34 + 86.16, 295, 0]];
 export const HI4 = ['niwa', 'sho', 'haka', 'toride']; // 大扉を開ける四つの灯。三つで開く
 export class Shikake {
-  constructor(t) { this.t = t; this.c = t.c; this.W = t.W; this.R = t.R; this.L = []; this.pl = []; this.uses = []; this.kaze = []; this.mat = ishi(); const S = this.c.S; this.s = S.tk ??= {}; this.s.hi ??= []; this.s.tomo ??= []; this.s.aku ??= {}; this.s.kagami ??= [4, 11, 15]; this.oki(); }
+  constructor(t) { this.t = t; this.c = t.c; this.W = t.W; this.R = t.R; this.L = []; this.pl = []; this.uses = []; this.kaze = []; this.mat = ishi({ ban: 1 }); const S = this.c.S; this.s = S.tk ??= {}; this.s.hi ??= []; this.s.tomo ??= []; this.s.aku ??= {}; this.s.kagami ??= [4, 11, 15]; this.oki(); }
   // ---- 道具
   mono(n, x, y, z, a = 0, s = 1) { const q = this.t.M.J.kata[n], e = this.t.M.K1?.[n]; if (!e) throw Error('動く部品が無い ' + n); if (e.g.boundingSphere.radius > 9e5) e.g.boundingSphere = new THREE.Sphere(new V3(), q.r * e.s * 1.08); /* 画の外の物を描かないように、本当の大きさを渡す */ const g = new THREE.Group(), m = new THREE.Mesh(e.g, this.mat); m.scale.setScalar(1 / e.s); m.castShadow = m.receiveShadow = true; g.add(m); g.position.set(x, y, z); g.rotation.y = a; if (typeof s === 'number') g.scale.setScalar(s); else g.scale.set(...s); this.t.M.root.add(g); this.L.push(g); g.r = q.r; return g; }
   /** 動く床。o：形、w・l：半幅。毎コマ goto(x,y,z,a) で動かすと、上の人を運ぶ */
@@ -76,7 +76,7 @@ export class Shikake {
   /** 扉：門の内（主を倒すと上がる）・大聖堂の大扉（四つの灯のうち三つ）・南の橋の格子（中から開ける）・円堂の奥 */
   tobira() {
     const s = this.s, S = this.c.S, D = (...a) => this.D(...a);
-    D('mon', 'koushi', 267.4, 6, 0, PI / 2, [5.0, 1.75, 2], 21, 11, () => !!this.nochi('mon')); D('minami', 'koushi', -259, 50, 75.6, 0, [2.5, 1, 1.4], 10.6, 6.4, () => !!s.aku.minami); this.use(-259, 50, 73.8, 2.6, '格子を上げる', () => !s.aku.minami && this.c.P.pos.z < 75.6 + O.z, () => { s.aku.minami = 1; this.hozon(); }); this.use(-259, 49.6, 77.6, 2.4, '反対側からのみ開放可能', () => !s.aku.minami && this.c.P.pos.z > 75.6 + O.z, () => { this.c.ctx.uses; this.oto('world/creak', -259, 50, 75.6, 2, 1); });
+    D('mon', 'koushi', 267.4, 6, 0, PI / 2, [5.0, 1.75, 2], 21, 11, () => !!this.nochi('mon')); D('minami', 'koushi', -259, 50, 75.6, 0, [2.5, 1, 1.4], 10.6, 6.4, () => !!s.aku.minami); this.use(-259, 50, 73.8, 2.6, '格子を上げる', () => !s.aku.minami && this.c.P.pos.z < 75.6 + O.z, () => { s.aku.minami = 1; this.hozon(); }); this.use(-259, 49.6, 77.6, 2.4, '向こうに閂', () => !s.aku.minami && this.c.P.pos.z > 75.6 + O.z, () => { this.c.ctx.uses; this.oto('world/creak', -259, 50, 75.6, 2, 1); });
     // 大扉：二枚が奥へ開く
     const hiraku = () => s.tomo.length >= 3, L = [-1, 1].map(e => { const g = this.mono('tobira', -194.4, 50, e * 5, -PI / 2, [e * 5, 18.6, 5]); return { g, e }; }), c = this.kabe(-194.2, 0, 5, .5, PI / 2, 49, 70); let k = hiraku() ? 1 : 0; this.T.push(dt => { const v = hiraku() ? 1 : 0; if (v && k === 0) { this.c.A.slam?.(.8); this.oto('world/creak', -194, 52, 0, 12, .45); } k += clamp(v - k, -dt * .16, dt * .16); for (const q of L) { q.g.position.set(-194.4, 50, q.e * 5); q.g.rotation.y = PI / 2 + (q.e > 0 ? 1 : -1) * ss(k) * 1.75; q.g.scale.set(q.e * 5, 18.6, 5); } c.off = k > .3; });
     // 前庭の四つの灯
@@ -106,7 +106,7 @@ export class Shikake {
     const s = this.s, na = n => !s.tomo.includes(n); let k = '', t = 0;
     const f = this.t.hiF = (x, y, z) => { if (x > 380 && this.t.DK?.HS.kie(x, z)) return 0; /* 橋の出来事（hashihi.js） */ if (z < -372 || x > 40) return 1; const m = s.tomo.length < 3; if (Math.abs(x) < 16 && z < -50) return m && (na('sho') || na('haka')); if (x < -120 && z < -120) return m && na('haka'); if (Math.abs(x) < 70 && z < -220) return m && na('haka'); if (Math.abs(x) < 16 && z > 20) return m && (na('niwa') || na('toride')); if (z > 120) return m && na('toride'); return 1; };
     this.T.push(dt => { if ((t -= dt) > 0) return; t = .5; const q = s.tomo.join(); if (q !== k || !this.md) { if (this.t.M.tomosu(f)) { k = q; this.md = 1; } }
-      if (this.c.S.bell === 'tk_hiro' && !s.michi && this.c.mode === 'play' && !s.tomo.length) { s.michi = 1; this.hozon(); this.c.tip?.('灯火三つの点火で開放', 6); } });
+      if (this.c.S.bell === 'tk_hiro' && !s.michi && this.c.mode === 'play' && !s.tomo.length) { s.michi = 1; this.hozon(); this.c.tip?.('灯火　三つ', 6); } });
   }
   /** 上がり下がりする格子。ok() の間は上がっている */
   D(id, n, x, y, z, a, sc, w, h, ok) { const g = this.mono(n, x, y, z, a, sc), c = this.kabe(x, z, w / 2, .4, a, y - 1, y + h), q = { id, g, c, y, h, k: 0, ok }; q.k = ok() ? 1 : 0; this.T.push(dt => { const v = ok() ? 1 : 0; if (v && q.k === 0) { this.oto('world/chain', x, y, z, 8, .7); if (H(this.c.P.pos.x - x - O.x, this.c.P.pos.z - z - O.z) < 60) this.c.ctx.shake?.(.3); } q.k += clamp(v - q.k, -dt * .35, dt * .35); g.position.y = y + ss(q.k) * h * 1.02; c.off = q.k > .35; g.visible = q.k < .995; }); return q; }
