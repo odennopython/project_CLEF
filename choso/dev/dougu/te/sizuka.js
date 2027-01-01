@@ -1,4 +1,4 @@
-// 静かな時に見直しを休む形（world.js の _sizuka）で、届かない・替わらない物が出ないか（docs/88 §86）。歩く・止まる・急に移る・潮が替わる、の後に 5 秒待ち、束の細かさと質感の届きを、いつも見直す形と比べる。見直しの回数も。引数 なし
+// 静かな時に見直しを休む形（world.js の _sizuka）で、届かない・替わらない物が出ないか（docs/88 §88）。歩く・止まる・急に移る・潮が替わる、の後に 5 秒待ち、束の細かさと質感の届きを、いつも見直す形と比べる。見直しの回数も。引数 なし
 async () => { const { g, P, W, nap } = TE, R = g.R, D = 1 / 30, H = Math.hypot; R.adapt = () => { }; const out = [], K3 = ['cells', 'ones', 'mids'];
   const aru = async n => { for (let i = 0; i < n; i++) { const t = performance.now(); P.hp = 99; P.safe = 9; for (const f of g.foes) { f.aggro = 0; f.sus = 0; } if (g.mode === 'eiga') { g.EG?._owari?.(); g.mode = 'play'; } g.step(D); if (i % 10 === 0) R.render(P.pos, D); await nap(Math.max(2, 1000 * D - (performance.now() - t))); } };
   const sugata = () => { const o = new Map(), p = P.pos; for (const k of K3) W[k].list.forEach((c, i) => { const hi = (c, n) => { if (c.mesh || c.bu) o.set(n, c.lod + (c.job ? 'j' : '') + (c.mesh ? 'm' : '')); c.bu?.forEach((q, j) => hi(q, n + '/' + j)); }; hi(c, k + i); }); W.pools.forEach((q, i) => q.ok && o.set('p' + i, String(q.ok))); return o; };
