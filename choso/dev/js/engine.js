@@ -26,7 +26,7 @@ const V = v => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
 // 全ての材質が同じ値を見る：焼いた影・中くらいの影・灯り・水位・霧の底
 // 塩（docs/28 §2）。焼いた塩から、葬った人ごとの輪を引く。輪の縁は、乱数でなく正弦で崩す（JS と GLSL でぴったり同じ値になる）
 export const ringK = (x, z, b) => { const R = b[2] * (.80 + .16 * Math.sin(x * .31 + 1.7 * Math.sin(z * .17) + b[0]) + .16 * Math.sin(z * .37 + x * .11 + b[1])), d = Math.hypot(x - b[0], z - b[1]) / Math.max(R, .01), t = Math.min(1, Math.max(0, (d - .45) / .55)); return 1 - b[3] * (1 - t * t * (3 - 2 * t)); };
-export const ECO = /* glsl */`uniform highp sampler2DArray uEco; uniform vec4 uBu[16]; uniform float uBn; uniform vec4 uSd[3]; /* 葬った跡の潮だまり（docs/120）：x z・大きさ・効き */
+export const ECO = /* glsl */`uniform highp sampler2DArray uEco; uniform vec4 uBu[16]; uniform float uBn; uniform vec4 uSd[3]; /* 葬った跡の潮だまり（docs/120）：x z・大きさ・水面の高さ */
 vec4 ecoAt(vec2 p){ return texture(uEco,vec3(((p+2560.)*.25+.5)/1281.,0.)); }
 float ringK(vec2 p,vec4 b){ float R=b.z*(.80+.16*sin(p.x*.31+1.7*sin(p.y*.17)+b.x)+.16*sin(p.y*.37+p.x*.11+b.y)); return 1.-b.w*(1.-smoothstep(.45,1.,distance(p,b.xy)/max(R,.01))); }
 float saltAt(vec2 p){ float s=ecoAt(p).g, D=distance(p,cameraPosition.xz), n=smoothstep(110.,160.,D), k=1.; if(n<1.) for(int i=0;i<16;i++){ if(float(i)>=uBn) break; k*=ringK(p,uBu[i]); } if(n>0.) k=mix(k,1.-texture(uEco,vec3(((p+2560.)*.25+.5)/1281.,1.)).r,n); return s*k; }
