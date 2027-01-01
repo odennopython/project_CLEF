@@ -11,7 +11,7 @@ import { Meate } from '../meate.js';
 export const TOMO4 = [['niwa', 0, 2.7, 352, 0], ['sho', 0, 68, -262, 0], ['haka', -311, 40.02, -231, 0], ['toride', -288, 34 + 86.16, 295, 0]];
 export const HI4 = ['niwa', 'sho', 'haka', 'toride']; // 大扉を開ける四つの灯。三つで開く
 export class Shikake {
-  constructor(t) { this.t = t; this.c = t.c; this.W = t.W; this.R = t.R; this.L = []; this.pl = []; this.uses = []; this.kaze = []; this.mat = ishi(); const S = this.c.S; this.s = S.tk ??= {}; this.s.hi ??= []; this.s.tomo ??= []; this.s.aku ??= {}; this.s.kagami ??= [4, 11, 15]; this.oki(); }
+  constructor(t) { this.t = t; this.c = t.c; this.W = t.W; this.R = t.R; this.L = []; this.pl = []; this.uses = []; this.kaze = []; this.mat = ishi({ ban: 1 }); const S = this.c.S; this.s = S.tk ??= {}; this.s.hi ??= []; this.s.tomo ??= []; this.s.aku ??= {}; this.s.kagami ??= [4, 11, 15]; this.oki(); }
   // ---- 道具
   mono(n, x, y, z, a = 0, s = 1) { const q = this.t.M.J.kata[n], e = this.t.M.K1?.[n]; if (!e) throw Error('動く部品が無い ' + n); if (e.g.boundingSphere.radius > 9e5) e.g.boundingSphere = new THREE.Sphere(new V3(), q.r * e.s * 1.08); /* 画の外の物を描かないように、本当の大きさを渡す */ const g = new THREE.Group(), m = new THREE.Mesh(e.g, this.mat); m.scale.setScalar(1 / e.s); m.castShadow = m.receiveShadow = true; g.add(m); g.position.set(x, y, z); g.rotation.y = a; if (typeof s === 'number') g.scale.setScalar(s); else g.scale.set(...s); this.t.M.root.add(g); this.L.push(g); g.r = q.r; return g; }
   /** 動く床。o：形、w・l：半幅。毎コマ goto(x,y,z,a) で動かすと、上の人を運ぶ */
