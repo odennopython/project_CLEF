@@ -15,6 +15,7 @@ def make():
         for n in 'LR':  # 腋の下の胴は、腕に引かれない
             ia = [BN.index(x + n) for x in ('fore', 'hand')]; m = W[:, ia].sum(1); W[:, ia] = 0; ia = BN.index('arm' + n); f9 = ss(.27, .37, np.abs(P[:, 0])) * ss(1.24, 1.38, P[:, 1]); m = m + W[:, ia] * (1 - f9); W[:, ia] *= f9; W[:, BN.index('chest')] += m
         return W / W.sum(1, keepdims=True)
+    MG9 = rotv(V(0, 0, 1), .20) @ rotv(V(1, 0, 0), .15) @ np.diag([1., 1.22, 1.])   # 板の目：少し傾いた箱形。境が真っ直ぐになる（丸い割れだと、溶岩の岩に見えた）
     # ================= 胴：炉の腹。前の真ん中に焚き口、放射の亀裂
     Cf = V(0, 1.085, .185); fr = V(0, 1.24, .55)
     ku = np.array([[-.215, 1.600], [-.165, 1.540], [-.180, 1.470], [-.100, 1.405], [-.080, 1.335], [-.005, 1.285], [-.010, 1.215], [.055, 1.145], [.075, 1.070]]); kw = np.array([.004, .026, .034, .050, .060, .056, .046, .030, .003])   # 湯口の道（x, y）と幅の半分
@@ -22,10 +23,18 @@ def make():
         o = np.full(np.shape(x), 9.)
         for a_, b_, w0, w1 in zip(ku[:-1], ku[1:], kw[:-1], kw[1:]): e = b_ - a_; t = clip(((x - a_[0]) * e[0] + (y - a_[1]) * e[1]) / (e @ e), 0, 1); o = np.minimum(o, np.hypot(x - a_[0] - t * e[0], y - a_[1] - t * e[1]) - (w0 + (w1 - w0) * t))
         return o
-    def iwa(C9, N9, hi, seed):  # 割れ板：種ごとに平らな面。高さを不揃いにし、境は深い溝と段、所々に巣（穴）
-        kd = cKDTree(C9); lv9 = np.random.default_rng(seed).uniform(-hi, hi, len(C9))
+    def ita(u, y, dy, n, seed):  # 鋳鉄の板を段に張った面：u 角度、y 高さ。返り＝面を外へ出す量（平たい板、重ねの段、継ぎ目、鎹、欠け）
+        rw = np.floor(y / dy); fy = y / dy - rw; c9 = 2 * np.pi / n; u9 = u / c9 + .5 * (rw % 2); k9 = np.floor(u9); fu = u9 - k9
+        rn = np.modf(np.abs(sin(((k9 % n) * 12.99 + rw * 78.2 + seed) * 1.0) * 43758.5))[0]; eu = np.minimum(fu, 1 - fu) * c9; return rn, fy, fu, eu, 1 / cos((fu - .5) * c9) - 1, c9
+    def iwa(seed):  # 胴：七枚ずつ五段。下の縁が次の段に被さり、継ぎ目を鎹で留める
         def f(P, h):
-            P2 = P + .014 * np.stack([noise(P, 16., seed + 1), noise(P, 16., seed + 2), noise(P, 16., seed + 3)], -1); dd, ii = kd.query(P2, 2); i1 = ii[:, 0]; q9 = np.einsum('ij,ij->i', P - C9[i1], N9[i1]) - lv9[i1]; mz = .016 * ss(.018, .0, dd[:, 1] - dd[:, 0]); su = .013 * ss(.62, .74, noise(P, 32., seed + 4)) * ss(.35, .6, noise(P, 6., seed + 5)); ka = .014 * ss(.045, .0, dd[:, 1] - dd[:, 0]) * ss(.40, .65, noise(P, 14., seed + 6)); return np.where(np.abs(h) < .10, clip(q9, h - .045, h + .045) + mz + su + ka, h)
+            R = .33; x9, z9 = P[:, 0], P[:, 2] + .02; y9 = P[:, 1] + .10 * x9 + .005 * noise(P, 3., seed); u = np.arctan2(x9, z9) + .17; dy = .158
+            rn, fy, fu, eu, ko, c9 = ita(u, y9 - .74, dy, 7, seed); o = R * ko - .012 + .030 * (1 - fy) - .012 * ss(.035, .0, fy) + .016 * (rn - .5)
+            o = o - .018 * ss(.007, .0, eu * R) * ss(.02, .06, fy)   # 縦の継ぎ目
+            sx = np.where(fu < .5, fu, fu - 1) * c9 * R; f1 = np.where(fu < .5, np.floor(u / c9 + .5 * (np.floor((y9 - .74) / dy) % 2)), np.floor(u / c9 + .5 * (np.floor((y9 - .74) / dy) % 2)) + 1) % 7; h1 = np.modf(np.abs(sin(f1 * 3.7 + np.floor((y9 - .74) / dy) * 9.1)) * 437.)[0]
+            sy = (fy - .36 - .34 * h1) * dy + sx * (h1 - .5) * .8; ba = np.maximum(np.abs(sx) - .046, np.abs(sy) - .0095 - .012 * ss(.026, .046, np.abs(sx))); o = np.where((h1 > .28) & (np.abs(u) > .95), np.maximum(o, o * .5 + .021 * ss(.006, -.002, ba)), o)   # 鎹：割れ目を跨ぐ、両端の張った鉄（鋲の輪は『バイオショック』に似るので使わない）
+            o = o - .020 * ss(.80, .86, rn) * ss(.16, .04, fy + .9 * np.abs(fu - .5) + .05 * noise(P, 22., seed + 2)) - .005 * ss(.55, .75, noise(P, 26., seed + 3))   # 縁の欠けと、鋳肌の荒れ
+            return np.where(np.abs(h) < .10, h - o, h)
         return f
     def maku(v_, f_, n, seed):  # 表の上に、ほどよく散った種を撒く
         nn_ = nz(vnorm(v_, f_)); g_ = np.random.default_rng(seed); c_ = [int(g_.integers(len(v_)))]; d_ = np.linalg.norm(v_ - v_[c_[0]], axis=1)
@@ -38,13 +47,16 @@ def make():
         for n, e in (('L', 1), ('R', -1)): s = smin(s, seg(P, V(e * .15, 1.52, -.03), J['arm' + n] + V(e * .02, .01, 0))[0] - .165, .09); s = smin(s, ell(P, V(e * .135, 1.385, .165), V(.155, .120, .105)), .05)
         s = smin(s, ell(P, V(0, .97, -.03), V(.290, .170, .220)), .08); d = smin(h, s, .045); d = d if oya[0] is None else oya[0](P, d) + .0015 * noise(P, 46., 8); q = wari(x, y) + .010 * noise(P, 14., 9) + .006 * noise(P, 34., 10)
         d = np.where(z > .05, np.maximum(d - .020 * np.exp(-((q - .016) / .016) ** 2), -np.maximum(q, -.105 - d)), d); return d * .8
-    p_, f_ = sdf(do_, (-.50, .74, -.44), (.50, 1.80, .70), .020, 9000); oya[0] = iwa(*maku(p_, f_, 64, 5), .013, 61)
+    oya[0] = iwa(61)
     K.add(sdf(do_, (-.50, .74, -.44), (.50, 1.80, .70), .0075, 30000), SAKA, wB, aw=4)
     # 腕と脚：腕は肘から先が炭。脚は柱
     n9 = vnorm(v, tri(q)); cr = np.abs(noise(v, 8., 21)); vv = v + n9 * (.003 * noise(v, 30., 23))[:, None]
     for n, e in (('L', 1), ('R', -1)):
         for ks, n9_, sd in ((('arm', 'fore'), 30, 71), (('thigh', 'shin'), 24, 75)):
-            w = ss(.40, .80, g(*[k_ + n for k_ in ks])); m_ = w > .5; C9, N9 = (lambda a_, b_: (a_, b_))(*maku_m(v, q, m_, n9_, sd + (e < 0))); k2 = cKDTree(C9); lv9 = np.random.default_rng(sd).uniform(-.010, .012, len(C9)); dd, ii = k2.query(v + .012 * np.stack([noise(v, 16., sd + 1), noise(v, 16., sd + 2), noise(v, 16., sd + 3)], -1), 2); i1 = ii[:, 0]; h9 = np.einsum('ij,ij->i', vv - C9[i1], N9[i1]) - lv9[i1]; h9 = clip(h9, -.040, .040) + .020 * ss(.020, .0, dd[:, 1] - dd[:, 0]) + .012 * ss(.60, .74, noise(v, 32., sd + 4)); vv = vv - N9[i1] * (h9 * w)[:, None]
+            w = ss(.40, .80, g(*[k_ + n for k_ in ks])); A9 = J[ks[0] + n]; E9 = J[dict(arm='hand', thigh='foot')[ks[0]] + n]; L9 = np.linalg.norm(E9 - A9); ax9 = (E9 - A9) / L9; M9_ = J[ks[1] + n]   # 腕と脛：六角の筒を段に継ぐ
+            up = (v - A9) @ ax9 < (M9_ - A9) @ ax9; c0 = np.where(up[:, None], A9, M9_); d0 = np.where(up[:, None], nz(M9_ - A9), nz(E9 - M9_)); r9 = v - c0; r9 = r9 - (r9 * d0).sum(1)[:, None] * d0; rr = np.linalg.norm(r9, axis=1)
+            e1 = nz(np.cross(ax9, V(0, 0, 1) if abs(ax9[2]) < .8 else V(1, 0, 0))); e2 = np.cross(ax9, e1); rn, _, fu, eu, ko, c9 = ita(np.arctan2(r9 @ e1, r9 @ e2), np.where(up, .3, 1.3), 1., 5, sd); fy = np.where(up, (r9 * 0 + v - A9) @ ax9 / ((M9_ - A9) @ ax9), (v - M9_) @ ax9 / ((E9 - M9_) @ ax9))
+            o9 = np.minimum(rr, .12) * ko * .9 - .010 + .006 * (rn - .5) + .034 * ss(.62, .93, fy) * ss(1.03, .97, fy) - .012 * ss(.010, .0, eu * rr) * ss(.02, .10, fy); vv = vv + n9 * (o9 * w)[:, None]   # 節ごとに一本の長い筒。口が鐘の裾のように開く（細かい輪にすると『ミシュラン』『ダンゴムシ』と言われた）
     for n in 'LR': qq, x, W = kiru(q, g('arm' + n, 'fore' + n, 'hand' + n) > .35, vv, G); K.gen((x, tri(qq)), 11500, SAKA, W, aw=4); qq, x, W = kiru(q, (g('thigh' + n, 'shin' + n, 'foot' + n, 'toe' + n) > .35) & (v[:, 1] < .92), vv, G); K.gen((x, tri(qq)), 5000, SAKA, W, aw=4)
     # ================= 湯口の奥：揺れる鉄の面。縁から垂れて固まった鉄
     tr = BVHTree.FromPolygons(K.L[0]['P'].tolist(), K.L[0]['I'].tolist())
@@ -86,7 +98,7 @@ def make():
         def suyaki(P, o=o, ax=ax, X=X, Yy=Yy, k9=k9, i=i): l = (P - o) / k9; y = l @ ax; x1, z1 = l @ X, l @ Yy; r = np.hypot(x1, z1); an = np.arctan2(x1, z1); R = np.interp(y, [-.070, -.058, -.030, .020, .050, .068, .076], [.088, .074, .058, .052, .045, .029, .004]) * (1 + .03 * sin(an * 2 + i)); e = np.maximum(r - R, -.070 - y); e = np.maximum(e, -np.maximum(r - R + .011, y - .046)); e = np.minimum(e, np.hypot(np.hypot(x1, y - .094) - .021, z1) - .0085); return e * k9 * .7 - .0022 * (np.abs(y + .036) < .005) + .0012 * noise(P, 40., 53 + i)
         K.add(sdf(suyaki, o - .15, o + .16, .0070, 1000), RENGA, CH, az=30, aw=2); K.add(tube([o + ax * .03, o - ax * .075 * k9], .0055, 5), TETSU, CH); K.add(tama9(o - ax * .074 * k9, -ax, .017, 1., 8), TETSU, CH)
     # ================= 前掛け：焼け焦げた厚い革。道具が下がる
-    U, k = np.meshgrid(np.linspace(-1, 1, 90), np.linspace(0, 1, 70)); P0 = np.stack([U * 2, k * 2, 0 * U], -1); aa = U * (1.05 + .1 * k); f9 = ridge(U * 2.6 + .5 * noise(P0, 1.3, 61) * (1 + k), .6) - .45; r = .330 + .055 * k + (.006 + .034 * k) * f9 + .006 * noise(P0, 6., 62); P = np.stack([sin(aa) * r * 1.04, .905 - .56 * k, cos(aa) * r * .92 + .055 - .05 * k], -1); lim = .90 + .12 * noise(P0 * [2, 0, 1], 1.4, 63) + .05 * noise(P0 * [8, 0, 1], 1.4, 64); an = noise(P0, 2.1, 65); mk = (k <= lim); a_, i_, m = bane(P, .014); f = (m * P * [1, 0, 1]).sum() > 0; a_, i_ = (a_, i_) if f else bane(P[:, ::-1], .014)[:2]; mk = np.tile((mk if f else mk[:, ::-1]).ravel(), 2); i_ = i_[mk[i_].all(1)]; u9, iv = np.unique(i_, return_inverse=True); K.gen((a_[u9], iv.reshape(-1, 3)), 5000, KAWA, lambda R: wYu(R, .88, .8), wear=60)
+    U, k = np.meshgrid(np.linspace(-1, 1, 90), np.linspace(0, 1, 70)); P0 = np.stack([U * 2, k * 2, 0 * U], -1); aa = U * (1.05 + .1 * k); f9 = ridge(U * 3.7 + .31 + .55 * k + .5 * noise(P0, 1.3, 61) * (1 + k), .9) - .5; r = .330 + .055 * k + (.003 + .015 * k) * f9 + .006 * noise(P0, 6., 62); P = np.stack([sin(aa) * r * 1.04, .905 - .56 * k, cos(aa) * r * .92 + .055 - .05 * k], -1); lim = .90 + .12 * noise(P0 * [2, 0, 1], 1.4, 63) + .05 * noise(P0 * [8, 0, 1], 1.4, 64); an = noise(P0, 2.1, 65); mk = (k <= lim); a_, i_, m = bane(P, .014); f = (m * P * [1, 0, 1]).sum() > 0; a_, i_ = (a_, i_) if f else bane(P[:, ::-1], .014)[:2]; mk = np.tile((mk if f else mk[:, ::-1]).ravel(), 2); i_ = i_[mk[i_].all(1)]; u9, iv = np.unique(i_, return_inverse=True); K.gen((a_[u9], iv.reshape(-1, 3)), 5000, KAWA, lambda R: wYu(R, .88, .8), wear=60)
     U, k = np.meshgrid(np.linspace(0, 1, 130), np.linspace(0, 1, 70)); aa = 1.0 + (2 * PI - 2.0) * U; P0 = np.stack([sin(aa), k * 1.2, cos(aa)], -1); f9 = ridge(aa * 9 / (2 * PI) + .6 * noise(P0, 1.6, 71) * (1 + k), .55) - .45; r = .305 + .07 * k + (.008 + .045 * k) * f9; P = np.stack([sin(aa) * r * 1.05, .900 - .62 * k, cos(aa) * r * .92 + .02 + .20 * k ** 1.3 * np.minimum(0, cos(aa))], -1); lim = .88 + .13 * noise(P0 * [1, 0, 1], 3.6, 72) + .07 * noise(P0 * [1, 0, 1], 12., 73); a_, i_, m = bane(P, .010); f = (m * P * [1, 0, 1]).sum() > 0; a_, i_ = (a_, i_) if f else bane(P[:, ::-1], .010)[:2]; mk = np.tile(((k <= lim) if f else (k <= lim)[:, ::-1]).ravel(), 2); i_ = i_[mk[i_].all(1)]; u9, iv = np.unique(i_, return_inverse=True); K.gen((a_[u9], iv.reshape(-1, 3)), 5500, NUNO, lambda R: wYu(R, .88, .8), wear=60, az=60)
     a = np.arange(60) / 60 * 2 * PI
     for j in range(3): h = a * 24 + j * 2.094; C1 = np.stack([sin(a) * .335, 0 * a + .905, cos(a) * .305 + .040], 1); K.add(tube(C1 + nz(C1 * [1, 0, 1]) * (cos(h) * .015)[:, None] + V(0, 1, 0) * (sin(h) * .015)[:, None], .015, 5, closed=True), NAWA, HP, az=60)
