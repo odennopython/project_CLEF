@@ -516,13 +516,13 @@ export const texClose = () => { if (!TW.q.length && !TW.wait.size) { TW.pool.for
 const url = u => new URL(u, location.href).href;
 export const canComp = r => !!r && (r._cmp ??= { v: !!(r.extensions.has('WEBGL_compressed_texture_astc') && r.extensions.has('WEBGL_compressed_texture_etc')) }).v; // r が無い：画の無い検査（node）
 // 土台の質感は最初に、走査した物の質感は必要になってから空きの層へ入れる。空きが無ければ、いちばん遠くで使う物から順に、土台の質感に平均の色を掛けた近い色へ落とす（形は消えない）
-const LS = { cap: [38, 32, 28, 24][DAN], used: new Map(), lay: new Map(), T: null, busy: new Map(), far: new Map(), miss: new Set(), later: [], half: new Set(), gr: new Set(), lb: 0 };
+const LS = { cap: [38, 32, 28, 24][DAN], used: new Map(), lay: new Map(), T: null, busy: new Map(), far: new Map(), miss: new Set(), later: [], half: new Set(), gr: new Set(), kari: new Map() /* 空に貸している土台の層：土台の名 → 使っている質感 */, lb: 0 };
 // half：半分の写しで出している質感（いちばん細かい段には、写しを2倍に延ばした物が入っている。tex-worker.js の nobasu）。どの層のどの段にも必ず中身が在るので、本物が届いた質感から一枚ずつ、その場で細かくなる
 const NEARL = 12, SEEN = 45, layD = k => LS.gr.has(k) ? 0 : LS.far.get(k) ?? (k in LAYERS ? 20 : 1e9) /* 表に無い土台は、近くに在るとみなす */;
 // ground：足もとの地面の質感の名
 export const layerFar = (m, ground) => { LS.far = m; if (ground) LS.gr = ground; };   // 走査の質感 → いちばん近い使い手までの距離。world.js が 0.3 秒ごとに渡す
 export const layerMiss = k => LS.miss.has(k);
-export const layerStat = () => ({ 足もと: [...LS.half].filter(k => layD(k) < NEARL).join(),  半分の絵: LS.later.length + (LS.lb ? 1 : 0), 枠: LS.cap, 使用: LS.used.size, 走査: [...LS.used.keys()].filter(k => !(k in LAYERS)).length, 近い色: [...LS.miss] });
+export const layerStat = () => ({ 足もと: [...LS.half].filter(k => layD(k) < NEARL).join(),  半分の絵: LS.later.length + (LS.lb ? 1 : 0), 枠: LS.cap, 借り: [...LS.kari].map(q => q.join('←')), 使用: LS.used.size, 走査: [...LS.used.keys()].filter(k => !(k in LAYERS)).length, 近い色: [...LS.miss] });
 export const layerOf = k => LS.lay.get(k) ?? LS.lay.set(k, { value: LAYERS[k] ?? 0 }).get(k);
 // 読み込みの幕の間は、画像の変換を4本で進める
 export const texFast = v => { LS.fast = v; if (v) texNext(); };
@@ -536,7 +536,7 @@ export function loadLayers(r) {
   texReady.push(Promise.all(['mud', 'turf', 'rock', 'cobble', 'masonry', 'wood', 'bark', 'iron', 'blacksand', 'salt'].map(k => layerNeed(k, 0))).then(() => {
     // まだ届かない土台には、似た質感を仮に入れておく（遠くの地方が黒く抜けないように）
     // 取り寄せ中の物にも入れる（中身の無い ASTC の段は桃色に写る）。列の先頭へ入れて、後から届く本物が上書きする
-    if (PUMP[0]?.res) PUMP[0].i = PUMP[0].m = PUMP[0].rows = 0; for (const k in LAYERS) if (!LS.used.get(k)?.ok) { const f = LS.used.get(FALL[k]), s = [f, LS.used.get('mud'), ...LS.used.values()].find(u => u?.res); if (s) PUMP.unshift({ l: LAYERS[k], res: s.res, i: 0, m: 0, ok() { } }); } texPump(1e12); for (const u of LS.used.values()) delete u.res; LS.booted = 1; }));
+    if (PUMP[0]?.res) PUMP[0].i = PUMP[0].m = PUMP[0].rows = 0; for (const k in LAYERS) if (!LS.kari.has(k) && !LS.used.get(k)?.ok) { const f = LS.used.get(FALL[k]), s = [f, LS.used.get('mud'), ...LS.used.values()].find(u => u?.res); if (s) PUMP.unshift({ l: LAYERS[k], res: s.res, i: 0, m: 0, ok() { } }); } texPump(1e12); for (const u of LS.used.values()) delete u.res; LS.booted = 1; }));
 }
 // 転送は1コマに1枚の縮小段までに分ける（texPump が毎コマ呼ばれる）
 const PUMP = []; let BAN9 = 0; /** 土台の質感が入れ替わった回数（地面の焼き置きが、塗り替えの合図に見る） */ export const texBan = () => BAN9;
@@ -560,13 +560,13 @@ export async function fxSheets(names) {
 }
 // 石積みの層は一枚のまま、中身を今いる土地の絵へ入れ替える（実写の五種。docs/81 §14）。質感の枠も、描く時の式も増えない。[絵の名, 縮尺の掛け]。土地の番号 0 塩 1 葦 2 都 3 黒 4 裂け 5 霜 6 島
 export const ISHI = [['ishi_kiri', 1], ['ishi_no', 1.25], ['masonry', 1.25], ['ishi_kuro', 1.3], ['ishi_kuro', 1.3], ['ishi_ita', 1.1], ['masonry', 1.25]]; const IS = globalThis.ISHI9 = { k: 'masonry', q: 1.25, q9: 'masonry' /* いま層に入っている絵 */ };
-/* mada：石積みが目の前に写っている間は真。絵は先に読んでおき、写っていない時に入れ替える（docs/81 §16） */ export function ishiKaeru(r, mada = () => false) { const [k, q] = ISHI[r]; if (k === IS.k) return; const m = 'masonry', u = LS.used.get(m), mae = IS.k; IS.k = k; if (!u?.ok) return void (IS.q = q); layerJob(m, false, .6).then(async res => { while (IS.k === k && mada()) await nap(150); if (IS.k === k) PUMP.push({ l: u.l, res, i: 0, m: 0, ok: () => { IS.q = q; IS.q9 = k; } }); }).catch(e => { console.warn('石積みの絵', k, e.message); if (IS.k === k) IS.k = mae; }); }
+/* mada：石積みが目の前に写っている間は真。絵は先に読んでおき、写っていない時に入れ替える（docs/81 §16） */ export function ishiKaeru(r, mada = () => false) { const [k, q] = ISHI[r]; if (k === IS.k) return; const m = 'masonry', u = LS.used.get(m), mae = IS.k; IS.k = k; if (!u?.ok) return void (IS.q = q); layerJob(m, false, .6).then(async res => { while (IS.k === k && mada()) await nap(150); if (IS.k === k && LS.used.get(m) === u) PUMP.push({ l: u.l, res, i: 0, m: 0, ok: () => { IS.q = q; IS.q9 = k; } }); }).catch(e => { console.warn('石積みの絵', k, e.message); if (IS.k === k) IS.k = mae; }); }
 const layerJob = (q, half, pri, tag) => { if (q === 'masonry') q = IS.k; const f = s => url(q.startsWith('tk_') ? `assets/tenkuu/tex/${q.slice(3)}_${s}.webp` : `assets/tex/${half ? 'h/' : ''}${q}_${s}.webp`); return texJob([{ kind: 'c', src: [f('c')], up: half ? 1 : 0 }, { kind: 'n', src: [f('n')], a: 0, b: 1, up: half ? 1 : 0 }, { kind: 'r', src: [f('n')], a: 2, up: half ? 1 : 0 }], LS.comp, half ? 512 : 1024, pri, tag); };
 export function texLater() {
   { const v = G.uHf.value; v[0] = v[1] = 0; for (const k of LS.half) { const l = LS.used.get(k)?.l; if (l >= 0) v[l >> 5] |= 1 << (l & 31); } }
   if (LS.fast || !LS.booted) return; const now = performance.now(); 
   // 仮の色で出している土台のうち、写る所の物を先に読む
-  if (!(now - LS.tg < 500)) { LS.tg = now; for (const k in LAYERS) if (!LS.used.has(k) && layD(k) < SEEN) layerNeed(k, .6).catch(() => { }); }
+  if (!(now - LS.tg < 500)) { LS.tg = now; for (const k in LAYERS) if (!LS.used.has(k) && !LS.kari.has(k) && layD(k) < SEEN) layerNeed(k, .6).catch(() => { }); }
   while (LS.later.length && LS.lb < (LS.see ? LS.trav ? 2 : 4 : 1)) { LS.later.sort((a, b) => layD(b) - layD(a)); const k = LS.later.at(-1), D = layD(k); if (D >= SEEN && !LS.go) return; LS.later.pop(); whole(k, D < NEARL ? LS.trav ? .55 : .45 : /* 渡った後は、敵の体（.5）が先 */ D < SEEN ? .7 : 2); }
 }
 // 質感 k の本物を読んで、入れ替える
@@ -576,9 +576,16 @@ function whole(k, pri) {
 }
 // 始める前の、仕上げの間（質感の裏方は、写しを変え終えて手が空いている）に、足もとと周り 12m の本物を先に始めておく。題名を待たせない
 export function texEarly() { const L = LS.later.filter(k => layD(k) < NEARL).sort((a, b) => layD(a) - layD(b)); LS.later = LS.later.filter(k => !L.includes(k)); for (const k of L) whole(k, .9); }
+/** 都の質感が枠に入りきらない時に、空では使わない土台の層を借りる相手（docs/81 §70）。似た物どうしにしてあるので、番号を直に書いた式が読んでも、おかしな絵にならない */
+export const KASU = { tk_shiki: 'cobble', tk_tsumi: 'masonry', tk_kawara: 'slate', tk_garasu: 'ice', tk_ara: 'bone', tk_hon: 'thatch' };
+/** 空に居る間だけ、借りてよい。溺れ都も同じ石の絵を読むので、地上では貸さない */ export const layerSora = () => { LS.sora = 1; };
+/** 借りた層を土台へ返す（地上へ戻る時）。半分の写しで先に埋め、本物は後から */
+export function layerKaesu() { LS.sora = 0; if (!LS.kari.size) return; const L = [...LS.kari], f = LS.fast; LS.kari.clear(); for (const [b, k] of L) { LS.used.delete(k); LS.half.delete(k); LS.miss.add(k); layerOf(k).value = LAYERS.rock; } LS.fast = 1; for (const [b] of L) layerNeed(b, .6).then(() => { if (b === 'masonry') IS.q9 = IS.k; }).catch(() => { }); LS.fast = f; }
+/** 質感 k の、自分の絵が確かに入っているか */ export const layerAru = k => LS.used.get(k)?.ok === 1;
+/** 読めずに代わりの絵で埋まっている質感を、捨てて読み直す */ export const layerNaosu = (k, pri = .6) => { if (LS.used.get(k)?.ok === 2) { LS.used.delete(k); if (k in LAYERS) return layerNeed(k, pri); for (const [b, q] of LS.kari) if (q === k) LS.kari.delete(b); } return layerNeed(k, pri); };
 export function layerNeed(k, pri = 1) {
-  if (LS.used.has(k)) { layerTouch(k); return LS.used.get(k).p; } let l = LAYERS[k]; if (l === undefined) { const busy = new Set([...LS.used.values()].map(u => u.l)); for (let i = Object.keys(LAYERS).length; i < LS.cap && l === undefined; i++) if (!busy.has(i)) l = i; if (l === undefined) { const D = n => LS.far.get(n) ?? 1e9, old = [...LS.used].filter(([n, u]) => !(n in LAYERS) && u.ok).sort((a, b) => D(b[0]) - D(a[0]) || a[1].t - b[1].t)[0]; if (!old || D(old[0]) < D(k) + 30) { LS.miss.add(k); return Promise.resolve(); } LS.used.delete(old[0]); LS.half.delete(old[0]); LS.miss.add(old[0]); layerOf(old[0]).value = LAYERS.rock; l = old[1].l; } } LS.miss.delete(k);
-  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const half = (!LS.booted || LS.fast) && !q.startsWith('tk_'); try { const res = await layerJob(q, half, pri, k).catch(e => { if (!half || e.drop) throw e; return layerJob(q, false, pri, k); }); if (half && q === k) { LS.later.push(k); LS.half.add(k); } if (!LS.booted && k in LAYERS) u.res = res; await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); layerOf(k).value = l; u.ok = q === k ? 1 : 2; return; } catch (e) { if (e.drop) { LS.used.delete(k); throw e; } console.warn('質感なし', q, e.message); } } })(); return u.p;
+  if (LS.kari.has(k)) return Promise.resolve(); /* 空に貸している。返る時に読み直す */ if (LS.used.has(k)) { layerTouch(k); return LS.used.get(k).p; } let l = LAYERS[k]; if (l === undefined) { const busy = new Set([...LS.used.values()].map(u => u.l)); for (let i = Object.keys(LAYERS).length; i < LS.cap && l === undefined; i++) if (!busy.has(i)) l = i; if (l === undefined) { const D = n => LS.far.get(n) ?? 1e9, old = [...LS.used].filter(([n, u]) => !(n in LAYERS) && u.ok).sort((a, b) => D(b[0]) - D(a[0]) || a[1].t - b[1].t)[0]; const b = KASU[k]; if (old && D(old[0]) >= D(k) + 30) { LS.used.delete(old[0]); LS.half.delete(old[0]); LS.miss.add(old[0]); layerOf(old[0]).value = LAYERS.rock; l = old[1].l; } else if (LS.sora && b && !LS.kari.has(b)) { LS.used.delete(b); LS.half.delete(b); LS.later = LS.later.filter(q => q !== b); LS.kari.set(b, k); l = LAYERS[b]; } else { LS.miss.add(k); return Promise.resolve(); } } } LS.miss.delete(k);
+  const u = { l, t: performance.now() }; LS.used.set(k, u); u.p = (async () => { for (const q of [k, FALL[k], 'rock']) { if (!q) continue; const half = (!LS.booted || LS.fast) && !q.startsWith('tk_'); try { const res = await layerJob(q, half, pri, k).catch(e => { if (!half || e.drop) throw e; return layerJob(q, false, pri, k); }); if (LS.used.get(k) !== u) return; /* 読む間に層を譲った */ if (half && q === k) { LS.later.push(k); LS.half.add(k); } if (!LS.booted && k in LAYERS) u.res = res; await new Promise(ok => { PUMP.push({ l, res, i: 0, m: 0, ok }); if (!LS.booted) texPump(1e9); }); if (LS.used.get(k) !== u) return; layerOf(k).value = l; u.ok = q === k ? 1 : 2; return; } catch (e) { if (e.drop) { LS.used.delete(k); throw e; } console.warn('質感なし', q, e.message); } } })(); return u.p;
 }
 // 圧縮の形で受け取れる端末か（描画器ができた後に聞く）
 export const compOK = () => !!RR && canComp(RR);
