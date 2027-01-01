@@ -72,6 +72,8 @@ export class Guide {
     let mayo = 0; { const e = q.L.at(-1); if (!e || Math.hypot(p.x - e[0], p.z - e[2]) >= 2) { q.L.push([p.x, p.y, p.z]); if (q.L.length > 21) q.L.shift(); const a = q.L[0]; mayo = q.L.length > 20 && Math.hypot(p.x - a[0], (p.y - a[1]) * 2, p.z - a[2]) < 12; } } /* 時間でなく歩いた長さで見る：初見の人は、止まり止まり歩く。石段の折り返しは、高さが変わるので数えない */
     const miseru = (s, k) => { this.nokori = s; this.tk9 = k; this.yo = 0; this.kai9 = (this.kai9 ?? 0) + 1; Object.assign(q, { t, x: p.x, z: p.z, su: 0, mo: 0, ok: 0 }); q.L.length = 0; }; if (this.nokori > 0) return;
     if (this.yo > 0) return miseru(8, 1); /* 地図を閉じた後：5 秒では、見回している間に乾いていた（十二人目） */ if (mayo && t - q.t > 60) return miseru(6, 1); if (this.idle >= 15 && !q.ok && t - q.t >= 90 && Math.hypot(p.x - q.x, p.z - q.z) >= 100) miseru(5, .55); }
+  /** 渡り・死に戻りで着いた所（MIZU9） */
+  tsuita(p) { if (MIZU && NOBORI9) this.mizu.hiku(p); }
   /** 自分の亡骸（落とした貝）も、葬られていない者：70m の内では、登り水はまずそこへ寄る。初めて 45m に入った時は、ひとりでに一度出る（MIZU9。前は葦より高く昇る光の粒だった） */
   _ware(p, dt, calm) { const n = this.W.nige9; if (n && NOBORI9) { /* 大波が来る：一番近い高台へ（obiki.js）。走っている間も、走り去るたびに足もとから次が逃げる */ this.nokori = 2; this.tk9 = 1; return { x: n.x, z: n.z, y: n.y, name: '', michi: Math.hypot(n.x - p.x, n.z - p.z) }; } const s = MIZU && this.S.soul; if (!s) { this.wa9 = null; return null; } const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < 4 || d > 70 || Math.abs((s.y ?? p.y) - p.y) > 14) return null; if (d < 45 && calm && this.wa9 !== s) { this.wa9 = s; this.nokori = 7; this.tk9 = 1; } return { x: s.x, z: s.z, y: s.y ?? p.y, name: '', michi: d }; }
   tick(p, dt, moving, calm) {
