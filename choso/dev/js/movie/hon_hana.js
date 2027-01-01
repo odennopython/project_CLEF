@@ -1,7 +1,7 @@
 // 主を葬った後の場面（docs/78-movie.md §10）。葬られる体 → 塩が引き、その場から緑が輪になって広がる → 高い所から、変わっていく土地 → 主人公の背へ
 //  輪も草木も、遊びと同じ物（world.js の bury）。画の間だけ早く広げ、広げた分は S.laid の五つめ（分）に残すので、戻った後に縮まない
 //  向きの輪は、葬った所を真ん中にした世の向き（横＝東、前＝南）
-import { THREE, G } from '../engine.js';
+import { HAI } from '../shio_kie.js'; import { THREE, G } from '../engine.js';
 import { rin } from '../ato.js';
 import { tasu } from './hon_nushi.js';
 export const NAKA_HA = { rin, G };
@@ -55,8 +55,8 @@ export function kumuHana() {
   hana('boss_ashi_orusu', { nagare: (E, t) => { const W = E.X.W; if (t < T2 || W.call || E.hi9) return; if (t < T3) W.tide = W.tideTo - 3.4 * io((t - T2) / 1.8); else { E.hi9 = 1; W.tide = W.tideTo; } } /* 床が乾く：高い所の画の間だけ、潮の値を下げる */, junbi: E => { E.hi9 = 0; }, owari: E => { const W = E.X.W; if (!W.call) W.tide = W.tideTo; }, shigoto: 'or_yuka', ji: '次の名を待っている。', ha: '最後の名まで聴いた。', taka: { me: [[84, 48, 6], [104, 66, 0]], mi: [[0, 0, 0], [-8, -4, 0]], fov: [50, 48] } });
   // 弔鐘の丘：水鏡の二人
   hana('boss_oto_mizukagami', { junbi: E => { const W = E.X.W; E.td9 = W.tideTo; W.tideTo = 3.2; } /* 庭の水は、画の間だけ残す（倒した後は潮が引く） */, owari: E => { E.X.W.tideTo = E.td9; }, shigoto: 'mi_wait', ji: '一人で立っている。', ha: '二人で立っている。', taka: { me: [[16, 6, 18], [18.5, 7.2, 21]], mi: [[0, .6, 0], [0, 1, 0]], fov: [50, 52] } /* 浅い水は、低い目からしか水に見えない */ });
-  // 火葬の浜：鐘の乳母ガグラード。灰の下から
-  hana('boss_kuro_kagura', { shigoto: 'kg_ubugi1', ji: '灰は熱い。産着を、まだ温めている。', ha: '灰が冷えた。産着を、置いて行った。', taka: { me: [[66, 46, 8], [80, 62, 0]], mi: [[0, -4, 0], [6, -8, 0]], fov: [50, 50] } });
+  // 鐘待ちの浜：鋳場の火の番ゾルムンド。灰の下から
+  hana('boss_kuro_kagura', { shigoto: 'kg_ubugi1', ji: '素焼きの鐘を抱いている。', ha: '低く一つ、鳴った。', taka: HAI ? /* 型から流れ下りた鉄と、空だけの鐘を見上げる（docs/114） */ { me: [[-18, 26, 31], [-21, 31, 37]], mi: [[22, 112, -250], [22, 136, -250]], fov: [58, 56] } : { me: [[66, 46, 8], [80, 62, 0]], mi: [[0, -4, 0], [6, -8, 0]], fov: [50, 50] }, ...(HAI ? { koto: [[T2 + 1.1, E => E.X.A.bell?.(1)]] /* 鐘は無いのに、低い一打が遠い海まで渡る。力で倒した時は、何も鳴らない */ } : {}) });
   // 裂け目：底荷の番ウルゴーン
   //  主を倒すと、3.2秒で船が浮き上がる（ato.js の tomaru）。画の間に浮くと、主の体だけが底に残るので、終わるまで船を止めておく
   const fune9 = E => E.X.W.sites.find(s => s.id === 'sake_tei')?.mech?.find(m => m.m === 'great_deck'), tome9 = E => { const d = fune9(E); if (d?.tomaru) { d.tomaru = 0; E.uk9 = 1; } }, hanasu9 = E => { const d = fune9(E); if (d && E.uk9) d.tomaru = 1; E.uk9 = 0; };

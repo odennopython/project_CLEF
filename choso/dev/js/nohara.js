@@ -9,7 +9,7 @@ import { WIND, NICHE, CK, gcol } from './flora.js';
 import { uYk } from './yaki.js';
 import { fumu } from './kurashi.js';
 const YOYU = .6 /* 目がこれだけ動くまで、選んだ葉を使い回す（m） */, N = 48, C = 2, R = 25, ZEN = 17, { min, max, abs, floor, hypot, sqrt, round } = Math, cl = (v, a = 0, b = 1) => min(b, max(a, v)), sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, md = i => ((i % N) + N) % N, h1 = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - floor(s); };
-//  地方ごと：背丈の下と上, 枯れの地, 濃さ（海の骸, 息止めの森, 溺れ都, 火葬の浜, 千尋の喉, 座礁の嶺, 弔鐘の島）
+//  地方ごと：背丈の下と上, 枯れの地, 濃さ（海の骸, 息止めの森, 溺れ都, 鐘待ちの浜, 千尋の喉, 座礁の嶺, 弔鐘の島）
 const CHI = [[.24, .62, .78, .80], [.28, .72, .62, .90], [.36, .98, .46, 1.25], [.22, .56, .92, .66], [.30, .80, .52, 1.10], [.22, .55, .88, .70], [.28, .78, .55, 1.05]];
 export class Nohara {
   constructor(F, n = 13000) {
