@@ -6,7 +6,7 @@ import { THREE, G } from './engine.js';
 export const NOBORI9 = globalThis.NOBORI9 ?? 1;
 const N = 261, D = .1, M = 7, HABA = .95, HAYA = 6.2, SHIMI = .9; // 行の数・行の間 m・一行の点の数・帯の半分の幅・走る速さ m/s・滲む秒
 // 土地ごと：[濡れの色 rgb, 濃さ, 幅, 空の映り, 泡, 縁（塩や雪の溶け残り）]
-const TOCHI = [[.012, .014, .016, .95, 1.5, .95, .8, .2] /* 塩：白い塩が溶けて、暗い筋 */, [.016, .019, .011, .88, 1.25, 1.1, 1, 0] /* 葦 */, [.011, .012, .014, .90, 1.15, 2.2, 1, 0] /* 都：石の目地 */, [.016, .014, .013, .84, 1.1, .7, .8, .04] /* 灰：黒い泥 */, [.014, .018, .019, .90, 2., 1.5, .8, 0] /* 浅瀬 */, [.034, .028, .022, .92, 1.3, .8, .6, .4] /* 雪：溶けて、地の色 */, [.012, .011, .009, .86, 1.2, 1.35, 1, .03] /* 始まりの島 */];
+const TOCHI = [[.012, .014, .016, .97, 1.6, .7, .8, .45] /* 塩：白い塩が溶けて、暗い筋 */, [.016, .019, .011, .88, 1.25, 1.1, 1, 0] /* 葦 */, [.011, .012, .014, .90, 1.15, 2.2, 1, 0] /* 都：石の目地 */, [.016, .014, .013, .84, 1.1, .7, .8, .04] /* 灰：黒い泥 */, [.014, .018, .019, .90, 2., 1.5, .8, 0] /* 浅瀬 */, [.034, .028, .022, .92, 1., .8, .7, .25] /* 雪：溶けて、地の色 */, [.012, .011, .009, .86, 1.2, 1.35, 1, .03] /* 始まりの島 */];
 /** くぼみ：所々で一度溜まり、溢れてまた登る。0〜1（シェーダの ku と同じ式） */
 const kubo = (y, sd) => { const c = Math.cos((y - 5.4) * .95 + .9 * Math.sin(y * .33 + sd)), k = Math.min(1, Math.max(0, (c - .80) / .2)); return k * k * (3 - 2 * k) * Math.min(1, Math.max(0, (y - 2.5) / 1.5)); };
 /** 石段の、目に見える段の高さ。足場は斜めの板（tools/bake_kit.py の stairs は 9m に 24 段、ledge_stairs は 12m に 32 段）なので、板のままだと水が段の上に浮いた帯に見える。石段でなければ null */
@@ -56,7 +56,7 @@ ${THREE.ShaderChunk.fog_pars_fragment}
   /** on：出している間。止めると、滲んだ所から先へ乾いて消える */
   tick(dt, on, p, cam) {
     if (!this.o.visible) return; if (p && cam) this.u.hito.value = Math.hypot(cam.x - p.x, cam.y - p.y - 1, cam.z - p.z) + .7;
-    { const F = this.W.flora; if (F) { const K = F.mizu9 ??= Array.from({ length: 7 }, () => new THREE.Vector4(0, -999, 0, 0)); for (let j = 0; j < 7; j++) { const k = K[j], s = .9 + j * 1.25, i = Math.min(this.i - 1, Math.round(s / D)); if (this.hd > s && !this.to && i > 0) { const q = (i * M + (M >> 1)) * 3; k.set(this.p[q], this.p[q + 1], this.p[q + 2], Math.min(1, k.w + dt * 5)); } else k.w = Math.max(0, k.w - dt * .5); } } }
+    { const F = this.W.flora; if (F) { const K = F.mizu9 ??= Array.from({ length: 7 }, () => new THREE.Vector4(0, -999, 0, 0)); for (let j = 0; j < 7; j++) { const k = K[j], s = 1.5 + j * 1.75, i = Math.min(this.i - 1, Math.round(s / D)); if (this.hd > s && !this.to && i > 0) { const q = (i * M + (M >> 1)) * 3; k.set(this.p[q], this.p[q + 1] + 1000 /* 敵の動く所と同じ、広い寝かせ方 */, this.p[q + 2], Math.min(1, k.w + dt * 5)); } else k.w = Math.max(0, k.w - dt * .5); } } }
     this.ti += dt; if (!on) this.to += dt; this.hd = Math.min(this.L, this.ti < SHIMI ? .55 * this.ti / SHIMI : Math.max(.55, this.hd) + dt * HAYA * (1.25 - kubo(this.hd + .3, this.u.sd.value))); /* くぼみで溜まる間は、ゆっくり */ if (this.i < N) this._hirou(this.hd + 1.2); if (this.to) this.kw = -3 + this.to * 4.5;
     const u = this.u; u.hd.value = this.hd; u.kw.value = this.kw; u.k.value = this.k0 * Math.min(1, this.ti / .35); if (this.to && this.kw > this.L + 1) { this.o.visible = false; this.hd = -1; for (const k of this.W.flora?.mizu9 ?? []) k.w = 0; }
   }
