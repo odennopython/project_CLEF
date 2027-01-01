@@ -1,6 +1,7 @@
 // 四足：馬と猟犬。足は地面に置いた場所から動かさず、関節は逆運動学で求める。歩様は速さから連続に決まる
 import { THREE, loadTex, ban16 } from './engine.js';
 import { hitSkin } from './kizu.js';
+import { ten } from './habuku.js';
 import { nawa, ou, iki, yurusu } from './oikake.js';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, TAU = PI * 2, v = (x, y, z) => new V3(x, y, z), cl = (x, a, b) => x < a ? a : x > b ? b : x, fr = x => x - Math.floor(x), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dmp = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const tab = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
@@ -185,7 +186,7 @@ export class Kelp {
     let nv = 0; for (const s of S) { s.i = nv; nv += s.n; s.seg = s.len * B.scale / (s.n - 1); s.len *= 1; } this.n = nv; this.p = new Float32Array(nv * 3); this.o = new Float32Array(nv * 3); this.P = new Float32Array(nv * 6); this.N = new Float32Array(nv * 6); const uv = [], c = [], I = []; for (const s of S) { const L = rn(.55, 1.15), kp = s.c, r = rn(); for (let j = 0; j < s.n; j++) { const f = j / (s.n - 1), a = (s.i + j) * 2; const U = kp === 1 ? (r < .5 ? [769, 895] : [897, 1023]) : kp === 3 ? [516, 764] : kp === 2 ? [260, 508] : [4, 252], fl = r * 10 % 1 < .5; uv.push(U[fl ? 0 : 1] / 1024, 1 - f * .985, U[fl ? 1 : 0] / 1024, 1 - f * .985); const col = B.dog ? [.060 * L, .050 * L, .040 * L] : [.185 * L, .174 * L, .148 * L]; const t = .75 + .35 * f; for (let q = 0; q < 2; q++) c.push(col[0] * t, col[1] * t, col[2] * t, L); if (j < s.n - 1) I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', this.ap = new THREE.BufferAttribute(this.P, 3)); g.setAttribute('normal', this.an = new THREE.BufferAttribute(this.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('kc', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(I);
     const m = this.mat = hairMat(assets[B.name].hair, B, true);
-    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true; scene.add(this.m); this.first = true; this.t1 = v(); this.t2 = v(); this.cs = [...Array(9)].map(() => [v(), .1]);
+    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true; ten(this.m, () => this.first ? 0 : 1, this.p, 3, () => 3 * B.scale); scene.add(this.m); this.first = true; this.t1 = v(); this.t2 = v(); this.cs = [...Array(9)].map(() => [v(), .1]);
   }
   step(dt, t, ground) {
     const { p, o, B, P, N } = this, S = B.scale, k = B.k * S, a = this.t1, C = this.cs; dt = Math.min(dt, .034); let nc = 0; const ball = (n, x, y, z, r) => { const c = C[nc++]; a.set(x, y, z); B.at(n, a, c[0]); c[1] = r * S; };

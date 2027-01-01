@@ -1,9 +1,11 @@
 // 地形の升を選ぶ助け：升ごとの一番低い所と高い所、手前の地形の陰に丸ごと隠れるか（docs/81 §63）
 //  地平：主人公の目のまわりを N に割り、手前から置いた升が必ず塞ぐ高さ（傾き＝高さ÷遠さ）を覚える。奥の升の一番高い所が、触れる全部の割れ目でそれより低ければ、一画素も写らない
+//  物の陰（docs/88 §71）：塞ぐ升を遠さの段ごとにも覚え、物より手前に丸ごと在る升だけで比べる。判定はそのコマの目と地形で行うので、遅れて欠ける事は無い
 //  塞ぐ側は「升が必ずそこまでは在る」低い方、隠れる側は「そこより上には無い」高い方だけを使うので、写る物を外すことは無い。順番は四分木の手前から（terrain.js の select）
+const DN = [12, 20, 32, 48, 72, 108, 160, 240, 360, 540, 810, 1215, 1820, 2730]; /* 遠さの段（m） */ export const KAGE = { m: null }; /* 今のコマの地平。描く入口（habuku.js）が見る */
 const HALF = 2560, N = 1024, K = 640 / 65535, YB = -64, { min, max, abs, floor, ceil, hypot } = Math;
 export class Masu {
-  constructor(t) { this.t = t; this.H = new Float32Array(N); this.S = []; this.lo = this.hi = this.p0 = this.p1 = this.d = this.f = 0; this.furui(); }
+  constructor(t) { this.t = t; this.H = new Float32Array(N); this.T = new Float32Array(N * DN.length); this.S = []; this.lo = this.hi = this.p0 = this.p1 = this.d = this.f = 0; this.furui(); }
   /** 2m の高さが入れ替わった */
   furui() { (this.C ??= new Float32Array(102400 * 2)).fill(NaN); this.M = null; }
   /** 刻んだ升の置き場 s の中身が替わった */
@@ -27,11 +29,19 @@ export class Masu {
     this.lo = a - .03; this.hi = b + .03;
   }
   /** 新しい一コマ。tate：陰で外してよいか（目が地面の中・すれすれの時は外さない。裏の面は塞がないため） */
-  hajime(cam, tate) { const e = cam.matrixWorld.elements, l = hypot(e[0], e[2]) || 1; this.rx = e[0] / l; this.rz = e[2] / l; this.c = cam.position; this.on = tate && hypot(e[0], e[2]) > .5; if (this.on) this.H.fill(-1e9); }
+  hajime(cam, tate) { const e = cam.matrixWorld.elements, l = hypot(e[0], e[2]) || 1; this.rx = e[0] / l; this.rz = e[2] / l; this.c = cam.position; this.on = tate && hypot(e[0], e[2]) > .5; KAGE.m = null; if (this.on) { this.H.fill(-1e9); this.T.fill(-1e9); } }
+  /** 升を全部置いた後：手前の段の分を、奥の段へ重ねる */
+  shime(cam) { if (!this.on) return; const T = this.T; for (let i = N, n = T.length; i < n; i++) if (T[i] < T[i - N]) T[i] = T[i - N]; this.cam = cam; this.ex = this.c.x; this.ey = this.c.y; this.ez = this.c.z; KAGE.m = this; }
+  /** 横の丸（x,z・半径 r）で一番上が y の物が、手前の地形の陰に丸ごと隠れるか */
+  mono(x, y, z, r) {
+    const X = x - this.ex, Z = z - this.ez, D = Math.sqrt(X * X + Z * Z), d = D - r; if (d < DN[0]) return false; let k = DN.length - 1; while (DN[k] > d) k--;
+    const a = (X * this.rx + Z * this.rz) / D, b = (X * this.rz - Z * this.rx) / D, t = min(1, r / D + .004), q = Math.sqrt(1 - t * t); /* 丸の左右の縁の向き */ const a0 = a * q - b * t, b0 = b * q + a * t, a1 = a * q + b * t, b1 = b * q - a * t; if (b0 <= 0 && b1 <= 0 && b <= 0) return false; const P = (a, b) => { let p = a / (abs(a) + abs(b) + 1e-9); if (b < 0) p = a >= 0 ? 2 - p : -2 - p; return p; }; let p0 = P(a0, b0), p1 = P(a1, b1); if (p0 > p1) { const w = p0; p0 = p1; p1 = w; } if (p1 - p0 > 1.99) return false;
+    const h = y - this.ey, s = h / (h > 0 ? d : D + r) + 1e-4, T = this.T, o = k * N; for (let i = max(0, floor((p0 + 2) * N / 4 - .001)), e = min(N - 1, floor((p1 + 2) * N / 4 + .001)); i <= e; i++) if (T[o + i] < s) return false; return true;
+  }
   // 升が占める向き。真後ろをまたぐ・目を含む升は false
   _muki(x, z, w) { if (this.d < 1e-3) return false; const c = this.c, rx = this.rx, rz = this.rz; let p0 = 9, p1 = -9; for (let q = 0; q < 4; q++) { const X = x + (q & 1) * w - c.x, Z = z + (q >> 1) * w - c.z, a = X * rx + Z * rz, b = X * rz - Z * rx; let p = a / (abs(a) + abs(b) + 1e-9); if (b < 0) p = a >= 0 ? 2 - p : -2 - p; if (p < p0) p0 = p; if (p > p1) p1 = p; } if (p1 - p0 > 1.99) return false; this.p0 = (p0 + 2) * N / 4; this.p1 = (p1 + 2) * N / 4; return true; }
   /** 陰に丸ごと隠れるか（hakaru の後に）。hi を足した分だけ余らせる */
   kakure(x, z, w, yo = 0) { if (!this.on) return false; this.mk = this._muki(x, z, w); if (!this.mk) return false; const H = this.H, h = this.hi + yo - this.c.y, s = h / (h > 0 ? this.d : this.f) + 1e-5; for (let b = max(0, floor(this.p0 - .001)), e = min(N - 1, floor(this.p1 + .001)); b <= e; b++) if (H[b] < s) return false; return true; }
   /** 置いた升で塞ぐ（kakure の後に） */
-  fusagu() { if (!this.on || !this.mk || this.d < 1.5) return; const H = this.H, h = this.lo - this.c.y, s = h / (h > 0 ? this.f : this.d); for (let b = ceil(this.p0 + .001), e = floor(this.p1 - .001); b < e; b++) if (H[b] < s) H[b] = s; }
+  fusagu() { if (!this.on || !this.mk || this.d < 1.5) return; const H = this.H, h = this.lo - this.c.y, s = h / (h > 0 ? this.f : this.d); let k = 0; while (k < DN.length && DN[k] < this.f) k++; const T = this.T, o = k < DN.length ? k * N : -1; for (let b = ceil(this.p0 + .001), e = floor(this.p1 - .001); b < e; b++) { if (H[b] < s) H[b] = s; if (o >= 0 && T[o + b] < s) T[o + b] = s; } }
 }
