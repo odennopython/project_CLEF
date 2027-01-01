@@ -50,11 +50,17 @@ export class Hikari {
     if (this.s.ame && !this.na9) { this.na9 = 1; if ((this.fi ?? 1) < 1) ZOU6.forEach((z, i) => this.k[i] > .5 && N.hofuru(i)); }
     ZOU6.forEach((z, i) => { const p = this.k[i] > .005 || N.L[i].k > 0 ? this.itadaki(z) : null; if (p) N.oku(i, p[0], p[1] - 38, p[2], this.s.ame ? 0 : this.k[i]); }); N.tick(dt, null);
   }
+  /** 目を像へ向けるのは、立ち止まって目も回していない時だけ。1.5 秒で元の向きへ返す。歩く・戦う・指が触れると、その場で手を離す（「勝手にズームして見にくい」を繰り返さない） */
+  _me(dt) {
+    const { c } = this, P = c.P, M = c.cam, ugoku = (P.sp ?? 0) > .3 || P.inAir || c.boss || (c.foes ?? []).some(f => f.aggro && !f.dead), m = this.me9; if (!m) { this.shizu = ugoku || M.show || Math.abs(M.yaw - (this.yw ?? 9)) > .002 ? 0 : (this.shizu ?? 0) + dt; this.yw = M.yaw; return; }
+    if (ugoku) { if (M.show === m.v) M.show = null; this.me9 = null; return; } if (M.show === m.v) { m.n = m.v.t; return; } if (M.show || m.n > .12 || m.d) { this.me9 = null; return; } /* 途中で消えた：指が触れた */
+    m.d = 1; M.show = m.v = { f: { pos: new V3(P.pos.x + Math.sin(m.y) * 60, P.pos.y, P.pos.z + Math.cos(m.y) * 60) }, t: 1.2 };
+  }
   /** 見殺しの神を葬ると、空に葬られぬ者が居なくなる（docs/121）。初めて地上へ戻って落ち着いた時に、登る筋の向きが返ってほどけ、立っている所にも普通の雨が一度だけ降って、止む。像の水も止まる */
   _ame(dt, on) {
-    const { c, s } = this, P = c.P; if (!c.S.laid?.boss_tk_kami) { this.ph.value += dt; return; } if (this.am9) { const i = this.fi ?? 1, M = this.am9; M.u.k.value = clamp((i - .16) * 6, 0, 1) * clamp((1 - i) * 3.2, 0, 1); M.o.visible = on && M.u.k.value > 0; this.R.kumoK9 = on ? M.u.k.value * .72 : 0; /* 雲が日を遮る */ if (i >= 1) { this.R.kumoK9 = 0; M.o.removeFromParent(); M.o.geometry.dispose(); M.o.material.dispose(); this.am9 = null; } } if (s.ame) { const i = this.fi = Math.min(1, (this.fi ?? 1) + dt / 14); this.F9.value = i; this.ph.value += dt * (1 - 2.7 * clamp(i * 5, 0, 1)); this.sumi = i > .12; this.g9.visible = on && i < 1; return; }
+    const { c, s } = this, P = c.P; this._me(dt); if (!c.S.laid?.boss_tk_kami) { this.ph.value += dt; return; } if (this.am9) { const i = this.fi ?? 1, M = this.am9; M.u.k.value = clamp((i - .16) * 6, 0, 1) * clamp((1 - i) * 3.2, 0, 1); M.o.visible = on && M.u.k.value > 0; this.R.kumoK9 = on ? M.u.k.value * .72 : 0; /* 雲が日を遮る */ if (i >= 1) { this.R.kumoK9 = 0; M.o.removeFromParent(); M.o.geometry.dispose(); M.o.material.dispose(); this.am9 = null; } } if (s.ame) { const i = this.fi = Math.min(1, (this.fi ?? 1) + dt / 14); this.F9.value = i; this.ph.value += dt * (1 - 2.7 * clamp(i * 5, 0, 1)); this.sumi = i > .12; this.g9.visible = on && i < 1; return; }
     this.ph.value += dt; const zo = P.pos.z > -1100 /* 雪の土地では降らせない。都から落ちると必ず北の雪原に出る */ ? Object.entries(OKU).filter(([k]) => k !== 'shimo').map(([, q]) => [q, H(q[0] - P.pos.x, q[1] - P.pos.z)]).sort((a, b) => a[1] - b[1])[0] : null; /* ほどける筋が見える所：いちばん近い巨像まで 520m */ this.am = on && zo?.[1] < 520 && c.mode === 'play' && !P.dead && !P.inAir && !P.gl && !P.cl && !c.boss && !(c.foes ?? []).some(f => f.aggro && !f.dead) ? (this.am ?? 0) + dt : 0; if (this.am < 3) return;
-    s.ame = 1; c.save(); this.fi = 0; this.am9 = futsuuAme(this.R.time); this.am9.o.visible = false; this.R.scene.add(this.am9.o); c.A.play?.('amb/gust', { dB: 2, r: .7 }); if (this.k.some(k => k > .5)) c.cam.show = { f: { pos: new V3(zo[0][0], this.c.W.raw(zo[0][0], zo[0][1]) + 45, zo[0][1]) }, t: 5 };
+    s.ame = 1; c.save(); this.fi = 0; this.am9 = futsuuAme(this.R.time); this.am9.o.visible = false; this.R.scene.add(this.am9.o); c.A.play?.('amb/gust', { dB: 2, r: .7 }); if (this.k.some(k => k > .5) && this.shizu > .8) { this.me9 = { y: c.cam.yaw, d: 0 }; c.cam.show = this.me9.v = { f: { pos: new V3(zo[0][0], c.W.raw(zo[0][0], zo[0][1]) + 45, zo[0][1]) }, t: 1.5 }; }
   }
   /** 光の段から、都の東の端へ */
   noboru() { this.t.wataru([O.x + 624, O.y, O.z + 0], -PI / 2); }
