@@ -14,7 +14,7 @@ export class Kyoku {
   /** 節目：海図を取った時、初めての土地へ入った時。戦いと本編の間は鳴らさない */
   fushi(i) { if (!this.c || this.busy || this.cur?.n === 'ikusa' || this.cur?.n === 'hon') return; this.last = i % 8; this.play('f' + i % 8, .8, { in: .3, x: 1.5 }); this.next = this.c.currentTime + rnd(60, 100); }
   /** 始まりの「広い」映像：本編を off 秒の所から。読むのに掛かった分は、進んだ所から鳴らす */
-  hirosa(off, ima) { this.hon = 1; if (!this.c) return; this.next = this.c.currentTime + 150; this.busy = 0; this.play('hon', .9, { in: .5, x: .6, off: () => off + ima() }); }
+  hirosa(off, ima) { this.hon = 1; if (!this.c) return; this.next = this.c.currentTime + 150; this.rt = this.c.currentTime + 90; /* 土地の節も、映像の後しばらくは鳴らさない */ this.busy = 0; this.play('hon', .9, { in: .5, x: .6, off: () => off + ima() }); }
   title() { this.dt = 0; this.play('dai', .9); }
   /** 毎コマ。x：{ mode, P, foes, boss, near(f,P), T } */
   tick(x, dt) {
