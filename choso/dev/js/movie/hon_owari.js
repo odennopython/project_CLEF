@@ -26,7 +26,7 @@ export function kumuOwari() {
     owari(E) { const { W, P, cam } = E.X; W.tide = W.tideTo = -30; if (W.tk?.HK?.u.hr) W.tk.HK.u.hr.value = 0; cam.yaw = P.face; E.kn = null; } });
 
   /** 飛んでいる鳥を、目（三つ目の画の席）から 12m の外へ押し出す。浜の鴎が目のすぐ前を横切り、一番静かな画に白い塊が写った（docs/117 T-39）。画が替わる少し前から始め、鐘に止まっている鳥は触らない */
-  const yokeru = (E, t, t0, t1) => { const q = t > t0 && t < t1 && E.D.cut[2].me?.[0]; if (!q) return; for (const a of E.X.W.life?.agents ?? []) { if (a.st === 0 || a.k !== 'gull' && a.k !== 'crow') continue; const x = a.x - q[0], y = a.y - q[1], z = a.z - q[2], d = Math.hypot(x, y, z) || 1; if (d < 12) { a.x = q[0] + x / d * 12; a.y = q[1] + y / d * 12; a.z = q[2] + z / d * 12; } } };
+  const SOTO9 = 14.5 /* 目は画の中で 1.1m 動き、鳥も一コマ分は戻るので、12m に足しておく */, yokeru = (E, t, t0, t1) => { const q = t > t0 && t < t1 && E.D.cut[2].me?.[0]; if (!q) return; for (const a of E.X.W.life?.agents ?? []) { if (a.st === 0 || a.k !== 'gull' && a.k !== 'crow') continue; const x = a.x - q[0], y = a.y - q[1], z = a.z - q[2], d = Math.hypot(x, y, z) || 1; if (d < SOTO9) { a.x = q[0] + x / d * SOTO9; a.y = q[1] + y / d * SOTO9; a.z = q[2] + z / d * SOTO9; } } };
   // ================ 船出：海が一度だけ迎えに来る ================  見送るのは、葬られずに残った者
   //  舟は浜の東の入り江から、日の方へ。水の深さは全部 1m より深い（docs/78 §7 の表）
   const FR = [-1114, 2200], MU = Math.atan2(74, -20), KUTSU = [[0, -30], [.9, -7], [3.2, -2.6], [5.6, 1.95]], TACHI = clip(ST.player, [{ t: .01, yaw: 0, tw: 0, ln: .02, hh: 0, hp: .02, two: 0, R: [-.25, -.46, .05], B: [-.06, -.92, .38], L: [.24, -.46, .06], fL: [.12, 0, .05, 0], fR: [-.12, 0, -.04, 0] }], {}).ks[0].p;
