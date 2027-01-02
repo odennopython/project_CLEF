@@ -55,10 +55,10 @@ export function install(E) {
     //  一人が終わった後も IKI 秒は、触れるほど寄らない限り気づかない（次へ行くか、引くかを、自分で選べる間）
     if (f.who && !f.aggro) { const o = ctx.foes.find(o => o !== f && o.who && o.aggro && !o.dead && ctx.near(o, ctx.P) < 16); if (o) ima = o; else if (ima) { if (ima.dead) iki = ctx.T; ima = null; }
       if (o || ctx.T - iki < (f.def?.iki ?? IKI) && ctx.T >= iki && ctx.near(f, ctx.P) > (f.def?.iki ? 1.1 : 2.2)) { f.sus = 0; f.ear = 0; if (/^lf_(see|up)_/.test(f.cn ?? '')) { f.c = null; f.cn = ''; f.gaze = null; f.st = f.J?.stand ?? f.J?.K?.stand ?? f.st; f.home_ = 1; f.bl = .3; } } }
-    const z = f.sz; if (!z) return ai0(f, dt, ctx); f.hush = 0; if (!f.aggro) { z.n = z.hold = 0; if (!f.bare) z.last = ctx.T; return ai0(f, dt, ctx); }
+    const z = f.sz; if (!z) return ai0(f, dt, ctx); f.hush = 0; if (!f.dead && (f.cn === 'pp_crack' || !f.bare && f.hp < f.max * .55 && ctx.T - (f.utT ?? -99) < 2)) f.aggro = 1; /* 割れ始めたら、顔が出るまで続ける。途中で見失うと、割れたのに誰だか分からないままになった */ if (!f.aggro) { z.n = z.hold = 0; if (!f.bare) z.last = ctx.T; return ai0(f, dt, ctx); }
     const { P, T, near, inW } = ctx; let c = f.c;
     // 人が出る：塩が割れて落ち、息をつく
-    if (!f.bare && f.cn !== 'pp_crack' && !c?.open && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('pp_crack'); c = f.c; }
+    z.kz = !f.bare && f.hp < f.max * .55 && /_stag$/.test(f.cn ?? '') ? (z.kz ?? 0) + dt : z.kz ?? 0; /* 斬り続けられて崩れてばかりの人も、崩れている間が合わせて .4 秒になれば割れる */ if (!f.bare && f.cn !== 'pp_crack' && (!c?.open || z.kz > .4) && f.hp < f.max * .55 && !(c?.hit && f.t < c.hit[1])) { f.ph2 = 1; f.comb = []; f.play('pp_crack'); c = f.c; }
     if (f.cn === 'pp_crack' && f.t > c.crack && !f.fl.k) { f.fl.k = 1; f.bare = 1; if (z.first) z.modoru = 2; ctx.WHO?.know(f.who.id); const p = f.body.wp('head', v()); snd(ctx, 'world/salt_spike', p, { dB: -4, r: 1.05 }); snd(ctx, 'breath/gasp', p, { dB: 0, r: f.vo }); for (let i = 0; i < 30; i++) ctx.FX.add(f.body.wp(i % 3 ? 'head' : 'chest', v()), { x: rnd(-1.3, 1.3), y: rnd(-.2, 2), z: rnd(-1.3, 1.3) }, [.64, .62, .57, .8], rnd(.008, .026), rnd(.5, 1.1), -6); z.last = T; z.n = 0; }
     // 一振りごとの数え
     if (c?.hit && f.t > c.hit[1] && !f.fl.sz) { f.fl.sz = 1; z.w.swing?.(z, f.hitSet?.has(P), f, P); }

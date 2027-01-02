@@ -1,0 +1,2 @@
+// オルセインの場の綱は、主と入り口から見てどこに在るか（主からの遠さ・主→入り口の向きから何度ずれるか）
+async () => { const { W } = TE, s = W.sites.find(s => s.id === 'ashi_miya'), d = s.foes.find(f => f.k === 'boss_ashi_orusu'), a0 = Math.atan2(7.5, 11.5); return s.mech.filter(m => m.mat === 'string').map(m => { const x = m.x - d.x, z = m.z - d.z; let a = Math.atan2(x, z) - a0; a = Math.atan2(Math.sin(a), Math.cos(a)); return `${m.id} (${x.toFixed(1)},${z.toFixed(1)}) 主から ${Math.hypot(x, z).toFixed(1)}m　ずれ ${(a * 57.3).toFixed(0)}度`; }).join('\n'); }
