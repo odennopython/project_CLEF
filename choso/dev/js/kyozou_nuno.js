@@ -3,7 +3,7 @@
 import { THREE, triMat } from './engine.js'; import { ZOUMI9 } from './shio_kie.js';
 const { sin: S, cos: C, PI } = Math;
 /** 像の石を登る水の進み（秒）と、濡れ（0〜1。都の主を葬ると乾く）。zou_mizu.js が替える */
-export const NURE = { t: { value: 0 }, o: { value: ZOUMI9 ? 1 : 0 } };
+export const NURE = { t: { value: 0 }, o: { value: 0 } }; /* 石の九本の筋はやめた：落ちる水・剥げた金箔に見えた（docs/121 §19） */
 /** 向き（度）・倍・沈み m・傾き x,z・肩の高さ（体の座標）・段の切れ目・胸の前への傾き */
 export const MUKI = { shio: [170, 34, 3.2, 0, 0, 1.04, [.26, .50, .74, 9], .12], oto: [150, 33, 2, 0, 0, 1.55, [.22, .42, .62, .82], 0], kuro: [200, 36, 2.4, .05, -.09, 1.04, [.26, .50, .74, 9], .12], sake: [40, 33, 2, 0, .05, 1.55, [.22, .42, .62, .82], 0], shimo: [120, 34, 25, .16, -.12, 1.70, [.2, .4, .6, .8], 0], ashi: [100, 34, 21, -.10, .13, 1.55, [.2, .4, .6, .8], 0] };
 const kaiten = ([a, , , rx, rz]) => new THREE.Matrix4().makeRotationY(a * PI / 180).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz)));
