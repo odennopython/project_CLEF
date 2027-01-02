@@ -25,6 +25,8 @@ export function kumuOwari() {
     nagare(E, t) { const W = E.X.W; W.tide = W.tideTo = ori(SHIO, t); const u = W.tk?.HK?.u; if (u?.hr) u.hr.value = t >= 14.8 && t < 17.8 ? 1 : 0; /* 最後の一枚だけ、空の都の霞を薄く、日をこちら側へ */ },
     owari(E) { const { W, P, cam } = E.X; W.tide = W.tideTo = -30; if (W.tk?.HK?.u.hr) W.tk.HK.u.hr.value = 0; cam.yaw = P.face; E.kn = null; } });
 
+  /** 飛んでいる鳥を、目（三つ目の画の席）から 12m の外へ押し出す。浜の鴎が目のすぐ前を横切り、一番静かな画に白い塊が写った（docs/117 T-39）。画が替わる少し前から始め、鐘に止まっている鳥は触らない */
+  const yokeru = (E, t, t0, t1) => { const q = t > t0 && t < t1 && E.D.cut[2].me?.[0]; if (!q) return; for (const a of E.X.W.life?.agents ?? []) { if (a.st === 0 || a.k !== 'gull' && a.k !== 'crow') continue; const x = a.x - q[0], y = a.y - q[1], z = a.z - q[2], d = Math.hypot(x, y, z) || 1; if (d < 12) { a.x = q[0] + x / d * 12; a.y = q[1] + y / d * 12; a.z = q[2] + z / d * 12; } } };
   // ================ 船出：海が一度だけ迎えに来る ================  見送るのは、葬られずに残った者
   //  舟は浜の東の入り江から、日の方へ。水の深さは全部 1m より深い（docs/78 §7 の表）
   const FR = [-1114, 2200], MU = Math.atan2(74, -20), KUTSU = [[0, -30], [.9, -7], [3.2, -2.6], [5.6, 1.95]], TACHI = clip(ST.player, [{ t: .01, yaw: 0, tw: 0, ln: .02, hh: 0, hp: .02, two: 0, R: [-.25, -.46, .05], B: [-.06, -.92, .38], L: [.24, -.46, .06], fL: [.12, 0, .05, 0], fR: [-.12, 0, -.04, 0] }], {}).ks[0].p;
@@ -49,6 +51,6 @@ export function kumuOwari() {
       [30.2, E => { const d = document.createElement('div'); d.className = 'drv'; d.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;height:fit-content;color:#d8d2c4;opacity:0;transition:opacity 2s'; d.innerHTML = (document.querySelector('#dai')?.innerHTML ?? 'DROVVN').replace(/clip-path="[^"]*"/, ''); E.e.append(d); E.dai = d; setTimeout(() => d.style.opacity = 1, 60); }], [35.6, E => { if (E.dai) E.dai.style.opacity = 0; }], [33.5, E => globalThis.__g?.KK9?.stop?.(4)]],
     neru(E) { const { P } = E.X, t = E.t, W = E.X.W, s = susumi(t), x = FR[0] + S(MU) * s, z = FR[1] + C(MU) * s, y = max(W.raw(x, z) + .10, W.tide - .22 + .06 * S(t * 1.3)), k = io((W.tide + 2.5) / 3), F = E.fn; if (F) { F.position.set(x, y, z); F.rotation.set(.025 * S(t * 1.1) * k, MU, .035 * S(t * .9 + 1) * k + .10 * (1 - k)); }
       P.pos.set(x - S(MU) * .5, y + .16, z - C(MU) * .5); P.face = MU + PI; P.c = null; P.buf.set(TACHI); P.buf[1] += .006 * S(t * 1.7); P.buf[5] += .012 * S(t * 1.7); P.body.apply(P.buf, P.pos, P.face, () => P.pos.y); },
-    nagare(E, t, dt) { E.w7 ??= new V3(-960, 0, 2158); const W = E.X.W; W.tide = W.tideTo = ori(KUTSU, t); E.men.forEach((f, i) => { f.anim(dt); if (t > 9 + i * .17 && f.body.root.visible) f.turn(Math.atan2(E.X.P.pos.x - f.pos.x, E.X.P.pos.z - f.pos.z), .5, dt); }); },
+    nagare(E, t, dt) { if (!E.nin) yokeru(E, t, 13, 21); E.w7 ??= new V3(-960, 0, 2158); const W = E.X.W; W.tide = W.tideTo = ori(KUTSU, t); E.men.forEach((f, i) => { f.anim(dt); if (t > 9 + i * .17 && f.body.root.visible) f.turn(Math.atan2(E.X.P.pos.x - f.pos.x, E.X.P.pos.z - f.pos.z), .5, dt); }); },
     owari(E) { E.fn?.removeFromParent(); E.fn = null; E.X.P.pos.copy(E.p9); E.kn = null; } });
 }
