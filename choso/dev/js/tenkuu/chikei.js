@@ -111,7 +111,9 @@ export function sita(x, z, m, t0) { const g = fb(x / 48 + 6, z / 48 + 2, 3), r1 
 // ==== 永久の影：日は北東（x+・z−）の斜めちょうど、高さ 22度で止まっている。日へ向かう斜めの線を一度なぞるだけで、影の上の端の高さが全部決まる
 const TAN = .375 / .928, KDAN = D * Math.SQRT2 * TAN; let SK = null;
 /** 影の上の端の高さ（1/32m 刻みの 16 ビット。-1000m ＝影なし。4m の目）。野に居る間だけ持つ */
-export function kageZu() { if (SK) return SK; SK = new Int16Array(N).fill(-32000); let U = new Float32Array(W).fill(-1000), V9 = new Float32Array(W); for (let j = 1; j < Hh; j++) { V9[W - 1] = -1000; for (let i = 0; i < W - 1; i++) { const q = Q[(j - 1) * W + i + 1], h = q ? q / 100 - 80 : -1000, v = V9[i] = Math.max(-1000, Math.max(U[i + 1], h) - KDAN); SK[j * W + i] = Math.round(v * 32); } [U, V9] = [V9, U]; } return SK; }
+export function kageZu() { if (!SK) for (const _ of kageG()); return SK; }
+/** 同じ物を、八行ごとに区切って作る（遊びの中で使う。前は一息に作り、そのコマが止まった。docs/88 §98） */
+export function* kageG() { if (SK) return; const S = new Int16Array(N).fill(-32000); let U = new Float32Array(W).fill(-1000), V9 = new Float32Array(W); for (let j = 1; j < Hh; j++) { V9[W - 1] = -1000; for (let i = 0; i < W - 1; i++) { const q = Q[(j - 1) * W + i + 1], h = q ? q / 100 - 80 : -1000, v = V9[i] = Math.max(-1000, Math.max(U[i + 1], h) - KDAN); S[j * W + i] = Math.round(v * 32); } [U, V9] = [V9, U]; if (!(j & 7)) { yield; if (SK) return; } } SK = S; }
 export const kageSute = () => { SK = null; };
 /** 日なたか（都の中の座標。y は高さ、無ければ地面）。1＝日なた、0＝永久の影。山と崖の影だけを見る */
 export function hinataNo(x, z, y = hiku(x, z)) { if (!ATTA) return 1; const S = kageZu(), u = clamp((x - X0) / D, 0, W - 1.01), v = clamp((z - Z0) / D, 0, Hh - 1.01), i = F(u), j = F(v), o = j * W + i; return ss(-1.9, 1.1, y - mix(mix(S[o], S[o + 1], u - i), mix(S[o + W], S[o + W + 1], u - i), v - j) / 32); }

@@ -1,6 +1,6 @@
 // 天空の野の、木と石の置き場（形は no_ga_ki.js）。高さは ue に尋ねる。node からも読める
 //  焼け野＝日に背を向けて傾いだ枯れ木の列／日除けの里＝衝立の陰と段の下にだけ立つ傘の木・石の柱／境＝実のなる木／影の谷＝黒い樅と大きな茸／どこでも＝崖の足もとの崩れた石
-import { H, clamp, ss, vn, fb, hs, kita, ue, ueA, michi, miyako, ku, hinataNo, sakaiZ, tani, IKE, NIWA, TSUI, HIRA, HORA, mizuK } from './chikei.js';
+import { H, clamp, ss, vn, fb, hs, kita, ue, ueA, michi, miyako, ku, hinataNo, kageG, sakaiZ, tani, IKE, NIWA, TSUI, HIRA, HORA, mizuK } from './chikei.js';
 import { horaYuka } from './no_ga_hora.js';
 /** 種 → [[x, y, z, 向き, 大きさ, 傾き, 番号]…] */
 export const SHIZEN = {};
@@ -8,7 +8,7 @@ export const SHIZEN = {};
 export const KUSARI = [];
 const max9 = Math.max, sl = (x, z, d = 4) => H(ueA(x + d, z) - ueA(x - d, z), ueA(x, z + d) - ueA(x, z - d)) / (2 * d);
 /** aku(x,z,r)＝拠点・道・湖・都に掛かるか。c＝当たりの一覧へ足す */
-export function* shizenG(c, aku, p) { horaYuka(p);
+export function* shizenG(c, aku, p) { horaYuka(p); yield* kageG();
   for (const k in SHIZEN) delete SHIZEN[k]; KUSARI.length = 0; const K = {}, put = (k, x, z, a, s, t = 0, r = 0, h = 6, dy = 0) => { const y = ue(x, z); if (y === null) return; (SHIZEN[k] ??= []).push([x, y + dy, z, a, s, t, hs(x * 8 | 0, z * 8 | 0)]); if (r) c.push([+x.toFixed(2), +z.toFixed(2), r, y - 2, y + h, 0]); };
   const G = 17; for (let j = -120; j < 29; j++) for (let i = -109; i < 109; i++) { if (!(i & 7)) yield; const u = hs(i + 500, j + 900), v = hs(i + 77, j + 31), w = hs(i + 9, j + 5), q = hs(i + 211, j + 63), x = i * G + (u - .5) * 15, z = j * G + (v - .5) * 15; if (mizuK(x, z) || HORA.some(h => H(h[0] - x, h[1] - z) < 26)) continue; if (z < -2050 || kita(x, z) < 9 || miyako(x, z, 14) || H(x - NIWA[0], z - NIWA[1]) < 62) continue; if (z > -372 && Math.abs(x + 30) < 730) continue; ku(x, z, K); const s = sl(x, z), y = ueA(x, z), hi = hinataNo(x, z, y + 1), f = fb(x / 160 + 70, z / 160 + 33, 3), a = u * 6.283;
     // 焼け野：日へ直角の列（北西から南東へ）。列ごとに長さと間を変える
