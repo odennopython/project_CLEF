@@ -37,9 +37,9 @@ export function kumuTk() {
     nagare(E, t) { const h = E.h; if (!h || !E.zo) return; if (t < 1.2) { h.k[E.zo.i] = 0; const q = h.zm?.L[E.zo.z]; if (q) q.k = 0; } },
     owari(E) { const h = E.h; if (h && E.zo) h.k[E.zo.i] = 1; if (h) h.zouMichi = null; E.zo = E.h = null; } });
 
-  // ================ 大扉か灯火に初めて触れた ================  門の上の空から、大聖堂までの都の全部。鐘の一打ごとに、灯火の光が一つずつ立つ（shikake.js の hikari4）
+  // ================ 大扉か灯火に初めて触れた ================  門の上の空から、大聖堂までの都の全部。鐘の一打ごとに、灯火へ続く道の灯が一筋ずつ点く（shikake.js の michibiki）
   tasu('tk_tomo', { len: 7.4, wa: tk, fuchi: 1,
-    junbi(E) { const K = E.K4 = E.X.W.tk?.K; if (K) { K.saki4 = [0, 1, 2, 3]; K.mi4 = 4; } },
+    junbi(E) { const K = E.K4 = E.X.W.tk?.K; if (K) { K.saki4 = [0, 1, 2, 3]; } },
     cut: [{ t: 0, me: [[500, 118, 52], [462, 108, 44], [436, 104, 40]], mi: [[-210, 62, 22], [-230, 72, 20]], fov: [52, 48], e: 'io', yure: .1, miru: 0 }, { t: 6.4, ato: [.3, -.2, -1.6] }],
     koto: [[.9, E => E.hi4(2)], [2.0, E => E.hi4(1)], [3.1, E => E.hi4(0)], [4.2, E => E.hi4(3)]],
     nagare(E) { E.hi4 ??= i => { const K = E.K4; if (K) K.saki4 = K.saki4.filter(v => v !== i); if (!K?.s.tomo.includes(['niwa', 'sho', 'haka', 'toride'][i])) E.X.A.bell?.(.5); }; },
