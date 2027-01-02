@@ -217,7 +217,7 @@ function fallTick(dt) {
   if (wet > .9) { splash(P.pos, 26, 1.4); return; } dust(P.pos, 6 + h, .8); kick(Math.min(.7, h * .06)); if (!A.land) A.slam?.(Math.min(.5, h * .04)); hap(h > 7 ? 'hurt' : 'hit'); if (h > 6) { const dm = h > 21 ? 999 : (h - 6) * 7; P.hp -= dm; R.fx.hurt = 1; if (P.hp <= 0) return die('ochi'); P.mk = 1; if (CL.dist(P.pos.x, P.pos.y + .8, P.pos.z, P.face, 3) < 3) { P.kb = P.face + Math.PI; P.play('down'); } else P.play('landroll'); }
 }
 const shime = () => { let n = 'l1'; for (let i = 0; i < 9 && !M[n].last && M[M[n].next]?.hit; i++) n = M[n].next; return n; }; // その武器の続きの、締めの一振り（流れの構え）
-function swing(n, pw = 1) { P.play(n); P.pw = pw; P.stm -= P.c.cost ?? 0; P.stW = .62; const t = target(3.6); if (t) { P.aim = t; const g = Math.max(0, near(P, t) - t.r - .72), u = inrt(); P.ck = u > .01 ? Math.min(1, g / u) : 0; P.mk = clamp((g - u * P.ck) / P.c.mv?.[2], .0, 1.35); } else { P.aim = null; P.mk = P.ck = 1; const d = moveDir(); if (d) P.face = d.a; } }
+function swing(n, pw = 1) { P.play(n); P.pw = pw; P.stm -= P.c.cost ?? 0; P.stW = .62; const t = target(3.6); if (t) { P.aim = t; const g = Math.max(0, near(P, t) - t.r - .72), u = inrt(); P.ck = u > .01 ? Math.min(1, g / u) : 0; P.mk = P.c.mv?.[2] ? clamp((g - u * P.ck) / P.c.mv[2], .0, 1.35) : 1; /* 踏み込みの無い技（弓・弩・杖）：0 で割り、敵の 3.6m 以内で撃つたびに所が「数でない」になって、矢が出なかった（docs/94 §58） */ } else { P.aim = null; P.mk = P.ck = 1; const d = moveDir(); if (d) P.face = d.a; } }
 // 動きながら斬りに入る時、直前の速さを毎秒14の割で消えるまで引き継ぐ（足す距離は 速さ÷14。小走りで0.30m）。始めから踏み込む技と前転の後は、技の側の速さに任せる
 const inrt = () => P.c?.hit && P.c.mv?.[0] > .02 && P.ma !== undefined ? (P.sp ?? 0) / 14 : 0;
 // 盾を押した時に、体を向ける相手（注視が無い時）。いま打って来る者が先、次に 4m の内の一番近い者。それより遠い者へは、勝手に向かない（棒の向き、無ければそのまま）
