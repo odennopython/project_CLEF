@@ -8,7 +8,7 @@ import { THREE, G, TEX, LAYERS, layerOf, ECO, letGo } from './engine.js';
 import { Lift, DAN } from './dan.js';
 const abs = Math.abs;
 import { Masu } from './chikei_masu.js';
-export const TN = 2561, YB = -64, YR = 640; const HALF = 2560, LEAF = 64, Q = 16, MAX9 = 2560, R0 = 160, K = YR / 65535;
+export const TN = 2561, YB = -64, YR = 640; const HALF = 2560, LEAF = 64, Q = 16, MAX9 = globalThis.ROKU9T?.[1] ?? 2560, R0 = globalThis.ROKU9T?.[0] ?? 160 /* 映像を録る時だけ、細かい形を遠くまで（dougu/roku_eiga.cjs） */, K = YR / 65535;
 // 細かい地面のある所は 0.5m、無い所は 2m の格子を読む。どちらも CPU の raw() と同じ三角形
 const FAT = /* glsl */`uniform highp usampler2D hF,hI;
 ivec2 fAt(vec2 p,out vec2 f){ vec2 g=clamp((p+2560.)/32.,vec2(0.),vec2(159.9999)); ivec2 c=ivec2(g); int k=int(texelFetch(hI,c,0).r)-1; f=(g-vec2(c))*64.; return k<0?ivec2(-1):ivec2(k%31,k/31)*65; }
