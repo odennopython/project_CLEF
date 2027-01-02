@@ -1,0 +1,8 @@
+// 彫り直した巨像の体（docs/121 §14）：katachi/miyako/zou_mae.py が焼いた assets/zou_mae.bin。当たり（zou.bin の高さの地図）は元のまま。背の外套（zou_nuno.bin）は後ろ側だけを残し、前は彫った石の外套に替わる
+/** 束をほどく：{名: {n 点, i 番号, sw 布を残す角[左, 右], P, N, I}} */
+export function hodokuMae(b) { const m = new Uint32Array(b, 0, 1)[0], J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, m))); for (const k in J) { const q = J[k], n = q.n, i = q.i, u = new Uint8Array(b, 4 + m + q.at, q.len), Q = q.Q = new Int16Array(n * 3), N = q.N = new Int8Array(n * 4), I = q.I = new Uint16Array(i); /* 隣との差が、桁ごとに並ぶ */ for (let c = 0; c < 3; c++) for (let j = 0, v = 0; j < n; j++) Q[j * 3 + c] = v += u[c * n + j] | u[(c + 3) * n + j] << 8; for (let c = 0; c < 4; c++) for (let j = 0, v = 0; j < n; j++) N[j * 4 + c] = v += u[(c + 6) * n + j]; for (let j = 0, h = 0; j < i; j++) { const v = h - (u[10 * n + j] | u[10 * n + i + j] << 8); I[j] = v; if (v >= h) h = v + 1; } } return J; }
+/** 体と、背の外套を一つの網に。K：hodoku の返り（W は一本の断面の点の数）。角は nuno_naka.js の AM と同じ 2.8 */
+export function kasaneMae(q, K) {
+  const n = K ? K.P.length / 3 : 0, m = q.n + n, P = new Float32Array(m * 3), N = new Int8Array(m * 4), A = []; for (let i = 0; i < q.Q.length; i++) P[i] = q.Q[i] / 200; N.set(q.N); if (K) { K.soto.sw = q.sw; P.set(K.P, q.n * 3); N.set(K.N, q.n * 4); const NA = n / K.W - 1; for (let i = 0; i < K.I.length; i += 3) { const a = ((Math.min(K.I[i], K.I[i + 1], K.I[i + 2]) / K.W | 0) + .5) / NA * 5.6 - 2.8; if (a > -q.sw[0] && a < q.sw[1]) A.push(K.I[i] + q.n, K.I[i + 1] + q.n, K.I[i + 2] + q.n); } }
+  const I = new (m < 65536 ? Uint16Array : Uint32Array)(q.i + A.length); I.set(q.I); I.set(A, q.i); return { P, N, I };
+}

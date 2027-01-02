@@ -1,13 +1,13 @@
 // ⑥ 臼の塔（docs/39b）：だるま落とし。横から打つと、いちばん下の臼だけが飛び、塔が一段落ちる。飛んだ臼は、当たった者を轢く
 //  同じ側から打ち続けると、下だけが引かれて上が残り、打った人の方へ塔ごと倒れる。抜いた臼と倒れた塔は、休んでも戻らない（mem）
 import { THREE, C, W, X, clamp, sm, lerp, PI, dist, snd, note, col, plat, st, mem, keep, wound, noise, lure } from './base.js';
-import { katachi, zai, utsuwa, chikaku, tooi, FAR } from './kini.js';
+import { katachi, zai, utsuwa, chikaku, tooi, FAR, tooku9 } from './kini.js';
 import { addProjectile } from '../foes.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), a_ = new V3(), b_ = new V3(), q_ = new Q4(), one = new V3(1, 1, 1);
 FAR.usu = { tex: 'stone', o: { scale: .74, bump: 1.35, iro: [[1.10, 1.04, .94], [.92, .87, .80], [1.22, 1.13, 1.0], [.42, .37, .33]] } };
 export const KISOKU = { karui: .36, hikizuri: .20, katamuku: .27, taoreru: 1.12, G: 21, hayasa: 12.5, nageru: 3.4, oriru: 2 }; // 軽い一打の効き（1で抜ける）・下が引かれる幅・倒れる偏り・重さ・飛ぶ速さ・石を落とす間・下りて来る段
 export function usu(M, d) {
-  const S = st(M), R9 = mem(M); R9.L ??= []; M.y = W.raw(M.x, M.z); M.g.position.y = M.y; M.g.rotation.y = 0; const K = KISOKU, h_ = q => J.h[q.i], r_ = q => J.r[q.i], mu = q => Math.min(1.5, r_(q) * .72); let mesh = null, H = null, J = null, D = [], O = [], drop = 0, vy = 0, osu = 0, naname = 0, fall = null, nt = 2.2, man = null, kasa = null, yure = 0; M.site.usu8 = M;
+  const S = st(M), R9 = mem(M); R9.L ??= []; M.y = W.raw(M.x, M.z); M.g.position.y = M.y; M.g.rotation.y = 0; const K = KISOKU, h_ = q => J.h[q.i], r_ = q => J.r[q.i], mu = q => Math.min(1.5, r_(q) * .72); let mesh = null, H = null, J = null, D = [], O = [], drop = 0, vy = 0, osu = 0, naname = 0, fall = null, nt = 2.2, man = null, kasa = null, yure = 0; M.site.usu8 = M; M.tooku9 = () => tooku9(M.site.id);
   const tw = col(M, { r: 2.4, top: M.y + 34, bot: M.y - 1 }), pt = plat(M, 1.5, 1.5, { off: false }), gy = (x, z) => W.raw(M.x + x, M.z + z) - M.y;
   const oku = q => { q.k = q.k ?? col(M, { r: r_(q) - .1, top: 0, bot: 0 }); q.k.x = M.x + q.x; q.k.z = M.z + q.z; q.k.bot = M.y + q.y - .5; q.k.top = M.y + q.y + h_(q); q.p ??= plat(M, mu(q), mu(q)); q.p.x = q.k.x; q.p.z = q.k.z; q.p.y0 = q.p.y1 = q.k.top; }; // 転がり終えた臼は、踏み台になる
   const nokosu = q => { R9.L = R9.L.filter(e => e[0] !== q.i); R9.L.push([q.i, +q.x.toFixed(2), +q.z.toFixed(2), +q.y.toFixed(2), ...q.q.toArray().map(v => +v.toFixed(3))]); keep(); };

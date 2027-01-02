@@ -1,7 +1,7 @@
 // 敵の班：騎士・射手・潮の僧・潜り・背負い・白塩の灯守。register(ctx) で素材を読み、FOES[種類].make / ai を使う
 //  それぞれの問い … 騎士「正面は通らない。いつ、どこから斬る？」 射手「射線と間をどう詰める？」 僧「立ち止まらずに近づけるか？」
 //                    潜り「足元の泡に気づくか？」 背負い「外で待つか、懐へ潜るか？」 灯守「光から隠れ、潮を抜けられるか？」
-import { tsugi, tsugiKime } from './tsugi.js';
+import { tsugi, tsugiKime } from './tsugi.js'; import { uteru } from './yasashisa.js';
 import { hirameki, haTuke } from './ha.js'; import { tomaru } from './todoku.js'; import { kuchi } from './sukashi.js';
 import { aru, kigae, junbi as yomu9 } from './tenkuu/kami_kata.js';
 import { nawa, ou, sagasu, ikiV, yurusu } from './oikake.js';
@@ -326,7 +326,7 @@ function brain(f, dt, ctx, o) {
   if ((f.aggro || f.kieK || f.tunaK) && koseiStep(f, dt, ctx)) return;
   if (!gate(f, ctx)) { if (f.aggro && !f.boss) { f.aggro = 0; f.back = 1; f.oK9 = null; } return; } f.hdt = dt; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
   if (!f.boss && f.sc < 1.6 && f.kind !== 'diver' && !(f.air && f.alt) /* 羽の者の高さは、段の差ではない。真上まで寄って止まっていた */ && (r = HIGH.high(f, dt, ctx))) return finish(f, dt, ctx, ...r);
-  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else if (f.oi9 === 2) r = sagasu(f, dt, ctx, o.run); else { f.cd -= dt * (ctx.seme?.(f) ?? 1); r = null; const n9 = f.chief ? tsugi(f, ctx) : null; if (n9) { f.play(n9); f.fln = 0; r = [0, 0]; } if (!r && f.cd <= 0 && !P.dead && !f.fleeing && HIGH.busy(ctx, f) < MURE.limit(f, f.def?.site?.yose?.atk ?? ctx.nin?.(f.def?.site) ?? 2)) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); if (f.chief) tsugiKime(f, c, COMBOS[f.kind], n => !!MF[n]?.hit); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= jinV(f, dt, ctx) ?? ikiV(f, dt, ctx, space(f, dt, ctx, o)); }
+  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else if (f.oi9 === 2) r = sagasu(f, dt, ctx, o.run); else { f.cd -= dt * (ctx.seme?.(f) ?? 1); r = null; const n9 = f.chief ? tsugi(f, ctx) : null; if (n9) { f.play(n9); f.fln = 0; r = [0, 0]; } if (!r && f.cd <= 0 && !P.dead && !f.fleeing && HIGH.busy(ctx, f) < Math.min(uteru(f, ctx), MURE.limit(f, f.def?.site?.yose?.atk ?? ctx.nin?.(f.def?.site) ?? 2))) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); if (f.chief) tsugiKime(f, c, COMBOS[f.kind], n => !!MF[n]?.hit); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= jinV(f, dt, ctx) ?? ikiV(f, dt, ctx, space(f, dt, ctx, o)); }
   finish(f, dt, ctx, ...r);
 }
 const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.4 * f.sc), ctx.P.pos.clone().setY(ctx.P.pos.y + 1.2), .08) > .96;

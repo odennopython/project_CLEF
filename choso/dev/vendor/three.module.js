@@ -6759,7 +6759,10 @@ function generateEnvMapBlendingDefine( parameters ) {
 // directional light and its shadow matrix, the first hemisphere light, and the game's own air colour and lamps (renderer.kyou9).
 // It was sent again after every change of program, half of all uniform calls. The shader text keeps its names: the declarations are
 // taken out and the names point into the block. The layout below and k9Kaku in WebGLRenderer must agree
-const KOU9 = globalThis.KOU1 === 1; // off until the next capture of the shader texts (js/shiki_hikae.js), which it changes all of
+// ?kou=1 turns it on, to compare on a device. Off otherwise until the next capture of the shader texts (js/shiki_hikae.js, not used together with this), which it changes all of
+globalThis.KOU1 ??= + /[?&]kou=1/.test( globalThis.location?.search ?? '' );
+globalThis.MAKU9 ??= + /[?&]maku=1/.test( globalThis.location?.search ?? '' ); // off by default: see oosugi9
+const KOU9 = globalThis.KOU1 === 1;
 const K9GLSL = [
 	'layout( std140 ) uniform K9Tab {',
 	'	highp mat4 projectionMatrix;',
@@ -18198,7 +18201,7 @@ class WebGLRenderer {
 		 */
 		this.render = function ( scene, camera ) {
 
-			if ( this.matazu === true ) { this.asobi9 = true; this.susumu9( 2 ); } // drovvn
+			if ( this.matazu === true ) { this.asobi9 = true; if ( this.susumuZumi9 !== true ) this.susumu9( 2 ); } // drovvn. susumuZumi9: a second scene in the same frame must not ask again: every question waits until the GPU process has worked through all commands sent so far (docs/88)
 
 			round9 ++; // drovvn: see WebGLUniforms.upload
 
@@ -18449,14 +18452,22 @@ class WebGLRenderer {
 		};
 
 		// drovvn (docs/88 §79): while playing, large geometry seen for the first time is sent one frame at a time: the object waits (at most 20
-		// frames) when this frame has already sent something and the sum would pass 1.5 MB. machi9 asks js/world.js to hold its own uploads back in the frame after this one (the world may step twice in a frame)
+		// frames) when this frame has already sent something and the sum would pass 1 MB (1.5 before, docs/88 §96). machi9 asks js/world.js to hold its own uploads back in the frame after this one (the world may step twice in a frame)
 		this.tsuita9 = 0;
 		this.oosugi9 = function ( object ) {
 
 			const g = object.geometry;
+			if ( globalThis.MAKU9 === 1 && this.isogu9 === true && this.okuri9 !== undefined && g.okutta9 !== true ) { // behind the curtain, off by default (?maku=1, docs/88 §96): 2 MB a frame
+
+				const n = geometries.mada9( g ), v = this.okuri9();
+				if ( n >= 102400 && v > 204800 && v + n > 2097152 && ( g.machi9 = ( g.machi9 ?? 0 ) + 1 ) < 40 ) { this.machi9 = this.koma9 + 1; return true; }
+				g.okutta9 = true; return false;
+
+			}
+
 			if ( this.asobi9 !== true || this.isogu9 === true || this.okuri9 === undefined || g.okutta9 === true || this.koma9 < this.tsuita9 ) return false; // tsuita9: just arrived somewhere (js/engine.js render): everything in view must be there at once
 			const n = geometries.mada9( g ), v = this.okuri9();
-			if ( n < 102400 || v + n < 1572864 || ( g.machi9 = ( g.machi9 ?? 0 ) + 1 ) > 20 && n <= 1048576 ) { g.okutta9 = true; return false; }
+			if ( n < 102400 || v + n < 1048576 || ( g.machi9 = ( g.machi9 ?? 0 ) + 1 ) > 20 && n <= 1048576 ) { g.okutta9 = true; return false; }
 			this.machi9 = this.koma9 + 1;
 			if ( n > 1048576 && ( v < 409600 || g.machi9 > 5 && v < 1048576 || g.machi9 > 20 ) ) { if ( geometries.saki9( g, 1048576 ) === 0 ) g.okutta9 = true; } // too large for one frame: a part now, the rest in the next ones
 			else if ( v < 204800 ) { g.okutta9 = true; return false; }

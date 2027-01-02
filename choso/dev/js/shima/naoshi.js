@@ -1,5 +1,7 @@
 // 始まりの島と最初の土地：焼いた置き場の一覧（index.json）に、後から当てる直し。stream.js が一覧を読んだ直後に一度だけ呼ぶ
 export function shimaNaosu(idx) {
+  // 底掘りの坑夫頭：四つの穴が、坑の底（17m）から上の段（31m）までの崖にまたがり、平らな所に立つ人には出てこなかった（docs/115-shio-nushi.md の二つ目）。坑の底の平らな所へ 5m ずらす。四つの穴の高さの差 .2m、品から 3m
+  { const s = idx.sites.find(s => s.id === 'sake_koyomi'), d = s?.foes?.find(f => f.k === 'boss_sake_horiko'); if (d) { Object.assign(d, { x: 35, z: 13, a: 3.61, y: -14.1 }); if (s.arena) Object.assign(s.arena, { x: 35, z: 13 }); } }
   // 石段の途中の鐘：村（水見の塔）から頂まで高さ 100m の間に鐘が無く、吊り橋の手前で落ちた人がふもとへ二度戻された（六人目の初見）。踊り場の南へ寄せ、道の線から柱まで 1m 空ける
   if (!idx.bells.some(b => b.id === 'kane_shima')) idx.bells.push({ id: 'kane_shima', x: -1141.4, y: 38.8, z: 1967.2, a: 3.142, name: '石段', region: '弔鐘の島', site: 'kane_shima' });
   // 最初の土地の湖のまわり：笑い骨からわだちの果てまでの 624m に鐘が無く、その間の葦原で二度死んだ人が、五度とも笑い骨へ戻された（七人目の初見）。道のりの真ん中 304m、道の 5m 脇の平らな所（測りは te/kane_basho.js）。名は仮
@@ -10,6 +12,8 @@ export function shimaNaosu(idx) {
   if (!idx.bells.some(b => b.id === 'oto_b_nakaba')) idx.bells.push({ id: 'oto_b_nakaba', x: -266.9, y: 138.65, z: 261.5, a: .62, name: '草の棚', region: idx.bells.find(b => b.id === 'oto_b_m3')?.region ?? '', site: 'oto_b_nakaba' });
   // 藍染め町から海呑みの主まで：線の上で 1,500m 鐘が無く、主の 80m 手前で倒れて全部戻された（docs/117 T-23）。道のり 596m と 1,168m、線の 4m 脇
   for (const [id, x, y, z, a, name, tonari] of [['oto_b_kudari', -326.5, 62.62, -377.8, 2.36, '石工の通い道', 'oto_b_w1'], ['sake_b_soko', -237, 20.58, -699, 1.57, '霧汲み場', 'sake_himegaki']]) if (!idx.bells.some(b => b.id === id)) idx.bells.push({ id, x, y, z, a, name, region: idx.bells.find(b => b.id === tonari)?.region ?? '', site: id });
+  // 主から主への光の線で、700m より長く鐘の無かった所（docs/117 T-23）。来た道と行く先の両方が見える平らな所を、測って選んだ（te/kane_e.js）。土地の名は、いちばん近い鐘から
+  for (const [id, x, y, z, a, name] of [['n_saka', 398.9, 63.26, -363.8, .24, '振り返りの丘'], ['n_tatara', 834.5, 20.84, -456.9, .84, '丸岩の丘'], ['n_kita', 290, 29.35, 553, 0, '日陰谷'], ['n_hama', -41.1, 2.85, 1036.7, -.12, 'ひび割れ浜'], ['n_kubo', 1088.6, 28.67, -1424.3, -2.36, '凪の底'], ['n_higashi', 733.7, 5.26, 396.7, 3.04, '枯れ草の岸'], ['n_one', -336.4, 86.09, 483.4, .79, '軒見上げ'], ['n_shio', 1376.3, 29, 1001.2, 2.52, '角石の段'], ['n_nishi', -581, 16.31, -379, 3.14, '湖の西'], ['n_kishi', 1007.2, 4.49, 1439.1, 2.55, '見通しの岸'], ['n_mine', 685, 21.69, 887, 3.14, '浜見の背']]) if (!idx.bells.some(b => b.id === id)) { let t = null, m = 1e9; for (const b of idx.bells) { const d = Math.hypot(b.x - x, b.z - z); if (b.z > -2400 && d < m) { m = d; t = b; } } idx.bells.push({ id, x, y, z, a, name, region: t?.region ?? '', site: id }); }
   // 聴罪の母の正面の扉：桟橋の鐘のすぐ先なのに「反対側から施錠」で、脇の 1m をすり抜けた人だけが入れた。正面から押して開く（導きの光がここを通る。docs/112 九人目）
   const to = idx.gates?.find(g => g.id === 'ashi_miya_g5'); if (to?.open === 'inside') to.open = 'osu';
   // 聴罪の母の場：始まりの一打を見せる綱（lords.js の wake）。主の前 7.6m、南の扉から入って来る人と主の間

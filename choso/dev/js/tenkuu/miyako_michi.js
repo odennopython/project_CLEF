@@ -1,0 +1,28 @@
+// 都の中の登り水：目当ての光の柱をやめた代わりに、足もとの水が、いま向かう所まで大路と階段を登って案内する（docs/120 §3。空へ立つ柱は、葬られぬ主の昇る雨だけ）
+//  道は、本物の頁で歩ける升を広げて出した曲がり角（dougu/te/miyako_michi.js）。いちばん近い道の上へ寄り、そこから行き先へ辿る。道から 26m より離れたら出さない（道の灯と昇る雨が見える）
+import { O } from './kazu.js'; 
+const H = Math.hypot, MA = 3.25, N = 9;
+/** 道の枝：点の列 [x, z]（都の中の座標）。枝の初めの点は、幹の点と同じ所 */
+const EDA = { o: [[624, 8], [564, 4], [404, 4], [308, 1], [244, 4], [84, 4], [12, 8], [-4, 12], [-24, 16], [-84, 12], [-140, 0], [-188, 1]],
+  oku: [[-188, 1], [-204, 4], [-344, 0], [-364, 4], [-504, 0], [-556, -8], [-556, -100]],
+  niwa: [[12, 8], [8, 100], [8, 116], [28, 128], [28, 156], [4, 212], [4, 268], [0, 296]] /* 浮く島の手前まで。灯火はその先に見え、帆で渡る */,
+  toride: [[-4, 12], [-12, 68], [-12, 72], [-32, 84], [-32, 148], [-80, 148], [-84, 168], [-244, 168], [-268, 256], [-268, 300], [-272, 307]] /* 塔の際まで。灯火は塔の上 */, nishi: [[-140, 0], [-8, 28], [-12, 72]], yoko: [[0, 296], [-44, 212], [-84, 204], [-84, 168]],
+  sho: [[12, 8], [12, -4], [12, -148], [0, -216], [4, -228], [0, -258]], kita: [[-84, 12], [-32, -4], [0, -84], [0, -216]], haka: [[0, -216], [-28, -236], [-216, -236], [-296, -232], [-309, -232]] };
+const TEN = [], HEN = [], ten = ([x, z]) => { let i = TEN.findIndex(q => H(q[0] - x, q[1] - z) < 1.5); if (i < 0) i = TEN.push([x, z]) - 1; return i; }; for (const L of Object.values(EDA)) for (let i = 1; i < L.length; i++) HEN.push([ten(L[i - 1]), ten(L[i])]);
+const SAKI = { mon: [308, 1], tobira: [-188, 1], niwa: [0, 296], sho: [0, -258], haka: [-309, -232], toride: [-272, 307], shoku: [-344, 0], kami: [-556, -100] }, TOOSA = new Map();
+/** 行き先 k までの道のり：点ごと。短くなる間、広げる */
+const toosa = k => { let d = TOOSA.get(k); if (!d) { TOOSA.set(k, d = TEN.map(() => 1e9)); const q = [ten(SAKI[k])]; d[q[0]] = 0; for (let i = 0; i < q.length; i++) for (const [a, b] of HEN) for (const [u, v] of [[a, b], [b, a]]) if (u === q[i]) { const l = d[u] + H(TEN[u][0] - TEN[v][0], TEN[u][1] - TEN[v][1]); if (l < d[v] - .01) { d[v] = l; q.push(v); } } } return d; };
+/** いちばん近い辺：[辺, 辺の上の割合, 離れ]。高さの違う所（橋の下など）は選ばない */
+const chikai = (W, x, z, y, d9) => { let b = null, m = 26 * 2; /* 重なる辺・並ぶ辺では、行き先に近い方（離れ 1m は道のり 2m ぶん）。ただ近い方を選ぶと、二本の間で行き来する */ for (const e of HEN) { const [A, B] = [TEN[e[0]], TEN[e[1]]], u = B[0] - A[0], w = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * u + (z - A[1]) * w) / (u * u + w * w || 1))), X = A[0] + u * t, Z = A[1] + w * t, d = H(x - X, z - Z); const l = H(u, w), v = d * 2 + (d9 ? Math.min(d9[e[0]] + t * l, d9[e[1]] + (1 - t) * l) : 0); if (d < 26 && (!b || v < m) && Math.abs(W.ground(X + O.x, Z + O.z, y + 3) - y) < 3.4) { m = v; b = [e, t, d, X, Z]; } } return b; };
+const NA = { mon: '門', tobira: '大扉', shoku: '大聖堂', kami: '大聖堂' };
+/** guide.js の next から。都の中に居る間だけ。戻り＝michishirube.js と同じ形（世界の座標。suji は 9 点） */
+export function miyakoHe(G, p) {
+  const { S, W } = G, s = S.tk, x = p.x - O.x, z = p.z - O.z; if (!s || !W.tk?.on || z < -640 || Math.abs(x) > 780) return null; const sl = S.slain, tomo = s.tomo ?? [], m = G.my9; if (m && H(m.x - x, m.z - z) < 2.5 && m.k0 === tomo.length + sl.length * 10 + (s.fureta ? 1e3 : 0)) return m.o;
+  const y = p.y ?? W.ground(p.x, p.z, 1e4), c0 = chikai(W, x, z, y), naga = k => { const c = c0, d = toosa(k), [a, b] = c[0], l = H(TEN[a][0] - TEN[b][0], TEN[a][1] - TEN[b][1]); return Math.min(d[a] + c[1] * l, d[b] + (1 - c[1]) * l); }, out = o => { G.my9 = { o, x, z, k0: tomo.length + sl.length * 10 + (s.fureta ? 1e3 : 0) }; return o; };
+  let k = !sl.includes('boss_tk_mon') ? 'mon' : tomo.length < 3 ? s.fureta || tomo.length ? '' : 'tobira' : !sl.includes('boss_tk_shoku') ? 'shoku' : !sl.includes('boss_tk_kami') ? 'kami' : null; if (k === null) return null; const aki = ['niwa', 'sho', 'haka', 'toride'].filter(n => !tomo.includes(n)); if (!k) k = c0 ? aki.sort((a, b) => naga(a) - naga(b))[0] : aki[0];
+  const c = c0 && chikai(W, x, z, y, toosa(k)), t = SAKI[k], o = { id: 'tk_' + k, reg: '都', name: NA[k] ?? '灯火', x: t[0] + O.x, z: t[1] + O.z, y: 0, hito9: 1 /* 遠くても出す */, michi: c ? c[2] + naga(k) : H(t[0] - x, t[1] - z), kane: null }; if (!c) return out({ ...o, tome: 1 });
+  // 足もとから、道へ斜めに寄り、行き先へ辿る折れ線
+  const d = toosa(k), [a, b] = c[0], l0 = H(TEN[a][0] - TEN[b][0], TEN[a][1] - TEN[b][1]); let i = d[a] + c[1] * l0 <= d[b] + (1 - c[1]) * l0 ? a : b; const P = [[x, z]]; if (c[2] > 1.2) { const g = TEN[i], l = H(g[0] - c[3], g[1] - c[4]) || 1, e = Math.min(l, c[2] * .8 + 1); P.push([c[3] + (g[0] - c[3]) / l * e, c[4] + (g[1] - c[4]) / l * e]); } for (let n = 0; n < 12; n++) { if (H(TEN[i][0] - P.at(-1)[0], TEN[i][1] - P.at(-1)[1]) > .5) P.push(TEN[i]); if (!d[i]) break; let j = -1; for (const [u, v] of HEN) for (const [e, f] of [[u, v], [v, u]]) if (e === i && d[f] < d[i] && (j < 0 || d[f] < d[j])) j = f; i = j; }
+  const C = [0]; for (let n = 1; n < P.length; n++) C.push(C[n - 1] + H(P[n][0] - P[n - 1][0], P[n][1] - P[n - 1][1])); const L = Math.min(C.at(-1), MA * (N - 1)); if (L < 2.5) return out({ ...o, tome: 1 }); const at = q => { let n = 1; while (n < P.length - 1 && C[n] < q) n++; const f = Math.min(1, (q - C[n - 1]) / (C[n] - C[n - 1] || 1)); return [P[n - 1][0] + (P[n][0] - P[n - 1][0]) * f, P[n - 1][1] + (P[n][1] - P[n - 1][1]) * f]; };
+  const f = new Float32Array(N * 3); let h = y; for (let n = 0; n < N; n++) for (let e = n ? 3 : 1; e > 0; e--) { const q = Math.max(0, n * MA - (e - 1) * MA / 3), [X, Z] = at(Math.min(L, q)), g = W.ground(X + O.x, Z + O.z, h + 1.4); if (Math.abs(g - h) < 2.2) h = g; if (e === 1) { f[n * 3] = X + O.x; f[n * 3 + 1] = h; f[n * 3 + 2] = Z + O.z; } } const v = at(Math.min(L, 6)); return out({ ...o, via: [v[0] + O.x, v[1] + O.z], suji: f, nagasa: L, ma: MA });
+}
