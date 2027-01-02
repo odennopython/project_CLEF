@@ -1,7 +1,7 @@
 // 敵の班：騎士・射手・潮の僧・潜り・背負い・白塩の灯守。register(ctx) で素材を読み、FOES[種類].make / ai を使う
 //  それぞれの問い … 騎士「正面は通らない。いつ、どこから斬る？」 射手「射線と間をどう詰める？」 僧「立ち止まらずに近づけるか？」
 //                    潜り「足元の泡に気づくか？」 背負い「外で待つか、懐へ潜るか？」 灯守「光から隠れ、潮を抜けられるか？」
-import { tsugi, tsugiKime } from './tsugi.js';
+import { tsugi, tsugiKime } from './tsugi.js'; import { uteru } from './yasashisa.js';
 import { hirameki, haTuke } from './ha.js'; import { tomaru } from './todoku.js'; import { kuchi } from './sukashi.js';
 import { aru, kigae, junbi as yomu9 } from './tenkuu/kami_kata.js';
 import { nawa, ou, sagasu, ikiV, yurusu } from './oikake.js';
@@ -238,7 +238,7 @@ const FACE = f => v().set(Math.sin(f.face), 0, Math.cos(f.face));
 function run(f, dt, ctx) { // 技の間の向き直り・前進・出来事。戻り値は速度
   const { P, inW, clamp, wrap, angTo, near, A } = ctx, c = f.c, a = angTo(f, P), d = near(f, P); let vx = 0, vz = 0;
   if (c.track && f.t < c.track) f.turn(a, f.t > c.track - .3 ? f.tr * .6 : f.tr, dt); if (inW(f.t, c.track2)) f.turn(a, f.tr, dt);
-  let s = f.mvs(dt) * REL(f); const hurtish = f.cn === f.clips.hurt; if (hurtish || c === MF.k_block) { const k = f.uk?.c === c ? f.uk.a : angTo(P, f); vx = Math.sin(k) * -s; vz = Math.cos(k) * -s; } else { if (s > 0 && d < P.r + f.r + tomari(f, c, P)) s = 0; vx = Math.sin(f.face) * s; vz = Math.cos(f.face) * s; }
+  let s = f.mvs(dt) * REL(f); const hurtish = f.cn === f.clips.hurt; if (hurtish || c === MF.k_block) { const k = f.uk?.c === c ? f.uk.a : angTo(P, f); vx = Math.sin(k) * -s; vz = Math.cos(k) * -s; } else { s += okuriashi(f, P, c, angTo(f, P)); if (s > 0 && d < P.r + f.r + tomari(f, c, P)) s = 0; vx = Math.sin(f.face) * s; vz = Math.cos(f.face) * s; }
   if (c.jump) { const [t0, t1, h] = c.jump, y0 = f.arena?.y ?? gy(f.pos.x, f.pos.z, f.pos.y + 1); if (f.t >= t0 && f.t < t1) { if (!f.air) { f.air = 1; f.tb9 = c; f.jv = clamp((d - (c.yoru ?? 2.8)) / (t1 - t0), 0, 17); A.swing?.(2.4, .8); ctx.dust(f.pos, 12, 1.6); } const u = (f.t - t0) / (t1 - t0); f.pos.y = y0 + h * 4 * u * (1 - u); vx = Math.sin(f.face) * f.jv; vz = Math.cos(f.face) * f.jv; } else if (f.air && f.t >= t1) { f.air = 0; f.tb9 = null; f.pos.y = y0; } }
   const once = (k, t) => t !== undefined && f.t >= t && !f.fl[k] && (f.fl[k] = 1);
   if (once('b', c.boom?.[0])) { const [, fw, r, dm, ps] = c.boom, q = f.pos.clone().addScaledVector(FACE(f), fw * REL(f)); q.y = gy(q.x, q.z, f.pos.y + 1.2) + .1; const k = clamp(1.4 - d / 20, 0, 1); A.slam?.(k); ctx.shake(.75 * k); ctx.vib(30); ctx.dust(q, 30, 1.8); ctx.spark(q, 10); if (f.phase === 2) ctx.splash(q, 40, 2.2); ctx.ring(q, r * REL(f) * 1.3, 9, 0); pillars.forEach(p => { if (Math.hypot(p.x - q.x, p.z - q.z) < r + .6) p.o.stand = Math.min(p.o.stand, p.o.t - p.o.tell); }); if (!f.hitSet.has(P) && Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < r * REL(f) && Math.abs(P.pos.y - q.y) < 2.5 * REL(f) && ctx.hurtMe(dm * f.dmg, ps ?? 62, q, 1)) f.hitSet.add(P); }
@@ -299,8 +299,15 @@ function calm(f, dt, ctx) { // 戻る・見回る
   if (f.back) { const r = go(f.home.x, f.home.z, 2.7 * Math.sqrt(f.sc)); if (r) return r; f.back = 0; f.hp = f.max; } if (f.path?.length) { const p = f.path[f.pi ??= 0], r = go(p[0], p[1], 1.1 * Math.sqrt(f.sc)); if (r) return r; f.pi = (f.pi + 1) % f.path.length; } f.face += Math.sin(T * .35 + f.ph0) * .12 * dt; return [0, 0];
 }
 // 背に居座られたら（1.4秒）、足を踏み替えて速く振り向く
+/** 背を向けて歩き、OTOMO 秒のあいだ誰にも打たれていない人の、離れる速さ（それ以外は 0：追い方も踏み込みも、元のまま）。
+ *  前は「間合い＋4m」の中で敵が歩きへ落ち、歩く人（1.9m/s）に永久に追いつかず、大勢がお供の列になった。いつも詰めると、歩く人への傷が 2〜3 倍になった（docs/119 §34・§35）。P.vx・P.vz は体から見た向きなので使わない */
+const OTOMO = 12, senaka = (P, a) => !globalThis.TSUME9 /* r139 では切。r140 で測ってから入れる */ || !((P.aruT9 ?? 0) > OTOMO) || P.c || Math.cos(a - P.face) < .5 ? 0 : (P.sp ?? 0) * Math.cos(a - (P.ma ?? P.face));
+/** 番の来た者は詰め、番を待つ者は遅れない */
+export const tsumeru = (f, P, a, walk, run) => { const v = senaka(P, a); return v > walk * .6 ? Math.max(walk, Math.min(run, v + (f.cd <= .05 ? .9 : 0))) : walk; };
+/** 振り始めてから当たるまで、歩く人の分の半分ほど、踏み込みを足す。1m/s まで（2.2 では、歩く人への傷が r138 の 1.3〜1.8 倍になった） */
+export const okuriashi = (f, P, c, a) => f.boss || !c?.hit || !(c.hit[0] < 3) || f.t >= c.hit[0] ? 0 : Math.max(0, Math.min(1.0, senaka(P, a)));
 function space(f, dt, ctx, o) { // 間合いの取り方。lo..hi に入ろうとし、入ったら回り込む
-  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P), K8 = REL(f), rush = f.rush8 > ctx.T; if (rush) o = { ...o, hi: o.hi * .8, dash: 0 }; if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : o.walk, si = intoView(f, ctx) ?? (rush ? 0 : d < o.hi + 3 ? o.side * f.or : 0); return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
+  const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P), K8 = REL(f), rush = f.rush8 > ctx.T; if (rush) o = { ...o, hi: o.hi * .8, dash: 0 }; if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : f.boss || go < 1 ? o.walk : tsumeru(f, P, a, o.walk, o.run), si = intoView(f, ctx) ?? (rush ? 0 : d < o.hi + 3 ? o.side * f.or : 0); return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
 }
 const KAWASU = [.8, -.8, 1.4, -1.4], fuka9 = (f, W, x, z, l, r) => f.pos.y - W.ground(f.pos.x + x / l * r, f.pos.z + z / l * r, f.pos.y + .3), gake9 = (f, ctx, x, z, l) => { const d = fuka9(f, ctx.W, x, z, l, .6), e = fuka9(f, ctx.W, x, z, l, 2.2); return d > 8.5 || (d > 3 || e > 3.4) && f.pos.y - ctx.P.pos.y < 1.5; };
 function finish(f, dt, ctx, vx, vz) {
@@ -319,7 +326,7 @@ function brain(f, dt, ctx, o) {
   if ((f.aggro || f.kieK || f.tunaK) && koseiStep(f, dt, ctx)) return;
   if (!gate(f, ctx)) { if (f.aggro && !f.boss) { f.aggro = 0; f.back = 1; f.oK9 = null; } return; } f.hdt = dt; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
   if (!f.boss && f.sc < 1.6 && f.kind !== 'diver' && !(f.air && f.alt) /* 羽の者の高さは、段の差ではない。真上まで寄って止まっていた */ && (r = HIGH.high(f, dt, ctx))) return finish(f, dt, ctx, ...r);
-  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else if (f.oi9 === 2) r = sagasu(f, dt, ctx, o.run); else { f.cd -= dt * (ctx.seme?.(f) ?? 1); r = null; const n9 = f.chief ? tsugi(f, ctx) : null; if (n9) { f.play(n9); f.fln = 0; r = [0, 0]; } if (!r && f.cd <= 0 && !P.dead && !f.fleeing && HIGH.busy(ctx, f) < MURE.limit(f, f.def?.site?.yose?.atk ?? ctx.nin?.(f.def?.site) ?? 2)) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); if (f.chief) tsugiKime(f, c, COMBOS[f.kind], n => !!MF[n]?.hit); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= jinV(f, dt, ctx) ?? ikiV(f, dt, ctx, space(f, dt, ctx, o)); }
+  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else if (f.oi9 === 2) r = sagasu(f, dt, ctx, o.run); else { f.cd -= dt * (ctx.seme?.(f) ?? 1); r = null; const n9 = f.chief ? tsugi(f, ctx) : null; if (n9) { f.play(n9); f.fln = 0; r = [0, 0]; } if (!r && f.cd <= 0 && !P.dead && !f.fleeing && HIGH.busy(ctx, f) < Math.min(uteru(f, ctx), MURE.limit(f, f.def?.site?.yose?.atk ?? ctx.nin?.(f.def?.site) ?? 2))) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); if (f.chief) tsugiKime(f, c, COMBOS[f.kind], n => !!MF[n]?.hit); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= jinV(f, dt, ctx) ?? ikiV(f, dt, ctx, space(f, dt, ctx, o)); }
   finish(f, dt, ctx, ...r);
 }
 const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.4 * f.sc), ctx.P.pos.clone().setY(ctx.P.pos.y + 1.2), .08) > .96;

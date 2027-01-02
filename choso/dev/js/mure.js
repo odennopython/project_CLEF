@@ -16,7 +16,7 @@ let W8 = null; export const setup = e => { E = e; MARK.setup(e); }; export const
 const own = f => f.def?.k ?? f.kind, awake = f => f.aggro && !f.dead;
 const mates = g => g.list.filter(f => !f.dead && f !== g.key);
 /** 今この者が、同時に何人まで攻めてよい群れに居るか。要を失った群れは一人ずつ */
-export const limit = (f, n) => f.mu8?.broke || f.dis8 ? 1 : n;
+export const limit = (f, n) => f.mu8?.broke || f.dis8 || f.yw9 > .3 /* 始まりの島（hajimeyasu.js） */ ? 1 : n;
 export const label = f => f.mu8?.key === f ? f.mu8.type : null;
 
 // 印を付ける
