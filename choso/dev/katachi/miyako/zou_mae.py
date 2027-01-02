@@ -81,7 +81,7 @@ def yaku(id, L, D, arg):
     hk = nuno(id, sys.modules['__main__'].SW) if 'nashi' not in arg else None
     ao = yami(P + N * .05, N, I, 48, 9., hk); ao = clip(.10 + .95 * ao, .05, 1.)
     from scipy.spatial import cKDTree; T9 = np.concatenate([l[:-1] + (l[1:] - l[:-1]) * k for l in NURE for k in (0, .33, .67)]); d9 = cKDTree(T9).query(P)[0]; ao = ao * (1 - .62 * ss(.62, .18, d9))   # 涙の筋の染み
-    an = np.arctan2(P[:, 0] - P[:, 0].mean(), P[:, 2] - P[:, 2].mean()); su = fbm(np.stack([an * 9, P[:, 1] * .10, 0 * an], 1), 1., 2, 9); ao = ao * (1 - (.20 if id == 'shio' else .42) * ss(15, 2, P[:, 1] + 7 * su)) * (1 - .30 * ss(.15, .7, su) * ss(36, 28, P[:, 1]))   # 地から上がった汚れと、雨の筋
+    an = np.arctan2(P[:, 0] - P[:, 0].mean(), P[:, 2] - P[:, 2].mean()); su = fbm(np.stack([an * 9, P[:, 1] * .10, 0 * an], 1), 1., 2, 9); ao = ao * (1 - (.20 if id in ('shio', 'shimo') else .42) * ss(15, 2, P[:, 1] + 7 * su)) * (1 - .30 * ss(.15, .7, su) * ss(36, 28, P[:, 1]))   # 地から上がった汚れと、雨の筋
     if '-m' in arg:
         out = arg[arg.index('-m') + 1]; q = P, I, ao
         if hk is not None: q = np.concatenate([P, hk[0]]), np.concatenate([I, hk[1] + len(P)]), np.concatenate([ao, np.full(len(hk[0]), .8)])

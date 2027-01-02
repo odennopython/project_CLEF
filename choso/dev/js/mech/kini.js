@@ -24,13 +24,15 @@ export function zai(tex, o = {}) {
 }
 export const utsuwa = (M, g, m, o = {}) => { const q = new THREE.Mesh(g, m); if (m.depthM) q.customDepthMaterial = m.depthM; q.castShadow = q.receiveShadow = true; q.frustumCulled = o.cull ?? true; (o.to ?? M.g).add(q); return q; };
 // ---- 遠くの姿。仕掛けが眠っている間も立っている
-const TOKU = new Map(); let MT = null, ck = -9; export const FAR = { ki: { tex: 'bark', o: { scale: .5, tint: [1.5, 1.42, 1.3], two: 1, iro: [[1, 1, 1], [.72, .66, .6], [.075, .155, .042]] } } };
+const TOKU = new Map(), CHIKA = new Map(); /* 近い形が在るか。遠い形より先に報せが来ても、捨てない（粗い塔が、倒れた後も宙に残って見えた） */ let MT = null, ck = -9; export const FAR = { ki: { tex: 'bark', o: { scale: .5, tint: [1.5, 1.42, 1.3], two: 1, iro: [[1, 1, 1], [.72, .66, .6], [.075, .155, .042]] } } };
 /** 起きていても、100mより遠く、まだ何も起きていない間は、粗い姿だけを描く。L は隠す物。仕掛けの update から毎コマ呼ぶ */
 export const tooi = (M, L, ok) => { const D = Math.hypot(C.P.pos.x - M.x, C.P.pos.z - M.z), on = ok && !!TOKU.get(M.site.id)?.m && D > (M.tooi8 ? 96 : 104); if (on === !!M.tooi8) return; M.tooi8 = on; for (const o of L) if (o) o.visible = !on; chikaku(M.site, on ? 0 : 1); };
+/** 検査：遠い形がいま見えているか */
+export const tooku9 = id => !!TOKU.get(id)?.m?.visible;
 /** 近くの形が出来た（1）／片づけた（0） */
-export const chikaku = (s, on) => { const q = TOKU.get(s.id); if (q) { q.near = on; if (q.m) q.m.visible = !on; } };
+export const chikaku = (s, on) => { CHIKA.set(s.id, on); const q = TOKU.get(s.id); if (q) { q.near = on; if (q.m) q.m.visible = !on; } };
 // 一つを立てる（輪の中で閉包を作ると、拠点の数だけ毎回ごみが出るので、別の関数にする）
-function tateru(s, k) { const e = { near: 0 }; TOKU.set(s.id, e); if (FAR[k.a]?.make) { e.m = FAR[k.a].make(s); e.m.visible = !e.near; W.scene.add(e.m); } else katachi(k.a, 'far').then(({ g }) => { if (TOKU.get(s.id) !== e) return; const F = FAR[k.a] ?? { tex: 'rock', o: {} }, m = e.m = new THREE.Mesh(g, (MT ??= {})[k.a] ??= zai(F.tex, F.o)); m.position.set(s.x + (k.ox ?? 0), W.raw(s.x + (k.ox ?? 0), s.z + (k.oz ?? 0)) + (k.y ?? 0), s.z + (k.oz ?? 0)); m.rotation.y = k.r ?? 0; m.castShadow = false; m.receiveShadow = false; m.visible = !e.near; W.scene.add(m); }, () => { }); }
+function tateru(s, k) { const e = { near: CHIKA.get(s.id) ?? 0 }; TOKU.set(s.id, e); if (FAR[k.a]?.make) { e.m = FAR[k.a].make(s); e.m.visible = !e.near; W.scene.add(e.m); } else katachi(k.a, 'far').then(({ g }) => { if (TOKU.get(s.id) !== e) return; const F = FAR[k.a] ?? { tex: 'rock', o: {} }, m = e.m = new THREE.Mesh(g, (MT ??= {})[k.a] ??= zai(F.tex, F.o)); m.position.set(s.x + (k.ox ?? 0), W.raw(s.x + (k.ox ?? 0), s.z + (k.oz ?? 0)) + (k.y ?? 0), s.z + (k.oz ?? 0)); m.rotation.y = k.r ?? 0; m.castShadow = false; m.receiveShadow = false; m.visible = !e.near; W.scene.add(m); }, () => { }); }
 export function tick() {
   if (X.T - ck < .5 && X.T >= ck) return; ck = X.T; const p = C.P.pos, S = W.sites; for (let i = 0; i < S.length; i++) { const s = S[i], k = s.kini; if (!k) continue; const D = Math.hypot(p.x - s.x, p.z - s.z), q = TOKU.get(s.id); if (D < (k.far ?? 700) && !q) tateru(s, k); else if (D > (k.far ?? 700) + 80 && q) { q.m?.removeFromParent(); TOKU.delete(s.id); } }
 }
