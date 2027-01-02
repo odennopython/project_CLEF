@@ -14,7 +14,7 @@ export const kata = (c, G, k) => { if (G[k] !== undefined) return G[k]; G[k] = n
 const SL = [[-1139, 1452], [-1143, 1440], [-1146, 1425], [-1149, 1410], [-1149, 1398], [-1148, 1386], [-1147, 1374]], KATA = 1.40, NARABI = [[-.52, 1.0], [.52, 1.0], [-.52, 0], [.52, 0], [-.52, -1.0], [.52, -1.0]];
 export class Sourei extends Ba {
   constructor(m) { super(m, 'sourei', -1146, 1413, 130); this.t = 0; this.g = {}; }
-  static site() { const a = atan2(SL[1][0] - SL[0][0], SL[1][1] - SL[0][1]); return site('sourei', ...SL[0], 30, 1, 'shio', NARABI.map(([u, w], i9) => { const x = u * C(a) + w * S(a), z = -u * S(a) + w * C(a); return hito(x, z, a, 'mk_katsugi', { k: 'keep', at: [x, z, a] }, [{ yosooi: 'junrei' }, { yosooi: 'junrei_naga', sc: 1.10 }, { yosooi: 'junrei_oi', sc: .90 }][(i9 * 2) % 3]); })); } /* 後で会う巡礼と同じ装い。前は赤い荷を負った里の者で、鏡餅に見えた */
+  static site() { const a = atan2(SL[1][0] - SL[0][0], SL[1][1] - SL[0][1]); return site('sourei', ...SL[0], 30, 1, 'shio', NARABI.map(([u, w], i9) => { const x = u * C(a) + w * S(a), z = -u * S(a) + w * C(a); return hito(x, z, a, 'mk_katsugi', { k: 'keep', at: [x, z, a] }, { ...[{ yosooi: 'junrei' }, { yosooi: 'junrei_naga', sc: 1.10 }, { yosooi: 'junrei_oi', sc: .90 }][(i9 * 2) % 3], ...(i9 === 4 ? { who: { id: 'na_okuribe', see: '棺を担ぐもの', who: '棺担ぎ', name: 'オクリベ', kazu0: 1 } } : {}) }); })); } /* 後で会う巡礼と同じ装い。前は赤い荷を負った里の者で、鏡餅に見えた */
   oku(k, x, y, z, a, rz = 0) { const m = this.g[k]; if (!m) return; m.visible = true; m.position.set(x, y, z); m.rotation.set(0, a, rz, 'YXZ'); }
   /** 外した鈴：塩の上に山と盛り、縁の外へ八つこぼれている。最後の一つは、開いた拍子に縁を越え、弧を描いて来た人の足元へ転がる（u＝開いてからの秒） */
   suzu(x, y, z, h, u) {
