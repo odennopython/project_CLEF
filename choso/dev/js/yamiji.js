@@ -15,7 +15,7 @@ function erabu(L) { let mi = []; try { mi = JSON.parse(localStorage.getItem(KEY)
 /** 何に倒されたか。by：敵（name が在れば名のある者）・'ochi'・'obore'・無し */
 export const nani = by => by === 'ochi' ? '落ちて死んだ' : by === 'obore' ? '溺れて死んだ' : by ? (typeof by.name === 'string' && by.name ? by.name : '敵') + 'に倒された' : '力尽きた';
 /** 下の一言は、いつも右下の同じ所に、見出しを付けて出す。遊び方は TIPS、世界の事は 伝承（オーナー 2027-01-02「文字の位置がまちまちなのは何なの？右下固定で、tipsなどと分かるように」） */
-const fuda = (e, s) => { if (!e) return; if (s) { e.firstChild.textContent = YO.includes(s) ? '伝承' : 'TIPS'; e.lastChild.textContent = s.replace(/。(?=.)/g, '。\n'); /* 文の切れ目で行を替える */ } e.classList.toggle('on', !!s); };
+const fuda = (e, s) => { if (!e) return; if (s) { e.firstChild.textContent = YO.includes(s) ? '伝承' : 'TIPS'; e.lastChild.textContent = s.replace(/。(?=.)/g, '。\n').replace(/、/g, '、\u200b'); /* 行は、文の切れ目と読点でだけ替える（語の途中で折らない） */ } e.classList.toggle('on', !!s); };
 function dasu(h, s) { const e = $('yami'); if (!e) return; clearTimeout(tm); e.children[0].textContent = h; fuda(e.children[1], s); e.className = 'on'; on = 1; t0 = performance.now(); }
 export const taoreta = by => { const n = NU.find(([k]) => typeof by?.name === 'string' && by.name.includes(k)); dasu(nani(by), n ? n[1] : TO[by] ? erabu(TO[by]) : erabu(Math.random() < .7 ? TE : YO)); };
 /** 黒を掛けた時。すぐ開くなら、何も出さない */
