@@ -10,9 +10,9 @@ const NI = [60, 84, 120, 160, 170];
 /** 強敵：七挺櫓・四ツ銘・名乗らず・竜と歩き灯台。借り物の体の主（stand.js） */
 const TSUWA = f => f.chief || /^(boss_(ro|ya)\d|boss_nz|oo_)/.test(f.bid ?? '');
 export const bairitsu = (f, shima) => f.boss && f.bid in NUSHI ? NUSHI[f.bid] : TSUWA(f) ? KYOU : f.boss ? /^boss_tk/.test(f.bid ?? '') ? .85 : .8 : shima ? 1 /* 始まりの島の雑魚は部屋5 の係 */ : f.kind === 'tk_monban' ? .7 : ZAKO;
-/** 体力が決まった後に、一度だけ掛ける。名のある人（who）は、体力の数で場面が組んであるので触らない */
+/** 体力が決まった後に、一度だけ掛ける。名のある人（who。村の父と母も）は、体力の数で場面が組んであるので触らない。大きな主にも who が付いているので、主は分けて見る */
 export function yawarageru(f, level, shima) {
-  if (globalThis.YASASHI0 || !f || f.yw9 || f.who || !(f.max > 1)) return f; f.yw9 = 1; const k = bairitsu(f, shima); if (k === 1) return f;
+  if (globalThis.YASASHI0 || !f || f.yw9 || !(f.max > 1) || f.who && (!f.boss || /^mura_/.test(f.def?.k ?? f.kind ?? ''))) return f; f.yw9 = 1; const k = bairitsu(f, shima); if (k === 1) return f;
   const m = f.boss || f.chief ? f.max * k : max(min(f.max, NI[max(1, min(5, round(level ?? 1))) - 1]), f.max * k), u = f.hp / f.max; f.max = round(m); f.hp = round(f.max * u); return f; }
 /** いっしょに打って来てよい数：雑魚は一人ずつ、後半の土地（段 3 から）でも二人まで。主や名のある者と戦っている所へは一人（一頭）まで。主そのものは数えない */
 export function uteru(f, ctx) {
