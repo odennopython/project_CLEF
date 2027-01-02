@@ -19,7 +19,7 @@ export class Owari {
   /** 海が引いたままの間は、ほかの鐘で潮は動かない */
   get lock() { return this.stage === 2; }
   // 葬られずに残した者：世界に居る、who を持つ者のうち
-  who() { return this.W8 ??= (this.x.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(d => d.who?.id).map(d => ({ ...d.who, prop: d.prop ?? MOCHI[d.who.id] }))); }
+  who() { return this.W8 ??= (this.x.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(d => d.who?.id && !d.who.kazu0 /* 名は在るが、二十二人に数えない人（終わりの並び・分かれ道・地図の数に入れない） */).map(d => ({ ...d.who, prop: d.prop ?? MOCHI[d.who.id] }))); }
   left() { const { S } = this; return this.who().filter(w => (S.who[w.id] ?? 0) < 2); }
   /** 前に船を出した時より、葬った人が増えたか。増えていれば、もう一度だけ最後の鐘を鳴らして船に乗れる（人が減った終わりを見られる。増えていない時は、同じ終わりを繰り返さない） */
   mata() { const { S } = this; return this.stage === 3 && this.left().length < (S.end?.[0] ?? this.who().length); }
