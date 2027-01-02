@@ -9,6 +9,7 @@ const KATA = { '16.16.16.16.f': 34842, '16.16.0.0.f': 33327, '16.0.0.0.f': 33325
 const TSUKERU = 0 /* 1 にすると、番地に何も付けなくても使う（出す版で替える。docs/88 §63） */, BAN = 1 /* 安全弁で切れた端末を、直した版でもう一度入れる時に増やす */;
 /** 使うか。?hikae=0 で切る、=1 で必ず入れる。安全弁：控えを入れた起動が二回続けて落ちたら、次からは切る（落ちずに開いた起動を挟めば、数え直す） */
 export const hikaeIru = () => {
+  if (globalThis.KOU1 === 1) return false; /* ?kou=1：uniform をまとめて送る形は、式の文が控えと違う（docs/88 §87） */
   const q = /[?&]hikae=([01])/.exec(location.search)?.[1]; if (q) { globalThis.HIKAE9 = () => q === '1' ? '' : '　控え切'; return q === '1'; } if (!TSUKERU) return false;
   try { const L = localStorage, K = 'choso.hikae', ochi = /^(画の置き場が消えた|［頁ごと落ちた］)/.test(L.getItem('choso.was') ?? ''); let k = JSON.parse(L.getItem(K) ?? '{}'); if (k.ban !== BAN) k = { ban: BAN, n: 0 }; k.n = ochi ? k.on ? k.n + 1 : k.n : 0; if (k.n >= 2) k.kiru = 1; k.on = k.kiru ? 0 : 1; L.setItem(K, JSON.stringify(k)); if (k.kiru) globalThis.HIKAE9 = () => '　控え切（二度続けて落ちたため）'; return !!k.on; } catch { return true; }
 };
