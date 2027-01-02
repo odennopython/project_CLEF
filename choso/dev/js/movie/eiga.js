@@ -9,6 +9,7 @@
 //     moji: [[t, 秒, 文]], na: [t, 秒] 名, yami: [[t, 0〜1]] 黒の濃さ, kiri: [[t, 倍]] 低い霧の濃さ, fuchi: 縁の太さ }
 //  目の置き場は、始まる前と切り替わる前に確かめる（_sagasu）：見る相手まで見通せて、地面・水・壁の中に居ない置き方を、左右の裏返し→回す→寄せるの順で探す
 import { THREE } from '../engine.js';
+import { hajimeru } from './hon_hirosa.js';
 const V3 = THREE.Vector3, { sin: S, cos: C, PI, hypot: H, min: MIN, max: MAX, abs: ABS } = Math;
 const cl = (x, a = 0, b = 1) => MIN(b, MAX(a, x)), mix = (a, b, k) => a + (b - a) * k;
 const EASE = { lin: u => u, io: u => u * u * (3 - 2 * u), out: u => 1 - (1 - u) ** 2.4, in: u => u ** 2.2, tome: u => 1 - (1 - u) ** 5 };
@@ -20,6 +21,7 @@ const CSS = `#eiga{position:fixed;inset:0;z-index:50;pointer-events:auto;touch-a
 #eiga p{bottom:calc(var(--f) + 9px);padding:14px 0;margin-bottom:-9px;color:#f7f1e3;text-shadow:0 0 2px #000,0 1px 2px #000,0 0 8px #000d,0 0 18px #000b;background:linear-gradient(90deg,#080b0d00 18%,#080b0d3d 38% 62%,#080b0d00 82%);-webkit-mask:linear-gradient(#0000,#000 32% 68%,#0000);mask:linear-gradient(#0000,#000 32% 68%,#0000);font-size:clamp(15px,2.5vmax,21px);letter-spacing:.14em}
 #eiga b{bottom:calc(var(--f) + 16px);font-size:clamp(21px,3.7vmax,33px);letter-spacing:.22em;text-indent:.22em}
 #eiga small{left:auto;right:calc(18px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;letter-spacing:.1em;transition:opacity .25s}
+#eiga .dai9{position:absolute;left:0;right:0;top:47%;margin:auto;width:min(54%,760px);transform:translateY(-50%);opacity:0;transition:opacity .6s;--k:var(--k9,1)}#eiga .dai9.on{opacity:1;transition:opacity 1s}#eiga .dai9 svg{position:relative;display:block;width:100%;overflow:visible;fill:#f6f0e0;filter:drop-shadow(0 1px 3px #05080c99) drop-shadow(0 0 16px #05080c99)}#eiga .dai9 .v path{stroke:#f6f0e0}#eiga .dai9 .kn{fill:#e4dcc8}#eiga .dai9 .sen{opacity:0}#eiga .dai9 .sek{opacity:0;transition:opacity .8s .9s}#eiga .dai9.on .sek{opacity:.85}#eiga .dai9 .v{transform:none;transition:transform 2.2s cubic-bezier(.5,0,.15,1) .3s}#eiga .dai9.on .v{transform:scaleY(var(--k))}
 body.held #eiga{display:none}
 body.eiga>:not(#c,#eiga,#fade,#held,#menu,script,style){opacity:0!important;pointer-events:none!important;transition:none!important}`;
 export class Eiga {
@@ -43,7 +45,7 @@ export class Eiga {
 
   /** 遊びの毎コマ：都へ渡る場面の番。一度だけ流れる物を、条件がそろった所で始める */
   mi() {
-    if (this.on) return; const X = this.X, W = X.W, P = X.P, tk = W.tk; if (!tk || P.dead || P.inAir || P.gl || P.cl || X.ctx.boss) return; const mita = X.S.eiga ??= {};
+    if (this.on) return; const X = this.X, W = X.W, P = X.P, tk = W.tk; if (!P.dead && !P.inAir && !P.gl && !P.cl && hajimeru(X)) return this._ichido('hirosa'); if (!tk || P.dead || P.inAir || P.gl || P.cl || X.ctx.boss) return; const mita = X.S.eiga ??= {};
     if (P.pos.z < -2590) { if (!mita.tk_miyako && tk.on && X.T > (this.tk9 ??= X.T + .1)) this._ichido('tk_miyako'); else if (tk.K?.hi4) { if (mita.tk_tomo) tk.K.hi4 = 0; else if (!X.foes.some(f => f.aggro && !f.dead && H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) < 30)) { tk.K.hi4 = 0; this._ichido('tk_tomo'); } } return; } this.tk9 = undefined;
     { const h = tk.HK; if (h?.zouMichi && !X.foes.some(f => f.aggro && !f.dead && H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) < 30)) { const m = mita.tk_mizu; this._kumu(); mita.tk_mizu = 1; const D = this.hon.tk_mizu; if (D) this._hajimeru(D, null, m ? .25 : 0); return; } } /* 巨像の頂：水が空へ昇り始める（docs/121） */
     const h = tk.HK; if (h && !mita.tk_michi && h.s?.hi?.length >= 6 && h.dan && h.near) { if (X.foes.some(f => f.aggro && !f.dead && H(f.pos.x - P.pos.x, f.pos.z - P.pos.z) < 30)) return; this._ichido('tk_michi'); }
@@ -131,7 +133,7 @@ export class Eiga {
   /** 目。camera() が普段の目を決めた後に上書きする（普段の目は裏で動き続けるので、終わりにそのまま渡せる） */
   ato(dt) {
     if (!this.on) return; const { R, W, P, cam, T } = this.X, D = this.D, c = this.c, q = R.cam, t = this.t; const u0 = cl((t - c.t) / MAX(.01, c.end - c.t)), u = EASE[c.e ?? 'io'](u0), por = q.aspect < 1;
-    R.hid = 0; if (c.ato) { // 終わりの画：普段の目より主人公に寄った所を出て、退きながら普段の目へ重なる（外へは出さない。船べりの板のような、目を止めない薄い物の裏へ回るため）
+    R.hid = 0; if (D.michi) this._yaru(() => D.michi(this, t, q)); /* 目の道を、その映像が自分で決める（hon_hirosa.js） */ else if (c.ato) { // 終わりの画：普段の目より主人公に寄った所を出て、退きながら普段の目へ重なる（外へは出さない。船べりの板のような、目を止めない薄い物の裏へ回るため）
       const k = 1 - EASE.io(u0), [x, y, z] = c.ato, a = q.getWorldDirection(this.w), l = H(a.x, a.z) || 1, rx = -a.z / l, rz = a.x / l; this.v.copy(q.position); const e = new V3(this.v.x + (rx * x - a.x / l * z) * k, this.v.y + y * k, this.v.z + (rz * x - a.z / l * z) * k), g = W.ray(this.v, e, .2, 1); q.position.lerp(e, MAX(0, g - .06)); const gy = W.raw(q.position.x, q.position.z) + .2; if (q.position.y < gy) q.position.y = gy; if (this.f) { this.f.body.wp('chest', this.w); (this.qk ??= new THREE.Object3D()).position.copy(q.position); const m = this.m4 ??= new THREE.Matrix4(); m.lookAt(q.position, this.w, q.up); this.qk.quaternion.setFromRotationMatrix(m); q.quaternion.slerp(this.qk.quaternion, k * .92); } /* 主から目を離さずに渡す */ const fv = q.fov; q.fov = mix(fv, c.fov?.[0] ?? fv, k); this.fv0 = fv;
     } else {
       if (c.tsuku) c.org = null; /* 動く物に付いて行く画 */ this._me(c, u, q.position); const l = this._mi(c, u, this.w); if (!this.lk || c.tsuku) this.lk = l.clone(); else this.lk.lerp(l, 1 - Math.exp(-(c.oi ?? 14) * dt)); const fv = c.fov ?? [40]; q.fov = MIN(80, mix(fv[0], fv.at(-1), u) * (por ? c.tate ?? 1.42 : 1));
