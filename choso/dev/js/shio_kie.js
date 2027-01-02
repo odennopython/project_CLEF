@@ -36,3 +36,8 @@ const HAMA_K = { log_a: [[-1174.5, 2173.5], [-1165, 2185.5]], basket: [[-1176.4,
 /** 主の場のまわりの、海の物（船・錨・小舟・網・桟橋）。錨から、二人が自分から「干上がったアラル海」を言った（docs/111） */
 const YAMA = /^(frozen_ship|giant_anchor|boat|boat_ribs|hull_side|pier_broken|oar_broken|net_rack|net_heap|whale_rib|chain_line)$/;
 export const funeY = (k, x, z) => KUSARI && YAMA.test(k) && Math.hypot(x - 220, z + 1860) < 130 ? true : NODO && x > 120 && x < 137 && z > -782 && z < -718 && /^(coral|greyrock)/.test(k) && TOU.some(q => Math.abs(q[0] - x) < .4 && Math.abs(q[1] - z) < .4) ? true : z > 2170 && z < 2200 && HAMA_K[k]?.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) ? true : k === 'giant_anchor' ? IKARI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : k === 'jetty' ? z > 1600 && z < 1660 && HASHI.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) : z < -1250 && FUNE.test(k) && FUNE_Y.some(q => Math.abs(q[0] - x) < 2 && Math.abs(q[1] - z) < 2);
+/** 巨像に重なって置かれ、「壊れて見える」と言われた部品を消す（当たりごと。像の中か足もと。docs/121 §18）。[像の x, z, 消す広さ, 種類]。黒：鋳型の置き場（ume_kuro_224）、葦：綱巻きの広場（ume_ashi_75）、塩：正面の白い柱 */
+const ZOU_J = [[1220, 540, 19.8, /^(crucible|handcart_tipped|basalt|rope_tangle|wedge|coffin_open|trough|kizuchi|shovel|jar_broken|rubble_small|slag|saltman_c|whale_rib|branch_3|kutsu_2)$/], [-1100, 180, 18.5, /^(rope_\w+|stone_carry|fumidai|crane_frame|capstan|spear)$/], [-1060, 1220, 27, /^salt_pillar$/]];
+export const zouJ = (k, x, z) => x < 1240 && ZOU_J.some(q => Math.abs(q[0] - x) < 28 && Math.abs(q[1] - z) < 28 && Math.hypot(q[0] - x, q[1] - z) < q[2] && q[3].test(k));
+/** 上の部品に付いていた火・煙・仕掛けも外す。敵と名残は残す */
+export const zouSite = L => { for (const s of L) if (s.id === 'ume_kuro_224' || s.id === 'ume_ashi_75') { s.mech = []; s.life = []; } };
