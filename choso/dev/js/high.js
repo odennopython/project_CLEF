@@ -2,7 +2,7 @@
 //  見上げる → 見える所まで下がって石を投げる ／ 真下で待ち、足が届けば払う ／ 上へ回る道を探して歩き、縁から石を落とす・上で待つ
 //  気づく側：壁を登る手足の音は、頭の上でも聞こえる（hear）
 // 使い方：毎コマ、技を進める前に const r = high(f, dt, ctx)。null でなければ、それが今コマの速度 [vx, vz]。体の動きと当たりは呼ぶ側がいつもどおり進める
-import { motsu } from './ochiru.js';
+import { motsu } from './ochiru.js'; import { uteru } from './yasashisa.js';
 import { THREE } from './engine.js';
 import { MF } from './moves_foes.js';
 import { pose } from './char.js';
@@ -65,7 +65,7 @@ export function leave(f) { if (!f.hi) return; if (f.hi.job) f.hi.job.done = 1; i
 function dropStone(f) { if (f.stone_) { f.stone_.removeFromParent(); f.stone_ = null; } }
 
 // 棚の番（拠点の foes に perch:1）：持ち場の棚から離れず、下を通る者へ石を投げる。同じ高さへ来た者とは、道具で戦う
-function perch(f, dt, ctx) { const { P, T, near, angTo, wrap } = ctx, d = near(f, P), up = P.pos.y - f.pos.y; if (up > -1.4 || P.dead) return null; f.turn(angTo(f, P), 5, dt); f.pcd = (f.pcd ?? .6) - dt; const see = clear(ctx, f.pos.clone().setY(f.pos.y + 1.55), aim(P)); if (see) f.seenT = T; if (see && d < 14 && f.pcd <= 0 && T - lastThrow > .9 && busy(ctx, f) < LIM(f) && Math.abs(wrap(angTo(f, P) - f.face)) < .35) { lastThrow = T; f.play(d < 2.2 && up < -1.9 ? 'hi_drop' : 'hi_stone'); f.pcd = ctx.rnd(2.2, 3.8); } const hx = f.home.x - f.pos.x, hz = f.home.z - f.pos.z, l = Math.hypot(hx, hz); return l > 1.2 ? [hx / l * 1.5, hz / l * 1.5] : [0, 0]; }
+function perch(f, dt, ctx) { const { P, T, near, angTo, wrap } = ctx, d = near(f, P), up = P.pos.y - f.pos.y; if (up > -1.4 || P.dead) return null; f.turn(angTo(f, P), 5, dt); f.pcd = (f.pcd ?? .6) - dt; const see = clear(ctx, f.pos.clone().setY(f.pos.y + 1.55), aim(P)); if (see) f.seenT = T; if (see && d < 14 && f.pcd <= 0 && T - lastThrow > .9 && busy(ctx, f) < Math.min(uteru(f, ctx), LIM(f)) && Math.abs(wrap(angTo(f, P) - f.face)) < .35) { lastThrow = T; f.play(d < 2.2 && up < -1.9 ? 'hi_drop' : 'hi_stone'); f.pcd = ctx.rnd(2.2, 3.8); } const hx = f.home.x - f.pos.x, hz = f.home.z - f.pos.z, l = Math.hypot(hx, hz); return l > 1.2 ? [hx / l * 1.5, hz / l * 1.5] : [0, 0]; }
 /** 今、いつもの間合いでは届かないか。壁・高い棚・行き止まり */
 function need(f, dt, ctx) {
   const { P, near } = ctx, up = P.pos.y - f.pos.y, d = near(f, P), H = f.hi; if (P.dead || P.swim || d > 26) return 0; if (P.cl) return up > .45 || H?.path || up < -.6 && d < 9 || d > 2.3; if (P.inAir) return !!H; if (f.boss) return 0;
@@ -80,7 +80,7 @@ export const ahead = (P, t) => { const [x, z, y] = vel(P); return new V3(P.pos.x
 function air(f, dt, ctx) {
   const { P, T, near, wrap, W, angTo } = ctx, d = near(f, P), up = P.pos.y - f.pos.y; if (d > 42) return null; const H = f.hi ??= { t: 0, cd: ctx.rnd(.2, .7), role: '' }; H.no = 0; H.cd -= dt; f.seenT = T; const far = f.kind === 'archer';
   if (far) { H.role = 'bow'; f.st = f.hiSt ?? f.st; return d < 5 ? [-S(angTo(f, P)) * 2, -C(angTo(f, P)) * 2] : null; }
-  const t8 = ahead(P, .8), a = Math.atan2(t8.x - f.pos.x, t8.z - f.pos.z); if (d < 13 && up < 12 && H.cd <= 0 && T - lastThrow > .8 && busy(ctx, f) < LIM(f)) { f.turn(a, 7, dt); f.st = lookUp(f); if (Math.abs(wrap(a - f.face)) < .4) { lastThrow = T; H.role = 'stone'; f.play('hi_stone'); H.cd = ctx.rnd(1.6, 3); } return [0, 0]; }
+  const t8 = ahead(P, .8), a = Math.atan2(t8.x - f.pos.x, t8.z - f.pos.z); if (d < 13 && up < 12 && H.cd <= 0 && T - lastThrow > .8 && busy(ctx, f) < Math.min(uteru(f, ctx), LIM(f))) { f.turn(a, 7, dt); f.st = lookUp(f); if (Math.abs(wrap(a - f.face)) < .4) { lastThrow = T; H.role = 'stone'; f.play('hi_stone'); H.cd = ctx.rnd(1.6, 3); } return [0, 0]; }
   H.role = 'land'; f.st = f.hiSt ?? f.st; const g = ahead(P, cl((P.pos.y - W.ground(P.pos.x, P.pos.z, P.pos.y)) / 1.9, .5, 4)), o = f.or * 1.6, x = g.x + C(P.face) * o - f.pos.x, z = g.z - S(P.face) * o - f.pos.z, l = Math.hypot(x, z); f.turn(l > 1.5 ? Math.atan2(x, z) : angTo(f, P), 6, dt); return l > 1.2 ? [x / l * 4.0, z / l * 4.0] : [0, 0];
 }
 const TH = { hi_stone: 1, hi_drop: 1, hi_reach: 1 };
@@ -101,14 +101,14 @@ function high_(f, dt, ctx) {
   if (!P.cl && up < -1.5 && up > -8 && !H.path && !H.job && H.pt !== undefined) H.role = 'down'; else if (H.role === 'down') H.role = ''; if (H.role === 'down') { f.st = f.hiSt ?? f.st; f.turn(a, 6, dt); return d > 1.2 ? [S(a) * 3.2, C(a) * 3.2] : [S(f.face) * 2, C(f.face) * 2]; }
   if (H.role === 'round' && H.path) { const r = round(f, dt, ctx, H, up, d, a); if (r) return r; }
   // 縁の上に居る：踏み外さず、下を見て、石を落とす
-  if (P.cl && up < -.6) { const s = S(P.cl.a), k = C(P.cl.a), top = topOf(W, P), off = 1.05, E8 = ctx.foes.filter(o => !o.dead && o.hi?.role === 'edge' || o === f), sl = E8.length > 1 ? (E8.indexOf(f) - (E8.length - 1) / 2) * 1.1 : 0, x = P.pos.x + s * off + k * sl - f.pos.x, z = P.pos.z + k * off - s * sl - f.pos.z, l = Math.hypot(x, z); if (l < 1.5 && Math.abs((top?.y ?? f.pos.y) - f.pos.y) < 1.2) { f.turn(l < 1.2 ? wrap(P.cl.a + Math.PI) : a, 5, dt); H.role = 'edge'; f.st = f.hiSt ?? f.st; if (l < .6 && up < -1.9 && H.cd <= 0 && busy(ctx, f) < LIM(f)) { f.play('hi_drop'); H.cd = ctx.rnd(1.2, 2.2); return [0, 0]; } return l > .3 ? [x / l * Math.min(3.2, l * 3), z / l * Math.min(3.2, l * 3)] : [0, 0]; } } // 真上でない別の棚に居るなら、道を探しながら、そこから投げる
+  if (P.cl && up < -.6) { const s = S(P.cl.a), k = C(P.cl.a), top = topOf(W, P), off = 1.05, E8 = ctx.foes.filter(o => !o.dead && o.hi?.role === 'edge' || o === f), sl = E8.length > 1 ? (E8.indexOf(f) - (E8.length - 1) / 2) * 1.1 : 0, x = P.pos.x + s * off + k * sl - f.pos.x, z = P.pos.z + k * off - s * sl - f.pos.z, l = Math.hypot(x, z); if (l < 1.5 && Math.abs((top?.y ?? f.pos.y) - f.pos.y) < 1.2) { f.turn(l < 1.2 ? wrap(P.cl.a + Math.PI) : a, 5, dt); H.role = 'edge'; f.st = f.hiSt ?? f.st; if (l < .6 && up < -1.9 && H.cd <= 0 && busy(ctx, f) < Math.min(uteru(f, ctx), LIM(f))) { f.play('hi_drop'); H.cd = ctx.rnd(1.2, 2.2); return [0, 0]; } return l > .3 ? [x / l * Math.min(3.2, l * 3), z / l * Math.min(3.2, l * 3)] : [0, 0]; } } // 真上でない別の棚に居るなら、道を探しながら、そこから投げる
   f.st = up > .6 ? lookUp(f) : f.hiSt ?? f.st; const eye = f.pos.clone().setY(f.pos.y + 1.55), tgt = aim(P);
   // 足が届くほど低ければ、下から払う
-  if (up < 2.35 && up > -.6 && d < 1.9 && H.cd <= 0) { f.turn(a, 6, dt); if (Math.abs(wrap(a - f.face)) < .5 && busy(ctx, f) < LIM(f)) { f.play('hi_reach'); H.cd = ctx.rnd(.7, 1.4); } return [0, 0]; }
+  if (up < 2.35 && up > -.6 && d < 1.9 && H.cd <= 0) { f.turn(a, 6, dt); if (Math.abs(wrap(a - f.face)) < .5 && busy(ctx, f) < Math.min(uteru(f, ctx), LIM(f))) { f.play('hi_reach'); H.cd = ctx.rnd(.7, 1.4); } return [0, 0]; }
   const L = ctx.foes.filter(o => !o.dead && o.hi && (o.hi.role === 'under' || o === f)), under = up < 2.9 && up > -.6 && !L.some(o => o !== f), bow = f.kind === 'archer', wall = P.cl ? P.cl.a : a; H.role = under && !bow ? 'under' : bow ? 'bow' : 'stone';
   if (H.role === 'under') { const x = P.pos.x - S(wall) * .92 - f.pos.x, z = P.pos.z - C(wall) * .92 - f.pos.z, l = Math.hypot(x, z); f.turn(a, 5, dt); return l > .35 ? [x / l * Math.min(3.4, l * 3), z / l * Math.min(3.4, l * 3)] : [0, 0]; }
   // 石・矢：見える所まで下がる。壁に近いほど角度がきつい
-  const lo = bow ? 6 : cl(up * .62, 2.6, 7), hi = bow ? 19 : 12, see = clear(ctx, eye, tgt); f.turn(a, 5, dt); if (d >= lo && d < hi && see) { H.blind = 0; if (bow) { f.st = f.hiSt ?? f.st; return null; } if (H.cd <= 0 && T - lastThrow > .9 && busy(ctx, f) < LIM(f) && Math.abs(wrap(a - f.face)) < .35) { lastThrow = T; f.play('hi_stone'); H.cd = ctx.rnd(1.1, 2.4); } const si = .5 * f.or; return [C(a) * si, -S(a) * si]; }
+  const lo = bow ? 6 : cl(up * .62, 2.6, 7), hi = bow ? 19 : 12, see = clear(ctx, eye, tgt); f.turn(a, 5, dt); if (d >= lo && d < hi && see) { H.blind = 0; if (bow) { f.st = f.hiSt ?? f.st; return null; } if (H.cd <= 0 && T - lastThrow > .9 && busy(ctx, f) < Math.min(uteru(f, ctx), LIM(f)) && Math.abs(wrap(a - f.face)) < .35) { lastThrow = T; f.play('hi_stone'); H.cd = ctx.rnd(1.1, 2.4); } const si = .5 * f.or; return [C(a) * si, -S(a) * si]; }
   H.blind = (H.blind ?? 0) + dt; if (H.blind > 2.2) { H.blind = 0; f.or *= -1; } const g = d > hi ? 1 : d < lo || !see && d < hi - 1.5 ? -1 : 0, ba = g < 0 ? wrap(wall) : a, sp = d > hi ? 3.5 : 2.4, si = (see ? .5 : 2.3) * f.or; return [S(ba) * g * sp + C(a) * si, C(ba) * g * sp - S(a) * si];
 }
 // 上へ回る。道の先を二つ見て曲がる。止まったら諦めて投げる側へ
