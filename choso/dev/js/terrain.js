@@ -3,8 +3,8 @@ import { wakeru } from './retsu9.js';
 import { OKIBA } from './ashi/okiba.js'; import { kasane } from './kyozou.js';
 import { kasane2 } from './kibutsu.js'; import { kasane3 } from './iwahada.js';
 import { uYk } from './yaki.js'; import { MAZE } from './jimen_maze.js'; import { JIMEN, OKIBI, SHIOD, YAKU, JimenYaki } from './jimen_yaki.js';
-/** 中くらいの大きさの地面の形（docs/122 §10）。0 で前の姿 */
-const CHUKEI = globalThis.CHUKEI9 ?? 1;
+/** 中くらいの大きさの地面の形。見比べで効かなかったので既定 0（docs/122 §10） */
+const CHUKEI = globalThis.CHUKEI9 ?? 0;
 import { Kime, GYO, MAI } from './kime.js';
 import { THREE, G, TEX, LAYERS, ECO, letGo } from './engine.js';
 import { Lift, DAN } from './dan.js';
