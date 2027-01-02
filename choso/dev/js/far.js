@@ -2,6 +2,7 @@
 import { itadaki } from './itadaki.js';
 import { THREE, G, ATMOS, FOG } from './engine.js';
 const V3 = THREE.Vector3, h1 = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+const WA = 9; // 一つの輪の鳥の数
 const HEAD = `uniform float t,fogDensity; uniform vec4 uLow,uAir;`;
 export class Far {
   constructor(W, scene, R) {
@@ -25,12 +26,15 @@ export class Far {
   // ---- 鳥：512m ごとに、いちばん高い所のまわりを回る群れ。近づき過ぎない高さで、滑空と羽ばたきを混ぜる ----
   _birds(scene, U) {
     const A = [], S = [], W = this.W; let T9 = W.itad9; W.itad9 = null; if (!T9) for (T9 of itadaki(W)); let n9 = 0; for (let cz = -5; cz < 5; cz++) for (let cx = -5; cx < 5; cx++) { const b = T9[n9++]; if (b[0] < 9) continue; const sd = cx * 13 + cz * 71, n = 6 + (h1(sd) * 9 | 0), r = 22 + 46 * h1(sd + 1), up = 9 + 26 * h1(sd + 2); for (let i = 0; i < n; i++) { A.push(b[1], b[0] + up, b[2], r); S.push(h1(sd + i * 7.3), h1(sd + i * 3.1 + 5), h1(sd), i / n); } }
+    this.wa0 = A.length / 4; for (let i = 0; i < 6 * WA; i++) { A.push(0, 1e6, 0, 13); const k = i % WA; S.push(k / WA, .30 + .05 * (k % 3), 1, k / WA * 1.95); /* 輪いっぱいに散らす（式の a = S.w*2.4 + S.x*1.6） */ } /* 輪を描く席（wa）：使わない間は空の上の遠く（式の中で消える） */
     const g = new THREE.InstancedBufferGeometry(); // 翼は二つ折れ。胴は細い菱形
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .16, 0, 0, -.14, .42, 1, .04, .42, 1, .04, 0, 0, -.14, .95, 2, -.16, 0, 0, .16, -.42, 1, .04, 0, 0, -.14, -.42, 1, .04, -.95, 2, -.16, 0, 0, -.14, 0, 0, .34, .05, 0, 0, 0, 0, -.38, 0, 0, .34, 0, 0, -.38, -.05, 0, 0], 3)); g.setAttribute('A', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('S', new THREE.InstancedBufferAttribute(new Float32Array(S), 4)); g.instanceCount = this.birds = A.length / 4;
     const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: U,
       vertexShader: `attribute vec4 A,S; ${HEAD} varying vec3 w; void main(){ float D=distance(A.xyz,cameraPosition); if(D>1900.){ gl_Position=vec4(2.,2.,2.,1.); return; } float dr=S.z>.5?1.:-1., R=A.w*(.55+.75*S.y), a=t*dr*9.5/R+S.w*2.4+S.x*1.6+S.z*6.28; vec3 c=A.xyz+vec3(sin(a)*R+sin(t*.05+S.z*9.)*R*.6,sin(a*.7+S.x*6.)*3.5+S.y*7.,cos(a)*R*.8);
-        vec2 f=vec2(cos(a),-sin(a)*.8)*dr; f=normalize(f); float gl=smoothstep(.35,.7,sin(t*.7+S.x*30.)*.5+.5), fl=sin(t*(9.+3.*S.y)+S.x*40.)*(1.-gl)*.55+.12*gl; float y=position.y<.5?0.:position.y<1.5?.42*fl:.42*fl+.53*sin(fl*1.5-.35*(1.-gl)*cos(t*(9.+3.*S.y)+S.x*40.)); float k=max(.85+.45*S.y,D*.0036); vec3 p=vec3(position.x,y,position.z)*k; float bk=.35*dr; p.xy=mat2(cos(bk),sin(bk),-sin(bk),cos(bk))*p.xy; w=c+vec3(f.y,0.,-f.x)*p.x+vec3(0.,1.,0.)*p.y+vec3(f.x,0.,f.y)*p.z; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+        vec2 f=vec2(cos(a),-sin(a)*.8)*dr; f=normalize(f); float gl=smoothstep(.35,.7,sin(t*.7+S.x*30.)*.5+.5), fl=sin(t*(9.+3.*S.y)+S.x*40.)*(1.-gl)*.55+.12*gl; float y=position.y<.5?0.:position.y<1.5?.42*fl:.42*fl+.53*sin(fl*1.5-.35*(1.-gl)*cos(t*(9.+3.*S.y)+S.x*40.)); float k=S.z>.999?max(2.4,D*.011):max(.85+.45*S.y,D*.0036); /* 輪を描く海鳥は、700m 先からも輪と読める大きさに保つ */ vec3 p=vec3(position.x,y,position.z)*k; float bk=.35*dr; p.xy=mat2(cos(bk),sin(bk),-sin(bk),cos(bk))*p.xy; w=c+vec3(f.y,0.,-f.x)*p.x+vec3(0.,1.,0.)*p.y+vec3(f.x,0.,f.y)*p.z; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `varying vec3 w; ${HEAD} ${ATMOS} ${FOG} void main(){ gl_FragColor=vec4(applyFog(vec3(.045,.046,.050),w),1.); }` });
     const o = this.flock = new THREE.Mesh(g, m); o.frustumCulled = false; scene.add(o);
   }
+  /** 海鳥の輪：i 番目の輪を、at の上に（null で居なくなる）。拾う物の在る所（hako.js の海図）。鳥の列へ席を足しただけで、命令は増えない */
+  wa(i, at) { const a = this.flock.geometry.attributes.A; for (let k = 0; k < WA; k++) at ? a.setXYZ(this.wa0 + i * WA + k, ...at) : a.setXYZ(this.wa0 + i * WA + k, 0, 1e6, 0); a.needsUpdate = true; }
 }
