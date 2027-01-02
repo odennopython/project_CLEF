@@ -4,15 +4,15 @@
 const { max, min, round } = Math;
 export const ZAKO = .8, KYOU = .7;
 /** 主ごと。ここに無い地上の主は .8、都の主は .85 */
-export const NUSHI = { boss_oldrek: 1, boss_ashi_orusu: .75, boss_kuro_kagura: .8, boss_sake_uro: .9, boss_salt: .9, boss_saigo: .9, boss_tk_mon: .7 /* 門の主 */, boss_tk_kami: .8, boss_tk_shoku: .85 };
+export const NUSHI = { boss_oldrek: 1, boss_ashi_orusu: .75, boss_kuro_kagura: .8, boss_sake_uro: .9, boss_salt: .9, boss_shimo_shigure: .9 /* 部屋12：二戦二勝・220〜260 秒で、ちょうど良い */, boss_saigo: .9, boss_tk_kami: .8, boss_tk_shoku: .85 };
 /** 着く頃の一振りの、およそ二倍（拠点の段 1〜5）。これより少ない命へは下げない：二振りで倒れる者は、もう長くない */
 const NI = [60, 84, 120, 160, 170];
 /** 強敵：七挺櫓・四ツ銘・名乗らず・竜と歩き灯台。借り物の体の主（stand.js） */
 const TSUWA = f => f.chief || /^(boss_(ro|ya)\d|boss_nz|oo_)/.test(f.bid ?? '');
-export const bairitsu = (f, shima) => f.boss && f.bid in NUSHI ? NUSHI[f.bid] : TSUWA(f) ? KYOU : f.boss ? /^boss_tk/.test(f.bid ?? '') ? .85 : .8 : shima ? 1 /* 始まりの島の雑魚は部屋5 の係 */ : f.kind === 'tk_monban' ? .7 : ZAKO;
+export const bairitsu = f => f.boss && f.bid in NUSHI ? NUSHI[f.bid] : TSUWA(f) ? KYOU : f.boss ? /^boss_tk/.test(f.bid ?? '') ? .85 : .8 : f.kind === 'tk_monban' ? .85 /* 長いだけではなかった（部屋12 の測り直し） */ : ZAKO;
 /** 体力が決まった後に、一度だけ掛ける。名のある人（who。村の父と母も）は、体力の数で場面が組んであるので触らない。大きな主にも who が付いているので、主は分けて見る */
-export function yawarageru(f, level, shima) {
-  if (globalThis.YASASHI0 || !f || f.yw9 || !(f.max > 1) || f.who && (!f.boss || /^mura_/.test(f.def?.k ?? f.kind ?? ''))) return f; f.yw9 = 1; const k = bairitsu(f, shima); if (k === 1) return f;
+export function yawarageru(f, level) {
+  if (globalThis.YASASHI0 || !f || f.ysh9 || f.yw9 > 0 /* 始まりの島の弱い雑魚（hajimeyasu.js）には重ねない */ || !(f.max > 1) || f.who && (!f.boss || /^mura_/.test(f.def?.k ?? f.kind ?? ''))) return f; f.ysh9 = 1; const k = bairitsu(f); if (k === 1) return f;
   const m = f.boss || f.chief ? f.max * k : max(min(f.max, NI[max(1, min(5, round(level ?? 1))) - 1]), f.max * k), u = f.hp / f.max; f.max = round(m); f.hp = round(f.max * u); return f; }
 /** いっしょに打って来てよい数：雑魚は一人ずつ、後半の土地（段 3 から）でも二人まで。主や名のある者と戦っている所へは一人（一頭）まで。主そのものは数えない */
 export function uteru(f, ctx) {
