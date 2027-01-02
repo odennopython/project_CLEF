@@ -299,12 +299,13 @@ function calm(f, dt, ctx) { // 戻る・見回る
   if (f.back) { const r = go(f.home.x, f.home.z, 2.7 * Math.sqrt(f.sc)); if (r) return r; f.back = 0; f.hp = f.max; } if (f.path?.length) { const p = f.path[f.pi ??= 0], r = go(p[0], p[1], 1.1 * Math.sqrt(f.sc)); if (r) return r; f.pi = (f.pi + 1) % f.path.length; } f.face += Math.sin(T * .35 + f.ph0) * .12 * dt; return [0, 0];
 }
 // 背に居座られたら（1.4秒）、足を踏み替えて速く振り向く
-/** 背を向けて歩いて行く人の、離れる速さ（構えて下がる人・走る人の間合いの取り方は、前のまま変えない）。P.vx・P.vz は体から見た向きなので使わない */
-const senaka = (P, a) => P.c || Math.cos(a - P.face) < .5 ? 0 : (P.sp ?? 0) * Math.cos(a - (P.ma ?? P.face));
-/** 番の来た者は詰め、番を待つ者は遅れない。前は「間合い＋4m」の中で歩きへ落ち、歩く人（1.9m/s）に永久に追いつかず、大勢がお供の列になった（docs/119 §34） */
-export const tsumeru = (f, P, a, walk, run) => { const v = senaka(P, a); return v > walk * .6 ? Math.max(walk, Math.min(run, v + (f.cd <= .05 ? 1.5 : 0))) : walk; };
-/** 振り始めてから当たるまで、歩く人の分だけ踏み込みを足す。2.2m/s まで：走れば外れる */
-export const okuriashi = (f, P, c, a) => f.boss || !c?.hit || !(c.hit[0] < 3) || f.t >= c.hit[0] ? 0 : Math.max(0, Math.min(2.2, senaka(P, a)));
+/** 背を向けて歩き、OTOMO 秒のあいだ誰にも打たれていない人の、離れる速さ（それ以外は 0：追い方も踏み込みも、元のまま）。
+ *  前は「間合い＋4m」の中で敵が歩きへ落ち、歩く人（1.9m/s）に永久に追いつかず、大勢がお供の列になった。いつも詰めると、歩く人への傷が 2〜3 倍になった（docs/119 §34・§35）。P.vx・P.vz は体から見た向きなので使わない */
+const OTOMO = 12, senaka = (P, a) => !globalThis.TSUME9 /* r139 では切。r140 で測ってから入れる */ || !((P.aruT9 ?? 0) > OTOMO) || P.c || Math.cos(a - P.face) < .5 ? 0 : (P.sp ?? 0) * Math.cos(a - (P.ma ?? P.face));
+/** 番の来た者は詰め、番を待つ者は遅れない */
+export const tsumeru = (f, P, a, walk, run) => { const v = senaka(P, a); return v > walk * .6 ? Math.max(walk, Math.min(run, v + (f.cd <= .05 ? .9 : 0))) : walk; };
+/** 振り始めてから当たるまで、歩く人の分の半分ほど、踏み込みを足す。1m/s まで（2.2 では、歩く人への傷が r138 の 1.3〜1.8 倍になった） */
+export const okuriashi = (f, P, c, a) => f.boss || !c?.hit || !(c.hit[0] < 3) || f.t >= c.hit[0] ? 0 : Math.max(0, Math.min(1.0, senaka(P, a)));
 function space(f, dt, ctx, o) { // 間合いの取り方。lo..hi に入ろうとし、入ったら回り込む
   const { P, near, angTo } = ctx, d = near(f, P) - f.r - P.r, a = angTo(f, P), K8 = REL(f), rush = f.rush8 > ctx.T; if (rush) o = { ...o, hi: o.hi * .8, dash: 0 }; if (K8 !== 1) o = { ...o, lo: o.lo * K8, hi: o.hi * K8, walk: o.walk * Math.sqrt(K8), run: o.run * Math.sqrt(K8) }; f.bt = Math.abs(ctx.wrap(a - f.face)) > .9 ? (f.bt ?? 0) + dt : 0; f.turn(a, f.tr * (f.bt > 1.4 ? 2.2 : 1), dt); const go = d > o.hi ? 1 : d < o.lo ? -(o.bk ?? .6) : 0, s = d > o.hi + (o.dash ?? 4) ? o.run : f.boss || go < 1 ? o.walk : tsumeru(f, P, a, o.walk, o.run), si = intoView(f, ctx) ?? (rush ? 0 : d < o.hi + 3 ? o.side * f.or : 0); return [Math.sin(a) * go * s + Math.cos(a) * si, Math.cos(a) * go * s - Math.sin(a) * si];
 }
