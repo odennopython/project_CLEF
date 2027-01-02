@@ -21,12 +21,14 @@ export class Owari {
   // 葬られずに残した者：世界に居る、who を持つ者のうち
   who() { return this.W8 ??= (this.x.W.sites ?? []).flatMap(s => [...(s.foes ?? []), ...(s.doors ?? [])].filter(d => d.who?.id).map(d => ({ ...d.who, prop: d.prop ?? MOCHI[d.who.id] }))); }
   left() { const { S } = this; return this.who().filter(w => (S.who[w.id] ?? 0) < 2); }
+  /** 前に船を出した時より、葬った人が増えたか。増えていれば、もう一度だけ最後の鐘を鳴らして船に乗れる（人が減った終わりを見られる。増えていない時は、同じ終わりを繰り返さない） */
+  mata() { const { S } = this; return this.stage === 3 && this.left().length < (S.end?.[0] ?? this.who().length); }
   goal() {
     const { W, GD } = this.x, st = this.stage; if (!GD) return; let q = null; if (!st && ready(this.S) && !this.S.slain.includes('boss_saigo')) { const s = W.sites.find(s => s.id === 'shima_cathedral'); q = s && { id: 'saigo', bid: 'boss_saigo', reg: '弔鐘の島', name: '弔われぬ王ドラウン', x: s.x, z: s.z - 18, y: s.y ?? W.raw(s.x, s.z - 18) }; } else if (st === 1) { const b = W.bells.find(b => b.id === KANE); q = b && { id: 'owari', bid: '', reg: '弔鐘の島', name: '最後の鐘', x: b.x, z: b.z, y: b.y }; } else if (st === 2) q = { id: 'owari', bid: '', reg: '弔鐘の島', name: '船', x: FUNE[0], z: FUNE[1], y: W.raw(...FUNE) }; if (GD.last?.name !== q?.name) GD.setLast?.(q);
   }
   use(u) { const C = this.x.ctx; if (u && !C.uses?.includes(u)) C.uses = [...(C.uses ?? []), u]; }
   tick(dt) {
-    const { S, x } = this, { W, P } = x; if (!W?.sites || (this.t -= dt) > 0) return; this.t = .3; const st = this.stage; if (st === 3 || !st && !ready(S)) { if (st === 3) this.goal(); return; }
+    const { S, x } = this, { W, P } = x; if (!W?.sites || (this.t -= dt) > 0) return; this.t = .3; const st = this.stage; if (st === 3 || !st && !ready(S)) { if (st === 3) { this.goal(); /* 鐘のそばの札は「休む」が先。その下に、もう一つの手として「最後の鐘を鳴らす」 */ const b = this.mata() && W.bells.find(b => b.id === KANE); if (b) this.use(this.u3 ??= { x: b.x, z: b.z, r: 2.6, s: '休む', f: () => x.rest(b.id), s2: '最後の鐘を鳴らす', f2: () => this.ring(b), ok: () => this.mata() && !this.now && Math.abs(P.pos.y - b.y) < 3 }); } return; }
     if (!st && !S.slain.includes('boss_saigo')) { if (!this.o9 && x.calm() && x.T - (this.w0 ??= x.T) > 9) { this.o9 = 1; this.w0 = undefined; if (!S.saigo) { S.saigo = 1; x.save(); x.big('王が起きた', '大聖堂'); x.A.bell?.(1); } } this.goal(); return; }
     if (!st) { if (x.calm() && x.T - (this.w0 ??= x.T) > 9) { S.owari = 1; x.save(); x.big('最後の鐘', '大聖堂'); this.goal(); } return; } this.goal();
     if (st === 1) { const b = W.bells.find(b => b.id === KANE); if (b) this.use(this.u1 ??= { x: b.x, z: b.z, r: 3, s: '最後の鐘を鳴らす', ok: () => this.stage === 1 && Math.abs(P.pos.y - b.y) < 3, f: () => this.ring(b) }); return; }

@@ -109,4 +109,4 @@ def make():
     fuda(V(.215, .965, .075), .36, 1.1, 17, 5); fuda(V(-.205, .965, .050), .22, -1.1, 8, 6)
     return K
 if __name__ == '__main__':
-    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; K.yosan(86000); d = K.out('tk_yaso', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.02,0),.4,.02,4.6),((0,1.02,0),1.7,.03,4.6),((0,1.02,0),3.6,.1,4.6),((0,1.60,.05),.35,.02,1.5)]')), W=480, HH=760)
+    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; K.yosan(86000); mokume(K, KI); d = K.out('tk_yaso', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.02,0),.4,.02,4.6),((0,1.02,0),1.7,.03,4.6),((0,1.02,0),3.6,.1,4.6),((0,1.60,.05),.35,.02,1.5)]')), W=480, HH=760)

@@ -12,6 +12,8 @@ export function shimaNaosu(idx) {
   if (!idx.bells.some(b => b.id === 'oto_b_nakaba')) idx.bells.push({ id: 'oto_b_nakaba', x: -266.9, y: 138.65, z: 261.5, a: .62, name: '草の棚', region: idx.bells.find(b => b.id === 'oto_b_m3')?.region ?? '', site: 'oto_b_nakaba' });
   // 藍染め町から海呑みの主まで：線の上で 1,500m 鐘が無く、主の 80m 手前で倒れて全部戻された（docs/117 T-23）。道のり 596m と 1,168m、線の 4m 脇
   for (const [id, x, y, z, a, name, tonari] of [['oto_b_kudari', -326.5, 62.62, -377.8, 2.36, '石工の通い道', 'oto_b_w1'], ['sake_b_soko', -237, 20.58, -699, 1.57, '霧汲み場', 'sake_himegaki']]) if (!idx.bells.some(b => b.id === id)) idx.bells.push({ id, x, y, z, a, name, region: idx.bells.find(b => b.id === tonari)?.region ?? '', site: id });
+  // 主から主への光の線で、700m より長く鐘の無かった所（docs/117 T-23）。来た道と行く先の両方が見える平らな所を、測って選んだ（te/kane_e.js）。土地の名は、いちばん近い鐘から
+  for (const [id, x, y, z, a, name] of [['n_saka', 398.9, 63.26, -363.8, .24, '振り返りの丘'], ['n_tatara', 834.5, 20.84, -456.9, .84, '丸岩の丘'], ['n_kita', 290, 29.35, 553, 0, '日陰谷'], ['n_hama', -41.1, 2.85, 1036.7, -.12, 'ひび割れ浜'], ['n_kubo', 1088.6, 28.67, -1424.3, -2.36, '凪の底'], ['n_higashi', 733.7, 5.26, 396.7, 3.04, '枯れ草の岸'], ['n_one', -336.4, 86.09, 483.4, .79, '軒見上げ'], ['n_shio', 1376.3, 29, 1001.2, 2.52, '角石の段'], ['n_nishi', -581, 16.31, -379, 3.14, '湖の西'], ['n_kishi', 1007.2, 4.49, 1439.1, 2.55, '見通しの岸'], ['n_mine', 685, 21.69, 887, 3.14, '浜見の背']]) if (!idx.bells.some(b => b.id === id)) { let t = null, m = 1e9; for (const b of idx.bells) { const d = Math.hypot(b.x - x, b.z - z); if (b.z > -2400 && d < m) { m = d; t = b; } } idx.bells.push({ id, x, y, z, a, name, region: t?.region ?? '', site: id }); }
   // 聴罪の母の正面の扉：桟橋の鐘のすぐ先なのに「反対側から施錠」で、脇の 1m をすり抜けた人だけが入れた。正面から押して開く（導きの光がここを通る。docs/112 九人目）
   const to = idx.gates?.find(g => g.id === 'ashi_miya_g5'); if (to?.open === 'inside') to.open = 'osu';
   // 聴罪の母の場：始まりの一打を見せる綱（lords.js の wake）。主の前 7.6m、南の扉から入って来る人と主の間
@@ -45,3 +47,22 @@ export function mureAke(W) {
 /** まわりの拠点より二段強かった、名の無い拠点（docs/119 §18、測りは te/dan_tobi.js）。同じ見た目の兵が、隣の 2〜3 倍の命を持っていた。一段上までにする */
 const DAN9 = { iwa_ashi_3: 3, iwa_ashi_6: 3, hashi_shio_0: 2, hashi_shio_3: 2, iwa_shio_0: 2, iwa_shio_3: 2, iwa_shio_13: 2, iwa_shio_26: 2, iwa_shio_28: 2, michi_shio_18: 2, michi_shio_48: 2, michi_shio_54: 2, michi_shio_65: 2, michi_shio_68: 2, michi_shio_76: 2, michi_shio_79: 2, michi_shio_81: 2, michi_shio_82: 2, michi_shio_92: 2, michi_shio_161: 2, michi_shio_162: 2 };
 export const danNarasu = W => { for (const s of W.sites) if (DAN9[s.id] && s.level > DAN9[s.id]) s.level = DAN9[s.id]; };
+/** 初めの一時間の出会い（docs/123 §③）：数は増やさず、立つ所・向き・種だけを替える。[拠点, 番号, 元の種（違えば触らない）, x, z, 向き, 足す物] */
+const ICHIJI = [
+  // 石段の銛打ち：曲がり角の 2m 先に座っていて、投げる前に終わった。石段の上から、登って来る人へ投げ下ろす
+  ['shima_nanzan', 4, 'hs_moriuchi', -1098.6, 1904, 0],
+  // 普請の土手：吊り荷の真下に集まり、来る人へ背を向けて石を割る。赤い布の結び目を打てば、荷は下の者へ落ちる
+  ['ashi_dote', 0, 'hound', -1325.9, 1188.3, -1.57, { k: 'axe', role: '石を割る', mimi: .7 }], ['ashi_dote', 2, 'hound', -1325.8, 1189.8, -1.57, { k: 'axe', role: '石を割る', mimi: .7 }], ['ashi_dote', 3, 'elite', -1331, 1186.2, -1.57, { mimi: .7 }], ['ashi_dote', 1, 'axe', -1310, 1191.5, -1.5, { mimi: .7 }], ['ashi_dote', 5, 'hs_minomusha', -1324.6, 1189.9, -1.57, { mimi: .7 }],
+  // 葦口の門：根の男が道の真ん中（命 722）で、脇を抜けられなかった。脇へ 8m。大男は、門を出る者だけを数えている＝入って来る人へ背を向ける。籠の者は、離れると跳んで来る者に
+  ['ashi_kuchi', 1, 'rootman', -1511, 1067, 1.6], ['ashi_kuchi', 6, 'elite', -1505, 1043, -2.35], ['ashi_kuchi', 4, 'axe', -1479.5, 1086.5, 1.6, { k: 'hs_ashigakure', k0: 'axe' }],
+  // 葦口の射手：「梁の上から」の役書きなのに、地面に居た。道の北の土手の上（道より 3m 高い）へ
+  ['ashi_kuchi', 3, 'archer', -1483, 1096.5, 3.0],
+  // 峠の荷運び：道から 18m 脇の上に居て、会わなかった。道より 6m 高い斜面から射る
+  ['ume_ashi_y59', 0, 'resident', -1752, 632, -1.94, { k: 'archer' }],
+  // 後ろから：通り過ぎた人を追う（arasoi.js の ato9）。茶屋の残飯をあさる犬・葦の道の犬・塔の下の灯の犬
+  ['ashi_fuchi', 6, 'hound', -1526, 1040, .6, { ato: 1 }], ['ume_ashi_y105', 1, 'hound', -1617, 318, .9, { ato: 1 }], ['ume_oto_83', 0, 'lanternhound', -662, 74, 2.8, { ato: 1 }],
+  // 犬の組が 54m おきに二度続いた（双騎士への道 895・949m）：二つめは、離れると跳んで来る者に
+  ['ume_ashi_y45', 1, 'hound', -1553.6, 326.7, 1.2, { k: 'hs_ashigakure', k0: 'axe' }],
+  // 塩の道の見回り：囲いを破った犬二頭が、噛み付いている（arasoi.js の te9。近づくまで始まらない）
+  ['ume_shio_y211', 2, 'hound', -1204, 1291, 1.1, { te9: 'kimari' }], ['ume_shio_y211', 3, 'hound', -1203, 1299, 2.2, { te9: 'kimari' }] ];
+export function ichijikan(W) { let n = 0; for (const [id, i, k, x, z, a, o] of ICHIJI) { const s = W.sites.find(s => s.id === id), d = s?.foes?.[i]; if (!d || d.ij9 || d.k !== k || d.who) continue; d.ij9 = 1; d.x = x - s.x; d.z = z - s.z; d.a = a; delete d.path; if (d.job?.at || d.job?.path) delete d.job; delete d.y; if (o) Object.assign(d, o); n++; } { const s = W.sites.find(s => s.id === 'ashi_dote'), m = s?.mech?.find(m => m.type === 'tsuri'); if (m) { m.kimari = [-1325, 1189, .6]; s.kk9 = 1; } } const c = W.sites.find(s => s.id === 'shima_mura')?.foes?.find(f => f.k === 'mura_chichi'); if (c) c.mimi = .45; /* 戸を打つ父は、槌の音で耳が遠い。庭へ入った人にだけ気づく：井戸の母と 12m のうちに続けて、背後から気づいていた */ return W.ij9 = n; }

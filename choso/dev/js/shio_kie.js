@@ -24,8 +24,10 @@ export const NODO = globalThis.NODO9 ?? 1;
 export const HAI = globalThis.HAI9 ?? 1;
 /** 葬った跡の潮だまり（docs/120）。r138 から 1 */
 export const MIZU = globalThis.MIZU9 ?? 1;
-/** 都の下の街（tenkuu/shita_machi.js、docs/118）。作りかけの間は 0。検査は globalThis.SHITA9 = 1 */
-export const MACHI9 = globalThis.SHITA9 ?? 0;
+/** 巨像の石を登る水と、足もとの水たまり（docs/121 §13）。作りかけ：何も知らない目が、まだ水と言い切らない */
+export const ZOUMI9 = globalThis.ZOUMI9 ?? 0;
+/** 都の下の街（tenkuu/shita_machi.js、docs/118）。r139 で開く。切るのは globalThis.SHITA9 = 0 */
+export const MACHI9 = globalThis.SHITA9 ?? 1;
 /** 天秤の塔に重なる珊瑚と岩：通り道の西口を塞ぐ一本と、壁の中に埋まる三つ。絵も当たりも出さない */
 const TOU = [[122.09, -748.14], [128.22, -769.48], [135.38, -720.67], [135.72, -779.84]];
 const IKARI = [[1131.0, 1654.0], [1110.0, 1671.0]]; /* 白い地面に立つ大きな錨：干上がった海に残された船の跡に見えた */

@@ -1,6 +1,6 @@
 // 神々の光：頁の中で式から描く。地面の印は「どこが危ないか」を、影は「どこが安全か」を見せる
 import { THREE } from '../engine.js';
-import { aizuFx } from '../aizu.js';
+import { aizuFx } from '../aizu.js'; import { tsugime } from './tsugime.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), { sin: S, cos: C, hypot: H, min, max, abs } = Math, cl = (x, a, b) => min(b, max(a, x));
 let L = [], E = null; const PL = {}, plane = (w, h) => PL[w + '_' + h] ??= new THREE.PlaneGeometry(1, 1, w, h);
 export const setup = e => { E = e; };
@@ -12,12 +12,12 @@ export function update(dt) { L = L.filter(o => { o.t += dt; if (!o.step(dt, o.t)
 export function clear() { L.forEach(kesu); L = []; }
 const col = (r, g, b) => ({ c: { value: new THREE.Color(r, g, b) } });
 // 床の帯：真ん中の筋へ向かって満ちる
-const OBI = 'void main(){ vec2 q=u*2.-1.; float e=smoothstep(1.,.93,abs(q.x))*smoothstep(1.,.96,abs(q.y)), x=abs(q.y), f=smoothstep(1.-k-.05,1.-k+.05,x), n=fb(wv.xz*2.6+vec2(t*.3,-t*.2)), ri=smoothstep(.10,.0,abs(x-(1.-k)))*.8+smoothstep(.05,.0,abs(q.y))*(.2+.8*k)+smoothstep(.06,.0,1.-abs(q.y))*.45; float al=e*a*clamp(f*(.16+.34*n)+ri*(.4+.6*n),0.,1.); gl_FragColor=vec4(c*(.5+ri),al); }';
+const OBI = tsugime('void main(){ vec2 q=u*2.-1.; float n=fb(wv.xz*1.6), e=smoothstep(1.,.88,abs(q.x)+.08*(n-.5))*smoothstep(1.,.86,abs(q.y)+.12*(n-.5)), x=abs(q.y), f=smoothstep(1.-k-.14,1.-k+.14,x+.2*(n-.5)), j=tsugi(wv.xz); float l=j*(.14+.86*f); gl_FragColor=vec4(vec3(.022,.017,.012)+c*vec3(1.3,.62,.26)*l,clamp(max((.42+.26*f)*(.70+.6*n),l*1.5),0.,.95)*e*a); }');
 // 光の扉：縦の格子と縁。向こうが透ける
 const TOBI = 'void main(){ vec2 q=u; float n=fb(vec2(q.x*5.,q.y*9.-t*1.6)), fx=min(q.x,1.-q.x), fy=min(q.y,1.-q.y), w=smoothstep(.055,.02,fx)+smoothstep(.022,.008,fy), g=smoothstep(.10,.02,abs(fract(q.x*5.)-.5)), m=smoothstep(.02,.0,abs(q.y-.36))+smoothstep(.02,.0,abs(q.y-.72)); float al=clamp(w*.85+m*.6+g*.35+.10+.18*n,0.,1.)*a*smoothstep(0.,.03,q.y); gl_FragColor=vec4(c*al,al); }';
 // 閃き前の床：中の光から見て、立っている物の陰だけが暗く残る
-const KAGE = `uniform vec4 b0,b1,b2,b3; uniform vec2 o; uniform float R; float kg(vec2 w,vec4 b){ if(b.w<.5) return 0.; vec2 d=w-o, e=b.xy-o; float l=length(d), m=length(e); if(l<m) return 0.; vec2 n=d/l; float s=abs(n.x*e.y-n.y*e.x), al=dot(n,e); return al>0.?smoothstep(b.z*1.08,b.z*.86,s):0.; }
- void main(){ vec2 w=wv.xz, d=w-o; float r=length(d)/R; if(r>1.) discard; float sh=max(max(kg(w,b0),kg(w,b1)),max(kg(w,b2),kg(w,b3))); float g=atan(d.x,d.y), n=fb(w*.7+vec2(t*.2,0.)), su=.5+.5*sin(g*46.+n*3.), f=smoothstep(k+.04,k-.10,r), e=smoothstep(1.,.93,r), ri=smoothstep(.05,.0,abs(r-k))*.7+smoothstep(.02,.0,abs(r-.985)); vec3 q=c*(.35+.65*su*n+ri); float al=e*a*clamp(f*(.20+.38*su*n)+ri*.7,0.,1.); q=mix(q,vec3(.012,.012,.020),sh); al=mix(al,.80*f*a*e,sh); gl_FragColor=vec4(q,al); }`;
+const KAGE = tsugime(`uniform vec4 b0,b1,b2,b3; uniform vec2 o; uniform float R; float kg(vec2 w,vec4 b){ if(b.w<.5) return 0.; vec2 d=w-o, e=b.xy-o; float l=length(d), m=length(e); if(l<m) return 0.; vec2 n=d/l; float s=abs(n.x*e.y-n.y*e.x), al=dot(n,e); return al>0.?smoothstep(b.z*1.08,b.z*.86,s):0.; }
+ void main(){ vec2 w=wv.xz, d=w-o; float r=length(d)/R; if(r>1.) discard; float sh=max(max(kg(w,b0),kg(w,b1)),max(kg(w,b2),kg(w,b3))); float g=atan(d.x,d.y), n=fb(w*.7+vec2(t*.2,0.)), su=tsugi(w), f=smoothstep(k+.10,k-.16,r+.16*(n-.5)), e=smoothstep(1.,.90,r+.08*(n-.5)); vec3 q=mix(c*vec3(.20,.16,.07)*(.6+.8*n),c*vec3(1.1,.62,.25),su); float al=e*a*clamp(f*(.26+.22*n+.70*su)+.10*su,0.,.95); /* 放射の筋と輪をやめ、継ぎ目を光が走る */ q=mix(q,vec3(.012,.012,.020),sh); al=mix(al,.80*f*a*e,sh); gl_FragColor=vec4(q,al); }`);
 const TAMA = 'void main(){ vec2 q=u*2.-1.; float r=length(q); if(r>1.) discard; float g=atan(q.y,q.x), n=fb(vec2(g*2.2,r*2.-t*1.2)); float h=pow(1.-r,2.6)*1.6+pow(max(0.,1.-r*2.6),1.4)*2.+smoothstep(.45,.75,n)*pow(1.-r,1.8)*.7; gl_FragColor=vec4(c*h*a,1.); }';
 const mk = (frag, uni, add, geo) => { const m = E.fx('disc', frag, uni, add); m.geometry = geo ?? m.geometry; m.renderOrder = 8; m.frustumCulled = false; E.ctx.R.scene.add(m); return m; };
 /** 両側から光の扉が閉じる。p 真ん中、a 扉の並ぶ向き（この向きの左右から来る）、w 扉の幅、hw 挟まれる厚み */

@@ -10,13 +10,15 @@ import { HAI } from './shio_kie.js'; /* 灰の土地の主の新しい形（docs
 import { clip, pose, K as KEY } from './char.js';
 import { MF, STF, rest } from './moves_foes.js';
 import { M as M0, ST as ST0 } from './moves.js';
-import { hito, hush, lay, later, oto, snd } from './nushi.js';
-const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), S = Math.sin, C = Math.cos, rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI, IX = Object.fromEntries(KEY.map((k, i) => [k, i]));
+import { hito, hush, lay, later, oto, snd } from './nushi.js'; import { itaHajike } from './mochimono.js';
+const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QC = new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0), V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), S = Math.sin, C = Math.cos, rnd = (a, b) => a + Math.random() * (b - a), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI, IX = Object.fromEntries(KEY.map((k, i) => [k, i]));
 const Y = STF.boss_ashi_yaso, M = STF.boss_oto_mizukagami, K = STF.boss_kuro_kagura, U = STF.boss_sake_uro, G = STF.boss_shimo_shigure, O = STF.boss_ashi_orusu, on = b => (k, o) => clip(b, k, o), y = on(Y), m = on(M), k = on(K), u = on(U), g = on(G), o = on(O);
+// 殻の割れた後のヤゾフ：背を丸めたまま、空いた手を左の肩の板へ掛ける。首は roku の after が人へ向ける
+const Y2 = pose(Y, { yaw: -.34, tw: -.10, ln: .46, hy: -.15, hp: -.46, two: 0, R: [-.24, -.04, .34], B: [-.04, 1, .10], L: [.36, .42, .0] });
 const KN = { hy: -.45, fL: [.15, .03, -.24, 1.0], fR: [-.15, .03, -.28, 1.0] }, KA = { hy: -.50, fL: [.19, 0, .42, 0], fR: [-.17, .05, -.38, 1.2] }; // 両膝／片膝（前の膝を立てる）
 Object.assign(MF, {
   // ---- 殻が割れる：一人ずつ、待っている所を庇う ----
-  ya_ware: y([{ t: .4, ln: .44, hy: -.22, hp: .5, two: 0, R: [-.22, -.06, .34], B: [0, 1, .1], L: [.06, .40, .20], e: 'q' }, { t: 1.10, ln: .50, hp: .6 }, { t: 1.34, ln: .02, hp: -.25, L: [.34, .02, .26], e: 'out' }, { t: 1.9, ln: 0, hp: -.15 }, rest(Y, 2.8)], { crack: 1.16 }),           // 目（渡し賃）
+  ya_ware: y([{ t: .4, ln: .50, hy: -.24, hp: .55, two: 0, R: [-.22, -.06, .34], B: [0, 1, .1], L: [.06, .30, .24], e: 'q' }, { t: 1.10, ln: .66, hy: -.30, hp: .75 }, { t: 1.22, ln: .34, hy: -.10, hp: .70, L: [.46, .10, -.06], e: 'q' } /* 背の板が、内から弾ける。顔はまだ伏せている */, { t: 1.60, ln: .48, hy: -.15, hp: .62, L: [.34, -.20, .22], e: 'out' }, { t: 2.05, hp: .55, e: 'lin' }, { t: 3.25, ln: .44, hp: -.52, hh: .10, e: 'io' } /* 背は丸めたまま、顔だけがゆっくり上がる */, { t: 3.75, hp: -.50 }, rest(Y2, 4.3)], { crack: 1.16 }),
   mi_ware: m([{ t: .4, ln: .46, hy: -.26, hp: .4, hh: .9, R: [-.30, -.30, .24], B: [.1, -.5, .86], L: [-.30, .06, .14], e: 'q' }, { t: 1.10, ln: .52 }, { t: 1.34, ln: .0, hp: -.2, hh: .6, L: [.34, -.10, .20], e: 'out' }, rest(M, 2.6)], { crack: 1.16 }),                                                // 片側の肩（欠けた相方の側）
   kg_ware: k([{ t: .38, ln: .66, hy: -.30, hp: .6, R: [-.10, -.22, .26], L: [.10, -.22, .28], e: 'io' }, { t: .85, ln: .72 }, { t: 1.10, ln: -.02, hp: -.3, R: [-.40, -.20, .36], L: [.40, -.20, .38], e: 'out' }, { t: 1.5, ln: .10, hp: -.1 }, rest(K, 2.1)], { crack: .92 }),                             // 腹（産着）
   ur_ware: u([{ t: .5, ln: .80, hy: -.36, hp: .4, two: 0, R: [-.26, -.44, .34], B: [.5, .7, .3], L: [.26, -.44, .34], e: 'q' }, { t: 1.15, ln: .86 }, { t: 1.45, ln: -.04, hy: -.04, hp: -.25, R: [-.36, -.10, .24], L: [.36, -.10, .24], e: 'out' }, rest(U, 2.9)], { crack: 1.26 }),                         // 背（荷）
@@ -84,6 +86,10 @@ export function install(E) {
 
   // ==== ヤソ ====
   hito(E, 'boss_ashi_yaso', { see: '床を突くもの', who: '渡し守', ware: 'ya_ware', lay: 'ya_lay', putS: 'impact/wood_hammer', putR: .5,
+    st: Y2, bare(f, ctx) { itaHajike(f, ctx); snd(ctx, 'impact/wood_axe', f.pos, { dB: 7, r: .62, ref: 10, max: 90 }); f.tr = 2.2; /* 体は遅れて回り、首が先に人を見る */ },
+    // 割れた後：体の向きと目の向きがずれる。数える代わりに、肩の板を指で叩く。次の技が近いほど早い
+    after(f, dt, ctx) { if (!f.bare || f.dead) return; const h = f.h8, b = f.body.b, on = !f.c ? 1 : f.cn === 'ya_ware' || f.c.open || f.cn === 'ya_mimi' ? 0 : .45; h.kw = (h.kw ?? 0) + cl(on - (h.kw ?? 0), -dt * 4, dt * 2.5); const a = cl(ctx.wrap(ctx.angTo(f, ctx.P) - f.face), -1.25, 1.25); h.ka = (h.ka ?? 0) + (a - (h.ka ?? 0)) * Math.min(1, dt * 5); for (const [n, k] of [['neck', .35], ['head', .65]]) { const B = b[n]; if (!B?.parent) continue; const o = (h.ko ??= {})[n] ??= { a: new THREE.Quaternion(), z: new THREE.Quaternion(9, 9, 9, 9) }; if (B.quaternion.equals(o.z)) B.quaternion.copy(o.a); /* 姿を決め直さないコマで、回しを重ねない */ o.a.copy(B.quaternion); B.parent.updateWorldMatrix(true, false); const p = B.parent.getWorldQuaternion(QA), r = QB.setFromAxisAngle(UPY, h.ka * k * h.kw); B.quaternion.premultiply(QC.copy(p).invert().multiply(r).multiply(p)); o.z.copy(B.quaternion); } b.neck?.updateMatrixWorld(true);
+      if (!f.c && !ctx.P.dead && ctx.near(f, ctx.P) < 16) { const m = cl(.13 + .34 * Math.max(0, f.cd), .13, .62); if ((h.tk = (h.tk ?? 0) - dt) < 0) { h.tk = m; h.tu = 1; snd(ctx, 'impact/wood_hammer', f.body.wp('handL', v()), { dB: -11, r: 2.1 + .12 * (h.tn = ((h.tn ?? 0) + 1) % 5), ref: 6, max: 40 }); } } h.tu = Math.max(0, (h.tu ?? 0) - dt * 9); if (h.tu > 0 && b.handL) { b.handL.rotateX(-.5 * h.tu * (1 - h.tu) * 4 * h.kw); b.handL.updateMatrixWorld(true); } },
     use: { s: '銭を渡す', r: 2.4, clip: 'n_kaesu', t: .5, ok: f => f.cn === 'ya_mimi' && f.t > .35 && f.t < 3.2 && !f.h8.cut, f: (f, ctx) => { if (f.cn === 'ya_mimi' && !f.h8.go) { f.comb = []; f.play('ya_sweep'); return; } /* 数の違う時に渡すと、払いのけられる */ if (f.cn === 'ya_mimi') { f.h8.oi = 1; oto(ctx, 'nushi/zeni', f.pos, { dB: 3 }, 'world/pickup', { dB: 0, r: .8 }); lay(f, ctx); } } },
     hit(f, r, ctx) { if (f.cn === 'ya_mimi') { f.lur8 = ctx.T; if (!f.h8.cut) f.h8.cut = ctx.T; return { ...r, dm: r.dm * 1.3 }; } },
     think(f, dt, ctx) { const h = f.h8, { P, T } = ctx, c = f.c; h.t0 = Math.max(h.t0, h.s0 ??= T);

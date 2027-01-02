@@ -1,0 +1,3 @@
+// 本物の頁の当たりを升で見る：引数 x0,z0,x1,z1 きざみ。# 押し出される　b 地面より高い物　~ 腰より深い水　. 平ら
+async ([L, D = '1']) => { const { g, P, W, nap } = TE, [x0, z0, x1, z1] = L.split(',').map(Number), o = []; g.S.osh = new Proxy({}, { get: () => 1 }); await TE.go((x0 + x1) / 2, (z0 + z1) / 2); for (let k = 0; k < 200; k++) { g.foes.length = 0; P.hp = 100; g.step(1 / 60); if (k % 20 === 0) { g.R.render(P.pos, .016); await nap(60); } }
+  for (let z = z0; z <= z1; z += +D) { let s = String(z).padStart(6) + ' '; for (let x = x0; x <= x1; x += +D) { const r = W.raw(x, z), h = W.ground(x, z, r + 2), p = { x, y: h, z }; W.move(p, 0, 0, .34); s += Math.hypot(p.x - x, p.z - z) > .05 ? '#' : h - r > .15 ? 'b' : W.waterLevel(x, z) - h > 1.1 ? '~' : '.'; } o.push(s); } return '左端 x ' + x0 + '\n' + o.join('\n'); }

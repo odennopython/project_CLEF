@@ -212,8 +212,8 @@ ${LIT()}
       void main(){ float ty=k.x, e=k.w, keep=1.; vec3 add=vec3(0.); vec2 s=q+k.z*50.;
         if(ty>3.5){ keep=1.-.46*e*kutsu(q)*(.75+.5*vn(s*4.)); }
         else if(ty>2.5){ vec2 l=vS.xy*vec2(1.,2.17)*.13; float h=kutsu(q), a=h*(1.-kutsu(q+l)), b=h*(1.-kutsu(q-l)), r=(1.-h)*kutsu(q*.80); keep=1.-e*(.30*h+a*(.10+.30*vS.z)); add=e*(b*.055+r*.022)*(hiFx()*vS.z*.5+vE); }
-        else if(ty<.5){ float r=length(q), n=vn(s*2.3)*.6+vn(s*6.1)*.4, o=smoothstep(.98,.62,r+(n-.5)*.85), t2=smoothstep(.70,.76,vn(s*9.))*smoothstep(1.,.80,r); o=max(o,t2*.8); keep=1.-e*.50*o; add=e*o*vE*.030; }
-        else { float r=length(q); vec2 d=q/max(r,.02); float n=vn(d*3.4+k.z*30.+r*.6)*.55+vn(s*5.)*.45, o=smoothstep(1.,.20,r+(n-.5)*.95), hi=max(0.,1.-k.y/3.)*smoothstep(.70,.86,vn(s*13.))*smoothstep(.8,.2,r); keep=1.-e*.88*o; add=e*(vE*.030*smoothstep(.2,.8,o)*vn(s*17.)+vec3(2.6,.62,.10)*hi); }
+        else if(ty<.5){ float r=length(q), n=vn(s*2.3)*.6+vn(s*6.1)*.4, o=smoothstep(.98,.62,r+(n-.5)*.85), t2=smoothstep(.70,.76,vn(s*9.))*smoothstep(1.,.80,r); o=max(o,t2*.8)*smoothstep(1.,.78,r); /* 板の端で必ず消す：四角い濃い跡が残った（初見の二人） */ keep=1.-e*.50*o; add=e*o*vE*.030; }
+        else { float r=length(q); vec2 d=q/max(r,.02); float n=vn(d*3.4+k.z*30.+r*.6)*.55+vn(s*5.)*.45, o=smoothstep(1.,.20,r+(n-.5)*.95)*smoothstep(1.,.80,r), hi=max(0.,1.-k.y/3.)*smoothstep(.70,.86,vn(s*13.))*smoothstep(.8,.2,r); keep=1.-e*.88*o; add=e*(vE*.030*smoothstep(.2,.8,o)*vn(s*17.)+vec3(2.6,.62,.10)*hi); }
         if(keep>.996&&add.x<.002) discard; gl_FragColor=vec4(add,keep); }` });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; this.R.scene.add(o); return { P, N, C, o9: o, f: 0, o: 0, end: 0 };
   }
