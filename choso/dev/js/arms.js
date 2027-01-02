@@ -94,6 +94,8 @@ export async function loadWeapon(id) {
   const mat = makeMat(w.class, id === 'hyouchaku' ? .95 : .15 + .14 * ((w.name.charCodeAt(0) * 7) % 6), id); /* 漂着の剣：海を渡ってきた。刃こぼれと錆を濃く */ if (g.flex) { mat.U.uR.value.set(...g.flex); for (let i = 0; i < 5; i++) mat.U.uC.value[i].set(0, g.flex[0] + g.flex[1] * i / 4, 0); }
   return { geo: g, mat, flex: g.flex, length: e.len, class: w.class, lo: e.lo, hi: e.hi };
 }
+/** 手に持つ武器を、世界を組む前から取り寄せておく（docs/88 §101）。前は「敵と獣」の段で頼み、先に並んだ地面と岩の細かい絵 8MB の後ろで 6 秒待っていた。届かなくても、後で equip がもう一度頼む */
+export const sakini = () => loadData().then(D => loadWeapon(D.weapon[S.hand] && D.weapon[S.hand].class !== 'shield' ? S.hand : 'hyouchaku')).catch(e => console.warn('先の武器', e.message));
 const NAMES = ['weapons', 'classes', 'skills', 'spells', 'charms', 'spirits'], ONE = { weapons: 'weapon', classes: 'class', skills: 'skill', spells: 'spell', charms: 'charm', spirits: 'spirit' };
 let dat; export const loadData = () => dat ??= (async () => { if (!FULL) { const j = await fetch(B + 'pick.json').then(r => r.json()); for (const n of NAMES) DATA[ONE[n]] = j[ONE[n]] ?? {}; kamiW(DATA); DATA.place = j.place; DATA.boss = j.boss; return DATA; } await Promise.all(NAMES.map(async n => { const j = await fetch(`${B}data/${n}.json`).then(r => r.json()); DATA[ONE[n]] = Object.fromEntries(j.items.map(x => [x.id, x])); })); return DATA; })();
 
