@@ -24,20 +24,36 @@ function meireiDake(R) {
 }
 /** 地面の焼き置き（jimen_yaki.js）を、前の式へ戻す（2）・急な面の重ねを外す（3）。「影なし」との差を見る */
 const jimen = n => () => { const m = globalThis.JIMEN9; globalThis.JIMEN9 = n; return () => { globalThis.JIMEN9 = m; }; };
-const HAZUSU = [['全', null], ['影なし', []], ['前の地面', jimen(2)], ['急な面なし', jimen(3)], ['草なし', ['草']], ['小物なし', ['草', '小物']], ['建物なし', ['草', '小物', '建物']], ['人なし', ['草', '小物', '建物', '人']], ['地なし', ['草', '小物', '建物', '人', '地']], ['空の場', 1], ['点だけ', tenDake], ['命令だけ', meireiDake]];
+// ---- 測り方（docs/88 §95）。前は一度ずつ順に外し、物を重ねて外していた。端末は測る間に 3〜4 割遅くなるので（r138 の写真：同じ形が 32.8 → 45.0）、後の物ほど重く見えた
+//  いまは：①三回り、回るたびに順をずらす ②どの回りも始めと終わりに「全」を測り、間の遅れを直線で引く 三回りの真ん中を出す ③物は一つずつ外す ④遊んでいる時の細かさのまま測る ⑤計算と描くの並べ方（narabe.js）も、計算の代わりに 7ms 空回しして並べて比べる
+/** 仕上げの板を飛ばす（画面へ出す一枚だけ残す）。waku：その一枚も、ただ消すだけにする */
+const shiage = (R, waku) => { const p = R.pass; R.pass = function (m, o) { if (o) return; if (waku === 1) { this.r.setRenderTarget(null); this.r.clear(); } else p.call(this, m, o); }; return () => { R.pass = p; }; }, kara = ms => { const t = performance.now(); while (performance.now() - t < ms); };
+/** 描く先を替えるたびに、そこまでの命令を描く側へ送り出す */
+const kowake = R => { const gl = R.r.getContext(); return kari(gl, { bindFramebuffer: f => (...a) => { gl.flush(); f(...a); } }); };
+const MONO = [['影', []], ['地', ['地']], ['建物', ['建物']], ['草', ['草', '小物']], ['人', ['人']], ['空水', ['空']], ['仕上げ', shiage], ['点だけ', tenDake], ['命令だけ', meireiDake], ['空の場', 1], ['枠だけ', R => { const a = kesu(R.scene, 1), b = shiage(R, 1); return () => { a(); b(); }; }]];
+// 並べ方：[名, 形（0 計算して描く・1 合図の後の仕事で・2 先に描く）, 目印を置くか, 小分けに送るか]。計算は 7ms の空回し
+const KATA = [['今の形', 0, 1], ['目印なし', 0, 0], ['並べる', 1, 1], ['並べる目印なし', 1, 0], ['先に描く', 2, 0], ['小分け', 0, 0, 1]], KEI = 7;
 /** W：地上の世界（水を見分ける）。ikiru：まだ止まっているか。dasu(文)：途中の文を出す。返り：終わりの文 */
 export async function gaKei(R, pos, { ikiru, dasu, W }) {
-  const S0 = R.scale, U = [], M = [], L = [], raf = () => new Promise(o => requestAnimationFrame(o)), ok = () => ikiru() && !document.hidden && !R.r.getContext().isContextLost(), kaeru = async s => { suteru(R); for (let i = 0; i < 10; i++) await raf(); R.setScale(s, true); };
-  const bun = o => `【まとめ送り】${globalThis.KOU1 === 1 ? '入' : '切'}\n【細かさ.5で順に外す ms】${U.join('　')}\n【命令/三角万】${M.join('　')}\n【細かさ：間隔/計算 ms】${L.join('　')}${o}`, dame = '（中断）'; let mada = dame, modosu = null;
-  // n コマ流し、始めの s コマを捨てる
-  const nagasu = async (n, s) => { const D = [], J = []; let t0 = 0; for (let i = 0; i <= n + s; i++) { const t = await raf(); if (!ok()) return null; if (i > s) D.push(t - t0); t0 = t; const a = performance.now(); R.render(pos, 0); if (i >= s) J.push(performance.now() - a); } return [D, J]; };
+  const S0 = R.scale, K0 = `${R.rt.width}×${R.rt.height}`, gl = R.r.getContext(), raf = () => new Promise(o => requestAnimationFrame(o)), ok = () => ikiru() && !document.hidden && !gl.isContextLost(), kaeru = async s => { suteru(R); for (let i = 0; i < 10; i++) await raf(); R.setScale(s, true); };
+  const mc = new MessageChannel(); let uke = null; mc.port1.onmessage = () => { const f = uke; uke = null; f?.(); }; const ato = () => new Promise(o => { uke = o; mc.port2.postMessage(0); });
+  const Z = [], ZK = [], ZS = DAN.map(() => []), KI = [], KE = [], M = {}; let modosu = null, mada = '（中断）', n9 = 0; const SO = (MONO.length + 2) * 3 + (KATA.length + 2) * 3 + DAN.length * 2, t00 = performance.now();
+  const av = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, f1 = v => Number.isFinite(v) ? v.toFixed(1) : '？', sa = v => Number.isFinite(v) ? (v < 0 ? '＋' : '−') + Math.abs(v).toFixed(1) : '？';
+  // n コマ流し、始めの s コマを捨てる。返り：[間隔の平均（引っかかり二つは外す。画の書き換えの刻みに丸まるので、真ん中では見えない）, 画面側の時間の真ん中]
+  const nagasu = async (n, s, k = 0, me = 0, kei = 0) => { const D = [], J = []; let t0 = 0; for (let i = 0; i <= n + s; i++) { const t = await raf(); if (!ok()) return null; if (i > s) D.push(t - t0); t0 = t; if (k === 1) await ato(); const a = performance.now(); if (kei && k !== 2) kara(kei); R.render(pos, 0); if (k === 2) { gl.flush(); if (kei) kara(kei); } if (me) { const q = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (q) gl.deleteSync(q); } if (i >= s) J.push(performance.now() - a); } D.sort((a, b) => a - b); return [av(D.slice(0, -2)), md(J)]; };
+  /** 一回り：L の物を順をずらして測り、始めと終わりの「元」で、間の遅れを割り引いて out へ */
+  const mawari = async (L, out, k, moto) => { const V = []; const hakaru = async (na, f) => { n9++; dasu(bun(`\n計測中 ${n9}/${SO} ${na}`)); kaku(bun(`（${na} の途中で落ちた）`)); return f(); }; const a = await hakaru('全', moto); if (!a) return false; for (let i = 0; i < L.length; i++) { const j = (i + k * 4) % L.length, v = await hakaru(L[j][0], L[j][1]); if (!v) return false; V.push([j, v]); } const b = await hakaru('全', moto); if (!b) return false; out.moto.push(a[0]); out.ato.push(b[0]); V.forEach(([j, v], i) => { const h = a[0] + (b[0] - a[0]) * (i + 1) / (L.length + 1); (out[j] ??= []).push(v[0] * a[0] / h); (out.j ??= [])[j] = v[1]; (out.sa ??= [])[j] = [...(out.sa[j] ?? []), a[0] - v[0] * a[0] / h]; }); return true; };
+  const A = { moto: [], ato: [] }, B = { moto: [], ato: [] };
+  const bun = o => `【まとめ送り】${globalThis.KOU1 === 1 ? '入' : '切'}　細かさ ${S0} 描く ${K0} 出す ${R.oW}×${R.oH} 段 ${R.tier}/${R.karu ?? 0}　並べ方 ${R.narabe9?.on ?? 0} ${R.narabe9?.kotae ?? ''}`
+    + `\n【物：全 ${A.moto.map(f1).join('・')} → 終わり ${A.ato.map(f1).join('・')} ms。一つ外すと】${MONO.map(([na], j) => /の場|だけ/.test(na) ? `${na}${f1(md(A[j] ?? [NaN]))}` : `${na}${sa(md(A.sa?.[j] ?? [NaN]))}`).join(' ')}`
+    + `\n【並べ方：計算7ms を足した間隔】${KATA.map(([na], j) => `${na}${f1(md(B[j] ?? [NaN]))}`).join(' ')}（揺れ ${B.moto.map(f1).join('・')}→${B.ato.map(f1).join('・')}。画面側 ${KATA.map((_, j) => f1(B.j?.[j])).join('/')}）`
+    + `\n【細かさ：間隔/画面側 ms】${DAN.map((s, j) => `${s} ${ZS[j].map(q => f1(q[0])).join('・')}/${f1(ZS[j].at(-1)?.[1])}`).join('　')}\n【命令/三角万】${Object.entries(M).map(([k, v]) => k + v).join(' ')}　${Math.round((performance.now() - t00) / 1000)}秒${o}`;
   try {
-    dasu('計測中 0/16'); kaku(bun('（始めで落ちた）')); await kaeru(.5); if (!ok()) return bun(mada);
-    for (const [na, K] of HAZUSU) {
-      dasu(bun(`\n計測中 ${U.length + 1}/16 ${na}`)); kaku(bun(`（${na} の途中で落ちた）`)); let T = null; try { R.kageTome = K === null ? 0 : 1; const f = typeof K === 'function' ? K(R) : K && kesu(R.scene, K, W); modosu = () => { f?.(); R.kageTome = 0; modosu = null; }; T = await nagasu(22, 8); } finally { modosu?.(); }
-      if (!T) return bun(mada); const q = T[0].sort((a, b) => a - b).slice(0, -2), I = R.r.info.render; U.push(`${na}${(q.reduce((a, b) => a + b, 0) / q.length).toFixed(1)}`); /* 書き換えの刻みに丸まるので、真ん中でなく平均。引っかかり二つは外す */ if (U.length < 11) M.push(`${na}${I.calls}/${Math.round(I.triangles / 1e4)}`);
-    }
-    for (const s of DAN) { dasu(bun(`\n計測中 ${U.length + L.length + 1}/16 細かさ ${s}`)); kaku(bun(`（${s} の途中で落ちた）`)); await kaeru(s); if (!ok()) return bun(mada); const T = await nagasu(60, 6); if (!T) return bun(mada); L.push(`${s}：${md(T[0]).toFixed(1)}/${md(T[1]).toFixed(1)}`); }
+    dasu('計測中'); const gen = async (K, na, a = [14, 5]) => { let T = null; try { R.kageTome = K === null ? 0 : 1; if (K === '影') K = []; const f = typeof K === 'function' ? K(R) : K && kesu(R.scene, K, W); modosu = () => { f?.(); R.kageTome = 0; modosu = null; }; if (na !== '影' && !/空の場|枠だけ/.test(na)) R.kageTome = 0; T = await nagasu(...a); } finally { modosu?.(); } if (T) { const I = R.r.info.render; M[na] ??= `${I.calls}/${Math.round(I.triangles / 1e4)}`; } return T; };
+    if (!await nagasu(40, 0)) return bun(mada); /* 慣らし。始めの一回だけ重く、遅れの割り引きが狂う */
+    for (let k = 0; k < 3; k++) if (!await mawari(MONO.map(([na, K]) => [na, () => gen(K, na)]), A, k, () => gen(null, '全'))) return bun(mada);
+    for (let k = 0; k < 3; k++) if (!await mawari(KATA.map(([na, a, m, w]) => [na, async () => { const f = w ? kowake(R) : null; modosu = () => { f?.(); modosu = null; }; try { return await nagasu(14, 5, a, m, KEI); } finally { modosu?.(); } }]), B, k, () => nagasu(14, 5, 0, 1, KEI))) return bun(mada);
+    for (const L of [[0, 1, 2, 3], [3, 2, 1, 0]]) for (const j of L) { n9++; dasu(bun(`\n計測中 ${n9}/${SO} 細かさ ${DAN[j]}`)); kaku(bun(`（${DAN[j]} の途中で落ちた）`)); await kaeru(DAN[j]); if (!ok()) return bun(mada); const T = await nagasu(20, 5); if (!T) return bun(mada); ZS[j].push(T); }
     mada = ''; return bun('');
-  } finally { modosu?.(); if (ok()) await kaeru(S0); else R.setScale(S0, true); if (ok()) R.render(pos, 0); kaku(bun(mada)); }
+  } finally { modosu?.(); mc.port1.close(); if (ok()) await kaeru(S0); else R.setScale(S0, true); if (ok()) R.render(pos, 0); kaku(bun(mada)); }
 }
