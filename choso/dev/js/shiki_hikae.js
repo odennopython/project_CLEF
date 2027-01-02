@@ -13,9 +13,10 @@ export const hikaeIru = () => {
   const q = /[?&]hikae=([01])/.exec(location.search)?.[1]; if (q) { globalThis.HIKAE9 = () => q === '1' ? '' : '　控え切'; return q === '1'; } if (!TSUKERU) return false;
   try { const L = localStorage, K = 'choso.hikae', ochi = /^(画の置き場が消えた|［頁ごと落ちた］)/.test(L.getItem('choso.was') ?? ''); let k = JSON.parse(L.getItem(K) ?? '{}'); if (k.ban !== BAN) k = { ban: BAN, n: 0 }; k.n = ochi ? k.on ? k.n + 1 : k.n : 0; if (k.n >= 2) k.kiru = 1; k.on = k.kiru ? 0 : 1; L.setItem(K, JSON.stringify(k)); if (k.kiru) globalThis.HIKAE9 = () => '　控え切（二度続けて落ちたため）'; return !!k.on; } catch { return true; }
 };
+const MAKU = 20;
 export class Hikae {
   /** hima()：いま使ってよい時間（ms）。0 なら何もしない */
-  constructor(r, hima) { this.r = r; this.gl = r.getContext(); this.hima = hima; this.TORU = /[?&]torushiki\b/.test(location.search); this.M = new Map(); this.L = []; this.i = 0; this.tobi = []; this.kazu = { zen: 0, sumi: 0, atari: 0, sono: 0, asobi: 0 }; this.LS = []; this.par = this.gl.getExtension('KHR_parallel_shader_compile'); r.hikae9 = this; this.ok = 0; this.t0 = performance.now(); this.ug = -1e9; globalThis.HIKAE9 = () => `　控え${this.kazu.sumi}/${this.kazu.zen}${performance.now() - this.ug < 3000 ? '（組んでいた）' : ''}`; /* 落ちた記録に入る（kioku.js の saigo） */ }
+  constructor(r, hima) { this.r = r; this.gl = r.getContext(); this.hima = hima; this.TORU = /[?&]torushiki\b/.test(location.search); this.M = new Map(); this.L = []; this.i = 0; this.mn = 0; this.tobi = []; this.kazu = { zen: 0, sumi: 0, atari: 0, sono: 0, asobi: 0, isogi: 0 /* 番が来る前に要ると言われ、その場で組み始めた数 */ }; this.LS = []; this.par = this.gl.getExtension('KHR_parallel_shader_compile'); r.hikae9 = this; this.ok = 0; this.t0 = performance.now(); this.ug = -1e9; globalThis.HIKAE9 = () => `　控え${this.kazu.sumi}/${this.kazu.zen}${performance.now() - this.ug < 3000 ? '（組んでいた）' : ''}`; /* 落ちた記録に入る（kioku.js の saigo） */ }
   /** まだ組む物が在るか */
   get mada() { return !!this.ok && !this.owari && (this.i < this.L.length || this.tobi.length > 0); }
   async yomu(url) {
@@ -24,14 +25,14 @@ export class Hikae {
   shita() { const D = this.r.dougu9, C = D.ShaderChunk; let s = ''; for (const k in C) s += D.moji9(C[k]); return D.moji9(s); }
   /** 三つの段：組み始める（八本まで並べる）→ 組み上がったら口の番号を尋ねる → 見えない板へ一度描く */
   mawaru() {
-    clearTimeout(this.tm); if (this.owari || globalThis.SARI9 || this.gl.isContextLost()) return; const ms = this.hima(); if (ms > 0) { const t1 = performance.now() + (ms === 1 ? 3 : ms); try { this.susumeru(t1, ms === 1 ? 1 : 1e9); if (ms === 1) globalThis.YU9 = 0; } catch (e) { console.warn('式の控え', e.message); this.L = []; this.tobi = []; } }
+    clearTimeout(this.tm); if (this.owari || globalThis.SARI9 || this.gl.isContextLost()) return; const ms = this.hima(); if (ms >= 0 && ms !== 12) this.mn = 0; /* 幕が明けた */ this.mk = ms === 12 && !globalThis.YUZU0; if (ms > 0) { const t1 = performance.now() + (ms === 1 ? 3 : ms); try { this.susumeru(t1, ms === 1 ? 1 : 1e9); if (ms === 1) globalThis.YU9 = 0; } catch (e) { console.warn('式の控え', e.message); this.L = []; this.tobi = []; } }
     if (this.i >= this.L.length && !this.tobi.length) { this.owari = 1; this.T = this.Q = null; this.L = []; this.kata(); this.kazu.ms = performance.now() - this.t0 | 0; this.mochi?.(); return; } this.tm = setTimeout(() => this.mawaru(), ms > 1 ? 4 : ms ? 34 : 120);
   }
   /** hon：一度に進めてよい本数 */
   susumeru(t1, hon) {
     const now = () => performance.now(); let kaita = 0;
     for (let n = this.tobi.length; n-- > 0 && now() < t1 && hon > 0;) { const h = this.tobi.shift(); if (h.kieta) continue; if (!h.ready() || !h.susumu(t1)) { this.tobi.push(h); continue; } if (h.S.length && !h.tsukatta /* three が先に使い始めた物は触らない（口の番号を替えると、three の覚えと食い違う） */) { this.atatameru(h); kaita = 1; } h.S = null; this.kazu.sumi++; this.ug = now(); hon--; }
-    while (this.i < this.L.length && this.tobi.length < (hon > 1 ? 8 : 2) && now() < t1) { const q = this.L[this.i++]; if (!this.M.has(q[0][0])) this.dasu(q); }
+    while (this.i < this.L.length && this.tobi.length < (hon > 1 ? 8 : 2) && now() < t1 && !(this.mk && this.mn >= MAKU)) { const q = this.L[this.i++]; if (!this.M.has(q[0][0])) { this.dasu(q); this.mn++; } } /* 一つの幕で先に組むのは MAKU 本まで。残りは次の幕と、題名・休みの間へ（docs/88 §100） */
     if (kaita) this.modosu();
   }
   dasu(q) { this.ug = performance.now(); const h = this.kumu(q); for (const k of q[0]) this.M.set(k, h); /* 鍵が違っても文が同じなら、一つの式を分け合う */ this.tobi.push(h); return h; }
@@ -50,6 +51,6 @@ export class Hikae {
   modosu() { const g = this.gl, r = this.r, t = r.getRenderTarget(); g.bindVertexArray(null); for (const [i, t] of this.kara) { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(t, null); } g.colorMask(true, true, true, true); r.resetState(); r.setRenderTarget(t); }
   kata() { const g = this.gl; for (const v of this.VA?.values() ?? []) g.deleteVertexArray(v); for (const f of this.FB?.values() ?? []) { f.T9.forEach(t => g.deleteTexture(t)); g.deleteFramebuffer(f); } for (const q of this.kara ?? []) g.deleteTexture(q[2]); if (this.B) g.deleteBuffer(this.B); this.VA = this.FB = this.B = this.kara = null; }
   // three から
-  toru(k) { let h = this.M.get(k); if (!h) { const q = this.Q?.get(k); if (q) h = this.dasu(q); /* まだ番が来ていない物は、いま組み始める。二重に組まない */ } if (!h || h.kieta) return null; h.tsukau++; this.kazu.atari++; return h; }
+  toru(k) { let h = this.M.get(k); if (!h) { const q = this.Q?.get(k); if (q) { h = this.dasu(q); this.kazu.isogi++; } /* まだ番が来ていない物は、いま組み始める。二重に組まない */ } if (!h || h.kieta) return null; h.tsukau++; this.kazu.atari++; return h; }
   sonoba(p, asobi) { this.kazu.sono++; if (asobi) this.kazu.asobi++; if (this.LS.length < 200) this.LS.push([p.k9, p.type || p.name, asobi ? 1 : 0, p.cacheKey.split(',').filter(x => x.length < 40 && /[a-z]{3}/i.test(x)).slice(0, 3).join()]); if (!this.TORU) p.moto9 = null; }
 }
