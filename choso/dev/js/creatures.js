@@ -18,7 +18,7 @@ import { intoView } from './rule.js';
 import { STC, MC, CC } from './moves_creatures.js';
 import { install as jobs } from './creatures_jobs.js';
 import { install as beasts } from './creatures_beasts.js';
-import { NOMI, nomu } from './nomi.js';
+import { NOMI, nomu } from './nomi.js'; import { install as ura } from './ura.js';
 const V3 = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V3(x, y, z), PI = Math.PI;
 const NEED = new Set(); let C = null; const live = new Set();
 export const FOES = {};
@@ -293,3 +293,5 @@ def('boss_ashi_usu', {
 });
 const b_set = (s, hd, sc) => { const b = s.b; b.pos.copy(s.p); b.pos.y += .415 * sc; b.face = hd; QT.setFromAxisAngle(XA, s.r); b.set('body', b.J.body, QT.multiply(QZ)); b.end(); }, QZ = new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), PI / 2);
 for (const f of [jobs, beasts]) f({ def, spawn, brain, run, finish, later, gy, FACE, STC, MC, CC, addProjectile, CrabBody, RollerBody, SpiderBody, BellBody, LimbBody, ChainBody, WingBody, SoftBody, FlockBody, RiderBody });
+// 裏の道の、動けない者（ura.js、docs/126）
+ura({ def, spawn, finish, STC, MC, CC, gy });
