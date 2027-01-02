@@ -21,7 +21,7 @@ export function hajimeru(X) {
 const wa = E => { const X = E.X, P = X.P, K = X.ctx?.FX; for (const [d, s] of [[0, 1.5], [90, 1.1], [200, .8]]) setTimeout(() => K?.hamon?.(P.pos, P.pos.y + .03, s), d); };
 export function hirosaKumu() {
   const p = new V3(), m = new V3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), o = new THREE.Object3D(), muki = (at, to, q) => { const M = (o.M ??= new THREE.Matrix4()).lookAt(at, to, o.up); return q.setFromRotationMatrix(M); };
-  tasu('hirosa', { len: LEN, wa: 'yo', fuchi: .55, hirosa: 1, cut: [{ t: 0, me: [[0, 3, 0]], mi: 'chest', kimeta: 1, yure: 0 }],
+  tasu('hirosa', { osu: 1 /* 字を押した時だけ飛ぶ */, ato1: 'hirosa' /* 印は終わりで */, len: LEN, wa: 'yo', fuchi: .55, hirosa: 1, cut: [{ t: 0, me: [[0, 3, 0]], mi: 'chest', kimeta: 1, yure: 0 }],
     junbi(E) { const X = E.X, K = globalThis.__g?.KK9; E.q9 = null; K?.hirosa?.(KYOKU0, () => E.t); X.A.dip?.(-9, LEN - 5, 3); const W = X.W; W.iroE = (fx, G) => { const t = E.t, k = io(cl((t - 2) / 4)) * (1 - io(cl((t - LEN + 2.2) / 2))); iro(fx, G, k); }; },
     /** 曲と画を揃える：重いコマで画が遅れたら、曲に追い付く */
     nagare(E, t, dt) { const K = globalThis.__g?.KK9, q = K?.cur; if (q?.n === 'hon' && K.c?.state === 'running' && t > 1 && t < LEN - 1) { const d = K.c.currentTime - q.t0 - KYOKU0 - t; if (Math.abs(d) < 6) E.t += max(-dt * .5, min(.12, d * min(1, dt * 2))); } },
