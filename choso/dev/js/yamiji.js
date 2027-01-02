@@ -14,9 +14,9 @@ let tm = 0, t0 = 0, on = 0, oto = null;
 function erabu(L) { let mi = []; try { mi = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { } let N = L.filter(s => !mi.includes(s)); if (!N.length) { mi = mi.filter(s => !L.includes(s)); N = L; } const s = N[Math.random() * N.length | 0]; try { localStorage.setItem(KEY, JSON.stringify([...mi, s].slice(-60))); } catch { } return s; }
 /** 何に倒されたか。by：敵（name が在れば名のある者）・'ochi'・'obore'・無し */
 export const nani = by => by === 'ochi' ? '落ちて死んだ' : by === 'obore' ? '溺れて死んだ' : by ? (typeof by.name === 'string' && by.name ? by.name : '敵') + 'に倒された' : '力尽きた';
-/** 遊び方（TE・MI・TO）は、右下の TIPS の札へ。世界の事（YO）だけを、真ん中に札なしで置く（オーナー 2027-01-02「tips は tips と分かるように、右下などに適切なデザインで」） */
-const asobi = s => !YO.includes(s), fuda = (e, s) => { if (!e) return; if (s) e.lastChild.textContent = s.replace(/。(?=.)/g, '。\n'); /* 文の切れ目で行を替える */ e.classList.toggle('on', !!s); };
-function dasu(h, s) { const e = $('yami'); if (!e) return; clearTimeout(tm); const a = asobi(s); e.children[0].textContent = h; e.children[1].textContent = a ? '' : s; fuda(e.children[2], a ? s : ''); e.className = 'on'; on = 1; t0 = performance.now(); }
+/** 下の一言は、いつも右下の同じ所に、見出しを付けて出す。遊び方は TIPS、世界の事は 伝承（オーナー 2027-01-02「文字の位置がまちまちなのは何なの？右下固定で、tipsなどと分かるように」） */
+const fuda = (e, s) => { if (!e) return; if (s) { e.firstChild.textContent = YO.includes(s) ? '伝承' : 'TIPS'; e.lastChild.textContent = s.replace(/。(?=.)/g, '。\n'); /* 文の切れ目で行を替える */ } e.classList.toggle('on', !!s); };
+function dasu(h, s) { const e = $('yami'); if (!e) return; clearTimeout(tm); e.children[0].textContent = h; fuda(e.children[1], s); e.className = 'on'; on = 1; t0 = performance.now(); }
 export const taoreta = by => { const n = NU.find(([k]) => typeof by?.name === 'string' && by.name.includes(k)); dasu(nani(by), n ? n[1] : TO[by] ? erabu(TO[by]) : erabu(Math.random() < .7 ? TE : YO)); };
 /** 黒を掛けた時。すぐ開くなら、何も出さない */
 export const machi = () => { if (on) return; clearTimeout(tm); tm = setTimeout(() => dasu('', erabu([...MI, ...YO])), 900); };
@@ -25,4 +25,4 @@ export const kesu = () => { clearTimeout(tm); on = 0; const e = $('yami'); if (e
 export const yomu = () => !on || !$('yami')?.children[0].textContent ? Promise.resolve() : new Promise(r => { const k = Math.max(0, 2400 - (performance.now() - t0)), f = () => { removeEventListener('pointerdown', g); clearTimeout(a); r(); }, g = () => { if (performance.now() - t0 > 700) f(); }, a = setTimeout(f, k); addEventListener('pointerdown', g); });
 export const hitokoto = () => erabu([...MI, ...YO]);
 /** 初めの読み込みの画にも一言（題の画の下） */
-setTimeout(() => { const e = $('hito'); if (e && !$('load')?.classList.contains('off')) { const s = hitokoto(); if (asobi(s)) fuda($('htip'), s); else { e.textContent = s; e.className = 'on'; } } }, 600);
+setTimeout(() => { if (!$('load')?.classList.contains('off')) fuda($('htip'), hitokoto()); }, 600);
