@@ -1,0 +1,8 @@
+// 世界の決まった目から地面を撮る：node dote2.cjs 組 出す所 型 名:目x,目y(地面からの高さ),目z,見るx,見るy(地面から),見るz …
+const { hajime } = require('./' + (require('fs').existsSync(__dirname + '/lib.cjs') ? 'lib' : 'jimen_lib') + '.cjs'), fs = require('fs'), [, , root, out, KT, ...NS] = process.argv; fs.mkdirSync(out, { recursive: true });
+(async () => { const { p, owari } = await hajime(root, { w: 813, h: 491, q: '&dan=3' }); let at = '';
+  for (const s of NS) { const [nm, v] = s.split(':'), V = v.split(',').map(Number);
+    const u = await p.evaluate(async ([V, KT, go]) => { const { R, W, P } = __g, c = R.cam, nap = t => new Promise(q => setTimeout(q, t)), [x, y, z, a, b, d] = V; if (go) { await iku9([a, d]); R.karu = 3; R.setScale(.7, true); } P.pos.set(a, W.ground(a, d, W.raw(a, d) + 3), d); const H = W.raw(x, z), T = W.raw(a, d), me = () => { c.position.set(x, H + y, z); c.lookAt(a, T + b, d); c.updateMatrixWorld(); }; for (let i = 0; i < 60; i++) W._iro(c.position, .2);
+      const S = []; for (const k of KT) { globalThis.JIMEN9 = +k; KARA = 0; me(); R.render(P.pos, .03); KARA = 1; await nap(3000); KARA = 0; for (let i = 0; i < 12; i++) { me(); R.jimen.tick(c, P.pos, 4e6); } R.eyeK = 1; for (let i = 0; i < 40; i++) { me(); R.view(c, .033); me(); R.render(P.pos, .033); } S.push(R.r.domElement.toDataURL('image/png')); KARA = 1; } globalThis.JIMEN9 = 1; return [S, H, T, R.jimen.gK.instanceCount]; }, [V, KT, at !== V.slice(3).join()]); at = V.slice(3).join();
+    [...KT].forEach((k, i) => fs.writeFileSync(`${out}/${nm}_${k}.png`, Buffer.from(u[0][i].split(',')[1], 'base64'))); console.log(nm, JSON.stringify(u.slice(1))); }
+  await owari(); })().catch(e => { console.log('失敗', e.stack.slice(0, 600)); process.exit(1); });

@@ -109,7 +109,7 @@ export class Rocks {
     for (const [, k, u, v] of Q) { left++; if (this.busy >= (all ? 8 : 2)) { this.late = 1; continue; } if (this.build(k, u, v) === 0) left--; /* 部品がまだ無い岩は、届いた後に作る。ここで残りに数えると、幕が 6 秒の打ち切りまで待つ */ } return left + this.busy + this.got.length;
   }
   build(k, u, v) {
-    const W = this.W, G = W.tiles, L = this.by.get(k), n = L.length / 3, mats = new Float32Array(n * 16), parts = [], X = u * CELL, Z = v * CELL; for (let q = 0; q < n; q++) { const i = L[q * 3]; parts.push(G.kinds[G.kd[i]]); if (!W.env[parts[q]]) { this.late = 1; return 0; } mats.set(G.mat.subarray(i * 16, i * 16 + 16), q * 16); mats[q * 16 + 12] += L[q * 3 + 1] - X; mats[q * 16 + 14] += L[q * 3 + 2] - Z; }
+    const W = this.W, G = W.tiles, L = this.by.get(k), n = L.length / 3, mats = new Float32Array(n * 16), parts = [], X = u * CELL, Z = v * CELL; for (let q = 0; q < n; q++) { const i = L[q * 3]; parts.push(G.kinds[G.kd[i]]); if (!(W.env.lazy ? W.env.lazy.naka(parts[q]) : W.env[parts[q]])) { this.late = 1; return 0; } mats.set(G.mat.subarray(i * 16, i * 16 + 16), q * 16); mats[q * 16 + 12] += L[q * 3 + 1] - X; mats[q * 16 + 14] += L[q * 3 + 2] - Z; }
     const h = new Float32Array(RN * RN); for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) h[j * RN + i] = W.raw(X + (i + .5) * STEP, Z + (j + .5) * STEP); const e = { u, v, keys: [], n: 0 }; this.m.set(k, e); this.busy++;
     geoJob({ parts, mats, n: RN, h }, [mats.buffer, h.buffer]).then(r => { this.busy--; if (this.m.get(k) !== e) return; if (r.err) { this.m.delete(k); this.late = 1; return; } this.got.push([e, X, Z, r.b, 0]); });
   }

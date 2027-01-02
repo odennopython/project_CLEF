@@ -147,6 +147,11 @@ def bane(P, th, closed=False):  # 格子 [行,列,3] の表 → 厚みのある�
     for l, s in e:
         x, y = (l, np.roll(l, -1)) if closed else (l[:-1], l[1:]); m = r * c; q = np.stack([x, y, y + m, x + m], 1); t = tri(q); F.append(t if s > 0 else t[:, ::-1])
     return np.concatenate([a, b]), np.concatenate([i, j + r * c] + F), n
+def mokume(K, mat=64):
+    """木の物ごとに、一番長い向きへ木目を走らせる。U＝(横の位置, 長い向きの位置)、aw 4（js/yoroi.js の質 64）。体の上下で描くと、傾いた板と樽で木目が山形に引き伸びた。U は半分の細かさの数で入るので、大きくずらさない（点線の縞が出る）"""
+    for i, d in enumerate([d for d in K.L if d['mat'][0] == mat]):
+        P = d['P']; c = P.mean(0); w, v = np.linalg.eigh(np.cov((P - c).T)); ax = v[:, 2]; X, Y = v[:, 1], v[:, 0]; l = P - c; d['U'] = np.stack([l @ X + .73 * (l @ Y) + .012 * (i % 5), l @ ax + .03 * (i % 7)], 1); d['aw'] = np.full(len(P), 4.)
+    return K
 def tama9(c, n, r, h=.6, k=8):  # 鋲の頭
     n = nz(n); x = nz(np.cross(n, V(.3, 1, .2))); y = np.cross(n, x); a = np.arange(k) / k * 2 * PI; R = [np.asarray(c) + (x * cos(a)[:, None] + y * sin(a)[:, None]) * r * q + n * r * h * z for q, z in ((1, -.3), (1, .2), (.72, .8), (.08, 1.))]; return grid(np.stack(R), wrap=True, flip=True)
 def kusari(L, r, w, k=5, m=8):  # 鎖：線 L に沿って輪を並べる。r 輪の太さ、w 輪の長さ

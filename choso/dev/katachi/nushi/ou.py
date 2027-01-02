@@ -66,4 +66,5 @@ def kaneuchi():  # 鐘打ちの大剣：柄頭が鐘の舌（つち）。刃は�
     K.add(sdf(shita, (-.09, -.64, -.09), (.09, -.38, .09), .0058, 1500), 1, B); K.buki('kaneuchi', rays=30, far=.10)
 if __name__ == '__main__':
     if '-w' in sys.argv: kaneuchi(); sys.exit()
-    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; K.yosan(109000); d = K.out('tk_ou', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.2),((0,1.05,0),3.6,.1,4.2),((0,1.65,.0),.35,.02,1.7)]')), W=560, HH=760)
+    K = make(); a = sys.argv; m = a[a.index('-m') + 1] if '-m' in a else None; K.yosan(109000); [d.__setitem__('aw', np.where(np.broadcast_to(d['mat'], len(d['P'])) == KANE, 3., d['aw'])) for d in K.L];  # 古い金の式（js/yoroi.js 質 52・aw 3）
+    d = K.out('tk_ou', dict(yu=1, hide=[]), rays=30, far=.28); m and miru(d, m, eval(os.environ.get('V9', '[((0,1.05,0),.4,.02,4.2),((0,1.05,0),3.6,.1,4.2),((0,1.65,.0),.35,.02,1.7)]')), W=560, HH=760)
