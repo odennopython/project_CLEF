@@ -42,6 +42,8 @@ export class Eiga {
     X.ctx.mount && X.oriru?.(); const mita = X.S.eiga?.[f.bid ?? f.kind]; this._hajimeru(D, f, mita ? D.mijikai?.[0] ?? 0 : 0); return 1;
   }
   /** 冒頭。done は、終わりか飛ばした時に一度だけ */
+  /** 録った冒頭（js/roku9.js）の続き：終わりの画（目が退いて、遊ぶ目へ重なる所）だけを本物で流す */
+  tsuzuki(done) { this._kumu(); const D = this.hon.hajime; if (!D || this.on) return 0; this.done = done; this._hajimeru(D, null, 49.4); this._mita('hajime', 1); return 1; }
   hajime(done) { this._kumu(); const D = this.hon.hajime; if (!D || this.on) return 0; this.done = done; const m = this._mita('hajime'); this._hajimeru(D, null, m ? D.mijikai?.[0] ?? 0 : 0); this._mita('hajime', 1); return 1; }
 
   /** 遊びの毎コマ：都へ渡る場面の番。一度だけ流れる物を、条件がそろった所で始める */
