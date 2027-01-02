@@ -24,7 +24,7 @@ function meireiDake(R) {
 }
 /** 地面の焼き置き（jimen_yaki.js）を、前の式へ戻す（2）・急な面の重ねを外す（3）。「影なし」との差を見る */
 const jimen = n => () => { const m = globalThis.JIMEN9; globalThis.JIMEN9 = n; return () => { globalThis.JIMEN9 = m; }; };
-// ---- 測り方（docs/88 §94）。前は一度ずつ順に外し、物を重ねて外していた。端末は測る間に 3〜4 割遅くなるので（r138 の写真：同じ形が 32.8 → 45.0）、後の物ほど重く見えた
+// ---- 測り方（docs/88 §95）。前は一度ずつ順に外し、物を重ねて外していた。端末は測る間に 3〜4 割遅くなるので（r138 の写真：同じ形が 32.8 → 45.0）、後の物ほど重く見えた
 //  いまは：①三回り、回るたびに順をずらす ②どの回りも始めと終わりに「全」を測り、間の遅れを直線で引く ③物は一つずつ外す ④遊んでいる時の細かさのまま測る ⑤計算と描くの並べ方（narabe.js）も、計算の代わりに 7ms 空回しして並べて比べる
 /** 仕上げの板を飛ばす（画面へ出す一枚だけ残す）。waku：その一枚も、ただ消すだけにする */
 const shiage = (R, waku) => { const p = R.pass; R.pass = function (m, o) { if (o) return; if (waku === 1) { this.r.setRenderTarget(null); this.r.clear(); } else p.call(this, m, o); }; return () => { R.pass = p; }; }, kara = ms => { const t = performance.now(); while (performance.now() - t < ms); };
