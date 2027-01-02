@@ -4,7 +4,7 @@
 //  ・光らせない：滴の明るさは、その後ろの画の明るさから決める。暗い所の前では空を映して明るく、空や霧の前では暗い筋になる（本物の雨と同じ）。日の当たる所だけ、白く返す
 import { THREE, SUN } from './engine.js';
 const N = 5, M = 16, V3 = THREE.Vector3; let me = null, at = 0; const a9 = new V3(), b9 = new V3();
-function kumu() {
+export function kumu() {
   const p = [], e = [], ix = []; for (let s = 0; s < N; s++) for (let i = 0; i < M; i++) { const b = p.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { p.push(u, v, 0); e.push(s, i); } ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('e', new THREE.Float32BufferAttribute(e, 2)); g.setIndex(ix);
   const U = { A: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, B: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, t: { value: 0 }, h: { value: null }, dz: { value: null }, P: { value: new THREE.Vector4() }, os: { value: new THREE.Vector2() } };
@@ -15,7 +15,7 @@ void main(){ int s=int(e.x+.5); vec4 a=A[s], b=B[s]; gl_Position=vec4(2.,2.,2.,1
  float sd=e.y*17.3+dot(a.xz,vec2(.731,1.37)), h1=hs(sd), T=mix(2.1,4.3,h1), k=t/T+hs(sd+3.1), n=floor(k), u=(k-n)*1.12; if(u>=1.) return; /* 間を空ける。粒ごとに速さが違うので、列にも波にもならない */
  float h2=hs(sd+n*7.7), h3=hs(sd+n*3.3+1.9), an=(e.y+h2*.8)/b.z*6.2832, fa=smoothstep(10.,44.,distance(a.xyz,cameraPosition)), H=b.y*mix(.55,1.,h3)*(1.+.75*fa); /* 遠いほど、少し高く・太く・はっきりと */ float y=H*(.25*u+.75*u*u), vy=H*(.25+1.5*u)/T*1.12; vec3 c=a.xyz+vec3(sin(an),0.,cos(an))*b.x*mix(.35,1.,hs(sd+n*5.1))*(1.+(b.x>.3?.35:1.3)*fa)+vec3(.05*sin(u*2.6+h2*6.),y,.05*cos(u*2.1+h3*6.))*vec3(u,1.,u);
  vec4 v=viewMatrix*vec4(c,1.); float D=-v.z; if(D<.6) return; float px=D*2./(projectionMatrix[1][1]*min(os.y,780.)); /* 画の高さの 780 分の1。端末の画素で数えると、細かい端末ほど細く、見えなくなる */
- float wd=max(.0065*(b.x>.3?1.35:1.),px*mix(.85,1.35,h1)*(1.+.40*fa)*(b.x>.3?1.15:1.))*smoothstep(0.,.06,u), L=max(vy*.13,wd*5.5)*(.65+1.1*h2); /* 動いた分だけ伸びる短い筋 */
+ float wd=max(.0065*(b.x>.3?1.35:1.),px*mix(.85,1.35,h1)*(1.+.28*fa)*(b.x>.3?1.05:1.))*smoothstep(0.,.06,u), L=max(vy*.13,wd*5.5)*(.65+1.1*h2); /* 動いた分だけ伸びる短い筋 */
  float al=a.w*smoothstep(0.,.05,u)*(1.-smoothstep(.72,1.,u)); if(e.y>2.5) al*=smoothstep(7.,13.,D); /* 近くでは、数を減らす。近くの見分けは、物の材が担う */ if(al<.02) return;
  vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; vec4 f0=projectionMatrix*vec4(v.xyz,1.), f1=projectionMatrix*vec4(v.xyz-up*L,1.); if(kage(f0,D)||kage(f1,D)) al*=kage(f0,D)?0.:.5; if(al<.02) return;
  vec2 g=f0.xy/f0.w*.5+.5, d=vec2(9./os.x,9./os.y); vec3 bg=(textureLod(h,g,0.).rgb*2.+textureLod(h,g+vec2(d.x,0.),0.).rgb+textureLod(h,g-vec2(d.x,0.),0.).rgb+textureLod(h,g+vec2(0.,d.y),0.).rgb+textureLod(h,g-vec2(0.,d.y),0.).rgb)/6.; float l=dot(bg,vec3(.3,.6,.1));
