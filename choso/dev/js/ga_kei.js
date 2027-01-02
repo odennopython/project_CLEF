@@ -25,7 +25,7 @@ function meireiDake(R) {
 /** 地面の焼き置き（jimen_yaki.js）を、前の式へ戻す（2）・急な面の重ねを外す（3）。「影なし」との差を見る */
 const jimen = n => () => { const m = globalThis.JIMEN9; globalThis.JIMEN9 = n; return () => { globalThis.JIMEN9 = m; }; };
 // ---- 測り方（docs/88 §95）。前は一度ずつ順に外し、物を重ねて外していた。端末は測る間に 3〜4 割遅くなるので（r138 の写真：同じ形が 32.8 → 45.0）、後の物ほど重く見えた
-//  いまは：①三回り、回るたびに順をずらす ②どの回りも始めと終わりに「全」を測り、間の遅れを直線で引く ③物は一つずつ外す ④遊んでいる時の細かさのまま測る ⑤計算と描くの並べ方（narabe.js）も、計算の代わりに 7ms 空回しして並べて比べる
+//  いまは：①三回り、回るたびに順をずらす ②どの回りも始めと終わりに「全」を測り、間の遅れを直線で引く 三回りの真ん中を出す ③物は一つずつ外す ④遊んでいる時の細かさのまま測る ⑤計算と描くの並べ方（narabe.js）も、計算の代わりに 7ms 空回しして並べて比べる
 /** 仕上げの板を飛ばす（画面へ出す一枚だけ残す）。waku：その一枚も、ただ消すだけにする */
 const shiage = (R, waku) => { const p = R.pass; R.pass = function (m, o) { if (o) return; if (waku === 1) { this.r.setRenderTarget(null); this.r.clear(); } else p.call(this, m, o); }; return () => { R.pass = p; }; }, kara = ms => { const t = performance.now(); while (performance.now() - t < ms); };
 /** 描く先を替えるたびに、そこまでの命令を描く側へ送り出す */
@@ -45,8 +45,8 @@ export async function gaKei(R, pos, { ikiru, dasu, W }) {
   const mawari = async (L, out, k, moto) => { const V = []; const hakaru = async (na, f) => { n9++; dasu(bun(`\n計測中 ${n9}/${SO} ${na}`)); kaku(bun(`（${na} の途中で落ちた）`)); return f(); }; const a = await hakaru('全', moto); if (!a) return false; for (let i = 0; i < L.length; i++) { const j = (i + k * 4) % L.length, v = await hakaru(L[j][0], L[j][1]); if (!v) return false; V.push([j, v]); } const b = await hakaru('全', moto); if (!b) return false; out.moto.push(a[0]); out.ato.push(b[0]); V.forEach(([j, v], i) => { const h = a[0] + (b[0] - a[0]) * (i + 1) / (L.length + 1); (out[j] ??= []).push(v[0] * a[0] / h); (out.j ??= [])[j] = v[1]; (out.sa ??= [])[j] = [...(out.sa[j] ?? []), a[0] - v[0] * a[0] / h]; }); return true; };
   const A = { moto: [], ato: [] }, B = { moto: [], ato: [] };
   const bun = o => `【まとめ送り】${globalThis.KOU1 === 1 ? '入' : '切'}　細かさ ${S0} 描く ${K0} 出す ${R.oW}×${R.oH} 段 ${R.tier}/${R.karu ?? 0}　並べ方 ${R.narabe9?.on ?? 0} ${R.narabe9?.kotae ?? ''}`
-    + `\n【物：全 ${A.moto.map(f1).join('・')} → 終わり ${A.ato.map(f1).join('・')} ms。一つ外すと】${MONO.map(([na], j) => /空の場|枠だけ/.test(na) ? `${na}${f1(av(A[j] ?? []))}` : /だけ/.test(na) ? `${na}${f1(av(A[j] ?? []))}` : `${na}${sa(av(A.sa?.[j] ?? []))}`).join(' ')}`
-    + `\n【並べ方：計算7ms を足した間隔】${KATA.map(([na], j) => `${na}${f1(av(B[j] ?? []))}`).join(' ')}（揺れ ${B.moto.map(f1).join('・')}→${B.ato.map(f1).join('・')}。画面側 ${KATA.map((_, j) => f1(B.j?.[j])).join('/')}）`
+    + `\n【物：全 ${A.moto.map(f1).join('・')} → 終わり ${A.ato.map(f1).join('・')} ms。一つ外すと】${MONO.map(([na], j) => /の場|だけ/.test(na) ? `${na}${f1(md(A[j] ?? [NaN]))}` : `${na}${sa(md(A.sa?.[j] ?? [NaN]))}`).join(' ')}`
+    + `\n【並べ方：計算7ms を足した間隔】${KATA.map(([na], j) => `${na}${f1(md(B[j] ?? [NaN]))}`).join(' ')}（揺れ ${B.moto.map(f1).join('・')}→${B.ato.map(f1).join('・')}。画面側 ${KATA.map((_, j) => f1(B.j?.[j])).join('/')}）`
     + `\n【細かさ：間隔/画面側 ms】${DAN.map((s, j) => `${s} ${ZS[j].map(q => f1(q[0])).join('・')}/${f1(ZS[j].at(-1)?.[1])}`).join('　')}\n【命令/三角万】${Object.entries(M).map(([k, v]) => k + v).join(' ')}　${Math.round((performance.now() - t00) / 1000)}秒${o}`;
   try {
     dasu('計測中'); const gen = async (K, na, a = [14, 5]) => { let T = null; try { R.kageTome = K === null ? 0 : 1; if (K === '影') K = []; const f = typeof K === 'function' ? K(R) : K && kesu(R.scene, K, W); modosu = () => { f?.(); R.kageTome = 0; modosu = null; }; if (na !== '影' && !/空の場|枠だけ/.test(na)) R.kageTome = 0; T = await nagasu(...a); } finally { modosu?.(); } if (T) { const I = R.r.info.render; M[na] ??= `${I.calls}/${Math.round(I.triangles / 1e4)}`; } return T; };
