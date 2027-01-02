@@ -252,5 +252,5 @@ export const HOUND = {
     f.go(dt, vx, vz); f.anim(dt); const h = f.c?.hit && f.t >= f.c.hit[0] && f.t <= f.c.hit[1] ? f.c.hit : null; f.strike([P], h ? () => { if (ctx.hurtMe?.(h[2] * f.dmg, h[3], f.pos, false)) KAMI.u = ctx.T; } : null); if (f.c?.hit && f.t <= dt * 1.5) KAMI.t = ctx.T; if (ctx.T - (f.pzT ?? 0) > 4) f.poise = f.pz;
   }
 };
-const KAMI = { t: -9, u: -9 }; const tv = v(), ALIAS = { chest: 'thorax', hips: 'pelvis' };
-QuadBody.prototype.wp = function (n, o) { return o.setFromMatrixPosition(this.b[ALIAS[n] ?? n].matrixWorld); };
+const KAMI = { t: -9, u: -9 }; const tv = v(), ALIAS = { chest: 'thorax', hips: 'pelvis' }, KARI = { spine: 'thorax', body: 'thorax', neck: 'neck1', handR: 'thorax', handL: 'thorax', foreR: 'thorax', foreL: 'thorax', footR: 'pelvis', footL: 'pelvis' };
+QuadBody.prototype.wp = function (n, o) { return o.setFromMatrixPosition((this.b[ALIAS[n] ?? n] ?? this.b[KARI[n]] ?? this.root).matrixWorld); }; /* 犬に無い骨（手・背・足）は、近い骨、それも無ければ根。落ちると、呼んだ側の処理がその先まで止まる（docs/115 M-51） */

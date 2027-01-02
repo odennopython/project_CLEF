@@ -130,7 +130,7 @@ ${NIG_V} if(uSita.w>.5){ vec3 P9=position,c9=vec3(0.,1.700,.012),d9=P9-c9; float
   }
   // 水に入った深さまで濡れ、上がると上から乾く（d：足もとからの水の深さ m）
   soak(d, dt) { const u = this.wet, k = d / this.scale; u.value = k > 0 && k > u.value ? k : Math.max(-1, u.value - dt * (u.value > 0 ? .014 : 1)); }
-  wp(n, o) { return o.setFromMatrixPosition(this.b[n].matrixWorld); }
+  wp(n, o) { return o.setFromMatrixPosition((this.b[n] ?? this.b.chest).matrixWorld); }
   /** 体の形と絵だけを替える（骨・動き・材質はそのまま） */
   /** 主人公の体を替える。まだ読めていなければ、読んでから */
   karada(n) { this.kd9 = n; const f = () => { if (this.kd9 === n && this.root) this.kigae(n); }; if (assets[n]) f(); else loadChar(n).then(f, e => console.warn('主人公の体', e.message)); }
