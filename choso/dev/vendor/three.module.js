@@ -18201,7 +18201,7 @@ class WebGLRenderer {
 		 */
 		this.render = function ( scene, camera ) {
 
-			if ( this.matazu === true ) { this.asobi9 = true; this.susumu9( 2 ); } // drovvn
+			if ( this.matazu === true ) { this.asobi9 = true; if ( this.susumuZumi9 !== true ) this.susumu9( 2 ); } // drovvn. susumuZumi9: a second scene in the same frame must not ask again: every question waits until the GPU process has worked through all commands sent so far (docs/88)
 
 			round9 ++; // drovvn: see WebGLUniforms.upload
 
