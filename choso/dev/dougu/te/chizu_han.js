@@ -1,0 +1,3 @@
+// 画
+// 地図の凡例：全部の拠点を見つけた形で開き、主（判子）と強敵（二本の剣）が見分けられるか。中ほどの寄りと、引いた形
+async ([out]) => { const { g, P, W, nap } = TE; TE.nashi?.(); g.S.slain = ['boss_oldrek']; const M = g.S.mi ??= {}; W.sites.forEach((s, i) => { M[g.YM.c.h9(s.id)] = i % 3 ? 1 : 2; }); await TE.go(300, 200); g.YM.sumi = s => s.id.length % 3 === 0; for (let k = 0; k < 20; k++) g.step(1 / 60); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm' })); await nap(400); if (!document.querySelector('#map').className) document.querySelector('#bMap')?.click(); await nap(6000); await utsusu('b'); const q = [...document.querySelectorAll('#mapz button')]; q[0].click(); await nap(1200); q[0].click(); await nap(3500); await utsusu('a'); return [document.querySelector('#maph').innerText]; }
