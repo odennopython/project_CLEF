@@ -45,7 +45,7 @@ export function install(E) {
   R.make = (ctx, d) => {
     if (!d.who?.id || d.mesh) return mk(ctx, d); const f = mk(ctx, { wake: 5, ...d }); /* 一人ずつ向き合えるよう、仲間は 5m の内だけ起こす */ const [clip, when] = d.who.id === HAJIME ? ['hori', 'still'] : kataOf(d), lv = f.max / 72; f.who = d.who;
     f.sz = { clip: 'sz_' + clip, w: WHEN[when], when, n: 0, hold: 0, last: 0, wait: 0, first: d.who.id === HAJIME, small: !HITO[d.who.id], shown: 0 }; const big = HITO[d.who.id], one = f.sz.first; f.hp = f.max = Math.round((big ? 520 : one ? 118 : 110) * lv); f.pz = f.poise = big ? 40 : one ? f.pz : 30; f.echo = Math.round(f.echo * (big ? 3.4 : one ? 1 : 1.6)); /* 始まりの浜の人は軽く */ f.ph2 = 0;
-    const h0 = f.onHit; f.onHit = h => { const r = h0 ? h0(h) : h; f.sz.w.hit?.(f.sz); return f.sz.first ? r : keep(f, r); }; // 人が出るまでは、半分から先へ減らない。だれか分からないまま終わらない
+    const h0 = f.onHit; f.onHit = h => { const r = h0 ? h0(h) : h; f.sz.w.hit?.(f.sz); if (f.bare && f.sz.when === 'three' && !f.hush && f.sz.n <= 3 && r && f.hp - r.dm < 1) return { ...r, dm: Math.max(0, f.hp - 1) }; /* 三度斬られて手が機へ戻る人は、三度目までは倒れない。鍛えた武器だと三度目が止めになり、葬れなかった（docs/117 T-33） */ return f.sz.first ? r : keep(f, r); }; // 人が出るまでは、半分から先へ減らない。だれか分からないまま終わらない
     const p0 = f.play; f.play = (c, b) => { if (c === f.clips.die || c === 's_die' || c === 'b_die') { p0(c, b); if (f.laid) return p0('pp_lay', b); return; } const z = f.sz; if (z.small && !z.shown && (c === 's_hurt' || c === f.clips.hurt)) { z.shown = 1; z.face = f.J?.home?.[2] ?? f.face; return p0(z.clip, .16); } if (c === z.clip) z.shown = 1; return p0(c, b); };
     stagger(f, ctx); return f;
   };

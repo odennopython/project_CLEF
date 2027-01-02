@@ -1,0 +1,3 @@
+// 画
+// 立つ所と向きを決めて一枚ずつ：出力先 'x,y,z,向き度,見下ろし;…'
+async ([, L]) => { const { g, P, W, nap } = TE; TE.nashi(); let n = 0; for (const s of L.split(';')) { const [x, y, z, a, p = .12] = s.split(',').map(Number); if (!n) { await TE.go(x, z); await nap(1500); } P.cl = null; P.inAir = 0; P.fy = undefined; P.pos.set(x, W.ground(x, z, y + .6), z); g.cam.f = null; for (let i = 0; i < 40; i++) { P.hp = 99; g.foes.length = 0; g.cam.yaw = a * Math.PI / 180; g.cam.pitch = p; g.cam.man = 1e9; P.face = g.cam.yaw; g.step(1 / 30); if (i % 8 === 0) await nap(30); } KARA = 0; for (let i = 0; i < 16; i++) { g.R.eyeK = 1; g.R.render(P.pos, 1 / 30); await nap(70); } await utsusu('m' + n++); KARA = 1; } return []; }

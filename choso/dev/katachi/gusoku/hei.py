@@ -1,5 +1,5 @@
 # 土地ごとの兵（docs/80）。兵の体に着せる。元の鉄の笠・肩布・腰布は外し、頭と背の荷も一体で作る
-HK4 = {**dict.fromkeys('ono mizusao yakigama tsuraraya moriuchi'.split(), 'naga'), **dict.fromkeys('junrei hama kaihori okuri yumi sato souken kagefumi karamochi'.split(), 'suashi'), **dict.fromkeys('shiokaki ashigakure haimaki yukikaki'.split(), 'ita')}   # 足の型（docs/96 §11）。残りは鉄の靴
+HK4 = {**dict.fromkeys('ono mizusao yakigama tsuraraya moriuchi'.split(), 'naga'), **dict.fromkeys('junrei hama kaihori okuri yumi sato souken kagefumi karamochi machi machi_kesu machi_nuno'.split(), 'suashi'), **dict.fromkeys('shiokaki ashigakure haimaki yukikaki'.split(), 'ita')}   # 足の型（docs/96 §11）。残りは鉄の靴
 def moto(m, *h, mo=4, ku='nuno', ka='maki'):
     import inspect; na = inspect.stack()[1].function[4:]; m.hide = ['kasa', 'kata', 'zubon', 'himo', 'kai', 'atama']; momo(m, mo); ashi4(m, 'hadaka' if ku == 'hadaka' else HK4.get(na, 'tetsu'), 5 if ku == 'ke' and na in HK4 else None); sodeguchi(m); katasaki(m); kaina(m, ka); kubimaki(m); hiza(m)
     'atama' in h or kage9(m, ura='tetsu' in h)
@@ -308,3 +308,54 @@ def G_h_junrei(m):  # 裸足の巡礼（docs/105）：鳴らさない者。口�
         c = np.array([x, y, -.300 - max(0, r - .06) * .95]); m.sdf(lambda p: (lambda h, R: mx(R - r * np.interp(h, [-1.25, -1.0, -.6, .2, .7, 1.0], [.86, 1.10, .92, .72, .52, .14]) - .0045 * sin(h * 11 + 5 * np.arctan2(p[0] - c[0], p[2] - c[2])), ab(h + .10) - 1.12) * .8)((p[1] - c[1]) / r, hyp(p[0] - c[0], p[2] - c[2])), c - [r * 1.3, r * 1.35, r * 1.3], c + [r * 1.3, r * 1.15, r * 1.3], .0085, 11 if i % 2 else 43, CH, 420, am3=2)
         a = np.arange(16) / 16 * 2 * PI; m.tube(c + np.stack([cos(a) * r * .74, 0 * a + r * .12, sin(a) * r * .74], -1), .0052, 3, CH, k=5, closed=True); m.tube([c + [0, r * .9, 0], c + [0, r * 1.5, .030], [x, y + r * 1.7, -.250]], .0050, 3, CH, k=5)
     eri(m, 4, r1=.235, r0=.088, dan=2, rows=10, step=.014, hida=.012, nh=8, sake=.30, off=.024, zen=.35, kob=1.35); dou(m, mat=4, rows=1, off=.020, trim=None, kata=None); hakama(m, .74, mat=4, sake=.20, nh=17, hida=.024, flare=.13, off=.038, wari=.34); hakama(m, .50, mat=43, sake=.45, nh=12, hida=.016, flare=.06, off=.022); obi(m, 1.0, .014, maki=3, musubi=1); seoi(m); k_(m, mat=43, rows=6, trim=3)
+def G_h_machi(m, kata='to'):  # kata：to 灯を守る者（革の庇）・ke 灯を消して回る者（深い頭巾と、肘までの肩掛け）・nu 洗い物を取り込む者（髪を布で結び、肩は軽い）。被り物で分ける（同じだと、六人とも同じ制服の兵に見えた）
+    nuno = kata == 'nu'  #  # 都の下の街の人（docs/118）：石工の街で、継いで使って暮らす。煤けた布を頭から肩へ、石の粉を被った厚い前掛け、継ぎの当たった膝。襟に一点だけ褪せた藍
+    moto(m, 'atama', mo=44, ku='ita', ka='sode'); m.sdf(lambda p: sm(_kao(p), cap(p, (0, 1.46, -.022), (0, 1.640, .002), .060, .054), .022), (-.10, 1.50, -.10), (.10, 1.83, .15), .0052, 54, HD, 2800, wear=20, am3=3, kage=.30)   # 灯と煤で焼けた顔
+    def kaburi9(p):  # 頭から首の後ろへ掛けた布。顔は出す。右へ片寄せて結ぶ
+        d = sm(ell(p, (0, 1.744, -.012), (.110, .116, .128)), cap(p, (0, 1.62, -.052), (0, 1.50, -.066), .098, .128), .06); d = d - .0048 * ab(sin(p[1] * 38 + ab(p[0] + .03) * 44 + p[2] * 30)) ** 2 - .0025 * ns(p[0] * 22, p[1] * 22, p[2] * 22); return mx(mx(d, -ell(p, (.002, 1.676, .135), (.079, .100, .112))), 1.47 - p[1])
+    if kata == 'to':
+        m.sdf(kaburi9, (-.15, 1.45, -.22), (.15, 1.89, .15), .0090, 66, HD, 2300, am3=2); m.sdf(lambda p: sm(ell(p, (-.078, 1.560, .092), (.026, .022, .024)), sm(cap(p, (-.085, 1.555, .098), (-.120, 1.475, .125), .009, .020), cap(p, (-.070, 1.552, .102), (-.066, 1.455, .150), .009, .018), .01), .01), (-.155, 1.43, .05), (-.03, 1.60, .185), .0078, 66, HD, 420)
+    elif kata == 'ke':
+        def zu8(p):  # 顔に影を落とす、前へ出た頭巾。後ろは袋になって垂れる
+            d = sm(ell(p, (0, 1.742, .004), (.118, .126, .140)), cap(p, (0, 1.62, -.050), (0, 1.50, -.060), .100, .128), .06); d = sm(d, curve(p, [[0, 1.80, -.09], [.02, 1.76, -.175], [.03, 1.64, -.215]], [.062, .050, .020], .02), .05); d = d - .0050 * ab(sin(p[1] * 36 + ab(p[0]) * 46 + p[2] * 28)) ** 2; return mx(mx(mx(d, -ell(p, (0, 1.672, .170), (.076, .098, .115))), -ell(p, (0, 1.700, .030), (.100, .112, .108))), 1.47 - p[1])
+        m.sdf(zu8, (-.155, 1.45, -.27), (.155, 1.90, .175), .0090, 43, HD, 2700, am3=2)
+    else: hachimaki(m, mat=43, y=1.772, h=.026); kubimaki(m, 44)
+    eri(m, dict(to=66, ke=43, nu=44)[kata], r1=dict(to=.235, ke=.345, nu=.190)[kata], r0=.090, dan=1, rows=12, step=.016, hida=.015, nh=7, sake=.12, off=.026, zen=.16, kob=1.32, thick=.010)   # 肩へ落ちる煤けた布
+    def eri9(p):  # 襟もとの藍：煤けた布の上で結んだ、細い一枚。ここだけ色がある
+        x, y, z = p; a = np.arctan2(x, z + .010); r = hyp(x, z + .010); y0 = 1.512 - .062 * clip(cos(a), 0, 1) ** 2 + .010 * cos(a * 2); return mx(ab(r - (.118 + .034 * clip(cos(a), 0, 1) + (1.53 - y) * .55)) - .0085 - .002 * sin(a * 9), ab(y - y0) - .024)
+    m.sdf(eri9, (-.20, 1.38, -.20), (.20, 1.58, .22), .0082, 71, CH, 1100, am3=2); m.sdf(lambda p: sm(ell(p, (.018, 1.440, .178), (.022, .018, .018)), sm(cap(p, (.022, 1.436, .182), (.050, 1.350, .196), .008, .017), cap(p, (.010, 1.436, .182), (-.012, 1.375, .200), .008, .015), .01), .01), (-.05, 1.32, .14), (.09, 1.47, .23), .0072, 71, CH, 420)
+    def hisashi9(p):  # 煤と石の粉を除ける、厚い革の庇と頭の帯。布だけを輪で留めると、実在の民族の被り物に見えた
+        x, y, z = p[0], p[1], p[2] + .012; return mx(mx(ab(y - 1.776 + .62 * (z - .10) + 5.5 * x * x) - .0052, hyp(x * 1.25, z - .085) - .100), .088 - z)   # 前だけの庇。縁をぐるりと回すと、鍔付きの兜に見えた
+    if kata == 'to': m.sdf(hisashi9, (-.135, 1.66, -.155), (.135, 1.84, .185), .0064, 46, HEAD, 1100, am3=2)
+    dou(m, mat=44, rows=1, off=.018, trim=None, kata=None); hakama(m, .40, mat=44, sake=.05, nh=13, hida=.018, flare=.06, off=.026)
+    # 前掛け：胸から脛まで一枚。石の粉で白茶け、裾が磨り減る。胸当ては首から紐で吊る
+    def mune9(U, V, of): x = (U - .5) * 2; y = 1.370 - .400 * V; w = (.098 + .060 * V); X = x * w; z = _hyou9(X, y); return np.stack([X, y, z + .012 + .004 * sin(x * 7 + 3 * V) * V + of], -1)
+    def _hyou9(X, y): sh = np.broadcast_shapes(np.shape(X), np.shape(y)); X, y = np.broadcast_to(X, sh), np.broadcast_to(y, sh); c = np.stack([0 * y, y, -.012 + 0 * y], -1); d = nz(np.stack([X, 0 * X, np.sqrt(mx(.17 ** 2 - X ** 2, .0025))], -1)); r = uchi(c.reshape(-1, 3), d.reshape(-1, 3), .030, .29, .05).reshape(sh); return -.012 + d[..., 2] * r
+    ita(m, mune9, 1, 16, 66, WD, step=0., per=3, trim=None, thick=.010, top=True); orime(m, l=.47, w=.225, mat=66, off=.052, hida=.010, sake=.07, flare=.055, rows=12, n=16)
+    for q in (1, -1): kawaobi(m, (q * .090, 1.36), (q * .060, 1.0), w=.0105, mat=44, kane=0)
+    obi(m, 1.0, .0150, mat=3, off=.050, maki=2, musubi=1)
+    # 膝：色の違う布を重ねて縫った継ぎ。左は二枚、右は一枚。縫い目の糸が見える
+    for s, e in (('L', 1), ('R', -1)):
+        K9, T9, F9 = (np.asarray(JT[n + s], float) for n in ('shin', 'thigh', 'foot')); W9 = lambda P, s=s, y0=K9[1]: (lambda k: bone(**{'thigh' + s: 1}) * k + bone(**{'shin' + s: 1}) * (1 - k))(ss(y0 - .05, y0 + .05, P[:, 1])[:, None])
+        def ashi9(y, K9=K9, T9=T9, F9=F9): return np.array([np.interp(y, [F9[1], K9[1], T9[1]], [F9[i], K9[i], T9[i]]) for i in (0, 2)])
+        for (dy, w, h, mt, rr, o9) in ((.006, .070, .082, 46, .10, .004), (-.078, .050, .052, 43, -.18, .010))[:2 if e > 0 else 1]:
+            cy = K9[1] + dy; R9 = .104 + o9
+            def tsugi(p, cy=cy, w=w, h=h, rr=rr, R9=R9): a = ashi9(p[1]); x, z = p[0] - a[0], p[2] - a[1]; r = hyp(x, z); u, v9 = np.arctan2(x, z) * R9, p[1] - cy; u, v9 = u * cos(rr) + v9 * sin(rr), v9 * cos(rr) - u * sin(rr); return mx(mx(mx(ab(r - R9 + .004) - .0115 - .0016 * ns(p[0] * 50, p[1] * 50, p[2] * 50), ab(u) - w - .004 * sin(v9 * 60)), ab(v9) - h - .004 * sin(u * 70)), -z)
+            a0 = ashi9(cy); m.sdf(tsugi, (a0[0] - .115, cy - h - .045, a0[1] - .01), (a0[0] + .115, cy + h + .045, a0[1] + .125), .0072, mt, W9, 620, am3=2)
+            for k in range(13):   # 縫い目
+                t = k / 13 * 4; i, f = int(t), (t % 1) * 2 - 1; u, v9 = ((f * w, h), (w, -f * h), (-f * w, -h), (-w, f * h))[i]; du, dv = ((0, 1), (1, 0), (0, -1), (-1, 0))[i]; q9 = []
+                for z9 in (-.009, .009): uu, vv = (u + du * z9) * cos(rr) - (v9 + dv * z9) * sin(rr), (v9 + dv * z9) * cos(rr) + (u + du * z9) * sin(rr); a1 = ashi9(cy + vv); q9.append([a1[0] + sin(uu / R9) * (R9 + .0085), cy + vv, a1[1] + cos(uu / R9) * (R9 + .0085)])
+                m.tube([q9[0], (np.array(q9[0]) + q9[1]) / 2 + [0, 0, .003], q9[1]], .0026, 3, W9, k=4)
+    # 腰の右：楔と鑿を差した革の巻き。石工の街の者
+    for i, (x, l, mt) in enumerate(((-.205, .15, 7), (-.222, .11, 27), (-.232, .17, 7))): z = .062 - .050 * i; m.tube([[x, 1.020, z], [x - .010, .960, z], [x - .016, 1.02 - l, z]], [.0125, .0120, .0050 if mt == 7 else .010], mt, HP, k=6)
+    m.sdf(lambda p: box(p, (-.222, .935, .012), (.020, .050, .078), .012) - .003 * ns(p[0] * 40, p[1] * 40, p[2] * 40), (-.262, .86, -.09), (-.185, 1.01, .115), .0085, 44, HP, 500, am3=2)
+    k_(m, mat=44, rows=5, trim=3)
+    if nuno:  # 左の腕に、取り込んだ布を三枚掛けている
+        F9, H9 = np.asarray(JT['foreL'], float), np.asarray(JT['handL'], float); ax = nz(H9 - F9); W = bone(foreL=1); dn = np.array([0, -.42, -1.]); dn = nz(dn - ax * (dn @ ax)); sd = nz(np.cross(ax, dn))
+        for i, (t0, w, l0, l1, mt) in enumerate(((.16, .150, .40, .52, 43), (.48, .135, .56, .38, 43), (.78, .120, .36, .46, 43))):
+            def kake(U, V, of, t0=t0, w=w, l0=l0, l1=l1, i=i):
+                s9 = (V - .5) * 2; L9 = np.where(s9 > 0, l1, l0); d = ab(s9) * L9; r = .058 + .006 * i; k = clip(d / (r * 1.45), 0, 1); th = k * 1.50; c = F9 + ax * np.asarray(t0 * np.linalg.norm(H9 - F9) + (U - .5) * w * (1 + .25 * d / .4) + .010 * sin(d * 18 + i * 2))[..., None]; hi = .012 * sin(U * 14 + i + 3 * d) * ss(.02, .25, d)
+                return c + -dn * (r * cos(th) - mx(d - r * 1.45, 0))[..., None] + sd * (np.sign(s9) * (r * sin(th)) + hi + .010 * np.sign(s9) * d)[..., None] + (sd * np.sign(s9)[..., None] * sin(th)[..., None] + -dn * cos(th)[..., None]) * np.asarray(of)[..., None]
+            ita(m, kake, 1, 9, mt, W, step=0., per=26, trim=None, thick=.007, top=True)
+def G_h_machi_kesu(m): G_h_machi(m, 'ke')
+def G_h_machi_nuno(m): G_h_machi(m, 'nu')
