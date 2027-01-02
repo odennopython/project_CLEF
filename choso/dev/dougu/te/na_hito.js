@@ -1,0 +1,2 @@
+// 名を持つ者（who）と、場面の人（koto mk_*）の一覧
+async () => { const { W } = TE, o = []; for (const s of W.sites) for (const f of [...(s.foes ?? []), ...(s.doors ?? [])]) { if (f.who?.id) o.push(`名 ${s.id} ${f.k} ${JSON.stringify(f.who)} koto ${f.koto ?? ''} job ${f.job?.k ?? ''}`); } const M = {}; for (const s of W.sites) for (const f of s.foes ?? []) if (/^mk_/.test(f.koto ?? '')) (M[s.id] ??= [s.x | 0, s.z | 0, {}])[2][f.k + ':' + f.koto] = (M[s.id][2][f.k + ':' + f.koto] ?? 0) + 1; for (const k in M) o.push(k + ' ' + JSON.stringify(M[k])); return o.join('\n'); }
