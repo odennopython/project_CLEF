@@ -41,3 +41,5 @@ const ZOU_J = [[1220, 540, 19.8, /^(crucible|handcart_tipped|basalt|rope_tangle|
 export const zouJ = (k, x, z) => x < 1240 && ZOU_J.some(q => Math.abs(q[0] - x) < 28 && Math.abs(q[1] - z) < 28 && Math.hypot(q[0] - x, q[1] - z) < q[2] && q[3].test(k));
 /** 上の部品に付いていた火・煙・仕掛けも外す。敵と名残は残す */
 export const zouSite = L => { for (const s of L) if (s.id === 'ume_kuro_224' || s.id === 'ume_ashi_75') { s.mech = []; s.life = []; } };
+/** 鐘と拾い物から、水の粒が上へ離れる（docs/125 §8）。作りかけの間は 0。手元は HM=1 bash kumu.sh */
+export const HANARE = globalThis.HANARE9 ?? 0;
