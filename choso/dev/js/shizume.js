@@ -26,7 +26,7 @@ export const HITO = {
   mura_kaji: ['bellows', 'blow'], mura_tsuna: ['net', 'still'], mura_yado: ['haul', 'home'], mura_gonin: ['owan', 'still'] };
 // 浜の五人：同じ仕事の人が、同じ癖・同じ瞬間にならないように、待つ物を一人ずつ変える（仕事中の音 uta.js も同じ癖）
 //  子の父＝詰めている小舟のそば（舟を離れない） ／ 蓋の人夫＝背へ回ると、継ぎ目を撫でに戻る（前は五つ打つごと。何をしても15〜18秒で、見つける手がかりが無かった） ／ 水夫＝叩いて、静かになると返りを聞く（墓掘りで覚えた「手を止める」が、二人目でも効く） ／ 網の手＝こちらが離れると手が戻る ／ 板の人夫＝空を二度
-const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'ura'], hama_suifu: ['hiku', 'still'], hama_ami: ['net', 'away'], hama_ita: ['hiku', 'empty'] };
+const HAMA = { hama_chichi: ['caulk', 'home'], hama_futa: ['caulk', 'ura'], hama_suifu: ['hiku', 'still'], hama_ami: ['net', 'away'], hama_ita: ['hiku', 'empty'], /* 本土の、二十二人に数えない四人（who.kazu0。docs/120-tana §16） */ na_suzunari: ['owan', 'still'] /* 灯を、そっと地へ置く手 */, na_tomozuna: ['haul', 'still'], na_okuribe: ['haul', 'empty'] };
 const KATA = { loom: ['loom', 'three'], ticket: ['ticket', 'away'], dryfish: ['fish', 'home'], clothes: ['kimono', 'still'], lots: ['lots', 'fifth'], caulk: ['caulk', 'empty'], bellows: ['bellows', 'blow'], net: ['net', 'still'], haul: ['haul', 'home'], cairn: ['stone', 'still'], dig: ['dig', 'still'], saw: ['saw', 'empty'] };
 // 歩き出して最初に出会う一人。三太刀で倒せるまま（体力118、途中で止まらない）。ただし、手が仕事へ戻る所を必ず一度見せる：気づいて最初の手の前か、最初に斬られた時、斬られてもまだ仕事の手を動かす（浜のほかの五人も、短い戦いなので同じ）
 export const HAJIME = 'hama_hori';
