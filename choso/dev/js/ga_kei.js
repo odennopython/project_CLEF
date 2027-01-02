@@ -30,7 +30,9 @@ const jimen = n => () => { const m = globalThis.JIMEN9; globalThis.JIMEN9 = n; r
 const shiage = (R, waku) => { const p = R.pass; R.pass = function (m, o) { if (o) return; if (waku === 1) { this.r.setRenderTarget(null); this.r.clear(); } else p.call(this, m, o); }; return () => { R.pass = p; }; }, kara = ms => { const t = performance.now(); while (performance.now() - t < ms); };
 /** 描く先を替えるたびに、そこまでの命令を描く側へ送り出す */
 const kowake = R => { const gl = R.r.getContext(); return kari(gl, { bindFramebuffer: f => (...a) => { gl.flush(); f(...a); } }); };
-const MONO = [['影', []], ['地', ['地']], ['建物', ['建物']], ['草', ['草', '小物']], ['人', ['人']], ['空水', ['空']], ['仕上げ', shiage], ['点だけ', tenDake], ['命令だけ', meireiDake], ['空の場', 1], ['枠だけ', R => { const a = kesu(R.scene, 1), b = shiage(R, 1); return () => { a(); b(); }; }]];
+/** 出口の大きさで重ねる一枚（chou.js）だけを飛ばす（出るのは前に重ねた画）・読みを減らす前の式へ戻す（docs/88 §97） */
+const kasaneNashi = R => { const p = R.pass; R.pass = function (m, o) { if (m !== R.chou?.m) p.call(this, m, o); }; return () => { R.pass = p; }; }, kasaneMae = R => { const C = R.chou, m = C?.m; if (!C) return () => { }; C.m = C.mae9 ??= C.shiki(1); return () => { C.m = m; }; };
+const MONO = [['影', []], ['地', ['地']], ['建物', ['建物']], ['草', ['草', '小物']], ['人', ['人']], ['空水', ['空']], ['仕上げ', shiage], ['重ね', kasaneNashi], ['前の重ね式', kasaneMae], ['点だけ', tenDake], ['命令だけ', meireiDake], ['空の場', 1], ['枠だけ', R => { const a = kesu(R.scene, 1), b = shiage(R, 1); return () => { a(); b(); }; }]];
 // 並べ方：[名, 形（0 計算して描く・1 合図の後の仕事で・2 先に描く）, 目印を置くか, 小分けに送るか]。計算は 7ms の空回し
 const KATA = [['今の形', 0, 1], ['目印なし', 0, 0], ['並べる', 1, 1], ['並べる目印なし', 1, 0], ['先に描く', 2, 0], ['小分け', 0, 0, 1]], KEI = 7;
 /** W：地上の世界（水を見分ける）。ikiru：まだ止まっているか。dasu(文)：途中の文を出す。返り：終わりの文 */
